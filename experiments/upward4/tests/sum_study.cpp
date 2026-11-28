@@ -1,0 +1,544 @@
+// The study of the four-limb sum of operands whose magnitudes are far apart (experiments/upward4/
+// README.md, "Sums of far magnitudes"). EXPERIMENTAL, NOT VERIFIED, not part of the library: a
+// measurement program, not a check (the checks are check.cpp). Requires the rounding mode upward set by
+// kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math).
+//
+// Usage: x4-study MODE [N] [seed]
+//   gaps   for each gap d (the second operand's head 2^-d of the first's) and each configuration of
+//          kinds and signs, the share of sums that leave the type's fast path, which test fails (the
+//          heads' exactness in lane 0 or 1, the cancellation test, the invariant), and the share of
+//          cold (and warm) paths of each prototype (built with KAIRN_UPWARD4_COUNT 1: x4-studyc);
+//   time   the time per sum of each form on sets of operands (a loop of independent sums, and chains
+//          that accumulate terms into one interval), the minimum over samples (x4-study-LEVEL, no
+//          counting);
+//   cold   the time of the exact cold path and of its parts, by gap.
+#include <kairn/experimental/upward4.hpp>
+#include <kairn/experimental/upward4_forms.hpp>
+#include <kairn/kairn.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <string>
+#include <vector>
+
+#include "../../upward2/tests/exact.hpp"
+
+namespace {
+
+namespace u4 = kairn::experimental::upward4;
+namespace d4 = kairn::experimental::upward4::detail;
+using x2test::Exact;
+using T = u4::Interval;
+
+constexpr double kInf = std::numeric_limits<double>::infinity();
+constexpr double kMax = std::numeric_limits<double>::max();
+
+struct Rng {
+    std::uint64_t s;
+    std::uint64_t next() {
+        std::uint64_t z = (s += 0x9e3779b97f4a7c15u);
+        z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9u;
+        z = (z ^ (z >> 27)) * 0x94d049bb133111ebu;
+        return z ^ (z >> 31);
+    }
+    double unit() { return double(next() >> 11) * 0x1p-53; }
+    int range(int a, int b) { return a + int(next() % std::uint64_t(b - a + 1)); }
+};
+
+struct Q4 {
+    double a[4];
+};
+struct I4 {
+    Q4 u, n;
+};
+T of_state(const I4& s) {
+    const double p[8] = {s.u.a[0], s.n.a[0], s.u.a[1], s.n.a[1], s.u.a[2], s.n.a[2], s.u.a[3], s.n.a[3]};
+    return T::from_limbs(p);
+}
+bool normalized_pair(double h, double l) {
+    if (h != h || l != l || h == -kInf || std::fabs(l) == kInf) return false;
+    if (l > 0) return false;
+    if (h == 0) return l == 0;
+    return -l < h - std::nextafter(h, -kInf);
+}
+// A normalized quadruple with head sign * (1 + r) 2^k and later limbs of shape 0 (random), 1 (gaps), 2
+// (near a full gap), 3 (truncated), 4 (mixed), as check.cpp's number4; limbs = 1: the head alone.
+Q4 number4(Rng& g, double sign, int k, int shape, int limbs = 4) {
+    Q4 q{};
+    q.a[0] = sign * std::ldexp(1.0 + g.unit(), k);
+    if (!(std::fabs(q.a[0]) <= kMax)) q.a[0] = sign * kMax;
+    if (std::fabs(q.a[0]) == kMax) return q;
+    const int stop = shape == 3 ? g.range(1, 4) : limbs;
+    for (int i = 0; i + 1 < 4; ++i) {
+        if (i + 1 >= stop || q.a[i] == 0) break;
+        const int sh = shape == 4 ? g.range(0, 2) : shape == 3 ? 0 : shape;
+        double f = g.unit();
+        if (sh == 1) f = std::ldexp(f, -g.range(1, 150));
+        if (sh == 2) f = 1.0 - std::ldexp(f, -g.range(1, 52));
+        const double gap = q.a[i] - std::nextafter(q.a[i], -kInf);
+        double l = -(f * gap);
+        if (!normalized_pair(q.a[i], l)) l = 0.0;
+        q.a[i + 1] = l + 0.0;
+    }
+    return q;
+}
+Exact val(const Q4& q) {
+    Exact e;
+    for (double v : q.a) e.add(v);
+    return e;
+}
+Q4 up4(const Exact& v) {
+    Q4 q;
+    x2test::upper4(v, q.a);
+    return q;
+}
+I4 make(const Exact& lo, const Exact& hi) {
+    Exact m = lo;
+    m.mul(-1.0);
+    return I4{up4(hi), up4(m)};
+}
+// Kinds: 0 a point of one limb, 1 a point of four limbs, 2 narrow (half-width 2^-rel of the center), 3
+// around zero ([-|c| f, |c|], f in (0, 1]), 4 wide (center and a bound of another magnitude below it).
+I4 interval4(Rng& g, int kind, double sign, int k) {
+    if (kind == 0) {
+        const Q4 c = number4(g, sign, k, 0, 1);
+        return make(val(c), val(c));
+    }
+    const Q4 c = number4(g, sign, k, g.range(0, 4));
+    Exact cv = val(c);
+    if (kind == 1) return make(cv, cv);
+    if (kind == 2) {
+        const double w = std::fabs(c.a[0]) * std::ldexp(0.5 + 0.5 * g.unit(), -g.range(20, 200));
+        Exact lo = cv, hi = cv;
+        lo.sub(w);
+        hi.add(w);
+        return make(lo, hi);
+    }
+    if (kind == 3) {
+        Exact o = val(number4(g, -sign, k - g.range(0, 3), g.range(0, 4)));
+        return sign > 0 ? make(o, cv) : make(cv, o);
+    }
+    Exact o = val(number4(g, sign, k - g.range(1, 40), g.range(0, 4)));
+    return sign > 0 ? make(o, cv) : make(cv, o);
+}
+
+[[maybe_unused]] const char* const kKind[5] = {"1-limb points", "4-limb points", "narrow", "y around 0", "wide"};
+
+// --- The forms timed and counted -------------------------------------------------------------------------
+
+enum Form { NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, WARM, LANES, CASCADE_LANES, INEXACT, SLOPPY, N_FORMS };
+const char* const kForm[N_FORMS] = {"native", "cascade", "cascade3", "cascadeb", "cascade4", "warm", "lanes", "cascade+lanes", "inexact", "sloppy"};
+
+template <int F>
+KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
+    if constexpr (F == NATIVE) {
+        return x + y;
+    } else {
+        d4::R4 a = x.r_, b = y.r_;
+        d4::pin(a);
+        d4::bar(b);
+        d4::R4 z;
+        if constexpr (F == CASCADE) z = d4::add_cascade_r(a, b);
+        else if constexpr (F == CASCADE3) z = d4::add_cascade3_r(a, b);
+        else if constexpr (F == CASCADEB) z = d4::add_cascadeb_r(a, b);
+        else if constexpr (F == CASCADE4) z = d4::add_cascade4_r(a, b);
+        else if constexpr (F == WARM) z = d4::add_warm_r(a, b);
+        else if constexpr (F == LANES) z = d4::add_lanes_r(a, b);
+        else if constexpr (F == CASCADE_LANES) z = d4::add_cascade_lanes_r(a, b);
+        else if constexpr (F == INEXACT) z = d4::add_inexact_r(a, b);
+        else z = d4::add_sloppy_r(a, b);
+        d4::bar(z);
+        return T(z);
+    }
+}
+[[maybe_unused]] T add_any(int f, const T& x, const T& y) {
+    kairn::upward::Scope scope;
+    switch (f) {
+    case NATIVE: return addf<NATIVE>(x, y);
+    case CASCADE: return addf<CASCADE>(x, y);
+    case CASCADE3: return addf<CASCADE3>(x, y);
+    case CASCADEB: return addf<CASCADEB>(x, y);
+    case CASCADE4: return addf<CASCADE4>(x, y);
+    case WARM: return addf<WARM>(x, y);
+    case LANES: return addf<LANES>(x, y);
+    case CASCADE_LANES: return addf<CASCADE_LANES>(x, y);
+    case INEXACT: return addf<INEXACT>(x, y);
+    default: return addf<SLOPPY>(x, y);
+    }
+}
+
+constexpr int kN = 256;
+
+// A loop of independent sums, and a chain z = z + y[i].
+template <int F>
+[[gnu::noinline]] void loop_of(const T* x, const T* y, T* z, int reps) {
+    kairn::upward::Scope scope;
+    for (int r = 0; r < reps; ++r) {
+        for (int i = 0; i < kN; ++i) z[i] = addf<F>(x[i], y[i]);
+        __asm__ __volatile__("" ::: "memory");
+    }
+}
+template <int F>
+[[gnu::noinline]] void chain_of(const T* x, const T* y, T* z, int reps) {
+    kairn::upward::Scope scope;
+    for (int r = 0; r < reps; ++r) {
+        T a = x[0];
+        for (int i = 0; i < kN; ++i) a = addf<F>(a, y[i]);
+        z[r & (kN - 1)] = a;
+        __asm__ __volatile__("" ::: "memory");
+    }
+}
+using Fn = void (*)(const T*, const T*, T*, int);
+template <int... F>
+struct Table {
+    static constexpr Fn loop[N_FORMS] = {loop_of<F>...};
+    static constexpr Fn chain[N_FORMS] = {chain_of<F>...};
+};
+using Tab = Table<NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, WARM, LANES, CASCADE_LANES, INEXACT, SLOPPY>;
+
+double time_ns(Fn fn, const T* x, const T* y, T* z, int samples) {
+    const int reps = 64;
+    fn(x, y, z, 4);   // warm the caches and the predictors
+    double best = 1e30;
+    for (int s = 0; s < samples; ++s) {
+        const auto t0 = std::chrono::steady_clock::now();
+        fn(x, y, z, reps);
+        const auto t1 = std::chrono::steady_clock::now();
+        best = std::min(best, std::chrono::duration<double, std::nano>(t1 - t0).count() / (double(reps) * kN));
+    }
+    return best;
+}
+
+// --- Operand sets ------------------------------------------------------------------------------------------
+
+struct Set {
+    std::string name;
+    std::vector<T> x, y;
+};
+// x at 2^k (k in [-30, 30]), y at 2^(k - d), d from dmin to dmax; kinds from kinds (random among them),
+// signs random; swapped at random when swap.
+Set gap_set(const std::string& name, Rng& g, int dmin, int dmax, const std::vector<int>& kinds, bool swap = true) {
+    Set s{name, {}, {}};
+    for (int i = 0; i < kN; ++i) {
+        const int k = g.range(-30, 30), d = g.range(dmin, dmax);
+        const double sx = (g.next() & 1) ? 1.0 : -1.0, sy = (g.next() & 1) ? 1.0 : -1.0;
+        I4 a = interval4(g, kinds[g.next() % kinds.size()], sx, k);
+        I4 b = interval4(g, kinds[g.next() % kinds.size()], sy, k - d);
+        if (swap && (g.next() & 1)) std::swap(a, b);
+        s.x.push_back(of_state(a));
+        s.y.push_back(of_state(b));
+    }
+    return s;
+}
+// The benchmark's operands: two-limb intervals of half-width 2^-80 at 2^[-8, 8] (check.cpp's
+// bench_like).
+I4 bench_like(Rng& g) {
+    const Q4 c = number4(g, (g.next() & 1) ? 1.0 : -1.0, g.range(-8, 8), 0);
+    Exact cv;
+    cv.add(c.a[0]);
+    cv.add(c.a[1]);
+    const double w = std::fabs(c.a[0]) * std::ldexp(0.5 + 0.5 * g.unit(), -80);
+    Exact lo = cv, hi = cv;
+    lo.sub(w);
+    hi.add(w);
+    return make(lo, hi);
+}
+// Any kind over 2^[-e, e] (independent magnitudes).
+Set spread_set(const std::string& name, Rng& g, int e) {
+    Set s{name, {}, {}};
+    for (int i = 0; i < kN; ++i) {
+        const double sx = (g.next() & 1) ? 1.0 : -1.0, sy = (g.next() & 1) ? 1.0 : -1.0;
+        s.x.push_back(of_state(interval4(g, g.range(0, 4), sx, g.range(-e, e))));
+        s.y.push_back(of_state(interval4(g, g.range(0, 4), sy, g.range(-e, e))));
+    }
+    return s;
+}
+
+// --- Mode gaps ---------------------------------------------------------------------------------------------
+
+#if KAIRN_UPWARD4_COUNT
+long cold_now() { return d4::cold_count[0]; }
+long warm_now() { return d4::warm_count; }
+#else
+[[maybe_unused]] long cold_now() { return 0; }
+[[maybe_unused]] long warm_now() { return 0; }
+#endif
+
+void mode_gaps(long n, std::uint64_t seed) {
+#if !KAIRN_UPWARD4_COUNT
+    std::printf("mode gaps needs KAIRN_UPWARD4_COUNT 1 (x4-studyc)\n");
+    (void)n;
+    (void)seed;
+#else
+    const int gaps[] = {0, 10, 20, 30, 40, 45, 48, 50, 51, 52, 53, 54, 55, 56, 58, 60, 70, 80, 100, 104, 105, 106, 107, 110, 120, 150, 159, 160, 200, 212, 250, 300, 500, 1000};
+    std::printf("%-14s %-6s %5s | %7s | %7s %7s %7s | %7s %7s | %7s %7s %7s %7s %7s %7s\n", "kind", "signs", "gap", "cold", "head0", "head1",
+                "both", "cancel", "unnorm", "casc", "warm", "warm>c", "lanes", "lanes1", "inexact");
+    for (int kind = 0; kind < 5; ++kind)
+        for (int sg = 0; sg < 2; ++sg)
+            for (int d : gaps) {
+                Rng g{seed + std::uint64_t(1000 * kind + 100 * sg + d)};
+                long cold = 0, h0 = 0, h1 = 0, hb = 0, can = 0, unn = 0, cc = 0, wc = 0, ww = 0, lc = 0, l1 = 0, ic = 0;
+                for (long i = 0; i < n; ++i) {
+                    const int k = g.range(-30, 30);
+                    const double sx = 1.0, sy = sg ? -1.0 : 1.0;
+                    const I4 a = interval4(g, kind == 3 ? 2 : kind, sx, k), b = interval4(g, kind, sy, k - d);
+                    const T x = of_state(a), y = of_state(b);
+                    // The type's tests, lane by lane.
+                    {
+                        kairn::upward::Scope scope;
+                        d4::R4 xr = x.r_, yr = y.r_, z;
+                        d4::pin(xr);
+                        d4::bar(yr);
+                        d4::M ok = d4::mall();
+                        d4::qadd_accurate(xr.r0, xr.r1, xr.r2, xr.r3, yr.r0, yr.r1, yr.r2, yr.r3, z.r0, z.r1, z.r2, z.r3, ok);
+                        const int hb_ = 3 & ~d4::u2d::bits(ok);
+                        const int cn = 3 & ~d4::u2d::bits(d4::not_small(z.r0, d4::mul(d4::vmax(d4::vabs(xr.r0), d4::vabs(yr.r0)), d4::vset(0x1p-48))));
+                        const int nm = 3 & ~d4::u2d::bits(d4::normal_lanes(z.r0, z.r1, z.r2, z.r3));
+                        if (hb_ || cn || nm) ++cold;
+                        if (hb_ == 1) ++h0;
+                        if (hb_ == 2) ++h1;
+                        if (hb_ == 3) ++hb;
+                        if (cn) ++can;
+                        if (!hb_ && !cn && nm) ++unn;
+                    }
+                    long c0 = cold_now(), w0 = warm_now();
+                    (void)add_any(CASCADE, x, y);
+                    cc += cold_now() - c0;
+                    c0 = cold_now();
+                    (void)add_any(WARM, x, y);
+                    wc += warm_now() - w0;
+                    ww += cold_now() - c0;
+                    c0 = cold_now();
+                    const T zl = add_any(LANES, x, y);
+                    (void)zl;
+                    if (cold_now() != c0) {
+                        ++lc;
+                    }
+                    c0 = cold_now();
+                    (void)add_any(INEXACT, x, y);
+                    ic += cold_now() - c0;
+                }
+                // lanes1: the share of cold paths of "lanes" that recompute one lane only
+                l1 = h0 + h1;
+                auto pc = [&](long v) { return 100.0 * double(v) / double(n); };
+                std::printf("%-14s %-6s %5d | %6.2f%% | %6.2f%% %6.2f%% %6.2f%% | %6.2f%% %6.2f%% | %6.2f%% %6.2f%% %6.2f%% %6.2f%% %6.2f%% %6.2f%%\n",
+                            kKind[kind], sg ? "+ -" : "+ +", d, pc(cold), pc(h0), pc(h1), pc(hb), pc(can), pc(unn), pc(cc), pc(wc), pc(ww),
+                            pc(lc), pc(l1), pc(ic));
+                std::fflush(stdout);
+            }
+#endif
+}
+
+// --- Mode time ---------------------------------------------------------------------------------------------
+
+void mode_time(int samples, std::uint64_t seed) {
+    Rng g{seed};
+    std::vector<Set> sets;
+    {
+        Set s{"benchmark's (2 limbs, 2^-80, 2^+-8)", {}, {}};
+        for (int i = 0; i < kN; ++i) {
+            s.x.push_back(of_state(bench_like(g)));
+            s.y.push_back(of_state(bench_like(g)));
+        }
+        sets.push_back(s);
+    }
+    sets.push_back(spread_set("any kind, 2^+-60", g, 60));
+    sets.push_back(spread_set("any kind, 2^+-300", g, 300));
+    sets.push_back(gap_set("gap 0..20", g, 0, 20, {0, 1, 2, 3, 4}));
+    sets.push_back(gap_set("gap 60", g, 60, 60, {0, 1, 2, 3, 4}));
+    sets.push_back(gap_set("gap 100", g, 100, 100, {0, 1, 2, 3, 4}));
+    sets.push_back(gap_set("gap 300", g, 300, 300, {0, 1, 2, 3, 4}));
+    sets.push_back(gap_set("points, gap 60", g, 60, 60, {1}));
+    std::vector<T> z(kN);
+    {   // half a second of work first, so that the processor runs at its sustained clock
+        const auto t0 = std::chrono::steady_clock::now();
+        while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(500)) Tab::loop[NATIVE](sets[0].x.data(), sets[0].y.data(), z.data(), 16);
+    }
+    std::printf("loop of independent sums, ns per sum (minimum of %d samples)\n%-38s", samples, "operands");
+    for (int f = 0; f < N_FORMS; ++f) std::printf(" %13s", kForm[f]);
+    std::printf("\n");
+    for (const Set& s : sets) {
+        std::printf("%-38s", s.name.c_str());
+        for (int f = 0; f < N_FORMS; ++f) std::printf(" %13.2f", time_ns(Tab::loop[f], s.x.data(), s.y.data(), z.data(), samples));
+        std::printf("\n");
+        std::fflush(stdout);
+    }
+    // Chains: z = x0 + y[0] + ... + y[255], x0 at 2^0, y[i] at 2^-d (random signs, kinds mixed).
+    std::printf("chain z = z + y[i] (z near 1, y[i] about 2^-d of it, random signs and kinds), ns per sum\n%-38s", "terms");
+    for (int f = 0; f < N_FORMS; ++f) std::printf(" %13s", kForm[f]);
+    std::printf("\n");
+    for (int d : {0, 20, 40, 60, 100, 300}) {
+        Set s{"d = " + std::to_string(d), {}, {}};
+        for (int i = 0; i < kN; ++i) {
+            s.x.push_back(of_state(interval4(g, 2, 1.0, 0)));
+            s.y.push_back(of_state(interval4(g, g.range(0, 2), (g.next() & 1) ? 1.0 : -1.0, -d - g.range(0, 3))));
+        }
+        std::printf("%-38s", s.name.c_str());
+        for (int f = 0; f < N_FORMS; ++f) std::printf(" %13.2f", time_ns(Tab::chain[f], s.x.data(), s.y.data(), z.data(), samples));
+        std::printf("\n");
+        std::fflush(stdout);
+    }
+}
+
+// --- Mode cold ---------------------------------------------------------------------------------------------
+
+template <class Fn2>
+double per_call(Fn2 f, int count, int samples) {
+    double best = 1e30;
+    for (int s = 0; s < samples; ++s) {
+        const auto t0 = std::chrono::steady_clock::now();
+        f();
+        const auto t1 = std::chrono::steady_clock::now();
+        best = std::min(best, std::chrono::duration<double, std::nano>(t1 - t0).count() / count);
+    }
+    return best;
+}
+
+volatile double g_sink = 0;
+
+void mode_cold(int samples, std::uint64_t seed) {
+    std::printf("the exact cold path of the sum, ns per call (minimum of %d samples), points of four limbs, random signs\n", samples);
+    std::printf("%-10s %10s %10s %12s %12s %12s %12s %12s %6s\n", "gap", "add_special", "lanes(1)", "ssum 1 lane", "terms+init", "acc_quad", "4x acc_limb",
+                "fast path", "words");
+    for (int d : {0, 20, 60, 100, 200, 300, 600, 1000}) {
+        Rng g{seed + std::uint64_t(d)};
+        std::vector<T> xs, ys;
+        for (int i = 0; i < kN; ++i) {
+            const int k = g.range(-30, 30);
+            xs.push_back(of_state(interval4(g, 1, (g.next() & 1) ? 1.0 : -1.0, k)));
+            ys.push_back(of_state(interval4(g, 1, (g.next() & 1) ? 1.0 : -1.0, k - d)));
+        }
+        const int reps = 16;
+        const double full = per_call(
+            [&]() {
+                kairn::upward::Scope scope;
+                for (int r = 0; r < reps; ++r)
+                    for (int i = 0; i < kN; ++i) {
+                        const d4::R4 z = d4::add_special(xs[size_t(i)].r_, ys[size_t(i)].r_);
+                        g_sink = d4::lane0(z.r0);
+                    }
+            },
+            reps * kN, samples);
+        const double lanes = per_call(
+            [&]() {
+                kairn::upward::Scope scope;
+                for (int r = 0; r < reps; ++r)
+                    for (int i = 0; i < kN; ++i) {
+                        const d4::R4 z = d4::add_special_lanes(xs[size_t(i)].r_, ys[size_t(i)].r_, xs[size_t(i)].r_, 1);
+                        g_sink = d4::lane0(z.r0);
+                    }
+            },
+            reps * kN, samples);
+        const double one = per_call(
+            [&]() {
+                kairn::upward::Scope scope;
+                for (int r = 0; r < reps; ++r)
+                    for (int i = 0; i < kN; ++i) {
+                        const d4::Q q = d4::ssum(d4::lane_of(xs[size_t(i)].r_, 0), d4::lane_of(ys[size_t(i)].r_, 0));
+                        g_sink = q.a[0];
+                    }
+            },
+            reps * kN, samples);
+        long words = 0;
+        const double init = per_call(
+            [&]() {
+                kairn::upward::Scope scope;
+                for (int r = 0; r < reps; ++r)
+                    for (int i = 0; i < kN; ++i) {
+                        const d4::Q x = d4::lane_of(xs[size_t(i)].r_, 0), y = d4::lane_of(ys[size_t(i)].r_, 0);
+                        d4::Term t[8];
+                        for (int j = 0; j < 4; ++j) {
+                            d4::term_of(x.a[j], t[j]);
+                            d4::term_of(y.a[j], t[4 + j]);
+                        }
+                        d4::Acc a;
+                        d4::acc_init(a, t, 8);
+                        g_sink = double(a.w[0]);
+                        if (r == 0) words += a.nw;
+                    }
+            },
+            reps * kN, samples);
+        // acc_quad alone: on accumulators prepared outside the timed part (the copy of the accumulator is
+        // timed with it, and subtracted below by timing a copy alone).
+        std::vector<d4::Acc> accs(kN);
+        {
+            kairn::upward::Scope scope;
+            for (int i = 0; i < kN; ++i) {
+                const d4::Q x = d4::lane_of(xs[size_t(i)].r_, 0), y = d4::lane_of(ys[size_t(i)].r_, 0);
+                d4::Term t[8];
+                for (int j = 0; j < 4; ++j) {
+                    d4::term_of(x.a[j], t[j]);
+                    d4::term_of(y.a[j], t[4 + j]);
+                }
+                d4::acc_init(accs[size_t(i)], t, 8);
+            }
+        }
+        const double quad = per_call(
+            [&]() {
+                kairn::upward::Scope scope;
+                for (int r = 0; r < reps; ++r)
+                    for (int i = 0; i < kN; ++i) {
+                        d4::Acc a = accs[size_t(i)];
+                        const d4::Q q = d4::acc_quad(a);
+                        g_sink = q.a[3];
+                    }
+            },
+            reps * kN, samples);
+        const double copy = per_call(
+            [&]() {
+                for (int r = 0; r < reps; ++r)
+                    for (int i = 0; i < kN; ++i) {
+                        d4::Acc a = accs[size_t(i)];
+                        __asm__ __volatile__("" : : "r"(&a) : "memory");
+                        g_sink = double(a.w[0]);
+                    }
+            },
+            reps * kN, samples);
+        double limb = 0;
+        {
+            // the first limb alone, four times: acc_limb's cost per limb (on the same accumulator state)
+            limb = per_call(
+                [&]() {
+                    kairn::upward::Scope scope;
+                    for (int r = 0; r < reps; ++r)
+                        for (int i = 0; i < kN; ++i) {
+                            d4::Acc a = accs[size_t(i)];
+                            g_sink = d4::acc_limb(a);
+                        }
+                },
+                reps * kN, samples) -
+                copy;
+        }
+        std::vector<T> zz(kN);
+        const double fast = time_ns(Tab::loop[NATIVE], xs.data(), ys.data(), zz.data(), samples);
+        std::printf("%-10d %10.1f %10.1f %12.1f %12.1f %12.1f %12.1f %12.1f %6.1f\n", d, full, lanes, one, init, quad - copy, 4 * limb, fast,
+                    double(words) / kN);
+        std::fflush(stdout);
+    }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    const std::string mode = argc > 1 ? argv[1] : "time";
+    const long n = argc > 2 ? std::atol(argv[2]) : 0;
+    const std::uint64_t seed = argc > 3 ? std::strtoull(argv[3], nullptr, 0) : 20261128u;
+    std::printf("x4-study %s: form %d (1 SSE, 2 NEON, 3 numbers), AVX2 %d, flags: %s\n", mode.c_str(), KAIRN_UPWARD2_FORM, KAIRN_UPWARD2_AVX2,
+#ifdef X4_FLAGS
+                X4_FLAGS
+#else
+                "?"
+#endif
+    );
+    if (mode == "gaps") mode_gaps(n ? n : 100000, seed);
+    else if (mode == "time") mode_time(n ? int(n) : 31, seed);
+    else if (mode == "cold") mode_cold(n ? int(n) : 15, seed);
+    else std::printf("unknown mode %s\n", mode.c_str());
+    return 0;
+}

@@ -8,8 +8,19 @@
 
 #include <kairn/experimental/upward2_forms.hpp>
 #include <kairn/experimental/upward4.hpp>
+#include <kairn/experimental/upward4_arrays.hpp>
 
 namespace kairn::experimental::upward4::detail {
+
+#if KAIRN_UPWARD4_COUNT
+/// The calls of the warm path of the prototype "warm" (below), counted as the cold paths are (one set
+/// per thread, for the checks only).
+inline thread_local long warm_count = 0;
+#define KAIRN_UPWARD4_WARM_COUNTED() (++::kairn::experimental::upward4::detail::warm_count)
+#else
+#define KAIRN_UPWARD4_WARM_COUNTED() ((void)0)
+#endif
+
 namespace {
 
 // --- The two sums, each with the type's test and cold path ----------------------------------------------
@@ -30,6 +41,286 @@ KAIRN_FORCEINLINE R4 add_sloppy_r(const R4& x, const R4& y) noexcept {
     ok = mand(ok, not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48))));
     if (!(all_set(ok) && normal(z))) [[unlikely]]
         return add_special(x, y);
+    return z;
+}
+
+// --- Prototypes of 2026-11-28: sums of operands whose magnitudes are far apart ------------------------------
+//
+// PROTOTYPES, NOT THE TYPE'S, NOT VERIFIED (experiments/upward4/README.md, "Sums of far magnitudes"). The
+// type's sum leaves its fast path wherever the smaller head of a lane is positive and more than about 53
+// bits below the larger (two_sum_x's test): the error of RU(a + b) is then a - s + b, a run of ones from
+// the last place of s down to b, which no number holds.
+//
+// two_sum_cascade(x, y) -> (s, c1, c2, c3): s = RU(x + y) and its error e = x + y - s written as the sum
+// of three numbers c1 + c2 + c3, each not positive, and a rest d = e - c1 - c2 - c3 in (-ulp(c3), 0] that
+// is left out (not positive: leaving it out rounds up), so that s + c1 + c2 + c3 >= x + y. With a the
+// operand of the greater magnitude and b the other:
+//   r  = RU(a - s)     exact (Fast2Sum's first two operations in a directed mode, |a| >= |b|: Boldo,
+//                      Graillat and Muller 2017, the lemma the type already relies on), so e = r + b;
+//   c1 = RU(r + b)     the error rounded up (what the type's two_sum gives); e - c1 = b - q1 with
+//   q1 = RU(c1 - r)    exact: where e is a number, c1 = e and q1 = b exactly; where it is not, b > 0, r <=
+//                      -b (s >= a + b), so |r| >= |b| and the same lemma applies to the pair (r, b);
+//                      q1 >= b in both cases (c1 >= r + b);
+//   c2 = RU(b - q1)    not positive; e - c1 - c2 = b - q2 with
+//   q2 = RU(c2 + q1)   exact (the lemma on the pair (-q1, b), q1 >= b), q2 >= b;
+//   c3 = RU(b - q2)    not positive; d = b - q2 - c3 in (-ulp(c3), 0].
+// Each step peels about 53 bits of the run of ones: c1 at the level of the last place of s (level 1),
+// c2 at level 2, c3 at level 3, d below level 4. Where e is a number (every sum the type's fast path
+// keeps), c1 = e and c2 = c3 = d = 0: the same values as two_sum_x's.
+template <class P>
+KAIRN_FORCEINLINE void two_sum_cascade(P x, P y, P& s, P& c1, P& c2, P& c3) noexcept {
+    const auto m = ge_abs(x, y);
+    const P a = blend(m, x, y), b = blend(m, y, x);
+    s = add(x, y);
+    const P r = sub(a, s);
+    c1 = add(r, b);
+    const P q1 = sub(c1, r);
+    c2 = sub(b, q1);
+    const P q2 = add(c2, q1);
+    c3 = sub(b, q2);
+}
+
+// qadd_cascade: the type's accurate network (qadd_accurate) with the heads' two-sum replaced by the
+// cascade: c1 takes the place of e0 in level 1, c2 joins level 2 by one more two_sum_nonpos (its error
+// g3, of level 3, with c3, of level 3, joins level 4: t4 rounded up, an error of at most a unit of level
+// 4's last place, about 2^-212 of the result). Every term after the heads is still not positive, so every
+// two-sum after the heads' has an exact error (two_sum_nonpos), and no test of exactness is needed.
+// Where the heads' error is a number, c2 = c3 = g3 = 0 and the values are qadd_accurate's.
+template <class P>
+KAIRN_FORCEINLINE void qadd_cascade(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3) noexcept {
+    P s0, c1, c2, c3, s1, e1, s2, e2, s3, e3;
+    two_sum_cascade(x0, y0, s0, c1, c2, c3);
+    two_sum_nonpos(x1, y1, s1, e1);
+    two_sum_nonpos(x2, y2, s2, e2);
+    two_sum_nonpos(x3, y3, s3, e3);
+    P t1, f1, u, g1, t2, g2, g3, h1, h2, t3, h3;
+    two_sum_nonpos(s1, c1, t1, f1);
+    two_sum(s0, t1, s0, t1);
+    two_sum_nonpos(s2, e1, u, g1);
+    two_sum_nonpos(u, f1, u, g2);
+    two_sum_nonpos(u, c2, t2, g3);
+    two_sum_nonpos(s3, e2, u, h1);
+    two_sum_nonpos(u, g1, u, h2);
+    two_sum_nonpos(u, g2, t3, h3);
+    const P t4 = add(add(c3, g3), add(e3, add(h1, add(h2, h3))));
+    renorm5_sum(s0, t1, t2, t3, t4, z0, z1, z2, z3);
+}
+
+// The same with the level-3 terms kept exactly: c3 and g3 join level 3 by two more two_sum_nonpos, their
+// errors (level 4) join t4 ("cascade3", to measure what rounding them into t4 costs in tightness).
+template <class P>
+KAIRN_FORCEINLINE void qadd_cascade3(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3) noexcept {
+    P s0, c1, c2, c3, s1, e1, s2, e2, s3, e3;
+    two_sum_cascade(x0, y0, s0, c1, c2, c3);
+    two_sum_nonpos(x1, y1, s1, e1);
+    two_sum_nonpos(x2, y2, s2, e2);
+    two_sum_nonpos(x3, y3, s3, e3);
+    P t1, f1, u, g1, t2, g2, g3, h1, h2, t3, h3, h4, h5;
+    two_sum_nonpos(s1, c1, t1, f1);
+    two_sum(s0, t1, s0, t1);
+    two_sum_nonpos(s2, e1, u, g1);
+    two_sum_nonpos(u, f1, u, g2);
+    two_sum_nonpos(u, c2, t2, g3);
+    two_sum_nonpos(s3, e2, u, h1);
+    two_sum_nonpos(u, g1, u, h2);
+    two_sum_nonpos(u, g2, u, h3);
+    two_sum_nonpos(u, g3, u, h4);
+    two_sum_nonpos(u, c3, t3, h5);
+    const P t4 = add(add(h4, h5), add(e3, add(h1, add(h2, h3))));
+    renorm5_sum(s0, t1, t2, t3, t4, z0, z1, z2, z3);
+}
+
+// "cascadeb": c3 kept exactly in level 3 (one two_sum_nonpos more than "cascade"), g3 rounded into t4.
+template <class P>
+KAIRN_FORCEINLINE void qadd_cascadeb(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3) noexcept {
+    P s0, c1, c2, c3, s1, e1, s2, e2, s3, e3;
+    two_sum_cascade(x0, y0, s0, c1, c2, c3);
+    two_sum_nonpos(x1, y1, s1, e1);
+    two_sum_nonpos(x2, y2, s2, e2);
+    two_sum_nonpos(x3, y3, s3, e3);
+    P t1, f1, u, g1, t2, g2, g3, h1, h2, t3, h3, h4;
+    two_sum_nonpos(s1, c1, t1, f1);
+    two_sum(s0, t1, s0, t1);
+    two_sum_nonpos(s2, e1, u, g1);
+    two_sum_nonpos(u, f1, u, g2);
+    two_sum_nonpos(u, c2, t2, g3);
+    two_sum_nonpos(s3, e2, u, h1);
+    two_sum_nonpos(u, g1, u, h2);
+    two_sum_nonpos(u, g2, u, h3);
+    two_sum_nonpos(u, c3, t3, h4);
+    const P t4 = add(add(g3, h4), add(e3, add(h1, add(h2, h3))));
+    renorm5_sum(s0, t1, t2, t3, t4, z0, z1, z2, z3);
+}
+
+// The cascade one step deeper: c4 = RU(b - q3), q3 = RU(c3 + q2) (exact, the same lemma); the rest left
+// out is then below level 5.
+template <class P>
+KAIRN_FORCEINLINE void two_sum_cascade4(P x, P y, P& s, P& c1, P& c2, P& c3, P& c4) noexcept {
+    const auto m = ge_abs(x, y);
+    const P a = blend(m, x, y), b = blend(m, y, x);
+    s = add(x, y);
+    const P r = sub(a, s);
+    c1 = add(r, b);
+    const P q1 = sub(c1, r);
+    c2 = sub(b, q1);
+    const P q2 = add(c2, q1);
+    c3 = sub(b, q2);
+    const P q3 = add(c3, q2);
+    c4 = sub(b, q3);
+}
+// "cascade4": cascade3 with the deeper cascade, c4 joining t4.
+template <class P>
+KAIRN_FORCEINLINE void qadd_cascade4(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3) noexcept {
+    P s0, c1, c2, c3, c4, s1, e1, s2, e2, s3, e3;
+    two_sum_cascade4(x0, y0, s0, c1, c2, c3, c4);
+    two_sum_nonpos(x1, y1, s1, e1);
+    two_sum_nonpos(x2, y2, s2, e2);
+    two_sum_nonpos(x3, y3, s3, e3);
+    P t1, f1, u, g1, t2, g2, g3, h1, h2, t3, h3, h4, h5;
+    two_sum_nonpos(s1, c1, t1, f1);
+    two_sum(s0, t1, s0, t1);
+    two_sum_nonpos(s2, e1, u, g1);
+    two_sum_nonpos(u, f1, u, g2);
+    two_sum_nonpos(u, c2, t2, g3);
+    two_sum_nonpos(s3, e2, u, h1);
+    two_sum_nonpos(u, g1, u, h2);
+    two_sum_nonpos(u, g2, u, h3);
+    two_sum_nonpos(u, g3, u, h4);
+    two_sum_nonpos(u, c3, t3, h5);
+    const P t4 = add(add(c4, add(h4, h5)), add(e3, add(h1, add(h2, h3))));
+    renorm5_sum(s0, t1, t2, t3, t4, z0, z1, z2, z3);
+}
+KAIRN_FORCEINLINE R4 add_cascadeb_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    qadd_cascadeb(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
+    if (!(all_set(ok) && normal(z))) [[unlikely]]
+        return add_special(x, y);
+    return z;
+}
+KAIRN_FORCEINLINE R4 add_cascade4_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    qadd_cascade4(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
+    if (!(all_set(ok) && normal(z))) [[unlikely]]
+        return add_special(x, y);
+    return z;
+}
+
+// The tests that remain: a deep cancellation (as the type's), and the invariant.
+KAIRN_FORCEINLINE M sum_ok(const R4& x, const R4& y, const R4& z) noexcept {
+    return mand(not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48))), normal_lanes(z.r0, z.r1, z.r2, z.r3));
+}
+
+// Prototype "cascade": the cascade on the fast path, no test of exactness.
+KAIRN_FORCEINLINE R4 add_cascade_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    qadd_cascade(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
+    if (!(all_set(ok) && normal(z))) [[unlikely]]
+        return add_special(x, y);
+    return z;
+}
+KAIRN_FORCEINLINE R4 add_cascade3_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    qadd_cascade3(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
+    if (!(all_set(ok) && normal(z))) [[unlikely]]
+        return add_special(x, y);
+    return z;
+}
+
+// Prototype "warm": the type's fast path unchanged; where only its test of the heads' exactness failed,
+// the deepest cascade (cascade4) as a second path (not inlined: the fast path's code stays as it is), and the exact cold path
+// where that fails too.
+[[gnu::noinline]] R4 add_warm_path(R4 x, R4 y) noexcept {
+    KAIRN_UPWARD4_WARM_COUNTED();
+    pin(x);
+    bar(y);
+    R4 z;
+    qadd_cascade4(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
+    if (!(all_set(ok) && normal(z))) [[unlikely]]
+        return add_special(x, y);
+    bar(z);
+    return z;
+}
+KAIRN_FORCEINLINE R4 add_warm_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    M okx = mall();
+    qadd_accurate(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3, okx);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
+    if (!(all_set(mand(okx, ok)) && normal(z))) [[unlikely]]
+        return all_set(okx) ? add_special(x, y) : add_warm_path(x, y);
+    return z;
+}
+
+// Prototype "lanes": the type's fast path; its cold path recomputes only the lanes that failed a test
+// (each lane of the fast path is computed and tested on its own: a lane that passed is that bound's
+// result), the others kept. The empty set (NaN heads in both lanes) fails in both.
+KAIRN_DETAIL_COLD R4 add_special_lanes(R4 x, R4 y, R4 z, int bad) noexcept {
+    KAIRN_UPWARD4_COUNTED(0);
+    pin(x);
+    bar(y);
+    bar(z);
+    const Q u = (bad & 1) ? ssum(lane_of(x, 0), lane_of(y, 0)) : lane_of(z, 0);
+    const Q n = (bad & 2) ? ssum(lane_of(x, 1), lane_of(y, 1)) : lane_of(z, 1);
+    R4 r = of_lanes(u, n);
+    bar(r);
+    return r;
+}
+KAIRN_FORCEINLINE R4 add_lanes_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    M ok = mall();
+    qadd_accurate(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3, ok);
+    ok = mand(ok, sum_ok(x, y, z));
+    if (!all_set(ok)) [[unlikely]]
+        return add_special_lanes(x, y, z, 3 & ~u2d::bits(ok));
+    return z;
+}
+
+// Prototype "cascade+lanes": the cascade on the fast path and the cold path lane by lane.
+KAIRN_FORCEINLINE R4 add_cascade_lanes_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    qadd_cascade(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
+    const M ok = sum_ok(x, y, z);
+    if (!all_set(ok)) [[unlikely]]
+        return add_special_lanes(x, y, z, 3 & ~u2d::bits(ok));
+    return z;
+}
+
+// Reference "inexact": the type's network with the heads' two-sum not tested (the two-limb type's way:
+// its error rounded up, an upper bound, not exact): only to measure what that costs in tightness.
+KAIRN_FORCEINLINE R4 add_inexact_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    M ignored = mall();
+    qadd_accurate(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3, ignored);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
+    if (!(all_set(ok) && normal(z))) [[unlikely]]
+        return add_special(x, y);
+    return z;
+}
+
+// x + t for a number t with the cascade (the type's add_num_r with its heads' two-sum replaced): (s0, c1,
+// c2, c3) = cascade(x0, t); (t1, f1) = two_sum_nonpos(x1, c1); (s0, t1) = two_sum(s0, t1); (u, g) =
+// two_sum_nonpos(x2, f1); (t2, g2) = two_sum_nonpos(u, c2); (t3, h) = two_sum_nonpos(x3, g);
+// t4 = RU(RU(c3 + g2) + h); renorm5_sum(s0, t1, t2, t3, t4).
+KAIRN_FORCEINLINE R4 add_num_cascade_r(const R4& x, double t) noexcept {
+    V tt = vmake(t, -t);
+    bar(tt);
+    V s0, c1, c2, c3, t1, f1, u, g, t2, g2, t3, h;
+    two_sum_cascade(x.r0, tt, s0, c1, c2, c3);
+    two_sum_nonpos(x.r1, c1, t1, f1);
+    two_sum(s0, t1, s0, t1);
+    two_sum_nonpos(x.r2, f1, u, g);
+    two_sum_nonpos(u, c2, t2, g2);
+    two_sum_nonpos(x.r3, g, t3, h);
+    const V t4 = add(add(c3, g2), h);
+    R4 z;
+    renorm5_sum(s0, t1, t2, t3, t4, z.r0, z.r1, z.r2, z.r3);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(tt)), vset(0x1p-48)));
+    if (!(all_set(ok) && normal(z)) || !(std::fabs(t) < kInf)) [[unlikely]]
+        return add_num_special(x, t);
     return z;
 }
 
