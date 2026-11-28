@@ -52,21 +52,27 @@ KAIRN_FORCEINLINE R4 add_sloppy_r(const R4& x, const R4& y) noexcept {
 // the last place of s down to b, which no number holds.
 //
 // two_sum_cascade(x, y) -> (s, c1, c2, c3): s = RU(x + y) and its error e = x + y - s written as the sum
-// of three numbers c1 + c2 + c3, each not positive, and a rest d = e - c1 - c2 - c3 in (-ulp(c3), 0] that
-// is left out (not positive: leaving it out rounds up), so that s + c1 + c2 + c3 >= x + y. With a the
-// operand of the greater magnitude and b the other:
-//   r  = RU(a - s)     exact (Fast2Sum's first two operations in a directed mode, |a| >= |b|: Boldo,
-//                      Graillat and Muller 2017, the lemma the type already relies on), so e = r + b;
-//   c1 = RU(r + b)     the error rounded up (what the type's two_sum gives); e - c1 = b - q1 with
-//   q1 = RU(c1 - r)    exact: where e is a number, c1 = e and q1 = b exactly; where it is not, b > 0, r <=
-//                      -b (s >= a + b), so |r| >= |b| and the same lemma applies to the pair (r, b);
-//                      q1 >= b in both cases (c1 >= r + b);
-//   c2 = RU(b - q1)    not positive; e - c1 - c2 = b - q2 with
-//   q2 = RU(c2 + q1)   exact (the lemma on the pair (-q1, b), q1 >= b), q2 >= b;
-//   c3 = RU(b - q2)    not positive; d = b - q2 - c3 in (-ulp(c3), 0].
-// Each step peels about 53 bits of the run of ones: c1 at the level of the last place of s (level 1),
-// c2 at level 2, c3 at level 3, d below level 4. Where e is a number (every sum the type's fast path
-// keeps), c1 = e and c2 = c3 = d = 0: the same values as two_sum_x's.
+// of three numbers c1 + c2 + c3 and a rest d = e - c1 - c2 - c3 <= 0 that is left out (leaving it out
+// rounds up): s + c1 + c2 + c3 >= x + y. With a the operand of the greater magnitude and b the other:
+//   r   = RU(a - s)
+//   c1  = RU(r + b)      the error rounded up (what the type's two_sum gives)
+//   n1  = RU(r - c1)     minus the part of b that c1 took
+//   c2  = RU(b + n1)
+//   n2  = RU(n1 - c2)
+//   c3  = RU(b + n2)
+// THE UPPER BOUND, for any numbers (no overflow), with no lemma: every operation rounds up, so r >= a - s,
+// e = (a - s) + b <= r + b <= c1; e - c1 <= r + b - c1 <= b + n1 <= c2; e - c1 - c2 <= b + n1 - c2 <=
+// b + n2 <= c3. (The n's are the negated q's of a cascade written with differences, q1 = c1 - r: carried
+// negated, each is rounded the way that keeps the chain an upper bound, at no cost: the same operations.)
+// THE EXACTNESS, which only the tightness needs (the checks test it, check_cascade in check.cpp): r = a -
+// s exactly (Fast2Sum's first two operations in a directed mode when |a| >= |b|: Boldo, Graillat and
+// Muller 2017, the lemma the type already relies on), so e = r + b; where e is a number, c1 = e, n1 = -b,
+// c2 = 0, n2 = -b, c3 = 0 exactly; where it is not, b > 0 and r <= -b (s >= a + b), so |r| >= |b|, and the
+// same lemma on the pairs (r, b), (n1, b), (n2, b) (|n_k| >= b) makes each n exact: e = c1 + c2 + c3 + d
+// with each c_k <= 0 and d = b + n2 - c3 in (-ulp(c3), 0]. Each step peels about 53 bits of the run of
+// ones: c1 at the level of the last place of s (level 1), c2 at level 2, c3 at level 3, d below level 4.
+// Where e is a number (every sum the type's fast path keeps), c1 = e and c2 = c3 = d = 0: the same values
+// as two_sum_x's.
 template <class P>
 KAIRN_FORCEINLINE void two_sum_cascade(P x, P y, P& s, P& c1, P& c2, P& c3) noexcept {
     const auto m = ge_abs(x, y);
@@ -74,10 +80,10 @@ KAIRN_FORCEINLINE void two_sum_cascade(P x, P y, P& s, P& c1, P& c2, P& c3) noex
     s = add(x, y);
     const P r = sub(a, s);
     c1 = add(r, b);
-    const P q1 = sub(c1, r);
-    c2 = sub(b, q1);
-    const P q2 = add(c2, q1);
-    c3 = sub(b, q2);
+    const P n1 = sub(r, c1);
+    c2 = add(b, n1);
+    const P n2 = sub(n1, c2);
+    c3 = add(b, n2);
 }
 
 // qadd_cascade: the type's accurate network (qadd_accurate) with the heads' two-sum replaced by the
@@ -152,8 +158,8 @@ KAIRN_FORCEINLINE void qadd_cascadeb(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P
     renorm5_sum(s0, t1, t2, t3, t4, z0, z1, z2, z3);
 }
 
-// The cascade one step deeper: c4 = RU(b - q3), q3 = RU(c3 + q2) (exact, the same lemma); the rest left
-// out is then below level 5.
+// The cascade one step deeper: n3 = RU(n2 - c3), c4 = RU(b + n3) (the same reasons); the rest left out is
+// then below level 5.
 template <class P>
 KAIRN_FORCEINLINE void two_sum_cascade4(P x, P y, P& s, P& c1, P& c2, P& c3, P& c4) noexcept {
     const auto m = ge_abs(x, y);
@@ -161,12 +167,12 @@ KAIRN_FORCEINLINE void two_sum_cascade4(P x, P y, P& s, P& c1, P& c2, P& c3, P& 
     s = add(x, y);
     const P r = sub(a, s);
     c1 = add(r, b);
-    const P q1 = sub(c1, r);
-    c2 = sub(b, q1);
-    const P q2 = add(c2, q1);
-    c3 = sub(b, q2);
-    const P q3 = add(c3, q2);
-    c4 = sub(b, q3);
+    const P n1 = sub(r, c1);
+    c2 = add(b, n1);
+    const P n2 = sub(n1, c2);
+    c3 = add(b, n2);
+    const P n3 = sub(n2, c3);
+    c4 = add(b, n3);
 }
 // "cascade4": cascade3 with the deeper cascade, c4 joining t4.
 template <class P>
@@ -189,6 +195,35 @@ KAIRN_FORCEINLINE void qadd_cascade4(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P
     two_sum_nonpos(u, c3, t3, h5);
     const P t4 = add(add(c4, add(h4, h5)), add(e3, add(h1, add(h2, h3))));
     renorm5_sum(s0, t1, t2, t3, t4, z0, z1, z2, z3);
+}
+// "cascadel4": "cascade" (c3 and g3 rounded into t4) with the deeper cascade's c4 also in t4: what the
+// rest d left out costs, apart from the roundings of t4.
+template <class P>
+KAIRN_FORCEINLINE void qadd_cascadel4(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3) noexcept {
+    P s0, c1, c2, c3, c4, s1, e1, s2, e2, s3, e3;
+    two_sum_cascade4(x0, y0, s0, c1, c2, c3, c4);
+    two_sum_nonpos(x1, y1, s1, e1);
+    two_sum_nonpos(x2, y2, s2, e2);
+    two_sum_nonpos(x3, y3, s3, e3);
+    P t1, f1, u, g1, t2, g2, g3, h1, h2, t3, h3;
+    two_sum_nonpos(s1, c1, t1, f1);
+    two_sum(s0, t1, s0, t1);
+    two_sum_nonpos(s2, e1, u, g1);
+    two_sum_nonpos(u, f1, u, g2);
+    two_sum_nonpos(u, c2, t2, g3);
+    two_sum_nonpos(s3, e2, u, h1);
+    two_sum_nonpos(u, g1, u, h2);
+    two_sum_nonpos(u, g2, t3, h3);
+    const P t4 = add(add(c3, add(g3, c4)), add(e3, add(h1, add(h2, h3))));
+    renorm5_sum(s0, t1, t2, t3, t4, z0, z1, z2, z3);
+}
+KAIRN_FORCEINLINE R4 add_cascadel4_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    qadd_cascadel4(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
+    if (!(all_set(ok) && normal(z))) [[unlikely]]
+        return add_special(x, y);
+    return z;
 }
 KAIRN_FORCEINLINE R4 add_cascadeb_r(const R4& x, const R4& y) noexcept {
     R4 z;

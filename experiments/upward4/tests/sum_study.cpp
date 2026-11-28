@@ -11,7 +11,9 @@
 //   time   the time per sum of each form on sets of operands (a loop of independent sums, and chains
 //          that accumulate terms into one interval), the minimum over samples (x4-study-LEVEL, no
 //          counting);
-//   cold   the time of the exact cold path and of its parts, by gap.
+//   cold   the time of the exact cold path and of its parts, by gap;
+//   kernels  the benchmark's determinant and Horner, and a Taylor polynomial, on operands of wider ranges
+//          of magnitudes: the share of their sums that took the cold path, and the time of each form.
 #include <kairn/experimental/upward4.hpp>
 #include <kairn/experimental/upward4_forms.hpp>
 #include <kairn/kairn.hpp>
@@ -132,8 +134,8 @@ I4 interval4(Rng& g, int kind, double sign, int k) {
 
 // --- The forms timed and counted -------------------------------------------------------------------------
 
-enum Form { NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, WARM, WARMI, LANES, CASCADE_LANES, INEXACT, SLOPPY, N_FORMS };
-const char* const kForm[N_FORMS] = {"native", "cascade", "cascade3", "cascadeb", "cascade4", "warm", "warmi", "lanes", "cascade+lanes", "inexact", "sloppy"};
+enum Form { NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, CASCADEL4, WARM, WARMI, LANES, CASCADE_LANES, INEXACT, SLOPPY, N_FORMS };
+const char* const kForm[N_FORMS] = {"native", "cascade", "cascade3", "cascadeb", "cascade4", "cascadel4", "warm", "warmi", "lanes", "cascade+lanes", "inexact", "sloppy"};
 
 template <int F>
 KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
@@ -148,6 +150,7 @@ KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
         else if constexpr (F == CASCADE3) z = d4::add_cascade3_r(a, b);
         else if constexpr (F == CASCADEB) z = d4::add_cascadeb_r(a, b);
         else if constexpr (F == CASCADE4) z = d4::add_cascade4_r(a, b);
+        else if constexpr (F == CASCADEL4) z = d4::add_cascadel4_r(a, b);
         else if constexpr (F == WARM) z = d4::add_warm_r(a, b);
         else if constexpr (F == WARMI) z = d4::add_warmi_r(a, b);
         else if constexpr (F == LANES) z = d4::add_lanes_r(a, b);
@@ -166,6 +169,7 @@ KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
     case CASCADE3: return addf<CASCADE3>(x, y);
     case CASCADEB: return addf<CASCADEB>(x, y);
     case CASCADE4: return addf<CASCADE4>(x, y);
+    case CASCADEL4: return addf<CASCADEL4>(x, y);
     case WARM: return addf<WARM>(x, y);
     case WARMI: return addf<WARMI>(x, y);
     case LANES: return addf<LANES>(x, y);
@@ -202,7 +206,7 @@ struct Table {
     static constexpr Fn loop[N_FORMS] = {loop_of<F>...};
     static constexpr Fn chain[N_FORMS] = {chain_of<F>...};
 };
-using Tab = Table<NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, WARM, WARMI, LANES, CASCADE_LANES, INEXACT, SLOPPY>;
+using Tab = Table<NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, CASCADEL4, WARM, WARMI, LANES, CASCADE_LANES, INEXACT, SLOPPY>;
 
 double time_ns(Fn fn, const T* x, const T* y, T* z, int samples) {
     const int reps = 64;
@@ -525,6 +529,129 @@ void mode_cold(int samples, std::uint64_t seed) {
     }
 }
 
+// --- Mode kernels ------------------------------------------------------------------------------------------
+//
+// The benchmark's kernels on operands of wider ranges of magnitudes: the determinant of coordinate
+// differences on points (bench/x2_data.hpp's det3pt, the same expression) with coordinates +-(1 + r) 2^k,
+// k in [-e, e]; Horner of degree 8 (the Chebyshev polynomial T8, as the benchmark) on narrow intervals
+// (half-width 2^-80 of the center) around t with |t| = 2^[-kmax, -kmin]; and a Taylor polynomial of
+// exp of degree 16 (coefficients 1/k! rounded up, points) on the same arguments. For each, the share of
+// its sums that took the cold path (x4-studyc), and the time per evaluation of each form.
+template <int F>
+struct Ops {
+    static KAIRN_FORCEINLINE T add(const T& a, const T& b) { return addf<F>(a, b); }
+    static KAIRN_FORCEINLINE T sub(const T& a, const T& b) { return addf<F>(a, -b); }
+};
+template <class O>
+KAIRN_FORCEINLINE T det3pt(const T* p) {   // p: 12 points' coordinates a, b, c, d
+    const T adx = O::sub(p[0], p[9]), ady = O::sub(p[1], p[10]), adz = O::sub(p[2], p[11]);
+    const T bdx = O::sub(p[3], p[9]), bdy = O::sub(p[4], p[10]), bdz = O::sub(p[5], p[11]);
+    const T cdx = O::sub(p[6], p[9]), cdy = O::sub(p[7], p[10]), cdz = O::sub(p[8], p[11]);
+    return O::add(O::add(adx * O::sub(bdy * cdz, bdz * cdy), bdx * O::sub(cdy * adz, cdz * ady)), cdx * O::sub(ady * bdz, adz * bdy));
+}
+template <class O>
+KAIRN_FORCEINLINE T horner(const T* c, int deg, const T& x) {
+    T p = c[deg];
+    for (int k = deg - 1; k >= 0; --k) p = O::add(p * x, c[k]);
+    return p;
+}
+constexpr int kKernels = 64;
+template <int F>
+[[gnu::noinline]] void det_of(const T* pts, T* z, int reps) {
+    kairn::upward::Scope scope;
+    for (int r = 0; r < reps; ++r) {
+        for (int i = 0; i < kKernels; ++i) z[i] = det3pt<Ops<F>>(pts + 12 * i);
+        __asm__ __volatile__("" ::: "memory");
+    }
+}
+template <int F>
+[[gnu::noinline]] void horner_of(const T* c, int deg, const T* xs, T* z, int reps) {
+    kairn::upward::Scope scope;
+    for (int r = 0; r < reps; ++r) {
+        for (int i = 0; i < kKernels; ++i) z[i] = horner<Ops<F>>(c, deg, xs[i]);
+        __asm__ __volatile__("" ::: "memory");
+    }
+}
+void mode_kernels(int samples, std::uint64_t seed) {
+    constexpr int kF[] = {NATIVE, CASCADE, CASCADE4, WARM, WARMI};
+    using DetFn = void (*)(const T*, T*, int);
+    using HorFn = void (*)(const T*, int, const T*, T*, int);
+    const DetFn dets[] = {det_of<NATIVE>, det_of<CASCADE>, det_of<CASCADE4>, det_of<WARM>, det_of<WARMI>};
+    const HorFn hors[] = {horner_of<NATIVE>, horner_of<CASCADE>, horner_of<CASCADE4>, horner_of<WARM>, horner_of<WARMI>};
+    std::vector<T> z(kKernels);
+    auto best_of = [&](auto&& run) {
+        run(2);
+        double best = 1e30;
+        for (int s = 0; s < samples; ++s) {
+            const auto t0 = std::chrono::steady_clock::now();
+            run(16);
+            const auto t1 = std::chrono::steady_clock::now();
+            best = std::min(best, std::chrono::duration<double, std::nano>(t1 - t0).count() / (16.0 * kKernels));
+        }
+        return best;
+    };
+    std::printf("ns per evaluation (minimum of %d samples); cold: the share of the sums of the native form that took the cold path\n", samples);
+    std::printf("%-44s %8s", "kernel", "cold");
+    for (int f : kF) std::printf(" %10s", kForm[f]);
+    std::printf("\n");
+    Rng g{seed};
+    {   // half a second of work first
+        std::vector<T> pts(12 * kKernels, T(1.0));
+        const auto t0 = std::chrono::steady_clock::now();
+        while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(500)) dets[0](pts.data(), z.data(), 4);
+    }
+    for (int e : {8, 20, 30, 60}) {
+        std::vector<T> pts;
+        for (int i = 0; i < 12 * kKernels; ++i) pts.push_back(T(((g.next() & 1) ? 1.0 : -1.0) * std::ldexp(1.0 + g.unit(), g.range(-e, e))));
+        const long c0 = cold_now();
+        dets[0](pts.data(), z.data(), 1);
+        const double share = 100.0 * double(cold_now() - c0) / (14.0 * kKernels);
+        char name[64];
+        std::snprintf(name, sizeof name, "det3pt, coordinates 2^[-%d, %d]", e, e);
+        std::printf("%-44s %7.2f%%", name, share);
+        for (std::size_t f = 0; f < sizeof kF / sizeof kF[0]; ++f) std::printf(" %10.1f", best_of([&](int reps) { dets[f](pts.data(), z.data(), reps); }));
+        std::printf("\n");
+        std::fflush(stdout);
+    }
+    const double t8[9] = {1, 0, -32, 0, 160, 0, -256, 0, 128};
+    std::vector<T> ct8, cexp;
+    for (double c : t8) ct8.push_back(T(c));
+    {
+        kairn::upward::Scope scope;   // 1/k! rounded up, as points of the type (one limb)
+        double f = 1;
+        for (int k = 0; k <= 16; ++k) {
+            cexp.push_back(T(1.0 / f));
+            f *= k + 1;
+        }
+    }
+    for (int poly = 0; poly < 2; ++poly)
+        for (auto [kmin, kmax] : {std::pair<int, int>{0, 1}, {10, 20}, {30, 40}, {50, 60}, {80, 100}}) {
+            std::vector<T> xs;
+            for (int i = 0; i < kKernels; ++i) {
+                const double t = ((g.next() & 1) ? 1.0 : -1.0) * std::ldexp(1.0 + g.unit(), -g.range(kmin, kmax));
+                const double w = std::fabs(t) * std::ldexp(0.5 + 0.5 * g.unit(), -80);
+                Exact lo, hi;
+                lo.add(t);
+                lo.sub(w);
+                hi.add(t);
+                hi.add(w);
+                xs.push_back(of_state(make(lo, hi)));
+            }
+            const std::vector<T>& c = poly ? cexp : ct8;
+            const int deg = poly ? 16 : 8;
+            const long c0 = cold_now();
+            hors[0](c.data(), deg, xs.data(), z.data(), 1);
+            const double share = 100.0 * double(cold_now() - c0) / (double(deg) * kKernels);
+            char name[80];
+            std::snprintf(name, sizeof name, "%s, |x| in 2^[-%d, -%d]", poly ? "Taylor exp deg 16" : "Horner T8", kmax, kmin);
+            std::printf("%-44s %7.2f%%", name, share);
+            for (std::size_t f = 0; f < sizeof kF / sizeof kF[0]; ++f)
+                std::printf(" %10.1f", best_of([&](int reps) { hors[f](c.data(), deg, xs.data(), z.data(), reps); }));
+            std::printf("\n");
+            std::fflush(stdout);
+        }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -541,6 +668,7 @@ int main(int argc, char** argv) {
     if (mode == "gaps") mode_gaps(n ? n : 100000, seed);
     else if (mode == "time") mode_time(n ? int(n) : 31, seed);
     else if (mode == "cold") mode_cold(n ? int(n) : 15, seed);
+    else if (mode == "kernels") mode_kernels(n ? int(n) : 15, seed);
     else std::printf("unknown mode %s\n", mode.c_str());
     return 0;
 }

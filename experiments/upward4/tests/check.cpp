@@ -225,10 +225,10 @@ struct Verdict {
 // add.warm, add.lanes, add.cascade+lanes, add.inexact (a reference: the heads' error rounded up, not
 // exact), sub.cascade, add_num.cascade.
 enum Op { ADD, ADD_SLOPPY, SUB, MUL_BRANCH, MUL_TABLE, MUL_SEL2, MUL_SEL4, SQR, SQR_SEL, ADD_NUM, MUL_NUM, NEG, ADD_CASCADE, ADD_CASCADE3,
-          ADD_CASCADEB, ADD_CASCADE4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE, CONV_I2, TO_I2, TO_U2, FROM_U2, TO_U1, FROM_U1,
+          ADD_CASCADEB, ADD_CASCADE4, ADD_CASCADEL4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE, CONV_I2, TO_I2, TO_U2, FROM_U2, TO_U1, FROM_U1,
           BOUNDS, ARR_ADD, ARR_SUB, ARR_MUL, N_OPS };
 const char* const kOpName[N_OPS] = {"add", "add.sloppy", "sub", "mul.branch", "mul.table", "mul.sel2", "mul.sel4", "sqr", "sqr.sel",
-                                    "add_num", "mul_num", "neg", "add.cascade", "add.cascade3", "add.cascadeb", "add.cascade4", "add.warm", "add.warmi", "add.lanes",
+                                    "add_num", "mul_num", "neg", "add.cascade", "add.cascade3", "add.cascadeb", "add.cascade4", "add.cascadel4", "add.warm", "add.warmi", "add.lanes",
                                     "add.cascade+lanes", "add.inexact", "sub.cascade", "add_num.cascade", "from_i2", "to_i2", "to_u2",
                                     "from_u2", "to_u1", "from_u1", "bounds", "arrays.add", "arrays.sub", "arrays.mul"};
 Op judged(Op op) { return op == ARR_ADD ? ADD : op == ARR_SUB ? SUB : op == ARR_MUL ? MUL_BRANCH : op; }
@@ -354,6 +354,7 @@ Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, bool ty
     case ADD_CASCADE3:
     case ADD_CASCADEB:
     case ADD_CASCADE4:
+    case ADD_CASCADEL4:
     case ADD_WARM:
     case ADD_WARMI:
     case ADD_LANES:
@@ -438,6 +439,7 @@ u4::Interval apply(Op op, const u4::Interval& x, const u4::Interval& y, double t
     case ADD_CASCADE3: z = d4::add_cascade3_r(a, b); break;
     case ADD_CASCADEB: z = d4::add_cascadeb_r(a, b); break;
     case ADD_CASCADE4: z = d4::add_cascade4_r(a, b); break;
+    case ADD_CASCADEL4: z = d4::add_cascadel4_r(a, b); break;
     case ADD_WARM: z = d4::add_warm_r(a, b); break;
     case ADD_WARMI: z = d4::add_warmi_r(a, b); break;
     case ADD_LANES: z = d4::add_lanes_r(a, b); break;
@@ -925,14 +927,16 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
 // --- The cascade of the prototypes (upward4_forms.hpp, two_sum_cascade4), step by step --------------------
 //
 // Its argument: with a the operand of the greater magnitude, r = RU(a - s) is exact (Fast2Sum's first two
-// operations in a directed mode, Boldo, Graillat and Muller), and so are q1 = RU(c1 - r), q2 = RU(c2 + q1),
-// q3 = RU(c3 + q2) (the same lemma on (r, b), (-q1, b), (-q2, b)); each c_k <= 0; the rest d = x + y - s -
-// c1 - c2 - c3 - c4 is in (-ulp(c4), 0] (0 where c4 = 0). Checked here in exact arithmetic on pairs of
-// numbers of every gap of exponents from 0 to 1100, significands random, short (a few bits) or a power of
-// two, both signs, subnormal numbers and zeros included, the same operations in the same order as the
-// template (one number per lane; scalar code under the mode upward).
+// operations in a directed mode, Boldo, Graillat and Muller), and so are n1 = RU(r - c1), n2 = RU(n1 - c2),
+// n3 = RU(n2 - c3) (the same lemma on (r, b), (n1, b), (n2, b)); each c_k <= 0; the rest d = x + y - s -
+// c1 - c2 - c3 - c4 is in (-ulp(c4), 0] (0 where c4 = 0). (The upper bound s + c1 + ... + c4 >= x + y does
+// not need the exactness: tested here too.) Checked in exact arithmetic on pairs of numbers of every gap
+// of exponents from 0 to 1100, significands random, short (a few bits) or a power of two, both signs,
+// subnormal numbers and zeros included, the same operations in the same order as the template (one
+// number per lane; scalar code under the mode upward).
 struct CascadeStat {
     long n = 0, bad = 0, nonzero_c2 = 0, nonzero_c3 = 0, nonzero_c4 = 0, nonzero_d = 0;
+    long swapped_n = 0, swapped_inexact = 0, swapped_bad = 0;   // the operands in the wrong order
     std::string first_bad;
 };
 double cascade_operand(Rng& g, int e) {
@@ -953,7 +957,8 @@ void check_cascade(long n, std::uint64_t seed) {
         const int ex = g.range(-1074, 1023), gap = g.range(0, 1100);
         const double x = g.range(0, 99) == 0 ? 0.0 : cascade_operand(g, ex);
         const double y = g.range(0, 99) == 0 ? 0.0 : cascade_operand(g, std::max(-1074, ex - gap));
-        double a, b, s, r, c1, q1, c2, q2, c3, q3, c4;
+        double a, b, s, r, c1, n1, c2, n2, c3, n3, c4;
+        double w[6];   // the same with the operands in the wrong order (the smaller first): s, c1..c4, r
         {
             kairn::upward::Scope scope;
             volatile double vx = x, vy = y;
@@ -965,27 +970,30 @@ void check_cascade(long n, std::uint64_t seed) {
             if (!(std::fabs(s) < kInf)) continue;   // an overflow: the fast path's test sends it to the cold path
             r = a - s;
             c1 = r + b;
-            q1 = c1 - r;
-            c2 = b - q1;
-            q2 = c2 + q1;
-            c3 = b - q2;
-            q3 = c3 + q2;
-            c4 = b - q3;
+            n1 = r - c1;
+            c2 = b + n1;
+            n2 = n1 - c2;
+            c3 = b + n2;
+            n3 = n2 - c3;
+            c4 = b + n3;
+            // the wrong order: the lemma's hypothesis does not hold, r need not be exact; still an
+            // upper bound (the chain of inequalities of the template's comment)
+            const double wr = b - s, w1 = wr + a, wn1 = wr - w1, w2 = a + wn1, wn2 = wn1 - w2, w3 = a + wn2, wn3 = wn2 - w3, w4 = a + wn3;
+            w[0] = s, w[1] = w1, w[2] = w2, w[3] = w3, w[4] = w4, w[5] = wr;
         }
         ++st.n;
         std::string why;
-        auto exact_eq = [&](double v, double p, double q, bool minus, const char* what) {   // v == p + (minus ? -q : q)
+        auto exact_eq = [&](double v, double p, double q, const char* what) {   // v == p - q
             e.clear();
             e.add(p);
-            if (minus) e.sub(q);
-            else e.add(q);
+            e.sub(q);
             e.sub(v);
             if (e.sign() != 0) why += std::string(what) + " not exact; ";
         };
-        exact_eq(r, a, s, true, "r = a - s");
-        exact_eq(q1, c1, r, true, "q1 = c1 - r");
-        exact_eq(q2, c2, q1, false, "q2 = c2 + q1");
-        exact_eq(q3, c3, q2, false, "q3 = c3 + q2");
+        exact_eq(r, a, s, "r = a - s");
+        exact_eq(n1, r, c1, "n1 = r - c1");
+        exact_eq(n2, n1, c2, "n2 = n1 - c2");
+        exact_eq(n3, n2, c3, "n3 = n2 - c3");
         if (c1 > 0 || c2 > 0 || c3 > 0 || c4 > 0) why += "a positive c; ";
         f.clear();   // d = x + y - s - c1 - c2 - c3 - c4: in (-ulp(c4), 0]
         f.add(x);
@@ -1000,6 +1008,26 @@ void check_cascade(long n, std::uint64_t seed) {
             w.add(u4);
             if (c4 == 0 || w.sign() <= 0) why += "the rest is not below a unit of c4; ";
         }
+        {
+            ++st.swapped_n;
+            Exact h;
+            h.add(x);
+            h.add(y);
+            for (int k = 0; k < 5; ++k) h.sub(w[k]);
+            if (h.sign() > 0) {
+                ++st.swapped_bad;
+                if (st.first_bad.empty()) {
+                    char buf[300];
+                    std::snprintf(buf, sizeof buf, "x=%a y=%a in the wrong order: not an upper bound", x, y);
+                    st.first_bad = buf;
+                }
+            }
+            Exact rr;   // was r exact in the wrong order?
+            rr.add(b);
+            rr.sub(s);
+            rr.sub(w[5]);
+            if (rr.sign() != 0) ++st.swapped_inexact;
+        }
         if (c2 != 0) ++st.nonzero_c2;
         if (c3 != 0) ++st.nonzero_c3;
         if (c4 != 0) ++st.nonzero_c4;
@@ -1012,10 +1040,11 @@ void check_cascade(long n, std::uint64_t seed) {
             }
         }
     }
-    std::printf("cascade n=%ld wrong=%ld (c2 != 0: %ld, c3 != 0: %ld, c4 != 0: %ld, rest d != 0: %ld)\n", st.n, st.bad, st.nonzero_c2, st.nonzero_c3,
-                st.nonzero_c4, st.nonzero_d);
+    std::printf("cascade n=%ld wrong=%ld (c2 != 0: %ld, c3 != 0: %ld, c4 != 0: %ld, rest d != 0: %ld); in the wrong order: n=%ld, r not "
+                "exact %ld, not an upper bound %ld\n",
+                st.n, st.bad, st.nonzero_c2, st.nonzero_c3, st.nonzero_c4, st.nonzero_d, st.swapped_n, st.swapped_inexact, st.swapped_bad);
     if (!st.first_bad.empty()) std::printf("  first wrong: %s\n", st.first_bad.c_str());
-    if (st.bad) failures += 1;
+    if (st.bad || st.swapped_bad) failures += 1;
 }
 
 void run_special() {
@@ -1174,7 +1203,7 @@ int main(int argc, char** argv) {
 #endif
     );
     std::vector<Op> all = {ADD, ADD_SLOPPY, SUB, MUL_BRANCH, MUL_TABLE, MUL_SEL2, MUL_SEL4, SQR, SQR_SEL, ADD_NUM, MUL_NUM, NEG,
-                           ADD_CASCADE, ADD_CASCADE3, ADD_CASCADEB, ADD_CASCADE4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE};
+                           ADD_CASCADE, ADD_CASCADE3, ADD_CASCADEB, ADD_CASCADE4, ADD_CASCADEL4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE};
     if (const char* only = std::getenv("X4_OPS")) {   // a comma-separated list of operations, for debugging
         std::vector<Op> keep;
         for (Op op : all)
