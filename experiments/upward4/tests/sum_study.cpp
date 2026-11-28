@@ -13,7 +13,8 @@
 //          counting);
 //   cold   the time of the exact cold path and of its parts, by gap;
 //   kernels  the benchmark's determinant and Horner, and a Taylor polynomial, on operands of wider ranges
-//          of magnitudes: the share of their sums that took the cold path, and the time of each form.
+//          of magnitudes: the share of their sums that took the cold path, and the time of each form;
+//   arrays the functions on arrays, the type's add and the prototypes', ns per element.
 #include <kairn/experimental/upward4.hpp>
 #include <kairn/experimental/upward4_forms.hpp>
 #include <kairn/kairn.hpp>
@@ -652,6 +653,86 @@ void mode_kernels(int samples, std::uint64_t seed) {
         }
 }
 
+// --- Mode arrays -------------------------------------------------------------------------------------------
+//
+// The functions on arrays: the type's add (upward4_arrays.hpp) and the prototypes' (add_arrays<1>, the
+// cascade, and add_arrays<4>, cascade4), ns per element on 256 elements, the operand sets of mode time.
+template <int F>
+[[gnu::noinline]] void arr_of(const u4::View<double>& z, const u4::View<const double>& x, const u4::View<const double>& y, int reps) {
+    for (int r = 0; r < reps; ++r) {
+        if constexpr (F == 0) u4::add(z, x, y);
+        else d4::add_arrays<F>(z, x, y);
+        __asm__ __volatile__("" ::: "memory");
+    }
+}
+void mode_arrays(int samples, std::uint64_t seed) {
+    Rng g{seed};
+    std::vector<Set> sets;
+    {
+        Set s{"benchmark's (2 limbs, 2^-80, 2^+-8)", {}, {}};
+        for (int i = 0; i < kN; ++i) {
+            s.x.push_back(of_state(bench_like(g)));
+            s.y.push_back(of_state(bench_like(g)));
+        }
+        sets.push_back(s);
+    }
+    sets.push_back(spread_set("any kind, 2^+-60", g, 60));
+    sets.push_back(spread_set("any kind, 2^+-300", g, 300));
+    sets.push_back(gap_set("gap 60", g, 60, 60, {0, 1, 2, 3, 4}));
+    std::vector<double> buf(24 * kN);
+    auto view = [&](int k) {
+        u4::View<double> v;
+        for (int i = 0; i < 4; ++i) {
+            v.u[i] = &buf[size_t((8 * k + i) * kN)];
+            v.n[i] = &buf[size_t((8 * k + 4 + i) * kN)];
+        }
+        v.size = kN;
+        return v;
+    };
+    auto cview = [](const u4::View<double>& v) {
+        u4::View<const double> c;
+        for (int i = 0; i < 4; ++i) c.u[i] = v.u[i], c.n[i] = v.n[i];
+        c.size = v.size;
+        return c;
+    };
+    const u4::View<double> vx = view(0), vy = view(1), vz = view(2);
+    using AFn = void (*)(const u4::View<double>&, const u4::View<const double>&, const u4::View<const double>&, int);
+    const AFn fns[3] = {arr_of<0>, arr_of<1>, arr_of<4>};
+    std::printf("functions on arrays, ns per element (256 elements, minimum of %d samples)\n%-38s %12s %12s %12s\n", samples, "operands", "type's add",
+                "cascade", "cascade4");
+    bool warmed = false;
+    for (const Set& s : sets) {
+        for (int i = 0; i < kN; ++i) {
+            double p[8], q[8];
+            s.x[size_t(i)].to_limbs(p);
+            s.y[size_t(i)].to_limbs(q);
+            for (int k = 0; k < 4; ++k) {
+                vx.u[k][i] = p[2 * k], vx.n[k][i] = p[2 * k + 1];
+                vy.u[k][i] = q[2 * k], vy.n[k][i] = q[2 * k + 1];
+            }
+        }
+        if (!warmed) {   // half a second of work first
+            const auto t0 = std::chrono::steady_clock::now();
+            while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(500)) fns[0](vz, cview(vx), cview(vy), 16);
+            warmed = true;
+        }
+        std::printf("%-38s", s.name.c_str());
+        for (const AFn fn : fns) {
+            fn(vz, cview(vx), cview(vy), 4);
+            double best = 1e30;
+            for (int k = 0; k < samples; ++k) {
+                const auto t0 = std::chrono::steady_clock::now();
+                fn(vz, cview(vx), cview(vy), 64);
+                const auto t1 = std::chrono::steady_clock::now();
+                best = std::min(best, std::chrono::duration<double, std::nano>(t1 - t0).count() / (64.0 * kN));
+            }
+            std::printf(" %12.2f", best);
+        }
+        std::printf("\n");
+        std::fflush(stdout);
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -669,6 +750,7 @@ int main(int argc, char** argv) {
     else if (mode == "time") mode_time(n ? int(n) : 31, seed);
     else if (mode == "cold") mode_cold(n ? int(n) : 15, seed);
     else if (mode == "kernels") mode_kernels(n ? int(n) : 15, seed);
+    else if (mode == "arrays") mode_arrays(n ? int(n) : 31, seed);
     else std::printf("unknown mode %s\n", mode.c_str());
     return 0;
 }

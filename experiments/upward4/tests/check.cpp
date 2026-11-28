@@ -225,13 +225,15 @@ struct Verdict {
 // add.warm, add.lanes, add.cascade+lanes, add.inexact (a reference: the heads' error rounded up, not
 // exact), sub.cascade, add_num.cascade.
 enum Op { ADD, ADD_SLOPPY, SUB, MUL_BRANCH, MUL_TABLE, MUL_SEL2, MUL_SEL4, SQR, SQR_SEL, ADD_NUM, MUL_NUM, NEG, ADD_CASCADE, ADD_CASCADE3,
-          ADD_CASCADEB, ADD_CASCADE4, ADD_CASCADEL4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE, CONV_I2, TO_I2, TO_U2, FROM_U2, TO_U1, FROM_U1,
-          BOUNDS, ARR_ADD, ARR_SUB, ARR_MUL, N_OPS };
+          ADD_CASCADEB, ADD_CASCADE4, ADD_CASCADEL4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE, ADD_NUM_CASCADE4, CONV_I2, TO_I2, TO_U2, FROM_U2, TO_U1, FROM_U1,
+          BOUNDS, ARR_ADD, ARR_SUB, ARR_MUL, ARR_ADD_C1, ARR_ADD_C4, N_OPS };
 const char* const kOpName[N_OPS] = {"add", "add.sloppy", "sub", "mul.branch", "mul.table", "mul.sel2", "mul.sel4", "sqr", "sqr.sel",
                                     "add_num", "mul_num", "neg", "add.cascade", "add.cascade3", "add.cascadeb", "add.cascade4", "add.cascadel4", "add.warm", "add.warmi", "add.lanes",
-                                    "add.cascade+lanes", "add.inexact", "sub.cascade", "add_num.cascade", "from_i2", "to_i2", "to_u2",
-                                    "from_u2", "to_u1", "from_u1", "bounds", "arrays.add", "arrays.sub", "arrays.mul"};
-Op judged(Op op) { return op == ARR_ADD ? ADD : op == ARR_SUB ? SUB : op == ARR_MUL ? MUL_BRANCH : op; }
+                                    "add.cascade+lanes", "add.inexact", "sub.cascade", "add_num.cascade", "add_num.cascade4", "from_i2", "to_i2", "to_u2",
+                                    "from_u2", "to_u1", "from_u1", "bounds", "arrays.add", "arrays.sub", "arrays.mul", "arrays.add.cascade", "arrays.add.cascade4"};
+Op judged(Op op) {
+    return op == ARR_ADD ? ADD : op == ARR_SUB ? SUB : op == ARR_MUL ? MUL_BRANCH : op == ARR_ADD_C1 ? ADD_CASCADE : op == ARR_ADD_C4 ? ADD_CASCADE4 : op;
+}
 
 // A product of two bounds (extended reals; 0 times an infinity is 0), compared with a bound v: the sign
 // of v - corner, and |v - corner| and the corner's value (approximate) when both are finite.
@@ -264,7 +266,7 @@ int cmp_corner(const XV& v, const XV& a, const XV& b, Exact& t, double* diff, do
 
 Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, bool type_result, const I4* zs, Exact& e) {
     Verdict v;
-    const bool unary = op == SQR || op == SQR_SEL || op == NEG || op >= CONV_I2 || op == ADD_NUM || op == MUL_NUM || op == ADD_NUM_CASCADE;
+    const bool unary = op == SQR || op == SQR_SEL || op == NEG || op >= CONV_I2 || op == ADD_NUM || op == MUL_NUM || op == ADD_NUM_CASCADE || op == ADD_NUM_CASCADE4;
     const bool empty_in = x.empty || (!unary && y.empty);
     if (empty_in) {
         if (!z.empty) {
@@ -364,6 +366,7 @@ Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, bool ty
     case SUB_CASCADE: check_sum(x.lo, negx(y.hi), x.hi, negx(y.lo)); break;
     case ADD_NUM:
     case ADD_NUM_CASCADE:
+    case ADD_NUM_CASCADE4:
         if (t_whole) {
             if (!(z.lo.inf == -1 && z.hi.inf == 1)) {
                 v.ok = false;
@@ -447,6 +450,7 @@ u4::Interval apply(Op op, const u4::Interval& x, const u4::Interval& y, double t
     case ADD_INEXACT: z = d4::add_inexact_r(a, b); break;
     case SUB_CASCADE: z = d4::add_cascade_r(a, d4::neg_r(b)); break;
     case ADD_NUM_CASCADE: z = d4::add_num_cascade_r(a, t); break;
+    case ADD_NUM_CASCADE4: z = d4::add_num_cascade4_r(a, t); break;
     default: z = a; break;
     }
     d4::bar(z);
@@ -487,6 +491,8 @@ void apply_arrays(Op op, const std::vector<u4::Interval>& x, const std::vector<u
         return c;
     };
     if (op == ARR_ADD) u4::add(vz, cview(vx), cview(vy));
+    else if (op == ARR_ADD_C1) d4::add_arrays<1>(vz, cview(vx), cview(vy));
+    else if (op == ARR_ADD_C4) d4::add_arrays<4>(vz, cview(vx), cview(vy));
     else if (op == ARR_SUB) u4::sub(vz, cview(vx), cview(vy));
     else u4::mul(vz, cview(vx), cview(vy));
     z.resize(n);
@@ -865,7 +871,7 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
             }
         }
         if (cx.size() == 256 || i == n - 1) {
-            for (Op op : {ARR_ADD, ARR_SUB, ARR_MUL}) {
+            for (Op op : {ARR_ADD, ARR_SUB, ARR_MUL, ARR_ADD_C1, ARR_ADD_C4}) {
                 std::vector<u4::Interval> cz;
                 const long cold_before = cold_calls();
                 apply_arrays(op, cx, cy, cz);
@@ -1164,7 +1170,7 @@ void run_special() {
                 ax.push_back(a);
                 ay.push_back(b);
             }
-        for (Op op : {ARR_ADD, ARR_SUB, ARR_MUL}) {
+        for (Op op : {ARR_ADD, ARR_SUB, ARR_MUL, ARR_ADD_C1, ARR_ADD_C4}) {
             apply_arrays(op, ax, ay, az);
             for (std::size_t k = 0; k < az.size(); ++k) {
                 const I4 zs = state(az[k]);
@@ -1203,7 +1209,7 @@ int main(int argc, char** argv) {
 #endif
     );
     std::vector<Op> all = {ADD, ADD_SLOPPY, SUB, MUL_BRANCH, MUL_TABLE, MUL_SEL2, MUL_SEL4, SQR, SQR_SEL, ADD_NUM, MUL_NUM, NEG,
-                           ADD_CASCADE, ADD_CASCADE3, ADD_CASCADEB, ADD_CASCADE4, ADD_CASCADEL4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE};
+                           ADD_CASCADE, ADD_CASCADE3, ADD_CASCADEB, ADD_CASCADE4, ADD_CASCADEL4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE, ADD_NUM_CASCADE4};
     if (const char* only = std::getenv("X4_OPS")) {   // a comma-separated list of operations, for debugging
         std::vector<Op> keep;
         for (Op op : all)

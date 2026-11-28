@@ -375,6 +375,72 @@ KAIRN_FORCEINLINE R4 add_num_cascade_r(const R4& x, double t) noexcept {
         return add_num_special(x, t);
     return z;
 }
+// The same with cascade4's network: c3 and the level-3 error g2 joining level 3 exactly, c4 the last
+// level: (s0, c1..c4) = cascade4(x0, t); (t1, f1) = nonpos(x1, c1); (s0, t1) = two_sum(s0, t1); (u, g) =
+// nonpos(x2, f1); (t2, g2) = nonpos(u, c2); (u, h1) = nonpos(x3, g); (u, h2) = nonpos(u, g2); (t3, h3) =
+// nonpos(u, c3); t4 = RU(c4 + RU(h1 + RU(h2 + h3))); renorm5_sum(s0, t1, t2, t3, t4).
+KAIRN_FORCEINLINE R4 add_num_cascade4_r(const R4& x, double t) noexcept {
+    V tt = vmake(t, -t);
+    bar(tt);
+    V s0, c1, c2, c3, c4, t1, f1, u, g, t2, g2, t3, h1, h2, h3;
+    two_sum_cascade4(x.r0, tt, s0, c1, c2, c3, c4);
+    two_sum_nonpos(x.r1, c1, t1, f1);
+    two_sum(s0, t1, s0, t1);
+    two_sum_nonpos(x.r2, f1, u, g);
+    two_sum_nonpos(u, c2, t2, g2);
+    two_sum_nonpos(x.r3, g, u, h1);
+    two_sum_nonpos(u, g2, u, h2);
+    two_sum_nonpos(u, c3, t3, h3);
+    const V t4 = add(c4, add(h1, add(h2, h3)));
+    R4 z;
+    renorm5_sum(s0, t1, t2, t3, t4, z.r0, z.r1, z.r2, z.r3);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(tt)), vset(0x1p-48)));
+    if (!(all_set(ok) && normal(z)) || !(std::fabs(t) < kInf)) [[unlikely]]
+        return add_num_special(x, t);
+    return z;
+}
+
+// The functions on arrays with a prototype's network: add_arrays<F>(z, x, y) is upward4_arrays.hpp's add
+// with the sum of each pack computed by qadd_cascade (F = 1) or qadd_cascade4 (F = 4) and the same tests
+// but the heads' exactness (a deep cancellation, the invariant lane by lane); a pack in which an element
+// fails, and the remainder, through the prototype's operator (add_cascade_r, add_cascade4_r), so that each
+// element is that operator's result bit for bit (the checks compare them).
+template <int F>
+KAIRN_FORCEINLINE void sum_bound_cascade(const AP* x, const AP* y, AP* z, AM& ok) noexcept {
+    if constexpr (F == 4) qadd_cascade4(x[0], x[1], x[2], x[3], y[0], y[1], y[2], y[3], z[0], z[1], z[2], z[3]);
+    else qadd_cascade(x[0], x[1], x[2], x[3], y[0], y[1], y[2], y[3], z[0], z[1], z[2], z[3]);
+    ok = mand(ok, not_small(z[0], mul(vmax(vabs(x[0]), vabs(y[0])), bcast<AP>(0x1p-48))));
+    ok = mand(ok, normal_lanes(z[0], z[1], z[2], z[3]));
+}
+template <int F>
+KAIRN_FORCEINLINE Interval add_element_cascade(const Interval& p, const Interval& q) noexcept {
+    R4 a = p.r_, b = q.r_;
+    pin(a);
+    bar(b);
+    R4 z = F == 4 ? add_cascade4_r(a, b) : add_cascade_r(a, b);
+    bar(z);
+    return Interval(z);
+}
+template <int F>
+void add_arrays(const View<double>& z, const View<const double>& x, const View<const double>& y) noexcept {
+    ::kairn::upward::detail::RegisterScope scope;
+    const std::size_t n = z.size;
+    std::size_t k = 0;
+    for (; k + kAW <= n; k += kAW) {
+        Pack a = load(x, k), b = load(y, k);
+        barriers(a, b);
+        Pack c;
+        AM ok = all_mask<AP>();
+        sum_bound_cascade<F>(a.u, b.u, c.u, ok);
+        sum_bound_cascade<F>(a.n, b.n, c.n, ok);
+        if (!all_set(ok)) [[unlikely]] {
+            for (std::size_t j = k; j < k + kAW; ++j) put(z, j, add_element_cascade<F>(element(x, j), element(y, j)));
+            continue;
+        }
+        store(z, k, c);
+    }
+    for (; k < n; ++k) put(z, k, add_element_cascade<F>(element(x, k), element(y, k)));
+}
 
 // --- The products ------------------------------------------------------------------------------------------
 //
