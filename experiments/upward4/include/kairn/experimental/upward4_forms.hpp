@@ -88,10 +88,12 @@ KAIRN_FORCEINLINE void two_sum_cascade(P x, P y, P& s, P& c1, P& c2, P& c3) noex
 
 // qadd_cascade: the type's accurate network (qadd_accurate) with the heads' two-sum replaced by the
 // cascade: c1 takes the place of e0 in level 1, c2 joins level 2 by one more two_sum_nonpos (its error
-// g3, of level 3, with c3, of level 3, joins level 4: t4 rounded up, an error of at most a unit of level
-// 4's last place, about 2^-212 of the result). Every term after the heads is still not positive, so every
-// two-sum after the heads' has an exact error (two_sum_nonpos), and no test of exactness is needed.
-// Where the heads' error is a number, c2 = c3 = g3 = 0 and the values are qadd_accurate's.
+// g3, of level 3, with c3, of level 3, joins the last level: t4 rounded up, each rounding a unit of the
+// last place of a level-3 term; in a sum of far magnitudes the head steps up and back down through the
+// levels, whose terms are then larger than the result's, and the excess measured reaches 12 u^4, against
+// 2 for the type's: README). Every term after the heads is still not positive, so every two-sum after the
+// heads' has an exact error (two_sum_nonpos), and no test of exactness is needed. Where the heads' error
+// is a number, c2 = c3 = g3 = 0 and the values are qadd_accurate's.
 template <class P>
 KAIRN_FORCEINLINE void qadd_cascade(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3) noexcept {
     P s0, c1, c2, c3, s1, e1, s2, e2, s3, e3;

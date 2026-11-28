@@ -110,7 +110,8 @@ the format, and the test of the heads' two-sum sends the sum to the exact cold p
 120 ns on the M3): right, but slow there. It happens to 30% of the sums of numbers spread over
 $2^{\pm 60}$ and to 82 to 83% of those over $2^{\pm 300}$ or $2^{\pm 500}$, and to none on the
 benchmark's operands, whose magnitudes are within $2^{\pm 8}$ ("How often each operation takes the cold
-path", below). No fast path for sums of very different magnitudes exists yet.
+path", below). No fast path for sums of very different magnitudes exists yet in the type; prototypes of one
+are measured in "Sums of far magnitudes", below.
 
 ### The product
 
@@ -171,7 +172,7 @@ predicates, `width`, `radius`, `from_upward1`, `to_upward1`.
 
 **Missing**: division, square root, hull, intersection, comparisons beyond the sign predicates, `float`,
 MSVC, Windows; a fast path for sums of operands whose magnitudes differ by more than about $2^{53}$
-("The sum's cold path", above); a checked build's reports (`KAIRN_CHECKS` asserts the mode, as
+("The sum's cold path", above; prototypes in "Sums of far magnitudes"); a checked build's reports (`KAIRN_CHECKS` asserts the mode, as
 `kairn/upward.hpp`, and checks nothing of the operands).
 
 ### Special values
@@ -361,6 +362,128 @@ grew by at most 0.2 (the cases that took the exact path before now take the fast
 at most 1.8. Below about $2^{-860}$ (the classes of tiny values and of $2^{\pm 500}$) a product's result
 has fewer than 212 bits of the format below it, and the excess is that of the best upper quadruple, which
 the cold path gives.
+
+## Sums of far magnitudes (prototypes, 2026-11-28)
+
+**PROTOTYPES, NOT THE TYPE'S, NOT VERIFIED.** They are in
+`include/kairn/experimental/upward4_forms.hpp` beside the measured forms; the type's operators do not use
+them. This section says why the type's sum leaves its fast path so often, and what each prototype costs
+and gains, measured. The measurements other than the checks and the benchmark are made by
+`tests/sum_study.cpp` (built here as `x4-study-O2`, `x4-study-O3`, and `x4-studyc` with the cold paths
+counted; `x4-study MODE`, the modes `gaps`, `time`, `cold`, `kernels`, `arrays`); the benchmark's variants
+`cascade`, `cascade4` and `warm` (`bench/x4_type.cpp`) time the prototypes on its kernels.
+
+**The cause.** Measured by `tests/sum_study.cpp` (mode `gaps`, the type's tests lane by lane on pairs
+whose heads are $2^{-d}$ apart, every kind of operand): the only test that fails is the heads'
+exactness (`two_sum_x`); the cancellation test and the invariant never do. It fails in the lane whose
+smaller head is positive: lane 0 when the smaller operand's upper bound is positive, lane 1 when its
+lower bound is negative; for a point always exactly one lane, for an interval that contains zero both.
+The error of $s = \mathrm{RU}(a + b)$ is $(a - s) + b$, a run of ones from the last place of $s$ down to the
+last bit of $b$, a number only when the exponents differ by at most about 53 (Boldo, Graillat and Muller
+2017 state it for $p - 1 = 52$, as quoted by Yang et al., arXiv:2404.05948, Lemma 3.7). Share of the sums
+that take the cold path, by the gap $d$ between the heads' exponents (significands random, both signs):
+
+| $d$ | 0 to 53 | 54 | 55 | 56 | 58 | 60 | 70 | 80 | 100 and more |
+|---|---|---|---|---|---|---|---|---|---|
+| points of one or four limbs, narrow intervals, wide ones of one sign | 0 | 25-72% | 62-86% | 81-93% | 95-98% | 98.8-99.6% | 100% | 100% | 100% |
+| wide intervals, $x > 0 > y$ (a lane adds bounds closer than the heads) | 0 | 0 | 1.8% | 4.0% | 8.7% | 14% | 39% | 64% | 99.98% (100% from 104) |
+| the smaller operand containing zero (both lanes) | 0 (42-63% at 53) | 90% | 97.5% | 99.4% | 99.97% | 100% | 100% | 100% | 100% |
+
+(200 000 pairs per entry on the Zen 2 with GCC 13, 20 000 on the M3 with Apple clang, the same within
+sampling; each kind with both orders of signs; the gaps 0, 10, 20, 30, 40, 45, 48, 50 to
+56, 58, 60, 70, 80, 100, 104 to 107, 110, 120, 150, 159, 160, 200, 212, 250, 300, 500 and 1000 measured.)
+
+The same test is in the sum with a number (`x + t`), the difference, the functions on arrays (where a
+pack with one such element goes through the operators, two or four elements at a time) and `width`
+($U + N$). The benchmark's kernels avoid it only because their operands are within $2^{\pm 8}$
+(mode `kernels`): the determinant of points sends 2.3% of its sums to the cold path with coordinates over
+$2^{\pm 30}$ and 29% over $2^{\pm 60}$ (2.3 to 3.2 times slower); Horner's T8 at $|x| \le 2^{-30}$ half its
+sums (2.7 times slower on the M3, 4.0 to 4.6 on the Zen 2); a Taylor polynomial of degree 16 at
+$|x| \le 2^{-50}$ 79 to 100% (3.6 to 4.3 times, 5.9 to 8.3 on the Zen 2).
+
+**What the cold path costs** (mode `cold`, points of four limbs): 185-225 ns per sum on the M3 (Apple
+clang), 430-610 ns on the Zen 2; both lanes are recomputed even where one failed, each about half: building
+the accumulator (the terms, the range, the additions with carries) 33-45 ns on the M3 and 95-155 on the
+Zen 2, taking out the four limbs 45-65 and 90-150; 6 to 7 words of 64 bits for gaps up to 100 bits, 9 at
+300, 17 at 1000.
+The time is in loops whose lengths and carries depend on the data.
+
+**The prototypes.**
+
+- **`cascade`**: the error of the heads' sum written exactly as three numbers by Fast2Sum's exact second
+  step repeated (`two_sum_cascade`: $r = \mathrm{RU}(a - s)$, $c_1 = \mathrm{RU}(r + b)$,
+  $n_1 = \mathrm{RU}(r - c_1)$, $c_2 = \mathrm{RU}(b + n_1)$, $n_2 = \mathrm{RU}(n_1 - c_2)$,
+  $c_3 = \mathrm{RU}(b + n_2)$, with $a$ the operand of the greater magnitude), each step peeling about 53
+  bits of the run of ones; $c_1$ takes the place of $e_0$, $c_2$ joins level 2, $c_3$ and level 2's new
+  error are rounded into the last level. Every two-sum after the heads' then has non-positive operands
+  and an exact error, so the exactness test goes; no sum of far magnitudes leaves the fast path. Where
+  the heads' error is a number (every sum the type keeps on its fast path) $c_2 = c_3 = 0$ and the results
+  are the type's, bit for bit (the checks compare them: 23.6 million such sums per run of 2 million cases
+  per class, every prototype, no difference).
+- **`cascade4`**: the cascade one step deeper ($c_4$), and $c_3$ and level 2's new error kept exactly in
+  level 3 (two more two-sums).
+- **`warm`**, **`warmi`**: the type's fast path unchanged; where only its exactness test failed, `cascade4`'s
+  network as a second path (a call, or written in the operator), the exact cold path where that fails.
+- **`lanes`**: the type's sum with a cold path that recomputes only the lanes that failed.
+- **`inexact`** (a reference): the type's network without the exactness test, the heads' error rounded
+  up as the two-limb type does; an upper bound, but it loses up to $2^{-105}$ of the result.
+
+**The upper bound does not need the lemma.** The cascade carries its remainders negated ($n_k$), so that
+every rounding keeps the chain an upper bound: $e = (a - s) + b \le r + b \le c_1$, $e - c_1 \le b + n_1 \le
+c_2$, $e - c_1 - c_2 \le b + n_2 \le c_3$, for any numbers, whatever the exactness of the steps. The lemma
+of Boldo, Graillat and Muller (Fast2Sum's first two operations exact in a directed mode when the first
+operand is the larger) is what makes them exact, which only the tightness needs, as in the type's design.
+`check.cpp` tests both on 8 million pairs per run (every gap of exponents from 0 to 1100, short and
+subnormal significands, zeros): each step exact and the rest below a unit of the last term in the right
+order, and the upper bound in the wrong order, where $r$ is not exact in 93% of the pairs: no failure.
+
+**Checks** (`check.cpp`, seven classes added: gaps of exactly $2^{-20}$, $2^{-40}$, $2^{-100}$, $2^{-300}$,
+$2^{-50}$ to $2^{-56}$, $2^{-0}$ to $2^{-1000}$ with $x > 0 > y$, and a partial cancellation of 1 to 48
+bits; each prototype is an operation, the sum with a number and the functions on arrays too): 2 million
+cases per class, 21 classes, at `-O2` and `-O3` with GCC 13 and Clang 18 on the Zen 2, 200 000 per class
+for the forms of plain numbers and SSE without AVX2 and the checked build, and 200 000 per class with
+GCC 16 on the M3: every result contains the exact range and satisfies the invariant; the functions on
+arrays give the prototype operator's results bit for bit. Cold paths (the type's / `cascade` and
+`cascade4`): far gaps $2^{-60}$, $2^{-100}$, $2^{-300}$ 93% / 0; points over $2^{\pm 60}$ 30% / 0; any kind
+over $2^{\pm 500}$ 83% / 0; the cancellation class of 30 to 210 bits 38% / 31.5% (the cancellations of more
+than 48 bits, by design); near overflow 63% / 0.01%. The largest excess (units of $u^4$, every class): the
+type's 2; `cascade4` and `warm` 2, the same distribution as the type's (99th percentiles equal); `cascade`
+2 where the type keeps its fast path, up to 8 on the gaps of $2^{-50}$ to $2^{-100}$ and 12 on those of
+$2^{-300}$ and in the classes of wide ranges (99th percentile up to 7.9 against 1.9): rounding level 3's terms into the last level costs that much because the head steps
+up and back down (the run of ones) through levels whose terms are larger than the result's; `inexact`
+above $10^{30}$.
+
+**Times.** Within each run, over the type's sum on the same operands; three runs per level, `-O2` and
+`-O3` (M3 Apple clang | M3 GCC 16 | Zen 2 GCC 13 | Zen 2 Clang 18; the M3 not pinned, the Zen 2 one logical
+CPU of the second socket):
+
+| | `cascade` | `cascade4` | `warm` |
+|---|---|---|---|
+| benchmark: sum, loop | 0.99-1.01, 0.97-1.02, 1.03-1.04, 0.99-1.00 | 1.10-1.11, 1.09-1.18, 1.13-1.15, 1.07-1.10 | 1.00-1.01, 0.98-1.04, 1.00-1.01, 0.98-0.99 |
+| benchmark: sum, chain | 1.02-1.04, 1.03-1.04, 1.02, 1.01-1.03 | 1.11-1.12, 1.13, 1.12-1.13, 1.08-1.11 | 0.98-1.00, 1.00, 0.99-1.02, 1.07-1.09 |
+| benchmark: difference, loop | 0.99-1.00, 0.94-1.00, 1.04-1.07, 0.98-1.01 | 1.09, 1.06-1.11, 1.14-1.16, 1.05-1.09 | 0.99-1.00, 0.97-1.03, 1.01, 0.97-1.00 |
+| benchmark: determinant | 0.99-1.00, 0.98-1.01, 1.03-1.04 (one run 1.33), 1.01 | 1.05-1.15, 1.05-1.07, 1.08-1.17, 1.05-1.06 | 0.96-0.99, 0.96-0.97, 1.00-1.06, 1.01-1.02 |
+| benchmark: Horner | 0.96-1.01, 1.00-1.03, 1.01-1.02, 1.01-1.02 | 1.03-1.06, 1.05-1.07, 1.04, 1.05 | 0.98-1.02, 0.99-1.00, 0.99, 1.02-1.03 |
+| study: sums at gap $2^{-60}$, loop | 0.07-0.08, 0.06-0.08, 0.06-0.07, 0.07 | 0.08, 0.07-0.08, 0.06-0.08, 0.07 | 0.14-0.15, 0.12-0.14, 0.15-0.18, 0.16-0.17 |
+| study: any kind over $2^{\pm 300}$, loop | 0.08, 0.07-0.08, 0.06-0.07, 0.07 | 0.08-0.09, 0.07-0.08, 0.06-0.08, 0.07 | 0.13-0.15, 0.12-0.14, 0.14-0.17, 0.15-0.16 |
+
+In nanoseconds per sum of far magnitudes: the type 145-195 (M3), 400-560 (Zen 2); `cascade` 11.4 and
+27-29; `cascade4` 12.6 and 29.6-31; `warm` 21-23 and 52-78 (the call, the misprediction and both networks).
+The study's loops and chains (mode `time`) agree with the benchmark's ratios within 2%. On the benchmark's
+own operands `warm`'s fast path executes the type's instructions, yet Clang 18 made its chain 7-9% slower:
+the second path changes the code around the first. The functions on arrays with the prototypes' network
+(mode `arrays`, ns per element): the type's 12.6 / 14.0 / 15.6 (M3 Apple clang, Zen 2 GCC, Zen 2 Clang) on
+the benchmark's operands and 160-560 on far ones; `cascade` 11.8 / 15.3 / 14.2 and `cascade4` 13.3 / 16.5 /
+15.3 on both (the Zen 2's four elements per register). The lane-by-lane cold path (`lanes`) takes
+0.54-0.74 of the type's time on far sums: still 100-125 ns on the M3 and 235-320 on the Zen 2.
+
+**What it would change.** For the type's invariant, nothing: every result is still tested by `normal()`,
+and the cold path is the same. For the informal argument: the heads' two-sum is no longer tested for
+exactness; its error is kept exactly by a chain of exact steps whose exactness rests on the lemma the
+header already relies on, but whose upper bound does not; the tightness argument gains the cascade's
+rest ($< 2^{-211}$ of the result for `cascade`, below level 5 for `cascade4`). For a proof, the cascade's
+upper bound is a short chain of monotone roundings (easier than an exactness test whose failure branch
+leads to the integer accumulator); its tightness, like the rest of the network's, would need the lemma.
 
 ## What is argued, and what is only tested
 

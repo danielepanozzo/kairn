@@ -518,6 +518,9 @@ struct Stat {
     long cold = 0;     // results that took a cold path (counted with KAIRN_UPWARD4_COUNT)
     long warm = 0;     // results that took the warm path of the prototype add.warm
     long differ = 0;   // the functions on arrays: results not bit for bit the type's operator's
+    // The prototypes of the far sum, where the type's sum kept its fast path: results compared with the
+    // type's, as values and bit for bit.
+    long kept = 0, kept_value_differ = 0, kept_bits_differ = 0;
     std::vector<float> rel;
     std::string first_bad;
     double worst = -1;
@@ -846,12 +849,23 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
         if ((i & 15) == 0) check_exact_paths(sx, sy, es, e);
         cx.push_back(x);
         cy.push_back(y);
+        I4 type_sum{};
+        bool type_fast = false;
         for (Op op : ops) {
             if (!op_available(op) || op >= CONV_I2) continue;
             const long cold_before = cold_calls(), warm_before = warm_calls();
             const u4::Interval z = apply(op, x, y, t);
             if (cold_calls() != cold_before) ++mine[op].cold;
             if (warm_calls() != warm_before) ++mine[op].warm;
+            if (op == ADD) {
+                type_sum = state(z);
+                type_fast = cold_calls() == cold_before;
+            } else if (type_fast && op >= ADD_CASCADE && op <= ADD_CASCADE_LANES) {
+                const I4 zz = state(z);
+                ++mine[op].kept;
+                if (!same_values(zz, type_sum)) ++mine[op].kept_value_differ;
+                if (std::memcmp(&zz, &type_sum, sizeof zz) != 0) ++mine[op].kept_bits_differ;
+            }
             ++ops_run;
             const I4 zs = state(z);
             const Verdict v = judge(op, rx, ry, t, res_of(zs), true, &zs, e);
@@ -915,6 +929,9 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
                     (op == ADD_WARM || op == ADD_WARMI) ? (" warm=" + std::to_string(s.warm) + " (" + std::to_string(100.0 * double(s.warm) / double(s.n)) + "%)").c_str() : "");
         if (!s.first_bad.empty()) std::printf("  first: %s\n", s.first_bad.c_str());
         if (s.worst > 1e4 && op < CONV_I2) std::printf("  largest (%.3g u^4): %s\n", s.worst, s.worst_case.c_str());
+        if (s.kept)
+            std::printf("  %s %s: where the type's sum kept its fast path (%ld), results of other values %ld, other bits %ld\n", kOpName[op], cls,
+                        s.kept, s.kept_value_differ, s.kept_bits_differ);
         if (op >= ARR_ADD) std::printf("  %s %s: %ld of %ld results differ from the type's operator's\n", kOpName[op], cls, s.differ, s.n);
         if (s.bad || s.unnormalized || s.differ) failures += 1;
     }
