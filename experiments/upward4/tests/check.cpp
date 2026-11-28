@@ -5,8 +5,9 @@
 // under rounding to nearest.
 //
 // For each class of operands (n pairs each, from a fixed seed, the same with every compiler) and each
-// operation (+ in both forms, -, the four forms of *, the square in both forms, x + t, x * t, -x, the conversions,
-// the bounds as numbers, the predicates, the width, the functions on arrays): the result must contain
+// operation (+ in both forms of the type and the four forms of the sum measured against it, -, the four
+// forms of *, the square in both forms, x + t, x * t, -x, the conversions, the bounds as numbers, the
+// predicates, the width, the functions on arrays): the result must contain
 // the exact range (exact arithmetic, ../../upward2/tests/exact.hpp) and satisfy the invariant (each
 // adjacent pair of limbs (a, b) with b <= 0 and |b| below the gap under a; zero later limbs after a
 // first limb +inf or +-MAX); the excess of each bound over the exact one, relative, in units of u^4 =
@@ -14,6 +15,8 @@
 // operation, the share of its results that took one ("cold=", counted with KAIRN_UPWARD4_COUNT). Then every
 // pair of a list of special values, against the exact range in the extended reals (0 times infinity is
 // 0), and the answers compared with the two-limb experiment's (which follow Interval<double, 2>'s).
+// Also: where the form "tested" (the type's sum until 2026-11-28) kept its fast path, the type's sum
+// must give its bits; and the steps of the sum's cascade (two_sum_cascade) in exact arithmetic.
 // Exit status 0 when nothing failed.
 //
 // Usage: x4-check [N per class (default 2000000)] [seed] [threads]
@@ -221,19 +224,14 @@ struct Verdict {
     bool measured[2] = {false, false};
 };
 
-// The prototypes of the sum of far magnitudes (upward4_forms.hpp, 2026-11-28): add.cascade, add.cascade3,
-// add.warm, add.lanes, add.cascade+lanes, add.inexact (a reference: the heads' error rounded up, not
-// exact), sub.cascade, add_num.cascade.
-enum Op { ADD, ADD_SLOPPY, SUB, MUL_BRANCH, MUL_TABLE, MUL_SEL2, MUL_SEL4, SQR, SQR_SEL, ADD_NUM, MUL_NUM, NEG, ADD_CASCADE, ADD_CASCADE3,
-          ADD_CASCADEB, ADD_CASCADE4, ADD_CASCADEL4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE, ADD_NUM_CASCADE4, CONV_I2, TO_I2, TO_U2, FROM_U2, TO_U1, FROM_U1,
-          BOUNDS, ARR_ADD, ARR_SUB, ARR_MUL, ARR_ADD_C1, ARR_ADD_C4, N_OPS };
+// The forms of the sum measured against the type's (upward4_forms.hpp): add.tested (the type's sum until
+// 2026-11-28), add.cascade4, add.warm, add.inexact (a reference: the heads' error rounded up, not exact).
+enum Op { ADD, ADD_SLOPPY, SUB, MUL_BRANCH, MUL_TABLE, MUL_SEL2, MUL_SEL4, SQR, SQR_SEL, ADD_NUM, MUL_NUM, NEG, ADD_TESTED, ADD_CASCADE4,
+          ADD_WARM, ADD_INEXACT, CONV_I2, TO_I2, TO_U2, FROM_U2, TO_U1, FROM_U1, BOUNDS, ARR_ADD, ARR_SUB, ARR_MUL, N_OPS };
 const char* const kOpName[N_OPS] = {"add", "add.sloppy", "sub", "mul.branch", "mul.table", "mul.sel2", "mul.sel4", "sqr", "sqr.sel",
-                                    "add_num", "mul_num", "neg", "add.cascade", "add.cascade3", "add.cascadeb", "add.cascade4", "add.cascadel4", "add.warm", "add.warmi", "add.lanes",
-                                    "add.cascade+lanes", "add.inexact", "sub.cascade", "add_num.cascade", "add_num.cascade4", "from_i2", "to_i2", "to_u2",
-                                    "from_u2", "to_u1", "from_u1", "bounds", "arrays.add", "arrays.sub", "arrays.mul", "arrays.add.cascade", "arrays.add.cascade4"};
-Op judged(Op op) {
-    return op == ARR_ADD ? ADD : op == ARR_SUB ? SUB : op == ARR_MUL ? MUL_BRANCH : op == ARR_ADD_C1 ? ADD_CASCADE : op == ARR_ADD_C4 ? ADD_CASCADE4 : op;
-}
+                                    "add_num", "mul_num", "neg", "add.tested", "add.cascade4", "add.warm", "add.inexact", "from_i2",
+                                    "to_i2", "to_u2", "from_u2", "to_u1", "from_u1", "bounds", "arrays.add", "arrays.sub", "arrays.mul"};
+Op judged(Op op) { return op == ARR_ADD ? ADD : op == ARR_SUB ? SUB : op == ARR_MUL ? MUL_BRANCH : op; }
 
 // A product of two bounds (extended reals; 0 times an infinity is 0), compared with a bound v: the sign
 // of v - corner, and |v - corner| and the corner's value (approximate) when both are finite.
@@ -266,7 +264,7 @@ int cmp_corner(const XV& v, const XV& a, const XV& b, Exact& t, double* diff, do
 
 Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, bool type_result, const I4* zs, Exact& e) {
     Verdict v;
-    const bool unary = op == SQR || op == SQR_SEL || op == NEG || op >= CONV_I2 || op == ADD_NUM || op == MUL_NUM || op == ADD_NUM_CASCADE || op == ADD_NUM_CASCADE4;
+    const bool unary = op == SQR || op == SQR_SEL || op == NEG || op >= CONV_I2 || op == ADD_NUM || op == MUL_NUM;
     const bool empty_in = x.empty || (!unary && y.empty);
     if (empty_in) {
         if (!z.empty) {
@@ -352,21 +350,12 @@ Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, bool ty
     switch (op) {
     case ADD:
     case ADD_SLOPPY:
-    case ADD_CASCADE:
-    case ADD_CASCADE3:
-    case ADD_CASCADEB:
+    case ADD_TESTED:
     case ADD_CASCADE4:
-    case ADD_CASCADEL4:
     case ADD_WARM:
-    case ADD_WARMI:
-    case ADD_LANES:
-    case ADD_CASCADE_LANES:
     case ADD_INEXACT: check_sum(x.lo, y.lo, x.hi, y.hi); break;
-    case SUB:
-    case SUB_CASCADE: check_sum(x.lo, negx(y.hi), x.hi, negx(y.lo)); break;
+    case SUB: check_sum(x.lo, negx(y.hi), x.hi, negx(y.lo)); break;
     case ADD_NUM:
-    case ADD_NUM_CASCADE:
-    case ADD_NUM_CASCADE4:
         if (t_whole) {
             if (!(z.lo.inf == -1 && z.hi.inf == 1)) {
                 v.ok = false;
@@ -438,19 +427,10 @@ u4::Interval apply(Op op, const u4::Interval& x, const u4::Interval& y, double t
     case ADD_NUM: return x + t;
     case MUL_NUM: return x * t;
     case NEG: return -x;
-    case ADD_CASCADE: z = d4::add_cascade_r(a, b); break;
-    case ADD_CASCADE3: z = d4::add_cascade3_r(a, b); break;
-    case ADD_CASCADEB: z = d4::add_cascadeb_r(a, b); break;
+    case ADD_TESTED: z = d4::add_tested_r(a, b); break;
     case ADD_CASCADE4: z = d4::add_cascade4_r(a, b); break;
-    case ADD_CASCADEL4: z = d4::add_cascadel4_r(a, b); break;
     case ADD_WARM: z = d4::add_warm_r(a, b); break;
-    case ADD_WARMI: z = d4::add_warmi_r(a, b); break;
-    case ADD_LANES: z = d4::add_lanes_r(a, b); break;
-    case ADD_CASCADE_LANES: z = d4::add_cascade_lanes_r(a, b); break;
     case ADD_INEXACT: z = d4::add_inexact_r(a, b); break;
-    case SUB_CASCADE: z = d4::add_cascade_r(a, d4::neg_r(b)); break;
-    case ADD_NUM_CASCADE: z = d4::add_num_cascade_r(a, t); break;
-    case ADD_NUM_CASCADE4: z = d4::add_num_cascade4_r(a, t); break;
     default: z = a; break;
     }
     d4::bar(z);
@@ -491,8 +471,6 @@ void apply_arrays(Op op, const std::vector<u4::Interval>& x, const std::vector<u
         return c;
     };
     if (op == ARR_ADD) u4::add(vz, cview(vx), cview(vy));
-    else if (op == ARR_ADD_C1) d4::add_arrays<1>(vz, cview(vx), cview(vy));
-    else if (op == ARR_ADD_C4) d4::add_arrays<4>(vz, cview(vx), cview(vy));
     else if (op == ARR_SUB) u4::sub(vz, cview(vx), cview(vy));
     else u4::mul(vz, cview(vx), cview(vy));
     z.resize(n);
@@ -516,10 +494,10 @@ double worst_of(const Verdict& v) {
 struct Stat {
     long n = 0, bad = 0, unnormalized = 0, zero_ref = 0, exact = 0;
     long cold = 0;     // results that took a cold path (counted with KAIRN_UPWARD4_COUNT)
-    long warm = 0;     // results that took the warm path of the prototype add.warm
+    long warm = 0;     // results that took the second path of the form add.warm
     long differ = 0;   // the functions on arrays: results not bit for bit the type's operator's
-    // The prototypes of the far sum, where the type's sum kept its fast path: results compared with the
-    // type's, as values and bit for bit.
+    // The form "tested", where it kept its fast path: the type's sum compared with it, as values and bit
+    // for bit (a difference is a failure).
     long kept = 0, kept_value_differ = 0, kept_bits_differ = 0;
     std::vector<float> rel;
     std::string first_bad;
@@ -850,7 +828,7 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
         cx.push_back(x);
         cy.push_back(y);
         I4 type_sum{};
-        bool type_fast = false;
+        bool have_type = false;
         for (Op op : ops) {
             if (!op_available(op) || op >= CONV_I2) continue;
             const long cold_before = cold_calls(), warm_before = warm_calls();
@@ -859,8 +837,8 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
             if (warm_calls() != warm_before) ++mine[op].warm;
             if (op == ADD) {
                 type_sum = state(z);
-                type_fast = cold_calls() == cold_before;
-            } else if (type_fast && op >= ADD_CASCADE && op <= ADD_CASCADE_LANES) {
+                have_type = true;
+            } else if (have_type && op == ADD_TESTED && cold_calls() == cold_before) {
                 const I4 zz = state(z);
                 ++mine[op].kept;
                 if (!same_values(zz, type_sum)) ++mine[op].kept_value_differ;
@@ -885,7 +863,7 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
             }
         }
         if (cx.size() == 256 || i == n - 1) {
-            for (Op op : {ARR_ADD, ARR_SUB, ARR_MUL, ARR_ADD_C1, ARR_ADD_C4}) {
+            for (Op op : {ARR_ADD, ARR_SUB, ARR_MUL}) {
                 std::vector<u4::Interval> cz;
                 const long cold_before = cold_calls();
                 apply_arrays(op, cx, cy, cz);
@@ -926,14 +904,14 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
                     "cold=%ld (%.3g%%)%s\n",
                     kOpName[op], cls, s.n, s.bad, s.unnormalized, s.exact, s.q(0.5), s.q(0.99), s.mx(), over, s.zero_ref, s.cold,
                     100.0 * double(s.cold) / double(s.n),
-                    (op == ADD_WARM || op == ADD_WARMI) ? (" warm=" + std::to_string(s.warm) + " (" + std::to_string(100.0 * double(s.warm) / double(s.n)) + "%)").c_str() : "");
+                    op == ADD_WARM ? (" warm=" + std::to_string(s.warm) + " (" + std::to_string(100.0 * double(s.warm) / double(s.n)) + "%)").c_str() : "");
         if (!s.first_bad.empty()) std::printf("  first: %s\n", s.first_bad.c_str());
         if (s.worst > 1e4 && op < CONV_I2) std::printf("  largest (%.3g u^4): %s\n", s.worst, s.worst_case.c_str());
         if (s.kept)
-            std::printf("  %s %s: where the type's sum kept its fast path (%ld), results of other values %ld, other bits %ld\n", kOpName[op], cls,
+            std::printf("  %s %s: where it kept its fast path (%ld), the type's sum of other values %ld, of other bits %ld\n", kOpName[op], cls,
                         s.kept, s.kept_value_differ, s.kept_bits_differ);
         if (op >= ARR_ADD) std::printf("  %s %s: %ld of %ld results differ from the type's operator's\n", kOpName[op], cls, s.differ, s.n);
-        if (s.bad || s.unnormalized || s.differ) failures += 1;
+        if (s.bad || s.unnormalized || s.differ || s.kept_bits_differ) failures += 1;
     }
 #if KAIRN_UPWARD4_COUNT
     std::printf("cold paths %-44s per %ld operations (and the members' widths): sum %ld, product %ld, with a number or square %ld\n", cls,
@@ -947,18 +925,19 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
 
 // --- Special values ----------------------------------------------------------------------------------
 
-// --- The cascade of the prototypes (upward4_forms.hpp, two_sum_cascade4), step by step --------------------
+// --- The cascade of the sum (upward4.hpp, two_sum_cascade; upward4_forms.hpp, two_sum_cascade4) -------
 //
 // Its argument: with a the operand of the greater magnitude, r = RU(a - s) is exact (Fast2Sum's first two
 // operations in a directed mode, Boldo, Graillat and Muller), and so are n1 = RU(r - c1), n2 = RU(n1 - c2),
-// n3 = RU(n2 - c3) (the same lemma on (r, b), (n1, b), (n2, b)); each c_k <= 0; the rest d = x + y - s -
-// c1 - c2 - c3 - c4 is in (-ulp(c4), 0] (0 where c4 = 0). (The upper bound s + c1 + ... + c4 >= x + y does
-// not need the exactness: tested here too.) Checked in exact arithmetic on pairs of numbers of every gap
-// of exponents from 0 to 1100, significands random, short (a few bits) or a power of two, both signs,
-// subnormal numbers and zeros included, the same operations in the same order as the template (one
-// number per lane; scalar code under the mode upward).
+// n3 = RU(n2 - c3) (the same lemma on (r, b), (n1, b), (n2, b)); each c_k <= 0; the type's rest d3 = x + y
+// - s - c1 - c2 - c3 is in (-ulp(c3), 0] (0 where c3 = 0), and the form cascade4's, d4 = d3 - c4, in
+// (-ulp(c4), 0]. (The upper bound s + c1 + c2 + c3 >= x + y does not need the exactness: tested here too,
+// with the operands in the wrong order, where r is not exact.) Checked in exact arithmetic on pairs of
+// numbers of every gap of exponents from 0 to 1100, significands random, short (a few bits), a power of
+// two or a run of ones, both signs, subnormal numbers and zeros included, the same operations in the same
+// order as the templates (one number per lane; scalar code under the mode upward).
 struct CascadeStat {
-    long n = 0, bad = 0, nonzero_c2 = 0, nonzero_c3 = 0, nonzero_c4 = 0, nonzero_d = 0;
+    long n = 0, bad = 0, nonzero_c2 = 0, nonzero_c3 = 0, nonzero_c4 = 0, nonzero_d3 = 0, nonzero_d = 0;
     long swapped_n = 0, swapped_inexact = 0, swapped_bad = 0;   // the operands in the wrong order
     std::string first_bad;
 };
@@ -1018,6 +997,19 @@ void check_cascade(long n, std::uint64_t seed) {
         exact_eq(n2, n1, c2, "n2 = n1 - c2");
         exact_eq(n3, n2, c3, "n3 = n2 - c3");
         if (c1 > 0 || c2 > 0 || c3 > 0 || c4 > 0) why += "a positive c; ";
+        f.clear();   // the type's: d3 = x + y - s - c1 - c2 - c3, in (-ulp(c3), 0]
+        f.add(x);
+        f.add(y);
+        for (double v : {s, c1, c2, c3}) f.sub(v);
+        const int sd3 = f.sign();
+        if (sd3 > 0) why += "three terms: not an upper bound; ";
+        if (sd3 < 0) {
+            ++st.nonzero_d3;
+            const double u3 = c3 == 0 ? 0.0 : std::fabs(std::nextafter(c3, -kInf) - c3);   // the gap below c3
+            Exact w = f;
+            w.add(u3);
+            if (c3 == 0 || w.sign() <= 0) why += "the rest is not below a unit of c3; ";
+        }
         f.clear();   // d = x + y - s - c1 - c2 - c3 - c4: in (-ulp(c4), 0]
         f.add(x);
         f.add(y);
@@ -1036,8 +1028,10 @@ void check_cascade(long n, std::uint64_t seed) {
             Exact h;
             h.add(x);
             h.add(y);
-            for (int k = 0; k < 5; ++k) h.sub(w[k]);
-            if (h.sign() > 0) {
+            for (int k = 0; k < 4; ++k) h.sub(w[k]);
+            const int s3 = h.sign();   // three terms
+            h.sub(w[4]);
+            if (s3 > 0 || h.sign() > 0) {
                 ++st.swapped_bad;
                 if (st.first_bad.empty()) {
                     char buf[300];
@@ -1063,9 +1057,10 @@ void check_cascade(long n, std::uint64_t seed) {
             }
         }
     }
-    std::printf("cascade n=%ld wrong=%ld (c2 != 0: %ld, c3 != 0: %ld, c4 != 0: %ld, rest d != 0: %ld); in the wrong order: n=%ld, r not "
-                "exact %ld, not an upper bound %ld\n",
-                st.n, st.bad, st.nonzero_c2, st.nonzero_c3, st.nonzero_c4, st.nonzero_d, st.swapped_n, st.swapped_inexact, st.swapped_bad);
+    std::printf("cascade n=%ld wrong=%ld (c2 != 0: %ld, c3 != 0: %ld, c4 != 0: %ld, rest d3 != 0: %ld, d4 != 0: %ld); in the wrong order: "
+                "n=%ld, r not exact %ld, not an upper bound %ld\n",
+                st.n, st.bad, st.nonzero_c2, st.nonzero_c3, st.nonzero_c4, st.nonzero_d3, st.nonzero_d, st.swapped_n, st.swapped_inexact,
+                st.swapped_bad);
     if (!st.first_bad.empty()) std::printf("  first wrong: %s\n", st.first_bad.c_str());
     if (st.bad || st.swapped_bad) failures += 1;
 }
@@ -1187,7 +1182,7 @@ void run_special() {
                 ax.push_back(a);
                 ay.push_back(b);
             }
-        for (Op op : {ARR_ADD, ARR_SUB, ARR_MUL, ARR_ADD_C1, ARR_ADD_C4}) {
+        for (Op op : {ARR_ADD, ARR_SUB, ARR_MUL}) {
             apply_arrays(op, ax, ay, az);
             for (std::size_t k = 0; k < az.size(); ++k) {
                 const I4 zs = state(az[k]);
@@ -1226,7 +1221,7 @@ int main(int argc, char** argv) {
 #endif
     );
     std::vector<Op> all = {ADD, ADD_SLOPPY, SUB, MUL_BRANCH, MUL_TABLE, MUL_SEL2, MUL_SEL4, SQR, SQR_SEL, ADD_NUM, MUL_NUM, NEG,
-                           ADD_CASCADE, ADD_CASCADE3, ADD_CASCADEB, ADD_CASCADE4, ADD_CASCADEL4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE, ADD_NUM_CASCADE4};
+                           ADD_TESTED, ADD_CASCADE4, ADD_WARM, ADD_INEXACT};
     if (const char* only = std::getenv("X4_OPS")) {   // a comma-separated list of operations, for debugging
         std::vector<Op> keep;
         for (Op op : all)

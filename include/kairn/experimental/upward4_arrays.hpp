@@ -24,8 +24,9 @@
 /// numbers of the fallback); the upper quadruples and the negated lower ones in registers of their own,
 /// each lane one element, the type's kernels (upward4.hpp: the sum qadd_accurate or qadd_sloppy as the
 /// type's, the product network qmul, qmax) on such registers, with the type's tests lane by lane. A pack
-/// of elements in which any element fails a test (a special value, an overflow, an inexact error, a deep
-/// cancellation, an underflow, a carry the fixed sequence did not propagate), and the remainder, go
+/// of elements in which any element fails a test (a special value, an overflow, an inexact error of a
+/// product, a deep cancellation, an underflow, a carry the fixed sequence did not propagate), and the
+/// remainder, go
 /// through the type's operators one element at a time (their own fast path, or the exact cold path). So
 /// each element is the type's result for it, bit for bit (the checks compare them).
 #pragma once
@@ -150,9 +151,9 @@ KAIRN_FORCEINLINE void put(const View<double>& z, std::size_t k, const Interval&
 // registers of elements; ok cleared in the lanes that fail.
 KAIRN_FORCEINLINE void sum_bound(const AP* x, const AP* y, AP* z, AM& ok) noexcept {
 #if KAIRN_UPWARD4_SUM == KAIRN_UPWARD4_SUM_SLOPPY
-    qadd_sloppy(x[0], x[1], x[2], x[3], y[0], y[1], y[2], y[3], z[0], z[1], z[2], z[3], ok);
+    qadd_sloppy(x[0], x[1], x[2], x[3], y[0], y[1], y[2], y[3], z[0], z[1], z[2], z[3]);
 #else
-    qadd_accurate(x[0], x[1], x[2], x[3], y[0], y[1], y[2], y[3], z[0], z[1], z[2], z[3], ok);
+    qadd_accurate(x[0], x[1], x[2], x[3], y[0], y[1], y[2], y[3], z[0], z[1], z[2], z[3]);
 #endif
     ok = mand(ok, not_small(z[0], mul(vmax(vabs(x[0]), vabs(y[0])), bcast<AP>(0x1p-48))));
     ok = mand(ok, normal_lanes(z[0], z[1], z[2], z[3]));

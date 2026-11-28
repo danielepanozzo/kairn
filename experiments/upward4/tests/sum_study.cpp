@@ -1,5 +1,5 @@
 // The study of the four-limb sum of operands whose magnitudes are far apart (experiments/upward4/
-// README.md, "Sums of far magnitudes"). EXPERIMENTAL, NOT VERIFIED, not part of the library: a
+// README.md, "The sum of far magnitudes"). EXPERIMENTAL, NOT VERIFIED, not part of the library: a
 // measurement program, not a check (the checks are check.cpp). Requires the rounding mode upward set by
 // kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math).
 //
@@ -7,15 +7,18 @@
 //   gaps   for each gap d (the second operand's head 2^-d of the first's) and each configuration of
 //          kinds and signs, the share of sums that leave the type's fast path, which test fails (the
 //          heads' exactness in lane 0 or 1, the cancellation test, the invariant), and the share of
-//          cold (and warm) paths of each prototype (built with KAIRN_UPWARD4_COUNT 1: x4-studyc);
+//          cold (and warm) paths of the type's sum and of the forms (built with KAIRN_UPWARD4_COUNT 1:
+//          x4-studyc);
 //   time   the time per sum of each form on sets of operands (a loop of independent sums, and chains
 //          that accumulate terms into one interval), the minimum over samples (x4-study-LEVEL, no
 //          counting);
 //   cold   the time of the exact cold path and of its parts, by gap;
 //   kernels  the benchmark's determinant and Horner, and a Taylor polynomial, on operands of wider ranges
 //          of magnitudes: the share of their sums that took the cold path, and the time of each form;
-//   arrays the functions on arrays, the type's add and the prototypes', ns per element.
+//   arrays the type's functions on arrays (the sum), ns per element;
+//   width  width(x) of narrow intervals: the share that takes the exact cold path, and the time.
 #include <kairn/experimental/upward4.hpp>
+#include <kairn/experimental/upward4_arrays.hpp>
 #include <kairn/experimental/upward4_forms.hpp>
 #include <kairn/kairn.hpp>
 
@@ -135,8 +138,10 @@ I4 interval4(Rng& g, int kind, double sign, int k) {
 
 // --- The forms timed and counted -------------------------------------------------------------------------
 
-enum Form { NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, CASCADEL4, WARM, WARMI, LANES, CASCADE_LANES, INEXACT, SLOPPY, N_FORMS };
-const char* const kForm[N_FORMS] = {"native", "cascade", "cascade3", "cascadeb", "cascade4", "cascadel4", "warm", "warmi", "lanes", "cascade+lanes", "inexact", "sloppy"};
+// native: the type's operator (the sum with the cascade); tested: the type's sum until 2026-11-28; cascade4,
+// warm, inexact, sloppy: the forms of upward4_forms.hpp.
+enum Form { NATIVE, TESTED, CASCADE4, WARM, INEXACT, SLOPPY, N_FORMS };
+const char* const kForm[N_FORMS] = {"native", "tested", "cascade4", "warm", "inexact", "sloppy"};
 
 template <int F>
 KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
@@ -147,15 +152,9 @@ KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
         d4::pin(a);
         d4::bar(b);
         d4::R4 z;
-        if constexpr (F == CASCADE) z = d4::add_cascade_r(a, b);
-        else if constexpr (F == CASCADE3) z = d4::add_cascade3_r(a, b);
-        else if constexpr (F == CASCADEB) z = d4::add_cascadeb_r(a, b);
+        if constexpr (F == TESTED) z = d4::add_tested_r(a, b);
         else if constexpr (F == CASCADE4) z = d4::add_cascade4_r(a, b);
-        else if constexpr (F == CASCADEL4) z = d4::add_cascadel4_r(a, b);
         else if constexpr (F == WARM) z = d4::add_warm_r(a, b);
-        else if constexpr (F == WARMI) z = d4::add_warmi_r(a, b);
-        else if constexpr (F == LANES) z = d4::add_lanes_r(a, b);
-        else if constexpr (F == CASCADE_LANES) z = d4::add_cascade_lanes_r(a, b);
         else if constexpr (F == INEXACT) z = d4::add_inexact_r(a, b);
         else z = d4::add_sloppy_r(a, b);
         d4::bar(z);
@@ -166,15 +165,9 @@ KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
     kairn::upward::Scope scope;
     switch (f) {
     case NATIVE: return addf<NATIVE>(x, y);
-    case CASCADE: return addf<CASCADE>(x, y);
-    case CASCADE3: return addf<CASCADE3>(x, y);
-    case CASCADEB: return addf<CASCADEB>(x, y);
+    case TESTED: return addf<TESTED>(x, y);
     case CASCADE4: return addf<CASCADE4>(x, y);
-    case CASCADEL4: return addf<CASCADEL4>(x, y);
     case WARM: return addf<WARM>(x, y);
-    case WARMI: return addf<WARMI>(x, y);
-    case LANES: return addf<LANES>(x, y);
-    case CASCADE_LANES: return addf<CASCADE_LANES>(x, y);
     case INEXACT: return addf<INEXACT>(x, y);
     default: return addf<SLOPPY>(x, y);
     }
@@ -207,7 +200,7 @@ struct Table {
     static constexpr Fn loop[N_FORMS] = {loop_of<F>...};
     static constexpr Fn chain[N_FORMS] = {chain_of<F>...};
 };
-using Tab = Table<NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, CASCADEL4, WARM, WARMI, LANES, CASCADE_LANES, INEXACT, SLOPPY>;
+using Tab = Table<NATIVE, TESTED, CASCADE4, WARM, INEXACT, SLOPPY>;
 
 double time_ns(Fn fn, const T* x, const T* y, T* z, int samples) {
     const int reps = 64;
@@ -284,26 +277,29 @@ void mode_gaps(long n, std::uint64_t seed) {
     (void)seed;
 #else
     const int gaps[] = {0, 10, 20, 30, 40, 45, 48, 50, 51, 52, 53, 54, 55, 56, 58, 60, 70, 80, 100, 104, 105, 106, 107, 110, 120, 150, 159, 160, 200, 212, 250, 300, 500, 1000};
-    std::printf("%-14s %-6s %5s | %7s | %7s %7s %7s | %7s %7s | %7s %7s %7s %7s %7s %7s\n", "kind", "signs", "gap", "cold", "head0", "head1",
-                "both", "cancel", "unnorm", "casc", "warm", "warm>c", "lanes", "lanes1", "inexact");
+    // tested: the earlier sum's tests lane by lane (head0, head1, both: its test of the heads' exactness
+    // failed in lane 0, 1 or both; cancel: the test of a deep cancellation; unnorm: the invariant alone);
+    // type: the share of the type's sums that took the cold path; warm, warm>c: the form warm's second
+    // path and its cold path; inexact: that form's cold path.
+    std::printf("%-14s %-6s %5s | %7s | %7s %7s %7s | %7s %7s | %7s | %7s %7s | %7s\n", "kind", "signs", "gap", "tested", "head0", "head1", "both",
+                "cancel", "unnorm", "type", "warm", "warm>c", "inexact");
     for (int kind = 0; kind < 5; ++kind)
         for (int sg = 0; sg < 2; ++sg)
             for (int d : gaps) {
                 Rng g{seed + std::uint64_t(1000 * kind + 100 * sg + d)};
-                long cold = 0, h0 = 0, h1 = 0, hb = 0, can = 0, unn = 0, cc = 0, wc = 0, ww = 0, lc = 0, l1 = 0, ic = 0;
+                long cold = 0, h0 = 0, h1 = 0, hb = 0, can = 0, unn = 0, tc = 0, wc = 0, ww = 0, ic = 0;
                 for (long i = 0; i < n; ++i) {
                     const int k = g.range(-30, 30);
                     const double sx = 1.0, sy = sg ? -1.0 : 1.0;
                     const I4 a = interval4(g, kind == 3 ? 2 : kind, sx, k), b = interval4(g, kind, sy, k - d);
                     const T x = of_state(a), y = of_state(b);
-                    // The type's tests, lane by lane.
-                    {
+                    {   // the earlier sum's tests, lane by lane
                         kairn::upward::Scope scope;
                         d4::R4 xr = x.r_, yr = y.r_, z;
                         d4::pin(xr);
                         d4::bar(yr);
                         d4::M ok = d4::mall();
-                        d4::qadd_accurate(xr.r0, xr.r1, xr.r2, xr.r3, yr.r0, yr.r1, yr.r2, yr.r3, z.r0, z.r1, z.r2, z.r3, ok);
+                        d4::qadd_tested(xr.r0, xr.r1, xr.r2, xr.r3, yr.r0, yr.r1, yr.r2, yr.r3, z.r0, z.r1, z.r2, z.r3, ok);
                         const int hb_ = 3 & ~d4::u2d::bits(ok);
                         const int cn = 3 & ~d4::u2d::bits(d4::not_small(z.r0, d4::mul(d4::vmax(d4::vabs(xr.r0), d4::vabs(yr.r0)), d4::vset(0x1p-48))));
                         const int nm = 3 & ~d4::u2d::bits(d4::normal_lanes(z.r0, z.r1, z.r2, z.r3));
@@ -315,28 +311,19 @@ void mode_gaps(long n, std::uint64_t seed) {
                         if (!hb_ && !cn && nm) ++unn;
                     }
                     long c0 = cold_now(), w0 = warm_now();
-                    (void)add_any(CASCADE, x, y);
-                    cc += cold_now() - c0;
+                    (void)add_any(NATIVE, x, y);
+                    tc += cold_now() - c0;
                     c0 = cold_now();
                     (void)add_any(WARM, x, y);
                     wc += warm_now() - w0;
                     ww += cold_now() - c0;
                     c0 = cold_now();
-                    const T zl = add_any(LANES, x, y);
-                    (void)zl;
-                    if (cold_now() != c0) {
-                        ++lc;
-                    }
-                    c0 = cold_now();
                     (void)add_any(INEXACT, x, y);
                     ic += cold_now() - c0;
                 }
-                // lanes1: the share of cold paths of "lanes" that recompute one lane only
-                l1 = h0 + h1;
                 auto pc = [&](long v) { return 100.0 * double(v) / double(n); };
-                std::printf("%-14s %-6s %5d | %6.2f%% | %6.2f%% %6.2f%% %6.2f%% | %6.2f%% %6.2f%% | %6.2f%% %6.2f%% %6.2f%% %6.2f%% %6.2f%% %6.2f%%\n",
-                            kKind[kind], sg ? "+ -" : "+ +", d, pc(cold), pc(h0), pc(h1), pc(hb), pc(can), pc(unn), pc(cc), pc(wc), pc(ww),
-                            pc(lc), pc(l1), pc(ic));
+                std::printf("%-14s %-6s %5d | %6.2f%% | %6.2f%% %6.2f%% %6.2f%% | %6.2f%% %6.2f%% | %6.2f%% | %6.2f%% %6.2f%% | %6.2f%%\n", kKind[kind],
+                            sg ? "+ -" : "+ +", d, pc(cold), pc(h0), pc(h1), pc(hb), pc(can), pc(unn), pc(tc), pc(wc), pc(ww), pc(ic));
                 std::fflush(stdout);
             }
 #endif
@@ -411,8 +398,8 @@ volatile double g_sink = 0;
 
 void mode_cold(int samples, std::uint64_t seed) {
     std::printf("the exact cold path of the sum, ns per call (minimum of %d samples), points of four limbs, random signs\n", samples);
-    std::printf("%-10s %10s %10s %12s %12s %12s %12s %12s %6s\n", "gap", "add_special", "lanes(1)", "ssum 1 lane", "terms+init", "acc_quad", "4x acc_limb",
-                "fast path", "words");
+    std::printf("%-10s %10s %12s %12s %12s %12s %12s %12s %6s\n", "gap", "add_special", "qmul_special", "ssum 1 lane", "terms+init", "acc_quad",
+                "4x acc_limb", "fast path", "words");
     for (int d : {0, 20, 60, 100, 200, 300, 600, 1000}) {
         Rng g{seed + std::uint64_t(d)};
         std::vector<T> xs, ys;
@@ -432,12 +419,13 @@ void mode_cold(int samples, std::uint64_t seed) {
                     }
             },
             reps * kN, samples);
-        const double lanes = per_call(
+        // the product's exact path of one network (both lanes: the products of the quadruples as stored)
+        const double prod = per_call(
             [&]() {
                 kairn::upward::Scope scope;
                 for (int r = 0; r < reps; ++r)
                     for (int i = 0; i < kN; ++i) {
-                        const d4::R4 z = d4::add_special_lanes(xs[size_t(i)].r_, ys[size_t(i)].r_, xs[size_t(i)].r_, 1);
+                        const d4::R4 z = d4::qmul_special(xs[size_t(i)].r_, ys[size_t(i)].r_, xs[size_t(i)].r_, ys[size_t(i)].r_);
                         g_sink = d4::lane0(z.r0);
                     }
             },
@@ -453,6 +441,7 @@ void mode_cold(int samples, std::uint64_t seed) {
             },
             reps * kN, samples);
         long words = 0;
+        bool counting = true;
         const double init = per_call(
             [&]() {
                 kairn::upward::Scope scope;
@@ -467,8 +456,9 @@ void mode_cold(int samples, std::uint64_t seed) {
                         d4::Acc a;
                         d4::acc_init(a, t, 8);
                         g_sink = double(a.w[0]);
-                        if (r == 0) words += a.nw;
+                        if (r == 0 && counting) words += a.nw;
                     }
+                counting = false;   // the words counted in the first sample only
             },
             reps * kN, samples);
         // acc_quad alone: on accumulators prepared outside the timed part (the copy of the accumulator is
@@ -524,7 +514,7 @@ void mode_cold(int samples, std::uint64_t seed) {
         }
         std::vector<T> zz(kN);
         const double fast = time_ns(Tab::loop[NATIVE], xs.data(), ys.data(), zz.data(), samples);
-        std::printf("%-10d %10.1f %10.1f %12.1f %12.1f %12.1f %12.1f %12.1f %6.1f\n", d, full, lanes, one, init, quad - copy, 4 * limb, fast,
+        std::printf("%-10d %10.1f %12.1f %12.1f %12.1f %12.1f %12.1f %12.1f %6.1f\n", d, full, prod, one, init, quad - copy, 4 * limb, fast,
                     double(words) / kN);
         std::fflush(stdout);
     }
@@ -574,11 +564,11 @@ template <int F>
     }
 }
 void mode_kernels(int samples, std::uint64_t seed) {
-    constexpr int kF[] = {NATIVE, CASCADE, CASCADE4, WARM, WARMI};
+    constexpr int kF[] = {NATIVE, TESTED, CASCADE4, WARM};
     using DetFn = void (*)(const T*, T*, int);
     using HorFn = void (*)(const T*, int, const T*, T*, int);
-    const DetFn dets[] = {det_of<NATIVE>, det_of<CASCADE>, det_of<CASCADE4>, det_of<WARM>, det_of<WARMI>};
-    const HorFn hors[] = {horner_of<NATIVE>, horner_of<CASCADE>, horner_of<CASCADE4>, horner_of<WARM>, horner_of<WARMI>};
+    const DetFn dets[] = {det_of<NATIVE>, det_of<TESTED>, det_of<CASCADE4>, det_of<WARM>};
+    const HorFn hors[] = {horner_of<NATIVE>, horner_of<TESTED>, horner_of<CASCADE4>, horner_of<WARM>};
     std::vector<T> z(kKernels);
     auto best_of = [&](auto&& run) {
         run(2);
@@ -591,7 +581,7 @@ void mode_kernels(int samples, std::uint64_t seed) {
         }
         return best;
     };
-    std::printf("ns per evaluation (minimum of %d samples); cold: the share of the sums of the native form that took the cold path\n", samples);
+    std::printf("ns per evaluation (minimum of %d samples); cold: the share of the sums of the form tested (the type's until 2026-11-28) that took the cold path\n", samples);
     std::printf("%-44s %8s", "kernel", "cold");
     for (int f : kF) std::printf(" %10s", kForm[f]);
     std::printf("\n");
@@ -605,7 +595,7 @@ void mode_kernels(int samples, std::uint64_t seed) {
         std::vector<T> pts;
         for (int i = 0; i < 12 * kKernels; ++i) pts.push_back(T(((g.next() & 1) ? 1.0 : -1.0) * std::ldexp(1.0 + g.unit(), g.range(-e, e))));
         const long c0 = cold_now();
-        dets[0](pts.data(), z.data(), 1);
+        dets[1](pts.data(), z.data(), 1);
         const double share = 100.0 * double(cold_now() - c0) / (14.0 * kKernels);
         char name[64];
         std::snprintf(name, sizeof name, "det3pt, coordinates 2^[-%d, %d]", e, e);
@@ -641,7 +631,7 @@ void mode_kernels(int samples, std::uint64_t seed) {
             const std::vector<T>& c = poly ? cexp : ct8;
             const int deg = poly ? 16 : 8;
             const long c0 = cold_now();
-            hors[0](c.data(), deg, xs.data(), z.data(), 1);
+            hors[1](c.data(), deg, xs.data(), z.data(), 1);
             const double share = 100.0 * double(cold_now() - c0) / (double(deg) * kKernels);
             char name[80];
             std::snprintf(name, sizeof name, "%s, |x| in 2^[-%d, -%d]", poly ? "Taylor exp deg 16" : "Horner T8", kmax, kmin);
@@ -655,13 +645,13 @@ void mode_kernels(int samples, std::uint64_t seed) {
 
 // --- Mode arrays -------------------------------------------------------------------------------------------
 //
-// The functions on arrays: the type's add (upward4_arrays.hpp) and the prototypes' (add_arrays<1>, the
-// cascade, and add_arrays<4>, cascade4), ns per element on 256 elements, the operand sets of mode time.
+// The type's functions on arrays (upward4_arrays.hpp), add and sub, ns per element on 256 elements, on
+// operand sets of mode time.
 template <int F>
 [[gnu::noinline]] void arr_of(const u4::View<double>& z, const u4::View<const double>& x, const u4::View<const double>& y, int reps) {
     for (int r = 0; r < reps; ++r) {
         if constexpr (F == 0) u4::add(z, x, y);
-        else d4::add_arrays<F>(z, x, y);
+        else u4::sub(z, x, y);
         __asm__ __volatile__("" ::: "memory");
     }
 }
@@ -697,9 +687,8 @@ void mode_arrays(int samples, std::uint64_t seed) {
     };
     const u4::View<double> vx = view(0), vy = view(1), vz = view(2);
     using AFn = void (*)(const u4::View<double>&, const u4::View<const double>&, const u4::View<const double>&, int);
-    const AFn fns[3] = {arr_of<0>, arr_of<1>, arr_of<4>};
-    std::printf("functions on arrays, ns per element (256 elements, minimum of %d samples)\n%-38s %12s %12s %12s\n", samples, "operands", "type's add",
-                "cascade", "cascade4");
+    const AFn fns[2] = {arr_of<0>, arr_of<1>};
+    std::printf("functions on arrays, ns per element (256 elements, minimum of %d samples)\n%-38s %12s %12s\n", samples, "operands", "add", "sub");
     bool warmed = false;
     for (const Set& s : sets) {
         for (int i = 0; i < kN; ++i) {
@@ -733,6 +722,52 @@ void mode_arrays(int samples, std::uint64_t seed) {
     }
 }
 
+// --- Mode width --------------------------------------------------------------------------------------------
+//
+// width(x) (and radius, width * 0.5) of intervals of half-width 2^-k of their center, k from 1 to 200:
+// the share that takes the sum's exact cold path (x4-studyc), and the time per call (x4-study-LEVEL).
+[[gnu::noinline]] double widths_of(const T* x, int n, int reps) {
+    kairn::upward::Scope scope;
+    double acc = 0;
+    for (int r = 0; r < reps; ++r)
+        for (int i = 0; i < n; ++i) acc = std::max(acc, u4::width(x[i]));
+    return acc;
+}
+void mode_width(int samples, std::uint64_t seed) {
+    Rng g{seed};
+    std::printf("width(x) of intervals [c - w, c + w], w = 2^-k |c| (four-limb centers at 2^[-30, 30]): cold share, ns per call\n");
+    std::printf("%6s %10s %10s\n", "k", "cold", "ns");
+    {   // half a second of work first
+        std::vector<T> warm(kN, T(1.0, 2.0));
+        const auto t0 = std::chrono::steady_clock::now();
+        while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(500)) g_sink = widths_of(warm.data(), kN, 16);
+    }
+    for (int k : {1, 10, 20, 30, 40, 45, 47, 48, 49, 50, 60, 80, 100, 150, 200}) {
+        std::vector<T> xs;
+        for (int i = 0; i < kN; ++i) {
+            const Q4 c = number4(g, (g.next() & 1) ? 1.0 : -1.0, g.range(-30, 30), g.range(0, 4));
+            const Exact cv = val(c);
+            const double w = std::fabs(c.a[0]) * std::ldexp(0.5 + 0.5 * g.unit(), -k);
+            Exact lo = cv, hi = cv;
+            lo.sub(w);
+            hi.add(w);
+            xs.push_back(of_state(make(lo, hi)));
+        }
+        const long c0 = cold_now();
+        g_sink = widths_of(xs.data(), kN, 1);
+        const double share = 100.0 * double(cold_now() - c0) / kN;
+        double best = 1e30;
+        for (int s = 0; s < samples; ++s) {
+            const auto t0 = std::chrono::steady_clock::now();
+            g_sink = widths_of(xs.data(), kN, 16);
+            const auto t1 = std::chrono::steady_clock::now();
+            best = std::min(best, std::chrono::duration<double, std::nano>(t1 - t0).count() / (16.0 * kN));
+        }
+        std::printf("%6d %9.2f%% %10.1f\n", k, share, best);
+        std::fflush(stdout);
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -751,6 +786,7 @@ int main(int argc, char** argv) {
     else if (mode == "cold") mode_cold(n ? int(n) : 15, seed);
     else if (mode == "kernels") mode_kernels(n ? int(n) : 15, seed);
     else if (mode == "arrays") mode_arrays(n ? int(n) : 31, seed);
+    else if (mode == "width") mode_width(n ? int(n) : 15, seed);
     else std::printf("unknown mode %s\n", mode.c_str());
     return 0;
 }

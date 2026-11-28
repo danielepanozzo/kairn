@@ -59,9 +59,11 @@
 /// HOW THE INVARIANT IS RESTORED. Each operation's fast path computes four limbs by a fixed sequence of
 /// two_sum / fast_two_sum steps rounded up (every step an upper bound, see below) and then TESTS, in
 /// both lanes: the invariant itself on its result (RU(z_i + z_{i+1}) == z_i for i = 0, 1, 2 and |z0| <
-/// MAX, a few instructions); that the few steps whose error could fail to be a number of the format
-/// (two_sum_x below) had an exact error; for a sum, that the result is not far below the operands (a
-/// cancellation of more than 48 bits); for a product, that its leading product is not near underflow.
+/// MAX, a few instructions); for a product, that the few steps whose error could fail to be a number of
+/// the format (fast_two_sum_x below) had an exact error, and that its leading product is not near
+/// underflow; for a sum, that the result is not far below the operands (a cancellation of more than 48
+/// bits). (A sum has no test of exactness: the one error of its network that may fail to be a number,
+/// the heads', is written exactly as three numbers, two_sum_cascade below.)
 /// Where a test fails (special values, overflow, a carry that the fixed sequence did not propagate, an
 /// inexact error, a deep cancellation, an underflow: how often each happens is measured in the README),
 /// the operation returns its cold path: an exact computation (the limbs, or the products of limbs, as
@@ -76,7 +78,7 @@
 /// is the exact error when nothing underflows and at least it in every case; a product term that is
 /// not kept exactly is computed by fused operations rounded up (an upper bound of it, whatever its
 /// sign); the only terms left out are errors of additions rounded up, which are not positive, so that
-/// leaving them out is rounding up.
+/// leaving them out is rounding up (and the rest of two_sum_cascade, not positive either).
 #pragma once
 
 #if defined(_MSC_VER) && !defined(__clang__)
@@ -359,7 +361,10 @@ KAIRN_FORCEINLINE V4 veq(V4 a, V4 b) noexcept { return _mm256_cmp_pd(a, b, _CMP_
 // test: in the order whose first operand is the larger in magnitude, r = RU(a - s) is exact (the
 // lemma of Boldo, Graillat and Muller), so t = RU(r + b) is the exact error iff RU(t - r) == b (if t >
 // r + b, then t - r > b and its rounding up too). fast_two_sum_x needs |a| >= |b| (argued at its call)
-// for its test to mean exactness. The fast paths take the exact cold path where ok is not set.
+// for its test to mean exactness. The fast paths take the exact cold path where ok is not set. Used by the
+// product (fast_two_sum_x in its renormalization; two_sum_x in the networks of the forms that mix signs,
+// upward4_forms.hpp) and by the earlier sum kept as a form; the sum of the type writes the heads' error
+// exactly instead (two_sum_cascade, below).
 template <class P>
 KAIRN_FORCEINLINE void two_sum_x(P a, P b, P& s, P& t, typename Mask<P>::type& ok) noexcept {
     s = add(a, b);
@@ -374,6 +379,39 @@ KAIRN_FORCEINLINE void fast_two_sum_x(P a, P b, P& s, P& t, typename Mask<P>::ty
     const P r = sub(a, s);
     t = add(r, b);
     ok = mand(ok, veq(sub(t, r), b));
+}
+
+// two_sum_cascade(x, y) -> (s, c1, c2, c3): s = RU(x + y), and its error e = x + y - s written as the sum
+// of three numbers and a rest d = e - c1 - c2 - c3 <= 0 that is left out (leaving it out rounds up), so
+// that s + c1 + c2 + c3 >= x + y. The heads of a sum need it: where the smaller is positive and the
+// exponents differ by more than about 53, e is a run of ones from the last place of s down to the last
+// bit of the smaller head, which no number holds (Boldo, Graillat and Muller, ACM TOMS 44(1), 2017: the
+// error of a sum rounded up or down is a number when the exponents differ by at most p - 1 = 52; their
+// statement read as quoted by Yang et al., arXiv:2404.05948, Lemma 3.7, not in their text). With a the
+// operand of the greater magnitude and b the other:
+//   r  = RU(a - s);  c1 = RU(r + b);  n1 = RU(r - c1);  c2 = RU(b + n1);  n2 = RU(n1 - c2);  c3 = RU(b + n2)
+// AN UPPER BOUND for any numbers (no overflow), with no lemma: every operation rounds up, so r >= a - s,
+// e = (a - s) + b <= r + b <= c1; e - c1 <= r + b - c1 <= b + n1 <= c2; e - c1 - c2 <= b + n1 - c2 <=
+// b + n2 <= c3. (The remainders are carried negated, n_k, so that each is rounded the way that keeps the
+// chain an upper bound, at no cost: the same operations as with differences.)
+// EXACT, which only the tightness needs (tested: check.cpp, check_cascade): r = a - s exactly when |a| >=
+// |b| (Fast2Sum's first two operations in a directed mode: Boldo, Graillat and Muller, the lemma relied
+// on above, here also read through the same quotation), so e = r + b; where e is a number, c1 = e, n1 = -b
+// and c2 = c3 = d = 0 exactly; where it is not, b > 0 and r <= -b (s >= a + b), so |r| >= |b|, and the
+// same lemma on the pairs (r, b), (n1, b), (n2, b) (|n_k| >= b) makes every n exact: each c_k <= 0, and
+// d = b + n2 - c3 is in (-ulp(c3), 0]. Each step peels about 53 bits of the run of ones: c1 at the level
+// of the last place of s (level 1), c2 at level 2, c3 at level 3, d below level 4.
+template <class P>
+KAIRN_FORCEINLINE void two_sum_cascade(P x, P y, P& s, P& c1, P& c2, P& c3) noexcept {
+    const auto m = ge_abs(x, y);
+    const P a = blend(m, x, y), b = blend(m, y, x);
+    s = add(x, y);
+    const P r = sub(a, s);
+    c1 = add(r, b);
+    const P n1 = sub(r, c1);
+    c2 = add(b, n1);
+    const P n2 = sub(n1, c2);
+    c3 = add(b, n2);
 }
 
 // --- Renormalization: the fixed sequences ---------------------------------------------------------------
@@ -474,34 +512,41 @@ KAIRN_FORCEINLINE void renorm4_mul(P c0, P c1, P c2, P c3, P& z0, P& z1, P& z2, 
 //
 // Lane by lane, x + y for normalized x, y (every x_i, y_i not positive for i >= 1). Level k is the
 // magnitude of the k-th limbs (about 2^-53k of the heads). Both forms add the limbs of each level by a
-// two-sum (the heads by two_sum, whose error is exact unless the smaller head is positive and more
-// than 53 bits below the larger: then the error of a sum rounded up is not a number of the format, and
-// t is its rounding up; the later limbs, not positive, by two_sum_nonpos), then gather each level with
-// the errors of the level above, then renormalize. Both follow the shape of the "sloppy" addition of
+// two-sum (the heads by two_sum_cascade, whose error is written exactly as three numbers c1, c2, c3 of
+// levels 1, 2, 3; the later limbs, not positive, by two_sum_nonpos), then gather each level with the
+// errors of the level above, then renormalize. Both follow the shape of the "sloppy" addition of
 // quad-double arithmetic (Hida, Li and Bailey 2001), with every two-sum replaced by one rounded up and
-// every error that is dropped there either kept or, where not positive, rounded up instead. Every later
-// limb and every error is not positive, so the only two-sum whose error may fail to be a number of the
-// format is the heads' (a positive smaller head far below the larger: a sum with a much smaller
-// positive number); it tests its exactness (two_sum_x), and the sum takes the exact cold path where it
-// fails.
+// every error that is dropped there either kept or, where not positive, rounded up instead. Every term
+// after the heads (later limbs, the cascade's c_k, the errors of sums rounded up) is not positive, so
+// every two-sum after the heads' has an exact error (two_sum_nonpos), and no sum tests the exactness of a
+// step: a sum of operands whose magnitudes are far apart stays on the fast path. (Until 2026-11-28 the
+// heads went through two_sum_x and its test, and such a sum took the exact cold path, nearly every one
+// whose heads were more than 2^60 apart: that earlier sum is the form "tested" of upward4_forms.hpp.)
 //
 // "accurate" (the type's, KAIRN_UPWARD4_SUM_ACCURATE): every error is kept down to the fifth level, so
-// that when the heads cancel (Sterbenz: then s0 and e0 are exact) the result keeps four limbs of its
-// own magnitude; what is left out is below the fifth level of the operands.
-//   (s_k, e_k) = two-sum(x_k, y_k), k = 0..3        s_k + e_k >= x_k + y_k
-//   (t1, f1) = two-sum(s1, e0)                      level 1
-//   (s0, t1) = two_sum(s0, t1)                      the head with level 1 (see below)
-//   (u, g1) = two-sum(s2, e1); (t2, g2) = two-sum(u, f1)                        level 2
-//   (u, h1) = two-sum(s3, e2); (u, h2) = two-sum(u, g1); (t3, h3) = two-sum(u, g2)    level 3
-//   t4 = RU(e3 + RU(h1 + RU(h2 + h3)))              level 4, its errors (not positive) left out
+// that when the heads cancel (Sterbenz: then s0 and c1 are exact, c2 = c3 = 0) the result keeps four limbs
+// of its own magnitude; what is left out is below the fifth level of the operands.
+//   (s0, c1, c2, c3) = two_sum_cascade(x0, y0)       s0 + c1 + c2 + c3 >= x0 + y0
+//   (s_k, e_k) = two-sum(x_k, y_k), k = 1..3         s_k + e_k >= x_k + y_k
+//   (t1, f1) = two-sum(s1, c1)                       level 1
+//   (s0, t1) = two_sum(s0, t1)                       the head with level 1 (see below)
+//   (u, g1) = two-sum(s2, e1); (u, g2) = two-sum(u, f1); (t2, g3) = two-sum(u, c2)            level 2
+//   (u, h1) = two-sum(s3, e2); (u, h2) = two-sum(u, g1); (t3, h3) = two-sum(u, g2)            level 3
+//   t4 = RU(RU(c3 + g3) + RU(e3 + RU(h1 + RU(h2 + h3))))   the last level: c3 and g3 (of level 3) and
+//                                                    level 4, the errors of these sums left out
 //   z = renorm5_sum(s0, t1, t2, t3, t4)
 // so z >= s0 + t1 + t2 + t3 + t4 >= ... >= x + y: each line replaces terms by numbers whose sum is at
 // least theirs. Every t_k and every error is not positive (sums of numbers that are not positive, and
 // errors of sums rounded up), which the two_sum_nonpos steps and renorm5_sum's need for their tightness.
+// Where the heads' error is a number (every sum the earlier form kept on its fast path), c2 = c3 = g3 =
+// 0 and the results are the earlier form's, bit for bit (the checks compare them). Where it is not, the
+// head s0 is a step above x0 and the cascade's c_k carry the step back down, level by level; rounding
+// c3 and g3 into the last level then costs a unit of the last place of a level-3 term, larger in such a
+// sum than the result's level 3: the excess measured reaches 12 u^4 there (2 u^4 elsewhere: the README).
 // What is left out is below the fifth level of the larger operand; relative to the result it grows when
-// the result is far smaller than the operands (a cancellation of more than one level), so a result
-// whose first limb is below 2^-48 of the larger head (and not zero) takes the exact cold path: the sum is
-// then within a few units of its own fourth limb's last place whatever the cancellation.
+// the result is far smaller than the operands (a cancellation of more than one level), so a result whose
+// first limb is below 2^-48 of the larger head (and not zero) takes the exact cold path: the sum is then
+// within a few units of its own fourth limb's last place whatever the cancellation.
 // The head is added to level 1 before the renormalization: when the heads cancel (a difference of
 // close numbers, the width of a narrow interval), s0 and t1 are of the same magnitude and their sum
 // far smaller, and the renormalization's vector sum, which meets them last, would leave errors of
@@ -509,46 +554,46 @@ KAIRN_FORCEINLINE void renorm4_mul(P c0, P c1, P c2, P c3, P& z0, P& z1, P& z2, 
 // path renormalizes): added first (exactly, Sterbenz), the head is the small sum and everything below
 // it is two levels lower.
 template <class P>
-KAIRN_FORCEINLINE void qadd_accurate(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3,
-                                     typename Mask<P>::type& ok) noexcept {
-    P s0, e0, s1, e1, s2, e2, s3, e3;
-    two_sum_x(x0, y0, s0, e0, ok);
+KAIRN_FORCEINLINE void qadd_accurate(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3) noexcept {
+    P s0, c1, c2, c3, s1, e1, s2, e2, s3, e3;
+    two_sum_cascade(x0, y0, s0, c1, c2, c3);
     two_sum_nonpos(x1, y1, s1, e1);
     two_sum_nonpos(x2, y2, s2, e2);
     two_sum_nonpos(x3, y3, s3, e3);
-    P t1, f1, u, g1, t2, g2, h1, h2, t3, h3;
-    two_sum_nonpos(s1, e0, t1, f1);
+    P t1, f1, u, g1, t2, g2, g3, h1, h2, t3, h3;
+    two_sum_nonpos(s1, c1, t1, f1);
     two_sum(s0, t1, s0, t1);
     two_sum_nonpos(s2, e1, u, g1);
-    two_sum_nonpos(u, f1, t2, g2);
+    two_sum_nonpos(u, f1, u, g2);
+    two_sum_nonpos(u, c2, t2, g3);
     two_sum_nonpos(s3, e2, u, h1);
     two_sum_nonpos(u, g1, u, h2);
     two_sum_nonpos(u, g2, t3, h3);
-    const P t4 = add(e3, add(h1, add(h2, h3)));
+    const P t4 = add(add(c3, g3), add(e3, add(h1, add(h2, h3))));
     renorm5_sum(s0, t1, t2, t3, t4, z0, z1, z2, z3);
 }
 
 // "sloppy" (KAIRN_UPWARD4_SUM_SLOPPY): the fourth limbs' error and the errors of the third level's
 // gathering, all not positive, left out (rounded up), as the sloppy addition leaves them out: the
 // excess is then relative to |x| + |y| rather than to |x + y|, and grows when the heads cancel.
-//   (s_k, e_k) = two-sum(x_k, y_k), k = 0..2;  s3 = RU(x3 + y3)
-//   (t1, f1) = two-sum(s1, e0); (s0, t1) = two_sum(s0, t1); (u, g1) = two-sum(s2, e1);
-//   (t2, g2) = two-sum(u, f1); t3 = RU(s3 + RU(e2 + RU(g1 + g2)))
+//   (s0, c1, c2, c3) = two_sum_cascade(x0, y0); (s_k, e_k) = two-sum(x_k, y_k), k = 1, 2; s3 = RU(x3 + y3)
+//   (t1, f1) = two-sum(s1, c1); (s0, t1) = two_sum(s0, t1); (u, g1) = two-sum(s2, e1);
+//   (u, g2) = two-sum(u, f1); (t2, g3) = two-sum(u, c2); t3 = RU(s3 + RU(e2 + RU(g1 + RU(g2 + RU(g3 + c3)))))
 //   z = renorm4_sum(s0, t1, t2, t3)
 template <class P>
-KAIRN_FORCEINLINE void qadd_sloppy(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3,
-                                   typename Mask<P>::type& ok) noexcept {
-    P s0, e0, s1, e1, s2, e2;
-    two_sum_x(x0, y0, s0, e0, ok);
+KAIRN_FORCEINLINE void qadd_sloppy(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y3, P& z0, P& z1, P& z2, P& z3) noexcept {
+    P s0, c1, c2, c3, s1, e1, s2, e2;
+    two_sum_cascade(x0, y0, s0, c1, c2, c3);
     two_sum_nonpos(x1, y1, s1, e1);
     two_sum_nonpos(x2, y2, s2, e2);
     const P s3 = add(x3, y3);
-    P t1, f1, u, g1, t2, g2;
-    two_sum_nonpos(s1, e0, t1, f1);
+    P t1, f1, u, g1, t2, g2, g3;
+    two_sum_nonpos(s1, c1, t1, f1);
     two_sum(s0, t1, s0, t1);
     two_sum_nonpos(s2, e1, u, g1);
-    two_sum_nonpos(u, f1, t2, g2);
-    const P t3 = add(s3, add(e2, add(g1, g2)));
+    two_sum_nonpos(u, f1, u, g2);
+    two_sum_nonpos(u, c2, t2, g3);
+    const P t3 = add(s3, add(e2, add(g1, add(g2, add(g3, c3)))));
     renorm4_sum(s0, t1, t2, t3, z0, z1, z2, z3);
 }
 
@@ -1064,15 +1109,17 @@ KAIRN_FORCEINLINE R4 mul_branch(const R4& x, const R4& y) noexcept {
 
 // --- The kernels of the type ----------------------------------------------------------------------------------
 
+// The sum's fast path and its tests: a deep cancellation (a first limb below 2^-48 of the larger head,
+// and not zero) and the invariant; where one fails (special values, overflow, a carry the fixed sequence
+// did not propagate, a deep cancellation), the exact cold path.
 KAIRN_FORCEINLINE R4 add_r(const R4& x, const R4& y) noexcept {
     R4 z;
-    M ok = mall();
 #if KAIRN_UPWARD4_SUM == KAIRN_UPWARD4_SUM_SLOPPY
-    qadd_sloppy(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3, ok);
+    qadd_sloppy(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
 #else
-    qadd_accurate(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3, ok);
+    qadd_accurate(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
 #endif
-    ok = mand(ok, not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48))));
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
     if (!(all_set(ok) && normal(z))) [[unlikely]]
         return add_special(x, y);
     return z;
@@ -1085,24 +1132,26 @@ KAIRN_FORCEINLINE R4 make_r(double lo, double hi) noexcept;
 
 // x + t for a number t: the sum with [t, t], whose quadruples are (t, 0, 0, 0) and (-t, 0, 0, 0): the
 // accurate sum with y1 = y2 = y3 = 0, whose two-sums of the later limbs are then exact with zero
-// errors: (s0, e0) = two_sum(x0, t); (t1, f1) = two_sum(x1, e0); (s0, t1) = two_sum(s0, t1); (t2, g)
-// = two_sum(x2, f1); (t3, h) = two_sum(x3, g); renorm5_sum(s0, t1, t2, t3, h). The same reasons as the sum. A t that is infinite or a
-// NaN is the whole line, as Interval(t) makes it: the cold path (the sum with Interval(t)) gives the
-// whole line, or the empty set for an empty x.
+// errors: (s0, c1, c2, c3) = two_sum_cascade(x0, t); (t1, f1) = two_sum(x1, c1); (s0, t1) = two_sum(s0,
+// t1); (u, g) = two_sum(x2, f1); (t2, g2) = two_sum(u, c2); (t3, h) = two_sum(x3, g); t4 = RU(RU(c3 + g2)
+// + h); renorm5_sum(s0, t1, t2, t3, t4). The same reasons as the sum. A t that is infinite or a NaN is
+// the whole line, as Interval(t) makes it: the cold path (the sum with Interval(t)) gives the whole
+// line, or the empty set for an empty x.
 KAIRN_DETAIL_COLD R4 add_num_special(R4 x, double t) noexcept;
 KAIRN_FORCEINLINE R4 add_num_r(const R4& x, double t) noexcept {
     V tt = vmake(t, -t);
     bar(tt);
-    V s0, e0, t1, f1, t2, g, t3, h;
-    M ok = mall();
-    two_sum_x(x.r0, tt, s0, e0, ok);
-    two_sum_nonpos(x.r1, e0, t1, f1);
+    V s0, c1, c2, c3, t1, f1, u, g, t2, g2, t3, h;
+    two_sum_cascade(x.r0, tt, s0, c1, c2, c3);
+    two_sum_nonpos(x.r1, c1, t1, f1);
     two_sum(s0, t1, s0, t1);
-    two_sum_nonpos(x.r2, f1, t2, g);
+    two_sum_nonpos(x.r2, f1, u, g);
+    two_sum_nonpos(u, c2, t2, g2);
     two_sum_nonpos(x.r3, g, t3, h);
+    const V t4 = add(add(c3, g2), h);
     R4 z;
-    renorm5_sum(s0, t1, t2, t3, h, z.r0, z.r1, z.r2, z.r3);
-    ok = mand(ok, not_small(z.r0, mul(vmax(vabs(x.r0), vabs(tt)), vset(0x1p-48))));
+    renorm5_sum(s0, t1, t2, t3, t4, z.r0, z.r1, z.r2, z.r3);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(tt)), vset(0x1p-48)));
     if (!(all_set(ok) && normal(z)) || !(std::fabs(t) < kInf)) [[unlikely]]
         return add_num_special(x, t);
     return z;
