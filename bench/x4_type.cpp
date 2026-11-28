@@ -7,7 +7,8 @@
 // Variants: native (the type's operators: the accurate sum, the product "branch", the square by
 // branches), sloppy (the sloppy sum, KAIRN_UPWARD4_SUM_SLOPPY's), table, sel2 and, with AVX2, sel4 (the
 // forms of the product), sel (the square without branches on the signs) (upward4_forms.hpp), each
-// through the same barriers as the operators.
+// through the same barriers as the operators; cascade, cascade4 and warm, the prototypes of the sum of
+// far magnitudes (upward4_forms.hpp, 2026-11-28) for the sums, differences, determinant and Horner.
 //
 // Also the backend x4a: the functions on arrays (upward4_arrays.hpp), add, sub and mul on eight plain
 // arrays of kN elements, X and Y (variant native, each function holding its own scope, called from code
@@ -86,6 +87,28 @@ using Sel4 = MulForm<SEL4>;
 struct SqrSel : Native {
     static KB_X2_INLINE T sqr(const T& a) { return sqr_sel(a); }
 };
+// The prototypes of the sum of far magnitudes (upward4_forms.hpp, 2026-11-28): cascade, cascade4, warm.
+enum SumForm { S_CASCADE, S_CASCADE4, S_WARM };
+template <int F>
+KB_X2_INLINE T add_form(const T& x, const T& y) {
+    d4::R4 a = x.r_, b = y.r_;
+    d4::pin(a);
+    d4::bar(b);
+    d4::R4 z;
+    if constexpr (F == S_CASCADE) z = d4::add_cascade_r(a, b);
+    else if constexpr (F == S_CASCADE4) z = d4::add_cascade4_r(a, b);
+    else z = d4::add_warm_r(a, b);
+    d4::bar(z);
+    return T(z);
+}
+template <int F>
+struct SumForm_ : Native {
+    static KB_X2_INLINE T add(const T& a, const T& b) { return add_form<F>(a, b); }
+    static KB_X2_INLINE T sub(const T& a, const T& b) { return add_form<F>(a, -b); }
+};
+using Cascade = SumForm_<S_CASCADE>;
+using Cascade4 = SumForm_<S_CASCADE4>;
+using Warm = SumForm_<S_WARM>;
 
 x4::Data<T>* g = nullptr;
 
@@ -124,6 +147,9 @@ int reference(const char* name, double* out) {
     else if (n.variant == "sel2") ref_run<Sel2>(n.kernel);
     else if (n.variant == "sel4") ref_run<Sel4>(n.kernel);
     else if (n.variant == "sel") ref_run<SqrSel>(n.kernel);
+    else if (n.variant == "cascade") ref_run<Cascade>(n.kernel);
+    else if (n.variant == "cascade4") ref_run<Cascade4>(n.kernel);
+    else if (n.variant == "warm") ref_run<Warm>(n.kernel);
     else ref_run<Native>(n.kernel);
     return read(name, out);
 }
@@ -146,6 +172,9 @@ bool step(const char* name, const double* before, int k, double* after) {
     else if (n.variant == "table") r = step_of<Table>(n.kernel, s, k);
     else if (n.variant == "sel2") r = step_of<Sel2>(n.kernel, s, k);
     else if (n.variant == "sel4") r = step_of<Sel4>(n.kernel, s, k);
+    else if (n.variant == "cascade") r = step_of<Cascade>(n.kernel, s, k);
+    else if (n.variant == "cascade4") r = step_of<Cascade4>(n.kernel, s, k);
+    else if (n.variant == "warm") r = step_of<Warm>(n.kernel, s, k);
     else r = step_of<Native>(n.kernel, s, k);
     put(r, after);
     return true;
@@ -295,7 +324,25 @@ extern "C" KB_NOINLINE void kb_x4a_tp_mul__loop(void*) { loop_ops<x4::K_MUL>(mv(
     X("x4", x4, tp, det3pt, sel2, K_DET, Sel2, KB_SCOPE)                                           \
     X("x4", x4, tp, horner_pt, native, K_HORNER_PT, Native, KB_SCOPE)                              \
     X("x4", x4, tp, horner_i, native, K_HORNER_I, Native, KB_SCOPE)                                \
-    X("x4", x4, tp, horner_i, sloppy, K_HORNER_I, Sloppy, KB_SCOPE)
+    X("x4", x4, tp, horner_i, sloppy, K_HORNER_I, Sloppy, KB_SCOPE)                                \
+    X("x4", x4, tp, add, cascade, K_ADD, Cascade, KB_SCOPE)                                        \
+    X("x4", x4, tp, add, cascade4, K_ADD, Cascade4, KB_SCOPE)                                      \
+    X("x4", x4, tp, add, warm, K_ADD, Warm, KB_SCOPE)                                              \
+    X("x4", x4, tp, sub, cascade, K_SUB, Cascade, KB_SCOPE)                                        \
+    X("x4", x4, tp, sub, cascade4, K_SUB, Cascade4, KB_SCOPE)                                      \
+    X("x4", x4, tp, sub, warm, K_SUB, Warm, KB_SCOPE)                                              \
+    X("x4", x4, sum, add, cascade, K_SUM, Cascade, KB_SCOPE)                                       \
+    X("x4", x4, sum, add, cascade4, K_SUM, Cascade4, KB_SCOPE)                                     \
+    X("x4", x4, sum, add, warm, K_SUM, Warm, KB_SCOPE)                                             \
+    X("x4", x4, tp, det3pt, cascade, K_DET, Cascade, KB_SCOPE)                                     \
+    X("x4", x4, tp, det3pt, cascade4, K_DET, Cascade4, KB_SCOPE)                                   \
+    X("x4", x4, tp, det3pt, warm, K_DET, Warm, KB_SCOPE)                                           \
+    X("x4", x4, tp, horner_pt, cascade, K_HORNER_PT, Cascade, KB_SCOPE)                            \
+    X("x4", x4, tp, horner_pt, cascade4, K_HORNER_PT, Cascade4, KB_SCOPE)                          \
+    X("x4", x4, tp, horner_pt, warm, K_HORNER_PT, Warm, KB_SCOPE)                                  \
+    X("x4", x4, tp, horner_i, cascade, K_HORNER_I, Cascade, KB_SCOPE)                              \
+    X("x4", x4, tp, horner_i, cascade4, K_HORNER_I, Cascade4, KB_SCOPE)                            \
+    X("x4", x4, tp, horner_i, warm, K_HORNER_I, Warm, KB_SCOPE)
 #if KAIRN_UPWARD2_AVX2
 #define KB_X4_AVX2_LIST(X)                                                                         \
     X("x4", x4, tp, mul, sel4, K_MUL, Sel4, KB_SCOPE)                                              \

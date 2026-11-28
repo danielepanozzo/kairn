@@ -132,8 +132,8 @@ I4 interval4(Rng& g, int kind, double sign, int k) {
 
 // --- The forms timed and counted -------------------------------------------------------------------------
 
-enum Form { NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, WARM, LANES, CASCADE_LANES, INEXACT, SLOPPY, N_FORMS };
-const char* const kForm[N_FORMS] = {"native", "cascade", "cascade3", "cascadeb", "cascade4", "warm", "lanes", "cascade+lanes", "inexact", "sloppy"};
+enum Form { NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, WARM, WARMI, LANES, CASCADE_LANES, INEXACT, SLOPPY, N_FORMS };
+const char* const kForm[N_FORMS] = {"native", "cascade", "cascade3", "cascadeb", "cascade4", "warm", "warmi", "lanes", "cascade+lanes", "inexact", "sloppy"};
 
 template <int F>
 KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
@@ -149,6 +149,7 @@ KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
         else if constexpr (F == CASCADEB) z = d4::add_cascadeb_r(a, b);
         else if constexpr (F == CASCADE4) z = d4::add_cascade4_r(a, b);
         else if constexpr (F == WARM) z = d4::add_warm_r(a, b);
+        else if constexpr (F == WARMI) z = d4::add_warmi_r(a, b);
         else if constexpr (F == LANES) z = d4::add_lanes_r(a, b);
         else if constexpr (F == CASCADE_LANES) z = d4::add_cascade_lanes_r(a, b);
         else if constexpr (F == INEXACT) z = d4::add_inexact_r(a, b);
@@ -166,6 +167,7 @@ KAIRN_FORCEINLINE T addf(const T& x, const T& y) {
     case CASCADEB: return addf<CASCADEB>(x, y);
     case CASCADE4: return addf<CASCADE4>(x, y);
     case WARM: return addf<WARM>(x, y);
+    case WARMI: return addf<WARMI>(x, y);
     case LANES: return addf<LANES>(x, y);
     case CASCADE_LANES: return addf<CASCADE_LANES>(x, y);
     case INEXACT: return addf<INEXACT>(x, y);
@@ -200,7 +202,7 @@ struct Table {
     static constexpr Fn loop[N_FORMS] = {loop_of<F>...};
     static constexpr Fn chain[N_FORMS] = {chain_of<F>...};
 };
-using Tab = Table<NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, WARM, LANES, CASCADE_LANES, INEXACT, SLOPPY>;
+using Tab = Table<NATIVE, CASCADE, CASCADE3, CASCADEB, CASCADE4, WARM, WARMI, LANES, CASCADE_LANES, INEXACT, SLOPPY>;
 
 double time_ns(Fn fn, const T* x, const T* y, T* z, int samples) {
     const int reps = 64;

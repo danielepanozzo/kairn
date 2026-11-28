@@ -255,6 +255,23 @@ KAIRN_FORCEINLINE R4 add_warm_r(const R4& x, const R4& y) noexcept {
     return z;
 }
 
+// Prototype "warmi": "warm" with the second path written in the operator (not a call), so that the
+// operands stay in registers (a call passes the two R4 through memory on x86-64).
+KAIRN_FORCEINLINE R4 add_warmi_r(const R4& x, const R4& y) noexcept {
+    R4 z;
+    M okx = mall();
+    qadd_accurate(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3, okx);
+    const M ok = not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)));
+    if (!(all_set(mand(okx, ok)) && normal(z))) [[unlikely]] {
+        if (all_set(okx)) return add_special(x, y);
+        KAIRN_UPWARD4_WARM_COUNTED();
+        qadd_cascade4(x.r0, x.r1, x.r2, x.r3, y.r0, y.r1, y.r2, y.r3, z.r0, z.r1, z.r2, z.r3);
+        if (!(all_set(not_small(z.r0, mul(vmax(vabs(x.r0), vabs(y.r0)), vset(0x1p-48)))) && normal(z))) [[unlikely]]
+            return add_special(x, y);
+    }
+    return z;
+}
+
 // Prototype "lanes": the type's fast path; its cold path recomputes only the lanes that failed a test
 // (each lane of the fast path is computed and tested on its own: a lane that passed is that bound's
 // result), the others kept. The empty set (NaN heads in both lanes) fails in both.

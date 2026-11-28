@@ -225,10 +225,10 @@ struct Verdict {
 // add.warm, add.lanes, add.cascade+lanes, add.inexact (a reference: the heads' error rounded up, not
 // exact), sub.cascade, add_num.cascade.
 enum Op { ADD, ADD_SLOPPY, SUB, MUL_BRANCH, MUL_TABLE, MUL_SEL2, MUL_SEL4, SQR, SQR_SEL, ADD_NUM, MUL_NUM, NEG, ADD_CASCADE, ADD_CASCADE3,
-          ADD_CASCADEB, ADD_CASCADE4, ADD_WARM, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE, CONV_I2, TO_I2, TO_U2, FROM_U2, TO_U1, FROM_U1,
+          ADD_CASCADEB, ADD_CASCADE4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE, CONV_I2, TO_I2, TO_U2, FROM_U2, TO_U1, FROM_U1,
           BOUNDS, ARR_ADD, ARR_SUB, ARR_MUL, N_OPS };
 const char* const kOpName[N_OPS] = {"add", "add.sloppy", "sub", "mul.branch", "mul.table", "mul.sel2", "mul.sel4", "sqr", "sqr.sel",
-                                    "add_num", "mul_num", "neg", "add.cascade", "add.cascade3", "add.cascadeb", "add.cascade4", "add.warm", "add.lanes",
+                                    "add_num", "mul_num", "neg", "add.cascade", "add.cascade3", "add.cascadeb", "add.cascade4", "add.warm", "add.warmi", "add.lanes",
                                     "add.cascade+lanes", "add.inexact", "sub.cascade", "add_num.cascade", "from_i2", "to_i2", "to_u2",
                                     "from_u2", "to_u1", "from_u1", "bounds", "arrays.add", "arrays.sub", "arrays.mul"};
 Op judged(Op op) { return op == ARR_ADD ? ADD : op == ARR_SUB ? SUB : op == ARR_MUL ? MUL_BRANCH : op; }
@@ -355,6 +355,7 @@ Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, bool ty
     case ADD_CASCADEB:
     case ADD_CASCADE4:
     case ADD_WARM:
+    case ADD_WARMI:
     case ADD_LANES:
     case ADD_CASCADE_LANES:
     case ADD_INEXACT: check_sum(x.lo, y.lo, x.hi, y.hi); break;
@@ -438,6 +439,7 @@ u4::Interval apply(Op op, const u4::Interval& x, const u4::Interval& y, double t
     case ADD_CASCADEB: z = d4::add_cascadeb_r(a, b); break;
     case ADD_CASCADE4: z = d4::add_cascade4_r(a, b); break;
     case ADD_WARM: z = d4::add_warm_r(a, b); break;
+    case ADD_WARMI: z = d4::add_warmi_r(a, b); break;
     case ADD_LANES: z = d4::add_lanes_r(a, b); break;
     case ADD_CASCADE_LANES: z = d4::add_cascade_lanes_r(a, b); break;
     case ADD_INEXACT: z = d4::add_inexact_r(a, b); break;
@@ -902,7 +904,7 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
                     "cold=%ld (%.3g%%)%s\n",
                     kOpName[op], cls, s.n, s.bad, s.unnormalized, s.exact, s.q(0.5), s.q(0.99), s.mx(), over, s.zero_ref, s.cold,
                     100.0 * double(s.cold) / double(s.n),
-                    op == ADD_WARM ? (" warm=" + std::to_string(s.warm) + " (" + std::to_string(100.0 * double(s.warm) / double(s.n)) + "%)").c_str() : "");
+                    (op == ADD_WARM || op == ADD_WARMI) ? (" warm=" + std::to_string(s.warm) + " (" + std::to_string(100.0 * double(s.warm) / double(s.n)) + "%)").c_str() : "");
         if (!s.first_bad.empty()) std::printf("  first: %s\n", s.first_bad.c_str());
         if (s.worst > 1e4 && op < CONV_I2) std::printf("  largest (%.3g u^4): %s\n", s.worst, s.worst_case.c_str());
         if (op >= ARR_ADD) std::printf("  %s %s: %ld of %ld results differ from the type's operator's\n", kOpName[op], cls, s.differ, s.n);
@@ -1172,7 +1174,7 @@ int main(int argc, char** argv) {
 #endif
     );
     std::vector<Op> all = {ADD, ADD_SLOPPY, SUB, MUL_BRANCH, MUL_TABLE, MUL_SEL2, MUL_SEL4, SQR, SQR_SEL, ADD_NUM, MUL_NUM, NEG,
-                           ADD_CASCADE, ADD_CASCADE3, ADD_CASCADEB, ADD_CASCADE4, ADD_WARM, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE};
+                           ADD_CASCADE, ADD_CASCADE3, ADD_CASCADEB, ADD_CASCADE4, ADD_WARM, ADD_WARMI, ADD_LANES, ADD_CASCADE_LANES, ADD_INEXACT, SUB_CASCADE, ADD_NUM_CASCADE};
     if (const char* only = std::getenv("X4_OPS")) {   // a comma-separated list of operations, for debugging
         std::vector<Op> keep;
         for (Op op : all)
