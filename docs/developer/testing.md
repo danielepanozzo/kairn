@@ -2478,7 +2478,7 @@ where the build asks for them (as the CI does).
 
 | Test | What it checks |
 |---|---|
-| `experimental.upward2.check`, `experimental.upward4.check` | The programs of the experiments, `experiments/upward2/tests/check.cpp` and `experiments/upward4/tests/check.cpp`, with the build's flags and, where the packed kernels use it, AVX2; on `KAIRN_EXPERIMENTAL_QUICK_CASES` cases (20 000) of each class of operands, seed 1, two threads. Each operation's result must contain the exact range, computed in exact integer arithmetic (`experiments/upward2/tests/exact.hpp`), and keep the type's invariant, for the type and for the forms of the measurements (`experiments/upward*/include/`); each element of a function on arrays (`upward2_arrays.hpp`, `upward4_arrays.hpp`) must be the type's operator's result bit for bit; then every pair of a list of special values, against the exact range in the extended reals, through the operators and, for four limbs, through the functions on arrays; the four-limb program also compares its exact path with the best quadruple of exact arithmetic, and prints the share of each operation's results that took it. The program's exit status is the test's |
+| `experimental.upward2.check`, `experimental.upward4.check` | The programs of the experiments, `experiments/upward2/tests/check.cpp` and `experiments/upward4/tests/check.cpp`, with the build's flags and, where the packed kernels use it, AVX2; on `KAIRN_EXPERIMENTAL_QUICK_CASES` cases (20 000) of each class of operands, seed 1, two threads. Each operation's result must contain the exact range, computed in exact integer arithmetic (`experiments/upward2/tests/exact.hpp`), and keep the type's invariant, for the type and for the forms of the measurements (`experiments/upward*/include/`); each element of a function on arrays (`upward2_arrays.hpp`, `upward4_arrays.hpp`) must be the type's operator's result bit for bit; then every pair of a list of special values, against the exact range in the extended reals, through the operators and, for four limbs, through the functions on arrays; the four-limb program also compares its exact path with the best quadruple of exact arithmetic, prints the share of each operation's results that took it, requires the type's sum to give the bits of the form `tested` (the sum until 2026-11-28) wherever that form kept its fast path, and checks the steps of the sum's cascade in exact arithmetic (each exact, the rest below a unit of the last term, and an upper bound with the operands in the wrong order). The program's exit status is the test's |
 | `experimental.headers` | `tests/experimental/headers.cmake` reads the tree: every header of `include/kairn/experimental/` starts with the banner, and its first preprocessor lines are the guard of the opt-in; no other header of `include/kairn/` includes one, and nothing of the library or of its CMake package defines `KAIRN_EXPERIMENTAL_UNVERIFIED`; under `experiments/`, `kairn/experimental/` holds only the forms of the measurements (`*_forms.hpp`), so that a header a client includes cannot stay there without the banner; `gen/claims.json` and the reference pages name none of them |
 | `experimental.opt_in.HEADER` | Each of the four headers, included in a file that has not defined the opt-in, stops the build with its message, and the control, which defines it, compiles under `-Wall -Wextra -Wpedantic -Werror`, for AVX2 where the packed kernels are (`opt_in.cpp`, through `tests/api/compile_fail.cmake`) |
 | `experimental.example` | The example of the concept page (`docs/examples/cpp/concepts_experimental.cpp`), which checks its own results against the exact values; what it prints must be the text the page shows |
@@ -2492,17 +2492,19 @@ doubles forced (`KAIRN_UPWARD2_FORM_NUMBERS`); `checked`, with `KAIRN_CHECKS` 1;
 `experiments/upward2/CMakeLists.txt` and `experiments/upward4/CMakeLists.txt`, build the same
 programs for longer runs: before the headers came to the library the experiments ran them on 2
 million cases per class with Apple clang 21 and GCC 16 on the Mac and GCC 13 and Clang 18 on the
-Linux machine, at `-O2` and `-O3`.
+Linux machine, at `-O2` and `-O3`, and the four-limb programs of the full tier ran so again, in every
+variant, on the code with the sum's cascade (2026-11-28 to 2026-11-30).
 
-**Time**, on 2026-11-28, on the code of version 0.5.0 with the four-limb functions on arrays, each
-run alone with `ctest --parallel 4`: on the Mac with Apple clang 21 and GCC 16, the ten tests of the
-quick tier took 14 and 18 seconds of processor time (4 to 5 s elapsed), the two checks 1.6 to 1.7 s
-and 2.9 to 3.1 s; the twelve of the full tier 288 and 294 seconds of processor time (72 to 74 s
-elapsed), each 8 to 16 s. On the Linux machine (Zen 2) with GCC 13 and Clang 18: the quick tier's
-ten 40 and 42 seconds of processor time (13 s elapsed), the two checks 4.9 s and 7.5 to 8.0 s; the
-sixteen of the full tier 948 to 1015 seconds of processor time (237 to 254 s elapsed), each 22 to
-43 s. The hosted runners of the CI are slower; the full tier's sixteen are spread over the two
-shards of each Linux x86-64 job.
+**Time**, on the code of version 0.5.0 with the four-limb sum's cascade and the four-limb checks'
+classes of far magnitudes (21 classes, 8 of them added), each tier run alone with `ctest --parallel 4`:
+on the Mac with Apple clang 21 and GCC 16 (2026-11-30), the ten tests of the quick tier (and the
+installation the consumer tests use) took 17 and 21 seconds of processor time (6 s elapsed), the two
+checks 1.7 s and 4.8 to 5.2 s; the twelve of the full tier 401 and 406 seconds of processor time (104 to
+106 s elapsed), each 8 to 28 s. On the Linux machine (Zen 2) with GCC 13 and Clang 18 (2026-11-28): the
+quick tier's ten 50 and 51 seconds of processor time (14 s elapsed), the two checks 4.8 to 5.0 s and
+12.4 to 13.4 s; the sixteen of the full tier 1291 and 1398 seconds of processor time (333 to 361 s
+elapsed), each 22 to 72 s. The hosted runners of the CI are slower; the full tier's sixteen are spread
+over the two shards of each Linux x86-64 job.
 
 **What they do not test**: a result on operands that no class samples (tests sample; a proof would
 cover every operand); MSVC, clang-cl and Windows; and nothing here measures speed (the benchmarks,

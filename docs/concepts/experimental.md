@@ -128,13 +128,22 @@ They do not have: division, square root, hull, intersection, comparisons beyond 
 predicates, `float` limbs, `constexpr`, MSVC or any Windows build, and a checked build's reports on
 operands (`KAIRN_CHECKS` asserts the mode, and checks nothing else).
 
-**A four-limb sum of numbers of very different magnitudes is slow.** Where the two operands'
-magnitudes differ by more than about $2^{53}$, the four-limb sum (and the difference) takes its exact
-path: the result is right, and costs about 100 to 120 ns on an Apple M3 instead of about 12. On
-operands spread over $2^{\pm 60}$ that is 30% of the sums, over $2^{\pm 300}$ 82 to 83%; on the
-benchmark's operands below, whose magnitudes are within $2^{\pm 8}$, none. There is no fast path for
-those sums yet. The product and the square leave their fast path only below about $2^{-860}$ and at
-the overflow threshold.
+**A four-limb sum of numbers of very different magnitudes costs what any sum costs, and is looser.**
+Until 2026-11-28 the four-limb sum took its exact path wherever its operands' magnitudes differed by
+more than about $2^{53}$ (30% of the sums of numbers spread over $2^{\pm 60}$, 82 to 83% over $2^{\pm 300}$ and $2^{\pm 500}$),
+right and 135 to 185 ns on an Apple M3 instead of about 12. Its heads' error, which there is not a
+number of the format, is now written exactly as three numbers, so that such a sum stays on the fast
+path: 11.5 ns on the M3, as an ordinary sum. The price is in the bound: on sums of operands of very
+different magnitudes the checks measured an excess of at most 12 $u^4$ ($u^4 = 2^{-212}$, relative to the
+exact bound) and a 99th percentile up to 7.9, against 2 and 1.9 for the exact path they took before; every other
+sum gives the result it gave before, bit for bit. **What still takes the exact path**: a sum whose result
+cancels more than 48 bits of its operands (by design: beyond, the fixed sequence would not be within a
+few units of its own last limb), special values, and overflow: on the checks' classes, a third of the
+sums of the class of cancellations of 30 to 210 bits, 2% of partial cancellations, 3% of differences of
+results of earlier operations, and none of the other classes. That includes **`width` and `radius`** of
+an interval narrower than $2^{-48}$ of its bounds, which are the sum of its two bounds and cancel: they
+cost 150 to 170 ns on the M3 there, against about 12 on a wider interval. The product and the square
+leave their fast path only below about $2^{-860}$ and at the overflow threshold.
 
 **Special values** follow `Interval<double, 2>`: the empty set, unbounded intervals,
 $0 \cdot \infty = 0$, and an infinite or NaN number operand of an operation with a number is the
@@ -164,9 +173,12 @@ exact result instead, computed as an integer in a fixed-point accumulator and ro
 limb. So every result keeps the invariant by construction, and what is argued but only tested is
 how tight the fast sequences are and how rarely they leave the fast path. The product keeps exactly,
 as two numbers, the one error of its network that is not always a number of the format, so that on
-the checks' classes it and the square leave the fast path only near underflow and overflow; the sum
-leaves it where its operands' magnitudes are far apart (above). The square chooses its operands by
-the signs of the first limbs, and costs 0.70 to 0.94 of a product.
+the checks' classes it and the square leave the fast path only near underflow and overflow. The sum
+writes the one error of its network that may not be a number, its heads' (a run of ones where the
+smaller head is positive and far below the larger), exactly as three numbers, by Fast2Sum's exact step
+repeated, so that it tests no step's exactness and leaves the fast path only for a cancellation of
+more than 48 bits, special values and overflow (above). The square chooses its operands by the signs
+of the first limbs, and costs 0.69 to 0.97 of a product.
 
 Every rounding step of both headers has its reason in a comment; the experiments' READMEs say what
 is argued, what is relied on from the literature, and what is only tested.
@@ -176,8 +188,9 @@ is argued, what is relied on from the literature, and what is only tested.
 The exact checks of each type, the programs of the experiments (`experiments/upward2/tests/`,
 `experiments/upward4/tests/`), run as ctest tests with the label `experimental`. For each class of
 operands (the benchmark's, points, narrow and wide intervals, around zero, zeros, values whose later
-limbs underflow, values near overflow, heavy cancellation, limbs with gaps, results of earlier
-operations) and for each operation, every result must contain the exact range, computed in exact
+limbs underflow, values near overflow, heavy and partial cancellation, limbs with gaps, results of
+earlier operations, and for four limbs operands whose magnitudes are $2^{-20}$ to $2^{-1000}$ apart)
+and for each operation, every result must contain the exact range, computed in exact
 integer arithmetic, and keep the type's invariant; each function on arrays must give, element by
 element, the type's operator's result bit for bit; then every pair of a list of special values,
 against the exact range in the extended reals. A result that does not contain the exact range fails
@@ -198,7 +211,8 @@ the exact path.
 
 Before they came to the library the experiments ran the same checks on 2 million cases per class,
 with Apple clang 21 and GCC 16 on an Apple M3 and GCC 13 and Clang 18 on an x86-64 machine, at
-`-O2` and `-O3` ([Testing](../developer/testing.md#the-experimental-headers)).
+`-O2` and `-O3`; the four-limb checks ran so again on the code of this version, in every variant
+([Testing](../developer/testing.md#the-experimental-headers)).
 
 **What none of this shows**: that a result contains the exact range on operands the checks did not
 try. Tests sample; a proof covers every operand. The tightness of the bounds is measured, never
@@ -231,40 +245,43 @@ does not build it**; its files are kept so that the proofs can continue from the
 ## How fast they are
 
 Measured with the benchmark program of the round-up interval (`kairn-bench-up-LEVEL` with
-`KAIRN_BENCH_UPWARD2` and `KAIRN_BENCH_UPWARD4` on, both off by default) on 2026-11-28, on the code of
-this version, `--reps 31`, three runs per configuration at `-O2` and three at `-O3`: an Apple M3 Max
-with Apple clang 21 and GCC 16 (not pinned; that day the Mac was shared with other work, and code that
-had not changed took up to 10% longer than on 2026-11-27, so the ratios within a run are the fairer
-comparison there), and an AMD EPYC 7452 (Zen 2), one logical CPU pinned with its SMT sibling idle,
-with GCC 13 and Clang 18. The same operands for every type (intervals of half-width $2^{-80}$, and
+`KAIRN_BENCH_UPWARD2` and `KAIRN_BENCH_UPWARD4` on, both off by default) on the code of this version,
+`--reps 31`, three runs per configuration at `-O2` and three at `-O3`: an Apple M3 Max with Apple clang
+21 (2026-11-28) and GCC 16 (2026-11-30), not pinned, each run waiting for a one-minute load average below
+3, and an AMD EPYC 7452 (Zen 2), one logical CPU pinned with its SMT sibling idle, with GCC 13 and Clang
+18 (2026-11-28). The same operands for every type (intervals of half-width $2^{-80}$, and
 points, of magnitudes within $2^{\pm 8}$); the time per operation in nanoseconds, the minimum of each
 run, as the range over the six runs of a configuration, in the order M3 Apple clang | M3 GCC | Zen 2
 GCC | Zen 2 Clang; the ratio taken within each run:
 
 | ns | 1 limb (`kairn::upward`) | 2 limbs | 4 limbs | 4 limbs / 2 limbs |
 |---|---|---|---|---|
-| sum, loop | 0.39, 0.39-0.40, 0.60-1.03, 0.60-0.82 | 2.25-2.26, 2.26-2.27, 5.18-5.56, 5.17-5.60 | 11.7-12.8, 12.4-12.5, 27.6-28.2, 27.8-28.4 | 5.2-5.7, 5.5, 5.0-5.4, 5.0-5.4 |
-| product, loop | 1.19-1.20, 1.20-1.21, 2.00, 1.98-2.00 | 1.88-1.91, 2.20-2.40, 3.88-4.37, 9.20-9.66 | 12.8, 13.0-13.3, 34.4, 32.5 | 6.7-6.8, 5.6-6.1, 7.9-8.9, 3.4-3.5 |
-| sum, chain | 0.78, 0.79-0.82, 1.01-1.02, 1.01 | 8.66-9.38, 9.32-9.37, 10.2-10.3, 10.3-10.8 | 24.2, 23.4-24.0, 28.0-28.6, 26.9-27.2 | 2.6-2.8, 2.5-2.6, 2.7-2.8, 2.5-2.7 |
-| product, chain | 4.87-4.96, 4.97-4.98, 3.17-3.43, 3.55-3.77 | 6.32-6.35, 5.50-6.39, 7.59-7.80, 10.2-10.5 | 21.3-21.5, 23.2-23.6, 34.0, 31.3-31.6 | 3.4, 3.7-4.2, 4.4-4.5, 3.0-3.1 |
-| 3 by 3 determinant on points | 12.0, 11.7-12.0, 22.1-23.0, 23.2-23.3 | 56.6-56.7, 58.6-60.1, 146-150, 154-156 | 373-389, 406-409, 737-753, 691-695 | 6.6-6.9, 6.8-6.9, 4.9-5.1, 4.4-4.5 |
-| Horner of degree 8 | 15.1-15.5, 15.6-16.8, 27.0-27.1, 26.6-27.0 | 84.6-84.7, 82.5-83.5, 143-144, 162 | 355-356, 351-353, 507-508, 472-474 | 4.2, 4.2-4.3, 3.5, 2.9 |
+| sum, loop | 0.36-0.38, 0.36-0.61, 0.59-0.60, 0.60-0.82 | 2.14-2.21, 2.07-2.22, 5.18-5.21, 5.16-5.34 | 11.6, 11.5-12.4, 28.6-29.1, 28.6-28.7 | 5.2-5.4, 5.2-5.6, 5.5-5.6, 5.4-5.6 |
+| product, loop | 1.10-1.17, 1.16-1.18, 1.99-2.01, 1.99-2.14 | 1.81-1.85, 2.16-2.23, 3.88-4.55, 4.35-4.66 | 11.7-12.4, 12.2-12.9, 34.4-34.8, 32.7-33.3 | 6.5-6.7, 5.6-5.9, 7.6-8.8, 7.1-7.6 |
+| sum, chain | 0.71, 0.72-0.74, 1.01-1.04, 1.01-1.18 | 8.57, 8.52-8.54, 10.2-10.3, 10.2-10.7 | 22.6, 22.4, 28.8-29.3, 27.3-27.7 | 2.6, 2.6, 2.8-2.9, 2.6-2.7 |
+| product, chain | 4.57-4.87, 4.56-4.77, 3.26-3.52, 3.55-3.56 | 5.77-5.78, 5.50-5.88, 7.59-7.66, 10.0-10.7 | 19.5-20.5, 21.2-22.9, 34.0-34.3, 31.2-31.9 | 3.4-3.6, 3.7-3.9, 4.5, 2.9-3.1 |
+| 3 by 3 determinant on points | 11.6-11.8, 11.6-11.7, 22.4-22.6, 23.2-23.4 | 51.6-55.6, 53.5-58.7, 147-149, 155-156 | 348-349, 378-379, 749-757, 703-705 | 6.3-6.7, 6.4-7.1, 5.0-5.1, 4.5 |
+| Horner of degree 8 | 14.2-15.2, 14.8-16.5, 27.0-27.1, 26.6-27.1 | 77.3-77.7, 75.9-76.8, 143-144, 161-162 | 326-327, 325-326, 515-517, 480-482 | 4.2, 4.2-4.3, 3.6, 3.0 |
 
-The four-limb square took 0.72 to 0.84 of the time of a product in loops (10.1 to 26.9 ns), and 0.70
-to 0.94 on operands of random signs; the product where both intervals contain zero (two candidates per
-bound) 1.9 to 2.1 times the product of one sign. The four-limb functions on arrays, per element on
-arrays of 256 elements: on the Zen 2 (AVX2, four elements per register) 0.38 to 0.51 of the time of a
+The four-limb square took 0.71 to 0.84 of the time of a product in loops (9.4 to 26.9 ns), and 0.69
+to 0.97 on operands of random signs; the product where both intervals contain zero (two candidates per
+bound) 1.8 to 2.1 times the product of one sign. The four-limb functions on arrays, per element on
+arrays of 256 elements: on the Zen 2 (AVX2, four elements per register) 0.38 to 0.47 of the time of a
 loop of the type's operators over the same eight arrays, and about half that of the type's own loop;
-on the M3 (NEON, two elements per register, as many as the type's own registers hold) 0.79 to 0.96 of
-that loop, and 0.93 to 1.23 times the type's loop on its own layout. The sums above never meet the
-slow case of very different magnitudes ([above](#what-a-program-can-do-with-them-and-what-it-cannot-yet)).
+on the M3 (NEON, two elements per register, as many as the type's own registers hold) 0.77 to 1.01 of
+that loop, and 0.92 to 1.19 times the type's loop on its own layout. The four-limb sum with the
+heads' error written exactly takes, on these operands, from 8% less to 8% more of the time of the sum
+before 2026-11-28 in loops (0.93 to 1.02 on the M3, 1.03 to 1.08 on the Zen 2) and 0 to 4% more in chains,
+the determinant and Horner; on sums of operands of very different magnitudes 0.04 to 0.09 of it
+([above](#what-a-program-can-do-with-them-and-what-it-cannot-yet); the README of four limbs has these
+measurements).
 
 In the two-limb experiment's own runs, the two-limb type was 6.4 to 8.8 times faster than the
 default `Interval<double, 2>` on the determinant, and its median width over the exact value about 6
-times smaller there (10 times on Horner); in the runs above, `Ball<double, 2>` took 0.88 to 1.05 of
+times smaller there (10 times on Horner); in the runs above, `Ball<double, 2>` took 0.85 to 1.04 of
 its time on the determinant. There is no default type of four limbs to compare with; against
-`Interval<double, 2>` on the same operands, the four-limb type took 0.57 to 0.81 of its time on the
-determinant, 0.43 to 0.72 on Horner and 0.43 to 0.45 on a product, and its determinant on these
+`Interval<double, 2>` on the same operands, the four-limb type took 0.51 to 0.82 of its time on the
+determinant, 0.44 to 0.73 on Horner and 0.42 to 0.45 on a product, and its determinant on these
 points was exact. The experiments' READMEs ([two limbs](https://github.com/danielepanozzo/kairn/blob/main/experiments/upward2/README.md),
 [four limbs](https://github.com/danielepanozzo/kairn/blob/main/experiments/upward4/README.md)) have
 the other measurements: the forms that were rejected, the times before and after the changes of

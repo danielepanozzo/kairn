@@ -1420,8 +1420,9 @@ private:
 /// The width hi - lo rounded up to a number, under the mode upward (inside a Scope): the first limb of
 /// the sum of the two quadruples, U + N, as the operator + computes it (RU of the width, or one number
 /// above it, the checks found). The bounds of a narrow interval cancel: a width below 2^-48 of the
-/// bounds takes the exact cold path of the sum (a few hundred instructions). +inf for an unbounded
-/// interval; NaN for the empty set.
+/// bounds takes the exact cold path of the sum (the test of a deep cancellation, which the sum's
+/// cascade does not change: 13 to 16 times the time on a wider interval, measured in the README). +inf
+/// for an unbounded interval; NaN for the empty set.
 [[maybe_unused]] static KAIRN_FORCEINLINE double width(const Interval& x) noexcept {
     detail::check_mode();
     detail::R4 a = x.r_;
