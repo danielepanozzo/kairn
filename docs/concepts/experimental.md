@@ -222,8 +222,9 @@ stated as a bound.
 ## What is machine-checked so far
 
 Nothing of the four-limb type. The plan of its proofs, after those of two limbs, is in the design
-page ([Two and four limbs rounded upward](../developer/design/upward-multi.md#work-breakdown), steps
-Q0 to Q4). The proofs of two limbs are the library's, on the [proofs page](../proofs/index.md); the
+page [Four limbs rounded upward, for every number of limbs](../developer/design/upward-k.md), which
+replaced the four-limb steps of [Two and four limbs rounded upward](../developer/design/upward-multi.md#work-breakdown).
+The proofs of two limbs are the library's, on the [proofs page](../proofs/index.md); the
 two-limb experiment's earlier proof probe, which they continued, stays under
 `experiments/upward2/proofs/` as history, and the CI does not build it.
 

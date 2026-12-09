@@ -135,7 +135,9 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   arrays), tested by exact checks in both tiers, with no proof (a probe of part of the two-limb type, not
   built by the CI, is the only machine-checked work so far). They are not Milestone 4's numbers of
   three and four limbs. Version 0.5.0. The two-limb header has since been replaced by
-  `kairn/upward2.hpp` (above); four limbs stay experimental.
+  `kairn/upward2.hpp` (above); four limbs stay experimental until the proved four-limb type
+  replaces them, planned with theorems written once for every number of limbs
+  ([design](developer/design/upward-k.md)).
 - The later milestones are in the [Plan](developer/design/phase0/plan.md#milestones).
 
 ## Where to go next

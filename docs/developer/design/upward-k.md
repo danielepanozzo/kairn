@@ -1,0 +1,809 @@
+# Four limbs rounded upward, proved for every number of limbs: design
+
+This page is the plan for the round-up interval of four limbs, `kairn::upward::Interval<double, 4>`,
+proved by theorems written **once for every number of limbs $k$** and instantiated at $k = 4$. It
+follows [Two and four limbs rounded upward](upward-multi.md), whose two-limb part is built (version
+0.6.0, 21 kernels proved) and whose four-limb outline (steps Q0 to Q4 and the sections on four limbs)
+it replaces (decision 14). It rests on a feasibility probe, `experiments/upward-k/` (its
+[README](https://github.com/danielepanozzo/kairn/blob/main/experiments/upward-k/README.md), cited below
+as "the probe"), which wrote the sum generically, proved its soundness for every $k$ in Rocq, and
+measured everything else. Notation is that of [Numbers](phase0/numbers.md): $p$ the precision, $u =
+2^{-p}$, $\eta$ the smallest positive subnormal number, $\Omega$ the greatest finite number,
+$\mathrm{RU}$ rounding toward $+\infty$; $v$ is a bound of the exact range of an operation.
+
+**State on 2026-12-09.** Nothing this page proposes is implemented. What exists: the two-limb type
+and its proofs (`kairn/upward2.hpp`, `proofs/theories/Upward2Real*.v`, `IeeeUpward2*.v`,
+`IeeeBridgeUp.v`); the experimental four-limb header `kairn/experimental/upward4.hpp`, not verified,
+with its exact integer cold path; the probe; and the measurements this page adds to the probe
+([The product's accuracy](#the-products-accuracy), [The invariant](#the-invariant-its-test-and-its-fallback);
+the probe's README, section 13).
+
+**What is decided, and by whom.** The owner's decisions are those numbered 1 to 15 in
+[Decisions](upward-multi.md#decisions) of the two-limb page; the three of 2026-12-09 that shape this
+page are repeated [below](#decisions). Everything else here is a proposal, marked *(proposed)* where
+it is made and listed in [Proposals](#proposals); the questions that need the owner's answer before
+work starts are in [Open questions](#open-questions), each with options and a recommendation.
+
+**How to read this page without a background in proofs.** A *network* is a fixed sequence of
+floating-point operations, the same for every input (no loops, no tests but selects); the library's
+C++ runs it, and its Rocq model is a function that performs the same operations on real numbers.
+*Generic in $k$* means one definition and one theorem that hold for a list of limbs of any length;
+*instantiated at 4* means using that theorem for lists of length 4. *Soundness* is what an interval
+must never get wrong: the result contains every possible exact answer and is a valid state. The
+*width bound* is a quality claim: how far beyond the exact answer the result may be. Soundness is
+proved first; the width bound is a later stage (decision 2).
+
+## In short
+
+- **One network per operation, for every $k$.** The sum `add_k` and the product `mul_k` are
+  written once as functions of $k$ (the probe's, the product repaired as below). At $k = 2$ the
+  product has the shipped `pair_mul`'s operations and values, and the sum with one level fewer gathered exactly is the
+  shipped `add_r`, operation for operation; at $k = 4$ they have 127 and 111 operations
+  per lane, against 118 and 108 for the experimental header's hand-written networks.
+- **The product's accuracy gap is found and repaired.** The probe's generic product was up to 1.8
+  times less accurate than the experimental `qmul` ($67$ against $38\,u^4|v|$ exhaustively at $p =
+  3$). The cause is the order in which the levels of partial products are summed: the probe summed
+  the terms that are at most zero first and the positive ones last, so its partial sums grew to the
+  size of the terms that later cancel, and their rounding errors, carried down, were large. Summing
+  each level's products first and its errors apart (as `qmul` does), and the last level with its
+  chain of products first, gives `qmul`'s accuracy or better: $35.6$ exhaustively at $p = 3$, and
+  $38.7$ (first lane) in binary64 as `qmul`, for one operation more than the probe's product at
+  $k = 4$ ([The product's accuracy](#the-products-accuracy)).
+- **The invariant needs a test from $k = 3$, and a fallback.** The last pair of limbs is canonical
+  by construction; the others are tested ($k - 2$ comparisons per lane). Where the test fails, the
+  fallback renormalizes up to $N_k$ times and, if that is still not canonical, normalizes to two
+  limbs, which is canonical by construction. **Soundness holds for any $N_k$** (machine-checked in
+  the probe). $N_k = k - 2$ always sufficed in measurement, exhaustively at $k = 3$ to 5 and on half the pairs at $k = 6$; that it
+  always suffices is not proved, and the width bound needs it ([The invariant](#the-invariant-its-test-and-its-fallback)).
+  At $k = 4$ that is two passes, where decision 5 chose one ([open question 1](#open-questions)).
+- **Claims.** Stage 1, for every kernel at $k = 4$: a canonical result, empty exactly when an
+  operand is, containing the exact range, bounded only when the range is within $\Omega$, for every
+  precision, on all values (special values and overflow included). Stage 2: each bound within
+  $A_4 u^4|v| + B_4\eta$ of the exact one, with $A_4$ expected near $2^9$ for the sum and $2^{10}$
+  for the product (measured worst cases: 3.2 and 66) ([Claims](#claims)).
+- **The proofs.** The real-model theorems are generic (definitions over lists, induction on the
+  levels and passes); the IEEE layer (special values, overflow, the bridge to the generated code) is
+  per size, as decision 14 says. Each four-limb listing is linked to the generic definition by
+  computation, which the probe measured at about 100 s for the sum at $k = 4$ and which does not
+  scale beyond $k = 4$; a proved comparison of programs (`add_k_prog`) is the route for larger $k$
+  and is not needed now ([The generator and the proofs](#the-generator-and-the-proofs)).
+- **The generator** gains a module that traces the generic networks into ordinary straight-line
+  listings (`gen/kernels/upward_*_4.kernel`, committed and checked for freshness); the IR, the
+  rules, the printers and the bridge need nothing new for four limbs but the size.
+- **C++.** Operators keep one register of two lanes per limb, $(u_i, n_i)$, as the two-limb type
+  and the experimental header do; the functions on arrays use the packed printers (four elements per
+  AVX2 register). Rule U4′ applies as decided (decision 13). The experimental header stays, unchanged,
+  until the proved type replaces it; the speed gate times both in the same run.
+- **The work**: about 17 agent-days for soundness at $k = 4$ (seven steps, at most four agents at
+  once) and 13 to 20 more for the width bound, the largest risk, with a per-size fallback and a
+  trigger for taking it ([Work breakdown](#work-breakdown)).
+
+## Decisions
+
+The owner's decisions of 2026-12-09, numbered after the twelve of
+[the two-limb page](upward-multi.md#decisions), where they are recorded too:
+
+13. **Rule U4′ is confirmed and kept** ([The rules](upward-multi.md#the-rules)): no barrier in a
+    kernel that only moves, compares and selects, nor on the outputs of `upward_make_2`. The speed
+    cells over 5% against the removed experimental two-limb header
+    ([Measured](upward-multi.md#measured-step-m5)) and the 8% to 14% cost of the repaired arrays'
+    product ([decision 12](upward-multi.md#decisions)) are accepted.
+14. **The four-limb round-up interval is done by generic theorems**: the networks written and their
+    real-model theorems proved once for every number of limbs $k$, instantiated at $k = 4$; the IEEE
+    layer (special values, overflow, the bridge) per size. This page is that plan; it replaces the
+    four-limb outline of the two-limb page (Q0 to Q4).
+15. **A round-up ball is wanted at two limbs only**: `Ball<double, 2>` of the round-up family, not at
+    other sizes. That ball has its own design; nothing on this page depends on it, and this page plans
+    no ball (the probe's generic ball and its negation network are not needed).
+
+Decisions 2 (four limbs: soundness first, the width bound later), 3 and 5 (the integer cold path
+replaced by "keep and normalize", the tightness tests removed), 6 (the name `Interval<double, 4>`)
+and 9 (the products' slow path is the one-limb product on the first limbs, for two limbs) bear on
+this page as well; where it proposes to extend or depart from one, it says so and asks
+([Open questions](#open-questions)).
+
+## Proposals
+
+Each is made where the page says so; listed here for review.
+
+1. The generic networks `add_k` (with $m = k - 1$) and the repaired `mul_k` as the four-limb
+   type's sum and product ([The networks](#the-networks)).
+2. The invariant's test on every pair but the last, and the fallback "up to $N_k$ renormalization
+   passes, then the two-limb normalization", with $N_4 = 2$ ([The invariant](#the-invariant-its-test-and-its-fallback);
+   [open question 1](#open-questions)).
+3. The vocabulary of states over lists of limbs, written once for every $k$
+   ([Values](#values)).
+4. The claims in two stages, with the precision hypothesis of stage 2 on its width bound only, so
+   that the soundness conjuncts keep holding for every precision ([Claims](#claims)).
+5. The generator's module that expands the generic networks into committed four-limb listings
+   ([The generator and the proofs](#the-generator-and-the-proofs)).
+6. The link of each four-limb listing to the generic definition by computation; `add_k_prog` only
+   when a size above four is wanted.
+7. The products' slow path at four limbs: the one-limb product on the first limbs, padded with three
+   zeros, decision 9 carried to four limbs ([The IEEE layer](#the-ieee-layer-at-four-limbs);
+   [open question 2](#open-questions)).
+8. The square as `mul_k` of the larger bound by itself, as at two limbs, with no network of its own
+   in the first delivery; the arrays' product element by element through the operator's kernel, with
+   no `sel2` form ([The other kernels](#the-other-kernels); [open question 6](#open-questions)).
+9. Registers of two lanes per limb for the operators, the packed printers for arrays; no form that
+   puts the limbs of one bound across the lanes of a register ([C++](#c)).
+10. The speed gate: the generated kernels within 5% of the experimental header per entry of the
+    benchmark, misses reported ([C++](#c); [open question 5](#open-questions)).
+11. The experimental four-limb header removed, with its arrays header, when the proved type lands,
+    with no alias ([open question 4](#open-questions)).
+12. The width-bound work started as a probe beside stage 1, without landing before it
+    ([Work breakdown](#work-breakdown); [open question 3](#open-questions)).
+
+## Values
+
+An **upper expansion** of $k$ limbs is a list $z_0, \ldots, z_{k-1}$ of numbers of the format with
+$z_i = \mathrm{RU}(z_i + z_{i+1})$ for every adjacent pair: the two-limb "upper pair" invariant
+([Values](upward-multi.md#values)), pair by pair. Its value is the exact sum of its limbs. The probe
+proved, for every length (`rocq/UpkInvariant.v`, machine-checked in the real model):
+
+- the pairwise invariant is equivalent to the strong one, $z_i = \mathrm{RU}(z_i + z_{i+1} + \cdots
+  + z_{k-1})$ for every $i$ (`canonical_strong`); so the head is the value rounded up
+  (`head_round`) and has the value's sign (`head_nonpos_iff`), and every later limb is at most zero;
+- one list per value (`canonical_unique`), and the lexicographic order of the limbs is the order of
+  the values (`lexlt_iff`, `lexmax_value`): the product's case table and its maximum need no sum;
+- a prefix of an upper expansion is one, and still an upper bound (`truncate`): conversion to fewer
+  limbs is truncation, and gives the tightest narrower state.
+
+The interval is two upper expansions, $U$ (value $b$) and $N$ (value $-a$), for $[a, b]$; in registers
+$R_i = (u_i, n_i)$, lane 0 the upper bound; in memory $u_0, n_0, u_1, n_1, \ldots$, as the
+experimental header stores them. The states are the two-limb ones with $k$ limbs: NaN heads for the
+empty set (later limbs NaN or zero); $(+\infty, 0, \ldots, 0)$ for an unbounded side; zero later limbs
+after a head $\pm\Omega$.
+
+**The vocabulary** *(proposed)*: written once over lists, in a new file
+`proofs/theories/IeeeUpwardVocabularyK.v`, beside the two-limb one: `upper_exp l` (finite limbs, each
+adjacent pair an `upper_pair` of [the two-limb vocabulary](upward-multi.md#the-vocabulary), zero later
+limbs after a head of magnitude $\Omega$), `upward_bound_k l` (an `upper_exp`, or $+\infty$ followed
+by zeros), `xval_k`, `upward_empty_k`, `upward_k U N`, `in_upward_k U N x`, `upward_bounded_k`. The
+generated statements of four limbs apply them to the lists of their arguments (`[u0; u1; u2; u3]`),
+so that every lemma about states (the counterpart of `IeeeUpward2Facts.v`) is proved once for every
+$k$; at $k = 2$ the vocabulary is equivalent to the two-limb one (a lemma, which keeps the two-limb
+statements as they are).
+
+## The networks
+
+Every operation rounds upward. The sources: the two-limb blocks ([JMP17](phase0/references.md#jmp17)'s
+accurate double-word sum, with every two-sum rounded upward, `Upward2RealSum.v`); Knuth's and Møller's
+2Sum ([Knuth, TAOCP](phase0/references.md#knuth-taocp), [Møller 1965](phase0/references.md#moller65)),
+Dekker's Fast2Sum ([Dekker 1971](phase0/references.md#dekker71)) and when their error is a number
+under rounding upward ([BGM17](phase0/references.md#bgm17), Lemmas 2.4 to 2.6); the renormalization
+by repeated vector sums ([JMMP16](phase0/references.md#jmmp16); Priest 1991, [References](#references));
+the summation of partial products by levels, as in the quad-double product
+([QD](phase0/references.md#qd), no code taken; MPT16 in [References](#references) is a generic
+product summed by levels, under rounding to nearest, cited for comparison only). No code is taken
+from any of them; the networks are the probe's (`py/upk.py`, `cpp/toy.hpp`), written for this
+library.
+
+### The building blocks
+
+| Block | Computes | Its error term exact (needed for the width bound only) |
+|---|---|---|
+| `two_sum(a, b)` | $s = \mathrm{RU}(a + b)$ and the smaller of Knuth's two error terms | when the error is a number of the format: not always under rounding upward (BGM17, Lemma 2.6: not when the smaller operand is positive and far below) |
+| `fast_two_sum(a, b)` | $s$ and $\mathrm{RU}(\mathrm{RU}(a - s) + b)$ | for $\lvert a\rvert \ge \lvert b\rvert$, under the same condition (the first step is exact: BGM17) |
+| `two_sum_nonpos(a, b)` | `fast_two_sum(min, max)` | for $a, b \le 0$: always (`two_sum_nonpos_exact`, `Upward2RealSum.v`) |
+| `two_sum3(a, b)` | $s$, $r = \mathrm{RU}(a - s)$ (exact for $\lvert a\rvert \ge \lvert b\rvert$), then `fast_two_sum`$(r, b)$: the error of the sum as two numbers | where the networks use it (the experimental `renorm4_mul`'s idiom): *argued*, and measured with no loss; to be proved with the width bound |
+| `heads(x0, y0, m)` | $\mathrm{RU}(x_0 + y_0)$ and $m$ numbers whose sum is at least its error: `two_sum`'s error, then the cascade of the four-limb header (`two_sum_cascade`) | the cascade covers the case where `two_sum`'s error is not a number (heads far apart): *argued*, the two-limb page's [literature table](upward-multi.md#the-literature-relied-on) |
+| `renorm(b, k)` | $k$ limbs from a list of terms: vector sums from the last term up, each pass making one limb, its errors (at most zero) the next pass's terms; the pass that makes the last two limbs keeps no error | — (its last sum is rounded) |
+
+Each is an upper bound for **any** inputs: every operation rounds up, and the only terms dropped are
+errors of sums rounded up, which are never positive ([What needs one](upward-multi.md#what-needs-one)).
+This is why soundness needs no lemma of exactness, for every $k$.
+
+### The sum
+
+`add_k(x, y, m)` with $m = k - 1$ (the probe's [Algorithms](https://github.com/danielepanozzo/kairn/blob/main/experiments/upward-k/README.md#2-algorithms)):
+
+1. the heads: $s_0$ and the cascade $c_1, \ldots, c_{k-1}$ (`heads`);
+2. the other limbs: $s_i, e_i = $ `two_sum_nonpos`$(x_i, y_i)$, $i \ge 1$, exact;
+3. the levels: level $j$ holds $c_j$, $s_j$, $e_{j-1}$ and the errors carried from level $j - 1$;
+   levels $1..k-1$ are gathered by `two_sum_nonpos` (exact: every term is at most zero), their errors
+   carried one level down; level $k$ is summed rounded up into one number;
+4. the head step $v, g = $ `two_sum`$(s_0, t_1)$;
+5. `renorm`$([v, g, t_2, \ldots, t_k], k)$, `two_sum` at the top.
+
+127 operations per lane at $k = 4$ (`qadd_accurate`: 118); 30, 73, 196, 280, 493 at $k = 2, 3, 5,
+6, 8$. With $m = k - 2$ at $k = 2$ it is the shipped `add_r`, operation for operation (machine-checked,
+`add_k_2_is_add_r`); the type uses $m = k - 1$, which at $k = 2$ gathers level 1 exactly too: a
+different, more accurate network than `add_r`, so the four-limb type does not change the two-limb one.
+Accuracy (measured, the probe): within $3.24\,u^4|v|$ exhaustively at $p = 3$ (`qadd_accurate`:
+3.22) and $2.8\,u^4|v|$ in binary64 (`qadd_accurate`: 11.2); in binary64 within $2.8u^k|v|$ (with
+$2\eta$ more near underflow) for every $k$ from 2 to 8.
+
+### The product
+
+`mul_k(P, Q)`, one lane of the interval product (both operands of nonnegative value with tails at
+most zero, or the mirror the case table uses for the other bound), as repaired by this page:
+
+1. $p = \mathrm{RU}(P_0 Q_0)$ and its error $e = $ `fms_ru`$(P_0, Q_0, p)$ (exact without
+   underflow).
+2. For each level $j = 1, \ldots, k - 2$ and $i = 0, \ldots, j$: the product $m_{i,j-i} =
+   \mathrm{RU}(P_i Q_{j-i})$ and its error by `fms_ru`, which goes to level $j + 1$.
+3. Levels $k - 1$ and below: one chain of fused operations, from the lowest level up, and within a
+   level from the larger index of $P$ down (the probe's order).
+4. **Levels $1..k-2$, products first** *(the repair)*: the products by a head ($i = 0$ or $i = j$:
+   at most zero in both lanes) by `two_sum_nonpos`; then the products of two tails ($0 < i < j$:
+   at least zero in the first lane, at most zero in the mirror) by `two_sum3` at levels up to
+   $k - 3$ and `two_sum` at level $k - 2$; apart, the errors of the level and the errors carried from the level above (all at most
+   zero) by `two_sum_nonpos`; then the two partial sums by `two_sum_nonpos` where the level has no
+   product of two tails ($j = 1$), `two_sum3` or `two_sum` otherwise. Every error goes one level down.
+5. **Level $k - 1$, the chain first** *(the repair)*: one sum rounded upward from left to right,
+   in the order the chain, the level's errors, the errors carried from level $k - 2$ (the probe's
+   order: the errors, the carries, the chain last).
+6. `renorm`$([p, t_1, \ldots, t_{k-1}], k)$ with `fast_two_sum` at the top, `two_sum` below and
+   `two_sum3` at the positions up to $k - 3$.
+
+At $k = 2$ steps 2 and 4 are empty and step 5 adds two terms, so this is the shipped `pair_mul`:
+the same operations and values, the last sum's two operands in the other order (measured on every
+lane case of the exhaustive run at $p = 5$; in Rocq a rewrite by the commutativity of the sum, where
+the probe's `mul_k` was `pair_mul` term for term). Operations per lane: 9, 40,
+111, 249, 466, 1197 for $k = 2, 3, 4, 5, 6, 8$ (the probe's `mul_k`: 9, 40, 110, 239, 442, 1130;
+`qmul`: 108). The growth is cubic ($k^2$ partial products, each gathered across levels).
+
+### The product's accuracy
+
+The probe measured its product at up to 1.8 times `qmul`'s error and did not look into why. This page
+did (the probe's README, section 13, and its programs `cpp/hybrid.hpp`, `cpp/mulv.hpp`,
+`py/mulfix.py`, `py/sample_mul.py`).
+
+**Where the error comes from.** In the worst case of the exhaustive run at $k = 4$, $p = 3$
+($x = (1.25, -0.21875, -0.02734375, -0.00341796875)$, $y = (1.25, -0.21875, -0.015625,
+-0.00146484375)$, excess $67\,u^4|v|$), the result is $(1.25, -0.21875, 0, 0)$ where the exact
+product rounded upward limb by limb is $(1.25, -0.21875, -0.015625, -0.00085\ldots)$. A trace of
+every rounding (`py/mulfix.py`'s model) shows why: the probe's product summed level 2 with every
+term that is at most zero first and the positive $p_1q_1$ last, so its partial sums reached $-0.14$
+before $p_1q_1$ cancelled them, and the rounding errors of those large partial sums, carried to
+level 3, were large; level 3, summed with the errors and carries first and the chain (positive here)
+last, rounded partial sums as large as $-0.047$ before the chain cancelled them, losing about
+$0.012$ in all. `qmul` sums the products of a level first (where $p_1q_1$ cancels $p_0q_2 +
+p_2q_0$ at once), the errors apart, and combines the two; and it sums level 3 from its chains up.
+
+**Which part costs what.** Hybrids of the two networks at $k = 4$, each part taken from one or the
+other, every pair of canonical expansions at $p = 3$ (5.9 billion pairs, the two lanes of the interval
+product, 3.0 billion lane cases; `cpp/hybrid.hpp`), the worst excess in $u^4|v|$:
+
+| Level 2 gathered | Level 3 summed | Renormalization | Worst, first lane | Worst, mirror lane |
+|---|---|---|---|---|
+| `qmul`'s | `qmul`'s | `qmul`'s | 37.67 (`qmul`) | 37.34 |
+| the probe's | `qmul`'s | `qmul`'s | 53.74 | 45.14 |
+| `qmul`'s | the probe's | `qmul`'s | 45.01 | 33.09 |
+| the probe's | the probe's | `qmul`'s | 66.99 | 43.97 |
+| either | either | the probe's | as with `qmul`'s | as with `qmul`'s |
+
+(The hybrid with every part `qmul`'s is `qmul` and the one with every part the probe's is the probe's
+`mul_k`, on every lane case: the identities checked in the same run.) So both the gathering of level
+$k - 2$ and the sum of level $k - 1$ matter, and the renormalization does not.
+
+**The repair, generically.** `mul_kv(P, Q, flags)` (`cpp/mulv.hpp`, `py/mulfix.py`) is the probe's
+`mul_k` with each change switchable; flags 0 is `mul_k` (checked on every lane case at $k = 2, 3$
+and every third first operand at $k = 4$). "ORDER" is step 4 above and "CHAINFIRST" step 5; also
+tried: "TREE" (the last level as a balanced tree), "SPLIT" (the chain cut in two at level $k - 1$,
+`qmul`'s $c_3$ and $c_4$) and "PAIRS" (the last level as `qmul` sums it: the chain, then the errors
+and carries added from the end of their list two at a time). Worst excess in $u^4|v|$ at $k = 4$,
+first lane and mirror lane:
+
+| Variant (flags) | Exhaustive, $p = 3$ | Binary64, 12 000 pairs |
+|---|---|---|
+| the probe's `mul_k` (0) | 66.99, 43.97 | 81.3, 111 |
+| ORDER (1) | 45.01, 33.09 | 48.9, 111 |
+| ORDER, TREE (3) | 57.75, 37.23 | 57.3, 86.8 |
+| ORDER, SPLIT (5) | 63.17, 36.14 | 80.8, 111 |
+| ORDER, TREE, SPLIT (7) | 57.07, 38.19 | 57.3, 86.8 |
+| **ORDER, CHAINFIRST (9): the repair** | **35.58, 32.94** | **38.7, 65.7** |
+| ORDER, PAIRS (17) | 44.99, 35.39 | 38.7, 65.7 |
+| ORDER, SPLIT, PAIRS (21) | 45.37, 38.04 | 38.7, 70.6 |
+| `qmul` | 37.67, 37.34 | 38.7, 70.6 |
+
+(Binary64: `py/sample_mul.py`, 2000 pairs in each of the six classes of the probe's samples, exact
+rational arithmetic; the largest over the classes with $|v| \ge 2^{e_{\min} + p(k+1)}$.) At the
+other sizes, the same measures (exhaustive at $k = 2$ and 3; binary64 with 300 pairs per class at
+$k \ge 5$), first lane and mirror lane; at $k = 2$ every variant is `pair_mul` on every lane case
+(checked exhaustively at $p = 5$):
+
+| $k$, measure | the probe's `mul_k` | ORDER (1) | the repair (9) | ORDER, PAIRS (17) |
+|---|---|---|---|---|
+| 2, exhaustive $p = 5$ | 12.1 (both lanes) | the same network | the same network | the same network |
+| 2, binary64 | 13.3, 10.9 | the same | the same | the same |
+| 3, exhaustive $p = 3$ | 18.96, 14.22 | 18.96, 14.22 | 13.23, 14.22 | 14.16, 14.22 |
+| 3, exhaustive $p = 4$ | 28.5, 27.84 | not run | 28.5, 27.16 | not run |
+| 3, binary64 | 23.2, 37.0 | 23.2, 37.0 | 18.2, 32.1 | 17.5, 32.1 |
+| 5, binary64 | 200, 236 | 116, 126 | 58.6, 94.8 | 58.6, 94.8 |
+| 6, binary64 | 542, 637 | 174, 195 | 96.4, 149 | 118, 195 |
+| 8, binary64 | $1.29\cdot10^{4}$, $1.73\cdot10^{4}$ | 640, 871 | 331, 683 | 331, 683 |
+
+The repair is at least as accurate as `qmul` in every measurement at $k = 4$, and as accurate as
+PAIRS or more at every size but in one cell ($k = 3$, binary64, first lane: 18.2 against 17.5), with
+one sum from left to right where PAIRS has a nested order: it is the one this page adopts
+*(proposed)*. It is never less accurate than the probe's product; at $k = 3$, $p = 4$ the worst case
+is the same for both (28.5, the same operands, each with two significant limbs). It also slows the growth of the measured constant with $k$, from about threefold per
+limb to about twofold: at $k = 8$ it is 25 to 40 times smaller than the probe's. None of the variants
+changes soundness: every one is an upper bound for all inputs, with the last pair canonical by
+construction (checked on every result of the runs).
+
+**Why the order matters.** Under rounding upward each rounding error of a sum is at most one unit
+in the last place of the partial sum it rounds, so an order whose partial sums stay small loses
+less (the classical error bound of recursive summation in terms of its partial sums,
+[Higham](phase0/references.md#higham), chapter 4). In both changes terms of opposite signs meet before the partial sums grow: gathering the
+products of a level first lets the positive products of two tails cancel the negative ones before
+any error is taken, so the carried errors are those of the level's value, not of its largest terms;
+and adding the chain first (it holds the positive products of two tails of level $k - 1$ in the
+first lane) lets it cancel the errors and carries as they come. This is *argued* from the trace
+and the measurements, not proved; the width-bound proof will need its own analysis of the levels
+(W3). Neither change adds a rounded term. The cost is one operation per lane at $k = 4$
+(`two_sum` in place of `two_sum_nonpos` where the products of a level meet its errors), 10 at
+$k = 5$, 24 at $k = 6$, 67 at $k = 8$ (more `two_sum3` steps, whose errors are two numbers).
+
+### The other kernels
+
+Each is a definition for every $k$, listed by the operation of the type; the four-limb names are the
+two-limb ones with `_4`.
+
+| Operation | Kernel | Network |
+|---|---|---|
+| `x + y` | `upward_add_4` | `add_k` on each lane, the test and the fallback, the specials |
+| `x - y` | `upward_sub_4` | the same on $y$'s lanes exchanged (a swap: exact) |
+| `-x` | `upward_neg_4` | the lanes exchanged |
+| `x + t`, `x - t` | `upward_add_num_4` | `add_k` with $y = (t, 0, \ldots, 0)$, traced with the operations on a zero that are exact on real numbers left out (a lemma for every $k$: the traced network equals `add_k` on that operand), and the select for a $t$ that is not finite |
+| `x * y` | `upward_mul_4` | the two-limb case table on the heads' signs (it does not depend on $k$), `mul_k` per lane; where both operands contain zero, two candidates and `lexmax`; the test and the fallback; the slow path below |
+| (the slow path) | `upward_mul_special_4` | the one-limb product `upward_mul_1` on the heads, each bound padded with three zeros ([below](#the-products-slow-path)) |
+| `x * t` | `upward_mul_num_4` | `mul_k` with $Q = (\lvert t\rvert, 0, \ldots, 0)$ traced as for the sum with a number, the lanes exchanged for $t < 0$ |
+| `sqr(x)` | `upward_sqr_4` | `mul_k` of $(M)$ by $(M)$ and its mirror, $M$ the `lexmax` of the two bounds, as `sqr_r` at two limbs |
+| `width(x)` | `upward_width_4` | lane 0 of `upward_add_4`$(x, -x)$: the head, after the test and the fallback (a head of a list that is not canonical may exceed the rounding of its value) |
+| `radius(x)` | `upward_radius_4` | `mul_ru`$(w, $ `const up(1/2)`$)$ |
+| constructors | `upward_make_4` | `make_r` padded with zeros: exact selects |
+| conversions | `upward_from_upward1_4`, `upward_to_upward1_4`, `upward_from_upward2_4`, `upward_to_upward2_4` | padding with zeros and truncation: exact moves |
+| `from_interval` | `upward_from_interval_4` | each bound of the default `Interval<double, 2>` peeled into $k$ limbs: $z_0 = \mathrm{RU}(v)$, then each limb the rounding up of the exact rest, by `fast_two_sum` steps rounded up (the experimental `peel`) |
+| `to_interval` | composition | `upward_to_interval_2(upward_to_upward2_4(x))` |
+| `lower()`, `upper()` | `upward_bounds_4` | $-n_0$ and $u_0$ |
+| predicates | `upward_empty_4`, `upward_positive_4`, `upward_negative_4`, `upward_zero_4` | tests of the heads (exact by `head_round`) |
+| arrays `add`, `sub` | `upward_add_4`, `upward_sub_4` | the packed printers on the same listings |
+| arrays `mul` | `upward_mul_4` | element by element, the packed printing of the operator's listing *(proposed;* [open question 6](#open-questions)) |
+
+That is 21 kernels at $k = 4$: the two-limb list without the arrays' `upward_mul_sel2_2` and
+without a kernel for `to_interval` (a composition in the type), with `upward_from_upward2_4` and
+`upward_to_upward2_4` added. A square network with fewer products (the
+experimental `qsqr` has 14 products against `qmul`'s 22) and a `sel2` form for arrays are later,
+optional steps if the speed gate asks for them; each would be one more network to prove.
+
+## The invariant, its test and its fallback
+
+### What holds by construction, and what is tested
+
+Every network above gives, for any inputs (machine-checked for the generic sum in the probe:
+`add_k_upper`, `add_k_format`, `add_k_tail_nonpos`, `add_k_last`): an upper bound of the exact
+result, numbers of the format, later limbs at most zero, and **the last pair upper-normalized** (the
+last renormalization pass ends with `two_sum` or `fast_two_sum`, whose output is an upper pair for
+any inputs). For $k = 2$ that is the whole invariant, which is why the two-limb type needs no test.
+From $k = 3$ the other pairs are not guaranteed: rarely on random operands, but on most deep
+cancellations (the probe: 1972 of 2000 at $k = 4$ in binary64). So each lane of a result is tested:
+$\mathrm{RU}(z_i + z_{i+1}) = z_i$ for $i = 0, \ldots, k - 3$ ($k - 2$ sums and comparisons per lane,
+the last pair being free), with the specials' test of the head.
+
+### The fallback
+
+*(Proposed; it generalizes decision 5's F-A.)* Lane by lane, where the test fails and the head is
+finite and below $\Omega$:
+
+1. renormalize the result again, `renorm` with `two_sum` at the top, up to $N_k$ times, keeping the
+   first result that passes the test;
+2. if none passes, the **two-limb normalization**: `two_sum`$(z_0, $ the rounded-up sum of $z_1,
+   \ldots, z_{k-1})$, padded with zeros, which is canonical by construction.
+
+The fallback is a cold path, printed as a function of its own (the printers' cold functions), so its
+operations cost nothing where the test passes. Special values and overflow take the specials' selects
+as at two limbs ([The IEEE layer](#the-ieee-layer-at-four-limbs)).
+
+**What is proved.** Soundness for **any** $N_k$: the guarded sum is canonical, an upper bound, and
+of $k$ limbs, whatever the network's result (`gadd_correct` through `safe_n_correct`, machine-checked
+in the probe for every $k$ and every number of passes). So stage 1 does not depend on how many passes
+suffice.
+
+**What is measured** (this page's runs, the probe's README section 13; `cpp/exhaustive.cpp` mode
+`passes`): for every result of `add_k` that fails the test, the passes until it passes.
+
+| $k$, format | Results | Not canonical | Passes needed: 1, 2, 3, 4 | Not canonical after $k - 2$ passes |
+|---|---|---|---|---|
+| 3, $p = 3$ | $1.9\cdot10^{8}$ | 231 348 | 231 348 | 0 |
+| 3, $p = 4$ | $2.0\cdot10^{10}$ | 5 952 232 | 5 952 232 | 0 |
+| 4, $p = 3$ | $5.9\cdot10^{9}$ | 24 000 916 | 22 595 834; 1 405 082 | 0 |
+| 5, $p = 2$ | $3.1\cdot10^{9}$ | 37 644 312 | 33 207 352; 3 483 180; 953 780 | 0 |
+| 6, $p = 2$ (every second $x$) | $6.9\cdot10^{9}$ | 126 054 596 | 112 227 392; 10 544 308; 2 479 178; 803 718 | 0 |
+
+In every run only the first pair $(z_0, z_1)$ ever failed, before and after each pass, and every
+result was canonical after at most $k - 2$ passes. Its excess then, far from underflow: none at
+$k = 3$, 4 and 6 (these deep cancellations have exact values that fit in $k$ limbs), at most
+$25.9u^5|v|$ at $k = 5$ with $p = 2$, a precision far below any width bound's minimum. The probe's
+binary64 samples agree (300 deep cancellations per $k$: at most 1, 2, 3, 4, 6 passes at $k = 3, 4, 5,
+6, 8$). Decision 5's F-A (one pass, then two limbs) is the case $N_k = 1$. At $k = 4$ it reached its
+two-limb path on exactly the results that needed two passes (1 405 082 exhaustively; 892 of 2000
+deep cancellations in binary64), and there it lost nothing measured: the two-limb result was exact
+(its value the exact sum) in every such case far from underflow (those values have at most two
+significant limbs). So at $k = 4$ the two choices gave the same results in every measurement; what
+separates them is what can be proved, and the larger sizes: from $k = 5$ F-A's two-limb path gave
+results $10^{82}$ to $10^{178}$ times $u^k|v|$ above the exact value in binary64 (the probe): sound,
+but useless. (The exhaustive runs at $k = 5$ and 6, $p = 2$, barely show that loss: relative to
+$|v|$ F-A's worst is the passes' there, and relative to the operands it is 2 and 8 times theirs,
+$1.98u^5(|x| + |y|)$ and $8.03u^6(|x| + |y|)$. Formats of two bits are too narrow for more; the
+binary64 samples are the evidence.)
+
+**What is not proved, and why the width bound needs it (lemma L-passes).** That $N_k = k - 2$ passes
+always suffice. The natural argument, "each pass fixes at least the topmost failing pair", is false:
+in every case that needed two passes the first pass left the same pair failing. An argument that
+fits the measurements: a failing pass lowers the head by at least one unit in the last place (its
+vector sum of the later limbs is at most $z_1$, and $z_0 + z_1 \le \mathrm{pred}(z_0)$), and the head
+stays at least the rounding up of the value; the head can be too high only by the rounding errors of
+the vector sum, which shrink by a factor of about $(k - 2)u$ from one pass to the next, so the number
+of passes is about the number of levels a cancellation exposes, at most $k - 2$. That is *argued*,
+not proved. The width bound needs it: if the two-limb normalization were reached inside the
+hypothesis of the width bound, the result would be only two-limb accurate. **The plan**: the
+width-bound stage proves L-passes for every $k$ (step W1 of the [work breakdown](#work-breakdown));
+if it proves only a larger number $N'_k$, the listing takes $N'_k$ passes, which costs nothing on the
+fast path and changes no soundness proof; if it proves none, the width bound falls back to a
+per-size proof at $k = 4$, where two passes are a fixed shape ([Risks](#risks)).
+
+## Claims
+
+### Stage 1: soundness, at $k = 4$ and every $k$
+
+For every kernel, in the shapes of the two-limb statements ([Statements](upward-multi.md#statements))
+with the vocabulary over lists: the sums, differences and products (and the sums and products with a
+number, the square): **I1** the result is a canonical state, **I2** empty exactly when an operand is,
+**I3** containing every result on members, **I5′** a bounded result has every member of the range
+within $\Omega$; no I4′. The width and the radius: NaN for the empty set, $+\infty$ for an unbounded
+interval, at least the exact width. The exact kernels (constructor, conversions, bounds, predicates):
+the two-limb claims (`makes_interval`, `same_set`, `encloses_interval` with tight rounded bounds,
+`certain`). `upward_from_interval_4`: `encloses_interval` with I1 to I3, I5′, and the outward
+tightness of the two-limb claim with $A = (2u)^4 = 16u^4$, $B = 0$ in place of $4u^2$ (*argued*:
+each limb is the rounding up of the exact rest, so the excess is the last limb's rounding error,
+at most $2u$ times that limb; the two-limb proof generalized). It is exact where the bound, a
+number of the default type, has at most four significant limbs, which is the usual case.
+
+**On all values**: finite limbs, zeros of both signs, infinities, NaN, overflow, as at two limbs. **For
+every precision**: none of the generic soundness lemmas has a hypothesis on the precision (the
+probe's), nor had the two-limb soundness conjuncts. The real-model theorems are generic; each
+four-limb statement is proved through the per-size IEEE layer.
+
+### Stage 2: the width bound
+
+Each bound of the result within $A_k u^k\lvert v\rvert + B_k\eta$ of the bound $v$ of the exact
+range, for bounded operands whose exact bounds are at most $2^{e_{\max} - 1}$ in magnitude (the
+two-limb hypothesis), and the width's and the radius's claims with the sum's constants. *(Proposed:)*
+the precision hypothesis on this conjunct only, so that stage 1's conclusions keep holding for every
+precision.
+
+| | Sum ($m = k - 1$) | Product (repaired) |
+|---|---|---|
+| Expected proved $A_4$ | about $2^9$ ($8k2^k$, the probe's argued form; it gives the proved 64 at $k = 2$) | about $2^{10}$ ($c\,k^2 2^k$ roundings of the last levels; argued, rough) |
+| Expected proved $B_4$ | at most $2^6$ | at most $2^6$ |
+| Measured worst, exhaustive ($p = 3$) | 3.24 | 35.6 (both lanes) |
+| Measured worst, binary64 | 2.8 | 65.7 (both lanes; first lane 38.7) |
+| Ratio, expected to measured | about 160 | about 16 |
+| Two-limb, for comparison | proved 64, measured 4.9 (13) | proved 40, measured 12.4 (3.3) |
+
+At $u^4 = 2^{-212}$ an $A_4$ of $2^{10}$ is a relative bound of $2^{-202}$: the looseness costs ten of
+the 212 bits, against nothing measured so far that uses them. Sharper constants cost proof effort,
+per size ([open question 7](#open-questions)).
+
+**Relative to the bound, not to the operands.** The two-limb page's outline expected the four-limb
+sum's width bound relative to the operands, $A_4(|x| + |y|)$, because F-A's two-limb path loses the
+bits a deep cancellation exposes. With $m = k - 1$ and $N_k$ passes the measured excess is relative to
+the result even under deep cancellation (the probe: within $3.24u^4|v|$ exhaustively and $2.8u^4|v|$
+in binary64 over all results; this page's runs: no excess at all on the results that needed the
+passes, far from underflow, at $k = 3$, 4 and 6, and at most $25.9u^5|v|$ at $k = 5$ with $p = 2$). So the claim aimed for is relative to $v$; it needs L-passes and
+the exactness of the gathered levels under cancellation (the generic form of the two-limb
+`sum_exact_or_big`). If that second argument fails, the sum's claim falls back to the operands'
+magnitude, which needs neither (the [Risks](#risks)).
+
+**The minimum precision** of stage 2: what the proofs need, expected between 6 and 12 (the two-limb
+bounds needed 6 and 7; the generic magnitude invariant needs room for $k$ levels); checked by the
+oracle on the emulated formats above it. Binary64 is far above.
+
+## The generator and the proofs
+
+### One description for every $k$
+
+*(Proposed.)* A module `gen/kairn_gen/upward_k.py` holds the generic networks once, written as
+functions of $k$ over an interface of operations, exactly as the probe's `py/upk.py` does. Run with a
+tracing interface, each emits the straight-line listing of one size in the existing kernel format
+(pair lines, lane 0 on the left; four registers of two lanes for four limbs, as
+[the printers](upward-multi.md#the-printers) item 4 planned), plus the specials, the test and the
+fix-up to the fallback, which are written once as templates in the same module. The expanded
+listings, `gen/kernels/upward_*_4.kernel`, are committed, and a check of the CI expands them again
+and compares (the rule the generated headers follow, D7). Each listing's header names its generic
+origin (`source:` the module, the network and $k$), which the Rocq printer uses to emit the link
+lemma below.
+
+The alternative, a construct of the kernel language for loops over limbs, expanded by the parser,
+was not chosen: it puts more code into the trusted generator (parser, interpreter, both printers),
+and every size must be straight-line anyway (the probe: a loop over limbs at run time is not
+competitive; the networks' shape changes with $k$).
+
+Nothing else in the generator is new for four limbs: the operations of U1′, the rules, the
+interpreter (which judges the listings on the emulated formats against the oracle), the claims
+(`gen/claims_upward4.json`, in the form of `gen/claims_upward2.json`) and the Rocq printer
+(`proofs/gen/Upward4Model.v`, `Upward4Statements.v`, `Upward4Audit.v`). The interpreter on the
+expanded listings must agree with `upward_k.py`'s own evaluation on random and exhaustive cases (the
+probe's `crosscheck.py` did this for its two models).
+
+### Linking each size to the generic definitions
+
+The real-model theorems are about the generic definitions (`add_k`, `mul_k`, `renorm`, the guarded
+forms) over lists. The IEEE statements are about the generated model of each listing. The link, per
+listing, is the two-limb recipe (`IeeeUpward2Glue.v`): the generated function equals a run of the
+listing's instructions (`urunB`, by computation); the bridge `IeeeBridgeUp.v` carries that run to
+the real one (`urunR`) where no value reaches $2^{e_{\max}}$; and the real run is **the generic
+definition at $k = 4$**, by computation (`cbv`, then `reflexivity`). The probe measured the last step,
+which dominates: 0.7 s at $k = 3$, about 100 s at $k = 4$ for the sum, and not finished in 15 minutes
+at $k = 6$. Its cost follows the size of the term with every `let` inlined: $1.4\cdot10^{8}$ nodes for
+the sum at $k = 4$, $1.6\cdot10^{7}$ for the repaired product (measured with the probe's tracer), so
+the product's link should take about a tenth of the sum's; at $k = 5$ the sizes are $4.6\cdot10^{10}$
+and $3.8\cdot10^{11}$, out of reach. **At $k = 4$ computation is enough** *(proposed)*: a few minutes
+in all for the four-limb proofs, in the CI's proof job.
+
+For a size above four, the scalable route is to compare programs, not terms: the network written once
+over an interface that can also emit the bridge's instructions, `add_k_prog k m`, with a theorem,
+once for every $k$, that running it on real numbers gives `add_k` (a simulation argument, one lemma per
+instruction and one induction per combinator, nothing that computes on reals); then each size's link
+is an equality of two instruction lists, checked in time linear in their length. Estimated 600 to 1000
+lines, 2 to 3 agent-days (the probe); not needed for $k = 4$, and not planned until a larger size is.
+
+### The bridge and the audit
+
+`IeeeBridgeUp.v` is about instruction lists of any length: it applies to the four-limb listings
+unchanged. The specials (the selects on $+\infty$, NaN and $\pm\Omega$), the test and the fix-ups are
+the IEEE layer's part, as at two limbs: in range, the bridge gives the real model's values and the
+generic theorems apply; out of range, short IEEE arguments through the selects. The audit is the
+generated `Upward4Audit.v`: the assumptions of each kernel's theorem, which must be the four allowed
+axioms (`proofs/audit/allowed_axioms.txt`, unchanged); no `Admitted`, `admit`, `Axiom` or `Parameter`.
+The existing generated files do not change.
+
+## The IEEE layer at four limbs
+
+### Special values and overflow
+
+As at two limbs ([The sum, two limbs](upward-multi.md#the-sum-two-limbs)): an empty operand gives NaN
+heads, which propagate, and the specials give the later limbs zeros; a head $+\infty$ (an unbounded
+operand, or an overflow upward) makes the bound $(+\infty, 0, 0, 0)$; a head that reaches $\pm\Omega$
+gets zero later limbs; the fallback runs only on lanes whose head is finite and below $\Omega$. The
+proofs follow `IeeeUpward2SumLane.v` (a lane on all values by the upward chain; in range, through the
+bridge) and `IeeeUpward2SumMag.v` (operands within the statement's range give a real run below
+$2^{e_{\max}}$), with four limbs.
+
+### The products' slow path
+
+*(Proposed: decision 9 carried to four limbs.)* `upward_mul_special_4` is the one-limb product on the
+heads, each bound padded with three zeros, for the cases the fast path does not take (an operand with
+an infinite or NaN head, a leading product not below $\Omega$, the candidates of the case where both
+operands contain zero not below $\Omega$). It is valid for every $k$: a head is at least its bound
+(the later limbs are at most zero), so the heads form a canonical one-limb state containing the
+operand; `upward_mul_1_correct` gives a canonical one-limb state containing every product; a head
+padded with zeros is an upper expansion. One lemma for every $k$ (padding) on top of the one-limb
+theorem; the listing writes `upward_mul_1`'s statements out, as `upward_mul_special_2` does.
+
+The alternative asked about, the proved two-limb product `upward_mul_2` on the operands truncated to
+two limbs (padded), is also sound (truncation gives a canonical two-limb state containing the
+operand, `truncate`), but it gains nothing where the slow path is taken: in those cases (infinite
+heads, overflow) the two-limb product takes its own slow path, which is this one-limb product. It
+would add a call, a truncation lemma for states and a dependence on the two-limb product's proof.
+Accepted as at two limbs: half-line operands and results that overflow get one-limb accuracy in their
+finite bounds ([open question 2](#open-questions)).
+
+### What is reused from two limbs
+
+The operations and their properties (`IeeeUpwardOperations.v`, `IeeeUpwardMax.v`, `IeeeUpwardBits.v`,
+with `max_nl_nan_ok` for the square, decision 10); the bridge and the upward chain; the one-limb
+product's theorem (the slow path); the conversions' proof patterns (`IeeeUpward2Exact.v`); the
+predicates' (`IeeeUpward2Predicates.v`); the case table's proof (`mul_table_by_eq`), whose case
+analysis is on the heads' signs and does not depend on $k$; the lane lemmas' shape. What is new per
+size is the glue of each listing and the lanes' proofs on all values, with four limbs.
+
+## C++
+
+### Forms and registers
+
+*(Proposed.)* **Operators**: one register of two lanes per limb, $R_i = (u_i, n_i)$, four registers
+for four limbs, in the forms of the two-limb type: SSE with FMA (`__m128d`), NEON, and two numbers.
+Every operation of a network acts on the same limb index of both bounds, so the two lanes are the
+interval's two bounds computed at once, as for one and two limbs. AVX2 does not change this. The two
+ways of using its four lanes for one interval were considered and rejected:
+
+- *one bound per register*, $(u_0, u_1, u_2, u_3)$: every step of the networks combines limbs of
+  different indices (a level's terms, the carries, the renormalization's vector sums), so nearly
+  every operation would need a permutation of lanes first, and the two bounds would no longer share
+  their operations;
+- *two limbs of both bounds per register*, $(u_i, n_i, u_j, n_j)$: the networks never apply the same
+  operation to limbs $i$ and $j$ at the same step.
+
+**Functions on arrays**: the packed printers, as at two limbs: in the AVX2 form one register holds one
+limb of one bound of four elements, so an element-wise network runs on four elements at once with no
+permutation; NEON and SSE two elements. The experimental arrays header does the same with its `V4`.
+
+### Barriers
+
+Rule U4′ as decided (decision 13), with `_4` for `_2`: no barrier in `upward_neg_4`, the predicates,
+`upward_empty_4` and the exact conversions, none on the outputs of `upward_make_4`; U4's barriers on
+every input and output of the kernels that round. Rule U8: a barrier on every product that feeds a sum
+other than through `fma_ru` or `fms_ru`. At four limbs these are the leading product and the
+products of levels 1 to $k - 2$ (each feeds a two-sum); the chain's first product feeds only fused
+operations. `rules.contraction_products` counts the pairs on the expanded listings, as it does at two
+limbs, and the object-code check verifies the absence of contraction under `-ffp-contract=fast`.
+
+### The speed gate, and the experimental header meanwhile
+
+*(Proposed.)* The experimental header `kairn/experimental/upward4.hpp` (and `upward4_arrays.hpp`)
+stays as it is, integer cold path included, until the step that lands `Interval<double, 4>`, which
+removes it as step M8 removed the two-limb one ([open question 4](#open-questions)). Until then a
+benchmark unit `x4g` (`bench/x4_gen.cpp`, as `bench/x2_gen.cpp` was) times each operation of the
+experimental header and of the generated kernels on the same operands in the same run. The networks
+differ (the generic sum has 9 more operations than `qadd_accurate`, the product 3 more than `qmul`,
+and the fallbacks differ), so there is no comparison of bits; correctness is the tests' (below). **The
+gate**: each entry within 5% of the header's time, the medians over the runs, on an Apple M3 Max and
+an AMD EPYC 7452, with the protocol of [Measured](upward-multi.md#measured-step-m5); a miss is
+reported with its times before the step lands, as for two limbs, whose misses decision 13 accepted;
+the fallback's times are measured and reported, not gated ([open question 5](#open-questions)). The
+probe's timing (Apple M3 Max, its own harness, no specials) had the generic sum at 12.65 ns against
+the header's 12.44 and its product before the repair (one case of the table, one operation fewer
+than the repaired) at 12.58 against 12.28.
+
+## Interface, tests, CI, documentation, benchmarks
+
+- **Names** (decision 6): `kairn::upward::Interval<double, 4>` and `kairn::upward::View<double, 4>`
+  in `<kairn/upward4.hpp>`, including `<kairn/upward2.hpp>`; a partial specialization for `double`,
+  as two limbs; the operations of the experimental type with the same names, its conversions as
+  explicit constructors; `kairn::upward::self_test()` checks the four-limb kernels in a file that
+  includes the header. MSVC refused, clang-cl untested, as two limbs.
+- **Tests**: the generator's suite on the expanded listings (the interpreter judged by the oracle on
+  precisions 3 to 8, every claim); `crosscheck.compiled.upward4` (the compiled runners bit for bit
+  the interpreter's in every form); the exact checks of the experiment's classes
+  (`experiments/upward4/tests/check.cpp`'s 20 classes) as `tests/api/upward4/`, with deep
+  cancellations that reach the fallback's passes and its two-limb path, and near-$\Omega$ operands;
+  the compositions of U4′ and U8 (as `gen/tests/upward2_compositions.inc`) and the object-code check
+  (`objcode.py --upward4`).
+- **CI**: the same jobs as two limbs, plus the freshness of the expanded listings; the proof job
+  gains the four-limb files (a few minutes for the links by computation).
+- **Documentation**: the reference pages from `gen/claims_upward4.json` (`docs/tools/reference.py`), a
+  section "Four limbs" in the concept page `docs/concepts/upward.md`, the proofs page, the
+  experimental page (the header removed), the README's milestone list, the decisions log, the version.
+- **Benchmarks**: the benchmark's backend `x4` times the library type after the experimental header
+  is removed; the results in `docs/developer/results/bench-upward.md` ("Four limbs"), against the
+  times recorded for the experimental header.
+
+## Work breakdown
+
+Steps sized for one agent each; an estimate in agent-days (one agent's run from brief to landed
+branch; a guess calibrated on the two-limb steps and the probe, not a measurement). File owners: a step
+owns the files it creates; files that several steps append to (`proofs/_CoqProject`,
+`proofs/audit/HandAudit.v`, `proofs/Makefile`, `mkdocs.yml`) take one contiguous block per step.
+
+| Step | Inputs | Delivers (files owned) | Gate | After / beside | Estimate | Risk |
+|---|---|---|---|---|---|---|
+| **G1. Rulings** | this page | the open questions answered; the decisions log | none | — | below 1 | none |
+| **G2. Generic real model, soundness** | the probe's `rocq/`, `py/mulfix.py` | `proofs/theories/UpwardKReal.v` (the blocks, `add_k`, the repaired `mul_k`, `renorm`, the test, the guarded forms, `lexmax`), `UpwardKRealSum.v`, `UpwardKRealMul.v`, `UpwardKRealInvariant.v`, `UpwardKRealGuard.v`, `UpwardKRealInstances.v`: upper bound, format, later limbs, last pair, guarded results for every $k$; `add_k 2 0 = add_r` by computation and `mul_k 2 = pair_mul` (a commutativity rewrite) | built by the CI's proof job; the audit's axioms; the two identities | G1 | 3 | low (the sum is the probe's; the product's proofs are the same shape) |
+| **G3. Generator: generic networks, four-limb listings** | G1, the probe's `py/upk.py` | `gen/kairn_gen/upward_k.py`; `gen/kernels/upward_*_4.kernel` (21); `gen/claims_upward4.json` (stage 1); the generated `proofs/gen/Upward4Model.v`, `Upward4Statements.v`, `Upward4Audit.v`; the freshness check; the vocabulary `IeeeUpwardVocabularyK.v` | the generator's suite; the interpreter on precisions 3 to 8 judged by the oracle with no violation; the listings equal the module's evaluation; existing generated files byte for byte unchanged | G1; beside G2 | 3 | medium: the case table and the specials at four limbs |
+| **G4. C++ printers for four limbs** | G3 | `include/kairn/gen/upward4.hpp`; the printers' four-register forms; the compositions and object-code checks | the compiled runners bit for bit the interpreter's in every form; no contraction | G3 | 2 | medium: register pressure (eight limbs per operand) |
+| **G5a. IEEE proofs: sums, conversions, predicates** | G2, G3 | `IeeeUpwardKFacts.v` (states over lists), `IeeeUpward4Glue.v`, `IeeeUpward4Sum.v` (and its lane and magnitude files), `IeeeUpward4Exact.v`, `IeeeUpward4Predicates.v`: 17 kernels | `ieee_status: proved`, the audit | G2, G3; beside G5b | 3 | medium: the link's time by computation |
+| **G5b. IEEE proofs: products** | G2, G3, G5a's facts | `IeeeUpward4MulSpecial.v`, `IeeeUpward4Mul.v` (and its lane file), `IeeeUpward4MulNum.v`, `IeeeUpward4Sqr.v`: 4 kernels | as G5a | G2, G3; beside G5a | 3 | medium: the case where both contain zero |
+| **G6. Library type and tests** | G4 (and G5 before landing) | `include/kairn/upward4.hpp`, the tests, the CI; the experimental four-limb header and its arrays header removed; the speed gate's runs | every workflow green; the gate's times on both machines | G4, G5 | 2 | low |
+| **G7. Documentation and benchmarks** | G6 | reference pages, concept, proofs page, README milestones, decisions log, version; benchmarks | `mkdocs build --strict`, the reference check | G6 | 1 | low |
+| **W1. L-passes and the magnitude invariant** | G2 | `UpwardKRealPasses.v`: $N_k$ passes suffice (or the $N'_k$ proved); the magnitude of each level of the networks' terms | proved, audited | G2; beside G3 to G5 (a probe that lands after stage 1) | 3 to 5 | **high** |
+| **W2. Width bound of the sum, generic** | W1 | `UpwardKRealSumExcess.v`: $A_k$, $B_k$ for every $k$ | proved; the constants within the expected ones | W1; beside W3 | 4 to 6 | **high** |
+| **W3. Width bound of the product, generic** | W1 | `UpwardKRealMulExcess.v` | as W2 | W1; beside W2 | 4 to 6 | **high** |
+| **W4. Stage-2 statements** | W2, W3, G5 | the claims with I4′ and the width's; the fast-path lemmas (in range no product takes its slow path, no result reaches the fallback's last resort); the IEEE in-range lemmas; the reference pages | as G5 | W2, W3, G5 | 2 to 3 | medium |
+
+**Parallel work, at most four agents.** First G2, G3 and W1 (W1 is the largest risk, so it starts
+first, as a probe of its own whose results land after stage 1, [open question 3](#open-questions)).
+Then G4, G5a, G5b beside W1. Then G6 beside W2 and W3; then G7 and W4. **Totals**: stage 1 (G1 to
+G7) about 17 agent-days; stage 2 (W1 to W4) 13 to 20.
+
+**The fallback for the width bound: prove it per size.** If W1 or W2 runs past one and a half times
+its estimate, or if its induction needs an invariant that the exhaustive runs refute, the width bound
+is proved for $k = 4$ only, on the fixed listings, with the generic soundness kept: steps W2′ (the
+sum at $k = 4$, 3 to 4) and W3′ (the product at $k = 4$, 3 to 4), the shape of the two-limb proofs
+with more levels, two passes being a fixed shape for L-passes. The generic definitions stay the
+networks of every size and the oracle of the tests.
+
+## Risks
+
+In order, largest first:
+
+1. **The generic width bound, with L-passes** (W1 to W3). No generic width bound for expansions
+   exists under any rounding in the literature (the probe's survey; BJMP17 proves a generic
+   renormalization under rounding to nearest only). Mitigation: W1 first, beside stage 1; the
+   per-size fallback above; the sum's claim relative to the operands if the cancellation argument
+   fails; more passes if only $N'_k > k - 2$ can be proved.
+2. **The link by computation at $k = 4$** (G5): the real side measured (about 100 s for the sum); the
+   IEEE side of the recipe not measured, likely the same growth. Mitigation: the product's term is a
+   tenth of the sum's; if the sum's link exceeds about 10 minutes, `add_k_prog` for the sum (2 to 3).
+3. **The case table at four limbs** (G3, G5b): the case where both operands contain zero computes two
+   candidates and their `lexmax`; `lexmax_value` is generic, the rest per size.
+4. **Speed** (G4, G6): the generic networks have 9 (sum) and 3 (product) more operations than the
+   header's; the test of $k - 2$ pairs is two sums and comparisons more than the header's test per
+   lane; register pressure with four registers per bound. The gate reports.
+
+## Open questions
+
+Each is self-contained; the options, a recommendation and what follows.
+
+1. **How many renormalization passes the four-limb fallback makes.** When a result fails the test of
+   the invariant (rare, but most deep cancellations), the fallback renormalizes it again and, if it
+   still fails, rounds it to two limbs, which is always canonical but keeps only two limbs' accuracy.
+   Decision 5 chose one pass (F-A).
+   Soundness holds either way (proved for any number of passes).
+   - (a) **Two passes at four limbs, $k - 2$ in general** *(recommended)*. Every result in the
+     exhaustive runs and in the binary64 samples was canonical after $k - 2$ passes, so the two-limb
+     rounding is never reached in practice. The extra pass is on the cold path: no cost where the
+     test passes. It lets one generic lemma (L-passes) carry the width bound for every $k$.
+     Consequence: a departure from decision 5's "renormalize once", on the cold path only.
+   - (b) One pass at four limbs, as decided. At $k = 4$ it gives the same results as (a) in every
+     measurement: the 1 405 082 exhaustive cases that needed a second pass had values that fit in two
+     limbs, so their two-limb rounding was exact. But no argument shows that this always holds, so
+     the width bound at $k = 4$ would need a proof of its own for that case (a lemma specific to
+     four limbs, not obviously easier than L-passes), and the rule does not carry to five limbs or more, where one pass and the two-limb
+     rounding lose all but two limbs.
+2. **The products' slow path at four limbs** (special values, a leading product at or above
+   $\Omega$).
+   - (a) **The one-limb product on the first limbs, padded with three zeros** *(recommended)*:
+     decision 9 carried to four limbs. One proved theorem (the one-limb product's) and one generic
+     padding lemma. Consequence: half-line operands and results that overflow get one-limb accuracy
+     in their finite bounds, as at two limbs.
+   - (b) The proved two-limb product on the operands truncated to two limbs. Also sound, but no more
+     accurate where it is used, because the two-limb product itself falls back to the one-limb
+     product in exactly those cases; it adds a call and a truncation lemma.
+3. **When the width-bound work starts.** Decision 2 puts the four-limb width bound after soundness.
+   - (a) **Start its first step (L-passes, W1) as a probe beside stage 1, landing nothing before
+     stage 1** *(recommended)*: it is the largest risk and its outcome can change the listing (the
+     number of passes), which is cheaper to change before the listings are proved. Consequence: one
+     of the four agents works on it from the start; stage 1 is not delayed.
+   - (b) Start it after stage 1 lands. Consequence: a change of the number of passes, if needed,
+     reopens the listings and the stage-1 proofs that mention it.
+4. **The experimental four-limb header when the proved type lands.**
+   - (a) **Removed in the version that lands `Interval<double, 4>`, with no alias** *(recommended)*,
+     as decision 7 did for two limbs. A program that includes it moves to `<kairn/upward4.hpp>`; the
+     release notes say so.
+   - (b) Kept one more version beside the proved type. Consequence: two four-limb types in the
+     library for a version, and the experimental one's integer cold path kept and tested.
+5. **The speed gate for four limbs.**
+   - (a) **Within 5% of the experimental header per entry, misses reported before landing**
+     *(recommended)*, as for two limbs (decision 13 accepted that round's misses). The generic sum has
+     9 more operations than the header's (127 against 118), so a miss of a few percent on the sum is
+     likely and will be reported.
+   - (b) A wider margin for four limbs (10%), set now. Consequence: fewer reports; a real regression of
+     up to 10% passes silently.
+6. **The arrays' product at four limbs.**
+   - (a) **Element by element through the operator's listing, packed** *(recommended)*: one product
+     kernel to prove, and the experimental four-limb arrays header already computes each element by
+     the case table. Consequence: no `sel2` form; its speed against the experimental arrays header is
+     measured by the gate.
+   - (b) A `sel2` form as at two limbs (two candidates per bound chosen by masks). Consequence: one
+     more kernel to prove; the two-limb `sel2` listing had a fault near $\Omega$ (decision 12).
+7. **How loose the four-limb width constants may be.**
+   - (a) **The constants the generic proof gives, expected near $2^9u^4$ (sum) and $2^{10}u^4$
+     (product)** *(recommended)*: at most $2^{-202}$ relative, about 160 and 16 times what was
+     measured. Consequence: ten of the 212 bits are not claimed; a later step can sharpen them per size
+     without changing the code.
+   - (b) Sharper constants, proved per size at $k = 4$ (a sharper analysis of the last levels).
+     Consequence: two to four agent-days more, and the generic theorems no longer give the four-limb
+     claim.
+
+## References
+
+- The probe: `experiments/upward-k/README.md` (sections 0 to 12, and 13 for this page's
+  measurements), `experiments/upward-k/rocq/README.md`.
+- [Two and four limbs rounded upward](upward-multi.md): the two-limb design, its decisions, rules,
+  statements and the four-limb outline this page replaces.
+- [BGM17](phase0/references.md#bgm17), [JMP17](phase0/references.md#jmp17),
+  [JMMP16](phase0/references.md#jmmp16), [BJMP17](phase0/references.md#bjmp17),
+  [QD](phase0/references.md#qd) (BSD-3-Clause, no code taken), [Knuth, TAOCP](phase0/references.md#knuth-taocp),
+  [Møller 1965](phase0/references.md#moller65), [Dekker 1971](phase0/references.md#dekker71),
+  [Higham](phase0/references.md#higham) (the error of recursive summation, chapter 4), Flocq
+  ([references](phase0/references.md#proof-assistants), LGPL v3 or later, a build-time dependency of the
+  proofs).
+- D. M. Priest, *Algorithms for arbitrary precision floating point arithmetic*, ARITH-10, 1991:
+  renormalization of expansions by repeated sums (the probe's literature table, verified there).
+- J.-M. Muller, V. Popescu, P. T. P. Tang, *A new multiplication algorithm for extended precision
+  using floating-point expansions*, ARITH-23, 2016 ([hal-01298195](https://hal.science/hal-01298195)):
+  a generic product summed by levels, under rounding to nearest (the probe's literature table).

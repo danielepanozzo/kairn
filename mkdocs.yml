@@ -459,4 +459,5 @@ nav:
           - Milestone 2 statements: developer/design/milestone2.md
           - The round-up interval: developer/design/upward.md
           - "Two and four limbs rounded upward: proofs": developer/design/upward-multi.md
+          - "Four limbs rounded upward, for every number of limbs": developer/design/upward-k.md
           - The original brief: developer/design/brief.md
