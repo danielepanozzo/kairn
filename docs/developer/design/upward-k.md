@@ -18,11 +18,13 @@ with its exact integer cold path; the probe; and the measurements this page adds
 ([The product's accuracy](#the-products-accuracy), [The invariant](#the-invariant-its-test-and-its-fallback);
 the probe's README, section 13).
 
-**What is decided, and by whom.** The owner's decisions are those numbered 1 to 15 in
+**What is decided, and by whom.** The owner's decisions are those numbered 1 to 19 in
 [Decisions](upward-multi.md#decisions) of the two-limb page; the three of 2026-12-09 that shape this
-page are repeated [below](#decisions). Everything else here is a proposal, marked *(proposed)* where
-it is made and listed in [Proposals](#proposals); the questions that need the owner's answer before
-work starts are in [Open questions](#open-questions), each with options and a recommendation.
+page, and the four of the same date that answer its open questions (16 to 19), are repeated
+[below](#decisions). The page's three other open questions were not put to the owner: the steps
+settled them as the page recommended ([below](#decisions)). Everything else here is a proposal, marked
+*(proposed)* where it is made and listed in [Proposals](#proposals); the
+[Open questions](#open-questions) are kept with their options, each with its answer.
 
 **How to read this page without a background in proofs.** A *network* is a fixed sequence of
 floating-point operations, the same for every input (no loops, no tests but selects); the library's
@@ -55,7 +57,7 @@ proved first; the width bound is a later stage (decision 2).
   limbs, which is canonical by construction. **Soundness holds for any $N_k$** (machine-checked in
   the probe). $N_k = k - 2$ always sufficed in measurement, exhaustively at $k = 3$ to 5 and on half the pairs at $k = 6$; that it
   always suffices is not proved, and the width bound needs it ([The invariant](#the-invariant-its-test-and-its-fallback)).
-  At $k = 4$ that is two passes, where decision 5 chose one ([open question 1](#open-questions)).
+  At $k = 4$ that is two passes (decision 16, which replaces decision 5's one).
 - **Claims.** Stage 1, for every kernel at $k = 4$: a canonical result, empty exactly when an
   operand is, containing the exact range, bounded only when the range is within $\Omega$, for every
   precision, on all values (special values and overflow included). Stage 2: each bound within
@@ -96,21 +98,39 @@ The owner's decisions of 2026-12-09, numbered after the twelve of
     other sizes. That ball has its own design; nothing on this page depends on it, and this page plans
     no ball (the probe's generic ball and its negation network are not needed).
 
+The owner's decisions of 2026-12-09 on this page's [open questions](#open-questions), numbered after
+those, and recorded in [the two-limb page](upward-multi.md#decisions) too:
+
+16. **The fallback renormalizes $k - 2$ times, two passes at four limbs**, then normalizes to two
+    limbs, replacing the one pass of decision 5 (open question 1).
+17. **No special array-product kernel at four limbs**: the functions on arrays use the operator's
+    product kernel element by element (open question 6).
+18. **The width bound's proved constants may be the generic proof's**, with no sharper constants
+    proved for four limbs only (open question 7).
+19. **The experimental four-limb headers are removed, with no alias, in the version that lands the
+    proved `Interval<double, 4>`** (open question 4).
+
+Chosen by the steps, as this page recommended, **not decided by the owner** (2026-12-09): the
+products' slow path at four limbs is the one-limb product on the first limbs padded with zeros, as
+decision 9 at two limbs (open question 2); step W1 starts beside stage 1 as a probe and lands nothing
+before stage 1 (open question 3); the speed gate is 5% per entry against the experimental header,
+the misses reported (open question 5).
+
 Decisions 2 (four limbs: soundness first, the width bound later), 3 and 5 (the integer cold path
-replaced by "keep and normalize", the tightness tests removed), 6 (the name `Interval<double, 4>`)
-and 9 (the products' slow path is the one-limb product on the first limbs, for two limbs) bear on
-this page as well; where it proposes to extend or depart from one, it says so and asks
-([Open questions](#open-questions)).
+replaced by "keep and normalize", the tightness tests removed; the one pass of 5 replaced by 16), 6
+(the name `Interval<double, 4>`) and 9 (the products' slow path is the one-limb product on the first
+limbs, for two limbs) bear on this page as well; where it extends or departs from one, it says so.
 
 ## Proposals
 
-Each is made where the page says so; listed here for review.
+Each is made where the page says so; listed here for review. Those that an answer to an
+[open question](#open-questions) settled say so.
 
 1. The generic networks `add_k` (with $m = k - 1$) and the repaired `mul_k` as the four-limb
    type's sum and product ([The networks](#the-networks)).
 2. The invariant's test on every pair but the last, and the fallback "up to $N_k$ renormalization
    passes, then the two-limb normalization", with $N_4 = 2$ ([The invariant](#the-invariant-its-test-and-its-fallback);
-   [open question 1](#open-questions)).
+   $N_k = k - 2$ is decision 16).
 3. The vocabulary of states over lists of limbs, written once for every $k$
    ([Values](#values)).
 4. The claims in two stages, with the precision hypothesis of stage 2 on its width bound only, so
@@ -120,19 +140,19 @@ Each is made where the page says so; listed here for review.
 6. The link of each four-limb listing to the generic definition by computation; `add_k_prog` only
    when a size above four is wanted.
 7. The products' slow path at four limbs: the one-limb product on the first limbs, padded with three
-   zeros, decision 9 carried to four limbs ([The IEEE layer](#the-ieee-layer-at-four-limbs);
-   [open question 2](#open-questions)).
+   zeros, decision 9 carried to four limbs ([The IEEE layer](#the-ieee-layer-at-four-limbs); chosen by
+   the steps as recommended, open question 2).
 8. The square as `mul_k` of the larger bound by itself, as at two limbs, with no network of its own
    in the first delivery; the arrays' product element by element through the operator's kernel, with
-   no `sel2` form ([The other kernels](#the-other-kernels); [open question 6](#open-questions)).
+   no `sel2` form ([The other kernels](#the-other-kernels); the arrays' part is decision 17).
 9. Registers of two lanes per limb for the operators, the packed printers for arrays; no form that
    puts the limbs of one bound across the lanes of a register ([C++](#c)).
 10. The speed gate: the generated kernels within 5% of the experimental header per entry of the
-    benchmark, misses reported ([C++](#c); [open question 5](#open-questions)).
+    benchmark, misses reported ([C++](#c); chosen by the steps as recommended, open question 5).
 11. The experimental four-limb header removed, with its arrays header, when the proved type lands,
-    with no alias ([open question 4](#open-questions)).
+    with no alias (decision 19).
 12. The width-bound work started as a probe beside stage 1, without landing before it
-    ([Work breakdown](#work-breakdown); [open question 3](#open-questions)).
+    ([Work breakdown](#work-breakdown); chosen by the steps as recommended, open question 3).
 
 ## Values
 
@@ -361,7 +381,7 @@ two-limb ones with `_4`.
 | `lower()`, `upper()` | `upward_bounds_4` | $-n_0$ and $u_0$ |
 | predicates | `upward_empty_4`, `upward_positive_4`, `upward_negative_4`, `upward_zero_4` | tests of the heads (exact by `head_round`) |
 | arrays `add`, `sub` | `upward_add_4`, `upward_sub_4` | the packed printers on the same listings |
-| arrays `mul` | `upward_mul_4` | element by element, the packed printing of the operator's listing *(proposed;* [open question 6](#open-questions)) |
+| arrays `mul` | `upward_mul_4` | element by element, the packed printing of the operator's listing (decision 17) |
 
 That is 21 kernels at $k = 4$: the two-limb list without the arrays' `upward_mul_sel2_2` and
 without a kernel for `to_interval` (a composition in the type), with `upward_from_upward2_4` and
@@ -385,8 +405,8 @@ the last pair being free), with the specials' test of the head.
 
 ### The fallback
 
-*(Proposed; it generalizes decision 5's F-A.)* Lane by lane, where the test fails and the head is
-finite and below $\Omega$:
+*(Decision 16, with $N_k = k - 2$, two passes at four limbs; it generalizes decision 5's F-A.)* Lane
+by lane, where the test fails and the head is finite and below $\Omega$:
 
 1. renormalize the result again, `renorm` with `two_sum` at the top, up to $N_k$ times, keeping the
    first result that passes the test;
@@ -486,7 +506,7 @@ precision.
 
 At $u^4 = 2^{-212}$ an $A_4$ of $2^{10}$ is a relative bound of $2^{-202}$: the looseness costs ten of
 the 212 bits, against nothing measured so far that uses them. Sharper constants cost proof effort,
-per size ([open question 7](#open-questions)).
+per size; the generic proof's constants are accepted (decision 18).
 
 **Relative to the bound, not to the operands.** The two-limb page's outline expected the four-limb
 sum's width bound relative to the operands, $A_4(|x| + |y|)$, because F-A's two-limb path loses the
@@ -575,7 +595,8 @@ $2^{e_{\max}}$), with four limbs.
 
 ### The products' slow path
 
-*(Proposed: decision 9 carried to four limbs.)* `upward_mul_special_4` is the one-limb product on the
+*(Chosen by the steps as this page recommended, open question 2: decision 9 carried to four limbs.)*
+`upward_mul_special_4` is the one-limb product on the
 heads, each bound padded with three zeros, for the cases the fast path does not take (an operand with
 an infinite or NaN head, a leading product not below $\Omega$, the candidates of the case where both
 operands contain zero not below $\Omega$). It is valid for every $k$: a head is at least its bound
@@ -590,7 +611,7 @@ operand, `truncate`), but it gains nothing where the slow path is taken: in thos
 heads, overflow) the two-limb product takes its own slow path, which is this one-limb product. It
 would add a call, a truncation lemma for states and a dependence on the two-limb product's proof.
 Accepted as at two limbs: half-line operands and results that overflow get one-limb accuracy in their
-finite bounds ([open question 2](#open-questions)).
+finite bounds.
 
 ### What is reused from two limbs
 
@@ -634,9 +655,10 @@ limbs, and the object-code check verifies the absence of contraction under `-ffp
 
 ### The speed gate, and the experimental header meanwhile
 
-*(Proposed.)* The experimental header `kairn/experimental/upward4.hpp` (and `upward4_arrays.hpp`)
-stays as it is, integer cold path included, until the step that lands `Interval<double, 4>`, which
-removes it as step M8 removed the two-limb one ([open question 4](#open-questions)). Until then a
+The experimental header `kairn/experimental/upward4.hpp` (and `upward4_arrays.hpp`) stays as it is,
+integer cold path included, until the step that lands `Interval<double, 4>`, which removes both with
+no alias as step M8 removed the two-limb one (decision 19). *(Chosen by the steps as recommended,
+open question 5:)* until then a
 benchmark unit `x4g` (`bench/x4_gen.cpp`, as `bench/x2_gen.cpp` was) times each operation of the
 experimental header and of the generated kernels on the same operands in the same run. The networks
 differ (the generic sum has 9 more operations than `qadd_accurate`, the product 3 more than `qmul`,
@@ -644,7 +666,7 @@ and the fallbacks differ), so there is no comparison of bits; correctness is the
 gate**: each entry within 5% of the header's time, the medians over the runs, on an Apple M3 Max and
 an AMD EPYC 7452, with the protocol of [Measured](upward-multi.md#measured-step-m5); a miss is
 reported with its times before the step lands, as for two limbs, whose misses decision 13 accepted;
-the fallback's times are measured and reported, not gated ([open question 5](#open-questions)). The
+the fallback's times are measured and reported, not gated. The
 probe's timing (Apple M3 Max, its own harness, no specials) had the generic sum at 12.65 ns against
 the header's 12.44 and its product before the repair (one case of the table, one operation fewer
 than the repaired) at 12.58 against 12.28.
@@ -681,7 +703,7 @@ owns the files it creates; files that several steps append to (`proofs/_CoqProje
 
 | Step | Inputs | Delivers (files owned) | Gate | After / beside | Estimate | Risk |
 |---|---|---|---|---|---|---|
-| **G1. Rulings** | this page | the open questions answered; the decisions log | none | — | below 1 | none |
+| **G1. Rulings** | this page | the open questions answered; the decisions log (done on 2026-12-09: decisions 16 to 19, the other three settled as recommended) | none | — | below 1 | none |
 | **G2. Generic real model, soundness** | the probe's `rocq/`, `py/mulfix.py` | `proofs/theories/UpwardKReal.v` (the blocks, `add_k`, the repaired `mul_k`, `renorm`, the test, the guarded forms, `lexmax`), `UpwardKRealSum.v`, `UpwardKRealMul.v`, `UpwardKRealInvariant.v`, `UpwardKRealGuard.v`, `UpwardKRealInstances.v`: upper bound, format, later limbs, last pair, guarded results for every $k$; `add_k 2 0 = add_r` by computation and `mul_k 2 = pair_mul` (a commutativity rewrite) | built by the CI's proof job; the audit's axioms; the two identities | G1 | 3 | low (the sum is the probe's; the product's proofs are the same shape) |
 | **G3. Generator: generic networks, four-limb listings** | G1, the probe's `py/upk.py` | `gen/kairn_gen/upward_k.py`; `gen/kernels/upward_*_4.kernel` (21); `gen/claims_upward4.json` (stage 1); the generated `proofs/gen/Upward4Model.v`, `Upward4Statements.v`, `Upward4Audit.v`; the freshness check; the vocabulary `IeeeUpwardVocabularyK.v` | the generator's suite; the interpreter on precisions 3 to 8 judged by the oracle with no violation; the listings equal the module's evaluation; existing generated files byte for byte unchanged | G1; beside G2 | 3 | medium: the case table and the specials at four limbs |
 | **G4. C++ printers for four limbs** | G3 | `include/kairn/gen/upward4.hpp`; the printers' four-register forms; the compositions and object-code checks | the compiled runners bit for bit the interpreter's in every form; no contraction | G3 | 2 | medium: register pressure (eight limbs per operand) |
@@ -695,7 +717,7 @@ owns the files it creates; files that several steps append to (`proofs/_CoqProje
 | **W4. Stage-2 statements** | W2, W3, G5 | the claims with I4′ and the width's; the fast-path lemmas (in range no product takes its slow path, no result reaches the fallback's last resort); the IEEE in-range lemmas; the reference pages | as G5 | W2, W3, G5 | 2 to 3 | medium |
 
 **Parallel work, at most four agents.** First G2, G3 and W1 (W1 is the largest risk, so it starts
-first, as a probe of its own whose results land after stage 1, [open question 3](#open-questions)).
+first, as a probe of its own whose results land after stage 1, as the steps settled [open question 3](#open-questions)).
 Then G4, G5a, G5b beside W1. Then G6 beside W2 and W3; then G7 and W4. **Totals**: stage 1 (G1 to
 G7) about 17 agent-days; stage 2 (W1 to W4) 13 to 20.
 
@@ -726,9 +748,12 @@ In order, largest first:
 
 ## Open questions
 
-Each is self-contained; the options, a recommendation and what follows.
+Each is self-contained; the options, a recommendation and what follows. **All seven are answered
+(2026-12-09)**: questions 1, 4, 6 and 7 by the owner (decisions 16, 19, 17 and 18), each as
+recommended; questions 2, 3 and 5 were not put to the owner and are settled by the steps as
+recommended ([Decisions](#decisions)).
 
-1. **How many renormalization passes the four-limb fallback makes.** When a result fails the test of
+1. **How many renormalization passes the four-limb fallback makes.** *Answered: (a), decision 16.* When a result fails the test of
    the invariant (rare, but most deep cancellations), the fallback renormalizes it again and, if it
    still fails, rounds it to two limbs, which is always canonical but keeps only two limbs' accuracy.
    Decision 5 chose one pass (F-A).
@@ -745,7 +770,7 @@ Each is self-contained; the options, a recommendation and what follows.
      four limbs, not obviously easier than L-passes), and the rule does not carry to five limbs or more, where one pass and the two-limb
      rounding lose all but two limbs.
 2. **The products' slow path at four limbs** (special values, a leading product at or above
-   $\Omega$).
+   $\Omega$). *Settled: (a), chosen by the steps as recommended, not put to the owner.*
    - (a) **The one-limb product on the first limbs, padded with three zeros** *(recommended)*:
      decision 9 carried to four limbs. One proved theorem (the one-limb product's) and one generic
      padding lemma. Consequence: half-line operands and results that overflow get one-limb accuracy
@@ -754,33 +779,35 @@ Each is self-contained; the options, a recommendation and what follows.
      accurate where it is used, because the two-limb product itself falls back to the one-limb
      product in exactly those cases; it adds a call and a truncation lemma.
 3. **When the width-bound work starts.** Decision 2 puts the four-limb width bound after soundness.
+   *Settled: (a), chosen by the steps as recommended, not put to the owner.*
    - (a) **Start its first step (L-passes, W1) as a probe beside stage 1, landing nothing before
      stage 1** *(recommended)*: it is the largest risk and its outcome can change the listing (the
      number of passes), which is cheaper to change before the listings are proved. Consequence: one
      of the four agents works on it from the start; stage 1 is not delayed.
    - (b) Start it after stage 1 lands. Consequence: a change of the number of passes, if needed,
      reopens the listings and the stage-1 proofs that mention it.
-4. **The experimental four-limb header when the proved type lands.**
+4. **The experimental four-limb header when the proved type lands.** *Answered: (a), decision 19.*
    - (a) **Removed in the version that lands `Interval<double, 4>`, with no alias** *(recommended)*,
      as decision 7 did for two limbs. A program that includes it moves to `<kairn/upward4.hpp>`; the
      release notes say so.
    - (b) Kept one more version beside the proved type. Consequence: two four-limb types in the
      library for a version, and the experimental one's integer cold path kept and tested.
-5. **The speed gate for four limbs.**
+5. **The speed gate for four limbs.** *Settled: (a), chosen by the steps as recommended, not put to
+   the owner.*
    - (a) **Within 5% of the experimental header per entry, misses reported before landing**
      *(recommended)*, as for two limbs (decision 13 accepted that round's misses). The generic sum has
      9 more operations than the header's (127 against 118), so a miss of a few percent on the sum is
      likely and will be reported.
    - (b) A wider margin for four limbs (10%), set now. Consequence: fewer reports; a real regression of
      up to 10% passes silently.
-6. **The arrays' product at four limbs.**
+6. **The arrays' product at four limbs.** *Answered: (a), decision 17.*
    - (a) **Element by element through the operator's listing, packed** *(recommended)*: one product
      kernel to prove, and the experimental four-limb arrays header already computes each element by
      the case table. Consequence: no `sel2` form; its speed against the experimental arrays header is
      measured by the gate.
    - (b) A `sel2` form as at two limbs (two candidates per bound chosen by masks). Consequence: one
      more kernel to prove; the two-limb `sel2` listing had a fault near $\Omega$ (decision 12).
-7. **How loose the four-limb width constants may be.**
+7. **How loose the four-limb width constants may be.** *Answered: (a), decision 18.*
    - (a) **The constants the generic proof gives, expected near $2^9u^4$ (sum) and $2^{10}u^4$
      (product)** *(recommended)*: at most $2^{-202}$ relative, about 160 and 16 times what was
      measured. Consequence: ten of the 212 bits are not claimed; a later step can sharpen them per size

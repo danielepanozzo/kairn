@@ -43,7 +43,8 @@ four, as [Four limbs rounded upward, for every number of limbs](upward-k.md) des
 kept as the record of what was measured and decided then; where they differ, the new page holds.
 
 **What is decided, and by whom.** The owner decided on 2026-12-08 and 2026-12-09 what
-[Decisions](#decisions) lists. Everything else on this page is a proposal, marked *(proposed)* where
+[Decisions](#decisions) lists (16 to 19 are about four limbs, on the questions of
+[the four-limb page](upward-k.md#open-questions)). Everything else on this page is a proposal, marked *(proposed)* where
 it is made and listed in [Proposals](#proposals) for review.
 
 ## In short
@@ -200,6 +201,18 @@ The owner's decisions of 2026-12-09 after the probe of a generic number of limbs
     four-limb outline (Q0 to Q4).
 15. **A round-up ball is wanted at two limbs only**: `Ball<double, 2>` of the round-up family, not at
     other sizes. Its design is not on this page.
+
+The owner's decisions of 2026-12-09 on the open questions of
+[the four-limb page](upward-k.md#open-questions):
+
+16. **The four-limb fallback renormalizes $k - 2$ times** (two passes at four limbs), then normalizes
+    to two limbs; this replaces the one pass of decision 5.
+17. **No special array-product kernel at four limbs**: the functions on arrays use the operator's
+    product kernel element by element.
+18. **The width bound's proved constants may be the generic proof's**: no sharper constants proved
+    for four limbs only.
+19. **The experimental four-limb headers are removed, with no alias,** in the version that lands the
+    proved `Interval<double, 4>`.
 
 ## Proposals
 
