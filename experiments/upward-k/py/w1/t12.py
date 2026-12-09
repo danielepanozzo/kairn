@@ -2,8 +2,8 @@
 #   GOOD(c): P(c) canonical, or (tail of P(c) canonical, head of P(c) a multiple of ulp(second),
 #            and nz(P(c)) < nz(c)).
 # Which classes of c satisfy it?  Also: renorm [v, 0, t2..tk] == renorm [v, t2..tk].
-import sys, random
-sys.path.insert(0, '.')
+import os, sys, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sim import *
 
 def ulp(f, x):

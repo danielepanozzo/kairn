@@ -3,8 +3,8 @@
 #  (b) at every failing pass, z0 + z1 is a number of F (the top two_sum has zero error);
 #  (c) the number of trailing zeros grows by one at every failing pass;
 #  (d) z^(0) (the network's result), when it fails, has a zero last limb.
-import sys, random
-sys.path.insert(0, '.')
+import os, sys, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sim import *
 
 seed = int(sys.argv[1]); p = int(sys.argv[2]); k = int(sys.argv[3]); N = int(sys.argv[4])

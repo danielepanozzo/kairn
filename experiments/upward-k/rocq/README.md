@@ -243,8 +243,10 @@ proves. A bound `sum z - (sum x + sum y) <= A_k |sum x + sum y| + B_k` for every
    false at k = 3 and 4** (`../py/w1/cex3.py`, `cex4.py`, every p >= 8, binary64 included): the
    levels 1..k−1 are exact, but the bottom level is a rounded sum, and when the cancellation
    goes deeper than k levels its rounding error is a constant fraction of the result (3/17 of it
-   at k = 3, 7/17 at k = 4; `../py/w1/excess_source.py` shows it is the whole excess). A bound
-   needs a term in `u^(k+1) (|x| + |y|)` (README, section 14).
+   at k = 3, 7/17 at k = 4; `../py/w1/excess_source.py` shows it is the whole excess). Gathering
+   the bottom level exactly too does not help: the same loss moves into the renormalization's
+   last rounded sum, which also rounds before the head's cancellation is resolved
+   (`../py/w1/bottom_exact.py`, same excess). See README, section 14, for the claims that hold.
 
 The k = 2 proof (`add_r_excess`) is the model. A generic version is an induction over levels
 with a magnitude invariant. It is clearly harder than everything in this directory. This agrees

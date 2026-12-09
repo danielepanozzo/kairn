@@ -48,7 +48,12 @@ words:
    output format and its instances were machine-checked (see [the Rocq sample](#5-the-rocq-sample)).
    The width bound (how far above the exact value the result can be) is where the two-limb proofs
    spent their effort, and no generic proof of it exists in the literature for any rounding mode
-   that applies here (*from the literature*).
+   that applies here (*from the literature*). *Added in step W1*: a width bound relative to the
+   exact value alone, $A_k u^k|v| + B_k\eta$, is **false** for the accurate sum at k = 3 and 4, in
+   every precision from 8 bits to binary64: when the operands cancel deeper than k levels, the
+   rounding of the last level is a fixed fraction of $|v|$ (3/17 at k = 3, 7/17 at k = 4, written
+   out in [section 14](#14-step-w1-the-width-claim-relative-to-the-result-and-the-passes)). The runs
+   below missed it: their "far from underflow" filter removed exactly those cases.
 3. **The invariant needs a test from k = 3 on, and the fallback must renormalize up to k − 2 times.**
    The last pair of limbs is canonical by construction for every k; the others are not (rarely on
    random operands, but most results of deep cancellations). The four-limb design's fallback
@@ -88,6 +93,7 @@ needs only k = 4, never 3 or 8 (then A is cheaper by the generic induction's ove
 | `cpp/timing.cpp` | The timing probe (Apple M3 Max). |
 | `cpp/hybrid.hpp`, `cpp/mulv.hpp`, `py/mulfix.py`, `py/sample_mul.py` | Added after the probe ([section 13](#13-after-the-probe-the-products-accuracy-and-the-fallbacks-passes)): the hybrids of `qmul` and `mul_k`, the variants of `mul_k` and its repair, their binary64 samples; `cpp/exhaustive.cpp`'s modes `hyb`, `gen`, `same` and `passes`. |
 | `rocq/` | The machine-checked sample: definitions over lists for every k, the generic theorems, the instances, the per-k link ([below](#5-the-rocq-sample)). |
+| `py/w1/`, `rocq/UpkPasses.v` | Added in step W1 ([section 14](#14-step-w1-the-width-claim-relative-to-the-result-and-the-passes)): the counterexamples to the width claim relative to the result, the candidate claims measured, the passes proved. `py/w1/sim.py` is an integer model of the blocks (counts of $\eta$) for fast searches; `t10.py` and `t12.py` the structural checks behind the proof of the passes. |
 
 Nothing outside `experiments/upward-k/` was changed by the probe. The two models agree: 3000 random cases (precisions
 3 to 6, k = 1 to 5, sums and products) through the C++ port and the Python model, 0 differences
@@ -198,7 +204,9 @@ $10^{82}$ to $10^{178}$ times $u^k|v|$ above the exact value: sound, but useless
 `results/fallback_passes.txt` gives the passes needed over 300 deep cancellations per k: at most 1
 at k = 3, 2 at k = 4, 3 at k = 5, 4 at k = 6, 6 at k = 8, that is $k - 2$, each time exact
 afterwards). *Not proved*: that $k - 2$ passes always suffice (an argument would show that each pass
-fixes at least the topmost failing pair). *Added after the probe*: the exhaustive runs of
+fixes at least the topmost failing pair). *Added in step W1*: *machine-checked* for every k under a
+hypothesis on the network's result, which is measured, not proved
+([section 14.3](#143-the-passes-proved)). *Added after the probe*: the exhaustive runs of
 [section 13](#13-after-the-probe-the-products-accuracy-and-the-fallbacks-passes) confirm the $k - 2$
 passes and refute that argument.
 
@@ -253,7 +261,12 @@ largest "all" over the six classes, after the fallback:
 | 8 | 1.1 | – | $1.6\cdot10^{4}$ | – |
 
 **Reading.** The accurate sum ($m = k-1$) stays within about $2u^k|v| + 2\eta$ for every k measured,
-relative to the *result* even under deep cancellation. The two-limb listing's choice $m = k - 2$ is
+relative to the *result* even under deep cancellation. *Corrected in step W1*: **not** under
+cancellations deeper than k levels, which none of these runs had far from underflow: in the
+exhaustive formats such results are below the filter $|v| \ge 2^{e_{\min} + p(k+1)}$ (their excess
+went into the "all" column's $\eta$), and the binary64 class `cancel_deep` cancels at most k levels
+and a half. The excess there is of the order of $u^{k+1}(|x| + |y|)$ and is not bounded by any
+multiple of $u^k|v|$ ([section 14](#14-step-w1-the-width-claim-relative-to-the-result-and-the-passes)). The two-limb listing's choice $m = k - 2$ is
 accurate relative to the *operands* only from k = 3 on (one level of cancellation leaves a level
 rounded): a k-limb interval whose width claim is relative to $|v|$ needs $m = k - 1$ (as the
 four-limb design's `qadd_accurate`). The product's constant grows with k, roughly threefold per
@@ -266,7 +279,9 @@ most about $(2u)^{k-1}|v|$ after the head step; the number of such roundings gro
 the sum. So a proof would give $E \le A_k u^k |v| + B_k \eta$ with $A_k$ of the order of $c \cdot k
 \cdot 2^k$ ($c \approx 8$ reproduces the proved 64 at k = 2), that is hundreds at k = 4 and tens of
 thousands at k = 8, against a measured 2 to 3. Like the two-limb constants, those would be honest but
-loose; sharper ones cost more proof.
+loose; sharper ones cost more proof. *Corrected in step W1*: this argument is wrong from k = 3 on;
+the last level's terms are not bounded by $|v|$ under deep cancellation, and the bound does not
+hold ([section 14](#14-step-w1-the-width-claim-relative-to-the-result-and-the-passes)).
 
 | k | sum: generic $A_k$ (the guess $8k2^k$; at k = 2 the proved 64) | measured worst ($u^k\|v\|$, binary64 / exhaustive) | ratio |
 |---|---|---|---|
@@ -312,6 +327,10 @@ and fallback make every result canonical); the generic product (not transcribed)
 beyond the library's k = 2 one; the ball's a-priori form beyond k = 2. The step from an excess bound
 to the radius is already generic (`a_priori_radius`), so a generic excess bound would carry
 `ball_add_A2` to every k with no new work on the ball.
+
+*Added in step W1*: `rocq/UpkPasses.v` (786 lines), the guard's passes and the exactness of the
+gathered levels, for every k ([section 14.3](#143-the-passes-proved)); the audit now prints the same
+four axioms for 32 main theorems.
 
 **Effort** (*measured*): the generic files compile in 1.3 to 2.2 s each; the agent's run from
 brief to audited build took about 45 minutes of wall time (140 tool calls). What was hard: one format
@@ -645,6 +664,19 @@ python3 py/sample_mul.py --n 300 --procs 16 --ks 5,6,8 --flags 1,9,17,21 > resul
 python3 py/sample_mul.py --n 2000 --procs 16 --ks 4 --flags 1,3,5,7,17,21 > results/sample_mul_k4_flags.txt
 ```
 
+Section 14's checks (exact arithmetic; each script exits with status 1 if a stated value is not
+reproduced):
+
+```sh
+python3 py/w1/cex3.py                                 # the k = 3 family, p = 8, 11, 24, 53, two scales
+python3 py/w1/cex4.py                                 # the k = 4 family, the same, and qadd_accurate
+python3 py/w1/excess_source.py                        # where the excess comes from
+python3 py/w1/bottom_exact.py families                # the repair tried, on the families
+python3 py/w1/bottom_exact.py 1 8 20000               # and on random deep cancellations (seed, p, cases)
+python3 py/w1/check_P.py 1 3 20000                    # the hypothesis P_hyp of UpkPasses.v (seed, p, cases per k)
+python3 py/w1/check_P.py 2 8 10000
+```
+
 ## 13. After the probe: the product's accuracy and the fallback's passes
 
 Added for the design page of the four-limb type (`docs/developer/design/upward-k.md`), with the same
@@ -798,3 +830,112 @@ lowers the head by at least one ulp (its vector sum of the later limbs is at mos
 $z_0 + z_1 \le \mathrm{pred}(z_0)$ when the pair fails), the head stays at least $\mathrm{RU}$ of the
 value, and what remains above it is rounding errors of the vector sum, which shrink by a factor of
 about $(k - 2)u$ per pass. Not proved: the design page makes it a lemma of the width-bound stage.
+*Added in step W1*: the passes are proved exact, and $k - 2$ of them proved enough under a
+hypothesis on the network's result; the argument above is replaced by a simpler one: a pass that
+fails shifts the limbs and adds a trailing zero ([section 14.3](#143-the-passes-proved)).
+
+## 14. Step W1: the width claim relative to the result, and the passes
+
+Added in step W1 of the work breakdown of `docs/developer/design/upward-k.md`, with the same labels.
+Two results: the design's stage-2 claim for the sum, within $A_k u^k|v| + B_k\eta$ of the exact
+bound $v$, is **false** at k = 3 and 4; and the fallback's passes are proved exact, and enough, under
+a hypothesis on the network's result that is measured, not proved.
+
+### 14.1 The counterexamples
+
+*Measured*, exactly (the reference model `py/upk.py`; `py/w1/cex3.py`, `py/w1/cex4.py`, the
+families in `py/w1/cex_families.py`). For every precision $p \ge 8$, with $P = 2^p$ and $a =
+2^{p-1} + 47$, both operands canonical:
+
+| k | $x$ | $y$ | $v = \sum x + \sum y$ | the guarded sum ($m = k - 1$) | $E/\lvert v\rvert$ |
+|---|---|---|---|---|---|
+| 3 | $-a2^{-p}$, $-(2 + \tfrac{51}{64})2^{-2p}$, $-(P - 17)2^{-4p-2}$ | $(a + 1)2^{-p}$, $-(P - 3)2^{-2p}$, $-(\tfrac{13}{64}P - \tfrac14)2^{-3p}$ | $17 \cdot 2^{-4p-2}$ | $(5 \cdot 2^{-4p}, 0, 0)$, value $20 \cdot 2^{-4p-2}$ | 3/17 |
+| 4 | $-a2^{-p}$, $-(2 + \tfrac{51}{64})2^{-2p}$, $-(P + 4)2^{-4p-3}$, $-(P - 17)2^{-5p-3}$ | $(a + 1)2^{-p}$, $-(P - 3)2^{-2p}$, $-(\tfrac{13}{64}P - \tfrac14)2^{-3p}$, $-(P - 5)2^{-4p-3}$ | $17 \cdot 2^{-5p-3}$ | $(3 \cdot 2^{-5p}, 0, 0, 0)$, value $24 \cdot 2^{-5p-3}$ | 7/17 |
+
+At $p = 8$ (any $e_{\min} \le -92$), written out:
+
+- k = 3: $x = (-175 \cdot 2^{-8}, -179 \cdot 2^{-22}, -239 \cdot 2^{-34})$, $y = (11 \cdot 2^{-4},
+  -253 \cdot 2^{-16}, -207 \cdot 2^{-26})$, $v = 17 \cdot 2^{-34}$. The network gives $(2^{-24},
+  -251 \cdot 2^{-32}, 0)$, not canonical; one pass gives $(5 \cdot 2^{-32}, 0, 0)$, value $20 \cdot
+  2^{-34}$.
+- k = 4: $x = (-175 \cdot 2^{-8}, -179 \cdot 2^{-22}, -65 \cdot 2^{-33}, -239 \cdot 2^{-43})$, $y =
+  (11 \cdot 2^{-4}, -253 \cdot 2^{-16}, -207 \cdot 2^{-26}, -251 \cdot 2^{-35})$, $v = 17 \cdot
+  2^{-43}$. The network gives $(2^{-24}, -255 \cdot 2^{-32}, -253 \cdot 2^{-40}, 0)$; two passes give
+  $(3 \cdot 2^{-40}, 0, 0, 0)$, value $24 \cdot 2^{-43}$.
+
+In binary64 ($p = 53$, far from underflow and from overflow; the same at the scale $2^{600}$):
+
+- k = 3: $x$ = (`-0x1.000000000002fp-1`, `-0x1.66p-105`, `-0x1.fffffffffffefp-162`), $y$ =
+  (`0x1.0000000000030p-1`, `-0x1.ffffffffffffdp-54`, `-0x1.9ffffffffffffp-109`); $v$ = `0x1.1p-210`;
+  the result (`0x1.4p-210`, 0, 0).
+- k = 4: $x$ = (`-0x1.000000000002fp-1`, `-0x1.66p-105`, `-0x1.0000000000002p-162`,
+  `-0x1.fffffffffffefp-216`), $y$ = (`0x1.0000000000030p-1`, `-0x1.ffffffffffffdp-54`,
+  `-0x1.9ffffffffffffp-109`, `-0x1.ffffffffffffbp-163`); $v$ = `0x1.1p-264`; the result
+  (`0x1.8p-264`, 0, 0, 0).
+
+The experimental four-limb `qadd_accurate`, guarded the same way, gives the same result at k = 4.
+Relative to the operands the excess is small: $0.75u^4(|x| + |y|)$ at k = 3 and $0.88u^5(|x| +
+|y|)$ at k = 4 in binary64. *Not done*: a check in Rocq by computation. The real model is not
+executable, and a computable copy of it would be a second transcription, not linked to the proved
+definitions; evaluating the Rocq definitions on these reals means about 30 rounding lemmas at
+k = 3, one per operation.
+
+### 14.2 Where the excess comes from
+
+*Machine-checked* (`UpkPasses.levels_exact`, below): with $m \ge k - 1$ the levels $1..k-1$ of the
+sum are gathered exactly under any cancellation; the only rounding of the levels is the last one,
+`rusum_left L`, the sum of the bottom level's terms rounded upward. *Measured*
+(`py/w1/excess_source.py`): in the counterexamples that rounding is the whole excess; the heads'
+cascade, the head step, the renormalization and the passes add nothing. The bottom level's terms
+are errors of the levels above, of the order of $u^k|x|$; rounding their sum upward costs up to an
+ulp of its partial sums, of the order of $u^{k+1}|x|$, whatever $v$ is. When the operands cancel
+through all k levels, $|v|$ can be that small or smaller, and the excess is then a fixed fraction of
+$|v|$, or a multiple of it: in the random deep cancellations of `py/w1/bottom_exact.py` the worst
+excess is $|v|$ at k = 3 and $127|v|$ at k = 4 ($p = 8$, $|v| \ge 2^{p+4}\eta$).
+
+**Why the earlier runs missed it.** The exhaustive formats are small: $e_{\min}$ only about $p(k + 1)$
+bits below the heads. Their filter "far from underflow", $|v| \ge 2^{e_{\min} + p(k+1)}$, removed
+exactly the cancellations deeper than k levels, and their excess went into the "all" column's
+$\eta$ term. The binary64 class `cancel_deep` of `py/sample.py` cancels at most k levels and a
+half. The design's measurements of the passes used the same filter.
+
+**A repair tried, and one that works** (*measured* only, `py/w1/bottom_exact.py`; nothing designed
+or proved). Gathering the bottom level exactly too (`bottom_exact`: its sum and its errors given to
+the renormalization) does not help: the list renormalized then has exactly the value $v$, but the
+renormalization's vector sums run from the bottom up and round the low terms before they meet the
+cancellation at the top, with the same loss (3/17 and 7/17 on the families, the same worst cases on
+the random ones). Renormalizing that exact list by full passes, every error kept, until it is
+canonical, and only then keeping its first k limbs (`full`) gives no excess on the families and at
+most $1.88u^k|v|$ on every random case (k = 3, 4, 5; $p = 4$, 8, 53), with at most 3, 5 and 6 full
+passes at k = 3, 4, 5 ($p = 4$) on lists of $3k - 2$ terms; no pass was inexact. Its cost
+is a loop of passes of variable length, which the branch-free networks avoid.
+
+### 14.3 The passes proved
+
+*Machine-checked* for every k (`rocq/UpkPasses.v`, 786 lines; the rocq README lists the statements;
+built and audited with the other files: `sh build.sh` exit 0, `sh build.sh audit` printing the same
+four allowed axioms for each of the 32 main theorems). A pass is the renormalization
+`renorm two_sum z k` the fallback repeats. On a list with the invariant `inv` (every limb a number
+of the format, the tail $z_1, \ldots$ canonical with $z_1 \le 0$, and the head a multiple of
+$\mathrm{ulp}(z_1)$):
+
+- a pass is **exact**: it keeps the value (`pass_step`). The error of the head's sum, $d = z_0 + z_1 -
+  \mathrm{RU}(z_0 + z_1)$, is a multiple of $\mathrm{ulp}(z_1)$ with $|d| \le |z_1|$, so a number of
+  the format, and the carries below it are exact too (`RU_head_err`, `carry_chain`);
+- its result is canonical, or it is a shift: $z_0 + z_1$ is a number of the format and the result is
+  $(z_0 + z_1, z_2, \ldots, z_{k-1}, 0)$, again with the invariant and one more trailing zero
+  (`pass_step`);
+- so with at most n limbs of the tail before its trailing zeros, n passes are enough and the
+  two-limb fallback is never reached (`passes_suffice`); for the guarded sum, at most $k - 2$ passes,
+  no change of value, no two-limb path, **if** the network's result satisfies `P_hyp`: it is
+  canonical, or it has the invariant and its last limb is 0 (`gadd_from_P`).
+
+*Measured, not proved*: `P_hyp` on the network's results (`py/w1/check_P.py`: 20 000 deep or random
+cases per k at $p = 3$ and 10 000 at $p = 8$, k = 3 to 6; 38% to 56% of the results not canonical,
+none failing `P_hyp`, passes needed at most $k - 2$). *Argued*, the obstacle to a proof: the
+hypothesis is a property of the network's levels, not of the renormalization alone (on arbitrary
+lists of numbers $\le 0$ the renormalization's result is not canonical about once in five), and the
+network's renormalization rounds twice in its vector sum (at k = 3, $V = \mathrm{RU}(g +
+\mathrm{RU}(t_2 + t_3))$), so the errors below its head can reach nearly $-2\,\mathrm{ulp}(V)$, outside
+the one-ulp window the passes' argument uses. A proof needs bounds on the magnitudes of the levels
+($g$ against $t_2 + t_3$, and so on down): the "magnitude invariant" of the W1 row.
