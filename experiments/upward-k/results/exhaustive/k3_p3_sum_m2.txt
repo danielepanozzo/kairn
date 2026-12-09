@@ -1,0 +1,8 @@
+mode sum p 3 emin -14 heads in [2^-1, 2^2) k 3 m 2: 13953 expansions, 194686209 pairs
+cases 194686209 violations 0 not-canonical 231348 (fallback paths: renorm 231348, two-limb 0)
+excess/(u^k|v| + eta) max 21.46
+excess/(u^k|v|) max 5.027 [|v| >= 2^(emin+p(k+1))]; excess/(u^k(|x|+|y|)) max 1.992; excess/eta (small v) max 56; after fallback: rel 5.027, relops 1.992
+worst rel: x = 3.5 -0.21875 -0.00341796875  y = -2.5 -0.375 -0.0546875
+real 3.44
+user 218.49
+sys 0.04
