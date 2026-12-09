@@ -141,6 +141,12 @@ theories/Upward2RealMulBranch.v
 theories/Upward2RealExcess.v
 theories/Upward2RealSumKernels.v
 theories/Upward2RealMulKernels.v
+theories/UpwardKReal.v
+theories/UpwardKRealSum.v
+theories/UpwardKRealInvariant.v
+theories/UpwardKRealMul.v
+theories/UpwardKRealGuard.v
+theories/UpwardKRealInstances.v
 theories/IeeeBridgeUp.v
 theories/IeeeUpwardVocabulary2.v
 gen/Upward2Model.v
