@@ -1,0 +1,37 @@
+# The interval of two numbers, of two limbs rounded upward (docs/developer/design/upward-multi.md,
+# "The kernels"): the header's constructor Interval(lo, hi) (R0), exact selects: [lo, hi] when lo <=
+# hi, lo < +inf and hi > -inf; the empty set (four NaNs) when hi < lo; the whole line otherwise.
+# Requires the rounding mode upward set by kairn::upward::Scope and the options of
+# docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_make_2
+rounding:      upward
+input:         lo
+input:         hi
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+ensures:       makes_interval zuh,zul znh,znl from=lo,hi
+min_precision: 1
+source:        the constructor R0 of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Exact.v upward_make_2_correct
+entry:         yes
+cone_exempt:   every limb is selected after explicit tests of the two values; makes_interval states what comes out for every pair of values
+
+ok = le(lo, hi)                                                                    # false with a NaN
+nl = lt(lo, const inf)
+mi = neg(const inf)
+nu = lt(mi, hi)
+va = and(ok, nl)
+v = and(va, nu)                                                                    # [lo, hi] is an interval
+rv = lt(hi, lo)                                                                    # reversed: the empty set
+lz = eq(lo, 0)
+nlo = neg(lo)
+mlo = select(lz, 0, nlo)                                                           # -lo + 0.0: no -0
+ohu = select(rv, const nan, const inf) | ohn = select(rv, const nan, const inf)    # the empty set, or the whole line
+olu = select(rv, const nan, 0)         | oln = select(rv, const nan, 0)
+zuh = select(v, hi, ohu)               | znh = select(v, mlo, ohn)                 # (hi, -lo): a make
+zul = select(v, 0, olu)                | znl = select(v, 0, oln)

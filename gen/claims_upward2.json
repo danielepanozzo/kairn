@@ -1,0 +1,2009 @@
+{
+  "schema": 1,
+  "kernels": [
+    {
+      "name": "upward_add_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "yuh",
+          "limbs": 1
+        },
+        {
+          "name": "ynh",
+          "limbs": 1
+        },
+        {
+          "name": "yul",
+          "limbs": 1
+        },
+        {
+          "name": "ynl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)",
+        "upward(yuh, yul, ynh, ynl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "x+y",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yuh",
+                "yul"
+              ],
+              "nlower": [
+                "ynh",
+                "ynl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "64*u^2",
+            "abs": "16*eta",
+            "when": "bounded_when"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x+y",
+              "exp": -1
+            }
+          ],
+          "bounded_only_when": [
+            {
+              "abs_le": "x+y",
+              "omega": true
+            }
+          ]
+        }
+      ],
+      "min_precision": 6,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Sum.v",
+        "name": "upward_add_2_correct"
+      },
+      "source": {
+        "cite": "add_r of the experimental header of 0.5.0, the form \"accurate\" (kairn/experimental/upward2.hpp)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 40,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_add_num_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "t",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "x+t",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "numbers": [
+            "t"
+          ],
+          "tight": {
+            "kind": "outward",
+            "rel": "64*u^2",
+            "abs": "16*eta",
+            "when": "bounded_when"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x+t",
+              "exp": -1
+            }
+          ],
+          "bounded_only_when": [
+            {
+              "abs_le": "x+t",
+              "omega": true
+            }
+          ]
+        }
+      ],
+      "min_precision": 6,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Sum.v",
+        "name": "upward_add_num_2_correct"
+      },
+      "source": {
+        "cite": "add_num_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 24,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_bounds_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "x",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "rounded"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Exact.v",
+        "name": "upward_bounds_2_correct"
+      },
+      "source": {
+        "cite": "lower() and upper() of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_empty_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "empty",
+          "args": [
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Predicates.v",
+        "name": "upward_empty_2_correct"
+      },
+      "source": {
+        "cite": "is_empty of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_from_upward1_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "same_set",
+          "of": {
+            "upper": [
+              "zuh",
+              "zul"
+            ],
+            "nlower": [
+              "znh",
+              "znl"
+            ]
+          },
+          "from": {
+            "upper": "xu",
+            "nlower": "xn"
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Exact.v",
+        "name": "upward_from_upward1_2_correct"
+      },
+      "source": {
+        "cite": "from_upward1 of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_make_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "lo",
+          "limbs": 1
+        },
+        {
+          "name": "hi",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "makes_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "from": {
+            "lower": "lo",
+            "upper": "hi"
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Exact.v",
+        "name": "upward_make_2_correct"
+      },
+      "source": {
+        "cite": "the constructor R0 of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_mul_special_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "yuh",
+          "limbs": 1
+        },
+        {
+          "name": "ynh",
+          "limbs": 1
+        },
+        {
+          "name": "yul",
+          "limbs": 1
+        },
+        {
+          "name": "ynl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)",
+        "upward(yuh, yul, ynh, ynl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "x*y",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yuh",
+                "yul"
+              ],
+              "nlower": [
+                "ynh",
+                "ynl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "none"
+          },
+          "bounded_when": [],
+          "bounded_only_when": [
+            {
+              "abs_le": "x*y",
+              "omega": true
+            }
+          ]
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2MulSpecial.v",
+        "name": "upward_mul_special_2_correct"
+      },
+      "source": {
+        "cite": "upward_mul_1 on the first limbs, padded with second limbs +0 (the slow path mul_special of the experimental header of 0.5.0, kairn/experimental/upward2.hpp, replaced)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 8,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_mul_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "yuh",
+          "limbs": 1
+        },
+        {
+          "name": "ynh",
+          "limbs": 1
+        },
+        {
+          "name": "yul",
+          "limbs": 1
+        },
+        {
+          "name": "ynl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)",
+        "upward(yuh, yul, ynh, ynl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "x*y",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yuh",
+                "yul"
+              ],
+              "nlower": [
+                "ynh",
+                "ynl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "40*u^2",
+            "abs": "8*eta",
+            "when": "bounded_when"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x*y",
+              "exp": -1
+            }
+          ],
+          "bounded_only_when": [
+            {
+              "abs_le": "x*y",
+              "omega": true
+            }
+          ]
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Mul.v",
+        "name": "upward_mul_2_correct"
+      },
+      "source": {
+        "cite": "mul_branch of the experimental header of 0.5.0, its kCases as selects (kairn/experimental/upward2.hpp)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 62,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_mul_num_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "t",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "x*t",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "numbers": [
+            "t"
+          ],
+          "tight": {
+            "kind": "outward",
+            "rel": "40*u^2",
+            "abs": "8*eta",
+            "when": "bounded_when"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x*t",
+              "exp": -1
+            }
+          ],
+          "bounded_only_when": [
+            {
+              "abs_le": "x*t",
+              "omega": true
+            }
+          ]
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2MulNum.v",
+        "name": "upward_mul_num_2_correct"
+      },
+      "source": {
+        "cite": "mul_num_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 22,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_mul_sel2_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "yuh",
+          "limbs": 1
+        },
+        {
+          "name": "ynh",
+          "limbs": 1
+        },
+        {
+          "name": "yul",
+          "limbs": 1
+        },
+        {
+          "name": "ynl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)",
+        "upward(yuh, yul, ynh, ynl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "x*y",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yuh",
+                "yul"
+              ],
+              "nlower": [
+                "ynh",
+                "ynl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "40*u^2",
+            "abs": "8*eta",
+            "when": "bounded_when"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x*y",
+              "exp": -1
+            }
+          ],
+          "bounded_only_when": [
+            {
+              "abs_le": "x*y",
+              "omega": true
+            }
+          ]
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2MulSel2.v",
+        "name": "upward_mul_sel2_2_correct"
+      },
+      "source": {
+        "cite": "mul_pack of the experimental header of 0.5.0, the form \"sel2\" (kairn/experimental/upward2_arrays.hpp), its test of the leading products extended to the candidates' heads",
+        "license": "algorithm: MIT"
+      },
+      "flops": 98,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_neg_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "-x",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "-x",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Sum.v",
+        "name": "upward_neg_2_correct"
+      },
+      "source": {
+        "cite": "neg_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_negative_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "lt",
+          "args": [
+            "x",
+            "0"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Predicates.v",
+        "name": "upward_negative_2_correct"
+      },
+      "source": {
+        "cite": "certainly_negative of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_positive_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "lt",
+          "args": [
+            "0",
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Predicates.v",
+        "name": "upward_positive_2_correct"
+      },
+      "source": {
+        "cite": "certainly_positive of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_radius_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "r",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "width",
+          "of": "r",
+          "set": "x",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "rel": "64*u^2",
+          "abs": "16*eta",
+          "half": true
+        }
+      ],
+      "min_precision": 6,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Sum.v",
+        "name": "upward_radius_2_correct"
+      },
+      "source": {
+        "cite": "radius of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 41,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_sqr_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "x*x",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "40*u^2",
+            "abs": "8*eta",
+            "when": "bounded_when"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x*x",
+              "exp": -1
+            }
+          ],
+          "bounded_only_when": [
+            {
+              "abs_le": "x*x",
+              "omega": true
+            }
+          ]
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Sqr.v",
+        "name": "upward_sqr_2_correct"
+      },
+      "source": {
+        "cite": "sqr_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 26,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_sub_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "yuh",
+          "limbs": 1
+        },
+        {
+          "name": "ynh",
+          "limbs": 1
+        },
+        {
+          "name": "yul",
+          "limbs": 1
+        },
+        {
+          "name": "ynl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)",
+        "upward(yuh, yul, ynh, ynl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "x-y",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yuh",
+                "yul"
+              ],
+              "nlower": [
+                "ynh",
+                "ynl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "64*u^2",
+            "abs": "16*eta",
+            "when": "bounded_when"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x-y",
+              "exp": -1
+            }
+          ],
+          "bounded_only_when": [
+            {
+              "abs_le": "x-y",
+              "omega": true
+            }
+          ]
+        }
+      ],
+      "min_precision": 6,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Sum.v",
+        "name": "upward_sub_2_correct"
+      },
+      "source": {
+        "cite": "add_r of x and neg_r(y), the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 40,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_to_interval_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "nearest",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "same_set",
+          "of": {
+            "lower": "zl",
+            "upper": "zu"
+          },
+          "from": {
+            "upper": [
+              "xuh",
+              "xul"
+            ],
+            "nlower": [
+              "xnh",
+              "xnl"
+            ]
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Exact.v",
+        "name": "upward_to_interval_2_correct"
+      },
+      "source": {
+        "cite": "to_limbs_rn of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 6,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_to_upward1_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "x",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "rounded"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Exact.v",
+        "name": "upward_to_upward1_2_correct"
+      },
+      "source": {
+        "cite": "to_upward1 of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_width_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "width",
+          "of": "w",
+          "set": "x",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "rel": "64*u^2",
+          "abs": "16*eta"
+        }
+      ],
+      "min_precision": 6,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Sum.v",
+        "name": "upward_width_2_correct"
+      },
+      "source": {
+        "cite": "width of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 40,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_zero_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "member",
+          "args": [
+            "0",
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Predicates.v",
+        "name": "upward_zero_2_correct"
+      },
+      "source": {
+        "cite": "contains_zero of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_from_interval_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "x",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "4*u^2",
+            "abs": "0",
+            "when": "bounded_when"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x",
+              "exp": -1
+            }
+          ],
+          "bounded_only_when": [
+            {
+              "abs_le": "x",
+              "omega": true
+            }
+          ]
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Exact.v",
+        "name": "upward_from_interval_2_correct"
+      },
+      "source": {
+        "cite": "from_limbs_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 6,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    }
+  ]
+}

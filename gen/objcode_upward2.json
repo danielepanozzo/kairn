@@ -1,0 +1,28 @@
+{
+ "schema": 1,
+ "forms": ["sse2", "neon", "numbers"],
+ "arrays": ["upward_add_2", "upward_sub_2", "upward_mul_sel2_2"],
+ "kernels": {
+  "upward_add_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_add_num_2": null,
+  "upward_bounds_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_empty_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_from_upward1_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_make_2": null,
+  "upward_mul_special_2": {"sse2": {"fused": 0, "mul": 4}, "neon": {"fused": 0, "mul": 4}, "numbers": {"fused": 0, "mul": 8}},
+  "upward_mul_2": null,
+  "upward_mul_num_2": null,
+  "upward_mul_sel2_2": null,
+  "upward_neg_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_negative_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_positive_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_radius_2": {"sse2": {"fused": 0, "mul": 1}, "neon": {"fused": 0, "mul": 1}, "numbers": {"fused": 0, "mul": 1}},
+  "upward_sqr_2": null,
+  "upward_sub_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_to_interval_2": null,
+  "upward_to_upward1_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_width_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_zero_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_from_interval_2": null
+ }
+}

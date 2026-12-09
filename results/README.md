@@ -46,6 +46,12 @@ is an input of the library, of the generator, or of the proofs.
   `placement/`, the summaries of two programs run alternately on one machine (the old and the new test
   of an empty operand on arm64; the program of `4710839b/` and that of these runs on Zen 2), which
   the page's section "What changed" reports.
+- `upward2/bench/`: benchmark measurements of the round-up interval of two limbs
+  (`<kairn/upward2.hpp>`), one JSON file per run of `kairn-bench-up` built with
+  `KAIRN_BENCH_UPWARD2`, made by `bench/up_run.py` with the item `upward2` (`upward2-`, named by the
+  machine, the compiler and the optimization level), and the record of every attempt
+  (`attempts-*-upward2.json`); `bench/x2_report.py` prints the tables of the section "Two limbs" of
+  `docs/developer/results/bench-upward.md` from them.
 - `brute-code.json`: for every commit that a summary under `*/brute/` names as the code of its
   runs, the SHA-256 of the code and of the claims of every kernel and loop at that commit, written
   from the repository's history by `docs/tools/brute_code.py`. A kernel's reference page shows the

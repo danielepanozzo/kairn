@@ -1,0 +1,65 @@
+# The square of an interval of two limbs rounded upward (docs/developer/design/upward-multi.md, "The
+# product, two limbs"): the header's sqr_r, one pair product of (M, m) by (M, -m), M the greater of
+# the two bounds in magnitude and m the negated lower bound's square root side, with a fix-up to
+# upward_mul_special_2(x, x) where the leading product is not finite or reaches MAX. Requires the
+# rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC
+# and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_sqr_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xuh xul xnh xnl
+ensures:       encloses_interval zuh,zul znh,znl x*x x=xuh,xul,xnh,xnl tight=outward;rel=40*u^2;abs=8*eta;when=bounded_when bounded_when=abs_le(x*x,-1) bounded_only_when=abs_le(x*x,omega)
+min_precision: 7
+source:        sqr_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Sqr.v upward_sqr_2_correct
+assumes:       max_nl_nan_ok     # max_nl of two NaNs is a NaN (upward-multi.md, decision 10)
+entry:         yes
+cone_exempt:   the bounds are the greatest of candidate products, the slow path selected after explicit tests of the leading products; encloses_interval states what comes out
+
+# M = the greater of the pairs xu and xn as values, in both lanes
+mhu = max_nl(xuh, xnh)         | mhn = max_nl(xnh, xuh)
+aeau = same(mhu, xuh)          | aean = same(mhn, xnh)
+aebu = same(mhu, xnh)          | aebn = same(mhn, xuh)
+aeeu = and(aeau, aebu)         | aeen = and(aean, aebn)
+am1u = max_nl(xul, xnl)        | am1n = max_nl(xnl, xul)
+am2u = select(aeau, xul, xnl)  | am2n = select(aean, xnl, xul)
+mlu = select(aeeu, am1u, am2u) | mln = select(aeen, am1n, am2n)
+bz = le0(xuh)                  | az = le0(xnh)                     # b <= 0 | a >= 0 (sign_ok)
+# lane 1 of m: xn where a >= 0, otherwise xu where b <= 0, otherwise 0
+shu = select(az, xuh, xnh)     | shn = select(az, xnh, xuh)
+slu = select(az, xul, xnl)     | sln = select(az, xnl, xul)
+keep = or(az, bz)
+khu = select(keep, shu, 0)     | khn = select(keep, shn, 0)
+klu = select(keep, slu, 0)     | kln = select(keep, sln, 0)
+# P = (M, m), Q = (M, -m): a mask of lane 1, the constant register (false, true)
+lna = lt(const inf, 0)         | lnb = lt(0, const inf)            # false | true: the mask of lane 1
+phu = select(lna, khu, mhu)    | phn = select(lnb, khn, mhn)
+plu = select(lna, klu, mlu)    | pln = select(lnb, kln, mln)
+qhu = copy(phu)                | qhn = neg(phn)
+qlu = copy(plu)                | qln = neg(pln)
+fpu = mul_ru(phu, qhu)         | fpn = mul_ru(phn, qhn)
+fxu = fms_ru(phu, qhu, fpu)    | fxn = fms_ru(phn, qhn, fpn)       # RU(Ph Qh - p), one rounding
+fc1u = mul_ru(plu, qlu)        | fc1n = mul_ru(pln, qln)
+fc2u = fma_ru(plu, qhu, fc1u)  | fc2n = fma_ru(pln, qhn, fc1n)
+fcu = fma_ru(phu, qlu, fc2u)   | fcn = fma_ru(phn, qln, fc2n)      # RU(Ph Ql + RU(Pl Qh + RU(Pl Ql)))
+fwu = add_ru(fxu, fcu)         | fwn = add_ru(fxn, fcn)
+fhu = add_ru(fpu, fwu)         | fhn = add_ru(fpn, fwn)            # fast_two_sum(p, w)
+fru = sub_ru(fpu, fhu)         | frn = sub_ru(fpn, fhn)
+flu = add_ru(fru, fwu)         | fln = add_ru(frn, fwn)
+gau = abs(fpu)                 | gan = abs(fpn)
+gku = lt(gau, const max)       | gkn = lt(gan, const max)
+gbu = not(gku)                 | gbn = not(gkn)
+big = or(gbu, gbn)
+ok = not(big)
+# the specials: the product x x
+(suh, snh, sul, snl) = upward_mul_special_2(xuh, xnh, xul, xnl, xuh, xnh, xul, xnl)
+zuh = select(ok, fhu, suh)     | znh = select(ok, fhn, snh)
+zul = select(ok, flu, sul)     | znl = select(ok, fln, snl)

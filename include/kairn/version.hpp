@@ -5,6 +5,26 @@
 /// What each version has. Until 1.0 a minor version may change the interface, and a version names
 /// what a tree has, not a release.
 ///
+/// - 0.6.0: kairn/upward2.hpp, opt-in, which includes kairn/upward.hpp and which kairn/kairn.hpp
+///   does not include: the round-up interval of two limbs kairn::upward::Interval<double, 2> and
+///   its functions on arrays on views kairn::upward::View<double, 2>, over the generated kernels of
+///   kairn/gen/upward2.hpp, for GCC and Clang only (MSVC is refused; on x86 it needs FMA), with the
+///   options and scopes of one limb. All 21 of its kernels are proved in the model of IEEE 754
+///   rounded upward (docs/proofs/index.md), so no operation needs the marker kairn::unverified; the
+///   statements of the square and of the product on arrays each assume one property more of an
+///   operation, which every machine form has. kairn::upward::self_test() checks the two-limb
+///   kernels too in a file that includes it. The one-limb type is now Interval<T, K = 1> (and
+///   View<T, K = 1>), so code that names Interval<T> or View<T> compiles unchanged. The
+///   experimental two-limb headers kairn/experimental/upward2.hpp and upward2_arrays.hpp of 0.5.0
+///   are removed, with no alias: kairn::experimental::upward2::Interval is
+///   kairn::upward::Interval<double, 2> now. A fault of 0.5.0's experimental product on arrays of
+///   two limbs is repaired in the type's: near overflow, on operands whose bounds' products come
+///   within about 2^-104 of the largest double below DBL_MAX, it could return a bound whose head is
+///   +-DBL_MAX with a second limb that is not zero, a bound that is not canonical (the result still
+///   contained the exact range); such elements now take the operator's product. The four-limb
+///   experimental header is unaffected: its interface is unchanged, and its product on arrays
+///   computes each element by the cases of the four-limb product, not by the form that had that
+///   fault.
 /// - 0.5.0: the experimental headers of kairn/experimental/, EXPERIMENTAL and NOT VERIFIED (no bound
 ///   in them is proved; a file defines KAIRN_EXPERIMENTAL_UNVERIFIED before it includes one; their
 ///   interface may change or disappear in any version; GCC and Clang only): intervals of two and
@@ -60,12 +80,12 @@
 /// The major version.
 #define KAIRN_VERSION_MAJOR 0
 /// The minor version.
-#define KAIRN_VERSION_MINOR 5
+#define KAIRN_VERSION_MINOR 6
 /// The patch version.
 #define KAIRN_VERSION_PATCH 0
 
 /// "MAJOR.MINOR.PATCH", as a string literal.
-#define KAIRN_VERSION_STRING "0.5.0"
+#define KAIRN_VERSION_STRING "0.6.0"
 
 /// MAJOR * 10000 + MINOR * 100 + PATCH, for comparisons in `#if`.
 #define KAIRN_VERSION (KAIRN_VERSION_MAJOR * 10000 + KAIRN_VERSION_MINOR * 100 + KAIRN_VERSION_PATCH)

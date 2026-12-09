@@ -41,7 +41,7 @@ derived from it or checked against it:
 | `include/kairn/gen/` | Generated and committed C++ kernels. | — |
 | `tests/emulated/gen/` | Generated and committed: the scalar kernels for the emulated limb type of the tests ([below](#the-kernel-ir), "A limb type of a format chosen at run time"), a test file that is not shipped. | — |
 | `include/kairn/` | The hand-written public headers. | `include/kairn/gen/` |
-| `include/kairn/experimental/` | Hand-written headers that are **EXPERIMENTAL and NOT VERIFIED**: the intervals of two and four limbs rounded upward, opt-in (a file defines `KAIRN_EXPERIMENTAL_UNVERIFIED` before including one), with no kernel, no claim and no proof ([Experimental](../concepts/experimental.md)). Nothing else in `include/` includes them. | `include/kairn/upward.hpp` |
+| `include/kairn/experimental/` | Hand-written headers that are **EXPERIMENTAL and NOT VERIFIED**: the interval of four limbs rounded upward, opt-in (a file defines `KAIRN_EXPERIMENTAL_UNVERIFIED` before including one), with no kernel, no claim and no proof ([Experimental](../concepts/experimental.md)). Nothing else in `include/` includes them. | `include/kairn/upward.hpp` |
 | `proofs/gen/` | Generated Rocq files: model, statements, audit. | Flocq |
 | `proofs/theories/` | Hand-written Rocq proofs and the lemma library. | `proofs/gen/`, Flocq |
 | `oracle/` | The oracle: Python, standard library only. | `gen/claims.json` as data, and nothing else: **no code shared with `gen/` or the library** |
@@ -50,7 +50,8 @@ derived from it or checked against it:
 | `results/` | Stored summaries of brute-force runs and benchmarks, by milestone. | — |
 | `docs/` | The MkDocs site; this page; the Phase 0 report. | — |
 | `experiments/phase0/` | Phase 0 experiments, kept as recorded. | — |
-| `experiments/upward2/`, `experiments/upward4/` | The experiments behind the experimental headers: their READMEs (the design, the measurements, what is argued and what is only tested), the forms kept for the measurements, the exact checks that `tests/experimental/` registers, and, for two limbs, a proof probe in Rocq that the CI does not build. | `include/kairn/experimental/` |
+| `experiments/upward4/`, `experiments/upward4-fallback/` | The experiment behind the experimental four-limb header: its README (the design, the measurements, what is argued and what is only tested), the forms kept for the measurements, the exact checks that `tests/experimental/` registers; and a study of fallbacks for its exact path. | `include/kairn/experimental/` |
+| `experiments/upward2/` | The record of the two-limb experiment, whose header the library's `kairn/upward2.hpp` replaced: its README (the design and the measurements of the header it shipped until then) and a proof probe in Rocq that the CI does not build. | — |
 
 Entry points, so that CMake, CI and people call the same thing:
 
@@ -130,6 +131,10 @@ of the format) or masks.
 | `add_ru a b`, `mul_ru a b` | $\mathrm{RU}(a + b)$, $\mathrm{RU}(ab)$: IEEE 754's sum and product rounded toward $+\infty$ (the round-up interval only: [below](#the-round-up-interval)) | an addition, a multiplication, under the mode upward |
 | `unord a b` | a mask: $a$ or $b$ is a NaN | a NaN test |
 | `max_nl a b` | the greater of $a$ and $b$, $b$ when $a$ is a NaN | x86's `MAXPD`, arm64's `FMAXNM` |
+| `sub_ru a b`, `fma_ru a b c`, `fms_ru a b c` | $\mathrm{RU}(a - b)$, $\mathrm{RU}(ab + c)$, $\mathrm{RU}(ab - c)$: one rounding toward $+\infty$ each (the round-up interval of two limbs only: [below](#the-round-up-interval-of-two-limbs)) | a subtraction, a fused multiply-add (`fms_ru` with its third operand negated, exactly), under the mode upward |
+| `min_nl a b` | the smaller of $a$ and $b$, $b$ when $a$ is a NaN (two limbs only) | x86's `MINPD`, arm64's `FMINNM`; in the two-number form a comparison and a selection |
+| `le0 a`, `lt0 a`, `same a b` | masks: $a \le 0$, $a < 0$, $a = b$, with either answer where their machine forms differ (a zero, a NaN) (two limbs only) | comparisons on x86-64 and in the two-number form, tests of the bits on arm64 |
+| `const max` | $\Omega$, the largest finite number (two limbs only) | an exact literal |
 
 Rules the generator enforces on every kernel, and refuses to generate otherwise:
 
@@ -1834,6 +1839,57 @@ every `max_nl` is a result of `mul_ru` or a lane of a pair input, so that its Na
 every rounded operation depends on the kernel's first pair input; U7, a pair output is the result
 of one pair line, and a mask or a number output of a scalar statement. Every other rule of this
 section holds of the family too (the cone, R1, R2, rule 5, the names).
+
+### The round-up interval of two limbs
+
+The round-up interval of two limbs (the plan is [Two and four limbs rounded
+upward](design/upward-multi.md), the design page's title), `kairn::upward::Interval<double, 2>` of `kairn/upward2.hpp`
+([Two limbs](../concepts/upward.md#two-limbs)), has statements in the IEEE model only, as one limb's:
+a proved kernel has `ieee_status: proved` and the `ieee_theorem` that `proofs/gen/Upward2Audit.v`
+checks (and `status: proved`, as the one-limb kernels), and any other is UNVERIFIED in its
+description and in its claim; which are proved is on the [proofs page](../proofs/index.md) (in this
+version all of them). Its 21 kernels,
+`gen/kernels/upward_*_2.kernel`, are a family of their own (`ir.KernelSet.upward2`,
+`Kernel.upward2`): a kernel named `upward_*_2`
+with `rounding: upward`, and the conversion to the default type, `upward_to_interval_2`, with
+`rounding: nearest`. A state is two pair inputs, `xh = xuh xnh` and `xl = xul xnl`, the registers $H$
+and $L$ in memory order, required `upward xuh xul xnh xnl`, bound-major. The generator writes for
+them `proofs/gen/Upward2Model.v`, `Upward2Statements.v` and `Upward2Audit.v` (printed by
+`gen/kairn_gen/upward2.py`) and their claims, `gen/claims_upward2.json`, and their C++,
+`include/kairn/gen/upward2.hpp` (printed by `gen/kairn_gen/upward2_cpp.py`: the register forms of
+SSE2 with FMA, NEON and two numbers, the array forms of AVX2 and NEON, a status per kernel from the
+claims, and the operands of the self-check of `kairn/upward2.hpp`), which `kairn/upward2.hpp`
+includes and no other public header does; every other generated file, those of the one-limb family
+included, is what it was without them.
+
+The Rocq model takes every state bound-major, `xuh xul xnh xnl`, the printer permuting the inputs,
+the outputs and the arguments of a call. It computes the operations that round with the definitions
+of `proofs/theories/IeeeUpwardOperations.v` (`add_ru`, `sub_ru`, `mul_ru`, `fma_ru`, `fms_ru`, and
+`cmax` for `const max`), and takes `min_nl`, `max_nl`, `le0`, `lt0` and `same` as variables, so that
+each statement is about every function with the property that its machine forms have: `min_nl_ok`,
+`max_nl_ok`, `sign_ok`, a property of one test (a kernel that uses both binds
+`(le0_ok_ : sign_ok prec emax le0) (lt0_ok_ : sign_ok prec emax lt0)`), and `same_ok`. A kernel's
+definition and statement take only the NaN functions and the variables its listing uses. A
+description's `assumes:` line adds to that kernel's statement, and to no other, a property more of
+an operation it uses, bound after that operation's (`ir.UPWARD2_ASSUMES`, the properties of
+`proofs/theories/IeeeUpwardOperations.v` it may name, each of one operation): `upward_sqr_2`
+assumes `max_nl_nan_ok`, the maximum of two NaNs is a NaN, and `upward_mul_sel2_2` assumes
+`same_refl_ok`, `same a a` is true for every `a` that is not a NaN (the design page's decisions 10
+and 11). Every machine form has both (`IeeeUpwardMax.v`, `IeeeUpwardBits.v`), and the generator's
+tests check that the interpreter's forms do: they narrow the functions those two statements cover,
+not the code. The line is refused outside the family, with an unknown property, twice the same
+property, or a property of an operation the kernel does not use. The interpreter computes the machine form its command line names: `kairn-gen interp --min sel` or `nm`
+(by default the form of `--max`), `--sign cmp`, `bits+` or `bits-`, `--same cmp` or `bits`.
+
+**The rules of the family** ([the design page](design/upward-multi.md#the-rules)): U1′, the
+operations of U1 with `sub_ru`, `fma_ru`, `fms_ru`, `min_nl`, `le0`, `lt0`, `same`, the constants
+of U1 with `const max` and `const up(1/2)`, calls of its own kernels, and for the kernel with
+`rounding: nearest` only `add`, `sub` and the exact operations, no call; none of these operations,
+`const max` or the family's kinds of claims in any other kernel; U3′, no negation of a result of
+any of the five operations that round; U5′, the operands of `max_nl` and `min_nl` results of
+rounded operations or lanes of inputs; U2, U4, U6 and U7 as for one limb. U8, contraction, is a
+list for the printers, not a refusal: `rules.contraction_products` gives every product that
+reaches a sum other than through `fma_ru` or `fms_ru`, on which the C++ printer puts a barrier.
 
 ## Kernels of the first wave
 
@@ -3653,6 +3709,27 @@ max_nl)` after its NaN functions, and its I4 is the sum's, each bound exactly th
 bound of the exact range. A number $t$ is bound as the real `t'`, a member of `in_number_1 t`. The
 line protocol is the default's: the limbs in the order of the kernel's inputs, a state its two
 lanes as stored (`upward_add_1 binary64 XU XN YU YN -> ZU ZN`), the empty set `nan nan`.
+
+**Two limbs.** The claims of the kernels of the round-up interval of two
+([above](#the-round-up-interval-of-two-limbs)) are a document of their own,
+`gen/claims_upward2.json`, in the form of `gen/claims.json`: an entry is `proved` (`status` and
+`ieee_status`) with its `ieee_theorem` (file and name) where the kernel's theorem is audited, and
+UNVERIFIED with no `ieee_theorem` otherwise (which is which: the [proofs page](../proofs/index.md)).
+A state of two limbs
+is named by its four inputs: the requirement `upward(UH, UL, NH, NL)`, bound-major, and a set
+`{"upper": [UH, UL], "nlower": [NH, NL]}`. The kinds are those above, with what the design
+page's [Statements](design/upward-multi.md#statements) adds: for I4′, the outward tightness with
+constants, `{"kind": "outward", "rel": ..., "abs": ..., "when": "bounded_when"}`, each bound
+of the result within $\mathrm{rel}\cdot\lvert v\rvert + \mathrm{abs}$ of the bound $v$ of the
+exact range where `bounded_when` holds; for I5′,
+`bounded_only_when`; the tightness `{"kind": "none"}` of the products' slow path
+(`upward_mul_special_2`, the design page's decision 9), I1 to I3 and I5′ with no distance to the
+exact range; the kind `width`, of the width and the radius; and `certain` of a member 0
+(`upward_zero_2`). Their statements are in `proofs/gen/Upward2Statements.v`, in the vocabulary of
+`proofs/theories/IeeeUpwardVocabulary2.v` (`upward_2`, `upward_empty_2`, `upward_nonempty_2`,
+`in_upward_2`, `upward_bounded_2`), the statement of `upward_add_2` printed in full on the design
+page; `proofs/gen/Upward2Audit.v` checks the theorem of each of the 20 proved kernels against its
+statement.
 
 ## The line protocol
 

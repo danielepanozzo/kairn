@@ -1,7 +1,8 @@
-// The benchmark of the experimental two-limb interval rounded upward (experiments/upward2/README.md,
-// which says how to build and run it): what the units x2_*.cpp share.
-// EXPERIMENTAL, NOT VERIFIED, not part of the library. Requires the rounding mode upward set by
-// kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math):
+// The benchmark of the round-up interval of two limbs, kairn::upward::Interval<double, 2> (built with
+// -DKAIRN_BENCH_UPWARD2=ON, bench/CMakeLists.txt; begun for the experimental two-limb header, whose
+// measurements experiments/upward2/README.md keeps): what the units x2_*.cpp share. Requires the
+// rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and
+// Clang -frounding-math):
 // the unit of the type (x2_type.cpp) is compiled with the option of the target kairn::upward and
 // every timed function there holds a Scope; the prototype's unit (x2_proto.cpp) is compiled as
 // m2_fenv.cpp, with the mode set by std::fesetround around each loop; the default types

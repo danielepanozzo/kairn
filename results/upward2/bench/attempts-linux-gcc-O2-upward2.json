@@ -1,0 +1,54 @@
+[
+ {
+  "cpu": 4,
+  "sibling": 68,
+  "samples": 1,
+  "spread": 1.0052,
+  "sibling_busy_max": 0.004,
+  "sibling_busy_mean": 0.004,
+  "cpu_busy_mean": 0.932,
+  "reason": "kept",
+  "file": "upward2-linux-gcc-O2-r1.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:01:48"
+ },
+ {
+  "cpu": 4,
+  "sibling": 68,
+  "samples": 1,
+  "spread": 1.0055,
+  "sibling_busy_max": 0.002,
+  "sibling_busy_mean": 0.002,
+  "cpu_busy_mean": 0.996,
+  "reason": "kept",
+  "file": "upward2-linux-gcc-O2-r2.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:01:59"
+ },
+ {
+  "cpu": 4,
+  "sibling": 68,
+  "samples": 1,
+  "spread": 1.0051,
+  "sibling_busy_max": 0.002,
+  "sibling_busy_mean": 0.002,
+  "cpu_busy_mean": 0.998,
+  "reason": "kept",
+  "file": "upward2-linux-gcc-O2-r3.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:02:10"
+ },
+ {
+  "cpu": 4,
+  "sibling": 68,
+  "samples": 1,
+  "spread": 1.0046,
+  "sibling_busy_max": 0.002,
+  "sibling_busy_mean": 0.002,
+  "cpu_busy_mean": 0.996,
+  "reason": "kept",
+  "file": "upward2-linux-gcc-O2-r4.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:02:21"
+ }
+]

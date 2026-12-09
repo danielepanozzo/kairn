@@ -1,5 +1,5 @@
-// The default two-limb enclosures of Kairn on the operands of the experimental two-limb interval
-// rounded upward that the benchmark of Milestone 2 does not have (bench/x2_data.hpp), backend x2d:
+// The default two-limb enclosures of Kairn on the operands of the two-limb interval rounded upward
+// that the benchmark of Milestone 2 does not have (bench/x2_data.hpp), backend x2d:
 // kairn::Interval<double, 2> (variant i2) and kairn::Ball<double, 2> (b2), through their public
 // operators, on the determinant of points (tp/det3pt), the products of one sign
 // (tp/interval_mul_2pos) and around zero (tp/interval_mul_2zero), Horner on points (tp/horner_pt).

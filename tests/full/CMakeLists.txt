@@ -423,6 +423,34 @@ if(_objcode_command)
     set_tests_properties(full.objcode.upward PROPERTIES TIMEOUT 1200 PROCESSORS 4
       LABELS "full;objcode;upward")
   endif()
+  # objcode.upward2 of tests/CMakeLists.txt on the whole matrix of the round-up interval of two limbs
+  # (-O0 to -O3). Not with MSVC or clang-cl.
+  if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward2_unit.cpp")
+    add_test(NAME full.objcode.upward2
+      COMMAND ${_objcode_command} --upward2 --tier full --jobs 4
+        --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward2")
+    set_tests_properties(full.objcode.upward2 PROPERTIES TIMEOUT 1200 PROCESSORS 4
+      LABELS "full;objcode;upward")
+  endif()
+endif()
+
+# --- The round-up interval of two limbs ---------------------------------------------------------
+#
+# crosscheck.compiled.upward2 of tests/CMakeLists.txt on the generator's full sizes (6 000 random
+# requests per kernel, 3 000 per composition), and the exact checks of the type (api.upward2.check)
+# on 1 000 000 cases per class, each on four processors. Not with MSVC or clang-cl.
+if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
+  if(_upward2_compiled AND Python3_Interpreter_FOUND)
+    add_test(NAME full.crosscheck.compiled.upward2
+      COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/crosscheck_upward2.py" ${_upward2_compiled}
+        --count 6000 --compositions 3000 --jobs 4)
+    set_tests_properties(full.crosscheck.compiled.upward2 PROPERTIES TIMEOUT 3600 PROCESSORS 4
+      LABELS "full;crosscheck;compiled;upward")
+  endif()
+  if(TARGET kairn-api-upward2-check-build)
+    add_test(NAME full.api.upward2.check COMMAND kairn-api-upward2-check-build 1000000 20261209 4)
+    set_tests_properties(full.api.upward2.check PROPERTIES TIMEOUT 3600 PROCESSORS 4 LABELS "full;api;upward")
+  endif()
 endif()
 
 # --- The adversarial search (begin) -------------------------------------------------------------

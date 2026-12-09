@@ -107,7 +107,7 @@ nav:
       - Values, threads and constant expressions: concepts/values.md
       - Arrays: concepts/arrays.md
       - The round-up interval: concepts/upward.md
-      - "Experimental, not verified: two and four limbs rounded upward": concepts/experimental.md
+      - "Experimental, not verified: four limbs rounded upward": concepts/experimental.md
   - Tutorials:
       - Accurate sums and dot products: tutorials/accurate-sums.md
       - The range of a polynomial: tutorials/intervals.md
@@ -295,6 +295,28 @@ nav:
           - The relation interior of IEEE 1788, round-up intervals: reference/upward_rel_interior_1.md
           - The relation disjoint of IEEE 1788, round-up intervals: reference/upward_rel_disjoint_1.md
           - "The round-up interval: its kernels": reference/upward.md
+      - The round-up interval of two limbs:
+          - A round-up interval of two limbs from two values of double: reference/upward_make_2.md
+          - A round-up interval of one limb as two limbs: reference/upward_from_upward1_2.md
+          - A round-up interval of two limbs as one limb: reference/upward_to_upward1_2.md
+          - A round-up interval of two limbs from a default interval of two limbs: reference/upward_from_interval_2.md
+          - A default interval of two limbs from a round-up interval of two limbs: reference/upward_to_interval_2.md
+          - The bounds of a round-up interval of two limbs, rounded outward: reference/upward_bounds_2.md
+          - Whether a round-up interval of two limbs is empty: reference/upward_empty_2.md
+          - Whether a round-up interval of two limbs is certainly positive: reference/upward_positive_2.md
+          - Whether a round-up interval of two limbs is certainly negative: reference/upward_negative_2.md
+          - Whether a round-up interval of two limbs contains zero: reference/upward_zero_2.md
+          - The negation of a round-up interval of two limbs: reference/upward_neg_2.md
+          - The sum of two round-up intervals of two limbs: reference/upward_add_2.md
+          - The difference of two round-up intervals of two limbs: reference/upward_sub_2.md
+          - A round-up interval of two limbs plus a double: reference/upward_add_num_2.md
+          - The product of two round-up intervals of two limbs: reference/upward_mul_2.md
+          - The product of two round-up intervals of two limbs, its slow path: reference/upward_mul_special_2.md
+          - A round-up interval of two limbs times a double: reference/upward_mul_num_2.md
+          - The product of two round-up intervals of two limbs, on arrays: reference/upward_mul_sel2_2.md
+          - The square of a round-up interval of two limbs: reference/upward_sqr_2.md
+          - The width of a round-up interval of two limbs, rounded up: reference/upward_width_2.md
+          - The radius of a round-up interval of two limbs, rounded up: reference/upward_radius_2.md
       - Building blocks on T:
           - TwoSum on values of the program: reference/two_sum_entry.md
           - Fast2Sum on values of the program: reference/fast_two_sum_entry.md
@@ -436,4 +458,5 @@ nav:
           - Milestone 1 statements: developer/design/milestone1.md
           - Milestone 2 statements: developer/design/milestone2.md
           - The round-up interval: developer/design/upward.md
+          - "Two and four limbs rounded upward: proofs": developer/design/upward-multi.md
           - The original brief: developer/design/brief.md

@@ -914,8 +914,10 @@ class Kernel:
         self.requires = []
         self.ball_requires = []
         self.interval_requires = []
-        # upward(U, N): the stored pairs of the round-up interval (upward.py).
+        # upward(U, N): the stored pairs of the round-up interval (upward.py); upward(UH, UL, NH,
+        # NL): its states of two limbs (upward2.py).
         self.upward_requires = []
+        self.upward2_requires = []
         # format(PROPERTY): requirements on the format, not on an input (format(half): the format
         # contains 1/2, eta <= 1/2).  A format without the property is outside the claims.
         self.format_requires = []
@@ -994,6 +996,8 @@ class Kernel:
             if IV.read_requirement(self, r, limbs):
                 continue
             if UP.read_requirement(self, r, limbs):
+                continue
+            if UP2.read_requirement(self, r, limbs):
                 continue
             if BV.read_requirement(self, r, limbs):
                 # at_most(NAME, K): conv_radius (bvec.py).
@@ -1472,4 +1476,5 @@ Entry.KNOWN.update(EN.KNOWN)
 # The round-up interval (upward.py): the kind same_set; the fields it adds to the kinds of the
 # interval kernels are in intervals.KNOWN.
 from . import upward as UP  # noqa: E402
+from . import upward2 as UP2  # noqa: E402
 Entry.KNOWN.update(UP.KNOWN)

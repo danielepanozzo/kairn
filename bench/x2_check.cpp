@@ -1,12 +1,11 @@
-// The checks of the benchmark of the experimental two-limb interval rounded upward
-// (bench/x2_data.hpp), made before anything is timed: ordinary code, compiled as m2.cpp and run
-// under rounding to nearest. EXPERIMENTAL, NOT VERIFIED.
+// The checks of the benchmark of the two-limb interval rounded upward (bench/x2_data.hpp), made
+// before anything is timed: ordinary code, compiled as m2.cpp and run under rounding to nearest.
 //
 // Each function runs on cleared outputs, from rounding to nearest, and is refused if it leaves the
 // C library's mode or the control register (rounding control, flush to zero) other than it found
 // it; its results, read as (l0, l1, h0, h1), must equal bit for bit those of its unit's reference
 // (the same computation by the same kernels on operands read through volatile objects) where the
-// unit has one, and must contain, in exact arithmetic (experiments/upward2/tests/exact.hpp):
+// unit has one, and must contain, in exact arithmetic (tests/api/upward2/exact.hpp):
 // - a loop of +, -, *: the exact range of each element's operation on the operands (as the default
 //   form holds them); the square: the exact range of t^2;
 // - a chain of sums: the exact range of the sum; a chain of products: step by step through the
@@ -30,7 +29,7 @@
 #include <xmmintrin.h>
 #endif
 
-#include "../experiments/upward2/tests/exact.hpp"
+#include "../tests/api/upward2/exact.hpp"
 #include "x2_data.hpp"
 
 namespace kairn_bench::x2 {

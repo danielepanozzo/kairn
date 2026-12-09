@@ -1,0 +1,64 @@
+# The sum of two intervals of two limbs rounded upward (docs/developer/design/upward-multi.md, "The
+# sum, two limbs"): the header's add_r, the accurate two-limb sum of Joldes, Muller and Popescu with
+# every two-sum rounded upward, lane by lane on the registers H = (uh, nh) and L = (ul, nl), and its
+# specials. Requires the rounding mode upward set by kairn::upward::Scope and the options of
+# docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_add_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+input:         pair stored yh = yuh ynh
+input:         pair stored yl = yul ynl
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xuh xul xnh xnl
+requires:      upward yuh yul ynh ynl
+ensures:       encloses_interval zuh,zul znh,znl x+y x=xuh,xul,xnh,xnl y=yuh,yul,ynh,ynl tight=outward;rel=64*u^2;abs=16*eta;when=bounded_when bounded_when=abs_le(x+y,-1) bounded_only_when=abs_le(x+y,omega)
+min_precision: 6
+source:        add_r of the experimental header of 0.5.0, the form "accurate" (kairn/experimental/upward2.hpp)
+license:       algorithm: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Sum.v upward_add_2_correct
+entry:         yes
+cone_exempt:   each lane is a bound of its own and a head that is not finite is part of a state (an unbounded bound, or the empty set); the specials are selected after explicit tests; encloses_interval states what comes out
+
+# (s, e) = two_sum(xh, yh)
+su = add_ru(xuh, yuh)            | sn = add_ru(xnh, ynh)
+ar1u = sub_ru(xuh, su)           | ar1n = sub_ru(xnh, sn)
+at1u = add_ru(ar1u, yuh)         | at1n = add_ru(ar1n, ynh)
+ar2u = sub_ru(yuh, su)           | ar2n = sub_ru(ynh, sn)
+at2u = add_ru(ar2u, xuh)         | at2n = add_ru(ar2n, xnh)
+eu = min_nl(at1u, at2u)          | en = min_nl(at1n, at2n)
+# (t, f) = two_sum_nonpos(xl, yl) = fast_two_sum(min, max)
+lou = min_nl(xul, yul)           | lon = min_nl(xnl, ynl)
+hiu = max_nl(xul, yul)           | hin = max_nl(xnl, ynl)
+tu = add_ru(lou, hiu)            | tn = add_ru(lon, hin)
+bru = sub_ru(lou, tu)            | brn = sub_ru(lon, tn)
+fu = add_ru(bru, hiu)            | fn = add_ru(brn, hin)
+cu = add_ru(eu, tu)              | cn = add_ru(en, tn)                 # c = RU(e + t)
+# (v, g) = two_sum(s, c)
+vu = add_ru(su, cu)              | vn = add_ru(sn, cn)
+cr1u = sub_ru(su, vu)            | cr1n = sub_ru(sn, vn)
+ct1u = add_ru(cr1u, cu)          | ct1n = add_ru(cr1n, cn)
+cr2u = sub_ru(cu, vu)            | cr2n = sub_ru(cn, vn)
+ct2u = add_ru(cr2u, su)          | ct2n = add_ru(cr2n, sn)
+gu = min_nl(ct1u, ct2u)          | gn = min_nl(ct1n, ct2n)
+wu = add_ru(fu, gu)              | wn = add_ru(fn, gn)                 # w = RU(f + g)
+# (z1, z2) = two_sum(v, w)
+hu = add_ru(vu, wu)              | hn = add_ru(vn, wn)
+dr1u = sub_ru(vu, hu)            | dr1n = sub_ru(vn, hn)
+dt1u = add_ru(dr1u, wu)          | dt1n = add_ru(dr1n, wn)
+dr2u = sub_ru(wu, hu)            | dr2n = sub_ru(wn, hn)
+dt2u = add_ru(dr2u, vu)          | dt2n = add_ru(dr2n, vn)
+lu = min_nl(dt1u, dt2u)          | ln = min_nl(dt1n, dt2n)
+# the specials: a head sum +inf makes the bound +inf; a head that is NaN, infinite or +-MAX gets a zero
+# second limb
+siu = eq(su, const inf)          | sin = eq(sn, const inf)
+zuh = select(siu, const inf, hu) | znh = select(sin, const inf, hn)
+mau = abs(zuh)                   | man = abs(znh)
+mku = lt(mau, const max)         | mkn = lt(man, const max)
+mbu = not(mku)                   | mbn = not(mkn)
+zul = select(mbu, 0, lu)         | znl = select(mbn, 0, ln)

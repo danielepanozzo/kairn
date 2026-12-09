@@ -467,6 +467,28 @@ as `run_conditions`. `up_report.py --earlier DIR` adds the times of an earlier c
 swapped every pair, from the summaries stored in `results/upward/bench/unord/` and `placement/`
 (the results page, "What changed").
 
+**Two limbs.** `-DKAIRN_BENCH_UPWARD2=ON` (default `OFF`; GCC and Clang only, as the header) adds to
+`kairn-bench-up-LEVEL` the units of `kairn::upward::Interval<double, 2>` of `<kairn/upward2.hpp>`,
+whose operands `x2_data.hpp` makes from the data of Milestone 2 (`bench/CMakeLists.txt` lists them
+and their flags): `x2_type.cpp`, the type (backend `x2`) and the one-limb type on its points
+(`x2u`); `x2_arrays.cpp`, its functions on arrays (`x2a`); `x2_default.cpp`, the default
+`Interval<double, 2>` and `Ball<double, 2>` on the operands that `m2.cpp` does not have (`x2d`);
+`x2_packed.cpp`, Kairn's packed kernels of `Interval<double, 2>` on the arrays of `x2_arrays.cpp`
+(`x2k`); `x2_proto.cpp`, an earlier prototype; and `x2_check.cpp`, the checks made before anything
+is timed (each function against its unit's reference bit for bit, and its results against the
+exact values). The item `upward2` of `up_run.py` selects these and their comparisons of the other
+units; `x2_report.py` writes the tables of the results page's section "Two limbs" from the runs in
+`results/upward2/bench/`:
+
+```sh
+cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DKAIRN_BUILD_TESTS=OFF -DKAIRN_BUILD_BENCHMARKS=ON \
+      -DKAIRN_BENCH_UPWARD2=ON -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror" [-DCMAKE_CXX_COMPILER=g++]
+cmake --build build-bench --target kairn-bench-up-O2 kairn-bench-up-O3
+python3 bench/up_run.py runs --program build-bench/bench/kairn-bench-up-O2 --item upward2 --name linux-gcc-O2 \
+    --runs 4 --cpus 4-7 --machine "..." --commit "$(git rev-parse --short HEAD)" --out results/upward2/bench
+python3 bench/x2_report.py results/upward2/bench --fill docs/developer/results/bench-upward.md
+```
+
 ## Other costs
 
 The tools behind [Compile times and other costs, Milestone

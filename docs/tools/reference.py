@@ -22,9 +22,13 @@ Inputs, and nothing else:
   that it has that theorem; for the kernels of the round-up interval (`"rounding": "upward"`),
   proofs/gen/UpwardModel.v and UpwardStatements.v, which kernels have a model and a statement
   there, and include/kairn/gen/upward.hpp, whether the generator has printed their C++ yet;
+- for the round-up interval of two limbs, whose pages are printed apart: gen/claims_upward2.json,
+  its claims, and proofs/gen/Upward2Statements.v, Upward2Model.v and include/kairn/gen/upward2.hpp,
+  as for one limb; its descriptions' `assumes:` lines, the property more of an operation that a
+  statement assumes;
 - proofs/audit/allowed_axioms.txt, the axioms the audit of `make -C proofs` allows, and the audit
   files (proofs/gen/Audit.v, proofs/gen/IeeeAudit.v, proofs/gen/UpwardAudit.v,
-  proofs/audit/HandAudit.v), to check that the
+  proofs/gen/Upward2Audit.v, proofs/audit/HandAudit.v), to check that the
   audit prints the assumptions of every theorem a page calls proved. Which axioms each theorem
   depends on only Rocq computes: a page names the allowed ones and points to the artifact of the
   Proofs workflow, where the audit's output is kept, and never lists them per theorem;
@@ -212,7 +216,8 @@ IEEE_PROOFS_SENTENCE = ("The [Proofs](../proofs/index.md#what-is-proved-and-in-w
 # The axiom audit: the allow-list, the files with one `Print Assumptions NAME.` per audited theorem,
 # and where the CI keeps what the audit printed (.github/workflows/proofs.yml).
 ALLOWED_AXIOMS = "proofs/audit/allowed_axioms.txt"
-AUDIT_FILES = ["proofs/gen/Audit.v", "proofs/gen/IeeeAudit.v", "proofs/gen/UpwardAudit.v", "proofs/audit/HandAudit.v"]
+AUDIT_FILES = ["proofs/gen/Audit.v", "proofs/gen/IeeeAudit.v", "proofs/gen/UpwardAudit.v", "proofs/gen/Upward2Audit.v",
+               "proofs/audit/HandAudit.v"]
 # The generated files of the round-up interval: its formal models and statements (gen/kairn_gen/upward.py),
 # and the header of its C++ (written by the C++ printers; a page says when it is not there yet).
 UPWARD_MODEL = "proofs/gen/UpwardModel.v"
@@ -221,6 +226,16 @@ UPWARD_CPP = "include/kairn/gen/upward.hpp"
 UPWARD_DESIGN = "../developer/design/upward.md"
 UPWARD_CONCEPT = "../concepts/upward.md"
 UPWARD_PAGE = "upward.md"
+# The round-up interval of two limbs (kairn/upward2.hpp; docs/developer/design/upward-multi.md): its
+# claims, models, statements, audit and C++ are files of their own, and Upward2 prints its pages from
+# them, apart from the other kernels', which they leave as they are.
+UPWARD2_CLAIMS = "gen/claims_upward2.json"
+UPWARD2_MODEL = "proofs/gen/Upward2Model.v"
+UPWARD2_STATEMENTS = "proofs/gen/Upward2Statements.v"
+UPWARD2_CPP = "include/kairn/gen/upward2.hpp"
+UPWARD2_DESIGN = "../developer/design/upward-multi.md"
+UPWARD2_CONCEPT = "../concepts/upward.md#two-limbs"
+UPWARD2_FAMILY = "upward.md#two-limbs"
 PROOFS_WORKFLOW = REPO_URL + "/actions/workflows/proofs.yml"
 AUDIT_ARTIFACT = "proof-audit"
 NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight",
@@ -2008,6 +2023,8 @@ class Site:
                 for callee in k.calls(self.all_names):
                     if not self.kernels[callee].extended:
                         self.full_of.setdefault(callee, []).append(k.name)
+        # The round-up interval of two limbs: its claims, statements and pages are its own.
+        self.upward2 = Upward2(self)
 
     def generated(self):
         return GENERATED
@@ -4048,6 +4065,13 @@ class Site:
                 len(self.kernels), len(proved), len(unverified), ", ".join(self.link(n) for n in unverified)))
         else:
             w("All %d kernels are proved." % len(self.kernels))
+        two = self.upward2.entries
+        open2 = sorted(n for n, e in two.items() if e["ieee_status"] != "proved")
+        w("")
+        w("The round-up interval of two limbs has %d kernels more, with claims of their own "
+          "(`gen/claims_upward2.json`): %s." % (len(two), "all proved" if not open2 else (
+              "%d proved and %d **UNVERIFIED**: %s" % (len(two) - len(open2), len(open2),
+                                                         ", ".join("[`%s`](%s.md)" % (n, n) for n in open2)))))
         both = sorted(n for n, k in self.kernels.items() if k.extended and k.finite_reading)
         if both:
             ieee_open = [n for n in both if not self.kernels[n].ieee_proved]
@@ -4056,11 +4080,12 @@ class Site:
               "is %s." % (len(both), "proved for all of them" if not ieee_open else (
                   "**UNVERIFIED** for all of them" if len(ieee_open) == len(both) else
                   "**UNVERIFIED** for %s" % ", ".join(self.link(n) for n in ieee_open))))
-        marked = sorted(n for n in unverified if self.ops.KERNELS[n]["forms"])
+        marked = [self.link(n) for n in sorted(n for n in unverified if self.ops.KERNELS[n]["forms"])] + [
+            "[`%s`](%s.md)" % (n, n) for n in open2 if self.upward2.table[n]["forms"]]
         w("")
         if marked:
             w("The operations that call an UNVERIFIED kernel need the marker `kairn::unverified` on an operand: "
-              "those of %s." % ", ".join(self.link(n) for n in marked))
+              "those of %s." % ", ".join(marked))
         else:
             w("No public operation calls an UNVERIFIED kernel, so none needs the marker `kairn::unverified`.")
         w("")
@@ -4095,6 +4120,7 @@ class Site:
                 operands = operand_types(forms[0]) if forms else "-"
                 status = "" if k.proved else " **UNVERIFIED**"
                 rows.append("| %s | %s | %s | %s%s |" % (ops, operands, self.short(k), self.link(name), status))
+            rows += self.upward2.rows(gid)
             for x in self.ops.EXACT:
                 if x["group"] != gid:
                     continue
@@ -4117,13 +4143,14 @@ class Site:
         lines = [NAV_BEGIN, "  - Reference:", "      - reference/index.md", "      - How to read a page: reference/reading.md",
                  "      - C++ API: %s" % API_PAGE]
         for gid, title, _ in self.groups:
-            names = [n for n, p in self.ops.KERNELS.items() if p["group"] == gid]
+            table = dict(self.ops.KERNELS, **self.upward2.table)
+            names = [n for n, p in table.items() if p["group"] == gid]
             pages = [(t, f) for g, t, f in getattr(self.ops, "PAGES", []) if g == gid]
             if not names and not pages:
                 continue
             lines.append("      - %s:" % yaml_str(title))
             for n in names:
-                lines.append("          - %s: reference/%s.md" % (yaml_str(self.ops.KERNELS[n]["title"]), n))
+                lines.append("          - %s: reference/%s.md" % (yaml_str(table[n]["title"]), n))
             for t, f in pages:
                 lines.append("          - %s: reference/%s.md" % (yaml_str(t), f))
         lines.append(NAV_END)
@@ -4134,7 +4161,881 @@ class Site:
         out = {OUT_DIR + "/index.md": self.index() + "\n"}
         for name in self.kernels:
             out[OUT_DIR + "/" + name + ".md"] = self.page(name) + "\n"
+        for name in self.upward2.table:
+            out[OUT_DIR + "/" + name + ".md"] = self.upward2.page(name) + "\n"
         return out
+
+
+# --- The round-up interval of two limbs ------------------------------------------------------------
+
+GENERATED2 = ("<!-- Generated by docs/tools/reference.py from gen/claims_upward2.json, gen/kernels/, "
+              "include/kairn/gen/upward2.hpp, proofs/gen/, proofs/audit/ and docs/tools/reference_operations.py. "
+              "Do not edit: run python3 docs/tools/reference.py. -->")
+
+# The fields of an entry of gen/claims_upward2.json, and of each kind of claim it has
+# (docs/developer/architecture.md, "The round-up interval of two limbs"; the design page,
+# "Statements"): anything else is an error, never a guess.
+UPWARD2_FIELDS = {"name", "domain", "ieee_only", "rounding", "inputs", "outputs", "requires", "ensures",
+                  "min_precision", "status", "ieee_status", "theorem", "ieee_theorem", "source", "flops", "instances"}
+UPWARD2_KINDS = {
+    "encloses_interval": {"upper", "nlower", "lower", "set", "intervals", "numbers", "tight", "bounded_when",
+                          "bounded_only_when", "bounded_exactly"},
+    "certain": {"of", "rel", "args", "intervals", "exact"},
+    "same_set": {"of", "from"},
+    "makes_interval": {"upper", "nlower", "from"},
+    "width": {"of", "set", "intervals", "rel", "abs", "half"},
+}
+# The properties of an operation that a statement of two limbs takes as hypotheses
+# (proofs/theories/IeeeUpwardOperations.v), in words; {op} is the operation.
+UPWARD2_PROPERTIES = {
+    "max_nl_ok": "`{op}(a, b)`, the maximum: for a $b$ that is not a NaN, $b$ when $a$ is a NaN, and otherwise "
+                 "$a$ or $b$, at least both",
+    "min_nl_ok": "`{op}(a, b)`, the minimum: for a $b$ that is not a NaN, $b$ when $a$ is a NaN, and otherwise "
+                 "$a$ or $b$, at most both",
+    "sign_ok": "`{op}(a)`, a test of the sign: whether $a < 0$, for every $a$ that is neither a NaN nor a zero; "
+               "either answer on a NaN or a zero",
+    "same_ok": "`{op}(a, b)`, a test of equality: for $a$ and $b$ that are not NaNs, true only if their values are "
+               "equal, and true if they are equal and not zeros; either answer on a NaN",
+    "max_nl_nan_ok": "`{op}(a, b)` is a NaN when $a$ and $b$ both are",
+    "same_refl_ok": "`{op}(a, a)` is true for every $a$ that is not a NaN, a zero included",
+}
+# Of a property that an `assumes:` line adds (ir.UPWARD2_ASSUMES): which machine forms have it, and
+# where that is proved.
+UPWARD2_ASSUMED_FORMS = {
+    "max_nl_nan_ok": "every machine form of the maximum has it (`proofs/theories/IeeeUpwardMax.v`: `MAXPD` and "
+                     "`FMAXNM`)",
+    "same_refl_ok": "both machine forms of the test have it (`proofs/theories/IeeeUpwardBits.v`: the IEEE "
+                    "comparison and the test of equal bits)",
+}
+# The operations of a listing of two limbs that round, by what they compute.
+UPWARD2_ROUNDING = (("add_ru", "sums"), ("sub_ru", "sums"), ("mul_ru", "products"), ("fma_ru", "fused multiply-adds"),
+                    ("fms_ru", "fused multiply-adds"))
+UPWARD2_NEAREST_OPS = (("add", "sums"), ("sub", "sums"))
+
+
+def tex2(name):
+    """The TeX of a name of the claims of two limbs: xuh -> x_{uh}, zl -> z_l, xl0 -> x_{l0}, lo -> \\mathit{lo}."""
+    if name in ("lo", "hi"):
+        return "\\mathit{%s}" % name
+    m = re.fullmatch(r"([a-z])([a-z0-9]*)", name)
+    if not m:
+        fail("no TeX form for the name %r of %s" % (name, UPWARD2_CLAIMS))
+    base, sub = m.groups()
+    return base if not sub else "%s_%s" % (base, sub if len(sub) == 1 else "{%s}" % sub)
+
+
+def set_tex2(expr, numbers):
+    """The TeX of the set of a claim of two limbs: x+y, x-t, x*y, -x, x; x*x is x^2, and a number t of
+    `numbers` stands for its member t'."""
+    if not re.fullmatch(r"-?[a-z](?:[-+*][a-z])?", expr):
+        fail("the set %r of %s has no TeX form here" % (expr, UPWARD2_CLAIMS))
+    if re.fullmatch(r"([a-z])\*\1", expr):
+        return "%s^2" % expr[0]
+    out = ""
+    for ch in expr:
+        if ch.isalpha():
+            out += ch + ("'" if ch in numbers else "")
+        elif ch == "*":
+            out += " \\cdot "
+        else:
+            out += (" %s " % ch) if out else ch
+    return out
+
+
+def constant2(text):
+    """(TeX, value for double as TeX) of a constant of a claim of two limbs: c*u^2, c*eta or 0."""
+    if text == "0":
+        return "0", "0"
+    m = re.fullmatch(r"(\d+)\*(u\^2|eta)", text)
+    if not m:
+        fail("the constant %r of %s has no TeX form here" % (text, UPWARD2_CLAIMS))
+    c, unit = int(m.group(1)), m.group(2)
+    exp = -106 if unit == "u^2" else -1074
+    while c % 2 == 0:
+        c //= 2
+        exp += 1
+    value = float(fractions.Fraction(c) * fractions.Fraction(2) ** exp)
+    mant, e10 = ("%.1e" % value).split("e")
+    exact_tex = "2^{%d}" % exp if c == 1 else "%d \\cdot 2^{%d}" % (c, exp)
+    return ("%s%s" % (m.group(1), "u^2" if unit == "u^2" else "\\eta"),
+            "%s \\approx %s \\cdot 10^{%d}" % (exact_tex, mant, int(e10)))
+
+
+class Upward2:
+    """The pages of the kernels of the round-up interval of two limbs, from gen/claims_upward2.json,
+    the generated statements of proofs/gen/Upward2Statements.v and the descriptions: each kernel's
+    claim, its bound and its constants, its minimum precision, what its statement assumes of the
+    operations (its description's `assumes:` line among them), and its proof status with the
+    theorem; and the rows of the index and the entries of the nav of the group upward2."""
+
+    def __init__(self, site):
+        self.site = site
+        root = site.root
+        path = in_root(root, UPWARD2_CLAIMS)
+        if not os.path.exists(path):
+            fail("%s does not exist; run python3 gen/kairn-gen build" % UPWARD2_CLAIMS)
+        data = json.loads(read(path))
+        if data.get("schema") != 1 or set(data) != {"schema", "kernels"}:
+            fail("%s: only schema 1, with its list of kernels, is read" % UPWARD2_CLAIMS)
+        self.table = getattr(site.ops, "UPWARD2_KERNELS", {})
+        group_ids = {g for g, _, _ in site.groups}
+        self.entries = {}
+        for e in data["kernels"]:
+            name = e.get("name")
+            if name not in self.table:
+                fail("kernel %s of %s is not in docs/tools/reference_operations.py: add its page to UPWARD2_KERNELS "
+                     "(title, the C++ forms that reach it)" % (name, UPWARD2_CLAIMS))
+            self.entries[name] = e
+        for name, p in self.table.items():
+            if name not in self.entries:
+                fail("docs/tools/reference_operations.py: UPWARD2_KERNELS names the kernel %s, which %s does not have"
+                     % (name, UPWARD2_CLAIMS))
+            if p["group"] not in group_ids:
+                fail("docs/tools/reference_operations.py: %s is in the unknown group %r" % (name, p["group"]))
+        path = in_root(root, UPWARD2_STATEMENTS)
+        if not os.path.exists(path):
+            fail("%s does not exist; run python3 gen/kairn-gen build" % UPWARD2_STATEMENTS)
+        self.statements = {m.group(1): m.group(0).rstrip("\n") for m in re.finditer(
+            r"^Definition (\w+)_spec : Prop :=\n(?:.+\n)*", read(path) + "\n", re.M)}
+        path = in_root(root, UPWARD2_MODEL)
+        self.model = set(re.findall(r"^Definition (\w+) ", read(path), re.M)) if os.path.exists(path) else set()
+        path = in_root(root, UPWARD2_CPP)
+        self.cpp_text = read(path) if os.path.exists(path) else ""
+        self.listings = {name: load_listing(root, name) for name in self.table}
+        for name in self.table:
+            self.check(name)
+
+    # Reading and checking.
+    def check(self, name):
+        e = self.entries[name]
+        extra = set(e) - UPWARD2_FIELDS
+        if extra:
+            fail("kernel %s (%s): unknown field %s" % (name, UPWARD2_CLAIMS, ", ".join(sorted(extra))))
+        if e.get("domain") != "extended" or e.get("ieee_only") is not True:
+            fail("kernel %s (%s): a kernel of two limbs is stated in the IEEE model only (domain extended, "
+                 "ieee_only true)" % (name, UPWARD2_CLAIMS))
+        if e.get("rounding") not in ("upward", "nearest"):
+            fail("kernel %s (%s): the rounding %r is not upward or nearest" % (name, UPWARD2_CLAIMS, e.get("rounding")))
+        for field in ("status", "ieee_status"):
+            if e.get(field) not in ("proved", "unverified"):
+                fail("kernel %s (%s): unknown %s %r" % (name, UPWARD2_CLAIMS, field, e.get(field)))
+        if e["status"] != e["ieee_status"]:
+            fail("kernel %s (%s): status and ieee_status disagree; a kernel of two limbs has one statement"
+                 % (name, UPWARD2_CLAIMS))
+        if name not in self.statements:
+            fail("kernel %s: %s has no %s_spec; run python3 gen/kairn-gen build" % (name, UPWARD2_STATEMENTS, name))
+        if not isinstance(e.get("min_precision"), int):
+            fail("kernel %s (%s): min_precision %r is not an integer" % (name, UPWARD2_CLAIMS, e.get("min_precision")))
+        for x in e["ensures"]:
+            kind = x.get("kind")
+            if kind not in UPWARD2_KINDS:
+                fail("kernel %s: the claim kind %r of %s has no template here" % (name, kind, UPWARD2_CLAIMS))
+            extra = set(x) - UPWARD2_KINDS[kind] - {"kind"}
+            if extra:
+                fail("kernel %s (%s): unknown field %s of a claim %s" % (
+                    name, UPWARD2_CLAIMS, ", ".join(sorted(extra)), kind))
+        for r in e["requires"]:
+            self.requirement(name, r)
+        self.properties(name)
+
+    def limbs(self, name, n):
+        return self.listings[name]["limbs"].get(n, [n])
+
+    def assumed(self, name):
+        """[(property, comment)] of the description's `assumes:` line."""
+        value = self.listings[name]["fields"].get("assumes")
+        if not value:
+            return []
+        props, _, comment = value.partition("#")
+        return [(p, comment.strip()) for p in re.split(r"[\s,]+", props.strip()) if p]
+
+    def properties(self, name):
+        """[(property, operation)] of the hypotheses of the statement on its operations, in its order;
+        a property of the description's `assumes:` line that the statement does not take fails."""
+        spec = self.statements[name]
+        found = [(m.group(2), m.group(3)) for m in re.finditer(r"\((\w+)_ : (\w+) prec emax (\w+)\)", spec)]
+        for prop, _ in found:
+            if prop not in UPWARD2_PROPERTIES:
+                fail("kernel %s: the property %s of %s has no words here (UPWARD2_PROPERTIES)" % (
+                    name, prop, UPWARD2_STATEMENTS))
+        for prop, _ in self.assumed(name):
+            if prop not in UPWARD2_ASSUMED_FORMS:
+                fail("kernel %s: the property %s of its assumes: line has no words here (UPWARD2_ASSUMED_FORMS)"
+                     % (name, prop))
+            if prop not in [p for p, _ in found]:
+                fail("kernel %s: its assumes: line names %s, which %s_spec does not assume; run python3 "
+                     "gen/kairn-gen build" % (name, prop, name))
+        return found
+
+    # Names and sets.
+    def bounds(self, name, spec):
+        """(lower, upper) in TeX of a state of two limbs or of one, or of an interval of the default type."""
+        if "nlower" in spec:
+            u, n = spec["upper"], spec["nlower"]
+            if isinstance(u, list):
+                return "-(%s + %s)" % (tex2(n[0]), tex2(n[1])), "%s + %s" % (tex2(u[0]), tex2(u[1]))
+            return "-%s" % tex2(n), tex2(u)
+        lo, hi = self.limbs(name, spec["lower"]), self.limbs(name, spec["upper"])
+        return " + ".join(tex2(l) for l in lo), " + ".join(tex2(l) for l in hi)
+
+    def noun(self, name, spec):
+        """What a state or an interval is: a canonical state of one or two limbs, or an interval."""
+        if "nlower" in spec:
+            return "a canonical state of the round-up interval of %s" % (
+                "two limbs" if isinstance(spec["upper"], list) else "one limb")
+        two = len(self.limbs(name, spec["lower"])) == 2
+        return "a canonical interval of the default type `Interval<double, %d>`" % (2 if two else 1)
+
+    def what(self, name, spec):
+        """How a result is stored and what it is, after its name: ", the upper pairs (..), is a ..."."""
+        if "nlower" in spec and isinstance(spec["upper"], list):
+            u, n = spec["upper"], spec["nlower"]
+            return ", the upper pairs $(%s, %s)$ and $(%s, %s)$, is %s" % (
+                tex2(u[0]), tex2(u[1]), tex2(n[0]), tex2(n[1]), self.noun(name, spec))
+        if "nlower" in spec:
+            return ", stored as $(%s, %s)$, is %s" % (tex2(spec["upper"]), tex2(spec["nlower"]), self.noun(name, spec))
+        return " is %s" % self.noun(name, spec)
+
+    @staticmethod
+    def operand(spec):
+        """The name of the interval a spec of the claims stands for: the letter of its limbs."""
+        first = spec.get("upper")
+        return (first[0] if isinstance(first, list) else first)[0].upper()
+
+    # Requirements.
+    def requirement(self, name, r):
+        m = re.fullmatch(r"(upward|interval)\(([^)]*)\)", r)
+        args = [a.strip() for a in m.group(2).split(",")] if m else []
+        if not m or (m.group(1) == "upward" and len(args) not in (2, 4)) or (m.group(1) == "interval" and len(args) != 2):
+            fail("kernel %s: the requirement %s of %s has no reading here" % (name, r, UPWARD2_CLAIMS))
+        big = args[0][0].upper()
+        if m.group(1) == "upward" and len(args) == 4:
+            uh, ul, nh, nl = (tex2(a) for a in args)
+            return ("$%s = [-(%s + %s),\\ %s + %s]$, the upper pairs $(%s, %s)$ and $(%s, %s)$, is a canonical state "
+                    "of the round-up interval of two limbs: the empty set, both heads NaNs and each second limb a "
+                    "NaN or a zero; or a nonempty interval, each pair *upper-normalized* (finite limbs, $h = "
+                    "\\mathrm{RU}(h + l)$, and $l = 0$ where $\\lvert h\\rvert = \\Omega$) or $(+\\infty, 0)$, with "
+                    "$-(%s + %s) \\le %s + %s$; its members are the real numbers between its bounds" % (
+                        big, nh, nl, uh, ul, uh, ul, nh, nl, nh, nl, uh, ul))
+        if m.group(1) == "upward":
+            u, n = (tex2(a) for a in args)
+            return ("$%s = [-%s,\\ %s]$, stored as $(%s, %s)$, is a canonical state of the round-up interval of one "
+                    "limb: the empty set, both lanes a NaN; or a nonempty interval, each lane a number of `double` or "
+                    "$+\\infty$ (neither a NaN nor $-\\infty$), with $-%s \\le %s$; its members are the real numbers "
+                    "between $-%s$ and $%s$" % (big, n, u, u, n, n, u, n, u))
+        lo, hi = (self.limbs(name, a) for a in args)
+        if len(lo) != 2 or len(hi) != 2:
+            fail("kernel %s: the requirement %s is read for bounds of two limbs only" % (name, r))
+        lt, ht = " + ".join(tex2(l) for l in lo), " + ".join(tex2(l) for l in hi)
+        return ("$%s = [%s,\\ %s]$ is a canonical interval of the default type, `Interval<double, 2>`: the empty "
+                "set, $(%s, %s) = (+\\infty, 0)$ and $(%s, %s) = (-\\infty, 0)$, or a nonempty interval, neither bound "
+                "a NaN, $%s \\le %s$, the lower bound below $+\\infty$ and the upper above $-\\infty$, each bound finite "
+                "and normalized or $(\\pm\\infty, \\pm 0)$; its members are the real numbers between its bounds" % (
+                    big, lt, ht, tex2(lo[0]), tex2(lo[1]), tex2(hi[0]), tex2(hi[1]), lt, ht))
+
+    def requirements(self, name):
+        e = self.entries[name]
+        lines, covered = [], set()
+        for r in e["requires"]:
+            lines.append(self.requirement(name, r))
+            covered |= set(a.strip() for a in r[r.index("(") + 1:-1].split(","))
+        for i in e["inputs"]:
+            if i["name"] not in covered:
+                lines.append("$%s$ is any value of `double`: a number, $\\pm\\infty$ or a NaN" % tex2(i["name"]))
+        return lines
+
+    # The statement in words.
+    def statement(self, name):
+        """(bullets, the constants (rel, abs) of a bound or None)."""
+        e = self.entries[name]
+        lines, consts = [], None
+        for x in e["ensures"]:
+            kind = x["kind"]
+            if kind == "encloses_interval":
+                more, c = self.enclosure(name, x)
+            elif kind == "certain":
+                more, c = self.certain(name, x), None
+            elif kind == "same_set":
+                more, c = self.same_set(name, x), None
+            elif kind == "makes_interval":
+                more, c = self.makes(name, x), None
+            else:
+                more, c = self.width(name, x)
+            lines += more
+            consts = consts or c
+        return lines, consts
+
+    def conditions(self, name, x):
+        """The tight kind of an encloses_interval claim, checked against its conditions."""
+        t, s = x["tight"], x["set"]
+        omega = [{"abs_le": s, "omega": True}]
+        kind = t.get("kind")
+        if kind == "outward" and set(t) == {"kind", "rel", "abs", "when"} and t["when"] == "bounded_when" and \
+                len(x.get("bounded_when", [])) == 1 and set(x["bounded_when"][0]) == {"abs_le", "exp"} and \
+                x["bounded_when"][0]["abs_le"] == s and isinstance(x["bounded_when"][0]["exp"], int) and \
+                x.get("bounded_only_when") == omega and not x.get("bounded_exactly"):
+            return kind
+        if kind in ("rounded", "exact") and set(t) == {"kind"} and x.get("bounded_when") == omega and \
+                x.get("bounded_exactly") is True and "bounded_only_when" not in x:
+            return kind
+        if kind == "none" and set(t) == {"kind"} and x.get("bounded_when") == [] and \
+                x.get("bounded_only_when") == omega and not x.get("bounded_exactly"):
+            return kind
+        fail("kernel %s: the tight kind and the conditions of its claim encloses_interval (%s) have no template here"
+             % (name, json.dumps({k: x.get(k) for k in ("tight", "bounded_when", "bounded_only_when",
+                                                        "bounded_exactly")})))
+
+    def enclosure(self, name, x):
+        kind = self.conditions(name, x)
+        names = list(x["intervals"])
+        nums = x.get("numbers", [])
+        s = set_tex2(x["set"], nums)
+        each = ", ".join(["$%s \\in %s$" % (n, n.upper()) for n in names] +
+                         ["$%s' \\in \\langle %s\\rangle$" % (t, t) for t in nums])
+        members = ", ".join(["%s \\in %s" % (n, n.upper()) for n in names] +
+                            ["%s' \\in \\langle %s\\rangle" % (t, t) for t in nums])
+        ops = " and ".join("$%s$" % n.upper() for n in names)
+        bounded = ops + "".join(" and a finite $%s$" % t for t in nums)
+        zl, zu = self.bounds(name, x)
+        res = {k: x[k] for k in ("upper", "nlower", "lower") if k in x}
+        rng = ("$\\ell$ and $h$ are the greatest lower bound and the least upper bound of the exact range "
+               "$\\{\\, %s : %s \\,\\}$" % (s, members))
+        lines = ["**I1.** The result $Z = [%s,\\ %s]$%s." % (zl, zu, self.what(name, res)),
+                 "**I2.** $Z$ is empty exactly when %s." % ("an operand is" if len(names) > 1 else "$%s$ is" % names[0].upper()),
+                 "**I3.** $Z$ contains $%s$ for every %s, unbounded operands included (their members are real numbers)%s."
+                 % (s, each, "".join("; $\\langle %s\\rangle$ is the set of the number $%s$ as "
+                                     "`upward::Interval<double, 2>(%s)` makes it: $\\{%s\\}$ for a finite $%s$, every real "
+                                     "number for an infinite $%s$ or a NaN" % ((t,) * 6) for t in nums))]
+        consts = None
+        if kind == "outward":
+            t = x["tight"]
+            consts = (t["rel"], t["abs"])
+            p = power_tex(x["bounded_when"][0]["exp"])
+            lines.append("**I4.** For bounded %s, where %s, if $\\lvert \\ell\\rvert \\le %s$ and $\\lvert h\\rvert \\le %s$: "
+                         "$Z$ is bounded, $\\ell - (%s) \\le A\\,\\lvert \\ell\\rvert + B$ and $(%s) - h \\le A\\,\\lvert "
+                         "h\\rvert + B$, with the constants $A$ and $B$ below: each bound of $Z$ is outside the exact one "
+                         "by at most $A\\,\\lvert v\\rvert + B$, $v$ that bound." % (bounded, rng, p, p, zl, zu))
+        elif kind == "rounded":
+            lines.append("**I4.** For a nonempty %s, where %s, as extended real numbers: $%s = \\mathrm{RD}(\\ell)$ and "
+                         "$%s = \\mathrm{RU}(h)$, the roundings to the format with overflow (an infinite bound of the range "
+                         "is returned as such)." % (ops, rng, zl, zu))
+        elif kind == "exact":
+            lines.append("**I4.** For a nonempty %s, where %s, as extended real numbers: $%s = \\ell$ and $%s = h$, "
+                         "exactly." % (ops, rng, zl, zu))
+        else:
+            lines.append("**I4.** No distance from the bounds of $Z$ to those of the exact range is claimed: $Z$ contains "
+                         "the range (I3), and nothing is said of how much wider it is.")
+        if x.get("bounded_exactly"):
+            lines.append("**I5.** For bounded %s, $Z$ is bounded exactly when every member $z$ of the exact range "
+                         "satisfies $\\lvert z\\rvert \\le \\Omega$, the largest finite number of the format." % bounded)
+        else:
+            lines.append("**I5.** If $Z$ is bounded, every member $z$ of the exact range satisfies $\\lvert z\\rvert "
+                         "\\le \\Omega$, the largest finite number of the format.")
+        return lines, consts
+
+    def certain(self, name, x):
+        if x.get("exact") is not True or len(x["intervals"]) != 1:
+            fail("kernel %s: a claim certain of two limbs is read only exact, of one interval" % name)
+        n = list(x["intervals"])[0]
+        big, m = n.upper(), tex2(x["of"])
+        rel, args = x["rel"], x["args"]
+        if rel == "empty" and args == [n]:
+            text = "$%s$ is true exactly when $%s$ is empty" % (m, big)
+        elif rel == "lt" and args == ["0", n]:
+            text = "$%s$ is true exactly when $%s$ is nonempty and $0 < %s$ for every $%s \\in %s$" % (m, big, n, n, big)
+        elif rel == "lt" and args == [n, "0"]:
+            text = "$%s$ is true exactly when $%s$ is nonempty and $%s < 0$ for every $%s \\in %s$" % (m, big, n, n, big)
+        elif rel == "member" and args == ["0", n]:
+            text = ("$%s$ is true exactly when $0$ is a member of $%s$, so false for the empty set, which has no member"
+                    % (m, big))
+        else:
+            fail("kernel %s: the claim certain %s(%s) has no template here" % (name, rel, ", ".join(args)))
+        return [text + ": the answer is exact."]
+
+    def same_set(self, name, x):
+        of, frm = x["of"], x["from"]
+        zl, zu = self.bounds(name, of)
+        xl, xu = self.bounds(name, frm)
+        big = self.operand(frm)
+        return ["**I1.** The result $Z = [%s,\\ %s]$%s." % (zl, zu, self.what(name, of)),
+                "**I2.** $Z$ is empty exactly when $%s$ is." % big,
+                "**I3.** $Z$ and $%s$ have the same members: the same set, exactly." % big,
+                "**I4.** For a nonempty $%s$, the same bounds as extended real numbers: $%s = %s$ and $%s = %s$." % (
+                    big, zl, xl, zu, xu)]
+
+    def makes(self, name, x):
+        lo, hi = tex2(x["from"]["lower"]), tex2(x["from"]["upper"])
+        u, n = x["upper"], x["nlower"]
+        if not isinstance(u, list):
+            fail("kernel %s: a claim makes_interval of two limbs makes a state of two limbs" % name)
+        zl, zu = self.bounds(name, x)
+        return ["The result $Z = [%s,\\ %s]$%s." % (zl, zu, self.what(name, x)),
+                "If a bound is a NaN, whatever the other, or both are the same infinity ($[+\\infty, +\\infty]$, "
+                "$[-\\infty, -\\infty]$): $Z$ is the whole line, $%s = %s = +\\infty$ and both second limbs zeros." % (
+                    tex2(u[0]), tex2(n[0])),
+                "If the bounds are reversed, $%s < %s$ as extended real numbers ($[+\\infty, -\\infty]$ among them): $Z$ "
+                "is the empty set." % (hi, lo),
+                "If $%s \\le %s$, $%s < +\\infty$ and $%s > -\\infty$: $Z$ is $[%s, %s]$, $%s = %s$ and $%s = %s$ as "
+                "extended real numbers, and both second limbs are zeros." % (lo, hi, lo, hi, lo, hi, zl, lo, zu, hi)]
+
+    def width(self, name, x):
+        if len(x["intervals"]) != 1 or x["set"] != list(x["intervals"])[0]:
+            fail("kernel %s: a claim width of two limbs is of one interval" % name)
+        spec = x["intervals"][x["set"]]
+        if "nlower" not in spec or not isinstance(spec["upper"], list):
+            fail("kernel %s: a claim width of two limbs is of a state of two limbs" % name)
+        big = x["set"].upper()
+        u, n = spec["upper"], spec["nlower"]
+        w = tex2(x["of"])
+        half = x.get("half") is True
+        if "W <= bpow radix2 (emax - 1)" not in self.statements[name]:
+            fail("kernel %s: %s_spec has no threshold W <= 2^(emax-1), which its page states" % (name, name))
+        W = "(%s + %s) + (%s + %s)" % (tex2(u[0]), tex2(u[1]), tex2(n[0]), tex2(n[1]))
+        top = "\\mathrm{RU}(W + A\\,W + B)"
+        return (["$%s$ is a NaN when $%s$ is empty." % (w, big),
+                 "$%s = +\\infty$ when $%s$ is nonempty and unbounded." % (w, big),
+                 "When $%s$ is nonempty and bounded, of width $W = %s$: $%s \\le %s$, and where $W \\le %s$, $%s$ is "
+                 "finite and $%s \\le %s$, with the constants $A$ and $B$ below." % (
+                     big, W, "W/2" if half else "W", w, power_tex(-1), w, w,
+                     "\\mathrm{RU}(%s / 2)" % top if half else top)],
+                (x["rel"], x["abs"]))
+
+    def constants(self, consts):
+        (a, a_double), (b, b_double) = constant2(consts[0]), constant2(consts[1])
+        return ("The constants: $A = %s$ and $B = %s$, with $u = 2^{-p}$ the unit roundoff and $\\eta$ the smallest "
+                "positive number of the format; for `double`, $u = 2^{-53}$ and $\\eta = 2^{-1074}$, so $A = %s$ and "
+                "$B = %s$, and $2^{e_{\\max}-1} = 2^{1023}$, half the overflow threshold." % (a, b, a_double, b_double))
+
+    # The operations of a listing, its callees' included.
+    def ops(self, name, seen=()):
+        body = self.listings[name]["body"]
+        found = {op for line in body for op in re.findall(r"\b([a-z_0-9]+)\(", line.split("#")[0])}
+        for callee in sorted(found & set(self.table)):
+            if callee != name and callee not in seen:
+                found |= self.ops(callee, seen + (name,))
+        return found
+
+    def calls(self, name):
+        body = self.listings[name]["body"]
+        out = []
+        for line in body:
+            for c in re.findall(r"\b(upward_\w+_2)\(", line.split("#")[0]):
+                if c in self.table and c not in out:
+                    out.append(c)
+        return out
+
+    def rounding(self, name):
+        """(how its operations round, the words of what rounds): "upward", "nearest" or None."""
+        ops = self.ops(name)
+        table = UPWARD2_ROUNDING if self.entries[name]["rounding"] == "upward" else UPWARD2_NEAREST_OPS
+        words = []
+        for op, word in table:
+            if op in ops and word not in words:
+                words.append(word)
+        if not words:
+            return None, ""
+        text = ", ".join(words[:-1]) + (" and " if len(words) > 1 else "") + words[-1]
+        return self.entries[name]["rounding"], text
+
+    # The page.
+    def page(self, name):
+        e, p, site = self.entries[name], self.table[name], self.site
+        proved = e["ieee_status"] == "proved"
+        out = []
+        w = out.append
+        w("# %s" % p["title"])
+        w("")
+        w(GENERATED2)
+        w("")
+        w("Kernel `%s` · %s · [all operations](index.md) · [how to read this page](reading.md)" % (
+            name, "proved" if proved else "**UNVERIFIED**"))
+        w("")
+        mode, words = self.rounding(name)
+        family = ("A kernel of the round-up interval of two limbs ([its kernels](%s)), of the opt-in header "
+                  "`kairn/upward2.hpp`, which includes `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, "
+                  "and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang "
+                  "`-frounding-math`; MSVC is refused); `double` only ([Two limbs](%s)). " % (UPWARD2_FAMILY,
+                                                                                            UPWARD2_CONCEPT))
+        assumed = ("that step is assumed, not machine-checked ([What is not machine-checked]"
+                   "(../concepts/correctness.md#what-is-not-machine-checked)).")
+        if mode == "upward":
+            family += ("Its %s round upward, toward $+\\infty$: the statement below is about them so rounded, which is "
+                       "what the compiled code computes inside a `kairn::upward::Scope`, in a file compiled with those "
+                       "options; " % words) + assumed
+        elif mode == "nearest":
+            family += ("Its %s round to nearest, ties to even: the statement below is about them so rounded, which is "
+                       "what the compiled code computes outside every upward scope (or inside a "
+                       "`kairn::upward::NearestScope`), in a file compiled with those options; " % words) + assumed
+        else:
+            family += "No operation of it rounds: it gives the same result in every rounding mode."
+        w(family)
+        w("")
+        if not proved:
+            w("**UNVERIFIED: no proof is checked.** The statement below is a target: Rocq has not checked a proof "
+              "of it. An operation that calls this kernel compiles only with the marker `kairn::unverified` on an "
+              "operand ([What holds today](../getting-started/guarantees.md#proved-and-unverified)).")
+            w("")
+
+        w("## What it computes")
+        w("")
+        w(self.computes(name))
+        w("")
+        w("A state of the round-up interval of two limbs is two *upper pairs*: its upper bound $u_h + u_l$ and its "
+          "lower bound negated, $n_h + n_l$, each the exact sum of a head and a second limb; in registers the heads "
+          "$(u_h, n_h)$ and the second limbs $(u_l, n_l)$, lane 0 the upper bound ([Two limbs](%s))." % UPWARD2_FAMILY)
+        w("")
+
+        w("## C++")
+        w("")
+        w(self.cpp(name))
+        w("")
+
+        w("## Requires")
+        w("")
+        for line in self.requirements(name):
+            w("- " + line + ".")
+        w("")
+
+        w("## Guarantees" if proved else "## Target (not proved)")
+        w("")
+        w("For operands that satisfy the requirements, finite, infinite or NaN:")
+        w("")
+        lines, consts = self.statement(name)
+        for line in lines:
+            w("- " + line)
+        w("")
+        if consts:
+            w(self.constants(consts))
+            w("")
+        w(self.precision(name, proved, mode, words))
+        w("")
+
+        w("## Assumed of the operations")
+        w("")
+        w(self.assumptions(name))
+        w("")
+
+        w("## Status")
+        w("")
+        w(self.status(name, proved))
+        w("")
+
+        if proved:
+            w("## Axioms")
+            w("")
+            w(self.axioms(e["ieee_theorem"]["name"]))
+            w("")
+
+        w("## Source")
+        w("")
+        w(self.source(name))
+        w("")
+
+        w("## Listing")
+        w("")
+        w(self.listing_text(name))
+        calls = self.calls(name)
+        if calls:
+            w("It calls %s." % ", ".join("[`%s`](%s.md)" % (c, c) for c in calls))
+        w("")
+        w("```")
+        listing = self.listings[name]
+        for line in listing["comment"]:
+            w(line)
+        if listing["comment"]:
+            w("")
+        for line in listing["body"]:
+            w(line)
+        w("```")
+        w("")
+
+        w("## Measured")
+        w("")
+        w("No stored brute-force run judges the kernels of two limbs. Their compiled code is compared bit for bit "
+          "with the generator's interpreter, and the operations of the type are checked exactly, in integer "
+          "arithmetic, on random and special operands, by the tests of "
+          "[Two limbs](../developer/testing.md#two-limbs).")
+        w("")
+
+        w("## Not claimed")
+        w("")
+        for line in self.not_claimed(name, mode, words):
+            w("- " + line)
+        w("")
+        return "\n".join(out)
+
+    def computes(self, name):
+        e = self.entries[name]
+        texts = []
+        for x in e["ensures"]:
+            kind = x["kind"]
+            if kind == "encloses_interval":
+                s = set_tex2(x["set"], x.get("numbers", []))
+                each = ", ".join(["$%s \\in %s$" % (n, n.upper()) for n in x["intervals"]] +
+                                 ["$%s' \\in \\langle %s\\rangle$" % (t, t) for t in x.get("numbers", [])])
+                res = {k: x[k] for k in ("upper", "nlower", "lower") if k in x}
+                what = self.noun(name, res)
+                how = {"outward": "each of its bounds within $A\\,\\lvert v\\rvert + B$ of the exact one $v$ when "
+                                  "the range is bounded and within $2^{e_{\\max}-1}$",
+                       "rounded": "its bounds those of the range rounded outward",
+                       "exact": "its bounds exactly those of the range",
+                       "none": "no distance to the range claimed"}[x["tight"]["kind"]]
+                texts.append("%s that contains $%s$ for every %s, %s." % (what[0].upper() + what[1:], s, each, how))
+            elif kind == "certain":
+                texts.append(self.certain(name, x)[0][0].upper() + self.certain(name, x)[0][1:])
+            elif kind == "same_set":
+                noun = self.noun(name, x["of"])
+                texts.append("%s with the same members as $%s$, exactly." % (
+                    noun[0].upper() + noun[1:], self.operand(x["from"])))
+            elif kind == "makes_interval":
+                texts.append("The state of two limbs of the interval $[%s, %s]$, both second limbs zeros; the whole line "
+                             "when a bound is a NaN or both are the same infinity, and the empty set when they are "
+                             "reversed." % (tex2(x["from"]["lower"]), tex2(x["from"]["upper"])))
+            else:
+                texts.append("%s of $%s$ rounded up to a `double`: %s, and $+\\infty$ for a nonempty unbounded "
+                             "interval, a NaN for the empty set." % (
+                                 "Half the width" if x.get("half") else "The width", x["set"].upper(),
+                                 "at least the exact %s, and close to it where the width is within $2^{e_{\\max}-1}$" % (
+                                     "half width" if x.get("half") else "width")))
+        return " ".join(texts)
+
+    def cpp(self, name):
+        p = self.table[name]
+        if not p["forms"]:
+            return "No public operation calls it."
+        rows = ["| Form | Operands | Result | Note |", "|---|---|---|---|"]
+        for f in p["forms"]:
+            rows.append("| `%s` | %s | `%s` | %s |" % (f["code"], operand_types(f), f["result"], f["note"] or ""))
+        return "\n".join(rows) + "\n\n" + (
+            "`upward::Interval<double, 2>` is the round-up interval of two limbs `kairn::upward::Interval<double, 2>`, "
+            "`upward::Interval<double>` the round-up interval of one limb, `Interval<double, 2>` the default "
+            "`kairn::Interval<double, 2>`, and `upward::View<double, 2>` the view of the functions on arrays. The "
+            "operations are in namespace `kairn::upward`, header `kairn/upward2.hpp`; an operation that rounds upward "
+            "runs only inside an upward scope (a function on arrays holds its own). The operators and functions also "
+            "accept the marker `kairn::unverified` on an operand, which they need while the kernel is UNVERIFIED.")
+
+    def precision(self, name, proved, mode, words):
+        mp = self.entries[name]["min_precision"]
+        rounding = ("its %s rounded upward, toward $+\\infty$, with gradual underflow" % words if mode == "upward" else
+                    "its %s rounded to nearest, ties to even, with gradual underflow" % words if mode == "nearest" else
+                    "no operation of the kernel rounding")
+        return ("%s for every binary format with a precision of at least %d bit%s, %s, in the IEEE model, with signed "
+                "zeros, infinities, NaN and overflow. %s" % (
+                    "Proved" if proved else "Stated", mp, "" if mp == 1 else "s", rounding,
+                    "The type is `double` only, which has 53 bits." if mp <= 53 else
+                    "**Not covered: `double`** (53 bits), the only type of two limbs."))
+
+    def assumptions(self, name):
+        spec = self.statements[name]
+        found = self.properties(name)
+        assumed = dict(self.assumed(name))
+        nans = bool(re.search(r"\(nan_\w+(?: nan_\w+)* : ", spec))
+        out = []
+        head = "The statement holds for every choice of the NaN that each operation returns"
+        family = [(prop, op) for prop, op in found if prop not in assumed]
+        if not nans and not family:
+            out.append("The statement takes no operation of the listing as a variable: each is IEEE 754's.")
+        elif family:
+            out.append(head + ", and for every function with the property below in place of each operation of the "
+                       "listing that is not one of IEEE 754's (`proofs/theories/IeeeUpwardOperations.v`; "
+                       "[the operations of the IR](%s#the-operations-of-the-ir)). Each machine form of the operation "
+                       "is proved to have the property (`proofs/theories/IeeeUpwardMax.v` for the maximum and the "
+                       "minimum, `IeeeUpwardBits.v` for the tests):" % UPWARD2_DESIGN)
+            out.append("")
+            for prop, op in family:
+                out.append("- `%s` with `%s`: %s." % (op, prop, UPWARD2_PROPERTIES[prop].format(op=op)))
+        else:
+            out.append(head + "; it takes no operation of the listing as a variable: each is IEEE 754's.")
+        out.append("")
+        if assumed:
+            for prop, comment in self.assumed(name):
+                op = next(o for p, o in found if p == prop)
+                m = re.search(r"decision (\d+)", comment)
+                where = (" ([decision %s](%s#decisions))" % (m.group(1), UPWARD2_DESIGN)) if m else ""
+                out.append("**One property more, of this kernel only** (its description's `assumes:` line): `%s` with "
+                           "`%s`, %s%s. %s, so it narrows the functions the statement covers, not the code." % (
+                               op, prop, UPWARD2_PROPERTIES[prop].format(op=op), where,
+                               UPWARD2_ASSUMED_FORMS[prop][0].upper() + UPWARD2_ASSUMED_FORMS[prop][1:]))
+        else:
+            out.append("Its description has no `assumes:` line: the statement assumes nothing of an operation beyond "
+                       "what the family's statements do.")
+        return "\n".join(out)
+
+    def status(self, name, proved):
+        e = self.entries[name]
+        where = ("`%s_spec`, the statement the generator prints from these claims into [`%s`](%s/blob/main/%s)" % (
+            name, UPWARD2_STATEMENTS, REPO_URL, UPWARD2_STATEMENTS))
+        if proved:
+            th = e.get("ieee_theorem")
+            if not th or not th.get("file") or not th.get("name"):
+                fail("kernel %s: a proved statement names no theorem (ieee_theorem)" % name)
+            path = os.path.join(self.site.root, th["file"])
+            if not os.path.exists(path):
+                fail("kernel %s: its theorem file %s does not exist" % (name, th["file"]))
+            if not re.search(r"\b(Theorem|Lemma)\s+%s\b" % re.escape(th["name"]), read(path)):
+                fail("kernel %s: %s has no theorem %s" % (name, th["file"], th["name"]))
+            audit = self.site.audited.get(th["name"])
+            if audit is None:
+                fail("kernel %s: no audit file prints the assumptions of its theorem %s (%s)"
+                     % (name, th["name"], ", ".join(AUDIT_FILES)))
+            text = ("**Proved.** Rocq checks the theorem `%s`, in [`%s`](%s/blob/main/%s), against %s; the audit of "
+                    "`make -C proofs` checks that its type is exactly that statement and prints the axioms its proof "
+                    "depends on (`Print Assumptions %s`, in [`%s`](%s/blob/main/%s)), and finds none beyond the %s "
+                    "allowed ([Axioms](#axioms))." % (
+                        th["name"], th["file"], REPO_URL, th["file"], where, th["name"], audit, REPO_URL, audit,
+                        self.site.axiom_count()))
+        else:
+            text = "**UNVERIFIED.** No proof of the statement is checked. The statement is " + where.replace(
+                ", the statement the generator prints", ", which the generator prints") + "."
+            th = e.get("ieee_theorem")
+            if th and th.get("file") and th.get("name"):
+                text += " The theorem is to be `%s`, in `%s`." % (th["name"], th["file"])
+        return (text + "\n\nThe statement, as Rocq reads it (`upward_2`, `in_upward_2`, `upward_bounded_2` and the "
+                "rest of the vocabulary of two limbs are defined in `proofs/theories/IeeeUpwardVocabulary2.v`; `prec` "
+                "is the precision, `emax` the exponent of the overflow threshold, and a state of two limbs is written "
+                "upper pair first, `uh ul nh nl`):\n\n```coq\n%s\n```" % self.statements[name])
+
+    def axioms(self, theorem):
+        site = self.site
+        out = ["The audit accepts a proof only if every axiom it depends on is one of the %s listed in "
+               "[`%s`](%s/blob/main/%s) ([Proofs](../proofs/index.md#the-four-axioms) says what each states):"
+               % (site.axiom_count(), ALLOWED_AXIOMS, REPO_URL, ALLOWED_AXIOMS), ""]
+        out.extend("- `%s`" % a for a in site.allowed_axioms)
+        out.append("")
+        out.append("Which of them the proof of `%s` depends on is not copied here: only a run of Rocq computes it. The "
+                   "CI prints it for every push to `main` and every pull request, and keeps what the audit printed as "
+                   "the artifact `%s` of each run of the [Proofs workflow](%s)." % (
+                       theorem, AUDIT_ARTIFACT, PROOFS_WORKFLOW))
+        return "\n".join(out)
+
+    def source(self, name):
+        src = self.entries[name]["source"]
+        text = "**Algorithm:** %s. **License:** %s." % (self.site.cite(src["cite"]), src["license"])
+        # The experimental header the algorithms come from was removed when this type replaced it: a
+        # page says so where its claim cites it (tests/experimental/headers.cmake, check 4).
+        gone = sorted({p for p in re.findall(r"kairn/experimental/\w+\.hpp", src["cite"])
+                       if not os.path.exists(os.path.join(self.site.root, "include", p))})
+        if gone:
+            text += (" The header named, %s, was experimental and unverified; it is no longer in the library: "
+                     "`kairn/upward2.hpp` replaced it in version 0.6.0, and this kernel is the algorithm as the "
+                     "generator prints it from its description, with the statement above." % ", ".join(
+                         "`%s`" % g for g in gone))
+        return text
+
+    def listing_text(self, name):
+        made = []
+        if re.search(r"\b%s\b" % re.escape(name), self.cpp_text):
+            made.append("the C++ (`%s`)" % UPWARD2_CPP)
+        if name in self.model:
+            made.append("the formal model (`%s`)" % UPWARD2_MODEL)
+        if not made:
+            fail("kernel %s: neither %s nor %s has it; run python3 gen/kairn-gen build" % (name, UPWARD2_MODEL,
+                                                                                         UPWARD2_CPP))
+        body = self.listings[name]["body"]
+        ops = {op for line in body for op in re.findall(r"\b([a-z_0-9]+)\(", line.split("#")[0])}
+        means = []
+        rounded = [(o, w) for o, w in (("add_ru", "$a + b$"), ("sub_ru", "$a - b$"), ("mul_ru", "$ab$"),
+                                       ("fma_ru", "$ab + c$"), ("fms_ru", "$ab - c$")) if o in ops]
+        if rounded:
+            means.append("%s %s IEEE 754's %s, rounded upward, toward $+\\infty$, once" % (
+                ", ".join("`%s`" % o for o, _ in rounded), "are" if len(rounded) > 1 else "is",
+                ", ".join(w for _, w in rounded)))
+        near = [o for o in ("add", "sub") if o in ops]
+        if near:
+            means.append("%s %s IEEE 754's %s, rounded to nearest" % (
+                " and ".join("`%s`" % o for o in near), "are" if len(near) > 1 else "is",
+                " and ".join({"add": "$a + b$", "sub": "$a - b$"}[o] for o in near)))
+        named = [o for o in ("max_nl", "min_nl", "le0", "lt0", "same") if o in ops]
+        if named:
+            means.append("%s %s the operation%s of [Assumed of the operations](#assumed-of-the-operations)" % (
+                ", ".join("`%s`" % o for o in named), "are" if len(named) > 1 else "is", "s" if len(named) > 1 else ""))
+        pairs = any(" | " in line.split("#")[0] for line in self.listings[name]["body"])
+        return ("From [`gen/kernels/%s.kernel`](%s/blob/main/gen/kernels/%s.kernel), the description %s %s generated "
+                "from. Each statement is one operation of `double` ([the operations of the IR](%s#the-operations-of-"
+                "the-ir))%s.%s" % (
+                    name, REPO_URL, name, " and ".join(made), "are" if len(made) > 1 else "is", UPWARD2_DESIGN,
+                    "".join("; " + m for m in means),
+                    (" A line of two statements separated by ` | ` is a *pair line*: the two lanes of one instruction, "
+                     "lane 0 on the left ([the pair form](../developer/design/upward.md#the-pair-form)).") if pairs else ""))
+
+    def not_claimed(self, name, mode, words):
+        e = self.entries[name]
+        out = ["Anything for operands that do not satisfy the requirements.",
+               "The sign of a zero limb, and which NaN a NaN limb is: the statement compares neither."]
+        kinds = {x["kind"]: x for x in e["ensures"]}
+        x = kinds.get("encloses_interval")
+        if x is not None and x["tight"]["kind"] == "outward":
+            out.append("That a bound of the result is the tightest pair above the exact one: it is within "
+                       "$A\\,\\lvert v\\rvert + B$ of it. Where a bound of the exact range is beyond $2^{e_{\\max}-1}$ "
+                       "in magnitude, only I1 to I3 and I5: such a bound may come out infinite where the exact one is "
+                       "finite.")
+        if x is not None and x["tight"]["kind"] == "none":
+            out.append("Any distance from the bounds of the result to those of the exact range.")
+        if "width" in kinds:
+            out.append("That the result is the tightest `double` above the %s; and where the width is beyond "
+                       "$2^{e_{\\max}-1}$, anything but that it is at least the %s." % (
+                           ("half width",) * 2 if kinds["width"].get("half") else ("width",) * 2))
+        env = ("its %s rounded upward, and no flush to zero of results or operands" % words if mode == "upward" else
+               "its %s rounded to nearest, and no flush to zero of results or operands" % words if mode == "nearest"
+               else "no flush to zero of results or operands (its result does not depend on the rounding mode)")
+        out.append("What the compiled code gives where its environment is not the one of the statement: %s. That is "
+                   "the program's to make so, as [The round-up interval](../concepts/upward.md#what-the-program-"
+                   "guarantees) says, and no proof covers that step ([What is not machine-checked]"
+                   "(../concepts/correctness.md#what-is-not-machine-checked))." % env)
+        return out
+
+    # The index and the nav.
+    def short(self, name):
+        """One line for the index."""
+        e = self.entries[name]
+        parts = []
+        for x in e["ensures"]:
+            kind = x["kind"]
+            if kind == "encloses_interval":
+                s = set_tex2(x["set"], x.get("numbers", []))
+                t = x["tight"]
+                res = {k: x[k] for k in ("upper", "nlower", "lower") if k in x}
+                what = ("state of two limbs" if "nlower" in res and isinstance(res["upper"], list) else
+                        "state of one limb" if "nlower" in res else "interval of one limb")
+                if t["kind"] == "outward":
+                    b = constant2(t["abs"])[0]
+                    how = "each bound within $%s\\,\\lvert v\\rvert%s$ of the range's" % (
+                        constant2(t["rel"])[0], "" if b == "0" else " + " + b)
+                else:
+                    how = {"rounded": "the range rounded outward", "exact": "exactly the range",
+                           "none": "no distance to the range claimed"}[t["kind"]]
+                parts.append("a canonical %s that contains every $%s$; %s" % (what, s, how))
+            elif kind == "certain":
+                text = self.certain(name, x)[0].replace(": the answer is exact.", "; exact")
+                parts.append(re.sub(r"^\$\w+\$ is ", "", text))
+            elif kind == "same_set":
+                parts.append("%s with the same members, exactly" % self.noun(name, x["of"]))
+            elif kind == "makes_interval":
+                parts.append("the state of $[%s, %s]$, canonical; the whole line for a NaN bound and for the same "
+                             "infinity twice" % (tex2(x["from"]["lower"]), tex2(x["from"]["upper"])))
+            else:
+                top = "\\mathrm{RU}(W + %s\\,W + %s)" % (constant2(x["rel"])[0], constant2(x["abs"])[0])
+                parts.append("%s, at most $%s$ for $W \\le 2^{e_{\\max}-1}$; a NaN for the empty set" % (
+                    "at least half the width $W$" if x.get("half") else "at least the width $W$",
+                    "\\mathrm{RU}(%s / 2)" % top if x.get("half") else top))
+        return "; ".join(parts)
+
+    def rows(self, gid):
+        """The rows of the index of the group gid."""
+        rows = []
+        for name, p in self.table.items():
+            forms = [f for f in p["forms"] if (f["group"] or p["group"]) == gid]
+            if not forms and not (p["group"] == gid and not p["forms"]):
+                continue
+            codes = []
+            for f in forms:
+                if f["code"] not in codes:
+                    codes.append(f["code"])
+            ops = ", ".join("`%s`" % c for c in codes) if codes else "none (internal)"
+            operands = operand_types(forms[0]) if forms else "-"
+            status = "" if self.entries[name]["ieee_status"] == "proved" else " **UNVERIFIED**"
+            rows.append("| %s | %s | %s | [`%s`](%s.md)%s |" % (ops, operands, self.short(name), name, name, status))
+        return rows
 
 
 def in_root(root, rel):

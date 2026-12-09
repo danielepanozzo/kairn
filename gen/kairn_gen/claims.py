@@ -57,7 +57,7 @@ def kernel_claims(k, kernels):
         out['domain'] = 'extended'
     if not k.real_model:
         out['ieee_only'] = True
-    if k.upward:
+    if k.upward or k.upward2:
         out['rounding'] = k.rounding
     out.update(inputs=[_group(g) for g in k.inputs], outputs=[_group(g) for g in k.outputs])
     if k.value is not None:
@@ -252,4 +252,15 @@ def claims(kernels):
     if folds:
         doc['folds'] = [(map_claims if fd.is_map else conv_claims if fd.is_conv else bv_claims if fd.is_bv else
                          bv_conv_claims if fd.is_bv_conv else fold_claims)(fd, kernels) for fd in folds.values()]
+    return json.dumps(doc, indent=2) + '\n'
+
+
+def claims_upward2(kernels):
+    """gen/claims_upward2.json: the kernels of the two-limb round-up interval (ir.KernelSet.upward2,
+    docs/developer/design/upward-multi.md), in their order, in the document of gen/claims.json (its
+    schema, its fields), a file of its own so that gen/claims.json stays what it was. Each says its
+    rounding (upward; nearest for the conversion to the default type), and names its states
+    bound-major: {"upper": [UH, UL], "nlower": [NH, NL]}, required upward(UH, UL, NH, NL)."""
+    upward2 = getattr(kernels, 'upward2', {})
+    doc = {'schema': SCHEMA, 'kernels': [kernel_claims(k, upward2) for k in upward2.values()]}
     return json.dumps(doc, indent=2) + '\n'

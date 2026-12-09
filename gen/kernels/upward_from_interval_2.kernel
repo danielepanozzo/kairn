@@ -1,0 +1,41 @@
+# An interval of two limbs rounded upward from the default Interval<double, 2>
+# (docs/developer/design/upward-multi.md, "The kernels"): the header's from_limbs_r, the pairs (h0,
+# -l0) and (h1, -l1) made upper-normalized by a Fast2Sum rounded upward, a zero second limb after a
+# head that is infinite or +-MAX, the empty set for the default one. Requires the rounding mode
+# upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+# -frounding-math, MSVC /fp:strict). Not exact: each second limb is the rest rounded upward, and
+# the claim is each bound within 4u^2|v| of the default bound v; what it computes, the least upper
+# pair at or above each bound, is proved too (IeeeUpward2Exact.v, upward_from_interval_2_pairs).
+kernel:        upward_from_interval_2
+rounding:      upward
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      interval xl xu
+ensures:       encloses_interval zuh,zul znh,znl x x=xl,xu tight=outward;rel=4*u^2;abs=0;when=bounded_when bounded_when=abs_le(x,-1) bounded_only_when=abs_le(x,omega)
+min_precision: 1
+source:        from_limbs_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Exact.v upward_from_interval_2_correct
+entry:         yes
+cone_exempt:   each lane is a bound of its own and a head that is not finite is part of a state (an unbounded bound, or the empty set); the specials are selected after explicit tests; encloses_interval states what comes out
+
+# H = (h0, -l0), L = (h1, -l1): exact upper pairs of hi and -lo
+hhu = copy(xu0)                  | hhn = neg(xl0)
+hlu = copy(xu1)                  | hln = neg(xl1)
+# (s, t) = fast_two_sum(H, L), |H| >= |L| lane by lane
+su = add_ru(hhu, hlu)            | sn = add_ru(hhn, hln)
+aru = sub_ru(hhu, su)            | arn = sub_ru(hhn, sn)
+tu = add_ru(aru, hlu)            | tn = add_ru(arn, hln)
+mau = abs(su)                    | man = abs(sn)
+mku = lt(mau, const max)         | mkn = lt(man, const max)
+mbu = not(mku)                   | mbn = not(mkn)
+tcu = select(mbu, 0, tu)         | tcn = select(mbn, 0, tn)            # a head +-MAX or infinite: a zero second limb
+em = eq(xl0, const inf)                                                # the default empty set (+inf, -inf)
+zuh = select(em, const nan, su)  | znh = select(em, const nan, sn)
+zul = select(em, const nan, tcu) | znl = select(em, const nan, tcn)

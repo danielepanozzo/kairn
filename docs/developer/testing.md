@@ -43,11 +43,13 @@ The tests that `ctest` runs in the build directory, by name:
 | `crosscheck.compiled.K.F` | Kernel K compiled with the build's compiler and flags, scalar (`gen/tests/runner.cpp`) and packed (`gen/tests/packed_runner.cpp`, the backend of the target, [below](#packed-kernels)), once as the flags stand and once with each contraction setting added to them ([below](#contraction)): each of these runners on the same 6 000 random cases of format F (`binary64`, `binary32`) from every stratum; the packed runners with the requests assigned to the lanes by a seeded permutation, under the guard that the registers mixed kinds, and the one with the build's flags also consecutively ([below](#packed-kernels)). |
 | `crosscheck.lanes.fault.F` | A packed runner with a fault planted in a copy of `mul_2_2_full` (its special-value select reads the mask of the neighboring lane, `tests/lanes/`) passes the cross-check of format F with the consecutive assignment where no register mixes a non-finite operand with finite ones, and fails it, by the oracle's verdict, with the permuted one; the guard refuses the consecutive assignment of the same stream ([below](#packed-kernels)). |
 | `crosscheck.compiled.FOLD.F` | A fold (a sum or a dot product over arrays) compiled likewise: the scalar runners on 300 random arrays of format F, of every length class and in every order, and the packed runners on 200 arrays in the lane order of their register ([below](#cross-checks)). A map, a fold of maxima and a convolution likewise, on 100 arrays of up to 24 elements (pairs of polynomials of up to 20 coefficients for a convolution, which has no packed form). |
+| `crosscheck.compiled.upward2` | The kernels of the round-up interval of two limbs ([Two limbs](#two-limbs), label `upward`; not with MSVC or clang-cl) through the runners `kairn-gen-upward2-runner-register`, `-arrays` and `-numbers`, `gen/tests/upward2_runner.cpp` built with the build's compiler and flags and the option of `kairn::upward`: the form the target chooses, the same with the packed backend's option and the kernels of arrays run through their array forms, and the two-number form forced; `tests/crosscheck_upward2.py` gives each the requests of `gen/tests/test_upward2_cxx.py` (300 random cases per kernel from every stratum, every pair of special operands, 150 per composition of `gen/tests/upward2_compositions.inc`), and each runner's lines must be the interpreter's in the runner's machine forms, byte for byte. |
 | `crosscheck.compiled.upward_K.F` | A kernel of the round-up interval ([below](#the-round-up-interval), label `upward`) through the runners of its family, `gen/tests/upward_runner.cpp` built with the build's compiler and flags and the option of `kairn::upward`, each holding an upward scope: in the form the target chooses (one register), the same with the array forms of the six kernels that have one, and the two-number form forced; on the 2 000 cases of an interval kernel (`KAIRN_CROSSCHECK_INTERVAL_QUICK_CASES`) from every stratum of the oracle's family `upward`. |
 | `emulated.arith`, `crosscheck.emulated.K` | The emulated limb type against the machine's `float` and `double` and the oracle's rounding, with planted faults; the kernels printed for it, on `next_up`, `two_prod`, `mul_2_2_full` and `sum_2` in `fp:8:-14:1`, through both its runners and the interpreter, the same bytes, judged by the oracle ([below](#the-emulated-formats)). |
 | `objcode.check` | Every kernel compiled with the build's compiler in five configurations of its flag matrix, scalar and packed, for `double` and `float`: the fused multiply-adds and the plain multiplications of its object code are what `gen/objcode.json` says the IR asks for ([below](#object-code)); and in one of them the operations of `Ball` outlined and external, each a call of a function with the counts of its kernel ([below](#the-operations-of-ball-outlined-and-external)). |
 | `objcode.controls` | The textbook `a * b + c` fails that check in exactly the configurations where its program sees the compiler fuse it, and in at least one; counts changed on purpose fail it. |
 | `objcode.test` | The checker's own tests, on stored disassemblies of every format it reads (Python only). |
+| `objcode.upward2` | The kernels and compositions of two limbs (`tests/objcode/upward2_unit.cpp`, `objcode.py --upward2 --tier quick`), with the options of `kairn::upward` ([Two limbs](#two-limbs)): the counts of each listing's operations, no contraction, no negated multiplication but the program's own, no call but the products' cold functions. Not with MSVC or clang-cl. |
 | `objcode.upward` | The kernels of the round-up interval (`tests/objcode/upward_unit.cpp`, `objcode.py --upward`), with the options of `kairn::upward`, in the quick tier's configurations of their matrix ([below](#object-code), [The round-up interval](#the-round-up-interval)): no fused multiply-add, no negated multiplication, the multiplications and the maxima asked for, an `fmax` only for each NaN test of two operands on arm64 (`unord`, since 0.4.1) and none for a `max_nl`, no call. |
 | `regression.cases` | The stored cases of `tests/regression/cases.txt` (the cases that found a problem, and those that came closest to a claim, [below](#the-regression-cases)) through every compiled runner of the build, the generator's interpreter, and both runners of the public interface with every form of each public kernel, judged by the oracle (`tests/regression/run.py`). |
 | `consume.*` | A CMake project that uses Kairn through `add_subdirectory`, and one through `find_package` after `cmake --install`, build and run a kernel. The first (`tests/consume/subproject.cmake`) also checks that Kairn as a subproject prints no line of its own when configured and that `cmake --install` installs nothing of Kairn's; and that both checks can fail: its notice about `kairn::fma`, made necessary by giving the results of its two compile checks on the command line, appears with `--log-level=VERBOSE`, and with `-DKAIRN_INSTALL=ON` the headers are installed. |
@@ -98,6 +100,7 @@ The tests of the public interface (`tests/api/`, label `api`):
 | `api.upward.limbs.O2`, `.O3` (`api.upward.limbs` with MSVC), `.checked`, `.numbers` | `Interval<T>::from_limbs` and `to_limbs` on arrays the program reads and writes as `T` around the calls, at `-O2` and `-O3` whatever the build's flags: the case of two floats loaded and stored through a pointer of another type, which GCC 13 miscompiled at both levels before `gen/upward.hpp` went through `__m128i` (`tests/api/upward/limbs.cpp`); and at `-O3` (the build's flags with MSVC) with `KAIRN_CHECKS` 1 and in the two-number form. |
 | `api.upward.reject.*` | The compile-time guard of `kairn/upward.hpp` (case 119 of `tests/api/reject.cpp`): GCC without `-frounding-math`, MSVC without `/fp:strict` and with `/fp:contract` stop the build with the guard's message, and the same options with `KAIRN_UPWARD_OPTIONS_UNCHECKED` compile. And the type (cases 120 to 146), compiled with the option of `kairn::upward`: an implicit conversion between `kairn::upward::Interval<T>` and `kairn::Interval<T, 1>` in either direction (`implicit_from_default`, `implicit_to_default`), an operation of the two types (`mixed_operator`, `mixed_operator_default_first`, `mixed_comparison`, `mixed_hull`), the constructor and a sum in a constant expression (`not_constexpr.make`, `.add`), the members it does not have (`no_midpoint`, `no_radius`, `no_mid_rad`, `no_split`), the conversions to and from a `Ball`, a comparison operator, a division, the interval of an `Interval<T, 2>` (`no_ball`, `no_from_ball`, `no_comparison_operator`, `no_division`, `no_two_limbs`); against a copy of the headers in which every kernel of `gen/upward.hpp` is unverified (`tests/api/upward/reject_fixture.cmake`), an operator, the constructor, a member, a comparison, a function on arrays, the conversion from the default interval and the product by a number written without the marker (`unverified.*`); and with one kernel unverified, the others proved, `x + t`, `x * t` and `x.contains(t)`, which must not compile through the interval of `t` either (`unverified_only.upward_add_num_1`, `.upward_mul_num_1`, `.upward_contains_1`). Each control writes what compiles instead. |
 | `api.upward.moves.LEVEL`, `.numbers`, `.avx2`, `.checked`, `.without_options`, `.unchecked` | What the compiler does to code next to a scope's boundary (`tests/api/upward/moves.cpp`, [below](#code-next-to-a-scopes-boundary)), at each optimization level whatever the build's flags (LEVEL `O0` to `O3`; with MSVC `Od`, `O1`, `O2` and `O2_GL`, `/O2 /GL` linked with `/LTCG`; with clang-cl `Od`, `O1`, `O2`: `tests/api/upward/levels/`), and with the build's flags in the two-number form, built for AVX2 as above, with `KAIRN_CHECKS` 1 (a handler of `KAIRN_ENVIRONMENT_FAILURE` that records: the first two groups must report nothing), with Clang without the options (the first group gated, the others reported), and with GCC and MSVC without the options and with `KAIRN_UPWARD_OPTIONS_UNCHECKED` (reported, not gated). Three groups of probes, for `double` and `float`, in several shapes: the header's own operations never merged with the same operation before the scope, never computed above its write of the mode or below its restoring write (fails otherwise); values taken across a boundary through `pass()`, `to_interval()` or memory computed on the side where the program wrote them (fails otherwise); the same computations without `pass()`, and the program's own results used only after their scope, reported. |
+| `api.upward2.*` | The round-up interval of two limbs, `kairn/upward2.hpp` (`tests/api/upward2/`, [Two limbs](#two-limbs)): its exact checks in each form (`api.upward2.check`, `.numbers`, `.avx2`, `.checked`), the self-check in each form and without the options (`api.upward2.self_test.*`), a scope in one file and the operations in another (`api.upward2.units`), the reports of a checked build (`api.upward2.checks`, `.off`), what must not compile (`api.upward2.reject.*`), and the example of its concept page (`api.example.concepts_upward2.*`). Not with MSVC or clang-cl. |
 | `api.upward.rosetta.self_test`, `api.upward.rosetta.moves` | On arm64 macOS with Apple clang where Rosetta runs x86-64 programs: `self_test.cpp` and `moves.cpp` built for x86-64 with AVX2 and FMA, run under Rosetta, reported and not gated: whether an emulator honors MXCSR's rounding mode is not established ([below](#the-configurations-of-the-design-page)). |
 
 The cases of `api.reject.*`: `tests/api/reject.cpp` is compiled once per test with
@@ -161,6 +164,7 @@ front:
 | `full.api.oracle.upward_K.F` | `api.oracle.upward_K.F` on 10 000 cases instead of 2 000, the quick tier's among them, through the quick tier's runners of `tests/api/upward/runner.cpp` and, on the first form of the kernel only, the debug build's of the same flag matrix ([The round-up interval's environment](#the-round-up-intervals-environment); `tests/full/upward/CMakeLists.txt`). |
 | `full.api.flags.oracle.upward_K.F` | Every public form of a kernel of the round-up interval through the runner of `kairn/upward.hpp` built with each set of that flag matrix, the debug build's included, on the quick tier's 2 000 cases of format F. |
 | `full.api.upward.flags.S.self_test`, `.moves`, `.differential` | `api.upward.self_test`, `api.upward.moves` and `api.upward.differential` built with each set S of that matrix: with `KAIRN_CHECKS` 1 in the debug build and the sets `checks` (`moves.cpp` then in its checked form, whose first two groups must report nothing), with whole-program optimization in the set `O2-GL` of MSVC, and in the set `O2-no-option` of Clang, Apple clang and clang-cl without the option, as the quick tier's builds without it (the self-check's advice checked, the first group of `moves.cpp` gated and the others reported). |
+| `full.crosscheck.compiled.upward2`, `full.objcode.upward2`, `full.api.upward2.check` | The tests of two limbs on more: the runners of the quick tier on 6 000 random cases per kernel and 3 000 per composition; the object code at `-O0` to `-O3`; the exact checks on 1 000 000 cases per class, four threads ([Two limbs](#two-limbs)). |
 | `full.crosscheck.interp.K` | Kernel K run by the generator's interpreter on **every** operand combination of a toy format. |
 | `full.crosscheck.interp-restricted.K` | Kernel K run by the interpreter on every operand of a **restricted** domain of a toy format, for the kernels whose whole enumeration is too long. |
 | `full.crosscheck.interp-sampled.K` | The same kernels on 20 000 random cases of the whole toy format, from every stratum; and the interval kernels whose shape names a sampled format of its own (`_toy_sampled...` of `tests/CMakeLists.txt`), on 20 000 random cases of that format. |
@@ -2279,6 +2283,99 @@ zero, which no claim states. Every negation dropped, sum made a difference, oper
 inverted, `&` or `|` exchanged, selection exchanged, NaN constant made an infinity and maximum with
 its operands exchanged (the one that returns the NaN) fails the cross-checks of both tiers.
 
+### Two limbs
+
+The 21 kernels of the round-up interval of two limbs (`upward_*_2`, `include/kairn/gen/upward2.hpp`,
+printed by `gen/kairn_gen/upward2_cpp.py`; the [design page](design/upward-multi.md), "Generated code
+and speed"; whether each is proved: the [proofs page](../proofs/index.md)) and the type that calls
+them, `kairn::upward::Interval<double, 2>` of `kairn/upward2.hpp`
+([Two limbs](../concepts/upward.md#two-limbs)). Their tests have the label `upward`, are registered
+with `KAIRN_UPWARD_TESTS` on, and only with GCC- and Clang-style compilers: the header refuses MSVC,
+and clang-cl, which it does not refuse, has never been tested with it; CMake says so when it runs.
+The CI runs them in its Linux and macOS jobs; its Windows jobs have none.
+
+- **The cross-checks**, `crosscheck.compiled.upward2` and `full.crosscheck.compiled.upward2`: the
+  runner `gen/tests/upward2_runner.cpp` built by CMake three times (`tests/CMakeLists.txt`,
+  `_upward2_compiled`) with the build's compiler, flags and the option of `kairn::upward`: the form
+  the target chooses (`kairn-gen-upward2-runner-register`), the same with the packed backend's option
+  (`-arrays`, which runs the kernels of arrays through their array forms too), and the two-number form
+  forced (`-numbers`). `tests/crosscheck_upward2.py` gives each the requests of the generator's test
+  below (random cases of every stratum per kernel, every pair of special operands, and the
+  compositions of `gen/tests/upward2_compositions.inc`) and compares its lines, the arrays' too, byte
+  for byte with the interpreter's in the runner's machine forms: 300 cases per kernel and 150 per
+  composition in the quick tier, 6 000 and 3 000 in the full tier.
+- **The generator's cross-checks**, `gen/tests/test_upward2_cxx.py` (`kairn-gen test`), the same
+  comparison with a matrix of builds that CMake does not make: the runner built with each compiler at
+  `-O2` and `-O3`, with `-ffp-contract=off`, `on` and `fast`, in the target's form and in the
+  two-number form (on x86-64 with and without `-mavx2`), and once with Clang at `-O2` without
+  `-frounding-math`. It also runs the **compositions** of `gen/tests/upward2_compositions.inc` (45):
+  several kernels inlined into one function, every output that the printer leaves without a barrier
+  (rule U4′ of the design page: those of the kernels that only move, compare and select, and those of
+  `upward_make_2`) given to every kernel that rounds and reads a pair, and products of the program
+  (`a * b`, `-(a * b)`) given to `upward_make_2`, to the conversion from one limb and to the kernels
+  with a number, compared byte for byte with the interpreter run kernel by kernel; and it checks that
+  the file and its models agree, and that every such output reaches every such kernel. The build
+  without `-frounding-math` leaves out the compositions in which the program computes a product in a
+  scope: that is the program's own code, which needs the options, and Clang 18 on x86-64 computed the
+  program's `-(a * b)` rounded upward as `(-a) * b` there, whatever the barriers.
+- **The object code**, `objcode.upward2` (`--tier quick`) and `full.objcode.upward2` (`--tier
+  full`): `tests/objcode/objcode.py --upward2`, the object code of `tests/objcode/upward2_unit.cpp`
+  (a function per kernel, per kernel of arrays and per composition) with `-frounding-math`, at `-O2`
+  and `-O3` (`--tier full`: `-O0` to `-O3`), each with the three contraction settings, in the
+  target's form, in the two-number form, and on x86-64 without the packed options: under `on` and
+  `fast` every function has the fused multiply-adds, multiplications, additions and subtractions and
+  negated multiplications it has under `off` (no contraction, no reassociation); under `off` a
+  kernel without a branch has the counts of its listing (`gen/objcode_upward2.json`) and a
+  composition the sum of its kernels' and its program's products; no negated multiplication but the
+  program's own `-(a * b)` (rule U3), no call outside the object, no call of a kernel but the cold
+  functions of the products.
+- **The type**, `tests/api/upward2/` (its `CMakeLists.txt` lists them): `api.upward2.check`, the
+  exact checks of `check.cpp` (exact integer arithmetic in `exact.hpp`): every operation and function
+  on arrays, on random operands of eleven classes (20 000 per class in the quick tier, 1 000 000 in
+  `full.api.upward2.check`) and on every pair of a list of special values, must give a canonical
+  result that contains the exact range, and, where the operands are bounded and the range within
+  $2^{1022}$, a result within the bound of its statement; the sum and the difference on arrays must
+  give the operators' results, and the product on arrays, whose kernel is its own
+  (`upward_mul_sel2_2`), is counted where it differs from the operator's and must give the
+  operator's result wherever a head is $\pm\Omega$ (its listing hands such elements to the
+  operator's kernel); near $\Omega$, products of narrow intervals at heads whose product is
+  $\mathrm{pred}(\Omega)$ or just below it (from the factors of $2^{52} - 1$, a tenth of the
+  class count, at least 1 000), where the old listing returned pairs that are not canonical
+  ([open question 7](design/upward-multi.md#open-questions)); the members (the bounds,
+  the predicates, the width and the radius, the conversions to and from one limb and the default
+  type) against their definitions. In each form: the build's flags, the two-number form
+  (`.numbers`), AVX2 (`.avx2`, on x86-64 where the build's flags do not give it), and a checked build
+  (`.checked`, which must report nothing). `api.upward2.self_test.*`: `kairn::upward::self_test()`
+  with the checks of two limbs, in each form and, with Clang, without the options. `api.upward2.units`:
+  a scope in one file and the operations in another (`tests/api/upward/units_a.cpp` with
+  `units_b.cpp`). `api.upward2.checks`, `.checks.off`: each report of a checked build, through a
+  `KAIRN_ENVIRONMENT_FAILURE` of the program's own, and none without. `api.upward2.reject.*`: what
+  must not compile (`reject.cpp`): each operation that no kernel of two limbs computes, with the
+  message that says so; `Interval<float, 2>`; the type without `kairn/upward2.hpp`; the constructor
+  from the default type; the implicit conversions and the operations that mix one and two limbs or
+  the default type; and, against a copy of the headers in which the kernels of
+  `include/kairn/gen/upward2.hpp` are unverified (`tests/api/upward/reject_fixture.cmake` with
+  `UPWARD_HEADER=upward2.hpp`), each kind of operation written without the marker, and `x + t` with
+  only `upward_add_num_2` unverified. `api.example.concepts_upward2.*`: the example of the concept
+  page under each contraction setting.
+- **The consumers**: `consume.add_subdirectory` and `consume.find_package` also build
+  `tests/consume/consume_upward2.cpp`, which includes `kairn/upward2.hpp` through `kairn::upward`
+  and `kairn::fma` (not with MSVC or clang-cl).
+
+```sh
+ctest --test-dir build -L upward -R upward2 --output-on-failure        # the quick tier's
+python3 gen/kairn-gen test -k test_upward2_cxx            # the runner in every form, the compositions
+python3 tests/objcode/objcode.py --cxx g++ --flags=-mfma --packed-flags="-mavx2 -mfma" \
+    --upward2 --tier full --jobs 8 --workdir objcode
+```
+
+On the tree where step M5 of the design page joined the proofs (2026-12-09), with Apple clang 21
+and GCC 16 on an Apple M3 Max and GCC 13 and Clang 18 on an AMD EPYC 7452: the object code of the
+207 functions of each form right at every level of the full tier with each compiler. Until step M8
+the generated kernels were also compared with the experimental two-limb header they were written
+from (`gen/tests/upward2_compare.py`), which step M8 removed with that header: the comparison's last
+results are in the design page ([Measured (step M5)](design/upward-multi.md#measured-step-m5)).
+
 ## The round-up interval's environment
 
 `tests/api/upward/` holds the tests of `kairn/upward.hpp`
@@ -2465,11 +2562,13 @@ tests that pin each:
 
 ## The experimental headers
 
-The headers of `kairn/experimental/`, the intervals of two and four limbs rounded upward, are
-**EXPERIMENTAL and NOT VERIFIED** ([Two and four limbs rounded upward](../concepts/experimental.md)):
-they have no kernel, so no cross-check, no oracle and no proof covers them. Their tests are the exact
-checks of the experiments they came from, which are tests, not proofs, in `tests/experimental/`
-(label `experimental`). They are registered with `KAIRN_EXPERIMENTAL_TESTS` on, the default, and
+The headers of `kairn/experimental/`, the interval of four limbs rounded upward and its functions on
+arrays, are **EXPERIMENTAL and NOT VERIFIED** ([Four limbs rounded upward](../concepts/experimental.md)):
+they have no kernel, so no cross-check, no oracle and no proof covers them. (The experimental two-limb
+header left with step M8 of the [design page](design/upward-multi.md), for the library's
+`kairn/upward2.hpp`, whose tests are [above](#two-limbs).) Their tests are the exact checks of the
+experiment they came from, which are tests, not proofs, in `tests/experimental/` (label
+`experimental`). They are registered with `KAIRN_EXPERIMENTAL_TESTS` on, the default, and
 only with GCC- and Clang-style compilers: with MSVC and clang-cl none is built, since the headers
 refuse MSVC and Windows was never part of the experiments, and CMake says so when it runs. Every
 program defines `KAIRN_EXPERIMENTAL_UNVERIFIED`, the opt-in, and links `kairn::upward` and
@@ -2478,24 +2577,24 @@ where the build asks for them (as the CI does).
 
 | Test | What it checks |
 |---|---|
-| `experimental.upward2.check`, `experimental.upward4.check` | The programs of the experiments, `experiments/upward2/tests/check.cpp` and `experiments/upward4/tests/check.cpp`, with the build's flags and, where the packed kernels use it, AVX2; on `KAIRN_EXPERIMENTAL_QUICK_CASES` cases (20 000) of each class of operands, seed 1, two threads. Each operation's result must contain the exact range, computed in exact integer arithmetic (`experiments/upward2/tests/exact.hpp`), and keep the type's invariant, for the type and for the forms of the measurements (`experiments/upward*/include/`); each element of a function on arrays (`upward2_arrays.hpp`, `upward4_arrays.hpp`) must be the type's operator's result bit for bit; then every pair of a list of special values, against the exact range in the extended reals, through the operators and, for four limbs, through the functions on arrays; the four-limb program also compares its exact path with the best quadruple of exact arithmetic, prints the share of each operation's results that took it, requires the type's sum to give the bits of the form `tested` (the sum until 2026-11-28) wherever that form kept its fast path, and checks the steps of the sum's cascade in exact arithmetic (each exact, the rest below a unit of the last term, and an upper bound with the operands in the wrong order). The program's exit status is the test's |
-| `experimental.headers` | `tests/experimental/headers.cmake` reads the tree: every header of `include/kairn/experimental/` starts with the banner, and its first preprocessor lines are the guard of the opt-in; no other header of `include/kairn/` includes one, and nothing of the library or of its CMake package defines `KAIRN_EXPERIMENTAL_UNVERIFIED`; under `experiments/`, `kairn/experimental/` holds only the forms of the measurements (`*_forms.hpp`), so that a header a client includes cannot stay there without the banner; `gen/claims.json` and the reference pages name none of them |
-| `experimental.opt_in.HEADER` | Each of the four headers, included in a file that has not defined the opt-in, stops the build with its message, and the control, which defines it, compiles under `-Wall -Wextra -Wpedantic -Werror`, for AVX2 where the packed kernels are (`opt_in.cpp`, through `tests/api/compile_fail.cmake`) |
+| `experimental.upward4.check` | The program of the experiment, `experiments/upward4/tests/check.cpp`, with the build's flags and, where the packed kernels use it, AVX2; on `KAIRN_EXPERIMENTAL_QUICK_CASES` cases (20 000) of each class of operands, seed 1, two threads. Each operation's result must contain the exact range, computed in exact integer arithmetic (`tests/api/upward2/exact.hpp`), and keep the type's invariant, for the type and for the forms of the measurements (`experiments/upward4/include/`); each element of a function on arrays (`upward4_arrays.hpp`) must be the type's operator's result bit for bit; then every pair of a list of special values, against the exact range in the extended reals, through the operators and through the functions on arrays, and their structure (empty, which bounds are infinite) against the round-up interval of two limbs (`kairn/upward2.hpp`); the program also compares its exact path with the best quadruple of exact arithmetic, prints the share of each operation's results that took it, requires the type's sum to give the bits of the form `tested` (the sum until 2026-11-28) wherever that form kept its fast path, and checks the steps of the sum's cascade in exact arithmetic (each exact, the rest below a unit of the last term, and an upper bound with the operands in the wrong order). The program's exit status is the test's |
+| `experimental.headers` | `tests/experimental/headers.cmake` reads the tree: every header of `include/kairn/experimental/` starts with the banner, and its first preprocessor lines are the guard of the opt-in; no other header of `include/kairn/` includes one, and nothing of the library or of its CMake package defines `KAIRN_EXPERIMENTAL_UNVERIFIED`; under `experiments/`, `kairn/experimental/` holds only the forms of the measurements (`*_forms.hpp`), so that a header a client includes cannot stay there without the banner; `gen/claims.json`, `gen/claims_upward2.json` and the reference pages name none of them, nor their namespace (the public `kairn/upward2.hpp` and `kairn/gen/upward2.hpp` are not experimental, and the path of a header that `include/kairn/experimental/` no longer has may be cited: the two-limb kernels cite the experimental header of 0.5.0 their algorithms come from) |
+| `experimental.opt_in.HEADER` | Each of the two headers, included in a file that has not defined the opt-in, stops the build with its message, and the control, which defines it, compiles under `-Wall -Wextra -Wpedantic -Werror`, for AVX2 where the packed kernels are (`opt_in.cpp`, through `tests/api/compile_fail.cmake`) |
 | `experimental.example` | The example of the concept page (`docs/examples/cpp/concepts_experimental.cpp`), which checks its own results against the exact values; what it prints must be the text the page shows |
-| `experimental.consume.add_subdirectory`, `experimental.consume.find_package` | A project (`tests/consume/experimental/`) whose program includes every experimental header through `kairn::upward` and `kairn::fma` in a file that defines the opt-in, compiled with `-Wall -Wextra -Wpedantic -Werror` as a client may, and runs an operation of each type and of each header of functions on arrays (the four-limb one compared bit for bit with the operator): with Kairn added by `add_subdirectory`, and found by `find_package` after `consume.install` |
+| `experimental.consume.add_subdirectory`, `experimental.consume.find_package` | A project (`tests/consume/experimental/`) whose program includes every experimental header through `kairn::upward` and `kairn::fma` in a file that defines the opt-in, compiled with `-Wall -Wextra -Wpedantic -Werror` as a client may, and runs operations of the type and its function on arrays (compared bit for bit with the operator): with Kairn added by `add_subdirectory`, and found by `find_package` after `consume.install` |
 
-**The full tier**: `full.experimental.upwardL.VARIANT.LEVEL`, the same checks of both types in each
-variant of the experiments' own projects, at `-O2` and at `-O3`, on `KAIRN_EXPERIMENTAL_CASES`
-cases (100 000) of each class, seed 2: `native`, as in the quick tier; `numbers`, the form of plain
-doubles forced (`KAIRN_UPWARD2_FORM_NUMBERS`); `checked`, with `KAIRN_CHECKS` 1; and, on x86-64,
-`sse`, FMA without AVX2. That is 12 tests on arm64 and 16 on x86-64. The experiments' own projects,
-`experiments/upward2/CMakeLists.txt` and `experiments/upward4/CMakeLists.txt`, build the same
-programs for longer runs: before the headers came to the library the experiments ran them on 2
+**The full tier**: `full.experimental.upward4.VARIANT.LEVEL`, the same checks in each variant of
+the experiment's own project, at `-O2` and at `-O3`, on `KAIRN_EXPERIMENTAL_CASES` cases (100 000)
+of each class, seed 2: `native`, as in the quick tier; `numbers`, the form of plain doubles forced
+(`KAIRN_UPWARD2_FORM_NUMBERS`, the name the four-limb header kept from the two-limb experiment);
+`checked`, with `KAIRN_CHECKS` 1; and, on x86-64, `sse`, FMA without AVX2. That is 6 tests on arm64
+and 8 on x86-64. The experiment's own project, `experiments/upward4/CMakeLists.txt`, builds the same
+programs for longer runs: before the headers came to the library's tree the experiments ran them on 2
 million cases per class with Apple clang 21 and GCC 16 on the Mac and GCC 13 and Clang 18 on the
 Linux machine, at `-O2` and `-O3`, and the four-limb programs of the full tier ran so again, in every
 variant, on the code with the sum's cascade (2026-11-28 to 2026-11-30).
 
-**Time**, on the code of version 0.5.0 with the four-limb sum's cascade and the four-limb checks'
+**Time**, on the code of version 0.5.0 (with the two-limb experiment's tests, since removed) with the four-limb sum's cascade and the four-limb checks'
 classes of far magnitudes (21 classes, 8 of them added), each tier run alone with `ctest --parallel 4`:
 on the Mac with Apple clang 21 and GCC 16 (2026-11-30), the ten tests of the quick tier (and the
 installation the consumer tests use) took 17 and 21 seconds of processor time (6 s elapsed), the two
@@ -2507,8 +2606,8 @@ elapsed), each 22 to 72 s. The hosted runners of the CI are slower; the full tie
 over the two shards of each Linux x86-64 job.
 
 **What they do not test**: a result on operands that no class samples (tests sample; a proof would
-cover every operand); MSVC, clang-cl and Windows; and nothing here measures speed (the benchmarks,
-`KAIRN_BENCH_UPWARD2` and `KAIRN_BENCH_UPWARD4`, are off by default and run by hand).
+cover every operand); MSVC, clang-cl and Windows; and nothing here measures speed (the benchmark,
+`KAIRN_BENCH_UPWARD4`, is off by default and run by hand).
 
 ## The program's names
 

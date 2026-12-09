@@ -795,7 +795,8 @@ int main() {
     sink = kairn::unverified(u / w).upper();
 #endif
 #elif KAIRN_TEST_CASE == 136
-    // No round-up interval of two limbs, and none made of an Interval<T, 2>.
+    // No round-up interval of one limb made of an Interval<T, 2>. (The round-up interval of two limbs
+    // is in kairn/upward2.hpp, which this file does not include: tests/api/upward2/reject.cpp.)
 #if defined(KAIRN_TEST_CONTROL)
     const UI z(i);
 #else

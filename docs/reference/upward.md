@@ -115,3 +115,54 @@ MSVC a barrier per scope, with a weaker assurance). It is the program's to arran
 kernels that do not round (the negation, the hull, the intersection, the constructor, the
 conversions, the predicates and the comparisons) give the same result in every rounding mode; they
 still assume no flush to zero, under which a comparison reads a subnormal number as zero.
+
+## Two limbs
+
+The round-up interval of two limbs, `kairn::upward::Interval<double, 2>` of `kairn/upward2.hpp`
+([Two limbs](../concepts/upward.md#two-limbs)), has 21 kernels, `upward_*_2`, with claims of their
+own, `gen/claims_upward2.json`, from which `docs/tools/reference.py` prints their pages as it prints
+the others ([The round-up interval of two limbs](index.md#the-round-up-interval-of-two-limbs) in the
+index lists them). Their statements are in the IEEE model only, in
+`proofs/gen/Upward2Statements.v`, and `proofs/gen/Upward2Audit.v` prints the axioms of the theorem
+of each that is proved; the plan and its decisions are on the design page,
+[Two and four limbs rounded upward](../developer/design/upward-multi.md). What differs from one limb:
+
+- **The state.** The interval $[a, b]$ is two *upper pairs*: $(u_h, u_l)$ of value $b$ and
+  $(n_h, n_l)$ of value $-a$, each the exact sum of its two limbs, and each *upper-normalized*,
+  $h = \mathrm{RU}(h + l)$, so that $h$ alone is the tightest `double` above the bound. The canonical
+  states: the empty set, both heads NaNs and each second limb a NaN or a zero; a nonempty interval,
+  each pair upper-normalized with finite limbs, or $(+\infty, 0)$ for an unbounded side, a head
+  $\pm\Omega$ with a second limb zero, and $a \le b$. A page names a state by its limbs:
+  $X = [-(x_{nh} + x_{nl}), x_{uh} + x_{ul}]$.
+- **The bounds are not exactly rounded.** I1 to I3 of the arithmetic are those of one limb. In place
+  of I4, a bound: for bounded operands whose exact range has its bounds within $2^{e_{\max}-1}$ in
+  magnitude, half the overflow threshold, the result is bounded and each of its bounds is outside
+  the exact one $v$ by at most $A\,\lvert v\rvert + B$, with $A = 64u^2$ and $B = 16\eta$ for the sums
+  and $A = 40u^2$ and $B = 8\eta$ for the products. In place of I5, one direction: a bounded result
+  has every member of the range within $\Omega$. The slow path of the products,
+  `upward_mul_special_2`, claims no distance at all; the negation is exact; the conversion to one
+  limb and the bounds `lower()` and `upper()` are the bounds rounded outward; the predicates are
+  exact; the conversions from one limb and to the default type have the same members. The width and
+  the radius are rounded up, at least the exact one, and within $A\,W + B$ of it, rounded up, for a
+  width $W$ within $2^{e_{\max}-1}$.
+- **The minimum precision** is 6 bits for the sums, the width and the radius and 7 for the products,
+  where it is 1 for every kernel of one limb: the statements are proved from those precisions on.
+  `double` has 53.
+- **What the statements assume of the operations.** The listings use, besides `add_ru`, `mul_ru`,
+  `unord` and `max_nl`, the operations `sub_ru`, `fma_ru` and `fms_ru` of IEEE 754 rounded upward
+  and four that are taken as variables with a property, as `max_nl` is: the minimum `min_nl`, the
+  tests of the sign `le0` and `lt0`, and the test of equality `same`
+  ([The operations of the IR](../developer/design/upward-multi.md#the-operations-of-the-ir)). Each
+  machine form of each has the property. Two statements assume one property more of an operation,
+  which their descriptions' `assumes:` lines name and their pages print: the square, that the
+  maximum of two NaNs is a NaN, and the product of the functions on arrays, that `same(a, a)` is true
+  for every `a` that is not a NaN. Every machine form has both, so they narrow the functions the
+  statements cover, not the code.
+- **Where the algorithms come from.** Each claim cites the function of the experimental header of
+  version 0.5.0 that its algorithm comes from; that header, unverified, is no longer in the library,
+  and the kernels are what the generator prints from their descriptions.
+
+What is assumed outside the proofs is what it is for one limb ([above](#what-is-assumed-outside-the-proofs)),
+for the operations of two limbs: each operation that rounds upward runs as IEEE 754's in the scope,
+`upward_to_interval_2`'s sums run rounded to nearest outside it, and each `min_nl`, `max_nl`, `le0`,
+`lt0` and `same` runs as one of its machine forms.

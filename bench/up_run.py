@@ -5,6 +5,8 @@
         --runs 4 --out results/upward/bench --machine "..." --commit C [--cpus 32-63] [--item main]
     python3 bench/up_run.py pairs --program build/bench/kairn-bench-up-O2 \\
         --other build/bench/kairn-bench-up-checks-O2 --name linux-gcc-O2 --runs 4 --out ... --item checks
+    python3 bench/up_run.py runs --program build/bench/kairn-bench-up-O2 --item upward2 ...
+        (a program built with -DKAIRN_BENCH_UPWARD2=ON: the round-up interval of two limbs)
 
 `runs` makes RUNS kept runs of one program with the filter of ITEM (FILTERS below), each written as
 ITEM-NAME-rN.json (main-NAME-rN.json for the item main). `pairs` makes RUNS pairs, the program and
@@ -60,6 +62,19 @@ FILTERS = {
              'm2/tp/interval_mul_1/op,m2/tp/interval_mul_1/kairn,m2/tp/interval_mul_1/fenv_loop,'
              'm2/prod/interval_mul_1/op,m2/prod/interval_mul_1/kairn,m2/prod/interval_mul_1/fenv_loop,'
              'm2/sum/interval_add_1/op,m2/sum/interval_add_1/kairn,m2/sum/interval_add_1/fenv_loop'),
+    # The round-up interval of two limbs (kairn/upward2.hpp; a program built with KAIRN_BENCH_UPWARD2):
+    # the type and its functions on arrays (x2, x2a), the default Interval<double, 2> and Ball<double, 2>
+    # on the same operands (x2d) and their packed kernels on the same arrays (x2k), the one-limb type on
+    # the same points (x2u); and beside them, on the operands of Milestone 2, the one-limb type, its
+    # functions on arrays and the default Interval<double, 1> and Interval<double, 2>.
+    'upward2': ('x2/,x2a/,x2d/,x2k/,x2u/,'
+                'upw/tp/interval_add_1/native,upw/tp/interval_sub_1/native,upw/tp/interval_mul_1/native,'
+                'upw/sum/interval_add_1/native,upw/prod/interval_mul_1/native,upw/tp/horner_i1/native,'
+                'upw/lat/horner_i1/native,upw/tp/det3_i1/native,upwa/tp/,'
+                'm2/tp/interval_add_1/op,m2/tp/interval_sub_1/op,m2/tp/interval_mul_1/op,'
+                'm2/sum/interval_add_1/op,m2/prod/interval_mul_1/op,m2/tp/horner_i1/op,m2/lat/horner_i1/op,'
+                'm2/tp/det3_i1/op,m2/tp/det3_i2/op,m2/tp/det3_b2/op,'
+                'm2/tp/interval_add_2/op,m2/tp/interval_sub_2/op,m2/tp/interval_mul_2/op'),
 }
 
 

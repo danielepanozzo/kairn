@@ -1,0 +1,25 @@
+# The radius of an interval of two limbs rounded upward (docs/developer/design/upward-multi.md, "The
+# kernels"): the header's radius, the width times 1/2 rounded up. Requires the rounding mode upward
+# set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+# -frounding-math, MSVC /fp:strict).
+kernel:        upward_radius_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        r
+requires:      upward xuh xul xnh xnl
+ensures:       width r x x=xuh,xul,xnh,xnl rel=64*u^2 abs=16*eta half
+min_precision: 6
+source:        radius of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Sum.v upward_radius_2_correct
+entry:         yes
+cone_exempt:   the result is the head of a sum, +inf for an unbounded interval and NaN for the empty set; width states what comes out
+
+# x + (-x): lane 0 of the sum is U + N, the width; its head is the width rounded up
+(wuh, wnh, wul, wnl) = upward_add_2(xuh, xnh, xul, xnl, xnh, xuh, xnl, xul)
+r = mul_ru(wuh, const up(1/2))   # RU(w / 2)

@@ -1,0 +1,26 @@
+# An interval of two limbs rounded upward from one of one limb
+# (docs/developer/design/upward-multi.md, "The kernels"): the header's from_upward1, the pairs (u,
+# 0) and (n, 0), the empty set (NaN, NaN, NaN, NaN). Exact, in every rounding mode. Requires the
+# rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC
+# and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_from_upward1_2
+rounding:      upward
+input:         pair stored x = xu xn
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xu xn
+ensures:       same_set zuh,zul znh,znl from=xu,xn
+min_precision: 1
+source:        from_upward1 of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Exact.v upward_from_upward1_2_correct
+entry:         yes
+cone_exempt:   each lane is a bound of its own, copied; same_set states what comes out
+
+eu = unord(xu, xu)      | en = unord(xn, xn)
+zuh = copy(xu)          | znh = copy(xn)
+zul = select(eu, xu, 0) | znl = select(en, xn, 0)    # a NaN stays (the empty set), otherwise +0

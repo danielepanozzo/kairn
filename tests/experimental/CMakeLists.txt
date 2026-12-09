@@ -1,6 +1,7 @@
-# The tests of the experimental intervals rounded upward of two and four limbs
-# (include/kairn/experimental/upward2.hpp, upward2_arrays.hpp, upward4.hpp, upward4_arrays.hpp;
-# docs/concepts/experimental.md): EXPERIMENTAL, NOT VERIFIED, opt-in. No bound of these headers is proved; these
+# The tests of the experimental interval rounded upward of four limbs (include/kairn/experimental/
+# upward4.hpp, upward4_arrays.hpp; docs/concepts/experimental.md): EXPERIMENTAL, NOT VERIFIED, opt-in.
+# (The round-up interval of two limbs left the experiments for the library, kairn/upward2.hpp: its
+# tests are ../api/upward2/.) No bound of these headers is proved; these
 # tests are exact checks on the cases they run, not proofs. Label experimental, in the quick tier
 # (../CMakeLists.txt, "The two tiers"; this file labels its tests quick) and, through
 # _kairn_experimental_full_tier below, in the full tier (../full/CMakeLists.txt, full.experimental.*).
@@ -13,16 +14,16 @@
 #
 # The quick tier:
 #
-# - experimental.upward2.check, experimental.upward4.check: the exact checks of the experiments
-#   (experiments/upward2/tests/check.cpp, experiments/upward4/tests/check.cpp, the programs of the
-#   experiments' own projects, which say what they check), with the build's flags, built for AVX2
-#   where the packed kernels are (../CMakeLists.txt, _isa_option), on
+# - experimental.upward4.check: the exact checks of the experiment (experiments/upward4/tests/
+#   check.cpp, the program of the experiment's own project, which says what it checks), with the
+#   build's flags, built for AVX2 where the packed kernels are (../CMakeLists.txt, _isa_option), on
 #   KAIRN_EXPERIMENTAL_QUICK_CASES cases of each class of operands, seed 1, two threads: every
 #   result must contain the exact range, computed in exact integer arithmetic
-#   (experiments/upward2/tests/exact.hpp), and keep the type's invariant, on every operation; each
-#   function on arrays (upward2_arrays.hpp, upward4_arrays.hpp) must give the type's operators'
-#   results bit for bit; then every pair of a list of special values against the exact range in the
-#   extended reals. The program's exit status is the test's.
+#   (../api/upward2/exact.hpp), and keep the type's invariant, on every operation; each function on
+#   arrays (upward4_arrays.hpp) must give the type's operators' results bit for bit; then every pair
+#   of a list of special values against the exact range in the extended reals, and their structure
+#   against the round-up interval of two limbs (kairn/upward2.hpp). The program's exit status is the
+#   test's.
 # - experimental.headers (headers.cmake): every header of include/kairn/experimental/ starts with
 #   the banner and the guard of the opt-in; nothing of the library includes one or defines the
 #   opt-in; experiments/ holds only the forms of the measurements; no claim and no reference page
@@ -37,8 +38,8 @@
 # - experimental.consume.add_subdirectory, experimental.consume.find_package: a project
 #   (../consume/experimental/) whose program includes every experimental header through
 #   kairn::upward and kairn::fma in a file that defines the opt-in, as the page says, compiled with
-#   -Wall -Wextra -Wpedantic -Werror, and runs an operation of each type and of each header of
-#   functions on arrays: with Kairn added by add_subdirectory, and found by find_package after
+#   -Wall -Wextra -Wpedantic -Werror, and runs an operation of the type and of its functions on
+#   arrays: with Kairn added by add_subdirectory, and found by find_package after
 #   consume.install has installed this build tree (KAIRN_INSTALL).
 #
 # The full tier: the same checks in each variant of the experiments' own projects, at -O2 and at -O3,
@@ -52,20 +53,17 @@ set(KAIRN_EXPERIMENTAL_CASES 100000 CACHE STRING
   "Cases per class of operands of the full tier's exact checks of the experimental headers")
 
 # _kairn_experimental_check(TARGET LIMBS VARIANT LEVEL): the program TARGET of the exact checks of
-# the experimental type of LIMBS limbs (2 or 4), in the variant VARIANT (native, numbers, checked,
+# the experimental type of LIMBS limbs (4, the only one left), in the variant VARIANT (native, numbers, checked,
 # sse), at LEVEL (O2 or O3; empty: the build's flags alone). A function, so that the full tier
 # (../full/CMakeLists.txt) builds its programs the same way.
 function(_kairn_experimental_check target limbs variant level)
   find_package(Threads REQUIRED)
   add_executable(${target} "${PROJECT_SOURCE_DIR}/experiments/upward${limbs}/tests/check.cpp")
   target_link_libraries(${target} PRIVATE kairn::upward kairn::fma Threads::Threads)
-  # The forms of the measurements, which the checks compare with the type's.
-  target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/experiments/upward2/include")
-  target_compile_definitions(${target} PRIVATE KAIRN_EXPERIMENTAL_UNVERIFIED)
-  if(limbs EQUAL 4)
-    target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/experiments/upward4/include")
-    target_compile_definitions(${target} PRIVATE KAIRN_UPWARD4_COUNT=1)
-  endif()
+  # The forms of the measurements, which the checks compare with the type's, and the counts of the
+  # cold paths.
+  target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/experiments/upward${limbs}/include")
+  target_compile_definitions(${target} PRIVATE KAIRN_EXPERIMENTAL_UNVERIFIED KAIRN_UPWARD4_COUNT=1)
   set(_options ${_warnings})
   if(level)
     list(APPEND _options -${level})
@@ -98,7 +96,7 @@ function(_kairn_experimental_full_tier)
   if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
     list(APPEND _variants sse)
   endif()
-  foreach(_limbs 2 4)
+  foreach(_limbs 4)
     foreach(_variant IN LISTS _variants)
       foreach(_level O2 O3)
         set(_target kairn-experimental-check${_limbs}-${_variant}-${_level})
@@ -113,7 +111,7 @@ endfunction()
 
 # --- The quick tier ------------------------------------------------------------------------------
 
-foreach(_limbs 2 4)
+foreach(_limbs 4)
   _kairn_experimental_check(kairn-experimental-check${_limbs} ${_limbs} native "")
   add_test(NAME experimental.upward${_limbs}.check
     COMMAND kairn-experimental-check${_limbs} ${KAIRN_EXPERIMENTAL_QUICK_CASES} 1 2)
@@ -140,7 +138,7 @@ set(_opt_in_common "-DCXX=${CMAKE_CXX_COMPILER}" -DSTYLE=gnu "-DINCLUDE=${PROJEC
 if(CMAKE_OSX_SYSROOT)
   list(APPEND _opt_in_common "-DSYSROOT=${CMAKE_OSX_SYSROOT}")
 endif()
-set(_opt_in_cases 1:upward2 2:upward2_arrays 3:upward4 4:upward4_arrays)
+set(_opt_in_cases 3:upward4 4:upward4_arrays)
 foreach(_case_name IN LISTS _opt_in_cases)
   string(REPLACE ":" ";" _pair "${_case_name}")
   list(GET _pair 0 _case)

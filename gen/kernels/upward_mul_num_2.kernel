@@ -1,0 +1,53 @@
+# The product of an interval of two limbs rounded upward and a number t
+# (docs/developer/design/upward-multi.md, "The product, two limbs"): the header's mul_num_r, one
+# pair product by (|t|, 0), the lanes of x exchanged for t < 0, with a fix-up to
+# upward_mul_special_2 on Interval(t) where the leading product is not finite or reaches MAX.
+# Requires the rounding mode upward set by kairn::upward::Scope and the options of
+# docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_mul_num_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+input:         t
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xuh xul xnh xnl
+ensures:       encloses_interval zuh,zul znh,znl x*t x=xuh,xul,xnh,xnl numbers=t tight=outward;rel=40*u^2;abs=8*eta;when=bounded_when bounded_when=abs_le(x*t,-1) bounded_only_when=abs_le(x*t,omega)
+min_precision: 7
+source:        mul_num_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2MulNum.v upward_mul_num_2_correct
+entry:         yes
+cone_exempt:   the bounds are the greatest of candidate products, the slow path selected after explicit tests of the leading products; encloses_interval states what comes out
+
+tneg = lt(t, 0)                                                  # t < 0: the lanes of x exchanged
+prhu = select(tneg, xnh, xuh) | prhn = select(tneg, xuh, xnh)
+prlu = select(tneg, xnl, xul) | prln = select(tneg, xul, xnl)
+ta = abs(t)
+ft = lt(ta, const inf)                                           # t is finite
+tz = eq(t, 0)
+nt = neg(t)
+mt = select(tz, 0, nt)                                           # -t + 0.0: no -0
+tu = select(ft, t, const inf)
+tn = select(ft, mt, const inf)
+# pair_mul of P by (|t|, 0): the cross term Pl |t| only
+pu = mul_ru(prhu, ta)         | pn = mul_ru(prhn, ta)
+eu = fms_ru(prhu, ta, pu)     | en = fms_ru(prhn, ta, pn)        # RU(Ph |t| - p), one rounding
+cu = mul_ru(prlu, ta)         | cn = mul_ru(prln, ta)
+wu = add_ru(eu, cu)           | wn = add_ru(en, cn)
+hu = add_ru(pu, wu)           | hn = add_ru(pn, wn)              # fast_two_sum(p, w)
+ru = sub_ru(pu, hu)           | rn = sub_ru(pn, hn)
+lu = add_ru(ru, wu)           | ln = add_ru(rn, wn)
+gau = abs(pu)                 | gan = abs(pn)
+gku = lt(gau, const max)      | gkn = lt(gan, const max)
+gbu = not(gku)                | gbn = not(gkn)
+big = or(gbu, gbn)
+ok = not(big)                                                    # also false for every t infinite or a NaN, and 0 times an infinity
+# the specials: the product with Interval(t)
+(suh, snh, sul, snl) = upward_mul_special_2(xuh, xnh, xul, xnl, tu, tn, 0, 0)
+zuh = select(ok, hu, suh)     | znh = select(ok, hn, snh)
+zul = select(ok, lu, sul)     | znl = select(ok, ln, snl)

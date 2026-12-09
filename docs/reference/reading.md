@@ -205,7 +205,9 @@ cases that attain each extreme, are in the report of each campaign:
 
 ## How the pages are made
 
-`python3 docs/tools/reference.py` writes the pages and the Reference part of the navigation;
+`python3 docs/tools/reference.py` writes the pages and the Reference part of the navigation, those
+of the round-up interval of two limbs from their own claims, `gen/claims_upward2.json`
+([Two limbs](upward.md#two-limbs) says how their pages differ);
 `--check` fails when a committed page differs from what it would write, and runs in CI. The one
 table written by hand, which public operation calls which kernel, is
 `docs/tools/reference_operations.py` ([Documentation](../developer/documentation.md#reference-pages)).

@@ -43,7 +43,9 @@ from . import intervals as IV
 
 INF, NINF, NAN = F.POS_INF, F.NEG_INF, F.NAN
 UPWARD_RE = re.compile(r"\s*upward\(\s*(%s)\s*,\s*(%s)\s*\)\s*\Z" % (IV.NAME, IV.NAME))
-ROUNDINGS = ("upward",)
+# "nearest": the conversion of the two-limb round-up interval to the default type, which runs
+# outside a scope (upward2.py).
+ROUNDINGS = ("upward", "nearest")
 
 KNOWN = {"same_set": {"kind", "of", "from"}}
 
@@ -100,13 +102,14 @@ def finish_requirements(kernel):
 
 
 def read_rounding(kernel, raw):
-    """The kernel field rounding: "upward" only, in the extended domain; None when absent."""
+    """The kernel field rounding: "upward" (or "nearest", the conversion of the two-limb round-up
+    interval to the default type), in the extended domain; None when absent."""
     if "rounding" not in raw:
         return None
     r = raw["rounding"]
     if r not in ROUNDINGS:
-        raise _error("%s: rounding must be \"upward\" (a field written only in the kernels of the "
-                     "round-up interval), got %r" % (kernel.name, r))
+        raise _error("%s: rounding must be \"upward\" or \"nearest\" (a field written only in the "
+                     "kernels of the round-up interval), got %r" % (kernel.name, r))
     if not kernel.extended:
         raise _error("%s: rounding belongs to the extended domain" % kernel.name)
     return r
@@ -166,7 +169,16 @@ def read_numbers(kernel, nums, intervals, where):
 
 def _output_set(kernel, spec, where, what):
     """The outputs of a set: {"lower": L, "upper": U}, or {"upper": U, "nlower": N} (a stored pair,
-    IV.Stored), all of one limb."""
+    IV.Stored), all of one limb; or a state of two limbs (upward2.Stored2), or the bounds of a
+    default interval of two limbs each."""
+    from . import upward2 as UP2
+    if UP2.is_spec(spec):
+        return UP2.outputs(kernel, spec, where, what)
+    if isinstance(spec, dict) and set(spec) == {"lower", "upper"} and all(
+            isinstance(spec[f], str) and dict(kernel.outputs).get(spec[f]) == 2 for f in ("lower", "upper")):
+        if spec["lower"] == spec["upper"]:
+            raise _error("%s: %s names the same output twice" % (where, what))
+        return (spec["lower"], spec["upper"])
     if isinstance(spec, dict) and set(spec) == {"upper", "nlower"}:
         pair = IV.Stored((spec["upper"], spec["nlower"]))
     elif isinstance(spec, dict) and set(spec) == {"lower", "upper"}:
@@ -185,6 +197,9 @@ def _output_set(kernel, spec, where, what):
 
 def set_text(pair):
     """A set as its label shows it."""
+    from . import upward2 as UP2
+    if isinstance(pair, UP2.Stored2):
+        return UP2.text(pair)
     if isinstance(pair, IV.Stored):
         return "(upper %s, nlower %s)" % pair
     return "[%s, %s]" % pair
@@ -202,19 +217,30 @@ def read_entry(e, kernel, raw, where):
     e.iv = True
     e.up = True
     e.consts = {}
+    from . import upward2 as UP2
+    if e.kind in UP2.KNOWN:
+        UP2.read_width(e, kernel, raw, where)
+        return
     IV._require(raw, ("of", "from"), where)
     e.from_set = IV._interval_of(kernel, raw["from"], where, "from", stored=True)
-    for n in e.from_set:
-        if kernel.limbs_of(n) != 1:
-            raise _error("%s: same_set is read for sets of one limb; %s has %d"
-                         % (where, n, kernel.limbs_of(n)))
+    # Sets of one limb; and of two (upward2.py): a state of two limbs, or a default interval whose
+    # bounds have two limbs each, beside one of the other kinds.
+    if not isinstance(e.from_set, UP2.Stored2):
+        for n in e.from_set:
+            if kernel.limbs_of(n) not in (1, 2):
+                raise _error("%s: same_set is read for sets of one or two limbs; %s has %d"
+                             % (where, n, kernel.limbs_of(n)))
     e.of_set = _output_set(kernel, raw["of"], where, "of")
-    e.of = list(e.of_set)
+    e.of = UP2.names(e.of_set) if isinstance(e.of_set, UP2.Stored2) else list(e.of_set)
     e.label = "same_set(%s) as %s" % (set_text(e.of_set), set_text(e.from_set))
 
 
 def plan_entry(pl, e, claims):
-    """The fields of the plan entry of a same_set entry (check.Plan)."""
+    """The fields of the plan entry of a same_set entry (check.Plan), or of a width entry
+    (upward2.py)."""
+    if e.kind == "width":
+        from . import upward2 as UP2
+        return UP2.plan_width(pl, e, claims)
     return {"from": IV._pair_sl(pl.in_slices, e.from_set),
             "of": IV._pair_sl(pl.out_slices, e.of_set)}
 
@@ -265,8 +291,10 @@ def k_same_set(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
     es.count(IV.interval_class(given))
     got = IV._state_of(fmt, z, c["of"])
     if got is None:
+        from . import upward2 as UP2
         so = c["of"]
-        why = (defect_text(fmt, es, z[so[0][0]], z[so[1][0]]) if isinstance(so, IV.Stored)
+        why = (UP2.defect_text(fmt, es, z, so) if isinstance(so, UP2.Stored2) else
+               defect_text(fmt, es, z[so[0][0]], z[so[1][0]]) if isinstance(so, IV.Stored)
                else "")
         fail("canonical", "the result is not a canonical interval" + why)
         return out
@@ -284,7 +312,8 @@ def k_same_set(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
 def is_upward_kernel(kernel):
     """A kernel of the round-up interval: rounding upward, an upward() requirement, or a set named
     by its stored pair in an entry."""
-    if getattr(kernel, "rounding", None) == "upward" or getattr(kernel, "upward_requires", None):
+    if getattr(kernel, "rounding", None) in ("upward", "nearest") or getattr(kernel, "upward_requires", None) \
+            or getattr(kernel, "upward2_requires", None):
         return True
     for e in kernel.ensures:
         if getattr(e, "up", False) or getattr(e, "nlower", None):
@@ -296,3 +325,6 @@ def is_upward_kernel(kernel):
 
 
 XT.KINDS["same_set"] = k_same_set
+# The kinds of the two-limb round-up interval read through this module's read_entry (upward2.py).
+from . import upward2 as _UP2  # noqa: E402
+KNOWN.update(_UP2.KNOWN)

@@ -1,0 +1,32 @@
+[
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.0054,
+  "reason": "kept",
+  "file": "upward2-mac-gcc16-O3-r1.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:00:56"
+ },
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.0092,
+  "reason": "kept",
+  "file": "upward2-mac-gcc16-O3-r2.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:01:05"
+ },
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.0077,
+  "reason": "kept",
+  "file": "upward2-mac-gcc16-O3-r3.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:01:14"
+ }
+]

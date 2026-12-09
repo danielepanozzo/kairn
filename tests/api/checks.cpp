@@ -395,7 +395,7 @@ const Accepted accepted[] = {
     {"P2::load of (+inf, 0) and (NaN, NaN)", [] {
          Arrays a(pair(infinity, 0.0));
          a.h[0] = a.l[0] = not_a_number;
-         return P2::load(a.h, a.l).lane(1).limb[0];
+         return P2::load(a.h, a.l).lane(P2::lanes - 1).limb[0];   // lane 1 does not exist in the one-lane form
      }},
     {"a view of (-inf, -0)", [] {
          Arrays a(pair(-infinity, 0.0));
@@ -424,7 +424,7 @@ const Accepted accepted[] = {
     {"kairn::finite::add on a lane (inf, NaN)", [] {
          P2 x = P2::broadcast(o.y);
          x.set_lane(0, raw(infinity, not_a_number));
-         return kairn::finite::add(x, P2::broadcast(o.y)).lane(1).limb[0];
+         return kairn::finite::add(x, P2::broadcast(o.y)).lane(P2::lanes - 1).limb[0];
      }},
     // The enclosure interface of stage B2 (headers-pred): the special states and points that are
     // not finite, which the member tests, the comparisons and the set operations take.

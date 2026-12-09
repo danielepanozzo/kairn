@@ -326,6 +326,39 @@ if(KAIRN_UPWARD_TESTS AND EXISTS "${PROJECT_SOURCE_DIR}/gen/tests/upward_runner.
   endforeach()
 endif()
 
+# The runners of the round-up interval of two limbs (gen/tests/upward2_runner.cpp), for
+# crosscheck.compiled.upward2: the kernels of include/kairn/gen/upward2.hpp (behind kairn/upward2.hpp)
+# with this build's compiler and flags and the option of kairn::upward, each holding an upward scope
+# around its evaluations: in the form the target chooses (one register), the same with the packed
+# backend's option (on x86-64 the AVX2 form of the arrays), and the two-number form; each runner
+# runs every request one by one and, with --arrays, through the array forms, and
+# tests/crosscheck_upward2.py compares its lines byte for byte with the generator's interpreter in the
+# machine forms of the runner's form. Not with MSVC or clang-cl (tests/api/CMakeLists.txt says why).
+# About 20 seconds on the Mac (the interpreter, in parallel).
+set(_upward2_compiled "")
+if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/gen/tests/upward2_runner.cpp")
+  foreach(_variant register arrays numbers)
+    set(_target kairn-gen-upward2-runner-${_variant})
+    add_executable(${_target} "${PROJECT_SOURCE_DIR}/gen/tests/upward2_runner.cpp")
+    target_include_directories(${_target} PRIVATE "${PROJECT_SOURCE_DIR}/gen/tests")
+    target_link_libraries(${_target} PRIVATE kairn::upward kairn::fma)
+    target_compile_options(${_target} PRIVATE ${_warnings})
+    if(_variant STREQUAL "arrays")
+      target_compile_options(${_target} PRIVATE ${_isa_option})
+    elseif(_variant STREQUAL "numbers")
+      target_compile_definitions(${_target} PRIVATE KAIRN_UPWARD_FORM=KAIRN_UPWARD_FORM_NUMBERS)
+    endif()
+    list(APPEND _upward2_compiled --runner "upward2-${_variant}" "$<TARGET_FILE:${_target}>")
+  endforeach()
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME crosscheck.compiled.upward2
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/crosscheck_upward2.py" ${_upward2_compiled}
+        --jobs 4)
+    set_tests_properties(crosscheck.compiled.upward2 PROPERTIES TIMEOUT 600 PROCESSORS 4
+      LABELS "crosscheck;compiled;upward")
+  endif()
+endif()
+
 # --- The emulated formats (begin) ---------------------------------------------------------------
 #
 # tests/emulated/number.hpp is a floating-point type of a format chosen at run time, computed with
@@ -472,6 +505,18 @@ if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/obj
       COMMAND ${_objcode_command} --upward --tier quick --jobs 2
         --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward")
     set_tests_properties(objcode.upward PROPERTIES TIMEOUT 600 PROCESSORS 2 LABELS "objcode;upward")
+  endif()
+  # objcode.upward2: the kernels of the round-up interval of two limbs (objcode/upward2_unit.cpp,
+  # objcode.py --upward2; docs/developer/testing.md, "Two limbs"), with -frounding-math, at -O2 and
+  # -O3 (full.objcode.upward2: -O0 to -O3), each with the three contraction settings, in the target's
+  # form, the two-number form, and on x86-64 without the packed options: no contraction, no
+  # reassociation, no negated multiplication but the program's own, no call. Not with MSVC or
+  # clang-cl (the header refuses MSVC; tests/api/CMakeLists.txt).
+  if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward2_unit.cpp")
+    add_test(NAME objcode.upward2
+      COMMAND ${_objcode_command} --upward2 --tier quick --jobs 2
+        --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward2")
+    set_tests_properties(objcode.upward2 PROPERTIES TIMEOUT 600 PROCESSORS 2 LABELS "objcode;upward")
   endif()
   message(STATUS "Kairn tests: the object code of every kernel with ${CMAKE_CXX_COMPILER_ID} "
     "(packed: ${_objcode_packed})")
@@ -1521,10 +1566,10 @@ add_subdirectory(api)
 
 # --- The experimental headers -------------------------------------------------------------------
 #
-# The two-limb and four-limb intervals rounded upward of kairn/experimental/ (EXPERIMENTAL, NOT
-# VERIFIED, opt-in: docs/concepts/experimental.md): their exact checks, the guard of the opt-in, the
-# example of their page and a consumer project, in experimental/ (label experimental), which also
-# defines the full tier's (full/, full.experimental.*). Not with MSVC or clang-cl.
+# The four-limb interval rounded upward of kairn/experimental/ (EXPERIMENTAL, NOT VERIFIED, opt-in:
+# docs/concepts/experimental.md): its exact checks, the guard of the opt-in, the example of its page
+# and a consumer project, in experimental/ (label experimental), which also defines the full tier's
+# (full/, full.experimental.*). Not with MSVC or clang-cl.
 set(_experimental_tests OFF)
 if(KAIRN_EXPERIMENTAL_TESTS AND NOT _msvc_style)
   set(_experimental_tests ON)
@@ -1620,6 +1665,10 @@ list(APPEND _quick_tests ${_api_tests})
 if(KAIRN_UPWARD_TESTS)
   get_property(_upward_tests DIRECTORY api/upward PROPERTY TESTS)
   list(APPEND _quick_tests ${_upward_tests})
+  if(NOT _msvc_style)
+    get_property(_upward2_tests DIRECTORY api/upward2 PROPERTY TESTS)
+    list(APPEND _quick_tests ${_upward2_tests})
+  endif()
 endif()
 if(_experimental_tests)
   get_property(_experimental_quick DIRECTORY experimental PROPERTY TESTS)

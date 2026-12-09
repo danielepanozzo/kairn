@@ -283,7 +283,7 @@ void allocation() {
         P p = c.load(0);
         p = kairn::select(p < c.load_partial(W, 3), p, c.load_partial(W, 3));
         v.store(8, p);
-        v.store_partial(0, p, 2);
+        v.store_partial(0, p, W < 2 ? W : 2);   // count <= W: the one-lane form has lane 0 only
         const E e = v[1];
         v[2] = e;
         (void)v.subview(1, 2);

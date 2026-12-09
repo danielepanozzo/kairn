@@ -45,7 +45,9 @@ NOT_NAN_RE = re.compile(r"\s*not_nan\(\s*(%s)\s*\)\s*\Z" % NAME)
 SIDES = ("below", "above")
 SPECIALS = ("ieee1788", "ball")
 SET_OPS = ("union", "intersection")
-TIGHT_KINDS = ("exact", "rounded", "outward")
+# none: no distance to the exact range claimed (the slow path of the two-limb round-up interval's
+# products, upward2.py): I1 to I3 and I5' only.
+TIGHT_KINDS = ("exact", "rounded", "outward", "none")
 
 
 def _error(msg):
@@ -60,7 +62,9 @@ KNOWN = {
     # nlower in place of lower and upper, and its numbers (upward.py).
     "makes_interval": {"kind", "lower", "upper", "nlower", "from"},
     "encloses_interval": {"kind", "lower", "upper", "nlower", "set", "intervals", "numbers",
-                          "tight", "bounded_when", "bounded_exactly", "zero_factor"},
+                          "tight", "bounded_when", "bounded_exactly", "zero_factor",
+                          # The two-limb round-up interval (upward2.py): I5'.
+                          "bounded_only_when"},
     "set_bound": {"kind", "of", "side", "set", "balls", "tight"},
     "interval_set": {"kind", "lower", "upper", "nlower", "set", "intervals"},
     # The conversions of two limbs (architecture.md, "Claims of the enclosure interface: the
@@ -448,7 +452,15 @@ def _out_fields(raw):
 
 def _bound_outputs(e, kernel, raw, where):
     """e.lower, e.upper and e.nlower (None but for a stored pair) of the outputs of an interval,
-    and the limbs of the first and of the second."""
+    and the limbs of the first and of the second. A state of two limbs of the round-up interval
+    (upward2.py) has e.upper and e.nlower lists of two names each, and two limbs a bound."""
+    if "nlower" in raw and isinstance(raw["nlower"], list):
+        from . import upward2 as UP2
+        if "lower" in raw:
+            raise _error("%s: the outputs are lower and upper, or upper and nlower, not both" % where)
+        st = UP2.outputs(kernel, {"upper": raw["upper"], "nlower": raw["nlower"]}, where, "the result")
+        e.lower, e.upper, e.nlower = None, list(st[0]), list(st[1])
+        return 2, 2
     if "nlower" in raw:
         from . import upward as UP
         return UP.stored_outputs(e, kernel, raw, where)
@@ -458,11 +470,16 @@ def _bound_outputs(e, kernel, raw, where):
 
 
 def _outs_of(e):
-    """The outputs an entry about an interval names, in the order of its fields."""
+    """The outputs an entry about an interval names, in the order of its fields (a state of two
+    limbs: uh, ul, nh, nl)."""
+    if isinstance(e.nlower, list):
+        return e.upper + e.nlower
     return [e.lower, e.upper] if e.nlower is None else [e.upper, e.nlower]
 
 
 def _outs_text(e):
+    if isinstance(e.nlower, list):
+        return "upper %s+%s, nlower %s+%s" % tuple(e.upper + e.nlower)
     return ("%s, %s" % (e.lower, e.upper) if e.nlower is None
             else "upper %s, nlower %s" % (e.upper, e.nlower))
 
@@ -480,6 +497,10 @@ def _interval_of(kernel, spec, where, what="from", stored=False):
     """{lower: L, upper: U}: the inputs of an interval() requirement; with stored, also
     {upper: U, nlower: N}, the inputs of an upward() requirement (a Stored pair, upward.py)."""
     if stored and isinstance(spec, dict) and set(spec) == {"upper", "nlower"}:
+        from . import upward2 as UP2
+        if UP2.is_spec(spec):
+            # A state of two limbs (upward2.py).
+            return UP2.stored(kernel, spec, where, what)
         from . import upward as UP
         return UP.stored_pair(kernel, spec, where, what)
     if not isinstance(spec, dict) or set(spec) != {"lower", "upper"}:
@@ -530,9 +551,11 @@ def _ball_names(kernel, raw, where):
     return out
 
 
-def _set_over(text, names, where):
+def _set_over(text, names, where, square=False):
     """The tree of a set over the given names, each exactly once, without abs (the range is then
-    that of interval arithmetic, exactly)."""
+    that of interval arithmetic, exactly). With square (the two-limb round-up interval, upward2.py),
+    the set may also be X*X, the square of the one name X: its range is that of t^2 over X
+    (range_eval)."""
     if not isinstance(text, str):
         raise _error("%s: set must be an expression" % where)
     try:
@@ -543,6 +566,8 @@ def _set_over(text, names, where):
     for n in nm:
         if n not in names:
             raise _error("%s: set names %r, which is not one of %s" % (where, n, ", ".join(names)))
+    if square and len(names) == 1 and tree == ("*", ("name", names[0]), ("name", names[0])):
+        return tree
     for n in names:
         if nm.count(n) != 1:
             raise _error("%s: %s must occur exactly once in set" % (where, n))
@@ -675,7 +700,11 @@ def _read_makes_interval(e, kernel, raw, where):
     b = _limb_input(kernel, e.from_upper, where, "from upper")
     if e.from_lower == e.from_upper:
         raise _error("%s: the given bounds are the same input" % where)
-    if not (a == b == lo_l == hi_l) or a not in (1, 2):
+    if isinstance(e.nlower, list):
+        # A state of two limbs of the round-up interval (upward2.py), made of two one-limb bounds.
+        if not a == b == 1:
+            raise _error("%s: a state of two limbs is made of two bounds of one limb each" % where)
+    elif not (a == b == lo_l == hi_l) or a not in (1, 2):
         raise _error("%s: the given bounds and the outputs must have one limb each or two each"
                      % where)
     if a == 2:
@@ -698,17 +727,22 @@ def _read_encloses_interval(e, kernel, raw, where):
         from . import upward as UP
         e.numbers = UP.read_numbers(kernel, raw["numbers"], e.intervals, where)
     e.set_text = str(raw["set"]).strip()
-    e.set_tree = _set_over(raw["set"], list(e.intervals) + e.numbers, where)
+    e.set_tree = _set_over(raw["set"], list(e.intervals) + e.numbers, where,
+                           square=isinstance(e.nlower, list))
     t = raw["tight"]
     if not isinstance(t, dict) or t.get("kind") not in TIGHT_KINDS:
-        raise _error("%s: tight must have a kind exact, rounded or outward" % where)
+        raise _error("%s: tight must have a kind exact, rounded, outward or none" % where)
     e.tight = t["kind"]
     e.steps, e.when, e.tight_exact = 0, None, None
     product = (e.set_tree[0] == "*" and e.set_tree[1][0] == "name"
                and e.set_tree[2][0] == "name" and not e.numbers)
-    if e.tight == "exact":
+    if e.tight in ("exact", "none"):
         if set(t) != {"kind"}:
-            raise _error("%s: tight exact has no other field" % where)
+            raise _error("%s: tight %s has no other field" % (where, e.tight))
+        if e.tight == "none" and (raw["bounded_when"] or "bounded_only_when" not in raw):
+            # The slow path of the two-limb products (upward2.py): I1 to I3 and I5' only.
+            raise _error("%s: tight none claims no distance and no I5: no bounded_when, and "
+                         "bounded_only_when (I5')" % where)
     elif e.tight == "rounded":
         e.steps = _tight_rounded(t, where, ("when",))
         if lo_l != 1:
@@ -722,9 +756,16 @@ def _read_encloses_interval(e, kernel, raw, where):
                              "intervals" % where)
             e.when = "product_large"
     else:
-        bad = set(t) - {"kind", "rel", "abs", "exact_when"}
+        bad = set(t) - {"kind", "rel", "abs", "exact_when", "when"}
         if bad:
             raise _error("%s: tight: unknown fields %s" % (where, sorted(bad)))
+        if "when" in t:
+            # The two-limb round-up interval (upward2.py, I4'): the distance is claimed only
+            # where the entry's bounded_when holds.
+            if t["when"] != "bounded_when" or not raw["bounded_when"]:
+                raise _error("%s: tight outward: when is bounded_when, with a bounded_when, got %r"
+                             % (where, t["when"]))
+            e.when_bounded = True
         _require(t, ("rel", "abs"), where + ": tight")
         _const_field(e, t, "rel", where)
         _const_field(e, t, "abs", where)
@@ -762,6 +803,21 @@ def _read_encloses_interval(e, kernel, raw, where):
     e.bounded_exactly = _true_flag(raw, "bounded_exactly", where)
     if e.bounded_exactly and not e.bounded_when:
         raise _error("%s: bounded_exactly with an empty bounded_when" % where)
+    # bounded_only_when (the two-limb round-up interval, upward2.py, I5'): a bounded result has a
+    # range within Omega, [{"abs_le": SET, "omega": true}].
+    e.bounded_only = []
+    if "bounded_only_when" in raw:
+        bo = raw["bounded_only_when"]
+        if (not isinstance(bo, list) or len(bo) != 1 or not isinstance(bo[0], dict)
+                or set(bo[0]) != {"abs_le", "omega"} or bo[0]["omega"] is not True):
+            raise _error("%s: bounded_only_when is [{\"abs_le\": SET, \"omega\": true}]" % where)
+        try:
+            ct = X.parse(bo[0]["abs_le"]) if isinstance(bo[0]["abs_le"], str) else None
+        except X.ExprError:
+            ct = None
+        if ct != e.set_tree:
+            raise _error("%s: bounded_only_when: abs_le must be the entry's set %r" % (where, e.set_text))
+        e.bounded_only = [("omega", None)]
     e.zero_factor = _true_flag(raw, "zero_factor", where)
     if e.zero_factor and not product:
         raise _error("%s: zero_factor needs a set that is a product of two intervals" % where)
@@ -1011,7 +1067,9 @@ READERS = {"outward": _read_outward, "makes_interval": _read_makes_interval,
 
 
 def _iv_text(names):
-    return ", ".join(("%s=(upper %s, nlower %s)" if isinstance(p, Stored) else "%s=[%s, %s]")
+    from . import upward2 as UP2
+    return ", ".join(("%s=%s" % (n, UP2.text(p))) if isinstance(p, UP2.Stored2) else
+                     ("%s=(upper %s, nlower %s)" if isinstance(p, Stored) else "%s=[%s, %s]")
                      % ((n,) + tuple(p)) for n, p in names.items())
 
 
@@ -1050,6 +1108,10 @@ def label(e):
                 "|%s| <= %s" % (e.set_text, "Omega" if w == "omega" else
                                 "2^(qmax+p%+d)" % x if x else "2^(qmax+p)")
                 for w, x in e.bounded_when))
+        if getattr(e, "when_bounded", False):
+            s += ", the distance claimed where bounded_when holds"
+        if getattr(e, "bounded_only", None):
+            s += ", bounded only when |%s| <= Omega" % e.set_text
         if e.zero_factor:
             s += ", I6: [0, 0] times anything is [0, 0]"
         return s
@@ -1179,13 +1241,20 @@ def upward_state(u, n):
 
 
 def _pair_sl(sl, pair):
-    """The slices of a pair of names, a Stored pair staying one."""
+    """The slices of a pair of names, a Stored pair staying one (and a Stored2, upward2.py)."""
+    from . import upward2 as UP2
+    if isinstance(pair, UP2.Stored2):
+        return UP2.slices(sl, pair)
     out = (sl[pair[0]], sl[pair[1]])
     return Stored(out) if isinstance(pair, Stored) else out
 
 
 def _out_plan(e, os_):
-    """The slices of the outputs of an interval: lower and upper, or the stored pair."""
+    """The slices of the outputs of an interval: lower and upper, or the stored pair (or the state
+    of two limbs, upward2.py)."""
+    if isinstance(e.nlower, list):
+        from . import upward2 as UP2
+        return {"stored2_out": UP2.slices(os_, UP2.Stored2((tuple(e.upper), tuple(e.nlower))))}
     if e.nlower is not None:
         return {"stored_out": Stored((os_[e.upper], os_[e.nlower]))}
     return {"lower": os_[e.lower], "upper": os_[e.upper]}
@@ -1196,12 +1265,18 @@ def _out_state(fmt, z, c):
     so = c.get("stored_out")
     if so is not None:
         return upward_state(z[so[0][0]], z[so[1][0]])
+    if "stored2_out" in c:
+        from . import upward2 as UP2
+        return UP2.state_of(fmt, z, c["stored2_out"])
     return interval_state(fmt, z[c["lower"][0]:c["lower"][1]], z[c["upper"][0]:c["upper"][1]])
 
 
 def _out_defect(fmt, es, z, c):
     """Why an output stored pair is not canonical (counted), as the end of a reason; "" for an
     output of lower and upper."""
+    if "stored2_out" in c:
+        from . import upward2 as UP2
+        return UP2.defect_text(fmt, es, z, c["stored2_out"])
     so = c.get("stored_out")
     if so is None:
         return ""
@@ -1259,10 +1334,17 @@ def _align(v, s, t):
 def range_eval(tree, env):
     """(lo, hi, s): the greatest lower bound and the least upper bound of a set, each name ranging
     over the members of its interval env[name] = (lo, hi, scale); finite values are integers at
-    scale s, infinite ones INF and NINF."""
+    scale s, infinite ones INF and NINF. X*X of one name (_set_over with square) is the square, the
+    range of t^2 over X: from 0 when X contains 0."""
     k = tree[0]
     if k == "name":
         return env[tree[1]]
+    if k == "*" and tree[1] == tree[2] and tree[1][0] == "name":
+        a, b, s = env[tree[1][1]]
+        sq = [_xmul0(v, v) for v in (a, b)]
+        hi = max(sq, key=_key)
+        lo = 0 if XT.x_cmp(a, 0, 0, 0) <= 0 <= XT.x_cmp(b, 0, 0, 0) else min(sq, key=_key)
+        return lo, hi, 2 * s
     if k == "neg":
         lo, hi, s = range_eval(tree[1], env)
         return XT.x_neg(hi), XT.x_neg(lo), s
@@ -1373,7 +1455,8 @@ def plan_entry(pl, e, claims):
         c.update(_out_plan(e, os_), tree=e.set_tree,
                  ivs={n: _pair_sl(sl, pair) for n, pair in e.intervals.items()},
                  tight=e.tight, steps=e.steps, when=e.when, bw=e.bounded_when,
-                 bexact=e.bounded_exactly, zero_factor=e.zero_factor)
+                 bexact=e.bounded_exactly, zero_factor=e.zero_factor,
+                 bwhen=getattr(e, "when_bounded", False), bonly=getattr(e, "bounded_only", []))
         if e.numbers:
             c["nums"] = {n: sl[n][0] for n in e.numbers}
         if e.tight_exact:
@@ -1541,6 +1624,9 @@ def _gather(z, ranges):
 
 
 def _state_of(fmt, x, pair):
+    from . import upward2 as UP2
+    if isinstance(pair, UP2.Stored2):
+        return UP2.state_of(fmt, x, pair)
     if isinstance(pair, Stored):
         # The round-up interval's stored pair (u, n): one limb each.
         return upward_state(x[pair[0][0]], x[pair[1][0]])
@@ -1677,6 +1763,20 @@ def _limit_ratio(fmt, kind, e, v, s):
     return a, b
 
 
+def _bw_holds(fmt, bw, lo, hi, s):
+    """(holds, ratio): whether the range [lo, hi] (finite, at scale s) is within every limit of
+    bw, and the largest max|member| / limit."""
+    holds, r = True, (0, 1)
+    for kind, e in bw:
+        a1, b1 = _limit_ratio(fmt, kind, e, lo, s)
+        a2, b2 = _limit_ratio(fmt, kind, e, hi, s)
+        rr = (a1, b1) if a1 * b2 >= a2 * b1 else (a2, b2)
+        holds = holds and rr[0] <= rr[1]
+        if rr[0] * r[1] > r[0] * rr[1]:
+            r = rr
+    return holds, r
+
+
 def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
     """I1 to I6 (architecture.md, "Claims of the interval kernels"), each counted under its name
     when it fails."""
@@ -1713,6 +1813,9 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
     env.update(nenv)
     lo, hi, s = range_eval(c["tree"], env)
     zl, zu = zs[1], zs[2]
+    # tight outward with when=bounded_when (I4', upward2.py): the distance only where the range is
+    # within the limit of bounded_when.
+    bw_here = bops and _bw_holds(fmt, c["bw"], lo, hi, s)[0]
     if _cmp(zl, q, lo, s) > 0:
         fail("I3", "the lower bound %s is above the range's greatest lower bound %s"
              % (F.fixed_hex(fmt, zl), _hexv(fmt, lo, s)))
@@ -1720,7 +1823,9 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
         fail("I3", "the upper bound %s is below the range's least upper bound %s"
              % (F.fixed_hex(fmt, zu), _hexv(fmt, hi, s)))
     tight = c["tight"]
-    if tight == "exact":
+    if tight == "none":
+        pass                  # no distance claimed (the slow path of the two-limb products)
+    elif tight == "exact":
         if _cmp(zl, q, lo, s) != 0 or _cmp(zu, q, hi, s) != 0:
             fail("I4", "the bounds are not those of the exact range [%s, %s]"
                  % (_hexv(fmt, lo, s), _hexv(fmt, hi, s)))
@@ -1754,6 +1859,10 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
                     fail("I4", "exact_when holds for the %s bound, and it is not the range's %s"
                          % (name, _hexv(fmt, v, s)))
             if type(zv) is not int:
+                continue
+            if c.get("bwhen") and not bw_here:
+                from . import upward2 as UP2
+                es.count(UP2.I4P_UNCLAIMED % name)
                 continue
             m = min(s, q)
             Z, Vv = zv << (q - m), v << (s - m)
@@ -1791,6 +1900,13 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
                 if c["bexact"] and bounded(zs):
                     fail("I5", "bounded operands whose range is beyond the limit of bounded_when "
                                "give a bounded result, and the claim says exactly when")
+    if c.get("bonly") and bounded(zs):
+        # I5' (upward2.py): a bounded result has a range within Omega.
+        if type(lo) is not int or type(hi) is not int or not _bw_holds(fmt, c["bonly"], lo, hi, s)[0]:
+            fail("I5'", "a bounded result of a range beyond the limit of bounded_only_when")
+        else:
+            from . import upward2 as UP2
+            es.count(UP2.I5P_HOLDS)
     if c["zero_factor"]:
         zero = [n for n, st_ in sts.items() if st_[1] == 0 and st_[2] == 0]
         if zero:
@@ -2516,6 +2632,10 @@ def requirement_violated(ep, x, r):
     upper slice, nlower slice) or ("not_nan", text, slice) when the operands violate it, or
     None."""
     fmt = ep.pl.fmt
+    if r[0] == "upward2":
+        # upward(UH, UL, NH, NL), the two-limb round-up interval (upward2.py).
+        from . import upward2 as UP2
+        return r[1] if UP2.state2(fmt, *(x[sl[0]] for sl in r[2:])) is None else None
     if r[0] == "upward":
         # upward(U, N), the round-up interval (upward.py): the stored pair of a canonical state.
         return r[1] if upward_state(x[r[2][0]], x[r[3][0]]) is None else None

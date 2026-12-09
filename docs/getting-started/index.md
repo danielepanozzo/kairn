@@ -2,7 +2,7 @@
 
 **Kairn is in development, and nothing in it should be relied on yet.** Milestone 1 is complete
 ([report](../developer/results/milestone1.md)), and Milestone 2 is complete and was reviewed by the
-owner on 2026-11-23 ([report](../developer/results/milestone2.md#the-owners-review)); version 0.4.0 of the development line adds the opt-in round-up interval. In the public headers of this version: numbers of one and two limbs of
+owner on 2026-11-23 ([report](../developer/results/milestone2.md#the-owners-review)); version 0.4.0 of the development line adds the opt-in round-up interval, and version 0.6.0 its interval of two limbs. In the public headers of this version: numbers of one and two limbs of
 type `float` or `double`, balls and intervals around them with the
 [interface the two share](#intervals-and-balls), the [building blocks](#building-blocks) on `T`,
 [constants](#constants-from-fractions) built at compile time from an integer or a fraction, and the
@@ -12,7 +12,8 @@ containers in structure-of-arrays form (`kairn/packed.hpp`, `kairn/soa.hpp`:
 [Vector loops](#vector-loops)), the functions on arrays (`kairn/batch.hpp`), `BallVector`
 (`kairn/ball_vector.hpp`: [Ball vectors](#ball-vectors)), and the opt-in round-up interval
 (`kairn/upward.hpp`: [The round-up interval](#the-round-up-interval)), which requires compiler
-options and its own scopes. Not yet: the later milestones. The
+options and its own scopes, with its interval of two limbs (`kairn/upward2.hpp`:
+[Two limbs](../concepts/upward.md#two-limbs)). Not yet: the later milestones. The
 kernels these operations call have checked proofs of their claims, in a model of arithmetic where
 nothing overflows and, for what they return at overflow and for infinities and NaN (results like
 those of `float` and `double`; sets: the whole line, the empty set, or an interval with an
@@ -417,8 +418,8 @@ defines, can also be compared directly (`#if KAIRN_VERSION >= 200`). The buildin
 0.2.0; the functions on arrays, the ball vectors, `from_bounds` and `from_limbs` of a set and the
 whole enclosure interface are in 0.3.0 (`KAIRN_VERSION_AT_LEAST(0, 3, 0)`); the operators of
 `Packed<T, 1>` and the guards of the constructors of two limbs are in 0.3.1,
-`Status::limitation` in 0.3.2, and the round-up interval, `kairn/upward.hpp`, in 0.4.0
-(`KAIRN_VERSION_AT_LEAST(0, 4, 0)`); `version.hpp` lists what each version has.
+`Status::limitation` in 0.3.2, the round-up interval, `kairn/upward.hpp`, in 0.4.0
+(`KAIRN_VERSION_AT_LEAST(0, 4, 0)`), and its interval of two limbs, `kairn/upward2.hpp`, in 0.6.0; `version.hpp` lists what each version has.
 
 ## What you need
 

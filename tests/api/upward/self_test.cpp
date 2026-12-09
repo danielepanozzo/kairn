@@ -14,6 +14,12 @@
 //   arithmetic ignores the mode. With the options, its advice is printed and not checked: a product
 //   of the file's own code contracted into a sum is advice that the default flags of GCC and Clang
 //   give on most targets.
+// - Built with UPWARD_TEST_TWO_LIMBS (api.upward2.self_test and its variants,
+//   ../upward2/CMakeLists.txt), the file includes kairn/upward2.hpp first, so that self_test() runs
+//   the checks of the round-up interval of two limbs too, the same way.
+#if defined(UPWARD_TEST_TWO_LIMBS)
+#include <kairn/upward2.hpp>
+#endif
 #include <kairn/upward.hpp>
 
 #include "environment.hpp"
@@ -71,7 +77,11 @@ int main() {
     set_environment(FE_DOWNWARD, true);
     call("with the mode downward and flush to zero set by hand");
     set_environment(FE_TONEAREST, false);
-#if defined(UPWARD_TEST_WITHOUT_OPTIONS)
+#if defined(UPWARD_TEST_TWO_LIMBS) && defined(UPWARD_TEST_WITHOUT_OPTIONS)
+    return summary("api.upward2.self_test.without_options");
+#elif defined(UPWARD_TEST_TWO_LIMBS)
+    return summary("api.upward2.self_test");
+#elif defined(UPWARD_TEST_WITHOUT_OPTIONS)
     return summary("api.upward.self_test.without_options");
 #else
     return summary("api.upward.self_test");

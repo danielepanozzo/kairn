@@ -155,8 +155,9 @@ t        = add(x0, y0)
   `ensures: makes_interval zl zu from=lo,hi`;
   `ensures: encloses_interval zl zu x+y x=xl,xu y=yl,yu tight=TIGHT [exact_lower=CONDITIONS]
   [exact_upper=CONDITIONS] [bounded_when=CONDITIONS] [bounded_exactly]`, TIGHT being `exact`,
-  `rounded`, `rounded;steps=1;when=product_large` or `outward;rel=EXPR;abs=EXPR`, a condition of
-  bounded_when `abs_le(SET,omega)` or `abs_le(SET,E)`;
+  `rounded`, `rounded;steps=1;when=product_large` or `outward;rel=EXPR;abs=EXPR` (or, of the
+  two-limb round-up interval's products' slow path, `none` with `bounded_only_when` and no
+  `bounded_when`), a condition of bounded_when `abs_le(SET,omega)` or `abs_le(SET,E)`;
   `ensures: set_bound l below x x=c,r [tight=rounded]`;
   `ensures: outward l below rel=EXPR abs=EXPR [exact_when=zero(x+y)]`, the constants in the
   language of `const up(EXPR)` with `up(EXPR)` inside;

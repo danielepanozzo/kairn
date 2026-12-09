@@ -103,7 +103,13 @@ and `Model.v` (for the kernels of the round-up interval, `"rounding": "upward"` 
 `proofs/gen/UpwardModel.v` and `UpwardStatements.v`, and `include/kairn/gen/upward.hpp`, which
 says whether the generator printed their C++), the axiom audit's allow-list and files (below), and
 the stored brute-force summaries under `results/` with `results/brute-code.json` (below), and prints
-every number, status and formula of a page from them. Rerun it after any of these changes;
+every number, status and formula of a page from them. The kernels of the round-up interval of two
+limbs have files of their own, and the script prints their pages apart from the others' (the class
+`Upward2`), from `gen/claims_upward2.json`, `proofs/gen/Upward2Statements.v` and `Upward2Model.v`,
+`include/kairn/gen/upward2.hpp`, and their descriptions' `assumes:` lines; it knows the five kinds
+of their claims (`encloses_interval`, `certain`, `same_set`, `makes_interval` and `width`, in the
+vocabulary of [The round-up interval of two limbs](architecture.md#the-round-up-interval-of-two-limbs))
+and the properties of the operations their statements assume, and stops on anything else. Rerun it after any of these changes;
 `--check` and the tests run in CI (the workflow `checks.yml`) and in ctest: `docs.reference.check`
 in the quick tier, and `full.tools.docs.reference.test` in the full tier.
 
@@ -113,7 +119,11 @@ entry there (the script refuses to run without one), and the test fails when a p
 whose header comment names a kernel is not among that kernel's forms. The test reads the comments
 of `expansion.hpp`, `ball.hpp`, `interval.hpp`, `traits.hpp`, `blocks.hpp` and `upward.hpp`; in the
 last, and in the table, `upward::Interval<T>` is `kairn::upward::Interval<T>` and
-`upward::View<T>` its view of two arrays, and `Interval<T, 1>` the default interval.
+`upward::View<T>` its view of two arrays, and `Interval<T, 1>` the default interval. It reads
+`upward2.hpp` against the table `UPWARD2_KERNELS` and `gen/claims_upward2.json` the same way; there
+`upward::Interval<double, 2>` is the round-up interval of two limbs, `upward::View<double, 2>` its
+view of four arrays, `upward::Interval<double>` the one-limb type and `Interval<double, 2>` the
+default interval.
 
 The script knows the claim kinds, fields and requirements of `docs/developer/architecture.md`
 ("Claims", "Claims of the second wave", "Claims of the non-finite layer", and, for the kernels
@@ -135,8 +145,8 @@ headers may call but do not call yet, and its page and the index say so. When a 
 call it, the test fails until its forms are in the table.
 
 Each page names the theorems it calls proved, the audit file that prints their assumptions
-(`Print Assumptions`, in `proofs/gen/Audit.v`, `proofs/gen/IeeeAudit.v` or
-`proofs/audit/HandAudit.v`), and the axioms of `proofs/audit/allowed_axioms.txt`; the script fails
+(`Print Assumptions`, in `proofs/gen/Audit.v`, `proofs/gen/IeeeAudit.v`, `proofs/gen/UpwardAudit.v`,
+`proofs/gen/Upward2Audit.v` or `proofs/audit/HandAudit.v`), and the axioms of `proofs/audit/allowed_axioms.txt`; the script fails
 on a proved theorem that no audit file names. Which of the allowed axioms a theorem depends on is
 known only by running Rocq, so no page lists them per theorem: the page points to the artifact
 `proof-audit` of the workflow `proofs.yml`, which keeps what the audit printed.
