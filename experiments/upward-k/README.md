@@ -38,7 +38,10 @@ words:
    generic sum is about as accurate as the experimental one (worst cases $3.24u^4|v|$ against
    $3.22u^4|v|$ exhaustively at $p = 3$; $2.8$ against $11.2$ in binary64); the generic product is
    up to 1.8 times less accurate than the experimental `qmul` (*measured*, [Algorithms](#2-algorithms),
-   [Constants](#4-constants), [Speed](#8-speed)).
+   [Constants](#4-constants), [Speed](#8-speed)). *Added after the probe*: the cause is the order of
+   its sums, and a repaired generic product is as accurate as `qmul` or more at k = 4, with one
+   operation more than the probe's (111 per lane against 110; `qmul` has 108)
+   ([section 13](#13-after-the-probe-the-products-accuracy-and-the-fallbacks-passes)).
 2. **The containment proof is generic and cheap; the width bound is the hard part, for every
    option.** Containment needs no accuracy argument at all under rounding upward: every operation
    rounds up, so every network is an upper bound for all real inputs. The generic sum's upper bound,
@@ -51,7 +54,7 @@ words:
    random operands, but most results of deep cancellations). The four-limb design's fallback
    (renormalize once, else round to two limbs) stays sound but loses all but two limbs after deep
    cancellations from k = 5 on; renormalizing up to k − 2 times was always enough (*measured*,
-   [The invariant](#3-the-invariant)).
+   [The invariant](#3-the-invariant); exhaustively too, [section 13](#13-after-the-probe-the-products-accuracy-and-the-fallbacks-passes)).
 4. **A round-up ball is not cheaper than the round-up interval, and needs more proof.** On a
    machine with two-double vectors the interval's two lanes cost one: the k-limb ball's centre costs
    what the whole interval costs (*measured*). Its containment, unlike the interval's, *depends on*
@@ -83,9 +86,10 @@ needs only k = 4, never 3 or 8 (then A is cheaper by the generic induction's ove
 | `py/gen_cpp.py` | Traces the model's networks into straight-line C++ for any k: `cpp/gen_unrolled.hpp` (generated, not committed: about 200 KB; a comment before each network gives its operation count). |
 | `cpp/toy.hpp`, `cpp/exhaustive.cpp`, `cpp/run_exhaustive.sh` | The same networks on integers (exact), and the exhaustive runs over every pair of canonical expansions in small formats; `results/exhaustive/*.txt`. |
 | `cpp/timing.cpp` | The timing probe (Apple M3 Max). |
+| `cpp/hybrid.hpp`, `cpp/mulv.hpp`, `py/mulfix.py`, `py/sample_mul.py` | Added after the probe ([section 13](#13-after-the-probe-the-products-accuracy-and-the-fallbacks-passes)): the hybrids of `qmul` and `mul_k`, the variants of `mul_k` and its repair, their binary64 samples; `cpp/exhaustive.cpp`'s modes `hyb`, `gen`, `same` and `passes`. |
 | `rocq/` | The machine-checked sample: definitions over lists for every k, the generic theorems, the instances, the per-k link ([below](#5-the-rocq-sample)). |
 
-Nothing outside `experiments/upward-k/` was changed. The two models agree: 3000 random cases (precisions
+Nothing outside `experiments/upward-k/` was changed by the probe. The two models agree: 3000 random cases (precisions
 3 to 6, k = 1 to 5, sums and products) through the C++ port and the Python model, 0 differences
 (*measured*, `crosscheck.py`).
 
@@ -194,7 +198,9 @@ $10^{82}$ to $10^{178}$ times $u^k|v|$ above the exact value: sound, but useless
 `results/fallback_passes.txt` gives the passes needed over 300 deep cancellations per k: at most 1
 at k = 3, 2 at k = 4, 3 at k = 5, 4 at k = 6, 6 at k = 8, that is $k - 2$, each time exact
 afterwards). *Not proved*: that $k - 2$ passes always suffice (an argument would show that each pass
-fixes at least the topmost failing pair).
+fixes at least the topmost failing pair). *Added after the probe*: the exhaustive runs of
+[section 13](#13-after-the-probe-the-products-accuracy-and-the-fallbacks-passes) confirm the $k - 2$
+passes and refute that argument.
 
 ## 4. Constants
 
@@ -367,7 +373,9 @@ description that expands to the IR for a given k would replace hand-written list
   lane: $56u^4$). Exhaustively at k = 4, $p = 3$, both lanes: $67u^4|v|$ for the generic product,
   $38u^4|v|$ for `qmul` (*measured*). So at k = 4 the generic product is up to 1.8 times less
   accurate than the hand-written one, with 2 more operations; where the difference comes from was
-  not investigated.
+  not investigated by the probe. *Added after the probe*: the order of its sums at levels $k - 2$
+  and $k - 1$; a repaired order is as accurate as `qmul` or more
+  ([section 13](#13-after-the-probe-the-products-accuracy-and-the-fallbacks-passes)).
 - **The slow path** "the one-limb product on the heads, padded with zeros" (the two-limb decision 9)
   is valid for every k (*argued*): the one-limb product of the heads' upper bounds is an upper bound of
   the product for the lanes where both operands are of nonnegative value (truncating an upper
@@ -618,10 +626,175 @@ From this directory (Python 3, a C++20 compiler):
 python3 py/sanity.py                                  # the k = 2 identities and quick checks
 c++ -std=c++20 -O2 -pthread -o cpp/exhaustive cpp/exhaustive.cpp
 python3 py/crosscheck.py cpp/exhaustive 3000          # C++ and Python agree
-sh cpp/run_exhaustive.sh 56                           # the exhaustive runs, into cpp/results/ (about an hour on 56 threads)
+for g in k2 k3 k4; do sh cpp/run_exhaustive.sh 56 $g; done   # the exhaustive runs, into cpp/results/ (about an hour on 56 threads)
 python3 py/sample.py --n 2000 --procs 48 --ks 2,3,4   # binary64 samples
 python3 py/gen_cpp.py > cpp/gen_unrolled.hpp          # the traced C++
 clang++ -std=c++20 -O3 -DNDEBUG -ffp-contract=off -frounding-math -I../../include cpp/timing.cpp -o /tmp/timing
 # the Rocq sample: copy rocq/ as proofs/upk/ in a checkout, then from proofs/upk/ (Rocq 9.0.1, Flocq 4.2.2):
 #   sh build.sh lib && sh build.sh && sh build.sh audit
 ```
+
+Section 13's measurements (the same build of `cpp/exhaustive`):
+
+```sh
+python3 py/mulfix.py                                  # identities, operation counts, inlined term sizes
+sh cpp/run_exhaustive.sh 96 mulfix                    # hybrids, variants, identities (about an hour on 96 threads)
+sh cpp/run_exhaustive.sh 96 passes                    # the fallback's passes (about half an hour on 96 threads)
+python3 py/sample_mul.py --n 2000 --procs 16 --ks 2,3,4 --flags 1,9,17,21 > results/sample_mul_k234.txt
+python3 py/sample_mul.py --n 300 --procs 16 --ks 5,6,8 --flags 1,9,17,21 > results/sample_mul_k568.txt
+python3 py/sample_mul.py --n 2000 --procs 16 --ks 4 --flags 1,3,5,7,17,21 > results/sample_mul_k4_flags.txt
+```
+
+## 13. After the probe: the product's accuracy and the fallback's passes
+
+Added for the design page of the four-limb type (`docs/developer/design/upward-k.md`), with the same
+labels as above. Two questions the probe left open: why its generic product is up to 1.8 times less
+accurate than the experimental `qmul` ([The product](#7-the-product)), and how many renormalization
+passes the sum's fallback needs ([The invariant](#3-the-invariant)). The exhaustive runs were made
+on a Linux machine with two AMD EPYC 7452 (96 threads), files in `results/exhaustive/`.
+
+### 13.1 Where the generic product loses accuracy
+
+*Measured.* The worst case of the exhaustive run at k = 4, $p = 3$ (`results/exhaustive/k4_p3_mul.txt`):
+$x = (1.25, -0.21875, -0.02734375, -0.00341796875)$, $y = (1.25, -0.21875, -0.015625,
+-0.00146484375)$. `mul_k` returns $(1.25, -0.21875, 0, 0)$; the exact product rounded upward limb
+by limb is $(1.25, -0.21875, -0.015625, -0.00085\ldots)$: the last two limbs are lost, an excess of
+$67u^4|v|$. A trace of every rounding (the model, `py/mulfix.py`) shows two places:
+
+1. *Level 2* (the last level gathered exactly at k = 4): `mul_k` gathers every term that is at most
+   zero first ($p_0q_2$, $p_2q_0$, the errors of level 1's products, the carries) and the positive
+   $p_1q_1$ last, so its partial sums reach $-0.14$ before $p_1q_1$ cancels them, and the errors it
+   carries to level 3 are the rounding errors of those large partial sums.
+2. *Level 3* (the last level, summed rounded upward): `mul_k` sums the errors and carries first and
+   the chain of fused products last; here the chain is positive, so partial sums as large as
+   $-0.047$ are rounded before it cancels them, and the level loses about $0.012$.
+
+`qmul` sums the products of a level first, the errors apart, and combines the two; and it sums the
+last level from its chains up. To see which difference matters, `cpp/hybrid.hpp` builds every
+mixture at k = 4: each of three parts (the gathering of level 2, the sum of level 3, the
+renormalization) taken from `qmul` or from `mul_k`. Exhaustively at $p = 3$ ($5.9\cdot10^{9}$ pairs,
+the $3.0\cdot10^{9}$ lane cases of the interval product: the first lane, both operands of nonnegative
+value with tails $\le 0$, and its mirror), the worst $E/(u^4|v|)$ for $|v| \ge 2^{e_{\min} + 5p}$
+(`results/exhaustive/k4_p3_hyb_*.txt`):
+
+| level 2 | level 3 | renormalization | first lane | mirror lane |
+|---|---|---|---|---|
+| `qmul` | `qmul` | `qmul` (this is `qmul`) | 37.67 | 37.34 |
+| `mul_k` | `qmul` | `qmul` | 53.74 | 45.14 |
+| `qmul` | `mul_k` | `qmul` | 45.01 | 33.09 |
+| `mul_k` | `mul_k` | `qmul` | 66.99 | 43.97 |
+| any | any | `mul_k` | the same as with `qmul`'s, row by row | |
+
+The identities (the hybrid of `qmul`'s parts is `qmul`, of `mul_k`'s parts `mul_k`, on the lane
+cases of every third first operand) are checked by the mode `same` (`results/exhaustive/k4_p3_same.txt`). So the gathering of level
+$k - 2$ and the sum of level $k - 1$ both cost accuracy, and the renormalization none.
+
+### 13.2 The repair, for every k
+
+`mul_kv(P, Q, flags)` (`py/mulfix.py`, and `cpp/mulv.hpp` in C++) is `mul_k` with five switchable
+changes; flags 0 is `mul_k` (*measured*: on every lane case at k = 2, 3 and every third first operand
+at k = 4, mode `same`; and 1000 random binary64 cases at k = 2 to 6, `mulfix.py`):
+
+- 1, ORDER: levels $1..k-2$ gathered as `qmul` does: the products by a head (at most zero in both
+  lanes) by `two_sum_nonpos`, then the products of two tails by `two_sum3` (levels up to $k - 3$) or
+  `two_sum` (level $k - 2$); apart, the errors and carries by `two_sum_nonpos`; then the two sums;
+- 2, TREE: the last level as a balanced tree;
+- 4, SPLIT: the chain cut in two, level $k - 1$'s products alone (`qmul`'s $c_3$, $c_4$);
+- 8, CHAINFIRST: the last level from left to right in the order chain, errors, carries;
+- 16, PAIRS: the last level as `qmul` sums it, the chain first, then errors and carries from the end
+  of their list, two at a time.
+
+Worst $E/(u^k|v|)$, first lane / mirror lane (*measured*; exhaustive: `results/exhaustive/k*_gen_*.txt`;
+binary64: `py/sample_mul.py`, 2000 pairs per class at k = 2, 3, 4 and 300 at k = 5, 6, 8, the six
+classes of `sample.py`, the largest over the classes with $|v| \ge 2^{e_{\min} + p(k+1)}$, which
+excludes the class near underflow; `results/sample_mul_k234.txt`, `results/sample_mul_k568.txt`):
+
+| k, measure | `mul_k` (0) | ORDER (1) | ORDER, TREE (3) | ORDER, SPLIT (5) | ORDER, TREE, SPLIT (7) | **ORDER, CHAINFIRST (9)** | ORDER, PAIRS (17) | ORDER, SPLIT, PAIRS (21) | `qmul` |
+|---|---|---|---|---|---|---|---|---|---|
+| 2, binary64 | 13.3 / 10.9 | the same | | | | the same | the same | the same | – |
+| 3, exhaustive $p = 3$ | 18.96 / 14.22 | 18.96 / 14.22 | | | | **13.23 / 14.22** | 14.16 / 14.22 | 14.48 / 14.25 | – |
+| 3, exhaustive $p = 4$ | 28.5 / 27.84 | | | | | 28.5 / 27.16 | | | – |
+| 3, binary64 | 23.2 / 37.0 | 23.2 / 37.0 | | | | 18.2 / 32.1 | 17.5 / 32.1 | 18.2 / 32.1 | – |
+| 4, exhaustive $p = 3$ | 66.99 / 43.97 | 45.01 / 33.09 | 57.75 / 37.23 | 63.17 / 36.14 | 57.07 / 38.19 | **35.58 / 32.94** | 44.99 / 35.39 | 45.37 / 38.04 | 37.67 / 37.34 |
+| 4, binary64 | 81.3 / 111 | 48.9 / 111 | 57.3 / 86.8 | 80.8 / 111 | 57.3 / 86.8 | **38.7 / 65.7** | 38.7 / 65.7 | 38.7 / 70.6 | 38.7 / 70.6 |
+| 5, binary64 | 200 / 236 | 116 / 126 | | | | **58.6 / 94.8** | 58.6 / 94.8 | 58.6 / 103 | – |
+| 6, binary64 | 542 / 637 | 174 / 195 | | | | **96.4 / 149** | 118 / 195 | 118 / 195 | – |
+| 8, binary64 | $1.29\cdot10^{4}$ / $1.73\cdot10^{4}$ | 640 / 871 | | | | **331 / 683** | 331 / 683 | 331 / 683 | – |
+
+(Also measured exhaustively at k = 4: TREE alone (2) 65.82 / 45.14, SPLIT alone (4) 75.63 / 45.14,
+TREE and SPLIT (6) 63.96 / 45.14, CHAINFIRST alone (8) 48.87 / 43.97. The binary64 cells of flags 3,
+5 and 7 are from `results/sample_mul_k4_flags.txt`, a run on the same operands: the samples' seeds
+depend on the seed, k, the class and the chunk only. The worst values do not depend on the number of
+threads; the operands a run prints for its worst case are one of those that reach it, and by ties
+can differ from one run to another.) At k = 4 the repaired products are not `qmul` bit for bit: of
+the $3.3\cdot10^{8}$ lane cases of the mode `same` (every third first operand), flags 9 differs from
+`qmul` in $7.3\cdot10^{7}$, 17 in $4.0\cdot10^{7}$, 21 in $2.6\cdot10^{7}$; at k = 2 every one of
+them has `pair_mul`'s values on every lane case ($3.3\cdot10^{8}$ at $p = 5$).
+
+Every result of every run was an upper bound with numbers of the format, later limbs $\le 0$ and the
+last pair upper-normalized, and none failed the invariant (the products' networks were canonical on
+every result, exhaustive and binary64).
+
+**The repair adopted: flags 9, ORDER and CHAINFIRST** (`mulfix.REPAIRED`). It is at least as
+accurate as `qmul` in every measurement at k = 4, as accurate as PAIRS or more but at k = 3's first
+lane in binary64 (18.2 against 17.5), never less accurate than `mul_k` (at k = 3, $p = 4$ the worst
+case is the same for both: 28.5, the same operands, each with two significant limbs), and its last
+level is one sum from left to right. Operations
+per lane (*measured*, `mulfix.py`): 9, 40, 111, 249, 466, 1197 at k = 2, 3, 4, 5, 6, 8, against
+`mul_k`'s 9, 40, 110, 239, 442, 1130 and `qmul`'s 108; at k = 2 it has `pair_mul`'s operations and
+values, the last sum's two operands in the other order (*measured* on every lane case at $p = 5$ and
+in `mulfix.py`).
+*Argued*: in both changes terms of opposite signs meet before the partial sums grow, and under
+rounding upward each rounding error is at most an ulp of the partial sum it rounds.
+
+**The per-k link** ([section 6](#6-the-per-k-link)): the term with every intermediate result
+inlined, the measure that governed the time of the link by conversion (*measured*, `mulfix.py`):
+
+| k | sum, $m = k - 1$ | `mul_k` | repaired product | `qmul` |
+|---|---|---|---|---|
+| 2 | $1.9\cdot10^{3}$ | 61 | 61 | – |
+| 3 | $4.2\cdot10^{5}$ | $7.6\cdot10^{3}$ | $7.6\cdot10^{3}$ | – |
+| 4 | $1.4\cdot10^{8}$ | $2.7\cdot10^{7}$ | $1.6\cdot10^{7}$ | $1.6\cdot10^{6}$ |
+| 5 | $4.6\cdot10^{10}$ | $5.6\cdot10^{11}$ | $3.8\cdot10^{11}$ | – |
+
+So at k = 4 the repaired product's link should cost about a tenth of the sum's 96 s (*argued*), and
+from k = 5 on neither is in reach by conversion.
+
+### 13.3 The fallback's passes
+
+For every result of `add_k` ($m = k - 1$) that fails the invariant, the mode `passes` renormalizes
+until it holds and records the passes, the pairs failing before and after each pass, and the
+four-limb design's F-A (one pass, then the two-limb normalization) on the same results
+(*measured*, `results/exhaustive/k*_passes_*.txt`):
+
+| k, format | results | not canonical | passes needed: 1, 2, 3, 4 | passes that left the first pair failing | failing pairs, before → after a pass | F-A: two-limb path; its worst $E/(u^k\|v\|)$ |
+|---|---|---|---|---|---|---|
+| 3, $p = 3$, $e_{\min} = -14$ | $1.9\cdot10^{8}$ | 231 348 | 231 348 | 0 | {0} → none: 231 348 | 0; – |
+| 3, $p = 4$, $e_{\min} = -18$ | $2.0\cdot10^{10}$ | 5 952 232 | 5 952 232 | 0 | {0} → none: 5 952 232 | 0; – |
+| 4, $p = 3$, $e_{\min} = -16$ | $5.9\cdot10^{9}$ | 24 000 916 | 22 595 834; 1 405 082 | 1 405 082 | {0} → none: 24 000 916; {0} → {0}: 1 405 082 | 1 405 082; 0 |
+| 5, $p = 2$, $e_{\min} = -16$ | $3.1\cdot10^{9}$ | 37 644 312 | 33 207 352; 3 483 180; 953 780 | 5 390 740 | {0} → none: 37 644 312; {0} → {0}: 5 390 740 | 4 436 960; 25.9 |
+| 6, $p = 2$, $e_{\min} = -16$ | $6.9\cdot10^{9}$ | 126 054 596 | 112 227 392; 10 544 308; 2 479 178; 803 718 | 17 913 818 | {0} → none: 126 054 596; {0} → {0}: 17 913 818 | 13 827 204; 0 |
+
+(The formats and head ranges are those of [Constants](#4-constants) for k = 3, 4: $[2^{-1}, 2^2)$
+and $[2^{-1}, 2^1)$; at k = 5, 6, $p = 2$, $e_{\min} = -16$, heads in $[2^{-1}, 2^1)$, k = 6 on every
+second first operand.) The excess after the passes, on the results that needed them, where
+$|v| \ge 2^{e_{\min} + p(k+1)}$: none at k = 3, 4 and 6 (those results are deep cancellations whose
+exact value fits in the k limbs); at k = 5 up to $25.9u^5|v|$ (103 614 cases above $8u^5|v|$), at a
+precision of 2 bits, far below any minimum precision a width bound could have. Relative to the
+operands, the passes' results stay within $0.96u^5(|x| + |y|)$ at k = 5 and $0.99u^6(|x| + |y|)$
+at k = 6; F-A's within $1.98u^5(|x| + |y|)$ and $8.03u^6(|x| + |y|)$. Relative to $|v|$, F-A's
+worst is the passes' (25.9 at k = 5, 0 at k = 6): in these formats of two bits F-A's two-limb path
+loses little, and the evidence against F-A from k = 5 on is the binary64 samples of
+[section 3](#3-the-invariant), where it loses all but two limbs. With
+$m = k - 2$ at k = 4 (one level fewer gathered exactly, `results/exhaustive/k4_p3_passes_m2.txt`):
+23 823 940 results not canonical, 23 664 130 made canonical by one pass and 159 810 by two, again only
+the first pair failing, and no excess after the passes where $|v| \ge 2^{e_{\min} + 5p}$.
+
+So $k - 2$ passes sufficed on every result, and only the first pair $(z_0, z_1)$ ever failed, before
+and after a pass. The argument the probe suggested above ([section 3](#3-the-invariant)), "each pass
+fixes at least the topmost failing pair", is **false**: every result that needed a second pass had
+its first pair still failing after the first. *Argued*, consistent with the runs: a pass that fails
+lowers the head by at least one ulp (its vector sum of the later limbs is at most $z_1$, and
+$z_0 + z_1 \le \mathrm{pred}(z_0)$ when the pair fails), the head stays at least $\mathrm{RU}$ of the
+value, and what remains above it is rounding errors of the vector sum, which shrink by a factor of
+about $(k - 2)u$ per pass. Not proved: the design page makes it a lemma of the width-bound stage.

@@ -1,0 +1,5 @@
+mode same p 3 emin -14 heads in [2^-1, 2^2) k 3 m 2: 13953 expansions, 194686209 pairs
+same: 97430786 lane cases; mul_kv(0) != mul_k: 0; hybrid4(0) != qmul: 0; hybrid4(7) != mul_k: 0
+real 9.19
+user 510.03
+sys 0.15

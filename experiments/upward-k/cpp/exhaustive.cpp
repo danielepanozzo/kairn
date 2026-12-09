@@ -15,13 +15,34 @@
 //   exhaustive ball p emin lo hi k m   [threads]    the two-lane ball sum: the spread w (accurate: the head
 //                                                   sum of add_k(z, n); cheap: limb by limb) against the excess
 //   exhaustive count p emin lo hi k                 only the number of expansions
+//
+// The product's accuracy gap and the sum's fallback (README, section 13):
+//
+//   exhaustive hyb  p emin lo hi v      [threads [stride]]   the hybrids of qmul and mul_k at k = 4
+//                                                   (hybrid.hpp; v: bit 0 mul_k's level 2, bit 1 its level 3,
+//                                                   bit 2 its renormalization), on the lanes of the product only
+//   exhaustive gen  p emin lo hi k f    [threads [stride]]   the variants mul_kv(f) of mul_k (mulv.hpp), the
+//                                                   same, with the worst excess per lane kind
+//   exhaustive same p emin lo hi k      [threads [stride]]   identities: mul_kv(0) = mul_k, hybrid4(0) = qmul,
+//                                                   hybrid4(7) = mul_k on every lane case (exit 1 otherwise);
+//                                                   reported: the candidate repairs against qmul (k = 4) and
+//                                                   pair_mul (k = 2)
+//   exhaustive passes p emin lo hi k m  [threads [stride]]   for every result of add_k(m) that fails the
+//                                                   invariant: the renormalization passes until it holds, the
+//                                                   pairs failing before and after each pass, and the decision's
+//                                                   F-A (one pass, then two limbs) on the same results
+//
+// stride s: only every s-th first operand (a sample, for quick runs).
 #include "toy.hpp"
+#include "hybrid.hpp"
+#include "mulv.hpp"
 
 #include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -99,6 +120,7 @@ static std::vector<V> expansions(int lo, int hi, int k) {
 struct Stat {
     long long n = 0, bad = 0, noncanon = 0, path2 = 0, path3 = 0;
     double rel = 0, relops = 0, abs_eta = 0;   // max E/(u^k|v|) (|v| >= T), max E/(u^k S), max E/eta (|v| < T)
+    double lane_rel[2] = {0, 0};               // the products: rel per lane kind (0: tails <= 0, 1: the mirror)
     double comb = 0;                           // max E/(u^k|v| + eta), every case
     double cheap_rel = 0;                      // the ball's cheap spread over u^k |v|
     long long over2 = 0;                       // k = 2: cases above the proved bound (sum 64u^2|v| + 16eta, product 40u^2|v| + 8eta)
@@ -107,6 +129,8 @@ struct Stat {
     void merge(const Stat& o) {
         n += o.n; bad += o.bad; noncanon += o.noncanon; path2 += o.path2; path3 += o.path3;
         if (o.rel > rel) { rel = o.rel; wx = o.wx; wy = o.wy; }
+        lane_rel[0] = std::max(lane_rel[0], o.lane_rel[0]);
+        lane_rel[1] = std::max(lane_rel[1], o.lane_rel[1]);
         relops = std::max(relops, o.relops); abs_eta = std::max(abs_eta, o.abs_eta);
         comb = std::max(comb, o.comb); over2 += o.over2; cheap_rel = std::max(cheap_rel, o.cheap_rel);
         safe_rel = std::max(safe_rel, o.safe_rel); safe_relops = std::max(safe_relops, o.safe_relops);
@@ -169,11 +193,14 @@ int main(int argc, char** argv) {
     F.p = std::atoi(argv[2]);
     F.emin = std::atoi(argv[3]);
     const int lo = std::atoi(argv[4]), hi = std::atoi(argv[5]);
-    int k = 4, m = -1, threads = 1;
+    int k = 4, m = -1, threads = 1, variant = 0, stride = 1;
     int a = 6;
-    if (mode == "sum" || mode == "mul" || mode == "ball" || mode == "count") k = std::atoi(argv[a++]);
-    if (mode == "sum" || mode == "ball") m = std::atoi(argv[a++]);
+    if (mode == "sum" || mode == "mul" || mode == "ball" || mode == "count" || mode == "gen" || mode == "same" || mode == "passes") k = std::atoi(argv[a++]);
+    if (mode == "sum" || mode == "ball" || mode == "passes") m = std::atoi(argv[a++]);
+    if (mode == "hyb" || mode == "gen") variant = std::atoi(argv[a++]);
     if (argc > a) threads = std::atoi(argv[a++]);
+    if (argc > a) stride = std::atoi(argv[a++]);
+    const bool isprod = mode == "mul" || mode == "mulr" || mode == "hyb" || mode == "gen";
     if (m < 0) m = k - 1;
     numbers(hi + 1);
     const std::vector<V> X = expansions(lo, hi, k);
@@ -182,6 +209,142 @@ int main(int argc, char** argv) {
     for (const V& z : X)
         if (!canonical(z)) { std::printf("enumeration not canonical\n"); return 1; }
     if (mode == "count") return 0;
+    if (mode == "passes") {
+        // The fallback of the sum: for every result of add_k (m levels) that is not canonical, the
+        // renormalization passes until it is (at most 4k), the histogram of their number, and two
+        // properties of each pass: the index of the topmost failing pair strictly increases (the
+        // argument "each pass fixes at least the topmost failing pair"), and a pass never breaks a pair
+        // above the topmost failing one.
+        const Ops o;
+        std::atomic<size_t> next{0};
+        std::mutex mu;
+        std::vector<long long> hist(4 * k + 2, 0);
+        long long n = 0, nonmono = 0, broke = 0, never = 0, over_bound = 0, fa_two = 0;
+        double worst_after = 0, worst_rel = 0, fa_rel = 0, fa_ops = 0;
+        const double uk = std::ldexp(1.0, -F.p * k);
+        const I T = (I)1 << (F.emin + F.p * (k + 1) - 2 * F.emin);
+        auto topfail = [&](const V& z) {
+            for (size_t i = 0; i + 1 < z.size(); ++i)
+                if (ru(z[i] + z[i + 1]) != z[i]) return (int)i;
+            return -1;
+        };
+        auto failmask = [&](const V& z) {
+            int msk = 0;
+            for (size_t i = 0; i + 1 < z.size(); ++i)
+                if (ru(z[i] + z[i + 1]) != z[i]) msk |= 1 << i;
+            return msk;
+        };
+        std::map<std::pair<int, int>, long long> trans;
+        auto work = [&]() {
+            std::map<std::pair<int, int>, long long> tr;
+            std::vector<long long> h(4 * k + 2, 0);
+            long long nn = 0, nm = 0, br = 0, nv = 0, ob = 0, f2 = 0;
+            double wa = 0, wr = 0, far_ = 0, fao = 0;
+            for (;;) {
+                const size_t i = next.fetch_add(1);
+                if (i >= X.size()) break;
+                if (i % stride) continue;
+                for (const V& y : X) {
+                    const V z = add_k(o, X[i], y, m);
+                    ++nn;
+                    int t = topfail(z);
+                    if (t < 0) { ++h[0]; continue; }
+                    V w = z;
+                    int passes = 0;
+                    while (t >= 0 && passes < 4 * k) {
+                        const V w2 = renorm(o, w, k);
+                        ++passes;
+                        ++tr[{failmask(w), failmask(w2)}];
+                        const int t2 = topfail(w2);
+                        if (t2 >= 0 && t2 <= t) ++nm;
+                        for (int j = 0; j < t && j + 1 < k; ++j)
+                            if (ru(w2[j] + w2[j + 1]) != w2[j]) { ++br; break; }
+                        w = w2;
+                        t = t2;
+                    }
+                    if (t >= 0) { ++nv; continue; }
+                    ++h[passes];
+                    const I exact = val(X[i]) + val(y);
+                    const double S = ld(absI(val(X[i])) + absI(val(y)));
+                    // relative to the operands (the results that fail the test are cancellations)
+                    const double r = ld(val(w) - exact) / (uk * S);
+                    wa = std::max(wa, r);
+                    if (absI(exact) >= T) wr = std::max(wr, ld(val(w) - exact) / (uk * ld(absI(exact))));
+                    if (absI(exact) >= T && ld(val(w) - exact) > 8 * uk * ld(absI(exact))) ++ob;
+                    // F-A of the four-limb design (decision 5): one pass, then the two-limb normalization
+                    V fa = renorm(o, z, k);
+                    if (topfail(fa) >= 0) { fa = fallback_two(o, fa); ++f2; }
+                    fao = std::max(fao, ld(val(fa) - exact) / (uk * S));
+                    if (absI(exact) >= T) far_ = std::max(far_, ld(val(fa) - exact) / (uk * ld(absI(exact))));
+                }
+            }
+            std::lock_guard<std::mutex> g(mu);
+            for (size_t j = 0; j < h.size(); ++j) hist[j] += h[j];
+            for (auto& kv : tr) trans[kv.first] += kv.second;
+            n += nn; nonmono += nm; broke += br; never += nv; over_bound += ob; fa_two += f2;
+            worst_after = std::max(worst_after, wa);
+            worst_rel = std::max(worst_rel, wr);
+            fa_rel = std::max(fa_rel, far_);
+            fa_ops = std::max(fa_ops, fao);
+        };
+        std::vector<std::thread> pool;
+        for (int t = 0; t < threads; ++t) pool.emplace_back(work);
+        for (auto& t : pool) t.join();
+        std::printf("passes: %lld results; passes needed:", n);
+        for (size_t j = 0; j < hist.size(); ++j)
+            if (hist[j]) std::printf(" %zu: %lld", j, hist[j]);
+        std::printf("\n  never canonical within 4k passes: %lld; a pass whose topmost failing pair did not move down: %lld; "
+                    "a pass that broke a pair above the topmost failing one: %lld\n  after the passes: excess/(u^k(|x|+|y|)) max %.4g, "
+                    "excess/(u^k|v|) max %.4g (|v| >= 2^(emin+p(k+1))); cases with such |v| and excess above 8 u^k|v|: %lld\n"
+                    "  F-A (one pass, then two limbs) on the same results: two-limb path %lld; excess/(u^k(|x|+|y|)) max %.4g, "
+                    "excess/(u^k|v|) max %.4g\n",
+                    never, nonmono, broke, worst_after, worst_rel, over_bound, fa_two, fa_ops, fa_rel);
+        std::printf("  failing pairs before -> after a pass (bit i: the pair (z_i, z_i+1) fails):");
+        for (auto& kv : trans) std::printf(" %x->%x: %lld;", kv.first.first, kv.first.second, kv.second);
+        std::printf("\n");
+        return 0;
+    }
+    if (mode == "same") {   // the variants that must reproduce the probe's and the experimental networks
+        const Ops o;
+        // and, reported but not required: the candidate repairs (flags 9, 17, 21) against qmul at k = 4,
+        // and against mul_k (the two-limb pair_mul) at k = 2
+        std::atomic<long long> n{0}, d0{0}, dq{0}, dg{0}, r9{0}, r17{0}, r21{0};
+        std::atomic<size_t> next{0};
+        auto work = [&]() {
+            for (;;) {
+                const size_t i = next.fetch_add(stride);
+                if (i >= X.size()) break;
+                for (size_t j = 0; j < X.size(); j += stride)
+                    for (int sg = 0; sg < 2; ++sg) {
+                        V xx = X[i];
+                        if (sg) for (I& t : xx) t = -t;
+                        const V& y = X[j];
+                        const bool lane = sg == 0 ? (X[i][0] >= 0 && y[0] >= 0) : (X[i][0] <= 0 && y[0] <= 0);
+                        if (!lane) continue;
+                        ++n;
+                        const V g = mul_k(o, xx, y);
+                        if (mul_kv(o, xx, y, 0) != g) ++d0;
+                        if (k == 4 && hybrid4(o, xx, y, 0) != qmul(o, xx, y)) ++dq;
+                        if (k == 4 && hybrid4(o, xx, y, 7) != g) ++dg;
+                        const V ref = k == 4 ? qmul(o, xx, y) : g;
+                        if (k == 4 || k == 2) {
+                            if (mul_kv(o, xx, y, 9) != ref) ++r9;
+                            if (mul_kv(o, xx, y, 17) != ref) ++r17;
+                            if (mul_kv(o, xx, y, 21) != ref) ++r21;
+                        }
+                    }
+            }
+        };
+        std::vector<std::thread> pool;
+        for (int t = 0; t < threads; ++t) pool.emplace_back(work);
+        for (auto& t : pool) t.join();
+        std::printf("same: %lld lane cases; mul_kv(0) != mul_k: %lld; hybrid4(0) != qmul: %lld; hybrid4(7) != mul_k: %lld\n",
+                    n.load(), d0.load(), dq.load(), dg.load());
+        if (k == 4 || k == 2)
+            std::printf("  the candidate repairs against %s: mul_kv(9) differs in %lld, mul_kv(17) in %lld, mul_kv(21) in %lld\n",
+                        k == 4 ? "qmul" : "mul_k (pair_mul)", r9.load(), r17.load(), r21.load());
+        return (d0 || dq || dg) ? 1 : 0;
+    }
     const double uk = std::ldexp(1.0, -F.p * k);
     const I T = (I)1 << (F.emin + F.p * (k + 1) - 2 * F.emin);   // |v| >= 2^(emin + p(k+1)): far from underflow
     const Ops o;
@@ -193,17 +356,19 @@ int main(int argc, char** argv) {
         for (;;) {
             const size_t i = next.fetch_add(1);
             if (i >= X.size()) break;
+            if (i % stride) continue;
             const V& x = X[i];
             for (const V& y0 : X) {
-                for (int sg = 0; sg < ((mode == "mul" || mode == "mulr") ? 2 : 1); ++sg) {
+                for (int sg = 0; sg < (isprod ? 2 : 1); ++sg) {
                     V xx = x;
                     if (sg) for (I& t : xx) t = -t;
                     const V& y = y0;
                     // the lanes of the interval product's case table: two upper expansions of values
                     // >= 0 (tails <= 0), or the negation of one of a value <= 0 (tails >= 0) times one
                     // of a value <= 0; other operands are checked for the upper bound only
-                    const bool lane = (mode != "mul" && mode != "mulr") ||
+                    const bool lane = !isprod ||
                                       (sg == 0 ? (x[0] >= 0 && y[0] >= 0) : (x[0] <= 0 && y[0] <= 0));
+                    if (!lane && (mode == "hyb" || mode == "gen")) continue;
                     I exact, S;
                     V z;
                     if (mode == "sum" || mode == "sumr" || mode == "ball") {
@@ -215,7 +380,10 @@ int main(int argc, char** argv) {
                         // value(z) * 2^(-2emin) with val(x) val(y) in units 2^(4 emin)
                         exact = 0;
                         S = 0;
-                        z = mode == "mulr" ? qmul(o, xx, y) : mul_k(o, xx, y);
+                        z = mode == "mulr" ? qmul(o, xx, y)
+                          : mode == "hyb"  ? hybrid4(o, xx, y, variant)
+                          : mode == "gen"  ? mul_kv(o, xx, y, variant)
+                                           : mul_k(o, xx, y);
                     }
                     ++st.n;
                     bool ok = true;
@@ -223,9 +391,9 @@ int main(int argc, char** argv) {
                         if (!isnum(z[j])) ok = false;
                         if (j > 0 && z[j] > 0) ok = false;
                     }
-                    if (z.size() >= 2 && ru(z[z.size() - 2] + z.back()) != z[z.size() - 2] && mode != "sumr" && mode != "mulr") ok = false;
+                    if (z.size() >= 2 && ru(z[z.size() - 2] + z.back()) != z[z.size() - 2] && mode != "sumr" && mode != "mulr" && mode != "hyb") ok = false;
                     double E, vabs, Sd;
-                    if (mode == "mul" || mode == "mulr") {
+                    if (isprod) {
                         const I vx = val(xx) >> (-F.emin), vy = val(y) >> (-F.emin);   // units 2^emin
                         const I ex = vx * vy;                                         // units 2^(2emin)
                         const I zz = val(z);
@@ -258,6 +426,7 @@ int main(int argc, char** argv) {
                     if (absI(exact) >= T) {
                         const double r = E / (uk * vabs);
                         if (r > st.rel) { st.rel = r; st.wx = xx; st.wy = y; }
+                        if (isprod) st.lane_rel[sg] = std::max(st.lane_rel[sg], r);
                     } else {
                         st.abs_eta = std::max(st.abs_eta, E * unit / std::ldexp(1.0, F.emin));
                     }
@@ -319,6 +488,8 @@ int main(int argc, char** argv) {
         std::printf("excess/(u^k|v|) max %.4g [|v| >= 2^(emin+p(k+1))]; excess/(u^k(|x|+|y|)) max %.4g; excess/eta (small v) max %.4g; "
                     "after fallback: rel %.4g, relops %.4g\n",
                     total.rel, total.relops, total.abs_eta, total.safe_rel, total.safe_relops);
+    if (isprod) std::printf("per lane: rel max first lane (tails <= 0) %.4g, mirror lane %.4g; variant %d stride %d\n",
+                            total.lane_rel[0], total.lane_rel[1], variant, stride);
     if (!total.wx.empty()) {
         const double unit = std::ldexp(1.0, 2 * F.emin);
         std::printf("worst rel: x =");

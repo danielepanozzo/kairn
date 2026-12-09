@@ -1,0 +1,9 @@
+mode passes p 4 emin -18 heads in [2^-1, 2^2) k 3 m 2: 140609 expansions, 19770890881 pairs
+passes: 19770890881 results; passes needed: 0: 19764938649 1: 5952232
+  never canonical within 4k passes: 0; a pass whose topmost failing pair did not move down: 0; a pass that broke a pair above the topmost failing one: 0
+  after the passes: excess/(u^k(|x|+|y|)) max 0.2357, excess/(u^k|v|) max 0 (|v| >= 2^(emin+p(k+1))); cases with such |v| and excess above 8 u^k|v|: 0
+  F-A (one pass, then two limbs) on the same results: two-limb path 0; excess/(u^k(|x|+|y|)) max 0.2357, excess/(u^k|v|) max 0
+  failing pairs before -> after a pass (bit i: the pair (z_i, z_i+1) fails): 1->0: 5952232;
+real 429.13
+user 33983.21
+sys 5.26
