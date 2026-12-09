@@ -151,13 +151,72 @@ lists:
   interval and its members), and the proofs of the 24 theorems and their lemmas
   (`IeeeUpwardMax.v`, the two machine forms of the maximum; `IeeeUpwardOps.v`, `IeeeUpwardRange.v`,
   `IeeeUpwardProduct.v`, `IeeeUpwardArith.v`, `IeeeUpwardExact.v`, `IeeeUpwardPredicates.v`);
+- the round-up interval of two limbs, `kairn::upward::Interval<double, 2>` of `kairn/upward2.hpp`
+  (the plan and its decisions:
+  [Two and four limbs rounded upward](../developer/design/upward-multi.md)), and its proofs.
+  `proofs/gen/Upward2Model.v` and `proofs/gen/Upward2Statements.v`, generated: its 21 kernels
+  as functions of Flocq's binary floating-point numbers and one statement `K_spec` per kernel, in
+  the vocabulary of `proofs/theories/IeeeUpwardVocabulary2.v`, written by hand (a state of two
+  upper pairs and its members). **All 21 kernels have the theorem of their statement**, in
+  Flocq's model on all values, which `proofs/gen/Upward2Audit.v` checks: the sum,
+  the difference, the negation, the sum with a number, the width and the radius
+  (`IeeeUpward2Sum.v`, on the lemmas of `IeeeUpward2SumMag.v`, `IeeeUpward2SumLane.v` and
+  `IeeeUpward2SumFacts.v`), the constructor, the conversions from and to the round-up interval of
+  one limb and from and to the default interval of two limbs, and the bounds `lower()` and
+  `upper()` (`IeeeUpward2Exact.v`), and the predicates `upward_empty_2`, `upward_positive_2`,
+  `upward_negative_2` and `upward_zero_2` (`IeeeUpward2Predicates.v`), on the facts about the
+  states, their bounds and upper pairs in `IeeeUpward2Facts.v`; and the five products:
+  their slow path `upward_mul_special_2`, the one-limb product on the heads, each bound padded
+  with a second limb $+0$ (`IeeeUpward2MulSpecial.v`), the product `upward_mul_2`
+  (`IeeeUpward2Mul.v`, one lane of it in `IeeeUpward2MulLane.v`), the product by a number
+  `upward_mul_num_2` (`IeeeUpward2MulNum.v`, on `IeeeUpward2MulNumSpecial.v` and
+  `IeeeUpward2MulNumLane.v`), the square `upward_sqr_2` (`IeeeUpward2Sqr.v`) and the product of
+  the functions on arrays `upward_mul_sel2_2` (`IeeeUpward2MulSel2.v`), whose listing was repaired
+  before it could be proved ([below](#what-is-proved-and-in-which-model)).
+  The conversion to the default interval rounds to nearest and is exact: each bound $(h, l)$
+  becomes $(\mathrm{RN}(h + l), h + l - \mathrm{RN}(h + l))$, two exact operations. The conversion
+  from it is not exact, since each second limb is the rest $v - \mathrm{RU}(v)$ of a bound $v$
+  rounded upward: its claim, proved, is each bound of the result within $4u^2\lvert v\rvert$ of
+  $v$ when both bounds are at most $2^{e_{\max}-1}$ in magnitude, and `upward_from_interval_2_pairs`
+  states what it computes: for each bound whose rounding upward is below $\Omega$ in magnitude,
+  the pair $(\mathrm{RU}(v), \mathrm{RU}(v - \mathrm{RU}(v)))$, the least upper pair at or above
+  $v$.
+  Over the real numbers, in the model of the files above with every
+  operation rounded upward and no overflow: `Upward2RealSum.v` (the sum of two pairs, an upper
+  bound of the exact sum $v$ and upper-normalized for all operands, and for upper-normalized
+  operands within $64u^2\lvert v\rvert + 16\eta$ of it; and the exactness of the first step of
+  Fast2Sum under any rounding), `Upward2RealDefs.v` (the operations of the product, its
+  registers of two lanes and its case table), `Upward2RealOrder.v` (the order of
+  upper-normalized pairs), `Upward2RealPairMul.v` (the product of two pairs),
+  `Upward2RealMulBranch.v` (the fast path of the product of two intervals, every case of signs),
+  `Upward2RealExcess.v` (the product's excess, at most $40u^2\lvert v\rvert + 8\eta$), and the
+  interval kernels on the two lanes of their registers,
+  each canonical, containing the exact range and within its width bound: the sum, the
+  difference, the negation, the sum with a number, the width and the radius
+  (`Upward2RealSumKernels.v`), the product in the form of its listing, the product by a number
+  and the square (`Upward2RealMulKernels.v`). In Flocq's model, the operations the two-limb
+  kernels add: their meaning in `IeeeUpwardOperations.v` (the difference and the fused
+  multiply-add and multiply-subtract rounded upward, the largest finite number $\Omega$, and
+  the properties `min_nl_ok`, `sign_ok` and `same_ok` of a minimum and of the tests of the sign
+  and of equality, with the machine forms of each), what they return on all values and the
+  upward chain, an operation rounded upward on finite operands being at least its exact
+  result (`IeeeUpwardOps2.v`), that the comparisons and arm64's tests of the bits have the
+  properties (`IeeeUpwardBits.v`), and the two machine forms of the minimum (`IeeeUpwardMax.v`).
+  Between the two models, `IeeeBridgeUp.v`: a straight-line program of these operations with
+  finite inputs has, in Flocq's model, the values and the answers of the real model wherever
+  no value of the real run reaches $2^{e_{\max}}$. And `IeeeUpward2Glue.v`, the example the
+  proofs of the kernels repeat: the generated model of `upward_add_2` is a run of a program of
+  the bridge, and for finite inputs where no value of its real run reaches $2^{e_{\max}}$ its
+  outputs are finite and have the values of the real model's sum of two intervals
+  (`Upward2RealSumKernels.add_2`; a second limb is zero where its head is not below $\Omega$),
+  on which the sum's theorem in `IeeeUpward2Sum.v` rests;
 - `proofs/third_party/mr22/`, five files of the machine-checked proofs of double-word additions by
   Muller and Rideau ([MR22](../developer/design/phase0/references.md#mr22), MIT license), which the
   proofs of the two additions use
   ([`MODIFICATIONS.md`](https://github.com/danielepanozzo/kairn/blob/main/proofs/third_party/mr22/MODIFICATIONS.md)
   says what was taken and changed).
 
-Then it runs the audit, in four steps, each of which stops the build on a failure:
+Then it runs the audit, in six steps, each of which stops the build on a failure:
 
 1. **A text scan** of every one of those files: none may contain, outside comments and strings, a
    word that introduces an unproved statement (`Admitted`, `admit`, `Axiom`, `Parameter`, and
@@ -201,8 +260,12 @@ Then it runs the audit, in four steps, each of which stops the build on a failur
    largest magnitude and the product of polynomials whose statements are written by hand
    ([below](#sums-and-dot-products-of-arrays)),
    the lemmas of the radius of the accumulator and what a user of it relies on
-   ([below](#the-accumulator)), and the lemmas of the ball vectors in the model with overflow
-   ([below](#ball-vectors)).
+   ([below](#the-accumulator)), the lemmas of the ball vectors in the model with overflow
+   ([below](#ball-vectors)), and the lemmas of the round-up interval beside the theorems of its
+   kernels, those of two limbs included: the real-model files, the operations of its listings,
+   the bridge between the two models, the example that joins a generated kernel to it, the
+   lemmas the theorems of the two-limb kernels rest on, the machine forms' proofs of the two
+   properties that the square's and the arrays' product's statements add (above).
 4. **A negative control**: `proofs/audit/Bad.v`, a false theorem closed with `Admitted`, must be
    rejected by both checks.
 5. **The IEEE-model theorem of every kernel that accepts infinite and NaN operands**, from the
@@ -218,22 +281,36 @@ Then it runs the audit, in four steps, each of which stops the build on a failur
    `proofs/gen/UpwardAudit.v`, like step 2: `K_audit : K_spec := K_correct` and
    `Print Assumptions K_correct`, for each of its kernels that the claims mark proved.
 
+Before these steps, it compiles the generated `proofs/gen/Upward2Audit.v`, the same audit for the
+kernels of the round-up interval of two limbs, like step 2: `K_audit : K_spec := K_correct` and
+`Print Assumptions K_correct` for each of its 21 kernels, each of whose descriptions names its
+theorem (`ieee_theorem`).
+
 What it prints, after the compilation lines, shortened where it says `...` (a run of this version):
 
 ```text
-== text scan of the proof files
-  127 files: no Admitted, admit, Axiom or Parameter
-== assumptions of every theorem that establishes a generated statement
-  ok           add_1_1_correct: 4 axioms
+== assumptions of the theorem of every two-limb kernel of the round-up interval
+  ok           upward_add_2_correct: 4 axioms
       allowed      ClassicalDedekindReals.sig_forall_dec
       allowed      ClassicalDedekindReals.sig_not_dec
       allowed      Classical_Prop.classic
       allowed      FunctionalExtensionality.functional_extensionality_dep
-  ok           rmul_correct: 4 axioms
+  ok           upward_add_num_2_correct: 4 axioms
+  ...
+== text scan of the proof files
+  157 files: no Admitted, admit, Axiom or Parameter
+== assumptions of every theorem that establishes a generated statement
+  ok           acc_add_1_correct: 4 axioms
+      allowed      ClassicalDedekindReals.sig_forall_dec
+      allowed      ClassicalDedekindReals.sig_not_dec
+      allowed      Classical_Prop.classic
+      allowed      FunctionalExtensionality.functional_extensionality_dep
+  ok           acc_merge_1_correct: 4 axioms
   ...
 == assumptions of the theorems that the generated audits do not list (audit/HandAudit.v)
   ...
 == negative control: a false theorem closed with Admitted must be rejected
+  FORBIDDEN    audit/Bad.v:9: Admitted
   rejected by the text scan, as it must be
   REJECTED     wrong: 1 axioms
       NOT ALLOWED  wrong
@@ -373,6 +450,77 @@ for the others, that they give the same set or the exact answer of the default k
 name ([The round-up interval: its kernels](../reference/upward.md)). What they do not cover is that
 the compiled code computes the operations rounded upward: that is assumed
 ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
+
+**The round-up interval of two limbs: its 21 kernels are proved, two of them with one property
+more of an operation assumed, and one after a repair of its listing.**
+Its kernels have generated models and statements in Flocq's model (`proofs/gen/Upward2Model.v`,
+`Upward2Statements.v`), in the shape of the one-limb kernels' with a bound of each result's
+bounds in place of "exactly rounded" ([Statements](../developer/design/upward-multi.md#statements)).
+Each has its theorem, with exactly the generated statement as its type, in Flocq's
+model on all values (finite limbs, zeros of both signs, infinities, NaN, overflow), and the audit
+checks each (`proofs/gen/Upward2Audit.v`). First the sum family: the sum, the difference, the
+negation, the sum with a number, the width and the radius (`upward_add_2`, `upward_sub_2`,
+`upward_neg_2`, `upward_add_num_2`, `upward_width_2`, `upward_radius_2`; `IeeeUpward2Sum.v`).
+Each result of the four arithmetic kernels is a state, empty exactly when an operand is, and
+contains the exact range; on bounded operands whose exact bounds are at most $2^{e_{\max}-1}$ in
+magnitude, it is bounded and each of its bounds is within $64u^2\lvert v\rvert + 16\eta$ of the
+bound $v$ of the exact range (the negation is exact); a bounded result has every member of the
+range within $\Omega$. The width is NaN for the empty set, $+\infty$ for an unbounded interval, at
+least the exact width $W$, and for $W \le 2^{e_{\max}-1}$ finite and at most
+$\mathrm{RU}(W + 64u^2 W + 16\eta)$; the radius is half of it rounded up, with the same cases. The
+proofs: `IeeeUpward2SumMag.v` (operands within the statement's range give a real run below
+$2^{e_{\max}}$, the hypothesis of the bridge), `IeeeUpward2SumLane.v` (one lane of the sum and of
+the sum with a number on all values, by the upward chain, and in range by the bridge and the real
+model) and `IeeeUpward2SumFacts.v` (the five conclusions of a two-limb arithmetic statement from
+what a kernel computes, in the manner of `IeeeUpwardRange.upward_arith_facts`, for the other
+kernels' proofs). Then the constructor, the conversions and the bounds (`upward_make_2`,
+`upward_from_upward1_2`, `upward_to_upward1_2`, `upward_from_interval_2`, `upward_to_interval_2`,
+`upward_bounds_2`; `IeeeUpward2Exact.v`) and the predicates (`upward_empty_2`,
+`upward_positive_2`, `upward_negative_2`, `upward_zero_2`; `IeeeUpward2Predicates.v`), proved
+directly in Flocq's model on the facts about the states, their bounds and upper pairs of
+`IeeeUpward2Facts.v` (what the two conversions with the default interval state is in the list
+of files above). Then the five products. Their slow path `upward_mul_special_2` is the
+one-limb product on the heads, each bound padded with a second limb $+0$, and its theorem is
+the one-limb one: a canonical state, empty exactly when an operand is, containing every product
+of members, a bounded result having every product within $\Omega$, and no width bound
+([decision 9](../developer/design/upward-multi.md#decisions); `IeeeUpward2MulSpecial.v`). The
+product `upward_mul_2` (`IeeeUpward2Mul.v`), the product by a number `upward_mul_num_2`
+(`IeeeUpward2MulNum.v`) and the square `upward_sqr_2` (`IeeeUpward2Sqr.v`) have the sum's five
+conclusions with $40u^2\lvert v\rvert + 8\eta$ in place of $64u^2\lvert v\rvert + 16\eta$, from
+precision 7: each lane of their fast path, once its leading product passes the listing's test,
+computes the real model's product of two pairs exactly (`IeeeUpward2MulLane.v`,
+`IeeeUpward2MulNumLane.v`), whose theorems over the real numbers give the five conclusions; an
+element that fails the test takes the slow path, which keeps I1 to I3 and I5′; and inside the
+hypothesis of the width bound no element fails it (the fast-path lemmas). **The square's
+statement assumes one property more of the maximum `max_nl`: the maximum of two NaNs is a NaN**
+(`max_nl_nan_ok`, [decision 10](../developer/design/upward-multi.md#decisions)). Every machine
+form of the maximum has it (`IeeeUpwardMax.v`: MAXPD and FMAXNM), so it narrows the functions the
+theorem covers, not the code; without it the statement was false (the square of the empty set
+could come out nonempty). **The product of the functions on arrays, `upward_mul_sel2_2`, has the
+same five conclusions**, from precision 7 (`IeeeUpward2MulSel2.v`), with two differences from the
+product's: **its statement assumes one property more of the test `same`**: `same a a` is true for
+every `a` that is not a NaN (`same_refl_ok`,
+[decision 11](../developer/design/upward-multi.md#decisions)), which both machine forms have
+(`IeeeUpwardBits.v`: the IEEE comparison, the test of equal bits), and without which the
+statement was false (with a `same` that answers false when its first operand is a zero, the
+greater candidate's zero head could be paired with the other candidate's second limb, an upper
+bound below the product); and **its listing was repaired before it could be proved**
+([decision 12](../developer/design/upward-multi.md#decisions)). The listing computes, for each
+bound, two candidate products of a bound of $x$ by a bound of $y$, chosen by the signs, and keeps
+the greater; it used to test only the candidates' leading products against $\Omega$, and near
+overflow a candidate whose two heads are negative could pass that test and still round its head
+up to $\Omega$ with a nonzero second limb, a pair that is not canonical, which the result then took
+as a bound (the statement's first conclusion failed; the result still contained the range;
+binary64 operands reach it, [open question 7](../developer/design/upward-multi.md#open-questions)).
+The listing now tests the four candidates' heads too, and an element that fails the test takes
+the product `upward_mul_2`, whose theorem gives the five conclusions; its claims did not change.
+The proof: a candidate that passes both tests computes the real model's product of two pairs
+exactly whatever the signs of its heads, the greater of two such candidates is the real model's,
+and the signs pick candidates that bound every product of members. In Flocq's model, the
+operations the listings add are defined and their facts proved on all values, and
+`IeeeBridgeUp.v` carries a run of the real model to Flocq's, in one direction: where no value
+of the real run reaches $2^{e_{\max}}$, the values in Flocq's model are finite and equal to
+those of the real model (`IeeeUpward2Glue.v` does it for the generated model of `upward_add_2`).
 
 ## Sums and dot products of arrays
 

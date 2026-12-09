@@ -1,0 +1,26 @@
+# An interval of one limb rounded upward from one of two limbs
+# (docs/developer/design/upward-multi.md, "The kernels"): the header's to_upward1, the heads, each
+# the rounding up of its bound (upper-normalization). Exact moves, in every rounding mode. Requires
+# the rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md
+# (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_to_upward1_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        pair z = zu zn
+requires:      upward xuh xul xnh xnl
+ensures:       encloses_interval zu zn x x=xuh,xul,xnh,xnl tight=rounded bounded_when=abs_le(x,omega) bounded_exactly
+min_precision: 1
+source:        to_upward1 of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Exact.v upward_to_upward1_2_correct
+entry:         yes
+cone_exempt:   each lane is a bound of its own, copied; encloses_interval states what comes out
+unused:        xul the head is the bound rounded up: the second limbs are not read
+unused:        xnl the head is the bound rounded up: the second limbs are not read
+
+zu = copy(xuh) | zn = copy(xnh)    # the heads

@@ -7,7 +7,13 @@
   operation of include/kairn/*.hpp whose comment names a kernel (`(kernel add_2_2)`,
   `kernels sub_2_1 and sub_1_2`) is one of that kernel's forms, or of its traits entries, and a
   kernel has forms only if the headers name or call it, so that a kernel the headers do not call
-  yet is listed as such.
+  yet is listed as such; and the same of the table of two limbs, UPWARD2_KERNELS, against
+  gen/claims_upward2.json and the comments of kairn/upward2.hpp.
+- The pages of the round-up interval of two limbs: each kernel's claim, bound, constants, minimum
+  precision, what its statement assumes of the operations (its `assumes:` line among them) and its
+  status with the theorem and the audit file; an UNVERIFIED kernel marked; and a refusal of what
+  the script has no template for (a kind, a field, a requirement, conditions, an `assumes:` property
+  the statement does not take, a kernel missing from the table or from the statements).
 - The tool on modified copies of its inputs: it fails, naming what it cannot print, on an unknown
   claim kind, requirement, field, condition, lead or status, on a kind or requirement outside its
   domain, and on a kernel the table does not have; --check fails on a stale, missing or stray page
@@ -95,7 +101,7 @@ UPWARD_TYPES = {"Interval": "upward::Interval<T>", "Interval<T>": "upward::Inter
                 "View<const T>": "upward::View<const T>", "::kairn::Interval<T, 1>": "Interval<T, 1>"}
 
 
-def upward_param_type(param):
+def upward_param_type(param, types=UPWARD_TYPES):
     """The type of a parameter of kairn/upward.hpp, as the table writes it (UPWARD_TYPES); a view
     read keeps its const, which param_type would drop."""
     t = re.sub(r"&", " ", param).strip()
@@ -104,7 +110,20 @@ def upward_param_type(param):
     m = re.fullmatch(r"std::type_identity_t<(.*)>", t)
     if m:
         t = m.group(1)
-    return UPWARD_TYPES.get(t, t)
+    return types.get(t, t)
+
+
+# kairn/upward2.hpp, the round-up interval of two limbs (double only): there Interval<T, 2> is
+# kairn::upward::Interval<double, 2>, which the table writes upward::Interval<double, 2>, T is double,
+# View<T, 2> and View<const T, 2> are the views of its functions on arrays, Interval<double, 1> is the
+# one-limb type, and U, the operand of from_interval, the default kairn::Interval<double, 2>.
+UPWARD2_TYPES = {"Interval<T, 2>": "upward::Interval<double, 2>", "T": "double",
+                 "View<T, 2>": "upward::View<double, 2>", "View<const T, 2>": "upward::View<const double, 2>",
+                 "Interval<double, 1>": "upward::Interval<double>", "U": "Interval<double, 2>"}
+# The headers whose comments the scan reads, against the table KERNELS and gen/claims.json; and the
+# header of two limbs, against UPWARD2_KERNELS and gen/claims_upward2.json.
+HEADERS = ("expansion.hpp", "ball.hpp", "interval.hpp", "traits.hpp", "blocks.hpp", "upward.hpp")
+UPWARD2_HEADERS = ("upward2.hpp",)
 
 
 KERNEL_WORDS = re.compile(r"\b[Kk]ernels?\s+([a-z][a-z0-9_]*(?:(?:\s*,\s*|\s+or\s+|\s+and\s+)[a-z][a-z0-9_]*)*)")
@@ -119,12 +138,13 @@ def kernels_named(comment, known):
     return names
 
 
-def header_operations(root, known):
+def header_operations(root, known, headers=HEADERS):
     """[(where, key, kernels)] for every public declaration whose /// comment names a kernel; key
     is ('op', name, operand types) for an operation and ('traits', 'traits<...>::member')."""
     found = []
-    for fname in ("expansion.hpp", "ball.hpp", "interval.hpp", "traits.hpp", "blocks.hpp", "upward.hpp"):
+    for fname in headers:
         upward = fname == "upward.hpp"
+        upward2 = fname == "upward2.hpp"
         path = os.path.join(root, "include", "kairn", fname)
         lines = reference.read(path).split("\n")
         context, detail, comment, prefix = None, False, [], ""
@@ -140,10 +160,13 @@ def header_operations(root, known):
                 prefix = "ieee1788::"                            # kairn::ieee1788::subset(X, Y)
             elif s.startswith("}  // namespace finite") or s.startswith("}  // namespace ieee1788"):
                 prefix = ""
-            m = re.match(r"(?:struct|class) (Expansion<T, [12]>|Ball|Interval|traits_one_limb|traits<Expansion<T, 2>>) \{",
-                         s)
+            m = re.match(r"(?:struct|class) (Expansion<T, [12]>|Ball|Interval|Interval<T, 2>|traits_one_limb|"
+                         r"traits<Expansion<T, 2>>) \{", s)
+            if m and (m.group(1) == "Interval<T, 2>") != upward2:
+                m = None
             if m:
                 context = {"Ball": "Ball<T, K>", "Interval": "upward::Interval<T>" if upward else "Interval<T, K>",
+                           "Interval<T, 2>": UPWARD2_TYPES["Interval<T, 2>"],
                            "traits_one_limb": "traits<T>"}.get(m.group(1), m.group(1))
                 comment = []
                 continue
@@ -182,8 +205,8 @@ def header_operations(root, known):
                 name = context                                   # a constructor
             elif not context:
                 name = prefix + name
-            operands = tuple(upward_param_type(p) if upward else param_type(p, context)
-                             for p in split_params(f.group(2)))
+            operands = tuple(upward_param_type(p, UPWARD2_TYPES) if upward2 else upward_param_type(p) if upward else
+                             param_type(p, context) for p in split_params(f.group(2)))
             found.append((where, ("op", name, operands), names))
     return found
 
@@ -239,13 +262,13 @@ def form_key(f):
     raise AssertionError("cannot read the form %r" % code)
 
 
-def table_problems(found, kernels, claims):
+def table_problems(found, kernels, claims, claims_file="gen/claims.json"):
     """The header operations that name a kernel and are not in the table under that kernel."""
     problems = []
     for where, key, names in found:
         for k in names:
             if k not in claims:
-                problems.append("%s names the kernel %s, which gen/claims.json does not have" % (where, k))
+                problems.append("%s names the kernel %s, which %s does not have" % (where, k, claims_file))
                 continue
             if k not in kernels:
                 problems.append("%s: %s is not in the table" % (where, k))
@@ -386,6 +409,73 @@ class Table(unittest.TestCase):
         self.assertIn((("op", "ieee1788::interior", (U, U)), ("upward_rel_interior_1",)), keys)
         self.assertIn((("op", "add", (UW, UR, UR)), ("upward_add_1",)), keys)
         self.assertIn((("op", "mul", (UW, UR, "T")), ("upward_mul_num_1",)), keys)
+        # The scan of the headers of KERNELS does not read the header of two limbs.
+        self.assertFalse([w for w, _, _ in found if "upward2.hpp" in w])
+
+
+class Upward2Table(unittest.TestCase):
+    """docs/tools/reference_operations.py, UPWARD2_KERNELS, against gen/claims_upward2.json and
+    kairn/upward2.hpp, as Table does for the others."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ops = reference.load_operations(ROOT)
+        with open(os.path.join(ROOT, reference.UPWARD2_CLAIMS), encoding="utf-8") as f:
+            cls.claims = {k["name"]: k for k in json.load(f)["kernels"]}
+        cls.found = header_operations(ROOT, set(cls.claims), UPWARD2_HEADERS)
+
+    def test_the_table_and_the_claims_have_the_same_kernels(self):
+        self.assertEqual(sorted(self.ops.UPWARD2_KERNELS), sorted(self.claims))
+        self.assertEqual(len(self.claims), 21)
+        self.assertFalse(set(self.ops.UPWARD2_KERNELS) & set(self.ops.KERNELS))
+
+    def test_every_form_can_be_read(self):
+        for p in self.ops.UPWARD2_KERNELS.values():
+            for f in p["forms"]:
+                form_key(f)
+
+    def test_every_operation_of_the_header_is_in_the_table(self):
+        self.assertGreater(len(self.found), 25, "the scan of kairn/upward2.hpp finds too few operations: it is broken")
+        self.assertEqual(table_problems(self.found, self.ops.UPWARD2_KERNELS, self.claims, reference.UPWARD2_CLAIMS), [])
+
+    def test_a_form_missing_from_the_table_is_caught(self):
+        kernels = json.loads(json.dumps(self.ops.UPWARD2_KERNELS))
+        kernels["upward_mul_special_2"]["forms"] = []
+        problems = table_problems(self.found, kernels, self.claims, reference.UPWARD2_CLAIMS)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("operator*", problems[0])
+        found = self.found + [("include/kairn/upward2.hpp:1", ("op", "operator/", (self.ops.U2,) * 2), ["upward_div_2"])]
+        self.assertIn("upward_div_2, which gen/claims_upward2.json does not have",
+                      table_problems(found, kernels, self.claims, reference.UPWARD2_CLAIMS)[-1])
+
+    def test_forms_only_for_kernels_the_headers_use(self):
+        named = {k for _, _, names in self.found for k in names}
+        called = set()
+        for fname in ("upward.hpp", "upward2.hpp"):
+            text = reference.read(os.path.join(ROOT, "include", "kairn", fname))
+            called |= set(re.findall(r"\bkernels::(\w+)\(", text)) & set(self.claims)
+        self.assertIn("upward_to_upward1_2", called)
+        unused = [k for k, p in self.ops.UPWARD2_KERNELS.items() if p["forms"] and k not in named | called]
+        self.assertEqual(unused, [], "kernels of two limbs with forms in the table that no header names or calls")
+
+    def test_the_scan_sees_what_it_should(self):
+        keys = {(key, tuple(k)) for _, key, k in self.found}
+        U2, UW2, UR2, D = self.ops.U2, self.ops.UW2, self.ops.UR2, "double"
+        # A constructor of the class Interval<T, 2>, its members, the operators with a double on either
+        # side, a composition naming two kernels, the product naming its slow path, the conversions and
+        # the functions on arrays with their views.
+        self.assertIn((("op", U2, (D, D)), ("upward_make_2",)), keys)
+        self.assertIn((("op", U2, ("upward::Interval<double>",)), ("upward_from_upward1_2",)), keys)
+        self.assertIn((("op", "lower", ()), ("upward_bounds_2",)), keys)
+        self.assertIn((("op", "contains_zero", ()), ("upward_zero_2",)), keys)
+        self.assertIn((("op", "operator+", (D, U2)), ("upward_add_num_2",)), keys)
+        self.assertIn((("op", "operator-", (D, U2)), ("upward_add_num_2", "upward_neg_2")), keys)
+        self.assertIn((("op", "operator*", (U2, U2)), ("upward_mul_2", "upward_mul_special_2")), keys)
+        self.assertIn((("op", "from_interval", ("Interval<double, 2>",)), ("upward_from_interval_2",)), keys)
+        self.assertIn((("op", "to_interval", (U2,)), ("upward_to_interval_2",)), keys)
+        self.assertIn((("op", "mul", (UW2, UR2, UR2)), ("upward_mul_sel2_2",)), keys)
+        # What has no kernel of two limbs is not read as an operation: division, the comparisons.
+        self.assertFalse([k for k, _ in keys if k[1] in ("operator/", "sqrt", "less")])
 
 
 # --- The tool on modified copies ---------------------------------------------------------------
@@ -396,6 +486,8 @@ COPIED = ["gen/claims.json", "gen/kernels", "include/kairn/gen/bounds.hpp", "inc
           "docs/developer/results", "proofs/theories", "proofs/gen/Statements.v", "proofs/gen/Model.v",
           "proofs/gen/IeeeModel.v", "proofs/gen/Audit.v", "proofs/gen/IeeeAudit.v", "proofs/audit",
           "proofs/gen/UpwardModel.v", "proofs/gen/UpwardStatements.v", "proofs/gen/UpwardAudit.v",
+          "gen/claims_upward2.json", "proofs/gen/Upward2Model.v", "proofs/gen/Upward2Statements.v",
+          "proofs/gen/Upward2Audit.v", "include/kairn/gen/upward2.hpp",
           "mkdocs.yml",
           "docs/reference"]
 # Inputs that a tree may not have yet: the C++ of the round-up interval, which its pages say is not
@@ -860,6 +952,134 @@ class Tool(unittest.TestCase):
         self.assertIn("the description the C++ (`include/kairn/gen/upward.hpp`) and the formal model "
                       "(`proofs/gen/UpwardModel.v`) are generated from", page)
         self.assertNotIn("prints no C++", page)
+
+    # The round-up interval of two limbs: its own claims, gen/claims_upward2.json.
+    def change2(self, name, edit):
+        """Apply edit to the claims of one kernel of two limbs in the copy."""
+        path = self.copy.path(reference.UPWARD2_CLAIMS)
+        data = json.loads(reference.read(path))
+        edit(next(k for k in data["kernels"] if k["name"] == name))
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+
+    def test_upward2_pages(self):
+        # A page of two limbs: its claim (I1 to I5, I4 a bound under the threshold), its constants, its
+        # minimum precision, what its statement assumes of the operations (the square's assumes: line
+        # among them), and its status with the theorem, the audit of two limbs and the statement.
+        page = self.page("upward_sqr_2")
+        self.assertIn("Kernel `upward_sqr_2` · proved ·", page)
+        self.assertIn("- $X = [-(x_{nh} + x_{nl}),\\ x_{uh} + x_{ul}]$, the upper pairs $(x_{uh}, x_{ul})$ and "
+                      "$(x_{nh}, x_{nl})$, is a canonical state of the round-up interval of two limbs", page)
+        self.assertIn("**I3.** $Z$ contains $x^2$ for every $x \\in X$", page)
+        self.assertIn("if $\\lvert \\ell\\rvert \\le 2^{e_{\\max} - 1}$ and $\\lvert h\\rvert \\le 2^{e_{\\max} - 1}$: "
+                      "$Z$ is bounded, $\\ell - (-(z_{nh} + z_{nl})) \\le A\\,\\lvert \\ell\\rvert + B$", page)
+        self.assertIn("**I5.** If $Z$ is bounded, every member $z$ of the exact range satisfies", page)
+        self.assertIn("The constants: $A = 40u^2$ and $B = 8\\eta$", page)
+        self.assertIn("so $A = 5 \\cdot 2^{-103} \\approx 4.9 \\cdot 10^{-31}$", page)
+        self.assertIn("Proved for every binary format with a precision of at least 7 bits, its sums, products and "
+                      "fused multiply-adds rounded upward", page)
+        self.assertIn("- `max_nl` with `max_nl_ok`: ", page)
+        self.assertIn("**One property more, of this kernel only** (its description's `assumes:` line): `max_nl` with "
+                      "`max_nl_nan_ok`, `max_nl(a, b)` is a NaN when $a$ and $b$ both are ([decision 10]"
+                      "(../developer/design/upward-multi.md#decisions))", page)
+        self.assertIn("**Proved.** Rocq checks the theorem `upward_sqr_2_correct`, in "
+                      "[`proofs/theories/IeeeUpward2Sqr.v`]", page)
+        self.assertIn("(`Print Assumptions upward_sqr_2_correct`, in [`proofs/gen/Upward2Audit.v`]", page)
+        self.assertIn("```coq\nDefinition upward_sqr_2_spec : Prop :=\n", page)
+        self.assertIn("## Axioms", page)
+        self.assertIn("It calls [`upward_mul_special_2`](upward_mul_special_2.md).", page)
+        # The algorithm's source, a header that is no longer there, said so.
+        self.assertIn("The header named, `kairn/experimental/upward2.hpp`, was experimental and unverified; it is "
+                      "no longer in the library", page)
+        # The other kinds: a number, the slow path, a conversion, the constructor, the width, a predicate.
+        page = self.page("upward_add_num_2")
+        self.assertIn("**I4.** For bounded $X$ and a finite $t$", page)
+        self.assertIn("Its description has no `assumes:` line", page)
+        self.assertIn("- $t$ is any value of `double`", page)
+        self.assertIn("**I4.** No distance from the bounds of $Z$", self.page("upward_mul_special_2"))
+        self.assertIn("$z_{l0} + z_{l1} = -(x_{nh} + x_{nl})$", self.page("upward_to_interval_2"))
+        self.assertIn("Its sums round to nearest, ties to even", self.page("upward_to_interval_2"))
+        self.assertIn("$Z$ is the whole line, $z_{uh} = z_{nh} = +\\infty$", self.page("upward_make_2"))
+        self.assertIn("$r \\le \\mathrm{RU}(\\mathrm{RU}(W + A\\,W + B) / 2)$", self.page("upward_radius_2"))
+        self.assertIn("$m$ is true exactly when $X$ is empty: the answer is exact.", self.page("upward_empty_2"))
+        # The index, its count, and the nav.
+        files = reference.plan(self.copy.root)
+        index = files["docs/reference/index.md"]
+        self.assertIn("## The round-up interval of two limbs\n", index)
+        self.assertIn("The round-up interval of two limbs has 21 kernels more, with claims of their own "
+                      "(`gen/claims_upward2.json`): all proved.", index)
+        self.assertIn("| `sqr(X)` | `upward::Interval<double, 2>` |", index)
+        self.assertIn("          - The square of a round-up interval of two limbs: reference/upward_sqr_2.md",
+                      files["mkdocs.yml"].split("\n"))
+
+    def test_upward2_statuses(self):
+        # UNVERIFIED: on the page, in the index, and the marker; no axioms.
+        self.change2("upward_neg_2", lambda k: k.update(status="unverified", ieee_status="unverified"))
+        page = self.page("upward_neg_2")
+        self.assertIn("Kernel `upward_neg_2` · **UNVERIFIED** ·", page)
+        self.assertIn("## Target (not proved)", page)
+        self.assertIn("**UNVERIFIED.** No proof of the statement is checked. The statement is `upward_neg_2_spec`, "
+                      "which the generator prints from these claims into", page)
+        self.assertNotIn("## Axioms", page)
+        index = self.page("index")
+        self.assertIn("20 proved and 1 **UNVERIFIED**: [`upward_neg_2`](upward_neg_2.md)", index)
+        self.assertIn("| [`upward_neg_2`](upward_neg_2.md) **UNVERIFIED** |", index)
+        self.assertIn("need the marker `kairn::unverified` on an operand: those of [`upward_neg_2`]", index)
+        # Proved: the theorem must be in its file and printed by an audit file.
+        self.change2("upward_neg_2", lambda k: k.update(status="proved", ieee_status="proved", ieee_theorem={
+            "file": "proofs/theories/IeeeUpward2Sum.v", "name": "upward_neg_2_other"}))
+        self.fails("upward_neg_2", "has no theorem upward_neg_2_other")
+        self.edit_file("proofs/theories/IeeeUpward2Sum.v",
+                       lambda t: t + "\n(* A test. *)\nTheorem upward_neg_2_other : True.\nProof. exact I. Qed.\n")
+        self.fails("upward_neg_2", "upward_neg_2_other", "no audit file prints")
+        self.edit_file("proofs/gen/Upward2Audit.v", lambda t: t + "Print Assumptions upward_neg_2_other.\n")
+        self.assertIn("**Proved.** Rocq checks the theorem `upward_neg_2_other`", self.page("upward_neg_2"))
+        # The two statuses must agree.
+        self.change2("upward_neg_2", lambda k: k.update(status="unverified"))
+        self.fails("upward_neg_2", "status and ieee_status disagree")
+
+    def test_upward2_refusals(self):
+        # What the script has no template for stops it, naming it.
+        pristine = reference.read(self.copy.path(reference.UPWARD2_CLAIMS))
+
+        def restore():
+            with open(self.copy.path(reference.UPWARD2_CLAIMS), "w", encoding="utf-8") as f:
+                f.write(pristine)
+        self.change2("upward_add_2", lambda k: k["ensures"].append({"kind": "frobnicates"}))
+        self.fails("upward_add_2", "frobnicates", "template")
+        restore()
+        self.change2("upward_add_2", lambda k: k.update(frobnication=1))
+        self.fails("upward_add_2", "frobnication")
+        restore()
+        self.change2("upward_add_2", lambda k: k["requires"].append("canonical(x)"))
+        self.fails("upward_add_2", "canonical(x)")
+        restore()
+        self.change2("upward_add_2", lambda k: k["ensures"][0].update(bounded_exactly=True))
+        self.fails("upward_add_2", "conditions", "no template")
+        restore()
+        self.change2("upward_add_2", lambda k: k.update(min_precision=None))
+        self.fails("upward_add_2", "min_precision")
+        restore()
+        self.change2("upward_add_2", lambda k: k.update(ieee_only=False))
+        self.fails("upward_add_2", "IEEE model only")
+        restore()
+        # A kernel the table does not have, or a table entry the claims do not have.
+        self.change2("upward_add_2", lambda k: k.update(name="upward_frob_2"))
+        self.fails("upward_frob_2", "UPWARD2_KERNELS")
+        restore()
+        self.assertIn("docs/reference/upward_add_2.md", reference.plan(self.copy.root))
+        # An assumes: line: a property the statement does not take, or one with no words here.
+        kernel = "gen/kernels/upward_add_2.kernel"
+        text = reference.read(self.copy.path(kernel))
+        self.edit_file(kernel, lambda t: t.replace("\nstatus:", "\nassumes:       max_nl_nan_ok  # a test\nstatus:", 1))
+        self.fails("upward_add_2", "max_nl_nan_ok", "does not assume")
+        self.edit_file(kernel, lambda t: text.replace("\nstatus:", "\nassumes:       frob_ok  # a test\nstatus:", 1))
+        self.fails("upward_add_2", "frob_ok", "no words here")
+        # A statement that the generated file does not have.
+        self.edit_file(kernel, lambda t: text)
+        self.edit_file(reference.UPWARD2_STATEMENTS,
+                       lambda t: t.replace("Definition upward_sub_2_spec", "Definition x_spec"))
+        self.fails("upward_sub_2", "Upward2Statements.v", "upward_sub_2_spec")
 
     def test_upward_vocabulary_only_in_the_family(self):
         # The requirement upward(), stored pairs, numbers and same_set are read for the kernels that

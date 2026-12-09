@@ -2,7 +2,8 @@
 import os
 import re
 
-from . import claims, cpp, ieee, ir, library, objcode, rocq, rules, simd, upward, upward_cpp
+from . import claims, cpp, ieee, ir, library, objcode, rocq, rules, simd, upward, upward2, upward_cpp
+from . import upward2_cpp
 from . import emulated
 
 # Every file in these directories must be one that build writes.
@@ -21,7 +22,8 @@ def outputs(kernels):
     """Every generated file and its text. The kernels of the upward family (ir.KernelSet.upward) are
     in gen/claims.json, after the others, and in proofs/gen/Upward*.v and include/kairn/gen/upward.hpp,
     files of their own; every other printer reads the other kernels only, as it did before the
-    family existed."""
+    family existed. The two-limb kernels (ir.KernelSet.upward2) are in gen/claims_upward2.json and
+    proofs/gen/Upward2*.v, which no other printer reads."""
     return {
         'proofs/gen/Model.v': rocq.model(kernels),
         'proofs/gen/Statements.v': rocq.statements(kernels),
@@ -38,6 +40,12 @@ def outputs(kernels):
         'proofs/gen/UpwardModel.v': upward.model(kernels),
         'proofs/gen/UpwardStatements.v': upward.statements(kernels),
         'proofs/gen/UpwardAudit.v': upward.audit(kernels),
+        # The two-limb round-up interval (docs/developer/design/upward-multi.md, "Statements"): files
+        # of its own, and its claims in a document of their own.
+        'proofs/gen/Upward2Model.v': upward2.model(kernels),
+        'proofs/gen/Upward2Statements.v': upward2.statements(kernels),
+        'proofs/gen/Upward2Audit.v': upward2.audit(kernels),
+        'gen/claims_upward2.json': claims.claims_upward2(kernels),
         'include/kairn/gen/prelude.hpp': cpp.prelude(kernels),
         'include/kairn/gen/scalar.hpp': cpp.scalar(kernels),
         'include/kairn/gen/avx2.hpp': simd.header(simd.AVX2, kernels),
@@ -49,6 +57,11 @@ def outputs(kernels):
         upward_cpp.PATH: upward_cpp.header(kernels),
         upward_cpp.EMULATED_PATH: upward_cpp.emulated_header(kernels),
         upward_cpp.RUNNER_TABLE: upward_cpp.runner_table(kernels),
+        # The C++ of the two-limb round-up interval (docs/developer/design/upward-multi.md, "Generated
+        # code and speed"): its own header, UNVERIFIED, included after include/kairn/upward.hpp.
+        upward2_cpp.PATH: upward2_cpp.header(kernels),
+        upward2_cpp.RUNNER_TABLE: upward2_cpp.runner_table(kernels),
+        upward2_cpp.OBJCODE: upward2_cpp.objcode(kernels),
         'gen/claims.json': claims.claims(kernels),
         'gen/constant_names.json': rocq.constant_names_file(kernels),
         'gen/objcode.json': objcode.objcode(kernels),
@@ -270,6 +283,14 @@ def summary(kernels):
 def upward_summary(kernels):
     """The lines about the upward family (the round-up interval), which the lines above leave out."""
     family = getattr(kernels, 'upward', {})
+    family2 = getattr(kernels, 'upward2', {})
+    u8 = {n: len(rules.contraction_products(k, family2)) for n, k in family2.items()}
     return [f'upward family (rounding upward; proofs/gen/Upward*.v): {len(family)} kernels',
             f'upward family IEEE model UNVERIFIED: '
-            f'{", ".join(n for n, k in family.items() if k.ieee_status != "proved") or "none"}']
+            f'{", ".join(n for n, k in family.items() if k.ieee_status != "proved") or "none"}',
+            f'two-limb upward family (upward_*_2; proofs/gen/Upward2*.v, gen/claims_upward2.json): '
+            f'{len(family2)} kernels',
+            f'two-limb upward family IEEE model UNVERIFIED: '
+            f'{", ".join(n for n, k in family2.items() if k.ieee_status != "proved") or "none"}',
+            f'two-limb upward family, products that feed a sum (rule U8: a barrier each): '
+            f'{", ".join(f"{n} {c}" for n, c in u8.items() if c) or "none"}']

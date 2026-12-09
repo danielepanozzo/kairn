@@ -1,0 +1,32 @@
+# The bounds of an interval of two limbs rounded upward as numbers
+# (docs/developer/design/upward-multi.md, "The kernels"): the header's lower() and upper(), -nh and
+# uh, the lower bound rounded down and the upper bound rounded up (upper-normalization); +inf and
+# -inf for the empty set. Exact, in every rounding mode. Requires the rounding mode upward set by
+# kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math,
+# MSVC /fp:strict).
+kernel:        upward_bounds_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        zl
+output:        zu
+requires:      upward xuh xul xnh xnl
+ensures:       encloses_interval zl zu x x=xuh,xul,xnh,xnl tight=rounded bounded_when=abs_le(x,omega) bounded_exactly
+min_precision: 1
+source:        lower() and upper() of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Exact.v upward_bounds_2_correct
+entry:         yes
+cone_exempt:   each bound is a head of its own, selected after a test of the empty set; encloses_interval states what comes out
+unused:        xul the heads are the bounds rounded: the second limbs are not read
+unused:        xnl the heads are the bounds rounded: the second limbs are not read
+
+em = unord(xuh, xuh)   # the empty set
+nl = neg(xnh)   # -nh = RD(lower bound)
+ninf = neg(const inf)
+zl = select(em, const inf, nl)
+zu = select(em, ninf, xuh)

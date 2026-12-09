@@ -1,0 +1,26 @@
+# The width of an interval of two limbs rounded upward (docs/developer/design/upward-multi.md, "The
+# kernels"): the header's width, the head of lane 0 of the sum x + (-x), U + N; +inf for an
+# unbounded interval, NaN for the empty set. Requires the rounding mode upward set by
+# kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math,
+# MSVC /fp:strict).
+kernel:        upward_width_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        w
+requires:      upward xuh xul xnh xnl
+ensures:       width w x x=xuh,xul,xnh,xnl rel=64*u^2 abs=16*eta
+min_precision: 6
+source:        width of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Sum.v upward_width_2_correct
+entry:         yes
+cone_exempt:   the result is the head of a sum, +inf for an unbounded interval and NaN for the empty set; width states what comes out
+
+# x + (-x): lane 0 of the sum is U + N, the width; its head is the width rounded up
+(wuh, wnh, wul, wnl) = upward_add_2(xuh, xnh, xul, xnl, xnh, xuh, xnl, xul)
+w = copy(wuh)

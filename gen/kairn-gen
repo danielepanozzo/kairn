@@ -114,7 +114,8 @@ def _shard(text):
 
 def cmd_interp(args):
     kernels = _load(args.kernels)
-    machine = interp.Machine(kernels, fused=args.muladd == 'fused', consteval=args.ce, max_form=args.max)
+    machine = interp.Machine(kernels, fused=args.muladd == 'fused', consteval=args.ce, max_form=args.max,
+                             min_form=args.min, sign_form=args.sign, same_form=args.same)
     sys.exit(interp.serve(machine, sys.stdin, sys.stdout, sys.stderr))
 
 
@@ -151,6 +152,16 @@ def main():
     i.add_argument('--max', choices=('sel', 'nm'), default='sel',
                    help='how each max_nl of the round-up interval executes: sel, as x86 MAXPD (the '
                         'default), or nm, as arm64 FMAXNM on quiet NaNs')
+    i.add_argument('--min', choices=('sel', 'nm'), default=None,
+                   help='how each min_nl of the two-limb kernels executes: sel, as x86 MINPD, or nm, as '
+                        'arm64 FMINNM on quiet NaNs (by default the form of --max)')
+    i.add_argument('--sign', choices=interp.SIGN_FORMS, default='cmp',
+                   help='how le0 and lt0 of the two-limb kernels execute: cmp, the IEEE comparison with zero '
+                        '(the default), or bits+ and bits-, the test of the bits, a NaN read with its sign '
+                        'bit clear or set')
+    i.add_argument('--same', choices=interp.SAME_FORMS, default='cmp',
+                   help='how same of the two-limb kernels executes: cmp, the IEEE equality (the default), or '
+                        'bits, the same bits')
     i.add_argument('--kernels', help='a directory of kernel descriptions other than gen/kernels')
     i.set_defaults(run=cmd_interp)
     args = parser.parse_args()

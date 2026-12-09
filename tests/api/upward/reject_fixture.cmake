@@ -8,10 +8,12 @@
 # MSVC /fp:strict), which CMakeLists.txt gives to both compilations.
 #
 #   cmake <the variables of ../compile_fail.cmake> -DUPWARD_FIXTURE=DIR [-DUPWARD_ONLY=a|b]
-#         -P reject_fixture.cmake
+#         [-DUPWARD_HEADER=upward2.hpp] -P reject_fixture.cmake
 #
 # The kernels' statuses are the specializations of kairn::gen::upward::bounds, one line each,
-# `template <> struct K<double> { static constexpr bool proved = true; };` and its float twin.
+# `template <> struct K<double> { static constexpr bool proved = true; };` and its float twin. With
+# -DUPWARD_HEADER=upward2.hpp, those of kairn/gen/upward2.hpp, the round-up interval of two limbs
+# (../../upward2/reject.cpp), which has double only.
 cmake_minimum_required(VERSION 3.21)
 
 foreach(_var INCLUDE UPWARD_FIXTURE)
@@ -19,10 +21,18 @@ foreach(_var INCLUDE UPWARD_FIXTURE)
     message(FATAL_ERROR "reject_fixture.cmake: ${_var} is not set")
   endif()
 endforeach()
+if(NOT UPWARD_HEADER)
+  set(UPWARD_HEADER upward.hpp)
+endif()
+if(UPWARD_HEADER STREQUAL "upward2.hpp")
+  set(_formats 1)
+else()
+  set(_formats 2)
+endif()
 
 file(REMOVE_RECURSE "${UPWARD_FIXTURE}")
 file(COPY "${INCLUDE}/kairn" DESTINATION "${UPWARD_FIXTURE}")
-set(_header "${UPWARD_FIXTURE}/kairn/gen/upward.hpp")
+set(_header "${UPWARD_FIXTURE}/kairn/gen/${UPWARD_HEADER}")
 file(READ "${_header}" _text)
 # The patterns stop before the semicolon, which would split a match as a CMake list.
 set(_proved "{ static constexpr bool proved = true")
@@ -32,8 +42,8 @@ if(UPWARD_ONLY)
   foreach(_k IN LISTS _only)
     string(REGEX MATCHALL "template <> struct ${_k}<(double|float)> ${_proved}" _found "${_text}")
     list(LENGTH _found _n)
-    if(NOT _n EQUAL 2)
-      message(FATAL_ERROR "could not find the two proved specializations of ${_k} in ${_header}")
+    if(NOT _n EQUAL _formats)
+      message(FATAL_ERROR "could not find the ${_formats} proved specializations of ${_k} in ${_header}")
     endif()
     string(REGEX REPLACE "template <> struct ${_k}<(double|float)> ${_proved}"
       "template <> struct ${_k}<\\1> ${_unverified}" _text "${_text}")

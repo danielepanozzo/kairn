@@ -12,13 +12,17 @@
 # -frounding-math, MSVC /fp:strict, which the CMake target kairn::upward adds), run in the Linux and
 # macOS jobs of the quick tier with the rest. The two Windows jobs of the quick tier are near their
 # limit: they configure -DKAIRN_UPWARD_TESTS=OFF, and the jobs "Windows x64, upward" below build
-# and run those tests alone with each compiler, so that the long jobs do not get longer.
+# and run those tests alone with each compiler, so that the long jobs do not get longer. The tests of
+# kairn/upward2.hpp, the round-up interval of two limbs (api.upward2.*, crosscheck.compiled.upward2,
+# objcode.upward2, consume_upward2; docs/developer/testing.md, "Two limbs"), are among them in the
+# Linux and macOS jobs; with MSVC and clang-cl they are not registered, since the header refuses
+# MSVC and has never been tested with clang-cl, so no Windows job runs them.
 #
-# The tests of the experimental headers, kairn/experimental/ (label experimental: the two-limb and
-# four-limb intervals rounded upward, EXPERIMENTAL and NOT VERIFIED, opt-in, whose exact checks are
-# tests, not proofs; docs/concepts/experimental.md), run in the Linux and macOS jobs of the quick
-# tier with the rest. No Windows job runs them: with MSVC and clang-cl they are not registered,
-# since the headers refuse MSVC and Windows was never part of the experiments.
+# The tests of the experimental headers, kairn/experimental/ (label experimental: the four-limb
+# interval rounded upward, EXPERIMENTAL and NOT VERIFIED, opt-in, whose exact checks are tests, not
+# proofs; docs/concepts/experimental.md), run in the Linux and macOS jobs of the quick tier with the
+# rest. No Windows job runs them: with MSVC and clang-cl they are not registered, since the headers
+# refuse MSVC and Windows was never part of the experiments.
 name: Build and test
 
 on:

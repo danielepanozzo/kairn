@@ -1,12 +1,13 @@
-// The functions on arrays of the experimental two-limb interval rounded upward
-// (include/kairn/experimental/upward2_arrays.hpp; bench/x2_data.hpp), backend
-// x2a: add, sub, mul on four plain arrays (uh, ul, nh, nl) of kN elements, X2 and Y2, time per
-// element. EXPERIMENTAL, NOT VERIFIED. Requires the options of docs/concepts/upward.md (GCC and Clang
-// -frounding-math): compiled with the option of the target kairn::upward and the flags of packed
-// code; each function holds its own scope, called here from code that rounds to nearest. The
-// arrays are placed as up_data.hpp says. The reference of each: the same function on copies of its
-// operands read through volatile objects.
-#include <kairn/experimental/upward2_arrays.hpp>
+// The functions on arrays of the round-up interval of two limbs, kairn::upward::View<double, 2>
+// (include/kairn/upward2.hpp; bench/x2_data.hpp; until step M8 of docs/developer/design/
+// upward-multi.md those of the experimental two-limb header), backend x2a: add, sub, mul on four
+// plain arrays (uh, ul, nh, nl) of kN elements, X2 and Y2, time per element; the product marked
+// (kairn::unverified), which compiles whether its kernel is proved or not. Requires the options of
+// docs/concepts/upward.md (GCC and Clang -frounding-math): compiled with the option of the target
+// kairn::upward and the flags of packed code; each function holds its own scope, called here from
+// code that rounds to nearest. The arrays are placed as up_data.hpp says. The reference of each: the
+// same function on copies of its operands read through volatile objects.
+#include <kairn/upward2.hpp>
 
 #include <cstring>
 #include <string>
@@ -19,7 +20,8 @@ namespace {
 
 namespace x2 = kairn_bench::x2;
 namespace up = kairn_bench::up;
-namespace u2 = kairn::experimental::upward2;
+namespace ku = kairn::upward;
+using U = ku::Interval<double, 2>;
 using kairn_bench::m2::Entry;
 using kairn_bench::m2::kN;
 
@@ -31,13 +33,13 @@ struct ArrData {
 };
 ArrData* g = nullptr;
 
-u2::View<const double> cv(double* const* p) { return {p[0], p[1], p[2], p[3], std::size_t(kN)}; }
-u2::View<double> mv(double* const* p) { return {p[0], p[1], p[2], p[3], std::size_t(kN)}; }
+ku::View<const double, 2> cv(double* const* p) { return {p[0], p[1], p[2], p[3], std::size_t(kN)}; }
+ku::View<double, 2> mv(double* const* p) { return {p[0], p[1], p[2], p[3], std::size_t(kN)}; }
 
 void fill_one(const double* d, double* const* p, int i) {
     const kairn::Interval<double, 2> k = kairn::Interval<double, 2>::from_limbs(d);   // before the scope
     kairn::upward::Scope scope;
-    const u2::Interval v = u2::from_interval(k);
+    const U v = ku::from_interval(k);
     double q[4];
     v.to_limbs(q);   // uh, nh, ul, nl
     p[0][i] = q[0];
@@ -84,9 +86,9 @@ int reference(const char* name, double* out) {
         }
     }
     const std::string n = name;
-    if (n.find("interval_add_2") != std::string::npos) u2::add(mv(zs), cv(xs), cv(ys));
-    else if (n.find("interval_sub_2") != std::string::npos) u2::sub(mv(zs), cv(xs), cv(ys));
-    else u2::mul(mv(zs), cv(xs), cv(ys));
+    if (n.find("interval_add_2") != std::string::npos) ku::add(mv(zs), cv(xs), cv(ys));
+    else if (n.find("interval_sub_2") != std::string::npos) ku::sub(mv(zs), cv(xs), cv(ys));
+    else ku::mul(mv(zs), kairn::unverified(cv(xs)), cv(ys));
     for (int i = 0; i < kN; ++i) put(zs, i, out + 4 * i);
     return kN;
 }
@@ -96,9 +98,11 @@ x2::Unit unit{"x2a", fill, clear, read, reference, nullptr, nullptr};
 
 }  // namespace
 
-extern "C" KB_NOINLINE void kb_x2a_tp_interval_add_2__native(void*) { u2::add(mv(g->z), cv(g->x), cv(g->y)); }
-extern "C" KB_NOINLINE void kb_x2a_tp_interval_sub_2__native(void*) { u2::sub(mv(g->z), cv(g->x), cv(g->y)); }
-extern "C" KB_NOINLINE void kb_x2a_tp_interval_mul_2__native(void*) { u2::mul(mv(g->z), cv(g->x), cv(g->y)); }
+extern "C" KB_NOINLINE void kb_x2a_tp_interval_add_2__native(void*) { ku::add(mv(g->z), cv(g->x), cv(g->y)); }
+extern "C" KB_NOINLINE void kb_x2a_tp_interval_sub_2__native(void*) { ku::sub(mv(g->z), cv(g->x), cv(g->y)); }
+extern "C" KB_NOINLINE void kb_x2a_tp_interval_mul_2__native(void*) {
+    ku::mul(mv(g->z), kairn::unverified(cv(g->x)), cv(g->y));
+}
 
 namespace {
 const Entry table[] = {

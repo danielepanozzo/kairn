@@ -26,6 +26,8 @@
      xlt, xle, xeq, xopp, xabs    comparisons and sign changes of extended real numbers
      xadd, xmul                   the sum and the product of IEEE 754 on extended real
                                   numbers: a NaN for a NaN operand, inf - inf and 0 inf
+     xfma                         the fused multiply-add of IEEE 754 on extended real
+                                  numbers, a b + c: the product, then the sum
      overflow_of r, xround g x    a real result as an operation of T returns it: itself
                                   below 2^emax in magnitude, the infinity of its sign
                                   otherwise; and g applied that way to a finite x
@@ -203,6 +205,13 @@ Definition xmul (a b : xreal) : xreal :=
   | XFin x, XInf s => if Req_bool x 0 then XNaN else XInf (xorb (Rlt_bool x 0) s)
   | XFin x, XFin y => XFin (x * y)
   end.
+
+(* The fused multiply-add of IEEE 754 on extended real numbers, a b + c before its one
+   rounding: IEEE 754's product of a and b, then its sum with c, both exact. So a NaN when an
+   operand is a NaN, for a zero times an infinity whatever c is, and for an infinite product
+   plus the infinity of the other sign; otherwise an infinity when the product or c is one
+   (both of the same sign when both are); otherwise the exact real a b + c. *)
+Definition xfma (a b c : xreal) : xreal := xadd (xmul a b) c.
 
 Section ExtVocabulary.
 Variable prec emax : Z.

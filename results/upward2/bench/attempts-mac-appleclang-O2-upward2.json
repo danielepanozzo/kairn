@@ -1,0 +1,32 @@
+[
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.0158,
+  "reason": "kept",
+  "file": "upward2-mac-appleclang-O2-r1.json",
+  "attempt": 1,
+  "time": "2026-12-09 09:59:14"
+ },
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.019,
+  "reason": "kept",
+  "file": "upward2-mac-appleclang-O2-r2.json",
+  "attempt": 1,
+  "time": "2026-12-09 09:59:22"
+ },
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.0349,
+  "reason": "kept",
+  "file": "upward2-mac-appleclang-O2-r3.json",
+  "attempt": 1,
+  "time": "2026-12-09 09:59:30"
+ }
+]

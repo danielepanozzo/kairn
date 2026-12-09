@@ -1,0 +1,52 @@
+# The product of two intervals of two limbs rounded upward for every canonical operand, the slow
+# path of the products (docs/developer/design/upward-multi.md, "The product, two limbs", decision
+# 9): the one-limb product of the round-up interval (upward_mul_1, proved) on the first limbs, each
+# result padded with a second limb +0. The first limb of each bound of a canonical state is at least
+# the bound (h = RU(h + l), so l <= 0), so the first limbs are a canonical one-limb state that
+# contains the operand: NaN for the empty set, +infinity for an unbounded side. The statements below
+# are upward_mul_1's, its names kept, its inputs the heads (xu, xn, yu, yn are xuh, xnh, yuh, ynh);
+# its result padded with +0 is canonical. Its bounds are those of the exact range of the first-limb
+# intervals rounded outward: one-limb accuracy, and no distance to the exact range is claimed
+# (tight=none); the callers take this path only outside the hypothesis of their own I4'. Requires the
+# rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and
+# Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_mul_special_2
+rounding:      upward
+input:         pair xh = xuh xnh
+input:         pair xl = xul xnl
+input:         pair yh = yuh ynh
+input:         pair yl = yul ynl
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xuh xul xnh xnl
+requires:      upward yuh yul ynh ynl
+ensures:       encloses_interval zuh,zul znh,znl x*y x=xuh,xul,xnh,xnl y=yuh,yul,ynh,ynl tight=none bounded_only_when=abs_le(x*y,omega)
+min_precision: 1
+source:        upward_mul_1 on the first limbs, padded with second limbs +0 (the slow path mul_special of the experimental header of 0.5.0, kairn/experimental/upward2.hpp, replaced)
+license:       algorithm: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2MulSpecial.v upward_mul_special_2_correct
+unused:        xul the first limbs alone make a one-limb state that contains x (each second limb is at most 0)
+unused:        xnl the first limbs alone make a one-limb state that contains x (each second limb is at most 0)
+unused:        yul the first limbs alone make a one-limb state that contains y (each second limb is at most 0)
+unused:        ynl the first limbs alone make a one-limb state that contains y (each second limb is at most 0)
+cone_exempt:   the bounds are the greatest of rounded products of the first limbs, a NaN candidate dropped, the empty set selected after an explicit test, and the second limbs +0; encloses_interval states what comes out
+
+# upward_mul_1 (gen/kernels/upward_mul_1.kernel), statement for statement, on (xuh, xnh) and (yuh, ynh)
+nyu = neg(yuh)                    | nyn = neg(ynh)                    # neg(y)
+q1u = mul_ru(xuh, yuh)            | q1n = mul_ru(xnh, yuh)            # x * bcast0(y): (bd, -ad)
+q2u = mul_ru(xnh, ynh)            | q2n = mul_ru(xuh, ynh)            # swap(x) * bcast1(y): (ac, -bc)
+q3u = mul_ru(xnh, nyu)            | q3n = mul_ru(xuh, nyu)            # swap(x) * bcast0(-y): (ad, -bd)
+q4u = mul_ru(xuh, nyn)            | q4n = mul_ru(xnh, nyn)            # x * bcast1(-y): (bc, -ac)
+e1u = unord(q1u, q1u)             | e1n = unord(q1n, q1n)
+m1u = select(e1u, 0, q1u)         | m1n = select(e1n, 0, q1n)         # the seed: Q1, a NaN lane +0
+m2u = max_nl(q2u, m1u)            | m2n = max_nl(q2n, m1n)            # a NaN candidate loses
+m3u = max_nl(q3u, m2u)            | m3n = max_nl(q3n, m2n)
+m4u = max_nl(q4u, m3u)            | m4n = max_nl(q4n, m3n)
+eu  = unord(xuh, yuh)             | en  = unord(xnh, ynh)             # an operand is empty
+zuh = select(eu, const nan, m4u)  | znh = select(en, const nan, m4n)
+# the second limbs: +0
+zul = copy(0)                     | znl = copy(0)

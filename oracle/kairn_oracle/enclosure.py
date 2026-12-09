@@ -182,6 +182,11 @@ def _read_relation(e, kernel, raw, where):
                              % (where, e.rel, a))
         if e.args == ["0", "0"]:
             raise _error("%s: one argument of %s must be a set" % (where, e.rel))
+    elif e.rel == "member" and _zero_arg(args[0]) and isinstance(args[1], str) and args[1] in e.sets \
+            and _two_limb_state(e.sets[args[1]]):
+        # The point 0 (the two-limb round-up interval's contains_zero, upward2.py).
+        e.point = None
+        e.args = ["0", args[1]]
     elif e.rel == "member":
         t, s = args
         inset = {n for pair in e.sets.values() for n in pair}
@@ -215,6 +220,11 @@ def _read_relation(e, kernel, raw, where):
         if e.exact:
             raise _error("%s: exact and exact_when together" % where)
         e.exact_when_abs = _read_abs_le(kernel, raw["exact_when"], where)
+
+
+def _two_limb_state(spec):
+    from . import upward2 as UP2
+    return isinstance(spec, UP2.Stored2)
 
 
 def _read_abs_le(kernel, lst, where):
@@ -329,7 +339,12 @@ def plan_entry(pl, e, claims):
     c = {}
     if e.kind in ("certain", "trit"):
         sets = {}
+        from . import upward2 as UP2
         for n, (a, b) in e.sets.items():
+            if isinstance(e.sets[n], UP2.Stored2):
+                # A state of two limbs of the round-up interval (upward2.py).
+                sets[n] = ("up2", UP2.slices(sl, e.sets[n]))
+                continue
             if isinstance(e.sets[n], IV.Stored):
                 # A set named by its stored pair, the round-up interval's (upward.py).
                 sets[n] = ("up", sl[a], sl[b])
@@ -382,11 +397,16 @@ def set_of(fmt, x, spec):
     """(set, class, finite, special, ball) of a set operand: EMPTY or ("nonempty", L, U); its
     class for the statistics; finite: a bounded interval or a finite ball; special: the empty set
     or the whole line; ball: (center value, radius) of a finite ball, else None."""
-    if spec[0] in ("iv", "up"):
-        _k, (alo, ahi), (blo, bhi) = spec
-        # "up": the stored pair (u, n) of the round-up interval (upward.py), [-n, u] or empty.
-        st = (IV.interval_state(fmt, x[alo:ahi], x[blo:bhi]) if spec[0] == "iv"
-              else IV.upward_state(x[alo], x[blo]))
+    if spec[0] in ("iv", "up", "up2"):
+        if spec[0] == "up2":
+            # A state of two limbs of the round-up interval (upward2.py).
+            from . import upward2 as UP2
+            st = UP2.state_of(fmt, x, spec[1])
+        else:
+            _k, (alo, ahi), (blo, bhi) = spec
+            # "up": the stored pair (u, n) of the round-up interval (upward.py), [-n, u] or empty.
+            st = (IV.interval_state(fmt, x[alo:ahi], x[blo:bhi]) if spec[0] == "iv"
+                  else IV.upward_state(x[alo], x[blo]))
         if st[0] == "empty":
             return EMPTY, "empty", False, True, None
         L, U = st[1], st[2]
@@ -532,7 +552,8 @@ def _relation_line(pl, c, es, x):
     point = None
     for a in c["args"]:
         if a == "0":
-            vals.append(("nonempty", 0, 0))
+            # The set {0}, or the point 0 of member (upward2.py).
+            vals.append(0 if c["rel"] == "member" else ("nonempty", 0, 0))
         elif a in infos:
             vals.append(infos[a])
         else:

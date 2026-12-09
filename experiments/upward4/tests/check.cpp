@@ -8,13 +8,13 @@
 // operation (+ in both forms of the type and the four forms of the sum measured against it, -, the four
 // forms of *, the square in both forms, x + t, x * t, -x, the conversions, the bounds as numbers, the
 // predicates, the width, the functions on arrays): the result must contain
-// the exact range (exact arithmetic, ../../upward2/tests/exact.hpp) and satisfy the invariant (each
+// the exact range (exact arithmetic, ../../../tests/api/upward2/exact.hpp) and satisfy the invariant (each
 // adjacent pair of limbs (a, b) with b <= 0 and |b| below the gap under a; zero later limbs after a
 // first limb +inf or +-MAX); the excess of each bound over the exact one, relative, in units of u^4 =
 // 2^-212, is printed (median, 99th percentile, largest), with the calls of the cold paths and, per
 // operation, the share of its results that took one ("cold=", counted with KAIRN_UPWARD4_COUNT). Then every
 // pair of a list of special values, against the exact range in the extended reals (0 times infinity is
-// 0), and the answers compared with the two-limb experiment's (which follow Interval<double, 2>'s).
+// 0), and the answers compared with those of the round-up interval of two limbs (kairn/upward2.hpp).
 // Also: where the form "tested" (the type's sum until 2026-11-28) kept its fast path, the type's sum
 // must give its bits; and the steps of the sum's cascade (two_sum_cascade) in exact arithmetic.
 // Exit status 0 when nothing failed.
@@ -41,13 +41,13 @@
 #include <thread>
 #include <vector>
 
-#include "../../upward2/tests/exact.hpp"
+#include "../../../tests/api/upward2/exact.hpp"
 
 namespace {
 
 namespace u4 = kairn::experimental::upward4;
 namespace d4 = kairn::experimental::upward4::detail;
-namespace u2 = kairn::experimental::upward2;
+using U2 = kairn::upward::Interval<double, 2>;
 using x2test::Exact;
 using I2 = kairn::Interval<double, 2>;
 using U1 = kairn::upward::Interval<double>;
@@ -622,7 +622,7 @@ void check_members(const u4::Interval& x, const I4& xs, Stat* st, Exact& e, cons
     }
     // To and from the two-limb round-up type, and the one-limb one.
     {
-        const u2::Interval w = u4::to_upward2(x);
+        const U2 w = u4::to_upward2(x);
         double p[4];
         w.to_limbs(p);
         I4 ws{{{p[0], p[2], 0, 0}}, {{p[1], p[3], 0, 0}}};
@@ -1108,13 +1108,14 @@ void run_special() {
         if (!vz.normalized) ++unnorm;
         if (!vz.ok || !vz.normalized) std::printf("  SPECIAL INVALID %s %s: %s\n", name, operands.c_str(), vz.why.c_str());
     };
-    // Against the two-limb type on the same operands (its answers follow Interval<double, 2>'s): the
-    // structure (empty, which bounds are infinite) must be the same; the finite bounds are not compared.
+    // Against the round-up interval of two limbs on the same operands (kairn/upward2.hpp; its products
+    // marked, kairn::unverified, as the products may not be proved): the structure (empty, which bounds
+    // are infinite) must be the same; the finite bounds are not compared.
     auto structure = [](const I4& s) {
         if (is_empty_state(s)) return std::string("empty");
         return std::string(s.n.a[0] == kInf ? "-inf" : "fin") + "," + (s.u.a[0] == kInf ? "+inf" : "fin");
     };
-    auto compare2 = [&](const char* name, const std::string& operands, const I4& zs, const u2::Interval& w) {
+    auto compare2 = [&](const char* name, const std::string& operands, const I4& zs, const U2& w) {
         double p[4];
         w.to_limbs(p);
         const I4 ws{{{p[0], p[2], 0, 0}}, {{p[1], p[3], 0, 0}}};
@@ -1136,13 +1137,13 @@ void run_special() {
             ++bad;
         }
         check_members(x, sx, dummy, e, "special");
-        const u2::Interval x2 = u4::to_upward2(x);
+        const U2 x2 = u4::to_upward2(x);
         for (Op op : {SQR, SQR_SEL, NEG}) {
             const u4::Interval z = apply(op, x, x, 0);
             const I4 zs = state(z);
             record(kOpName[op], hx, judge(op, rx, rx, 0, res_of(zs), true, &zs, e));
             kairn::upward::Scope scope;
-            compare2(kOpName[op], hx, zs, op == NEG ? -x2 : u2::sqr(x2));
+            compare2(kOpName[op], hx, zs, op == NEG ? -x2 : kairn::upward::sqr(kairn::unverified(x2)));
         }
         for (double t : ts) {
             for (Op op : {ADD_NUM, MUL_NUM}) {
@@ -1152,21 +1153,21 @@ void run_special() {
                 std::snprintf(tb, sizeof tb, " t=%a", t);
                 record(kOpName[op], hx + tb, judge(op, rx, rx, t, res_of(zs), true, &zs, e));
                 kairn::upward::Scope scope;
-                compare2(kOpName[op], hx + tb, zs, op == ADD_NUM ? x2 + t : x2 * t);
+                compare2(kOpName[op], hx + tb, zs, op == ADD_NUM ? x2 + t : kairn::unverified(x2) * t);
             }
         }
         for (std::size_t j = 0; j < v.size(); ++j) {
             const u4::Interval& y = v[j];
             const I4 sy = state(y);
             const Res ry = res_of(sy);
-            const u2::Interval y2 = u4::to_upward2(y);
+            const U2 y2 = u4::to_upward2(y);
             for (Op op : binary) {
                 if (!op_available(op)) continue;
                 const u4::Interval z = apply(op, x, y, 0);
                 const I4 zs = state(z);
                 record(kOpName[op], "x=" + hx + " y=" + hex(sy), judge(op, rx, ry, 0, res_of(zs), true, &zs, e));
                 kairn::upward::Scope scope;
-                compare2(kOpName[op], "x=" + hx + " y=" + hex(sy), zs, op <= ADD_SLOPPY ? x2 + y2 : op == SUB ? x2 - y2 : x2 * y2);
+                compare2(kOpName[op], "x=" + hx + " y=" + hex(sy), zs, op <= ADD_SLOPPY ? x2 + y2 : op == SUB ? x2 - y2 : kairn::unverified(x2) * y2);
             }
         }
     }

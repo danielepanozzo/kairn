@@ -1,0 +1,133 @@
+# The product of two intervals of two limbs rounded upward (docs/developer/design/upward-multi.md,
+# "The product, two limbs"): the form "table" of the header's product, one candidate per lane whose
+# operands the signs of the bounds choose (kCases), computed by pair_mul; two candidates per lane
+# when both operands contain zero; a fix-up to upward_mul_special_2 where a leading product is not
+# finite or reaches MAX. The header computes the same values by branches (the form "branch").
+# Requires the rounding mode upward set by kairn::upward::Scope and the options of
+# docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_mul_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+input:         pair stored yh = yuh ynh
+input:         pair stored yl = yul ynl
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xuh xul xnh xnl
+requires:      upward yuh yul ynh ynl
+ensures:       encloses_interval zuh,zul znh,znl x*y x=xuh,xul,xnh,xnl y=yuh,yul,ynh,ynl tight=outward;rel=40*u^2;abs=8*eta;when=bounded_when bounded_when=abs_le(x*y,-1) bounded_only_when=abs_le(x*y,omega)
+min_precision: 7
+source:        mul_branch of the experimental header of 0.5.0, its kCases as selects (kairn/experimental/upward2.hpp)
+license:       algorithm: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Mul.v upward_mul_2_correct
+entry:         yes
+cone_exempt:   the bounds are the greatest of candidate products, the slow path selected after explicit tests of the leading products; encloses_interval states what comes out
+
+bx = le0(xuh)                   | ax = le0(xnh)                      # b <= 0 | a >= 0 (sign_ok)
+dy = le0(yuh)                   | cy = le0(ynh)                      # d <= 0 | c >= 0
+# the cases of the header's mul_branch: x >= 0 first (x = [0, 0] counted so), then x <= 0; the same for y
+nax = not(ax)
+xneg = and(bx, nax)                                                  # x <= 0, not x >= 0
+nbx = not(bx)
+xz = and(nax, nbx)                                                   # 0 inside x
+ncy = not(cy)
+yneg = and(dy, ncy)                                                  # y <= 0, not y >= 0
+ndy = not(dy)
+yz = and(ncy, ndy)                                                   # 0 inside y
+# P: x where y >= 0, swap(x) where y <= 0; where 0 is inside y, dup0(x) for x >= 0 and dup1(x) for x <= 0
+phau = select(ax, xuh, xnh)     | phan = select(ax, xuh, xnh)
+plau = select(ax, xul, xnl)     | plan = select(ax, xul, xnl)
+phbu = select(yneg, xnh, phau)  | phbn = select(yneg, xuh, phan)
+plbu = select(yneg, xnl, plau)  | plbn = select(yneg, xul, plan)
+phu = select(cy, xuh, phbu)     | phn = select(cy, xnh, phbn)
+plu = select(cy, xul, plbu)     | pln = select(cy, xnl, plbn)
+# Q before its sign: y where x >= 0, swap(y) where x <= 0; where 0 is inside x, dup0(y) for y >= 0 and dup1(y)
+# for y <= 0
+qhau = select(cy, yuh, ynh)     | qhan = select(cy, yuh, ynh)
+qlau = select(cy, yul, ynl)     | qlan = select(cy, yul, ynl)
+qhbu = select(xneg, ynh, qhau)  | qhbn = select(xneg, yuh, qhan)
+qlbu = select(xneg, ynl, qlau)  | qlbn = select(xneg, yul, qlan)
+qhcu = select(ax, yuh, qhbu)    | qhcn = select(ax, ynh, qhbn)
+qlcu = select(ax, yul, qlbu)    | qlcn = select(ax, ynl, qlbn)
+# its sign: lane 1 negated where x and y have one sign each the same, lane 0 where they have opposite signs
+# (the header's s), each a sign change of one lane of an operand, exact
+sap = and(ax, cy)
+san = and(xneg, yneg)
+sa = or(sap, san)                                                    # flip lane 1
+sbp = and(ax, yneg)
+sbn = and(xneg, cy)
+sb = or(sbp, sbn)                                                    # flip lane 0
+fhau = copy(qhcu)               | fhan = neg(qhcn)
+flau = copy(qlcu)               | flan = neg(qlcn)
+fhbu = neg(qhcu)                | fhbn = copy(qhcn)
+flbu = neg(qlcu)                | flbn = copy(qlcn)
+qhdu = select(sb, fhbu, qhcu)   | qhdn = select(sb, fhbn, qhcn)
+qldu = select(sb, flbu, qlcu)   | qldn = select(sb, flbn, qlcn)
+qhu = select(sa, fhau, qhdu)    | qhn = select(sa, fhan, qhdn)
+qlu = select(sa, flau, qldu)    | qln = select(sa, flan, qldn)
+# one candidate per lane
+fpu = mul_ru(phu, qhu)          | fpn = mul_ru(phn, qhn)
+fxu = fms_ru(phu, qhu, fpu)     | fxn = fms_ru(phn, qhn, fpn)        # RU(Ph Qh - p), one rounding
+fc1u = mul_ru(plu, qlu)         | fc1n = mul_ru(pln, qln)
+fc2u = fma_ru(plu, qhu, fc1u)   | fc2n = fma_ru(pln, qhn, fc1n)
+fcu = fma_ru(phu, qlu, fc2u)    | fcn = fma_ru(phn, qln, fc2n)       # RU(Ph Ql + RU(Pl Qh + RU(Pl Ql)))
+fwu = add_ru(fxu, fcu)          | fwn = add_ru(fxn, fcn)
+fhu = add_ru(fpu, fwu)          | fhn = add_ru(fpn, fwn)             # fast_two_sum(p, w)
+fru = sub_ru(fpu, fhu)          | frn = sub_ru(fpn, fhn)
+flu = add_ru(fru, fwu)          | fln = add_ru(frn, fwn)
+fgau = abs(fpu)                 | fgan = abs(fpn)
+fgku = lt(fgau, const max)      | fgkn = lt(fgan, const max)
+fgbu = not(fgku)                | fgbn = not(fgkn)
+fbig = or(fgbu, fgbn)
+zz = and(xz, yz)                                                     # both operands contain zero in their interior
+nzz = not(zz)
+fsmall = not(fbig)
+ok = and(nzz, fsmall)                                                # the fast path of one candidate
+# the case of two operands containing zero (the header's mul_zero_zero): two candidates per lane
+kpu = mul_ru(xnh, ynh)          | kpn = mul_ru(xnh, yuh)
+kxu = fms_ru(xnh, ynh, kpu)     | kxn = fms_ru(xnh, yuh, kpn)        # RU(Ph Qh - p), one rounding
+kc1u = mul_ru(xnl, ynl)         | kc1n = mul_ru(xnl, yul)
+kc2u = fma_ru(xnl, ynh, kc1u)   | kc2n = fma_ru(xnl, yuh, kc1n)
+kcu = fma_ru(xnh, ynl, kc2u)    | kcn = fma_ru(xnh, yul, kc2n)       # RU(Ph Ql + RU(Pl Qh + RU(Pl Ql)))
+kwu = add_ru(kxu, kcu)          | kwn = add_ru(kxn, kcn)
+khu = add_ru(kpu, kwu)          | khn = add_ru(kpn, kwn)             # fast_two_sum(p, w)
+kru = sub_ru(kpu, khu)          | krn = sub_ru(kpn, khn)
+klu = add_ru(kru, kwu)          | kln = add_ru(krn, kwn)
+hpu = mul_ru(xuh, yuh)          | hpn = mul_ru(xuh, ynh)
+hxu = fms_ru(xuh, yuh, hpu)     | hxn = fms_ru(xuh, ynh, hpn)        # RU(Ph Qh - p), one rounding
+hc1u = mul_ru(xul, yul)         | hc1n = mul_ru(xul, ynl)
+hc2u = fma_ru(xul, yuh, hc1u)   | hc2n = fma_ru(xul, ynh, hc1n)
+hcu = fma_ru(xuh, yul, hc2u)    | hcn = fma_ru(xuh, ynl, hc2n)       # RU(Ph Ql + RU(Pl Qh + RU(Pl Ql)))
+hwu = add_ru(hxu, hcu)          | hwn = add_ru(hxn, hcn)
+hhu = add_ru(hpu, hwu)          | hhn = add_ru(hpn, hwn)             # fast_two_sum(p, w)
+hru = sub_ru(hpu, hhu)          | hrn = sub_ru(hpn, hhn)
+hlu = add_ru(hru, hwu)          | hln = add_ru(hrn, hwn)
+kgau = abs(kpu)                 | kgan = abs(kpn)
+kgku = lt(kgau, const max)      | kgkn = lt(kgan, const max)
+kgbu = not(kgku)                | kgbn = not(kgkn)
+hgau = abs(hpu)                 | hgan = abs(hpn)
+hgku = lt(hgau, const max)      | hgkn = lt(hgan, const max)
+hgbu = not(hgku)                | hgbn = not(hgkn)
+kbig = or(kgbu, kgbn)
+hbig = or(hgbu, hgbn)
+khbig = or(kbig, hbig)
+khsmall = not(khbig)
+okz = and(zz, khsmall)
+zmhu = max_nl(khu, hhu)         | zmhn = max_nl(khn, hhn)
+zeau = same(zmhu, khu)          | zean = same(zmhn, khn)
+zebu = same(zmhu, hhu)          | zebn = same(zmhn, hhn)
+zeeu = and(zeau, zebu)          | zeen = and(zean, zebn)
+zm1u = max_nl(klu, hlu)         | zm1n = max_nl(kln, hln)
+zm2u = select(zeau, klu, hlu)   | zm2n = select(zean, kln, hln)
+zmlu = select(zeeu, zm1u, zm2u) | zmln = select(zeen, zm1n, zm2n)
+# the slow path for every other case: an empty or unbounded operand, 0 times an infinity, an overflow, a head
+# +-MAX
+(suh, snh, sul, snl) = upward_mul_special_2(xuh, xnh, xul, xnl, yuh, ynh, yul, ynl)
+thu = select(okz, zmhu, suh)    | thn = select(okz, zmhn, snh)
+tlu = select(okz, zmlu, sul)    | tln = select(okz, zmln, snl)
+zuh = select(ok, fhu, thu)      | znh = select(ok, fhn, thn)
+zul = select(ok, flu, tlu)      | znl = select(ok, fln, tln)

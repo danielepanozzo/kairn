@@ -40,6 +40,9 @@ MUL = re.compile(r'^(v?mul[sp][sd]|fmulp?|fimul|fn?mulx?)(\.\w+)?$')
 MAXIMUM = re.compile(r'^(v?maxp[sd]|fmaxnm)(\.\w+)?$')
 NAN_MAXIMUM = re.compile(r'^fmax(\.\w+)?$')
 NEGATED_MUL = re.compile(r'^fnmul(\.\w+)?$')
+# The additions and subtractions (scalar and packed, horizontal and pairwise, the absolute
+# difference): a contraction or a reassociation changes their number as it changes the products'.
+ADDSUB = re.compile(r'^(v?(add|sub)[sp][sd]|v?addsubp[sd]|v?h(add|sub)p[sd]|fadd|fsub|faddp|fabd)(\.\w+)?$')
 CALL = re.compile(r'^(callq?|bl|blr)$')
 JUMP = re.compile(r'^(jmpq?|j[a-z]{1,4}|b|br|b\.[a-z]{2}|cbn?z|tbn?z)$')
 PREFIXES = frozenset({'notrack', 'bnd', 'rep', 'repz', 'repe', 'repnz', 'repne', 'lock', 'data16',
@@ -102,13 +105,15 @@ class Count:
     external: list = field(default_factory=list)     # (function, symbol) outside the object
     unknown: list = field(default_factory=list)      # (function, instruction): indirect, unresolved
     calls: list = field(default_factory=list)        # names of the functions it calls, per site
-    # The round-up interval: maxima, maxima that return a NaN, negated products.
+    # The round-up interval: maxima, maxima that return a NaN, negated products, additions and
+    # subtractions.
     maximum: list = field(default_factory=list)
     fmax: list = field(default_factory=list)
     negmul: list = field(default_factory=list)
+    addsub: list = field(default_factory=list)
 
     def add(self, other):
-        for name in ('fma', 'mul', 'external', 'unknown', 'calls', 'maximum', 'fmax', 'negmul'):
+        for name in ('fma', 'mul', 'external', 'unknown', 'calls', 'maximum', 'fmax', 'negmul', 'addsub'):
             getattr(self, name).extend(getattr(other, name))
 
 
@@ -338,7 +343,8 @@ class Program:
             for insn in part.insns:
                 k = kind(insn.mnemonic)
                 text = f'{insn.mnemonic} {insn.operands}'.strip()
-                for pattern, where in ((MAXIMUM, c.maximum), (NAN_MAXIMUM, c.fmax), (NEGATED_MUL, c.negmul)):
+                for pattern, where in ((MAXIMUM, c.maximum), (NAN_MAXIMUM, c.fmax), (NEGATED_MUL, c.negmul),
+                                       (ADDSUB, c.addsub)):
                     if pattern.match(insn.mnemonic):
                         where.append((name, text))
                 if k in ('fma', 'mul'):

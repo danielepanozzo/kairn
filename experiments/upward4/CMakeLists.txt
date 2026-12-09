@@ -38,7 +38,7 @@ foreach(_level O2 O3)
   foreach(_variant IN LISTS _variants)
     set(_target x4-check-${_variant}-${_level})
     add_executable(${_target} tests/check.cpp)
-    target_include_directories(${_target} PRIVATE "${_root}/include" "${_root}/experiments/upward2/include"
+    target_include_directories(${_target} PRIVATE "${_root}/include"
                                "${CMAKE_CURRENT_SOURCE_DIR}/include")
     target_link_libraries(${_target} PRIVATE Threads::Threads)
     # The opt-in of the experimental headers (their banner), and the counts of the cold paths.
@@ -67,7 +67,7 @@ endforeach()
 # x4-study-LEVEL (the form of the target, no counting: the times) and x4-studyc (the cold paths counted).
 foreach(_study x4-study-O2 x4-study-O3 x4-studyc)
   add_executable(${_study} tests/sum_study.cpp)
-  target_include_directories(${_study} PRIVATE "${_root}/include" "${_root}/experiments/upward2/include"
+  target_include_directories(${_study} PRIVATE "${_root}/include"
                              "${CMAKE_CURRENT_SOURCE_DIR}/include")
   target_compile_definitions(${_study} PRIVATE KAIRN_EXPERIMENTAL_UNVERIFIED)
   if(_study STREQUAL "x4-study-O3")

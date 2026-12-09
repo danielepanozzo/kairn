@@ -33,7 +33,7 @@
 #include <string>
 #include <vector>
 
-#include "../../upward2/tests/exact.hpp"
+#include "../../../tests/api/upward2/exact.hpp"
 
 namespace {
 
@@ -300,9 +300,9 @@ void mode_gaps(long n, std::uint64_t seed) {
                         d4::bar(yr);
                         d4::M ok = d4::mall();
                         d4::qadd_tested(xr.r0, xr.r1, xr.r2, xr.r3, yr.r0, yr.r1, yr.r2, yr.r3, z.r0, z.r1, z.r2, z.r3, ok);
-                        const int hb_ = 3 & ~d4::u2d::bits(ok);
-                        const int cn = 3 & ~d4::u2d::bits(d4::not_small(z.r0, d4::mul(d4::vmax(d4::vabs(xr.r0), d4::vabs(yr.r0)), d4::vset(0x1p-48))));
-                        const int nm = 3 & ~d4::u2d::bits(d4::normal_lanes(z.r0, z.r1, z.r2, z.r3));
+                        const int hb_ = 3 & ~d4::bits(ok);
+                        const int cn = 3 & ~d4::bits(d4::not_small(z.r0, d4::mul(d4::vmax(d4::vabs(xr.r0), d4::vabs(yr.r0)), d4::vset(0x1p-48))));
+                        const int nm = 3 & ~d4::bits(d4::normal_lanes(z.r0, z.r1, z.r2, z.r3));
                         if (hb_ || cn || nm) ++cold;
                         if (hb_ == 1) ++h0;
                         if (hb_ == 2) ++h1;

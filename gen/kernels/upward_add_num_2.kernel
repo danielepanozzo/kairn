@@ -1,0 +1,56 @@
+# The sum of an interval of two limbs rounded upward and a number t
+# (docs/developer/design/upward-multi.md, "The kernels"): the header's add_num_r, the sum with [t,
+# t], whose second limbs are zero, so that the accurate sum loses its fourth line and its last
+# two-sum; a t that is infinite or a NaN is the whole line, as Interval(t) makes it. Requires the
+# rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC
+# and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_add_num_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+input:         t
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xuh xul xnh xnl
+ensures:       encloses_interval zuh,zul znh,znl x+t x=xuh,xul,xnh,xnl numbers=t tight=outward;rel=64*u^2;abs=16*eta;when=bounded_when bounded_when=abs_le(x+t,-1) bounded_only_when=abs_le(x+t,omega)
+min_precision: 6
+source:        add_num_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Sum.v upward_add_num_2_correct
+entry:         yes
+cone_exempt:   each lane is a bound of its own and a head that is not finite is part of a state (an unbounded bound, or the empty set); the specials are selected after explicit tests; encloses_interval states what comes out
+
+# [t, t] is the pairs (t, 0) and (-t, 0)
+ttu = copy(t)                    | ttn = neg(t)
+# (s, e) = two_sum(xh, (t, -t))
+su = add_ru(xuh, ttu)            | sn = add_ru(xnh, ttn)
+ar1u = sub_ru(xuh, su)           | ar1n = sub_ru(xnh, sn)
+at1u = add_ru(ar1u, ttu)         | at1n = add_ru(ar1n, ttn)
+ar2u = sub_ru(ttu, su)           | ar2n = sub_ru(ttn, sn)
+at2u = add_ru(ar2u, xuh)         | at2n = add_ru(ar2n, xnh)
+eu = min_nl(at1u, at2u)          | en = min_nl(at1n, at2n)
+cu = add_ru(eu, xul)             | cn = add_ru(en, xnl)                # RU(e + xl): the second limbs' sum is xl, exactly
+# (z1, z2) = two_sum(s, c)
+hu = add_ru(su, cu)              | hn = add_ru(sn, cn)
+br1u = sub_ru(su, hu)            | br1n = sub_ru(sn, hn)
+bt1u = add_ru(br1u, cu)          | bt1n = add_ru(br1n, cn)
+br2u = sub_ru(cu, hu)            | br2n = sub_ru(cn, hn)
+bt2u = add_ru(br2u, su)          | bt2n = add_ru(br2n, sn)
+lu = min_nl(bt1u, bt2u)          | ln = min_nl(bt1n, bt2n)
+siu = eq(su, const inf)          | sin = eq(sn, const inf)
+zhu = select(siu, const inf, hu) | zhn = select(sin, const inf, hn)
+mau = abs(zhu)                   | man = abs(zhn)
+mku = lt(mau, const max)         | mkn = lt(man, const max)
+mbu = not(mku)                   | mbn = not(mkn)
+zlu = select(mbu, 0, lu)         | zln = select(mbn, 0, ln)
+# a t that is infinite or a NaN is the whole line: the result the whole line, or the empty set
+ta = abs(t)
+ft = lt(ta, const inf)
+nf = not(ft)
+whu = add_ru(xuh, const inf)     | whn = add_ru(xnh, const inf)        # +inf, or NaN for an empty x
+zuh = select(nf, whu, zhu)       | znh = select(nf, whn, zhn)
+zul = select(nf, 0, zlu)         | znl = select(nf, 0, zln)

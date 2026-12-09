@@ -159,6 +159,10 @@ kernel is described in one file, gen/kernels/NAME.kernel:
                                       interval (docs/developer/design/upward.md): it rounds toward
                                       +infinity, with add_ru and mul_ru, and rules U1 to U7 and P1
                                       to P5 apply (rules.py)
+    assumes:       max_nl_nan_ok      optional, a two-limb kernel of the round-up interval only:
+                                      properties of IeeeUpwardOperations.v (UPWARD2_ASSUMES) that
+                                      its IEEE-model statement assumes of an operation besides
+                                      the one every statement assumes (upward2.py)
     input:         pair stored x = xu xn
                                       a pair: two one-limb values held in one register, lane 0
                                       first (for a state, its upper bound and its negated lower
@@ -173,6 +177,32 @@ kernel is described in one file, gen/kernels/NAME.kernel:
     ensures:       same_set zl zu from=xu,xn
                                       the output names the set that the input names (each a pair, or
                                       the bounds of a default interval): the same members
+
+The two-limb kernels of the round-up interval (docs/developer/design/upward-multi.md), named
+upward_*_2, are a family of their own (KernelSet.upward2): a state is two pair inputs, the heads
+H = (uh, nh) and the second limbs L = (ul, nl), and its claims name it bound-major, the upper bound's
+two limbs and then the negated lower bound's (the vocabulary of IeeeUpwardVocabulary2.v):
+
+    rounding:      nearest            upward_to_interval_2 only, a conversion that runs outside a
+                                      scope (the other kernels of the family say upward)
+    requires:      upward xuh xul xnh xnl
+                                      the four limbs of a canonical two-limb state, bound-major
+    ensures:       encloses_interval zuh,zul znh,znl x+y x=xuh,xul,xnh,xnl y=... tight=outward;
+                   rel=64*u^2;abs=16*eta;when=bounded_when bounded_when=abs_le(x+y,-1)
+                   bounded_only_when=abs_le(x+y,omega)
+                                      an output state named by its two bounds, A,B each; a set
+                                      NAME=UH,UL,NH,NL; the outward distance only where bounded_when
+                                      holds (when=bounded_when); bounded_only_when: a bounded
+                                      result has a range within the limit (I4' and I5' of the
+                                      design page)
+    ensures:       encloses_interval zuh,zul znh,znl x*y x=... y=... tight=none
+                   bounded_only_when=abs_le(x*y,omega)
+                                      I1 to I3 and I5' only, no distance to the exact range (the
+                                      slow path of the products, upward_mul_special_2)
+    ensures:       width w x x=xuh,xul,xnh,xnl rel=64*u^2 abs=16*eta [half]
+                                      the width of x rounded up, at least the width and, for a width
+                                      within 2^(emax-1), at most RU(W + rel W + abs); half: the
+                                      radius, RU of half of it
 
     sh = add(x0, y0)                  one operation per line
     zu = add_ru(xu, yu) | zn = add_ru(xn, yn)
@@ -381,6 +411,18 @@ OPS = {
     'mul_ru': ((LIMB, LIMB), LIMB),
     'unord': ((LIMB, LIMB), MASK),
     'max_nl': ((LIMB, LIMB), LIMB),
+    # The two-limb kernels of the round-up interval (docs/developer/design/upward-multi.md, "The
+    # operations of the IR"): the difference rounded up, a b + c and a b - c rounded up once, the
+    # smaller of two values in which a NaN first operand loses, the sign tests a <= 0 and a < 0 and
+    # the equality, each of these three with either answer where the machine forms differ (a zero or
+    # a NaN; sign_ok and same_ok of the statements). Only the kernels upward_*_2 use them.
+    'sub_ru': ((LIMB, LIMB), LIMB),
+    'fma_ru': ((LIMB, LIMB, LIMB), LIMB),
+    'fms_ru': ((LIMB, LIMB, LIMB), LIMB),
+    'min_nl': ((LIMB, LIMB), LIMB),
+    'le0': ((LIMB,), MASK),
+    'lt0': ((LIMB,), MASK),
+    'same': ((LIMB, LIMB), MASK),
 }
 
 # The operations of the round-up interval, which no kernel outside the upward family uses; those
@@ -388,6 +430,21 @@ OPS = {
 UPWARD_OPS = frozenset({'add_ru', 'mul_ru', 'unord', 'max_nl'})
 ROUNDED_UP = frozenset({'add_ru', 'mul_ru'})
 UPWARD = 'upward'
+# The operations that only the two-limb kernels use (upward-multi.md, rule U1'), and those of
+# them that round: with add_ru and mul_ru, the five operations that round upward (rule U3').
+UPWARD2_OPS = frozenset({'sub_ru', 'fma_ru', 'fms_ru', 'min_nl', 'le0', 'lt0', 'same'})
+ROUNDED_UP2 = ROUNDED_UP | {'sub_ru', 'fma_ru', 'fms_ru'}
+# The largest finite number, a constant of the two-limb kernels only (`const max`).
+MAX = 'max'
+# The kernels of two limbs: named upward_*_2, of the rounding upward, but for the conversion to the
+# default type, which rounds to nearest (`rounding: nearest`, upward_to_interval_2).
+NEAREST = 'nearest'
+UPWARD2_NAME = re.compile(r'upward_[a-z0-9_]+_2\Z')
+# The properties (IeeeUpwardOperations.v) that the IEEE-model statement of a two-limb kernel may
+# assume besides those every statement assumes (`assumes:`), each of one operation: a NaN of two
+# NaNs from max_nl, true from same on one operand twice that is not a NaN (upward-multi.md,
+# decisions 10 and 11). The library proves each of every machine form of its operation.
+UPWARD2_ASSUMES = {'max_nl_nan_ok': 'max_nl', 'same_refl_ok': 'same'}
 # How the claims name the two numbers of a set: a stored pair of the round-up interval (the upper
 # bound and the negated lower bound, lane 0 first), and the bounds of a default interval.
 STORED = ('upper', 'nlower')
@@ -526,6 +583,9 @@ class Kernel:
     rounding: str = None
     pair_inputs: dict = field(default_factory=dict)
     pair_outputs: dict = field(default_factory=dict)
+    # The properties of UPWARD2_ASSUMES that the IEEE-model statement of a two-limb kernel assumes
+    # besides those of every statement, in the order written (`assumes:`).
+    assumes: tuple = ()
 
     @property
     def extended(self):
@@ -535,6 +595,14 @@ class Kernel:
     def upward(self):
         """Whether the kernel is of the upward family (`rounding: upward`)."""
         return self.rounding == UPWARD
+
+    @property
+    def upward2(self):
+        """Whether the kernel is of the two-limb family of the round-up interval (docs/developer/
+        design/upward-multi.md): named upward_*_2, with a `rounding:` line (upward, or nearest for
+        the conversion to the default type). Such a kernel is kept apart from the one-limb family
+        (KernelSet.upward2), and `upward` is true of it when it rounds upward."""
+        return self.rounding in (UPWARD, NEAREST) and bool(UPWARD2_NAME.match(self.name or ''))
 
     def pair_lines(self):
         """The pair lines of the listing, in order: [(lane-0 statement, lane-1 statement)]."""
@@ -731,21 +799,26 @@ def _bounded_when(text, where):
 
 
 # The tightness of an interval or of a bound of a set (Milestone 2): rounded (with optional steps
-# and when), exact, or outward with rel and abs.
-TIGHT_KINDS = ('rounded', 'exact', 'outward')
+# and when), exact, or outward with rel and abs; none, no distance to the exact range claimed (the
+# slow path of the two-limb round-up interval's products, upward-multi.md, decision 9: the rules
+# refuse it in every other kernel).
+TIGHT_KINDS = ('rounded', 'exact', 'outward', 'none')
 
 
 def _tight(text, where):
-    """rounded[;steps=N][;when=COND], exact, or outward;rel=EXPR;abs=EXPR, as a dict."""
+    """rounded[;steps=N][;when=COND], exact, outward;rel=EXPR;abs=EXPR, or none, as a dict."""
     parts = text.split(';')
     kind = parts[0]
     if kind not in TIGHT_KINDS:
         raise DescriptionError(f'{where}: tight is {", ".join(TIGHT_KINDS)}, got {kind!r}')
     out = {'kind': kind}
-    allowed = {'rounded': ('steps', 'when'), 'exact': (), 'outward': ('rel', 'abs')}[kind]
+    # when=bounded_when on outward (the two-limb kernels of the round-up interval, I4' of
+    # upward-multi.md): the distance is claimed only where the entry's bounded_when holds.
+    allowed = {'rounded': ('steps', 'when'), 'exact': (), 'outward': ('rel', 'abs', 'when'), 'none': ()}[kind]
     for p in parts[1:]:
         key, eq, val = p.partition('=')
-        if not eq or key not in allowed or key in out or not val:
+        if not eq or key not in allowed or key in out or not val or (kind == 'outward' and key == 'when'
+                                                                     and val != 'bounded_when'):
             raise DescriptionError(f'{where}: bad or repeated field {p!r} of tight={kind}')
         if key == 'steps':
             if not re.fullmatch(r'[0-9]+', val):
@@ -811,14 +884,60 @@ def _stored_names(k, e):
     return e
 
 
+def _stored2_names(k, e):
+    """An entry of a two-limb kernel of the round-up interval (Kernel.upward2) with its states named
+    as the statements name them (upward-multi.md, "The vocabulary"), bound-major: a state is
+    {"upper": [UH, UL], "nlower": [NH, NL]}, the two limbs of its upper bound and those of its lower
+    bound negated. A description writes an output state as two words `UH,UL NH,NL` and a set as
+    NAME=UH,UL,NH,NL, required `upward UH UL NH NL`. A one-limb output pair, a one-limb state
+    required `upward U N` and a default interval are named as in the one-limb family
+    (_stored_names), and the bounds of a default interval as lower and upper."""
+    outs = set(k.pair_outputs.values())
+
+    def result(a, b):
+        if ',' in a or ',' in b:
+            return {'upper': a.split(','), 'nlower': b.split(',')}
+        return dict(zip(STORED if (a, b) in outs else BOUNDS, (a, b)))
+
+    def operand(a, b):
+        if isinstance(a, list):
+            return {'upper': list(a), 'nlower': list(b)}
+        return dict(zip(STORED if (UPWARD, a, b) in k.requires else BOUNDS, (a, b)))
+    kind = e['kind']
+    if kind == 'same_set':
+        return {'kind': kind, 'of': result(e['of']['a'], e['of']['b']), 'from': operand(e['from']['a'], e['from']['b'])}
+    if kind in ('certain', 'trit'):
+        sets = e['sets']
+        out = {x: v for x, v in e.items() if x not in ('sets', 'exact', 'exact_when')}
+        out['intervals'] = {x: operand(s['a'], s['b']) for x, s in sets.items()}
+        out.update({x: v for x, v in e.items() if x in ('exact', 'exact_when')})
+        return out
+    out = {}
+    for key, v in e.items():
+        if key == 'lower' and kind in ('encloses_interval', 'makes_interval', 'interval_set'):
+            out.update(result(e['lower'], e['upper']))
+        elif key == 'upper' and kind in ('encloses_interval', 'makes_interval', 'interval_set'):
+            continue
+        elif key == 'intervals':
+            out[key] = {x: operand(b['lower'], b['upper']) for x, b in v.items()}
+        else:
+            out[key] = v
+    return out
+
+
 def _pairs(words, where, what, keys):
-    """NAME=A,B words as {NAME: {keys[0]: A, keys[1]: B}}."""
+    """NAME=A,B words as {NAME: {keys[0]: A, keys[1]: B}}; and NAME=A,B,C,D, a state of two limbs of
+    the round-up interval written bound-major (_stored2_names), as {NAME: {keys[0]: [A, B], keys[1]:
+    [C, D]}}."""
     out = {}
     for w in words:
-        m = re.fullmatch(r'([a-z][a-z0-9]*)=([a-z][a-z0-9]*),([a-z][a-z0-9]*)', w)
+        m = re.fullmatch(r'([a-z][a-z0-9]*)=([a-z][a-z0-9]*),([a-z][a-z0-9]*)(?:,([a-z][a-z0-9]*),([a-z][a-z0-9]*))?', w)
         if not m or m.group(1) in out:
             raise DescriptionError(f'{where}: bad or repeated {what} {w!r}: NAME={keys[0].upper()},{keys[1].upper()}')
-        out[m.group(1)] = {keys[0]: m.group(2), keys[1]: m.group(3)}
+        if m.group(4):
+            out[m.group(1)] = {keys[0]: [m.group(2), m.group(3)], keys[1]: [m.group(4), m.group(5)]}
+        else:
+            out[m.group(1)] = {keys[0]: m.group(2), keys[1]: m.group(3)}
     return out
 
 
@@ -883,10 +1002,33 @@ def _ensures(words, where):
         # The round-up interval: the output names the set the input names, both given in stored
         # order (an output pair: upper, negated lower; a default interval: lower, upper), which
         # parse_kernel names from the declarations (_stored_names).
-        m = re.fullmatch(r'from=([a-z][a-z0-9]*),([a-z][a-z0-9]*)', words[3])
+        m = re.fullmatch(r'from=([a-z][a-z0-9]*),([a-z][a-z0-9]*)(?:,([a-z][a-z0-9]*),([a-z][a-z0-9]*))?', words[3])
         if not m:
             raise DescriptionError(f'{where}: expected "same_set A B from=C,D"')
+        if m.group(3):
+            # A state of two limbs (_stored2_names): from=UH,UL,NH,NL.
+            return {'kind': kind, 'of': {'a': words[1], 'b': words[2]},
+                    'from': {'a': [m.group(1), m.group(2)], 'b': [m.group(3), m.group(4)]}}
         return {'kind': kind, 'of': {'a': words[1], 'b': words[2]}, 'from': {'a': m.group(1), 'b': m.group(2)}}
+    if kind == 'width' and len(words) >= 6:
+        # width W SET NAME=UH,UL,NH,NL rel=EXPR abs=EXPR [half]: the two-limb kernels of the round-up
+        # interval (upward-multi.md, "Statements"): the width of a state rounded up, or with half its
+        # radius; parse_kernel names the set as stored (_stored2_names).
+        entry = {'kind': kind, 'of': words[1], 'set': words[2], 'intervals': _pairs(words[3:4], where, 'interval',
+                                                                                       ('lower', 'upper'))}
+        for w in words[4:]:
+            key, eq, val = w.partition('=')
+            if key in ('rel', 'abs') and eq and val and key not in entry:
+                entry[key] = val
+            elif w == 'half' and w not in entry:
+                entry[w] = True
+            else:
+                raise DescriptionError(f'{where}: bad or repeated field {w!r} in width entry')
+        if 'rel' not in entry or 'abs' not in entry:
+            raise DescriptionError(f'{where}: a width entry needs rel= and abs=')
+        if 'half' in entry:
+            entry['half'] = entry.pop('half')
+        return entry
     if kind == 'makes_interval' and len(words) == 4:
         m = re.fullmatch(r'from=([a-z][a-z0-9]*),([a-z][a-z0-9]*)', words[3])
         if not m:
@@ -997,7 +1139,7 @@ def _ensures(words, where):
         names, opts = [], {}
         for w in words[4:]:
             key, eq, val = w.partition('=')
-            if key in ('tight', 'exact_lower', 'exact_upper', 'bounded_when', 'numbers') and eq:
+            if key in ('tight', 'exact_lower', 'exact_upper', 'bounded_when', 'numbers', 'bounded_only_when') and eq:
                 if key in opts:
                     raise DescriptionError(f'{where}: {key} given twice')
                 opts[key] = val
@@ -1031,6 +1173,10 @@ def _ensures(words, where):
                 raise DescriptionError(f'{where}: exact_lower and exact_upper belong to tight=outward')
             entry['tight']['exact_when'] = sides
         entry['bounded_when'] = _bounded_when(opts.get('bounded_when', ''), where)
+        if 'bounded_only_when' in opts:
+            # The two-limb kernels of the round-up interval (I5' of upward-multi.md): a bounded result
+            # has a range within the limit. Written only when given.
+            entry['bounded_only_when'] = _bounded_when(opts['bounded_only_when'], where)
         if opts.get('bounded_exactly'):
             entry['bounded_exactly'] = True
         if opts.get('zero_factor'):
@@ -1330,7 +1476,8 @@ def parse_kernel(text, path):
     k = Kernel(name=None, path=path)
     single = {'kernel', 'value', 'min_precision', 'theorem', 'source', 'license', 'status',
               'ce_variant', 'cone_exempt', 'domain', 'ieee_status', 'ieee_theorem', 'entry', 'ieee_only',
-              'ieee', 'ieee_finite', 'ieee_finite_result', 'ordinary_inline', 'rounding'} | set(IEEE_THEOREM_KEYS)
+              'ieee', 'ieee_finite', 'ieee_finite_result', 'ordinary_inline', 'rounding',
+              'assumes'} | set(IEEE_THEOREM_KEYS)
     seen = set()
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = raw.split('#', 1)[0].strip()
@@ -1368,10 +1515,15 @@ def parse_kernel(text, path):
         elif key == 'output':
             k.outputs.append(_group(val, where)[0])
         elif key == 'rounding':
-            if val != UPWARD:
+            if val not in (UPWARD, NEAREST):
                 raise DescriptionError(f'{where}: expected "rounding: {UPWARD}" (leave the line out otherwise: '
                                        'the other kernels round to nearest)')
             k.rounding = val
+        elif key == 'assumes':
+            words = val.split()
+            if not words or any(w not in UPWARD2_ASSUMES for w in words) or len(set(words)) < len(words):
+                raise DescriptionError(f'{where}: expected "assumes: " and some of {", ".join(UPWARD2_ASSUMES)}')
+            k.assumes = tuple(words)
         elif key == 'value':
             k.value = val
         elif key == 'requires':
@@ -1420,6 +1572,13 @@ def parse_kernel(text, path):
             raise DescriptionError(f'{where}: unknown key {key!r}')
     if k.name is None:
         raise DescriptionError(f'{path}: no "kernel:" line')
+    if k.rounding == NEAREST and not k.upward2:
+        raise DescriptionError(f'{path}: "rounding: {NEAREST}" belongs to a two-limb kernel of the round-up '
+                               'interval (upward_*_2) that runs outside a scope; leave the line out otherwise: '
+                               'the other kernels round to nearest')
+    if k.assumes and not k.upward2:
+        raise DescriptionError(f'{path}: "assumes:" belongs to a two-limb kernel of the round-up interval '
+                               '(upward_*_2): only its IEEE-model statement binds the operations it names')
     if k.extended:
         # In the extended domain an encloses entry always says when the ball is finite (an empty
         # list when no condition is proved), as extends does.
@@ -1427,6 +1586,9 @@ def parse_kernel(text, path):
             if e['kind'] == 'encloses':
                 e.setdefault('finite_when', [])
     for i, e in enumerate(k.ensures):
+        if k.upward2:
+            k.ensures[i] = _stored2_names(k, e)
+            continue
         if e['kind'] in ('certain', 'trit'):
             k.ensures[i] = _set_kinds(e, k)
         k.ensures[i] = _stored_names(k, k.ensures[i])
@@ -1446,12 +1608,18 @@ class KernelSet(dict):
     `upward`, {name: Kernel} in output order, and not among the items: every printer of the other
     kernels, and everything that walks them, sees what it saw before the family existed; the
     family's own printers (upward.py), its claims (claims.py), its rules and the interpreter read
-    them from here. An upward kernel calls only upward kernels, and no other kernel calls one."""
+    them from here. An upward kernel calls only upward kernels, and no other kernel calls one.
 
-    def __init__(self, *args, folds=None, upward=None):
+    The two-limb kernels of the round-up interval (Kernel.upward2, docs/developer/design/
+    upward-multi.md) are in `upward2`, likewise apart from the items and from `upward`: the files of
+    the other kernels and of the one-limb family stay what they were, and the two-limb family has
+    files of its own (upward2.py). A two-limb kernel calls only two-limb kernels."""
+
+    def __init__(self, *args, folds=None, upward=None, upward2=None):
         super().__init__(*args)
         self.folds = dict(folds or {})
         self.upward = dict(upward or {})
+        self.upward2 = dict(upward2 or {})
 
 
 # The two orders of a fold (proofs/theories/Folds.v): fold_seq and fold_lanes.
@@ -1793,21 +1961,26 @@ def load_kernels(directory):
             raise DescriptionError(f'{name}.fold: {name} is also the name of a kernel')
     # The upward family apart (KernelSet.upward), each part in output order. A call across the two
     # parts is refused by the rules (U1), not here.
-    upward = {n: k for n, k in kernels.items() if k.upward}
-    out = ordered({n: k for n, k in kernels.items() if not k.upward}, folds)
+    upward2 = {n: k for n, k in kernels.items() if k.upward2}
+    upward = {n: k for n, k in kernels.items() if k.upward and not k.upward2}
+    out = ordered({n: k for n, k in kernels.items() if not k.upward and not k.upward2}, folds)
     out.upward = dict(ordered(upward))
+    out.upward2 = dict(ordered(upward2))
     return out
 
 
-def ordered(kernels, folds=None, upward=None):
+def ordered(kernels, folds=None, upward=None, upward2=None):
     """Callees before callers (Rocq needs it), otherwise by input limb count, then by name. The
     folds are kept: those given, or those of `kernels` if it is a KernelSet; and so are the kernels
-    of the upward family (KernelSet.upward), which are not ordered with the others."""
+    of the upward family (KernelSet.upward) and of its two-limb family (KernelSet.upward2), which
+    are not ordered with the others."""
     if folds is None:
         folds = getattr(kernels, 'folds', {})
     if upward is None:
         upward = getattr(kernels, 'upward', {})
-    out = KernelSet(folds=folds, upward=upward)
+    if upward2 is None:
+        upward2 = getattr(kernels, 'upward2', {})
+    out = KernelSet(folds=folds, upward=upward, upward2=upward2)
 
     def visit(name, path):
         if name in out:
@@ -1907,6 +2080,6 @@ def constants(kernel):
 
 def flops(kernel, kernels):
     """Floating-point operations after inlining; an FMA counts as one, and so do a guard and a
-    multiplication by infinity, and a sum and a product rounded upward (the round-up interval)."""
-    arith = {'add', 'sub', 'fma', 'fms', 'fnma', 'prod', 'muladd', 'guard', 'times_inf'} | ROUNDED_UP
+    multiplication by infinity, and an operation rounded upward (the round-up interval)."""
+    arith = {'add', 'sub', 'fma', 'fms', 'fnma', 'prod', 'muladd', 'guard', 'times_inf'} | ROUNDED_UP2
     return sum(1 for p in prims(kernel, kernels) if p.op in arith)

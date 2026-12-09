@@ -37,6 +37,10 @@ props, `m2p` packed code of Milestone 2; the variants `native` (arrays of the ty
 of the default `Interval<T, 1>`, converted in the loop), `op` (the default type's operators),
 `kairn` (the generated kernel), `packed` (Kairn's packed kernel), `fenv_loop`.
 
+The round-up interval of two limbs, `kairn::upward::Interval<double, 2>` of `<kairn/upward2.hpp>`
+(version 0.6.0), is measured in a campaign of its own, on the same machines: [Two
+limbs](#two-limbs), at the end of this page.
+
 ## In short
 
 - **This version replaces the first** ([What changed](#what-changed)). The program of the first
@@ -1157,3 +1161,322 @@ adds once (on the M3 2.2 times slower than the prop it was meant to repeat).
 | `checks-mac-gcc16-O3-c1-r3.json` | not pinned | 1.003 | 1.000, 1.003 | 2.8, 2.8 |
 
 <!-- END up_report runs -->
+
+## Two limbs
+
+What the round-up interval of two limbs of `<kairn/upward2.hpp>` costs, measured on the shipped code
+of version 0.6.0 ([the design page](../design/upward-multi.md), [the concept
+page](../../concepts/upward.md#two-limbs)): `kairn::upward::Interval<double, 2>` and its functions on
+arrays, next to the one-limb type, to the default `Interval<double, 2>`, `Ball<double, 2>` and
+`Interval<double, 1>`, and to the times recorded for the experimental two-limb header that the type
+replaced. Requires the rounding mode upward set by kairn::upward::Scope and the options of
+docs/concepts/upward.md (GCC and Clang -frounding-math): the units that include the header are
+compiled with the option of the target `kairn::upward`, and every timed function of the type holds a
+`Scope` around its loop or chain. The same machines and protocol as above, with Apple clang 21 and
+GCC 16 on the M3 and GCC 13 and Clang 18 on Zen 2, at `-O2` and `-O3` ([How the two-limb runs were
+made](#how-the-two-limb-runs-were-made)); 2026-12-09, commit `924826fe`. The program is
+`kairn-bench-up-LEVEL` built with `-DKAIRN_BENCH_UPWARD2=ON` (the units `bench/x2_*.cpp`), run by
+`up_run.py` with the item `upward2`; the runs are in
+[`results/upward2/bench/`](https://github.com/danielepanozzo/kairn/tree/main/results/upward2/bench),
+and `bench/x2_report.py` writes the tables below from them, as `up_report.py` does above.
+
+The functions: `x2` the type (`native`: arrays of the type, one `Scope` around each loop or chain),
+`x2a` its functions on arrays (`kairn::upward::add`, `sub`, `mul` on views of four plain arrays, time
+per element), `x2u` the one-limb type on the same points, `x2d` the default `Interval<double, 2>`
+(`i2`) and `Ball<double, 2>` (`b2`) on the same operands, `x2k` Kairn's packed kernels of
+`Interval<double, 2>` on the same arrays; and, from the program's other units, the one-limb type
+(`upw`, `upwa`) and the default types (`m2`, variant `op`) on the operands of Milestone 2, whose
+intervals of two limbs are the type's operands. A time is the minimum over 31 samples of about 4 ms;
+a ratio is taken within one run; a cell is the lowest and highest value over the runs of a
+configuration, `-O2` and `-O3` together.
+
+### In short, two limbs
+
+- **2.2 to 32 times faster than the default `Interval<double, 2>`.** In loops a sum takes 2.06 to
+  5.64 ns against 6.8 to 24.4 ns (0.21 to 0.35 of its time, the difference alike), a product 1.74
+  to 3.32 ns against 27.2 to 79.4 ns (0.037 to 0.071), and products of positive operands 0.031 to
+  0.059 of its time; the 3 by 3 determinant on points 0.096 to 0.142 and Horner of degree 8 on
+  points 0.148 to 0.173; the functions on arrays 0.33 to 0.45 of the time of Kairn's packed kernels
+  of `Interval<double, 2>` for sums and 0.18 to 0.26 for products
+  ([the tables](#the-two-limb-type-against-the-others)).
+- **Against `Ball<double, 2>`, 0.61 to 2.5 of its time**: about the same on the determinant (0.88 to
+  1.13) and on Horner (0.98 to 1.27), 0.61 to 1.49 on products of positive operands, and slower on
+  products of operands that contain zero (1.36 to 2.48), where the type takes its four candidates.
+- **Against the one-limb type**: in loops a sum takes 3.8 to 9.4 times its time and a product 1.4 to
+  1.8 times; a chain of sums 8.4 to 12.6 times and of products 1.2 to 2.5 times; the determinant 4.4
+  to 6.1 and Horner 4.6 to 5.5 times; on arrays 7.0 to 9.7 times for sums and 3.2 to 5.1 for
+  products.
+- **The product on arrays takes more per element than a loop of the operator** on the same operands:
+  1.82 to 2.20 times on the M3 and 1.21 to 1.37 on Zen 2, where the sum on arrays takes 0.41 to 0.49
+  of the operator's loop on Zen 2 and about the same on the M3 ([the products](#the-two-limb-products)).
+  The operator's product branches on the signs of its operands, which repeat in these loops; the
+  product on arrays computes its candidates and selects without branching. Where the signs are
+  random and do not repeat (16384 products a call, on arrays of 512 KB) the operator's loop takes
+  10.7 to 11.9 ns a product on Zen 2 and 1.68 to 2.06 ns on the M3; the product on arrays was not
+  timed on those operands.
+- **The repair of the product on arrays near overflow costs it 8% to 14% of its time** (12% to 13%
+  on the M3, 8% to 14% on Zen 2), measured when it was made, the programs before and after the
+  repair run alternately ([the design
+  page](../design/upward-multi.md#the-arrays-product-after-decision-12-step-m7d)); these runs time
+  the repaired product only.
+- **Where the type is slower than the removed experimental header was**
+  ([Against the experimental header](#against-the-experimental-header)). By the header's times
+  recorded on 2026-11-27: in three cells of sixteen, all within 3% (the loop of products with Apple
+  clang, 1.028; Horner with Apple clang, 1.006; the loop of sums with Clang 18 on Zen 2, 1.003); as
+  fast or faster in the thirteen others (0.76 to 0.999). By the comparison of the generated kernels
+  with the header in the same runs at step M5: in twelve cells of 264 by more than the gate's 5%, up
+  to 1.16 for products on the M3, 1.27 for the predicate `positive` with GCC 13 at `-O2` and 1.68
+  for the constructor with Clang 18 at `-O2`, both on Zen 2. The type runs those kernels unchanged;
+  of those cells, the ones this benchmark still times (the products with Apple clang, the product of
+  positive operands with GCC 16) take 1.07 to 1.34 times the header's time recorded then. The
+  product on arrays, within the margin at step M5, has since cost 8% to 14% more (the repair, above)
+  and was not compared with the header after it.
+
+### The two-limb type against the others
+
+<!-- BEGIN x2_report types -->
+
+Times in ns, per operation (loops), per step (chains), per evaluation (the determinant, Horner) or per element (arrays):
+
+| | M3, Apple clang 21 | M3, GCC 16 | Zen 2, GCC 13 | Zen 2, Clang 18 |
+|---|---|---|---|---|
+| sum, loop: one limb | 0.359-0.386 | 0.372-0.386 | 0.595-1.25 | 0.598-0.942 |
+| sum, loop: two limbs | 2.06-2.16 | 2.15-2.2 | 5.14-5.15 | 5.17-5.64 |
+| sum, loop: `Interval<double, 2>` | 7.88-7.96 | 6.8-7.56 | 24.3-24.4 | 18.5 |
+| sum, loop: `Interval<double, 1>` | 1.75-1.87 | 1.72-1.77 | 3.53-3.54 | 4.51-4.52 |
+| difference, loop: one limb | 0.361-0.377 | 0.375-0.386 | 1.25-1.41 | 0.677-1.12 |
+| difference, loop: two limbs | 2.22-2.38 | 2.34-2.38 | 5.31-5.37 | 5.34-5.48 |
+| difference, loop: `Interval<double, 2>` | 7.83-7.91 | 6.82-7.59 | 24.8-24.9 | 18.6 |
+| difference, loop: `Interval<double, 1>` | 1.79-1.87 | 1.8-1.84 | 3.63-3.66 | 4.51-4.52 |
+| product, loop: one limb | 1.09-1.16 | 1.14-1.18 | 1.99-2.14 | 1.97-2.27 |
+| product, loop: two limbs | 1.89-1.94 | 1.74-1.79 | 2.93-3.29 | 3.2-3.32 |
+| product, loop: `Interval<double, 2>` | 27.2-28.1 | 28.6-29.3 | 78.2-79.4 | 72.4-73.8 |
+| product, loop: `Interval<double, 1>` | 5.88-6.17 | 7.89-8 | 9.84-9.87 | 16.8-17 |
+| product of positive operands, loop: two limbs | 1.44-1.53 | 1.58-1.7 | 2.61-2.96 | 3.5-3.62 |
+| product of positive operands, loop: `Interval<double, 2>` | 27.1-28.2 | 28.7-29.1 | 83.3-83.7 | 72.9-73.8 |
+| product of positive operands, loop: `Ball<double, 2>` | 1.4-1.49 | 1.52-1.54 | 3.83-4.27 | 2.43-2.46 |
+| product of operands that contain zero, loop: two limbs | 2.85-3.04 | 3.03-3.07 | 5.96-5.98 | 5.98-6.02 |
+| product of operands that contain zero, loop: `Interval<double, 2>` | 27.1-29.1 | 23.4-25.1 | 76.7-77.8 | 72.8-73.6 |
+| product of operands that contain zero, loop: `Ball<double, 2>` | 1.4-1.5 | 1.52-1.54 | 3.81-4.39 | 2.43-2.45 |
+| sum, chain: one limb | 0.703-0.715 | 0.696-0.71 | 1.01-1.21 | 1.01-1.17 |
+| sum, chain: two limbs | 8.57-8.58 | 8.53-8.76 | 9.91-10.2 | 10.2-10.3 |
+| sum, chain: `Interval<double, 1>` | 5.11-5.22 | 3.64-3.86 | 5.63-5.64 | 6.59-6.67 |
+| product, chain: one limb | 4.54-4.55 | 4.54-4.6 | 3.26-3.54 | 3.5-3.61 |
+| product, chain: two limbs | 5.73-5.76 | 5.63-6.2 | 7.63-8.1 | 7.63-8.21 |
+| product, chain: `Interval<double, 1>` | 9.99-10.2 | 9.99-10.1 | 18.5-18.6 | 18.2-18.3 |
+| 3 by 3 determinant on points: one limb | 11.1-11.8 | 11.7-11.8 | 22-22.4 | 23.2-23.8 |
+| 3 by 3 determinant on points: two limbs | 50.8-53.3 | 52.6-55.9 | 130 | 140-141 |
+| 3 by 3 determinant on points: `Interval<double, 2>` | 453-482 | 464-490 | 1276-1350 | 992-994 |
+| 3 by 3 determinant on points: `Ball<double, 2>` | 49-53.9 | 48.3-51.5 | 146-147 | 139-140 |
+| Horner of degree 8 on points: one limb | 14.1-14.4 | 14.6-16.5 | 27-27.5 | 26.3-27 |
+| Horner of degree 8 on points: two limbs | 77.7-77.8 | 76.2-81.6 | 143 | 143 |
+| Horner of degree 8 on points: `Interval<double, 2>` | 465-466 | 470-503 | 958-965 | 832-835 |
+| Horner of degree 8 on points: `Ball<double, 2>` | 63.9-65.5 | 64.1-68.6 | 145-146 | 140 |
+| sum on arrays, per element: one limb | 0.284-0.298 | 0.299 | 0.258-0.26 | 0.259-0.27 |
+| sum on arrays, per element: two limbs | 2.1-2.24 | 2.23-2.25 | 2.35-2.51 | 2.29-2.31 |
+| sum on arrays, per element: `Interval<double, 2>`, packed | 4.83-5.15 | 4.97-5.08 | 7.17-7.25 | 5.89-5.95 |
+| product on arrays, per element: one limb | 1.06-1.13 | 1.07-1.12 | 0.969-0.983 | 0.867-0.872 |
+| product on arrays, per element: two limbs | 3.5-3.73 | 3.79-3.85 | 3.96-4.01 | 4.18-4.42 |
+| product on arrays, per element: `Interval<double, 2>`, packed | 16-17.1 | 15.1-17.6 | 22.4-22.5 | 18.7-18.9 |
+
+The two-limb type over the default `Interval<double, 2>`, within each run (a ratio below 1: faster), and over the one-limb type:
+
+| | M3, Apple clang 21 | M3, GCC 16 | Zen 2, GCC 13 | Zen 2, Clang 18 |
+|---|---|---|---|---|
+| sum, loop: over `Interval<double, 2>` | 0.26-0.27 | 0.29-0.32 | 0.21 | 0.28-0.31 |
+| sum, loop: over one limb | 5.36-5.92 | 5.57-5.90 | 4.12-8.66 | 5.51-9.43 |
+| difference, loop: over `Interval<double, 2>` | 0.28-0.30 | 0.31-0.35 | 0.21-0.22 | 0.29-0.30 |
+| difference, loop: over one limb | 6.05-6.49 | 6.06-6.28 | 3.77-4.27 | 4.78-7.90 |
+| product, loop: over `Interval<double, 2>` | 0.07 | 0.06 | 0.04 | 0.04-0.05 |
+| product, loop: over one limb | 1.64-1.76 | 1.47-1.57 | 1.37-1.55 | 1.41-1.67 |
+| product of positive operands, loop: over `Interval<double, 2>` | 0.05-0.06 | 0.05-0.06 | 0.03-0.04 | 0.05 |
+| product of positive operands, loop: over `Ball<double, 2>` | 1.00-1.04 | 1.02-1.12 | 0.61-0.69 | 1.42-1.49 |
+| product of operands that contain zero, loop: over `Interval<double, 2>` | 0.10-0.11 | 0.12-0.13 | 0.08 | 0.08 |
+| product of operands that contain zero, loop: over `Ball<double, 2>` | 1.94-2.14 | 1.97-2.00 | 1.36-1.57 | 2.45-2.48 |
+| sum, chain: over one limb | 12.00-12.20 | 12.01-12.58 | 8.42-9.82 | 8.78-10.16 |
+| product, chain: over one limb | 1.26-1.27 | 1.24-1.37 | 2.15-2.48 | 2.11-2.35 |
+| 3 by 3 determinant on points: over `Interval<double, 2>` | 0.11-0.12 | 0.11-0.12 | 0.10 | 0.14 |
+| 3 by 3 determinant on points: over `Ball<double, 2>` | 0.99-1.04 | 1.02-1.13 | 0.88-0.89 | 1.00-1.01 |
+| 3 by 3 determinant on points: over one limb | 4.41-4.60 | 4.51-4.75 | 5.80-5.88 | 5.90-6.05 |
+| Horner of degree 8 on points: over `Interval<double, 2>` | 0.17 | 0.15-0.17 | 0.15 | 0.17 |
+| Horner of degree 8 on points: over `Ball<double, 2>` | 1.19-1.22 | 1.12-1.27 | 0.98-0.99 | 1.02 |
+| Horner of degree 8 on points: over one limb | 5.41-5.53 | 4.64-5.21 | 5.19-5.31 | 5.30-5.45 |
+| sum on arrays, per element: over `Interval<double, 2>`, packed | 0.43-0.45 | 0.44-0.45 | 0.33-0.35 | 0.39 |
+| sum on arrays, per element: over one limb | 7.03-7.55 | 7.44-7.51 | 9.05-9.73 | 8.58-8.89 |
+| product on arrays, per element: over `Interval<double, 2>`, packed | 0.21-0.23 | 0.22-0.26 | 0.18 | 0.22-0.24 |
+| product on arrays, per element: over one limb | 3.18-3.35 | 3.41-3.59 | 4.03-4.14 | 4.80-5.07 |
+
+<!-- END x2_report types -->
+
+The two-limb type spends its time on the second limbs: its sum is a two-limb sum of each bound with
+its renormalization, where the one-limb type's is one vector addition for both bounds, so a sum costs 4
+to 9 times the one-limb one and a product, whose one-limb form already takes several operations,
+under twice. Against the default `Interval<double, 2>`, which computes each directed bound under
+rounding to nearest with error-free transformations and its own special cases, it saves most of the
+work, the product most of all. `Ball<double, 2>` costs about the same on the determinant and Horner;
+on operands that contain zero the type's product takes four candidates where the ball multiplies
+centers and adds a radius.
+
+### The two-limb products
+
+<!-- BEGIN x2_report products -->
+
+| | M3, Apple clang 21 | M3, GCC 16 | Zen 2, GCC 13 | Zen 2, Clang 18 |
+|---|---|---|---|---|
+| `x * y`, the benchmark's operands (ns) | 1.89-1.94 | 1.74-1.79 | 2.93-3.29 | 3.2-3.32 |
+| `x * y`, positive operands (ns) | 1.44-1.53 | 1.58-1.7 | 2.61-2.96 | 3.5-3.62 |
+| `x * y`, operands that contain zero (ns) | 2.85-3.04 | 3.03-3.07 | 5.96-5.98 | 5.98-6.02 |
+| `x * y`, random signs (16384 a call) (ns) | 1.93-2.06 | 1.68-1.87 | 10.7-11.5 | 11.8-11.9 |
+| `x * y`, chain of random signs (ns) | 5.95 | 5.82-6.21 | 8.44-8.51 | 8.42-8.47 |
+| `sqr(x)` (ns) | 1.91-2.03 | 2.12-2.14 | 4.26-4.72 | 4.11-4.14 |
+| `mul(z, x, y)` on arrays, per element (ns) | 3.5-3.73 | 3.79-3.85 | 3.96-4.01 | 4.18-4.42 |
+| `sqr(x)` over `x * y` | 0.98-1.06 | 1.19-1.23 | 1.30-1.61 | 1.24-1.28 |
+| `mul(z, x, y)` on arrays over `x * y` in a loop | 1.82-1.95 | 2.15-2.20 | 1.21-1.37 | 1.28-1.33 |
+| `add(z, x, y)` on arrays over `x + y` in a loop | 1.01-1.09 | 1.02-1.05 | 0.46-0.49 | 0.41-0.45 |
+
+<!-- END x2_report products -->
+
+`x * y` on the benchmark's operands, on positive operands and on operands that contain zero, and
+the square, take the products' fast path; the loop of random signs reads arrays of 512 KB, beyond
+the first-level cache, as said above. The square takes about the time of a product with Apple clang
+and 1.19 to 1.61 times elsewhere.
+
+### Against the experimental header
+
+The experimental header `kairn/experimental/upward2.hpp` of version 0.5.0 was removed when the type
+replaced it, and is not built here; its times are those recorded before: in
+`experiments/upward2/README.md` ("What was measured (2026-11-27)": the minimum time over six runs
+per configuration, on the same machines and compilers, Zen 2 pinned with its sibling idle) and on
+the [design page](../design/upward-multi.md#measured-step-m5) (step M5: the header and the
+generated kernels in the same runs, the median of the repetitions, Zen 2 then loaded, every core's
+sibling busy). They are other programs on other days: on the M3 one campaign can be a few percent
+faster than another on the same code ([What was set aside](#what-was-set-aside)), so a ratio within
+a few percent of 1 between two campaigns says little.
+
+<!-- BEGIN x2_report header -->
+
+The header as recorded on 2026-11-27 (ns, the minimum time, the lowest and highest over six runs, `-O2` and `-O3`), the type in these runs (the same statistic), and the lowest time of the type over the lowest of the header (above 1: the type is slower):
+
+| | M3, Apple clang 21 | M3, GCC 16 | Zen 2, GCC 13 | Zen 2, Clang 18 |
+|---|---|---|---|---|
+| sum, loop: the header, recorded | 2.07-2.22 | 2.23-2.24 | 5.15-5.34 | 5.15-5.25 |
+| sum, loop: the type, these runs | 2.06-2.16 | 2.15-2.2 | 5.14-5.15 | 5.17-5.64 |
+| sum, loop: the type over the header, lowest times | 0.995 | 0.963 | 0.999 | 1.003 |
+| product, loop: the header, recorded | 1.84-1.94 | 2.17-2.19 | 3.86-3.9 | 4.12-4.18 |
+| product, loop: the type, these runs | 1.89-1.94 | 1.74-1.79 | 2.93-3.29 | 3.2-3.32 |
+| product, loop: the type over the header, lowest times | 1.028 | 0.803 | 0.760 | 0.777 |
+| 3 by 3 determinant on points: the header, recorded | 51.7-51.8 | 56.5-58.6 | 146-149 | 155 |
+| 3 by 3 determinant on points: the type, these runs | 50.8-53.3 | 52.6-55.9 | 130 | 140-141 |
+| 3 by 3 determinant on points: the type over the header, lowest times | 0.983 | 0.932 | 0.887 | 0.904 |
+| Horner of degree 8 on points: the header, recorded | 77.3-77.4 | 77-78.9 | 143-144 | 161-162 |
+| Horner of degree 8 on points: the type, these runs | 77.7-77.8 | 76.2-81.6 | 143 | 143 |
+| Horner of degree 8 on points: the type over the header, lowest times | 1.006 | 0.989 | 0.999 | 0.888 |
+
+The cells of the gate of step M5 that the generated kernels missed, as the design page records them (the header's time, the median over the runs of the median of the repetitions, and the ratio of the generated kernel's), and the type's time in these runs where a function of this benchmark times the same loop (the median of the samples, the lowest and highest over the runs of the level) with its ratio to the header's recorded time:
+
+| Configuration | Level | Entry | The header (ns) | Generated over header, step M5 | The type, these runs (ns) | Over the header |
+|---|---|---|---|---|---|---|
+| M3, Apple clang 21 | `-O2` | `tp/interval_mul_2` | 1.85 | 1.069 | 1.98-2.1 | 1.07-1.14 |
+| M3, Apple clang 21 | `-O2` | `tp/interval_mul_2rand` | 2.18 | 1.133 | 2.74-2.92 | 1.26-1.34 |
+| M3, Apple clang 21 | `-O3` | `tp/interval_mul_2rand` | 1.89 | 1.108 | 2.18-2.49 | 1.15-1.32 |
+| M3, Apple clang 21 | `-O3` | `tp/make_2` | 0.79 | 1.068 | not timed |  |
+| M3, GCC 16 | `-O2` | `tp/from_upward1_2` | 0.42 | 1.108 | not timed |  |
+| M3, GCC 16 | `-O3` | `tp/interval_mul_2pos` | 1.47 | 1.158 | 1.71 | 1.16 |
+| Zen 2, GCC 13 | `-O2` | `tp/add_num_2` | 7.68 | 1.058 | not timed |  |
+| Zen 2, GCC 13 | `-O2` | `tp/positive_2` | 1.11 | 1.270 | not timed |  |
+| Zen 2, GCC 13 | `-O3` | `tp/positive_2` | 1.02 | 1.091 | not timed |  |
+| Zen 2, GCC 13 | `-O2` | `tp/zero_2` | 1.79 | 1.071 | not timed |  |
+| Zen 2, Clang 18 | `-O2` | `tp/make_2` | 2.54 | 1.678 | not timed |  |
+| Zen 2, Clang 18 | `-O3` | `tp/make_2` | 2.51 | 1.051 | not timed |  |
+
+<!-- END x2_report header -->
+
+The twelve cells of step M5 are misses of the design page's [gate](../design/upward-multi.md#the-gate)
+(within 5% of the header's time), reported and not repaired. The type runs those kernels: the later
+changes to `include/kairn/gen/upward2.hpp` add the self-test's cases and comments and repair the
+product on arrays, which is not among them. "Not timed": the loops of the constructor (`make_2`),
+of the conversion from one limb (`from_upward1_2`), of the sum with a number (`add_num_2`) and of
+the predicates (`positive_2`, `zero_2`) were in the program that timed the generated kernels
+against the header (`bench/x2_gen.cpp`), removed with the header, and this benchmark has no loop of
+them; the cause of these misses, the constructor's with Clang 18 at `-O2` above all, is not
+established here. In these runs the medians of the products with Apple clang varied more between
+runs than their minima (with random signs 2.18 to 2.92 ns, the minima 1.93 to 2.06 ns).
+
+### How the two-limb runs were made
+
+| Machine | Configurations | Conditions |
+|---|---|---|
+| M3: macOS 26.6 arm64, Apple M3 Max (12 performance, 4 efficiency cores) | Apple clang 21.0, GCC 16.2; `-O2` and `-O3`; NEON (the functions on arrays and the packed kernels: 2 lanes of `double`) | shared with other work: each run started when the 1-minute load average was under 6 (`up_run.py --max-load 6`; it was 2.8 to 4.6 at the start and the end of the timing, as recorded); no affinity, the thread in the user-interactive class; a run whose spread at the median function was above 5% set aside and made again, up to six times; three kept runs per configuration |
+| Zen 2: Linux x86-64 (Ubuntu 24.04), AMD EPYC 7452, 2 × 32 cores | GCC 13.3, Clang 18.1; `-O2` and `-O3`; `-mfma`, and the units of the type, of its functions on arrays and of the packed kernels `-mavx2 -mfma` (4 lanes of `double`) | the four configurations at once, each in a core complex of its own of the first socket (logical CPUs 4 to 7, 12 to 15, 20 to 23 and 28 to 31); each run pinned to the CPU of its range whose usage and its SMT sibling's (CPU + 64) were the lowest over the 2 s before it, the two sampled every 5 s during the run; a run whose sibling was busy (above 10% in a sample) or whose spread at the median function was above 5% set aside and made again, up to four times; four kept runs per configuration; the machine was shared with other users' jobs, a load average of 33.9 to 35.5 on its 128 logical CPUs at the start and the end of the runs; the sibling of every kept run was busy at most 0.4% in a sample |
+
+- **Commit**: `924826fe`, recorded in every JSON file; the later commits of version 0.6.0 change,
+  of what the program compiles, only the version number (`include/kairn/version.hpp`).
+- **Flags**: those of the runs above; the units of the type and of its functions on arrays
+  (`bench/x2_type.cpp`, `bench/x2_arrays.cpp`) also the option of `kairn::upward`,
+  `-frounding-math`; recorded in each file (`flags`, `upward_flags`).
+- **Inputs**: those of `bench/x2_data.hpp`, made from the data of Milestone 2: its 256 intervals of
+  two limbs per array; the same made positive; intervals around zero; 16384 products of random
+  signs per call; points (exact doubles) for the determinant, whose element $i$ takes the points
+  $i$ to $i + 3$; Horner's arguments as numbers. Finite operands far from overflow: no product takes
+  its slow path (measured at step M5 against the header, the [design
+  page](../design/upward-multi.md#measured-step-m5)).
+- **Checks before timing**: every timed function, 64 per configuration, as [The two-limb
+  runs](#the-two-limb-runs) counts them (`bench/x2_check.cpp`): its results equal bit for bit those
+  of the same computation by the same kernels on operands read through volatile objects where its
+  unit has one, and contain, in exact arithmetic, the exact range of each operation, the exact sum
+  or product of a chain, and the exact value of the determinant and of Horner on points. None
+  failed in any run.
+- **Statistic**: the minimum over 31 samples of about 4 ms (the median of the samples where a table
+  says so); ratios within one run; a cell is the lowest and highest value over the runs.
+- **Measured**: the times and the checks. **Inferred**: the explanations, which are readings of the
+  tables. **Not measured here**: the experimental header (removed), the cost of the repair (measured
+  when it was made), the loops of the constructor, the conversions, the operations with a number
+  and the predicates, the functions on arrays on operands of random signs, the products' slow path,
+  and MSVC, which the header refuses.
+
+### The two-limb runs
+
+<!-- BEGIN x2_report runs -->
+
+| Configuration | Runs | Spread within the run (median function) | CPU, its sibling: busiest 5 s | Load average (1 min) at start, end | Date, commit |
+|---|---:|---|---|---|---|
+| linux-clang-O2 | 4 | 1.004-1.005 | 20, 84: 0%; 22, 86: 0% | 33.9, 34.3; 34.3, 34.6; 34.6, 35.2; 35.2, 35.5 | 2026-12-09, `924826fe` |
+| linux-clang-O3 | 4 | 1.003-1.005 | 28, 92: 0%; 31, 95: 0% | 33.9, 34.3; 34.3, 34.6; 34.6, 35.2; 35.2, 35.5 | 2026-12-09, `924826fe` |
+| linux-gcc-O2 | 4 | 1.005-1.006 | 4, 68: 0% | 33.9, 34.3; 34.3, 34.6; 34.6, 35.2; 35.2, 35.5 | 2026-12-09, `924826fe` |
+| linux-gcc-O3 | 4 | 1.004-1.005 | 12, 76: 0%; 13, 77: 0% | 33.9, 34.3; 34.3, 34.6; 34.6, 35.2; 35.2, 35.5 | 2026-12-09, `924826fe` |
+| mac-appleclang-O2 | 3 | 1.016-1.035 | not pinned | 3.3, 3.4; 3.4, 3.6; 3.6, 4.6 | 2026-12-09, `924826fe` |
+| mac-appleclang-O3 | 3 | 1.017-1.037 | not pinned | 4.6, 4.4; 4.3, 4.1; 4.1, 3.6 | 2026-12-09, `924826fe` |
+| mac-gcc16-O2 | 3 | 1.005-1.020 | not pinned | 3.8, 3.7; 3.7, 3.9; 3.9, 3.7 | 2026-12-09, `924826fe` |
+| mac-gcc16-O3 | 3 | 1.005-1.009 | not pinned | 3.7, 3.3; 3.3, 3.0; 3.0, 2.8 | 2026-12-09, `924826fe` |
+
+<!-- END x2_report runs -->
+
+<!-- BEGIN x2_report checks -->
+
+| Configuration | Functions timed | Checked before timing, failed (each run) |
+|---|---:|---|
+| linux-clang-O2 | 64 | 64, 0 |
+| linux-clang-O3 | 64 | 64, 0 |
+| linux-gcc-O2 | 64 | 64, 0 |
+| linux-gcc-O3 | 64 | 64, 0 |
+| mac-appleclang-O2 | 64 | 64, 0 |
+| mac-appleclang-O3 | 64 | 64, 0 |
+| mac-gcc16-O2 | 64 | 64, 0 |
+| mac-gcc16-O3 | 64 | 64, 0 |
+
+<!-- END x2_report checks -->
+
+<!-- BEGIN x2_report attempts -->
+
+| Configuration | Runs made | Kept | Set aside |
+|---|---:|---:|---|
+| linux-clang-O2 | 4 | 4 | none |
+| linux-clang-O3 | 4 | 4 | none |
+| linux-gcc-O2 | 4 | 4 | none |
+| linux-gcc-O3 | 4 | 4 | none |
+| mac-appleclang-O2 | 3 | 3 | none |
+| mac-appleclang-O3 | 4 | 3 | spread 1.063 at the median function |
+| mac-gcc16-O2 | 3 | 3 | none |
+| mac-gcc16-O3 | 3 | 3 | none |
+
+<!-- END x2_report attempts -->

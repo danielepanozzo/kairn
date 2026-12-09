@@ -40,7 +40,15 @@
 # none of them, and they count as reached by public forms. Without UPWARD_RUNNER (the tests of that
 # header off, KAIRN_UPWARD_TESTS), they count as not checked.
 #
+# The kernels of the round-up interval of two limbs have claims of their own (UPWARD2_CLAIMS,
+# gen/claims_upward2.json), in neither CLAIMS nor a runner's list: the oracle's runners do not judge
+# them (crosscheck.compiled.upward2 judges the generated kernels, api.upward2.check the operations of
+# <kairn/upward2.hpp> exactly). Every operation of that header (UPWARD2_HEADER) compiles only while
+# the kernel it calls is proved or marked (detail::status::NAME); the entry kernels of the family
+# must be exactly those the header names so, and they count as reached by public forms.
+#
 #   cmake -DRUNNER=... [-DUPWARD_RUNNER=...] -DCLAIMS=gen/claims.json -DKERNELS=gen/kernels
+#         [-DUPWARD2_CLAIMS=gen/claims_upward2.json -DUPWARD2_HEADER=include/kairn/upward2.hpp]
 #         "-DINTERNAL=a;b" "-DNOT_PUBLIC=c;d" "-DPACKED_ONLY=o;p" "-DNOT_CHECKED=e;f"
 #         "-DFOLDS_NOT_PUBLIC=g;h" "-DFOLDS_NOT_CHECKED=i;j" "-DLOOPS=k;l" "-DLOOP_PARTS=m;n"
 #         [-DPACKED_HEADER=...] -P coverage.cmake
@@ -135,6 +143,43 @@ foreach(_file IN LISTS _descriptions)
 endforeach()
 if(NOT _entry)
   message(FATAL_ERROR "no entry kernel found in ${KERNELS}: the scan is broken")
+endif()
+
+# The round-up interval of two limbs: its entry kernels are those whose status the header names.
+set(_upward2_entry "")
+if(UPWARD2_CLAIMS)
+  if(NOT UPWARD2_HEADER)
+    message(FATAL_ERROR "UPWARD2_CLAIMS is given without UPWARD2_HEADER")
+  endif()
+  file(READ "${UPWARD2_CLAIMS}" _json2)
+  string(JSON _count2 LENGTH "${_json2}" kernels)
+  math(EXPR _last2 "${_count2} - 1")
+  foreach(_i RANGE ${_last2})
+    string(JSON _k GET "${_json2}" kernels ${_i} name)
+    if(_k IN_LIST _claims OR _k IN_LIST _runner_list)
+      list(APPEND _problems "${_k}, a kernel of ${UPWARD2_CLAIMS}, is also in ${CLAIMS} or in a runner's --list")
+    endif()
+    if(_k IN_LIST _entry)
+      list(APPEND _upward2_entry ${_k})
+    endif()
+  endforeach()
+  file(READ "${UPWARD2_HEADER}" _text2)
+  string(REGEX MATCHALL "status::[a-z0-9_]+" _gates "${_text2}")
+  set(_upward2_named "")
+  foreach(_g IN LISTS _gates)
+    string(REPLACE "status::" "" _k "${_g}")
+    if(NOT _k IN_LIST _upward2_named)
+      list(APPEND _upward2_named ${_k})
+    endif()
+  endforeach()
+  list(SORT _upward2_entry)
+  list(SORT _upward2_named)
+  if(NOT _upward2_entry)
+    list(APPEND _problems "${UPWARD2_CLAIMS} has no entry kernel of ${KERNELS}: the scan is broken")
+  endif()
+  if(NOT _upward2_named STREQUAL _upward2_entry)
+    list(APPEND _problems "the entry kernels of ${UPWARD2_CLAIMS}: ${_upward2_entry}; the kernels whose status ${UPWARD2_HEADER} names: ${_upward2_named}")
+  endif()
 endif()
 
 set(_internal ${INTERNAL})
@@ -259,6 +304,9 @@ endforeach()
 foreach(_k IN LISTS _entry)
   if(_k IN_LIST _not_checked)
     continue()          # the steps of the folds over arrays of the program: checked above
+  endif()
+  if(_k IN_LIST _upward2_entry)
+    continue()          # the round-up interval of two limbs: checked above
   endif()
   if(_k IN_LIST _runner_internal)
     list(APPEND _problems "${_k} is an entry kernel, but the runner lists it as a building block")
@@ -394,6 +442,11 @@ if(UPWARD_RUNNER)
   set(_upward_message "; the ${_u} kernels of the round-up interval reached by the forms of <kairn/upward.hpp>")
 else()
   set(_upward_message "; the ${_u} kernels of the round-up interval not checked (its tests are off)")
+endif()
+if(UPWARD2_CLAIMS)
+  list(LENGTH _upward2_entry _u2)
+  string(APPEND _upward_message "; the ${_u2} entry kernels of the round-up interval of two limbs named by the "
+    "operations of <kairn/upward2.hpp>")
 endif()
 message(STATUS "${_n} kernels reached by public forms, ${_m} building blocks, ${_p} entry kernels not public yet "
   "(${_e} entry kernels in all), ${_q} kernels in none of the runner's lists (not cross-checked "

@@ -8,6 +8,8 @@ The [C++ API](../api/index.md), which Doxygen generates from the comments of the
 
 All 263 kernels are proved.
 
+The round-up interval of two limbs has 21 kernels more, with claims of their own (`gen/claims_upward2.json`): all proved.
+
 36 kernels have a statement on finite operands and one on infinite and NaN operands; the second is proved for all of them.
 
 No public operation calls an UNVERIFIED kernel, so none needs the marker `kairn::unverified`.
@@ -285,6 +287,40 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `kairn::upward::Scope, kairn::upward::NearestScope` | none | the rounding mode upward (`Scope`) or to nearest (`NearestScope`) for the scope's lifetime, with flush to zero and denormals-are-zero off, and what it found restored at its end ([The scopes](../concepts/upward.md#the-scopes)) | none |
 | `pass(v)` | `T, upward::Interval<T> or Interval<T, 1>` | `v`, the same bits, after a barrier: a computation on the result happens after the most recent boundary of a scope ([Code next to a scope's boundary](../concepts/upward.md#code-next-to-a-scopes-boundary)) | none |
 | `self_test()` | none | the self-check of the file that calls it ([The self-check](../concepts/upward.md#the-self-check)) | every kernel of the family, on fixed operands |
+
+## The round-up interval of two limbs
+
+`kairn/upward2.hpp`, an opt-in header that includes `kairn/upward.hpp` and requires the same options (GCC and Clang `-frounding-math`; MSVC is refused), `double` only: `kairn::upward::Interval<double, 2>`, one interval whose bounds are each the exact sum of two `double`s, stored as its upper bound and its lower bound negated, and computed under the rounding mode upward, which the scopes of `kairn/upward.hpp` set ([Two limbs](../concepts/upward.md#two-limbs)). Its kernels are a family of their own, with claims of their own (`gen/claims_upward2.json`), each stated in the IEEE model only; where one limb's bounds are exactly rounded, the statement bounds how far each bound of the result is from the exact one. [Two limbs](upward.md#two-limbs) says how to read their pages.
+
+| C++ | Operands | What it gives | Kernel |
+|---|---|---|---|
+| `upward::Interval<double, 2>(lo, hi)`, `upward::Interval<double, 2>(a)`, `from_bounds(lo, hi)` | `double`, `double` | the state of $[\mathit{lo}, \mathit{hi}]$, canonical; the whole line for a NaN bound and for the same infinity twice | [`upward_make_2`](upward_make_2.md) |
+| `upward::Interval<double, 2>(X)` | `upward::Interval<double>` | a canonical state of the round-up interval of two limbs with the same members, exactly | [`upward_from_upward1_2`](upward_from_upward1_2.md) |
+| `upward::Interval<double>(X)` | `upward::Interval<double, 2>` | a canonical state of one limb that contains every $x$; the range rounded outward | [`upward_to_upward1_2`](upward_to_upward1_2.md) |
+| `from_interval(X)` | `Interval<double, 2>` | a canonical state of two limbs that contains every $x$; each bound within $4u^2\,\lvert v\rvert$ of the range's | [`upward_from_interval_2`](upward_from_interval_2.md) |
+| `to_interval(X)` | `upward::Interval<double, 2>` | a canonical interval of the default type `Interval<double, 2>` with the same members, exactly | [`upward_to_interval_2`](upward_to_interval_2.md) |
+| `X.lower()`, `X.upper()` | `upward::Interval<double, 2>` | a canonical interval of one limb that contains every $x$; the range rounded outward | [`upward_bounds_2`](upward_bounds_2.md) |
+| `X.is_empty()` | `upward::Interval<double, 2>` | true exactly when $X$ is empty; exact | [`upward_empty_2`](upward_empty_2.md) |
+| `X.certainly_positive()` | `upward::Interval<double, 2>` | true exactly when $X$ is nonempty and $0 < x$ for every $x \in X$; exact | [`upward_positive_2`](upward_positive_2.md) |
+| `X.certainly_negative()` | `upward::Interval<double, 2>` | true exactly when $X$ is nonempty and $x < 0$ for every $x \in X$; exact | [`upward_negative_2`](upward_negative_2.md) |
+| `X.contains_zero()` | `upward::Interval<double, 2>` | true exactly when $0$ is a member of $X$, so false for the empty set, which has no member; exact | [`upward_zero_2`](upward_zero_2.md) |
+| `-X`, `t - X` | `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $-x$; exactly the range | [`upward_neg_2`](upward_neg_2.md) |
+| `X + Y`, `X += Y`, `add(z, x, y)` | `upward::Interval<double, 2>`, `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $x + y$; each bound within $64u^2\,\lvert v\rvert + 16\eta$ of the range's | [`upward_add_2`](upward_add_2.md) |
+| `X - Y`, `X -= Y`, `sub(z, x, y)` | `upward::Interval<double, 2>`, `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $x - y$; each bound within $64u^2\,\lvert v\rvert + 16\eta$ of the range's | [`upward_sub_2`](upward_sub_2.md) |
+| `X + t`, `t + X`, `X += t`, `X - t`, `X -= t`, `t - X` | `upward::Interval<double, 2>`, `double` | a canonical state of two limbs that contains every $x + t'$; each bound within $64u^2\,\lvert v\rvert + 16\eta$ of the range's | [`upward_add_num_2`](upward_add_num_2.md) |
+| `X * Y`, `X *= Y` | `upward::Interval<double, 2>`, `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $x \cdot y$; each bound within $40u^2\,\lvert v\rvert + 8\eta$ of the range's | [`upward_mul_2`](upward_mul_2.md) |
+| `X * Y` | `upward::Interval<double, 2>`, `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $x \cdot y$; no distance to the range claimed | [`upward_mul_special_2`](upward_mul_special_2.md) |
+| `X * t`, `t * X`, `X *= t` | `upward::Interval<double, 2>`, `double` | a canonical state of two limbs that contains every $x \cdot t'$; each bound within $40u^2\,\lvert v\rvert + 8\eta$ of the range's | [`upward_mul_num_2`](upward_mul_num_2.md) |
+| `mul(z, x, y)` | `upward::View<double, 2>`, `upward::View<const double, 2>`, `upward::View<const double, 2>` | a canonical state of two limbs that contains every $x \cdot y$; each bound within $40u^2\,\lvert v\rvert + 8\eta$ of the range's | [`upward_mul_sel2_2`](upward_mul_sel2_2.md) |
+| `sqr(X)` | `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $x^2$; each bound within $40u^2\,\lvert v\rvert + 8\eta$ of the range's | [`upward_sqr_2`](upward_sqr_2.md) |
+| `width(X)` | `upward::Interval<double, 2>` | at least the width $W$, at most $\mathrm{RU}(W + 64u^2\,W + 16\eta)$ for $W \le 2^{e_{\max}-1}$; a NaN for the empty set | [`upward_width_2`](upward_width_2.md) |
+| `radius(X)` | `upward::Interval<double, 2>` | at least half the width $W$, at most $\mathrm{RU}(\mathrm{RU}(W + 64u^2\,W + 16\eta) / 2)$ for $W \le 2^{e_{\max}-1}$; a NaN for the empty set | [`upward_radius_2`](upward_radius_2.md) |
+| `upward::Interval<double, 2>()` | none | the point 0: $[0, 0]$, every limb $+0$ | none |
+| `upward::Interval<double, 2>::empty(), upward::Interval<double, 2>::whole()` | none | the empty set, every limb a NaN, and the whole line, $(+\infty, 0)$ twice | none |
+| `upward::Interval<double, 2>::from_limbs(p), X.to_limbs(p)` | `const double*` | the limbs $(u_h, n_h, u_l, n_l)$ read from `p[0]` to `p[3]` (a canonical state, checked when `KAIRN_CHECKS` is 1) and written there, every bit kept | none |
+| `X.is_finite()` | `upward::Interval<double, 2>` | whether both heads are finite, from their bit patterns: a nonempty bounded interval; not machine-checked | none |
+| `upward::View<double, 2>(upper_heads, upper_tails, nlower_heads, nlower_tails, n)` | `double*`, `double*`, `double*`, `double*`, `std::size_t` | the four arrays of a view, the heads and the second limbs of the upper bounds and of the negated lower bounds, and its length; owns nothing ([Two limbs](../concepts/upward.md#two-limbs)) | none |
+| `pass(X)` | `upward::Interval<double, 2>` | `X`, the same bits, after a barrier on its registers: a computation on the result happens after the most recent boundary of a scope ([Code next to a scope's boundary](../concepts/upward.md#code-next-to-a-scopes-boundary)) | none |
 
 ## Building blocks on T
 

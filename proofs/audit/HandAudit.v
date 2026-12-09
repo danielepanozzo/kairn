@@ -145,7 +145,33 @@
      maxima of its products compute (IeeeUpwardProduct.v), the exact ranges of its operations
      and the shapes of its arithmetic statements (IeeeUpwardRange.v), and the lemmas the
      theorems of its kernels rest on beside those (IeeeUpwardArith.v, IeeeUpwardExact.v,
-     IeeeUpwardPredicates.v).
+     IeeeUpwardPredicates.v);
+   - the round-up interval of two limbs (docs/developer/design/upward-multi.md), beside the
+     theorems of the generated statements (proofs/gen/Upward2Statements.v) of its 21 kernels,
+     which proofs/gen/Upward2Audit.v lists, in blocks: the operations its listings add, with the
+     two machine forms of the minimum and what every minimum with the property min_nl_ok computes
+     (IeeeUpwardMax.v), the difference and the fused operations rounded upward on all values,
+     the constant Omega and the upward chain (IeeeUpwardOps2.v), and the comparisons and the
+     tests of bits as instances of sign_ok and same_ok (IeeeUpwardBits.v); its proofs in the
+     real model, the probes of experiments/upward2/proofs/ moved into the library with the
+     interval kernels added (Upward2RealSum.v, Upward2RealDefs.v, Upward2RealOrder.v,
+     Upward2RealPairMul.v, Upward2RealMulBranch.v, Upward2RealExcess.v,
+     Upward2RealSumKernels.v, Upward2RealMulKernels.v); the bridge from the real model to
+     the IEEE model for straight-line programs rounded upward, with its three demonstrations
+     (IeeeBridgeUp.v); the glue of one generated kernel, upward_add_2, to the bridge and
+     the real model (IeeeUpward2Glue.v); the lemmas the theorems of the sum family rest on
+     (IeeeUpward2SumMag.v, IeeeUpward2SumLane.v, IeeeUpward2SumFacts.v, IeeeUpward2Sum.v);
+     what the conversion from the default interval of two limbs computes and the lemmas of its
+     claim (IeeeUpward2Exact.v); the lemmas the theorems of the products rest on: their slow
+     path as the one-limb product on the heads (IeeeUpward2MulSpecial.v), one lane of the
+     products (IeeeUpward2MulLane.v), the product (IeeeUpward2Mul.v), the product by a number
+     (IeeeUpward2MulNumSpecial.v, IeeeUpward2MulNumLane.v, IeeeUpward2MulNum.v), the
+     square (IeeeUpward2Sqr.v) and the product of the functions on arrays
+     (IeeeUpward2MulSel2.v); the machine forms' proofs of the two properties that the
+     statements of the square and of the product on arrays assume besides the others
+     (max_nl_nan_ok, the maximum of two NaNs a NaN, in IeeeUpwardMax.v; same_refl_ok, same a a
+     true for every a that is not a NaN, in IeeeUpwardBits.v; upward-multi.md, decisions 10 and
+     11), which narrow the functions those two statements cover, not the code.
 
    Same form as the generated audits: for every theorem, a silent definition that fails
    to compile unless the theorem has the stated type, then the axioms it depends on, for
@@ -1880,4 +1906,361 @@ Print Assumptions IeeeUpwardExact.upward_hull_nonempty.
 From Kairn Require Import IeeeUpwardPredicates.
 Print Assumptions IeeeUpwardPredicates.upward_trit_none.
 Print Assumptions IeeeUpwardPredicates.upward_trit_exclusive.
+
+(* The operations of the two-limb kernels of the round-up interval (docs/developer/design/
+   upward-multi.md, "The operations of the IR" and "The minimum and the tests of bits"): the two
+   machine forms of the minimum and what every minimum with the property min_nl_ok computes
+   (theories/IeeeUpwardMax.v); the difference and the fused operations rounded upward on all
+   values, their NaN and -infinity cases, the constant Omega and the test of the listings
+   against it, and the upward chain (IeeeUpwardOps2.v); the IEEE comparisons and arm64's tests
+   of bits as instances of sign_ok and same_ok, what they answer on zeros and NaNs, and what
+   every test with the property says (IeeeUpwardBits.v). *)
+Print Assumptions IeeeUpwardMax.min_sel_props.
+Print Assumptions IeeeUpwardMax.min_sel_ok.
+Print Assumptions IeeeUpwardMax.min_num_min_sel.
+Print Assumptions IeeeUpwardMax.min_num_zeros.
+Print Assumptions IeeeUpwardMax.min_num_ok.
+Print Assumptions IeeeUpwardMax.min_nl_nan.
+Print Assumptions IeeeUpwardMax.min_nl_not_nan.
+Print Assumptions IeeeUpwardMax.min_nl_xval.
+Print Assumptions IeeeUpwardMax.min_nl_xkeep.
+From Kairn Require Import IeeeUpwardOps2.
+Print Assumptions IeeeUpwardOps2.xopp_nan_iff.
+Print Assumptions IeeeUpwardOps2.xopp_inf_iff.
+Print Assumptions IeeeUpwardOps2.xopp_inf_negb.
+Print Assumptions IeeeUpwardOps2.xopp_nonreal.
+Print Assumptions IeeeUpwardOps2.xadd_nonreal_l.
+Print Assumptions IeeeUpwardOps2.xadd_nonreal_r.
+Print Assumptions IeeeUpwardOps2.xle_fin_iff.
+Print Assumptions IeeeUpwardOps2.xval_nonreal.
+Print Assumptions IeeeUpwardOps2.upward_nan_finite.
+Print Assumptions IeeeUpwardOps2.sub_ru_finite.
+Print Assumptions IeeeUpwardOps2.sub_ru_nonfinite.
+Print Assumptions IeeeUpwardOps2.sub_ru_xval.
+Print Assumptions IeeeUpwardOps2.fma_ru_finite.
+Print Assumptions IeeeUpwardOps2.fma_ru_nonfinite.
+Print Assumptions IeeeUpwardOps2.xfma_nonfinite.
+Print Assumptions IeeeUpwardOps2.fma_ru_xval.
+Print Assumptions IeeeUpwardOps2.fms_ru_fma.
+Print Assumptions IeeeUpwardOps2.fms_ru_xval.
+Print Assumptions IeeeUpwardOps2.fms_ru_finite.
+Print Assumptions IeeeUpwardOps2.sub_ru_nan_cases.
+Print Assumptions IeeeUpwardOps2.fma_ru_nan_cases.
+Print Assumptions IeeeUpwardOps2.fms_ru_nan_cases.
+Print Assumptions IeeeUpwardOps2.sub_ru_ninf.
+Print Assumptions IeeeUpwardOps2.fma_ru_ninf.
+Print Assumptions IeeeUpwardOps2.fms_ru_ninf.
+Print Assumptions IeeeUpwardOps2.sub_ru_not_ninf.
+Print Assumptions IeeeUpwardOps2.fma_ru_not_ninf.
+Print Assumptions IeeeUpwardOps2.fms_ru_not_ninf.
+Print Assumptions IeeeUpwardOps2.cmax_finite.
+Print Assumptions IeeeUpwardOps2.cmax_val.
+Print Assumptions IeeeUpwardOps2.cmax_xval.
+Print Assumptions IeeeUpwardOps2.lt_abs_cmax.
+Print Assumptions IeeeUpwardOps2.big_cases.
+Print Assumptions IeeeUpwardOps2.upper_of_iff.
+Print Assumptions IeeeUpwardOps2.upper_of_not_nan.
+Print Assumptions IeeeUpwardOps2.upper_of_not_ninf.
+Print Assumptions IeeeUpwardOps2.upper_of_le.
+Print Assumptions IeeeUpwardOps2.upper_of_pinf.
+Print Assumptions IeeeUpwardOps2.upward_chain.
+Print Assumptions IeeeUpwardOps2.add_ru_chain.
+Print Assumptions IeeeUpwardOps2.sub_ru_chain.
+Print Assumptions IeeeUpwardOps2.mul_ru_chain.
+Print Assumptions IeeeUpwardOps2.fma_ru_chain.
+Print Assumptions IeeeUpwardOps2.fms_ru_chain.
+Print Assumptions IeeeUpwardOps2.add_ru_upper.
+Print Assumptions IeeeUpwardOps2.sub_ru_upper.
+Print Assumptions IeeeUpwardOps2.fma_ru_upper.
+From Kairn Require Import IeeeUpwardBits.
+Print Assumptions IeeeUpwardBits.upward_xle_xlt_0.
+Print Assumptions IeeeUpwardBits.upward_xeq_iff.
+Print Assumptions IeeeUpwardBits.upward_nonzero_cases.
+Print Assumptions IeeeUpwardBits.le0_cmp_xval.
+Print Assumptions IeeeUpwardBits.lt0_cmp_xval.
+Print Assumptions IeeeUpwardBits.lt0_cmp_ok.
+Print Assumptions IeeeUpwardBits.le0_cmp_ok.
+Print Assumptions IeeeUpwardBits.lt0_bits_ok.
+Print Assumptions IeeeUpwardBits.le0_bits_ok.
+Print Assumptions IeeeUpwardBits.le0_cmp_zero.
+Print Assumptions IeeeUpwardBits.le0_cmp_nan.
+Print Assumptions IeeeUpwardBits.lt0_cmp_zero.
+Print Assumptions IeeeUpwardBits.lt0_cmp_nan.
+Print Assumptions IeeeUpwardBits.le0_bits_zero.
+Print Assumptions IeeeUpwardBits.le0_bits_nan.
+Print Assumptions IeeeUpwardBits.lt0_bits_zero.
+Print Assumptions IeeeUpwardBits.lt0_bits_nan.
+Print Assumptions IeeeUpwardBits.sign_ok_cases.
+Print Assumptions IeeeUpwardBits.same_cmp_xval.
+Print Assumptions IeeeUpwardBits.same_cmp_ok.
+Print Assumptions IeeeUpwardBits.same_bits_eq.
+Print Assumptions IeeeUpwardBits.same_bits_refl.
+Print Assumptions IeeeUpwardBits.upward_xval_inj.
+Print Assumptions IeeeUpwardBits.same_bits_ok.
+Print Assumptions IeeeUpwardBits.same_cmp_zeros.
+Print Assumptions IeeeUpwardBits.same_cmp_nan_l.
+Print Assumptions IeeeUpwardBits.same_cmp_nan_r.
+Print Assumptions IeeeUpwardBits.same_bits_zeros.
+Print Assumptions IeeeUpwardBits.same_ok_cases.
+
+(* The round-up interval of two limbs in the real model (docs/developer/design/upward-multi.md),
+   which has no generated statement yet: the sum of two pairs and its excess
+   (theories/Upward2RealSum.v); the order of upper-normalized pairs (Upward2RealOrder.v); the
+   product of two pairs, the case table of the interval product and the product's excess
+   (Upward2RealPairMul.v, Upward2RealMulBranch.v, Upward2RealExcess.v); and the interval kernels
+   built on them with their width bounds: the sum, the negation, the difference, the sum with a
+   number, the width and the radius (Upward2RealSumKernels.v), the product in the form of its
+   listing, the product by a number and the square (Upward2RealMulKernels.v). *)
+From Kairn Require Upward2RealSum Upward2RealDefs Upward2RealOrder Upward2RealPairMul.
+From Kairn Require Upward2RealMulBranch Upward2RealExcess.
+From Kairn Require Upward2RealSumKernels Upward2RealMulKernels.
+Print Assumptions Upward2RealSum.upper_normalized_iff.
+Print Assumptions Upward2RealSum.fast2sum_first_exact.
+Print Assumptions Upward2RealSum.sub_up_exact.
+Print Assumptions Upward2RealSum.two_sum_upper.
+Print Assumptions Upward2RealSum.two_sum_error.
+Print Assumptions Upward2RealSum.two_sum_normalized.
+Print Assumptions Upward2RealSum.fast_two_sum_upper.
+Print Assumptions Upward2RealSum.fast_two_sum_normalized.
+Print Assumptions Upward2RealSum.fast_two_sum_error.
+Print Assumptions Upward2RealSum.two_sum_nonpos_upper.
+Print Assumptions Upward2RealSum.two_sum_nonpos_normalized.
+Print Assumptions Upward2RealSum.two_sum_nonpos_error.
+Print Assumptions Upward2RealSum.add_r_upper.
+Print Assumptions Upward2RealSum.add_r_normalized.
+Print Assumptions Upward2RealSum.add_r_correct.
+Print Assumptions Upward2RealSum.add_lean_upper.
+Print Assumptions Upward2RealSum.add_lean_normalized.
+Print Assumptions Upward2RealSum.add_num_lane_upper.
+Print Assumptions Upward2RealSum.add_num_lane_normalized.
+Print Assumptions Upward2RealSum.two_sum_nonpos_exact.
+Print Assumptions Upward2RealSum.add_r_excess.
+Print Assumptions Upward2RealOrder.upper_normalized_order.
+Print Assumptions Upward2RealOrder.upper_normalized_unique.
+Print Assumptions Upward2RealOrder.lexmax_correct.
+Print Assumptions Upward2RealOrder.upper_normalized_sign.
+Print Assumptions Upward2RealPairMul.fast2sum_up_exact.
+Print Assumptions Upward2RealPairMul.fast_two_sum_upper.
+Print Assumptions Upward2RealPairMul.fast_two_sum_normalized.
+Print Assumptions Upward2RealPairMul.fast_two_sum_error.
+Print Assumptions Upward2RealPairMul.pair_mul_upper.
+Print Assumptions Upward2RealPairMul.pair_mul_normalized.
+Print Assumptions Upward2RealPairMul.pair_mul_correct.
+Print Assumptions Upward2RealPairMul.pair_mul_tight.
+Print Assumptions Upward2RealMulBranch.mul_branch_nonneg.
+Print Assumptions Upward2RealMulBranch.mul_branch_zero_zero.
+Print Assumptions Upward2RealMulBranch.mul_branch_correct.
+Print Assumptions Upward2RealExcess.pair_mul_excess.
+Print Assumptions Upward2RealSumKernels.add_2_correct.
+Print Assumptions Upward2RealSumKernels.add_2_excess.
+Print Assumptions Upward2RealSumKernels.add_2_width.
+Print Assumptions Upward2RealSumKernels.neg_2_correct.
+Print Assumptions Upward2RealSumKernels.sub_2_correct.
+Print Assumptions Upward2RealSumKernels.sub_2_width.
+Print Assumptions Upward2RealSumKernels.add_num_lane_eq.
+Print Assumptions Upward2RealSumKernels.add_num_2_correct.
+Print Assumptions Upward2RealSumKernels.add_num_2_excess.
+Print Assumptions Upward2RealSumKernels.add_num_2_width.
+Print Assumptions Upward2RealSumKernels.width_2_ge.
+Print Assumptions Upward2RealSumKernels.width_2_bounds.
+Print Assumptions Upward2RealSumKernels.radius_2_bounds.
+Print Assumptions Upward2RealMulKernels.le0_spec_le0.
+Print Assumptions Upward2RealMulKernels.mul_table_by_eq.
+Print Assumptions Upward2RealMulKernels.mul_branch_eq.
+Print Assumptions Upward2RealMulKernels.mul_branch_by_correct.
+Print Assumptions Upward2RealMulKernels.mul_table_by_correct.
+Print Assumptions Upward2RealMulKernels.mul_table_by_width.
+Print Assumptions Upward2RealMulKernels.mul_branch_width.
+Print Assumptions Upward2RealMulKernels.mul_2_branch.
+Print Assumptions Upward2RealMulKernels.mul_2_correct.
+Print Assumptions Upward2RealMulKernels.mul_2_width.
+Print Assumptions Upward2RealMulKernels.mul_num_lane_eq.
+Print Assumptions Upward2RealMulKernels.mul_num_by_correct.
+Print Assumptions Upward2RealMulKernels.mul_num_by_width.
+Print Assumptions Upward2RealMulKernels.mul_num_2_correct.
+Print Assumptions Upward2RealMulKernels.mul_num_2_width.
+Print Assumptions Upward2RealMulKernels.sqr_by_correct.
+Print Assumptions Upward2RealMulKernels.sqr_by_width.
+Print Assumptions Upward2RealMulKernels.sqr_2_correct.
+Print Assumptions Upward2RealMulKernels.sqr_2_width.
+
+(* The bridge from the real model to the IEEE model for straight-line programs rounded upward
+   (theories/IeeeBridgeUp.v): the bridge, its form for every answer of the tests on zeros, the
+   reading of its results, the tests that do not consult the oracle on a real number that is
+   not zero, the operations rounded up in range, and the three demonstrations. *)
+From Kairn Require Import IeeeBridgeUp.
+Print Assumptions IeeeBridgeUp.bridge_up.
+Print Assumptions IeeeBridgeUp.bridge_up_forall.
+Print Assumptions IeeeBridgeUp.bridge_up_finite.
+Print Assumptions IeeeBridgeUp.bridge_read.
+Print Assumptions IeeeBridgeUp.bridge_read_x.
+Print Assumptions IeeeBridgeUp.bridge_read_mask.
+Print Assumptions IeeeBridgeUp.urel_inputs.
+Print Assumptions IeeeBridgeUp.ustepR_le0_real.
+Print Assumptions IeeeBridgeUp.ustepR_lt0_real.
+Print Assumptions IeeeBridgeUp.ustepR_same_real.
+Print Assumptions IeeeBridgeUp.bu_add_ru_in.
+Print Assumptions IeeeBridgeUp.bu_sub_ru_in.
+Print Assumptions IeeeBridgeUp.bu_mul_ru_in.
+Print Assumptions IeeeBridgeUp.bu_fma_ru_in.
+Print Assumptions IeeeBridgeUp.bu_fms_ru_in.
+Print Assumptions IeeeBridgeUp.two_sum_ru_bridge.
+Print Assumptions IeeeBridgeUp.fast_two_sum_ru_bridge.
+Print Assumptions IeeeBridgeUp.abs_sel_bridge.
+
+(* The glue between a generated two-limb kernel and the bridge rounded upward, on one worked
+   example (theories/IeeeUpward2Glue.v): upward_add_2 of proofs/gen/Upward2Model.v is a run of
+   the bridge's program, and in range its outputs have the values of the real-model function
+   add_2 (Upward2RealSumKernels.v), to which add_2_correct then applies. *)
+From Kairn Require Import IeeeUpward2Glue.
+Print Assumptions IeeeUpward2Glue.upward_add_2_run.
+Print Assumptions IeeeUpward2Glue.upward_add_2_bridge.
+Print Assumptions IeeeUpward2Glue.upward_add_2_real.
+
+(* The lemmas the theorems of the two-limb sum family rest on, beside those theorems, which
+   proofs/gen/Upward2Audit.v lists: the magnitudes of a lane's run in range
+   (theories/IeeeUpward2SumMag.v), the lanes of the sum in the IEEE model on all values
+   (IeeeUpward2SumLane.v), and the shared lemma of the five conclusions of a two-limb arithmetic
+   statement with its forms for two states, a state and a number, and one state, the exact
+   ranges of -x and x + t (IeeeUpward2SumFacts.v); and the width and up(1/2) of the width and
+   the radius (IeeeUpward2Sum.v). *)
+From Kairn Require Import IeeeUpward2SumMag IeeeUpward2SumLane IeeeUpward2SumFacts.
+From Kairn Require Import IeeeUpward2Sum.
+Print Assumptions IeeeUpward2SumMag.add_lane_mag.
+Print Assumptions IeeeUpward2SumMag.add_num_lane_mag.
+Print Assumptions IeeeUpward2SumLane.upward_add_2_lanes.
+Print Assumptions IeeeUpward2SumLane.add_lane_nan.
+Print Assumptions IeeeUpward2SumLane.add_lane_bound.
+Print Assumptions IeeeUpward2SumLane.upward_add_2_in_range.
+Print Assumptions IeeeUpward2SumLane.upward_sub_2_add.
+Print Assumptions IeeeUpward2SumLane.upward_width_2_lane.
+Print Assumptions IeeeUpward2SumLane.upward_add_num_2_lanes.
+Print Assumptions IeeeUpward2SumLane.add_num_lane_nan.
+Print Assumptions IeeeUpward2SumLane.add_num_lane_bound.
+Print Assumptions IeeeUpward2SumLane.add_num_core_real.
+Print Assumptions IeeeUpward2SumLane.add_num_lane_in_range.
+Print Assumptions IeeeUpward2SumFacts.upward2_arith_facts.
+Print Assumptions IeeeUpward2SumFacts.upward2_binary_facts.
+Print Assumptions IeeeUpward2SumFacts.upward2_number_facts.
+Print Assumptions IeeeUpward2SumFacts.upward2_unary_facts.
+Print Assumptions IeeeUpward2SumFacts.upward2_bounded_pairs.
+Print Assumptions IeeeUpward2SumFacts.upward2_bounded_members.
+Print Assumptions IeeeUpward2SumFacts.upward2_range_neg.
+Print Assumptions IeeeUpward2SumFacts.upward2_range_add_num.
+Print Assumptions IeeeUpward2SumFacts.upward2_range_add_whole.
+Print Assumptions IeeeUpward2Sum.upward2_width_unbounded.
+Print Assumptions IeeeUpward2Sum.upward2_width_lane.
+Print Assumptions IeeeUpward2Sum.upward2_up_half.
+
+(* What the conversion from the default interval of two limbs computes, beside its generated
+   statement, whose theorem proofs/gen/Upward2Audit.v checks with those of the other kernels of
+   theories/IeeeUpward2Exact.v and IeeeUpward2Predicates.v: for each bound v of the default type,
+   when RU(v) is below Omega in magnitude, the pair (RU(v), RU(v - RU(v))), the least upper pair
+   whose value is at least v (upward_from_interval_2_pairs); and the lemmas over the real numbers
+   it and the bound of the claim rest on: the excess of the second limb rounded upward, at most
+   2 u^2 |v|, that of a head +-Omega, at most 4 u^2 |v| and at precision 1 only, and the least
+   upper pair. *)
+From Kairn Require IeeeUpward2Exact.
+Print Assumptions IeeeUpward2Exact.upward_from_interval_2_pairs.
+Print Assumptions IeeeUpward2Exact.u2_excess_two_sum.
+Print Assumptions IeeeUpward2Exact.u2_excess_top.
+Print Assumptions IeeeUpward2Exact.u2_least.
+
+(* The first lemma of the proofs of the two-limb products: the generated model of their slow
+   path, upward_mul_special_2, is the one-limb product upward_mul_1 of proofs/gen/UpwardModel.v
+   on the heads, its two second limbs +0 (theories/IeeeUpward2MulSpecial.v). *)
+From Kairn Require IeeeUpward2MulSpecial.
+Print Assumptions IeeeUpward2MulSpecial.upward_mul_special_2_one_limb.
+
+(* The lemmas the theorems of the two-limb products rest on, beside those theorems, which
+   proofs/gen/Upward2Audit.v lists: for the slow path (theories/IeeeUpward2MulSpecial.v), the
+   heads of a canonical state of two limbs as a canonical state of one limb around it, and a
+   canonical state of one limb padded with second limbs +0 as one of two limbs; for one lane of
+   the products (theories/IeeeUpward2MulLane.v), the head of a lane of each kind in the real model
+   and the kinds' operands, the leading product that passes the test, the fast-path lemma's
+   general part, a lane in range as the real model's pair_mul, and the listings' lexmax of two
+   upper pairs with heads >= 0; for the product upward_mul_2 (theories/IeeeUpward2Mul.v), the
+   generated function in five pieces, the selected row as the real model's table, the heads on
+   ok, the lanes on ok and on okz, the five conclusions from the real model's, and the
+   fast-path lemma. *)
+Print Assumptions IeeeUpward2MulSpecial.upward2_heads_1.
+Print Assumptions IeeeUpward2MulSpecial.upward2_pad_1.
+From Kairn Require IeeeUpward2MulLane IeeeUpward2Mul.
+Print Assumptions IeeeUpward2MulLane.lane_head.
+Print Assumptions IeeeUpward2MulLane.lane_plus_nonneg.
+Print Assumptions IeeeUpward2MulLane.lane_kind_up_or_neg.
+Print Assumptions IeeeUpward2MulLane.notbig_mul.
+Print Assumptions IeeeUpward2MulLane.heads_product_not_big.
+Print Assumptions IeeeUpward2MulLane.mul_lane_real.
+Print Assumptions IeeeUpward2MulLane.lexmax_real.
+Print Assumptions IeeeUpward2Mul.mul2_eq.
+Print Assumptions IeeeUpward2Mul.sel_facts.
+Print Assumptions IeeeUpward2Mul.ok_heads.
+Print Assumptions IeeeUpward2Mul.two_lanes.
+Print Assumptions IeeeUpward2Mul.ok_lanes.
+Print Assumptions IeeeUpward2Mul.okz_lanes.
+Print Assumptions IeeeUpward2Mul.mul2_finish.
+Print Assumptions IeeeUpward2Mul.fast_path.
+Print Assumptions IeeeUpward2Mul.mul2_main.
+
+(* The product of a state of two limbs by a number (theories/IeeeUpward2MulNum*.v), beside its
+   generated statement, whose theorem proofs/gen/Upward2Audit.v checks: the number padded to a
+   state for the slow path, the fast-path lemma of the products in its general form
+   (heads_product_not_big: any second limbs small against their heads; the lemma on two upper
+   pairs above is its corollary), one lane of the fast path in range and the generated function
+   as its two lanes. *)
+From Kairn Require IeeeUpward2MulNumSpecial IeeeUpward2MulNumLane IeeeUpward2MulNum.
+Print Assumptions IeeeUpward2MulNumSpecial.number_state.
+Print Assumptions IeeeUpward2MulNumLane.heads_product_not_big.
+Print Assumptions IeeeUpward2MulNumLane.num_lane_chain.
+Print Assumptions IeeeUpward2MulNumLane.num_lane_ok.
+Print Assumptions IeeeUpward2MulNumLane.upward_mul_num_2_lanes.
+Print Assumptions IeeeUpward2MulNum.num_swap_facts.
+
+(* The two properties that the statements of the square and of the product of the functions on
+   arrays assume besides those of every statement (docs/developer/design/upward-multi.md,
+   decisions 10 and 11), of every machine form: a NaN from the maximum of two NaNs
+   (theories/IeeeUpwardMax.v: MAXPD, FMAXNM), true from the test of equality on one operand
+   twice that is not a NaN (theories/IeeeUpwardBits.v: the IEEE comparison, the test of equal
+   bits). *)
+Print Assumptions IeeeUpwardMax.max_sel_nan_ok.
+Print Assumptions IeeeUpwardMax.max_num_nan_ok.
+Print Assumptions IeeeUpwardBits.same_cmp_refl_ok.
+Print Assumptions IeeeUpwardBits.same_bits_refl_ok.
+
+(* The square upward_sqr_2 (theories/IeeeUpward2Sqr.v), beside its generated statement: the
+   generated function as its two lanes or the slow path, the listing's lexmax of the two bounds
+   (whose greater head may be a zero), the heads on ok, the pairs M and m of the two lanes, the
+   lanes on ok, the five conclusions from the real model's, and the fast-path lemma. *)
+From Kairn Require IeeeUpward2Sqr.
+Print Assumptions IeeeUpward2Sqr.sqr_eq.
+Print Assumptions IeeeUpward2Sqr.lexmax_real_gen.
+Print Assumptions IeeeUpward2Sqr.sqr_heads.
+Print Assumptions IeeeUpward2Sqr.sqr_M.
+Print Assumptions IeeeUpward2Sqr.sq_k_facts.
+Print Assumptions IeeeUpward2Sqr.sqr_lanes.
+Print Assumptions IeeeUpward2Sqr.sqr_finish.
+Print Assumptions IeeeUpward2Sqr.sqr_fast_path.
+Print Assumptions IeeeUpward2Sqr.sqr_main.
+
+(* The product of the functions on arrays upward_mul_sel2_2 (theories/IeeeUpward2MulSel2.v), beside
+   its generated statement: the corners the masks choose, in the real numbers; the generated
+   function in three pieces; one candidate (its head as p + w rounded up with overflow, a lane
+   whose leading product and head pass the test, the candidate's facts); the listing's lexmax of
+   two candidates whatever the signs of their heads (with same_refl_ok); the five conclusions;
+   the four candidates assembled; and the fast path. *)
+From Kairn Require IeeeUpward2MulSel2.
+Print Assumptions IeeeUpward2MulSel2.upper_corner.
+Print Assumptions IeeeUpward2MulSel2.lower_corner.
+Print Assumptions IeeeUpward2MulSel2.corners_sel2.
+Print Assumptions IeeeUpward2MulSel2.sel2_eq.
+Print Assumptions IeeeUpward2MulSel2.lane_w.
+Print Assumptions IeeeUpward2MulSel2.lane_ok.
+Print Assumptions IeeeUpward2MulSel2.cand_facts.
+Print Assumptions IeeeUpward2MulSel2.lexmax_real_refl.
+Print Assumptions IeeeUpward2MulSel2.lexmax_pair.
+Print Assumptions IeeeUpward2MulSel2.sel2_finish.
+Print Assumptions IeeeUpward2MulSel2.assemble.
+Print Assumptions IeeeUpward2MulSel2.ok_case.
+Print Assumptions IeeeUpward2MulSel2.sel2_main.
 

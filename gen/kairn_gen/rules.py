@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from fractions import Fraction
 
-from . import consts, cpp, expr, ieee, ir, rocq, simd, upward
+from . import consts, cpp, expr, ieee, ir, rocq, simd, upward, upward2
 
 RULE1 = 'rule 1 (static single assignment)'
 RULE_R1 = 'rule 2 (R1: products)'
@@ -34,6 +34,11 @@ RULE_P2 = 'rule U2/P2 (the operands of a pair line)'
 RULE_P3 = 'rule U2/P3 (a pair is the two lanes of one register)'
 RULE_P4 = 'rule U2/P4 (scalars and pair lines)'
 RULE_P5 = 'rule U2/P5 (masks in pair lines)'
+# The rules of the two-limb round-up interval (docs/developer/design/upward-multi.md, "The rules"):
+# U1' to U7 with U3' and U5' in place of U3 and U5.
+RULE_U1P = "rule U1' (the two-limb family)"
+RULE_U3P = "rule U3' (no negated rounded result)"
+RULE_U5P = "rule U5' (the operands of max_nl and min_nl)"
 
 STATUSES = ('unverified', 'proved')
 
@@ -48,10 +53,12 @@ OUTPUT_OPS = frozenset({'add', 'sub', 'fma', 'fms', 'fnma', 'prod', 'select', 'n
 MASK_OPS = frozenset(op for op, (_, result) in ir.OPS.items() if result == ir.MASK)
 # R2 in the upward family: an output may also be a rounded sum or product, or a maximum.
 UPWARD_OUTPUT_OPS = OUTPUT_OPS | {'add_ru', 'mul_ru', 'max_nl'}
+# R2 in the two-limb family: also the other operations that round, and a minimum.
+UPWARD2_OUTPUT_OPS = UPWARD_OUTPUT_OPS | {'sub_ru', 'fma_ru', 'fms_ru', 'min_nl'}
 # Rule 4: operations that map any non-finite operand to a non-finite result. Not select (it may
 # drop the operand), not succ/pred (succ(-inf) is finite), not comparisons.
 PROPAGATING = frozenset({'add', 'sub', 'fma', 'fms', 'fnma', 'prod', 'muladd', 'neg', 'abs', 'mul',
-                         'copy', 'guard', 'times_inf', 'add_ru', 'mul_ru'})
+                         'copy', 'guard', 'times_inf', 'add_ru', 'mul_ru', 'sub_ru', 'fma_ru', 'fms_ru'})
 # R1: the result of times_inf, a plain multiplication (exact), may only be compared or selected.
 TIMES_INF_USES = {'lt': (0, 1), 'le': (0, 1), 'eq': (0, 1), 'select': (1, 2)}
 # The closed vocabulary of the claims (architecture.md, "Claims", "Claims of the second wave" and
@@ -121,6 +128,7 @@ def check_all(kernels):
     U1's part about them (outside_family), so that nothing outside the family uses what is its own."""
     errors = []
     family = getattr(kernels, 'upward', {})
+    family2 = getattr(kernels, 'upward2', {})
     every = dict(kernels, **family)
     for k in kernels.values():
         errors += well_formed(k, kernels)
@@ -128,6 +136,12 @@ def check_all(kernels):
     for k in family.values():
         errors += well_formed(k, every)
         errors += family_calls(k, kernels)
+        errors += outside_family2(k)
+    # The two-limb kernels (docs/developer/design/upward-multi.md): their own family, which calls only
+    # its own kernels.
+    for k in family2.values():
+        errors += well_formed(k, dict(every, **family2))
+        errors += family_calls(k, every)
     for fd in getattr(kernels, 'folds', {}).values():
         errors += fold_outside_family(fd, kernels)
     if errors:
@@ -140,8 +154,14 @@ def check_all(kernels):
         for rule in (products, outputs, nonfinite_cone, theorem, entry_values, upward_claims, domains,
                      consteval_variant, computed_constants, negated_fused, upward_rules):
             errors += rule(k, family)
+    for k in family2.values():
+        for rule in (products, outputs, nonfinite_cone, theorem, entry_values, upward2_claims, domains,
+                     consteval_variant, computed_constants, negated_fused, upward2_rules):
+            errors += rule(k, family2)
     if not errors:
         errors += upward_printable(family)
+    if not errors:
+        errors += upward2_printable(family2)
     if not errors:
         errors += ieee_printable(kernels)
     if not errors:
@@ -223,7 +243,7 @@ def well_formed(k, kernels):
         for a, kind in zip(st.args, want):
             if a.const:
                 if a.name != ir.ZERO and a.name not in ir.CONSTANTS and a.name not in ir.SPECIAL \
-                        and not ir.computed(a.name) and ir.up(a.name) is None:
+                        and not ir.computed(a.name) and ir.up(a.name) is None and a.name != ir.MAX:
                     err(a.name, WELL_FORMED, f'line {st.line}: unknown constant {a.name!r}')
                 elif kind != ir.LIMB:
                     err(a.name, WELL_FORMED, f'line {st.line}: a constant is a limb, not a mask')
@@ -271,8 +291,11 @@ def well_formed(k, kernels):
         elif v in used:
             err(v, RULE1, f'unused: {v} is used; remove the declaration')
         used.add(v)
+    # A two-limb kernel may leave results of a call unused (docs/developer/design/upward-multi.md: the
+    # width is the head of one lane of a sum).
+    of_call = {d for st in k.body if st.is_call for d in st.dsts} if getattr(k, 'upward2', False) else set()
     for v in defined:
-        if v not in used:
+        if v not in used and v not in of_call:
             err(v, RULE1, f'{v} is never used (an input the computation does not need is declared '
                           'with "unused:")' if defined[v][1] == 'input' else f'{v} is never used')
     return errs
@@ -354,7 +377,8 @@ def doubling(k, kernels):
 def outputs(k, kernels):
     """R2: no output is an expression the compiler could fuse into the caller."""
     errs = []
-    allowed = UPWARD_OUTPUT_OPS if k.upward else OUTPUT_OPS
+    allowed = (UPWARD2_OUTPUT_OPS if getattr(k, 'upward2', False) else UPWARD_OUTPUT_OPS if k.upward
+               else OUTPUT_OPS)
     defs = {d: st for st in k.body for d in st.dsts}
     for v in k.output_limbs:
         st = defs.get(v)
@@ -560,7 +584,7 @@ def entry_values(k, kernels):
             err(v, f'guard_pending {v}: {v} is not an input that enters from the program')
     # R3 does not apply to the upward family (rule U4): its kernels have no guard, and the printer
     # puts a barrier on every input instead.
-    if errs or not k.entry or k.upward:
+    if errs or not k.entry or k.upward or getattr(k, 'upward2', False):
         return errs
     hits, relied, out = r3_analysis(k, kernels, frozenset(program))
     for v, origins in out.items():
@@ -3441,6 +3465,7 @@ def outside_family(k, kernels):
         err(name, f'pair {name}: a pair belongs to the upward family ("rounding: upward")')
     for what in _family_vocabulary(k):
         err('-', f'{what}: a claim of the round-up interval, which only a kernel of the upward family makes')
+    errs += outside_family2(k)
     return errs
 
 
@@ -3818,5 +3843,480 @@ def upward_printable(family):
         try:
             upward.kernel_statement(k, family)
         except upward.PrintError as e:
+            errs.append(RuleError(k.name, '-', DOMAIN, str(e)))
+    return errs
+
+
+# ---------------------------------------------------------------------------------------------
+# The two-limb round-up interval (docs/developer/design/upward-multi.md, "The rules" and
+# "Statements"): the kernels upward_*_2 (ir.KernelSet.upward2).
+
+# U1': the operations and the constants of the two-limb kernels; those of the conversion to the
+# default type, which rounds to nearest (rounding: nearest) and runs outside a scope.
+FAMILY2_OPS = FAMILY_OPS | ir.UPWARD2_OPS
+FAMILY2_CONSTANTS = FAMILY_CONSTANTS + (ir.MAX,)
+FAMILY2_UP = ('1/2',)
+NEAREST2_OPS = frozenset({'add', 'sub', 'neg', 'abs', 'copy', 'lt', 'le', 'eq', 'and', 'or', 'not', 'select',
+                          'unord'})
+# U3': the operations through which a rounded result passes as it is.
+ROUNDED2_FORWARDING = {'select': (1, 2), 'copy': (0,), 'max_nl': (0, 1), 'min_nl': (0, 1)}
+# U5': the operations through which a value whose NaNs are quiet passes as it is (a sign change
+# keeps a NaN quiet).
+QUIET_FORWARDING = {'select': (1, 2), 'copy': (0,), 'neg': (0,), 'abs': (0,), 'max_nl': (0, 1), 'min_nl': (0, 1)}
+# The claims of the family: their kinds; each kernel has one.
+UPWARD2_ENSURES = ('encloses_interval', 'makes_interval', 'same_set', 'certain', 'width')
+
+
+def _family2_vocabulary(k):
+    """What of k's claims belongs to the two-limb family: a requirement upward of four inputs, a
+    state of two limbs, the kind width, the fields of I4' and I5', the point 0 of member."""
+    found = [f'requires {" ".join(r)}' for r in k.requires if r[0] == ir.UPWARD and len(r) == 5]
+
+    def two(b):
+        return isinstance(b, dict) and any(isinstance(v, list) for v in b.values())
+    for e in k.ensures:
+        if e['kind'] == 'width':
+            found.append('ensures width')
+        if 'bounded_only_when' in e:
+            found.append(f'ensures {e["kind"]} bounded_only_when=')
+        if isinstance(e.get('tight'), dict) and e['tight'].get('kind') == 'outward' and 'when' in e['tight']:
+            found.append(f'ensures {e["kind"]} tight=...;when=')
+        if isinstance(e.get('tight'), dict) and e['tight'].get('kind') == 'none':
+            found.append(f'ensures {e["kind"]} tight=none')
+        if isinstance(e.get('upper'), list) or two(e.get('of')) or two(e.get('from')) \
+                or any(two(b) for b in e.get('intervals', {}).values()):
+            found.append(f'ensures {e["kind"]} of a state of two limbs')
+        if e['kind'] in ('certain', 'trit') and e.get('rel') == 'member' and e.get('args', [None])[0] == ir.ZERO:
+            found.append(f'ensures {e["kind"]} member 0')
+    return found
+
+
+def outside_family2(k):
+    """U1' for a kernel outside the two-limb family (a default kernel, a one-limb kernel of the
+    round-up interval): none of its operations or its constant, nothing of its vocabulary of
+    claims. (A call of a two-limb kernel is refused by well_formed: no other kernel sees them.)"""
+    errs = []
+
+    def err(value, msg):
+        errs.append(RuleError(k.name, value, RULE_U1P, msg))
+    for st in k.body:
+        if st.op in ir.UPWARD2_OPS:
+            err(st.dsts[0], f'line {st.line}: {st.op} is an operation of the two-limb round-up interval, which only '
+                            'its kernels (upward_*_2) use')
+        for a in st.args:
+            if a.const and a.name == ir.MAX:
+                err(a.name, f'line {st.line}: const {ir.MAX} is a constant of the two-limb round-up interval, which '
+                            'only its kernels (upward_*_2) use')
+    for what in _family2_vocabulary(k):
+        err('-', f'{what}: a claim of the two-limb round-up interval, which only its kernels (upward_*_2) make')
+    return errs
+
+
+def _pair_flat(k, family):
+    """{value: its partner} of the pair lines of k's own listing: lane 0 and lane 1 are one
+    instruction."""
+    out = {}
+    for s0, s1 in k.pair_lines():
+        out[s0.dsts[0]] = s1.dsts[0]
+        out[s1.dsts[0]] = s0.dsts[0]
+    return out
+
+
+def upward2_rules(k, family):
+    """U1', U3' to U7 and U2 (P1 to P5) of a two-limb kernel (docs/developer/design/upward-multi.md,
+    "The rules"); `family` is the set of the two-limb kernels."""
+    errs = []
+
+    def err(value, rule, msg):
+        errs.append(RuleError(k.name, value, rule, msg))
+    nearest = k.rounding == ir.NEAREST
+    if not k.ieee_only:
+        err('-', RULE_U1P, 'a two-limb kernel of the round-up interval has no real-model statement: "ieee_only: yes"')
+    if not k.extended:
+        err('-', RULE_U1P, 'a two-limb kernel of the round-up interval is of the extended domain: "domain: extended"')
+    if k.ce_variant:
+        err('-', RULE_U1P, 'nothing of the round-up interval is constexpr: a two-limb kernel has no ce_variant')
+    for v in k.guard_pending:
+        err(v, RULE_U4, 'a two-limb kernel of the round-up interval has no guard: the printer puts a barrier on every '
+                        'input instead, and rule R3 does not apply (no guard_pending)')
+    ops = NEAREST2_OPS if nearest else FAMILY2_OPS
+    consts = FAMILY_CONSTANTS if nearest else FAMILY2_CONSTANTS
+    for st in k.body:
+        if st.op == 'guard':
+            err(st.dsts[0], RULE_U4, f'line {st.line}: a two-limb kernel of the round-up interval has no guard: the '
+                                     'printer puts a barrier on every input instead')
+        elif st.is_call and nearest:
+            err(st.dsts[0], RULE_U1P, f'line {st.line}: the conversion to the default type (rounding: nearest) runs '
+                                      'outside a scope and calls no kernel of the family')
+        elif not st.is_call and st.op not in ops:
+            err(st.dsts[0], RULE_U1P,
+                f'line {st.line}: {st.op} is not an operation of the two-limb round-up interval'
+                + (' that rounds to nearest, which uses only ' if nearest else ', which uses only ')
+                + f'{", ".join(sorted(ops))}' + ('' if nearest else ' and calls of its kernels'))
+        for a in st.args:
+            if a.const and a.name not in consts and (nearest or ir.up(a.name) not in FAMILY2_UP):
+                err(a.name, RULE_U1P, f'line {st.line}: const {a.name}: the two-limb round-up interval has no constant '
+                                      f'but {", ".join(c if c == ir.ZERO else "const " + c for c in consts)}'
+                                      + ('' if nearest else ' and const up(1/2)'))
+    values = set(k.input_limbs) | {d for st in k.body for d in st.dsts}
+    for v in sorted(values & (upward.RESERVED | upward2.RESERVED)):
+        err(v, WELL_FORMED, f'{v} is a name the model of the round-up interval gives a meaning to (upward.RESERVED, '
+                            'upward2.RESERVED)')
+    # P3: a pair is the two lanes of one register; its name is no other name of the kernel.
+    reserved = rocq.RESERVED | cpp.RESERVED | simd.RESERVED | upward.RESERVED | upward2.RESERVED
+    for side, pairs in (('input', k.pair_inputs), ('output', k.pair_outputs)):
+        for name, lanes in pairs.items():
+            if len(lanes) != 2:
+                err(name, RULE_P3, f'pair {side} {name} has {len(lanes)} lane{"s" if len(lanes) != 1 else ""}: a pair '
+                                   f'is the two lanes of one register, "{side}: pair {name} = A B"')
+            if name in values or name in k.output_limbs or name in family or name in reserved or '_' in name:
+                err(name, RULE_P3, f'pair {name}: the name of a pair is a value name of its own, no value of the kernel, '
+                                   'no kernel and no name the printers use')
+    if errs:
+        return errs
+    errs += _pair_line_rules(k)
+    errs += _upward_outputs(k)
+    errs += _upward2_flow(k, family)
+    return errs
+
+
+def _upward2_flow(k, family):
+    """U3', U5' and U6, on the listing with its calls inlined (callees of the family)."""
+    errs = []
+    flat = ir.prims(k, family)
+    defs = {p.dst: p for p in flat}
+    # U3': no negation of a rounded result (of one of the five operations that round), directly or
+    # through select, copy, max_nl or min_nl.
+    rounded = set()
+    for p in flat:
+        if p.op in ir.ROUNDED_UP2 or any(not p.args[i].const and p.args[i].name in rounded
+                                          for i in ROUNDED2_FORWARDING.get(p.op, ())):
+            rounded.add(p.dst)
+        if p.op == 'neg' and not p.args[0].const and p.args[0].name in rounded:
+            errs.append(RuleError(k.name, p.dst, RULE_U3P,
+                                  f'{p.dst} = neg({p.args[0].name}) negates a result of an operation that rounds '
+                                  '(add_ru, sub_ru, mul_ru, fma_ru, fms_ru; directly or through select, copy, max_nl '
+                                  'or min_nl): under the mode upward -RU(t) is RD(-t), a bound on the other side; '
+                                  'negate an operand instead (fms_ru(a, b, c) is a b - c with one rounding)'))
+    # U5': the operands of max_nl and min_nl are results of the operations that round or inputs, or
+    # come from them through select, copy, neg, abs, max_nl and min_nl, so that every NaN that reaches
+    # them is quiet; a constant that is no NaN is one too.
+    quiet = set(k.input_limbs)
+    for p in flat:
+        if p.op in ir.ROUNDED_UP2:
+            quiet.add(p.dst)
+        elif p.op in QUIET_FORWARDING and all(
+                (p.args[i].name != 'nan' if p.args[i].const else p.args[i].name in quiet)
+                for i in QUIET_FORWARDING[p.op]):
+            quiet.add(p.dst)
+        if p.op in ('max_nl', 'min_nl'):
+            for a in p.args:
+                if (a.const and a.name == 'nan') or (not a.const and a.name not in quiet):
+                    errs.append(RuleError(k.name, p.dst, RULE_U5P,
+                                          f'{p.dst} = {p.op}({", ".join(map(str, p.args))}): {a} is not a result of an '
+                                          'operation that rounds or an input (through select, copy, neg, abs, max_nl '
+                                          'or min_nl), so that every NaN that reaches the minimum or the maximum is '
+                                          'quiet (arm64\'s FMAXNM and FMINNM return a NaN for a signaling one)'))
+    # U6: every rounded operation has the first state in its data flow: the two pair inputs of its
+    # heads and of its second limbs, the registers H and L (a one-limb state: its pair input; a kernel
+    # with no pair input: some input). A pair line is one instruction, which has the data flow of
+    # both lanes.
+    states = [r[1:] for r in k.requires if r[0] == ir.UPWARD]
+    first = ('the first state, ' + ' '.join(states[0]), set(states[0])) if states else None
+    want = first[1] if first else set(k.input_limbs)
+    deps = {v: {v} for v in k.input_limbs}
+    partner = _pair_flat(k, family)
+    for p in flat:
+        deps[p.dst] = set().union(*(deps.get(a.name, set()) for a in p.args if not a.const))
+    for p in flat:
+        if p.op not in ir.ROUNDED_UP2:
+            continue
+        mine = deps[p.dst] | deps.get(partner.get(p.dst), set())
+        if not mine & want:
+            errs.append(RuleError(k.name, p.dst, RULE_U6,
+                                  f'{p.dst} = {p.op}(...) does not depend on '
+                                  + (first[0] if first else 'any input')
+                                  + ': on MSVC the barrier of a scope reaches the operations through the inputs'))
+    return errs
+
+
+def contraction_products(k, family):
+    """U8 (docs/developer/design/upward-multi.md, "The rules"): every product (mul_ru) that feeds a
+    sum (add_ru or sub_ru), directly or through neg, abs, select or copy, on the listing with its
+    calls inlined: [(product, sum)]. The printer puts a barrier on each such product; fma_ru and
+    fms_ru are fused already and need none. A list for the printer, not a refusal."""
+    flat = ir.prims(k, family)
+    uses = {}
+    for p in flat:
+        for i, a in enumerate(p.args):
+            if not a.const:
+                uses.setdefault(a.name, []).append((p, i))
+    out = []
+
+    def reach(v, prod, seen):
+        for p, i in uses.get(v, ()):
+            if p.op in ('add_ru', 'sub_ru'):
+                out.append((prod, p.dst))
+            elif i in FORWARDING.get(p.op, ()) and p.dst not in seen:
+                seen.add(p.dst)
+                reach(p.dst, prod, seen)
+    for p in flat:
+        if p.op == 'mul_ru':
+            reach(p.dst, p.dst, set())
+    return out
+
+
+def upward2_claims(k, kernels):
+    """The claims of a two-limb kernel of the round-up interval, in the vocabulary of the design
+    page's "Statements": the requirement upward UH UL NH NL of each state of two limbs, its heads one
+    pair input and its second limbs another (upward U N of a one-limb state, interval L U of a default
+    interval, for the conversions); no value; one claim, of a kind of UPWARD2_ENSURES."""
+    errs = []
+
+    def err(msg):
+        errs.append(RuleError(k.name, '-', CLAIMS, msg))
+    ins = {g.name: g for g in k.inputs}
+    outs = {g.name: g for g in k.outputs}
+    in_lanes = {v for ls in k.pair_inputs.values() for v in ls}
+    out_lanes = {v for ls in k.pair_outputs.values() for v in ls}
+    scalars = {n for n, g in ins.items() if g.kind == ir.LIMB and len(g.limbs) == 1 and n not in in_lanes}
+    pairs_in = set(k.pair_inputs.values())
+    pairs_out = set(k.pair_outputs.values())
+    states, stored, intervals = set(), set(), set()
+    covered = set()
+    for r in k.requires:
+        if r[0] == ir.UPWARD and len(r) == 5 and (r[1], r[3]) in pairs_in and (r[2], r[4]) in pairs_in:
+            states.add(tuple(r[1:]))
+            covered |= {(r[1], r[3]), (r[2], r[4])}
+        elif r[0] == ir.UPWARD and len(r) == 3 and (r[1], r[2]) in pairs_in:
+            stored.add((r[1], r[2]))
+            covered.add((r[1], r[2]))
+        elif r[0] == 'interval' and len(r) == 3 and r[1] in ins and r[2] in ins and r[1] != r[2] \
+                and not set(ins[r[1]].limbs + ins[r[2]].limbs) & in_lanes \
+                and len(ins[r[1]].limbs) == len(ins[r[2]].limbs) == 2:
+            intervals.add((r[1], r[2]))
+        else:
+            err(f'requires {" ".join(r)!r}: the requirements of the two-limb round-up interval are "upward UH UL NH NL" '
+                'of a state, its heads one pair input (UH NH) and its second limbs another (UL NL), "upward U N" of '
+                'a one-limb pair input, and "interval L U" of two inputs of two limbs each')
+    for lanes in sorted(pairs_in - covered):
+        err(f'pair input {" ".join(lanes)}: a state is required canonical, "requires: upward UH UL NH NL"')
+    if k.value is not None:
+        err('a kernel of the round-up interval has no value: its claims name their own sets')
+    if k.min_precision is not None and k.min_precision < 1:
+        err('min_precision must be at least 1')
+    if len(k.ensures) != 1 or k.ensures[0]['kind'] not in UPWARD2_ENSURES:
+        err(f'a two-limb kernel of the round-up interval has one claim, of the kinds {", ".join(UPWARD2_ENSURES)}')
+        return errs
+    e = k.ensures[0]
+    kind = e['kind']
+
+    def state_out(b):
+        """b names an output state of two limbs: its heads one output pair, its second limbs another."""
+        u, n = b.get('upper'), b.get('nlower')
+        return (isinstance(u, list) and isinstance(n, list) and len(u) == 2 and len(n) == 2
+                and (u[0], n[0]) in pairs_out and (u[1], n[1]) in pairs_out)
+
+    def operand(b):
+        """The kind of a set: 'state', 'stored' (one limb), 'interval' (a default interval), or None."""
+        if 'nlower' in b and isinstance(b['upper'], list):
+            return 'state' if tuple(b['upper']) + tuple(b['nlower']) in states else None
+        if 'nlower' in b:
+            return 'stored' if (b['upper'], b['nlower']) in stored else None
+        return 'interval' if (b.get('lower'), b.get('upper')) in intervals else None
+
+    def sets(n, allowed=('state',)):
+        found, taken = e.get('intervals', {}), set()
+        for name, b in found.items():
+            if name in ins or name in outs or not ir.VALUE_NAME.match(name):
+                err(f'{kind}: set name {name!r} is the name of an input or an output, or not a value name')
+            what = operand(b)
+            if what not in allowed:
+                err(f'{kind} set {name}: its operand is ' + ' or '.join(
+                    {'state': 'a state of two limbs, required "upward UH UL NH NL"',
+                     'interval': 'a default interval, required "interval L U"'}[a] for a in allowed))
+            lanes = [x for v in b.values() for x in (v if isinstance(v, list) else [v])]
+            if taken & set(lanes):
+                err(f'{kind} set {name}: a limb belongs to two sets')
+            taken |= set(lanes)
+        if n is not None and len(found) != n:
+            err(f'{kind} names {n} set{"s" if n > 1 else ""}')
+        return found, taken
+
+    def same_tree(text, set_text):
+        try:
+            return expr.parse(text) == expr.parse(set_text)
+        except expr.ExprError:
+            return False
+    if kind == 'encloses_interval':
+        numbers = e.get('numbers', [])
+        tight = e['tight']
+        outward = tight.get('kind') == 'outward'
+        found, taken = sets(None, ('state', 'interval') if outward else ('state',))
+        if not found:
+            err('encloses_interval names at least one state')
+        for n in numbers:
+            if n not in scalars or n in found:
+                err(f'encloses_interval numbers: {n!r} is a one-limb input that is no lane of a pair')
+        try:
+            tree = expr.parse(e['set'])
+        except expr.ExprError as x:
+            err(f'encloses_interval set: {x}')
+            tree = None
+        if tree is not None:
+            names = expr.names(tree)
+            square = len(found) == 1 and not numbers and tree == ('mul', ('name', next(iter(found))),
+                                                                    ('name', next(iter(found))))
+            tree_names = _count_names(tree)
+            if names - set(found) - set(numbers) or not _only(tree, VALUE_TREES):
+                err(f'encloses_interval set {e["set"]!r}: + - *, unary minus and abs( ) of the names of its sets and '
+                    'numbers')
+            elif set(found) | set(numbers) != names or len(names) not in (1, 2):
+                err(f'encloses_interval set {e["set"]!r}: one or two operands (range_1 and range_2 of the '
+                    'statements), each a set or a number of the entry')
+            elif not square and any(tree_names.get(n, 0) != 1 for n in names):
+                err(f'encloses_interval set {e["set"]!r}: each operand once, or X*X (the square)')
+        if outward:
+            if not state_out(e):
+                err('encloses_interval tight outward: the result is a state of two limbs, its heads one output pair '
+                    'and its second limbs another, written "UH,UL NH,NL"')
+            if set(tight) != {'kind', 'rel', 'abs', 'when'} or tight['when'] != 'bounded_when':
+                err("encloses_interval: I4' is tight=outward;rel=R;abs=A;when=bounded_when")
+            if [c.get('exp') for c in e['bounded_when']] != [-1] or not same_tree(e['bounded_when'][0]['abs_le'],
+                                                                                e['set']):
+                err("encloses_interval: the threshold of I4' is bounded_when=abs_le(SET,-1), 2^(emax - 1), of the set "
+                    'of the claim')
+            bo = e.get('bounded_only_when', [])
+            if [c.get('omega') for c in bo] != [True] or not same_tree(bo[0]['abs_le'], e['set']):
+                err("encloses_interval: I5' is bounded_only_when=abs_le(SET,omega) of the set of the claim")
+            if e.get('bounded_exactly'):
+                err("encloses_interval: with tight outward a bound may become +inf near Omega: I5' is "
+                    'bounded_only_when, not bounded_exactly')
+        elif tight.get('kind') == 'none':
+            # The slow path of the products (upward-multi.md, decision 9): I1 to I3 and I5', no
+            # distance to the exact range, of states of two limbs.
+            if not state_out(e):
+                err('encloses_interval tight none: the result is a state of two limbs, its heads one output pair '
+                    'and its second limbs another, written "UH,UL NH,NL"')
+            if e['bounded_when'] or e.get('bounded_exactly'):
+                err("encloses_interval tight none: no distance and no I5, so no bounded_when; I5' is "
+                    'bounded_only_when')
+            bo = e.get('bounded_only_when', [])
+            if [c.get('omega') for c in bo] != [True] or not same_tree(bo[0]['abs_le'], e['set']):
+                err("encloses_interval: I5' is bounded_only_when=abs_le(SET,omega) of the set of the claim")
+            if numbers:
+                err('encloses_interval tight none: of states only, no numbers')
+        else:
+            if tight not in ({'kind': 'rounded'}, {'kind': 'exact'}):
+                err("encloses_interval: in the two-limb round-up interval tight is outward (I4'), rounded or exact")
+            one = 'nlower' in e and not isinstance(e['upper'], list) and (e['upper'], e['nlower']) in pairs_out
+            bounds = 'lower' in e and all(e.get(s) in outs and outs[e[s]].kind == ir.LIMB and e[s] not in out_lanes
+                                          and len(outs[e[s]].limbs) == 1 for s in ir.BOUNDS)
+            if not (state_out(e) or one or bounds):
+                err('encloses_interval: the result is a state of two limbs, a one-limb output pair (stored order) or two '
+                    'one-limb outputs that are no lanes (the bounds)')
+            if (state_out(e) and tight != {'kind': 'exact'}) or ((one or bounds) and tight != {'kind': 'rounded'}):
+                err('encloses_interval: a result of two limbs is exact (the negation), one of one limb rounded')
+            if [c.get('omega') for c in e['bounded_when']] != [True] or not e.get('bounded_exactly') \
+                    or not same_tree(e['bounded_when'][0]['abs_le'], e['set']):
+                err('encloses_interval: I5 is bounded_when=abs_le(SET,omega) bounded_exactly')
+            if 'bounded_only_when' in e:
+                err('encloses_interval: bounded_only_when goes with tight outward')
+        if e.get('zero_factor') or 'exact_when' in tight:
+            err('encloses_interval: zero_factor and exact_lower, exact_upper are not claims of the round-up interval')
+    elif kind == 'makes_interval':
+        if not state_out(e):
+            err('makes_interval: the result is a state of two limbs')
+        lo, hi = e['from'].get('lower'), e['from'].get('upper')
+        if lo not in scalars or hi not in scalars or lo == hi:
+            err('makes_interval from: two one-limb inputs that are no lanes of a pair, the lower bound and the upper')
+    elif kind == 'same_set':
+        of, src = e['of'], e['from']
+        if 'nlower' in of:
+            if not state_out(of):
+                err('same_set: a result named by its bounds is a state of two limbs')
+            if operand(src) != 'stored':
+                err('same_set from: a state of one limb, required "upward U N" (the conversion from one limb)')
+        else:
+            two = all(of.get(s) in outs and outs[of[s]].kind == ir.LIMB and len(outs[of[s]].limbs) == 2
+                      for s in ir.BOUNDS) and of.get('lower') != of.get('upper')
+            if not two:
+                err('same_set: a result named by its bounds is a default interval, two outputs of two limbs each')
+            if operand(src) != 'state':
+                err('same_set from: a state of two limbs, required "upward UH UL NH NL"')
+            if k.rounding != ir.NEAREST:
+                err('same_set to the default type: the conversion rounds to nearest (rounding: nearest)')
+    elif kind == 'width':
+        found, taken = sets(1)
+        w = e['of']
+        if w not in outs or outs[w].kind != ir.LIMB or len(outs[w].limbs) != 1 or w in out_lanes:
+            err(f'width: {w!r} is a one-limb output that is no lane of a pair')
+        if e['set'] not in found:
+            err(f'width: set {e["set"]!r} is the name of the state of the entry')
+        for f in ('rel', 'abs'):
+            try:
+                if expr.names(expr.parse(e[f])) - {'u', 'eta'}:
+                    err(f'width {f}={e[f]!r}: a constant over u and eta')
+            except expr.ExprError as x:
+                err(f'width {f}: {x}')
+    else:   # certain
+        m = e['of']
+        if m not in outs or outs[m].kind != ir.MASK:
+            err(f'certain: {m!r} is not a mask output')
+        rel = e['rel']
+        allowed = ('lt', 'le', 'eq', 'member', 'empty', 'entire')
+        if 'balls' in e:
+            err('certain: the sets of the round-up interval are states')
+        if rel not in allowed:
+            err(f'certain relation {rel!r}: it is {", ".join(allowed)} in the two-limb round-up interval')
+            return errs
+        found, taken = sets(None)
+        args = e['args']
+        if len(args) != ir.SET_RELATION_ARITY[rel]:
+            err(f'certain {rel}: {ir.SET_RELATION_ARITY[rel]} arguments')
+            return errs
+        if rel in ORDER_RELATIONS:
+            if any(a not in found and a != ir.ZERO for a in args) or all(a == ir.ZERO for a in args):
+                err(f'certain {rel}: each argument is a set or 0, and one is a set')
+        elif rel == 'member':
+            p, s = args
+            if p != ir.ZERO and (p not in scalars or p in taken):
+                err(f'certain member: the point {p!r} is 0 or a one-limb input that is no lane of a pair')
+            if s not in found:
+                err(f'certain member: {s!r} is not a set of the entry')
+        elif any(a not in found for a in args):
+            err(f'certain {rel}: the argument is a set of the entry')
+        if set(found) - {a for a in args if a in found}:
+            err(f'certain: set {", ".join(sorted(set(found) - set(args)))} is named by no argument')
+        if e.get('exact') is not True or 'exact_when' in e:
+            err('certain: the predicates of the round-up interval are exact')
+    return errs
+
+
+def _count_names(tree):
+    out = {}
+
+    def walk(t):
+        if t[0] == 'name':
+            out[t[1]] = out.get(t[1], 0) + 1
+        for c in t[1:]:
+            if isinstance(c, tuple):
+                walk(c)
+    walk(tree)
+    return out
+
+
+def upward2_printable(family):
+    """What the Rocq printer of the two-limb round-up interval refuses (upward2.PrintError)."""
+    errs = []
+    for fn in (upward2.model, upward2.audit):
+        try:
+            fn(family)
+        except upward2.PrintError as e:
+            errs.append(RuleError('-', '-', DOMAIN, str(e)))
+    for k in family.values():
+        try:
+            upward2.kernel_statement(k, family)
+        except upward2.PrintError as e:
             errs.append(RuleError(k.name, '-', DOMAIN, str(e)))
     return errs

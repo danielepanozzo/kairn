@@ -6,7 +6,10 @@ once, to nearest with ties to even, with gradual underflow, and to infinity when
 unbounded range exceeds the largest finite number. Signed zeros, infinities and NaN follow IEEE 754.
 The operations of the round-up interval (docs/developer/design/upward.md, "The operations of the
 IR") round toward +infinity instead (rnd_up, add_ru, mul_ru), and max_nl is computed in the machine
-form the Machine is given: MAXPD's (max_sel) or FMAXNM's on quiet NaNs (max_num).
+form the Machine is given: MAXPD's (max_sel) or FMAXNM's on quiet NaNs (max_num). Those of its
+two-limb kernels (docs/developer/design/upward-multi.md, "The operations of the IR") too: sub_ru,
+fma_ru and fms_ru (one rounding), min_nl in MINPD's and FMINNM's forms, and the sign tests le0, lt0
+and the equality same in the forms of an IEEE comparison and of a test of the bits.
 
 A value is one of
     (NUM, neg, m, e)   (-1)^neg m 2^e, with m odd, or m = e = 0 for a zero
@@ -321,6 +324,117 @@ MAX_FORMS = {'sel': max_sel, 'nm': max_num}
 
 
 # ---------------------------------------------------------------------------------------------
+# The operations of the two-limb kernels of the round-up interval (docs/developer/design/
+# upward-multi.md, "The operations of the IR"): the difference rounded up, the fused a b + c and
+# a b - c rounded up once, the minimum in each machine form, and the sign tests and the equality in
+# each machine form. The interpreter's NaN has no sign and no payload: a form of the tests of bits
+# says how a NaN's sign bit reads (bits+ clear, bits- set).
+
+def sub_ru(f, x, y):
+    """RU(x - y), IEEE 754's x + (-y) rounded toward +infinity (the signs of zeros included)."""
+    return add_ru(f, x, neg(y))
+
+
+def fma_ru(f, a, b, c):
+    """RU(a b + c) with one rounding: a NaN for a NaN operand, for 0 times an infinity and for an
+    infinite product plus the opposite infinity; an exact zero result is +0, but the sum of two zeros
+    of the same sign (the product's sign the product of the signs), which keeps it (IEEE 754, 6.3;
+    Flocq's Bfma)."""
+    if a[0] == NAN or b[0] == NAN or c[0] == NAN:
+        return NaN
+    pn = a[1] != b[1]
+    if a[0] == INF or b[0] == INF:
+        if _is_zero(a) or _is_zero(b):
+            return NaN
+        if c[0] == INF and c[1] != pn:
+            return NaN
+        return (INF, pn)
+    if c[0] == INF:
+        return c
+    pm, pe = a[2] * b[2], a[3] + b[3]
+    if pm == 0 and c[2] == 0:
+        return (NUM, pn and c[1], 0, 0)
+    if pm == 0:
+        return rnd_up(f, c[1], c[2], c[3])
+    if c[2] == 0:
+        return rnd_up(f, pn, pm, pe)
+    e = min(pe, c[3])
+    s = ((-pm if pn else pm) << (pe - e)) + ((-c[2] if c[1] else c[2]) << (c[3] - e))
+    if s == 0:
+        return (NUM, False, 0, 0)
+    return rnd_up(f, s < 0, -s if s < 0 else s, e)
+
+
+def fms_ru(f, a, b, c):
+    """RU(a b - c) with one rounding: fma_ru of the exact negation of c."""
+    return fma_ru(f, a, b, neg(c))
+
+
+def min_sel(a, b):
+    """min_nl as x86's MINPD a, b computes it (_mm_min_pd(a, b)), and the two-number form's
+    a < b ? a : b: a when a < b, otherwise b, so b when either is a NaN and when both are zeros."""
+    return a if lt(a, b) else b
+
+
+def min_num(a, b):
+    """min_nl as arm64's FMINNM computes it (vminnmq_f64(a, b), the pseudocode FPMinNum) on
+    operands whose NaNs are quiet: the other operand when exactly one is a NaN, a NaN when both
+    are; on two zeros -0 unless both are +0; otherwise the smaller."""
+    if a[0] == NAN:
+        return b
+    if b[0] == NAN:
+        return a
+    if lt(a, b):
+        return a
+    if lt(b, a):
+        return b
+    if _is_zero(a) and _is_zero(b):
+        return (NUM, a[1] or b[1], 0, 0)
+    return b
+
+
+# The machine forms of min_nl, by the name of the command line's --min.
+MIN_FORMS = {'sel': min_sel, 'nm': min_num}
+
+
+def _sign_bit(a, nan_negative):
+    return nan_negative if a[0] == NAN else a[1]
+
+
+def le0_of(form):
+    """le0 in a machine form: 'cmp', the IEEE comparison a <= 0 (false on a NaN: x86's
+    _mm_cmple_pd with zero, and the two-number form); 'bits+' and 'bits-', arm64's test of the bits as
+    a signed integer, <= 0: the sign bit set, or +0 (so true on both zeros), a NaN reading as its sign
+    bit says, clear or set."""
+    if form == 'cmp':
+        return lambda a: le(a, (NUM, False, 0, 0))
+    neg_nan = form == 'bits-'
+    return lambda a: _sign_bit(a, neg_nan) or _is_zero(a)
+
+
+def lt0_of(form):
+    """lt0 in a machine form: 'cmp', the IEEE comparison a < 0; 'bits+' and 'bits-', the sign bit
+    set (so -0 counts as negative), a NaN reading as the form says."""
+    if form == 'cmp':
+        return lambda a: lt(a, (NUM, False, 0, 0))
+    neg_nan = form == 'bits-'
+    return lambda a: _sign_bit(a, neg_nan)
+
+
+def same_of(form):
+    """same in a machine form: 'cmp', the IEEE equality (false on a NaN, +0 = -0); 'bits', the same
+    bits (+0 and -0 differ, and two NaNs are the same bits: the interpreter's NaN has no payload)."""
+    if form == 'cmp':
+        return eq
+    return lambda a, b: a == b
+
+
+# The machine forms of the sign tests le0 and lt0 (--sign) and of the equality same (--same).
+SIGN_FORMS = ('cmp', 'bits+', 'bits-')
+SAME_FORMS = ('cmp', 'bits')
+
+
+# ---------------------------------------------------------------------------------------------
 # Limbs as text: C99 hexadecimal floating-point literals, inf, -inf, nan.
 
 _HEX = re.compile(r'([+-]?)0[xX]([0-9a-fA-F]*)(?:\.([0-9a-fA-F]*))?[pP]([+-]?[0-9]+)')
@@ -376,25 +490,43 @@ class Machine:
     without a variant: the rule of the product), muladd is unfused, guard returns its operand, and
     a kernel without a variant must contain no fused operation but prod. max_form: how each max_nl
     of the round-up interval executes, 'sel' (MAXPD's, the default) or 'nm' (FMAXNM's on quiet
-    NaNs); the kernels of that family are those of the set's `upward` (ir.KernelSet)."""
+    NaNs); the kernels of that family are those of the set's `upward` (ir.KernelSet). The two-limb
+    kernels (the set's `upward2`) have more machine forms: min_form, of min_nl ('sel' or 'nm', by
+    default that of max_nl); sign_form, of le0 and lt0 ('cmp', 'bits+' or 'bits-'); same_form, of
+    same ('cmp' or 'bits')."""
 
-    def __init__(self, kernels, fused=True, consteval=False, max_form='sel'):
+    def __init__(self, kernels, fused=True, consteval=False, max_form='sel', min_form=None, sign_form='cmp',
+                 same_form='cmp'):
         self.kernels, self.fused, self.consteval = kernels, fused and not consteval, consteval
         if max_form not in MAX_FORMS:
             raise InterpError(f'max_nl has the forms {", ".join(MAX_FORMS)}, not {max_form!r}')
         self.max_form, self.max_nl = max_form, MAX_FORMS[max_form]
+        min_form = max_form if min_form is None else min_form
+        if min_form not in MIN_FORMS:
+            raise InterpError(f'min_nl has the forms {", ".join(MIN_FORMS)}, not {min_form!r}')
+        if sign_form not in SIGN_FORMS:
+            raise InterpError(f'le0 and lt0 have the forms {", ".join(SIGN_FORMS)}, not {sign_form!r}')
+        if same_form not in SAME_FORMS:
+            raise InterpError(f'same has the forms {", ".join(SAME_FORMS)}, not {same_form!r}')
+        self.min_form, self.min_nl = min_form, MIN_FORMS[min_form]
+        self.sign_form, self.le0, self.lt0 = sign_form, le0_of(sign_form), lt0_of(sign_form)
+        self.same_form, self.same = same_form, same_of(same_form)
         self._consts = {}
 
     def kernel(self, name):
-        """The kernel of that name, of the upward family too, or None."""
+        """The kernel of that name, of the upward family and of its two-limb family too, or None."""
         k = self.kernels.get(name)
-        return k if k is not None else getattr(self.kernels, 'upward', {}).get(name)
+        if k is None:
+            k = getattr(self.kernels, 'upward', {}).get(name)
+        return k if k is not None else getattr(self.kernels, 'upward2', {}).get(name)
 
-    def run(self, name, f, inputs):
+    def _checked(self, name, f, inputs):
+        """The kernel `name`, once its inputs are checked: as many as it takes, masks and numbers of
+        the format where it wants them."""
         k = self.kernel(name)
         if k is None:
             raise InterpError(f'unknown kernel {name!r}')
-        if k.upward and self.consteval:
+        if (k.upward or k.upward2) and self.consteval:
             raise InterpError(f'{name} is of the round-up interval, which is not evaluated in constant '
                               'evaluation (nothing of it is constexpr)')
         if len(inputs) != len(k.input_limbs):
@@ -406,6 +538,10 @@ class Machine:
             elif isinstance(v, bool) or not member(f, v):
                 raise InterpError(f'{format_limb(v) if not isinstance(v, bool) else v} is not a '
                                   f'number of format {f.name}')
+        return k
+
+    def run(self, name, f, inputs):
+        k = self._checked(name, f, inputs)
         # plain: every prod is the plain product, as in constant evaluation.
         plain = False
         if self.consteval:
@@ -668,6 +804,8 @@ class Machine:
             return (INF, False)
         if name == 'nan':
             return NaN
+        if name == ir.MAX:
+            return largest(f, False)
         key = (f, name)
         if key not in self._consts:
             try:
@@ -681,9 +819,21 @@ class Machine:
             self._consts[key] = v
         return self._consts[key]
 
+    def values(self, name, f, inputs):
+        """Every value of kernel `name`'s own listing on the inputs, {value: limb or mask}, the
+        results of its calls among them (not their callees' values): what a test reads to tell
+        which arm of a fix-up a case takes. Outside constant evaluation."""
+        if self.consteval:
+            raise InterpError('values: outside constant evaluation only')
+        return self._env(self._checked(name, f, inputs), f, list(inputs), False)
+
     def _eval(self, k, f, args, plain):
         """The outputs of kernel k on args; with `plain`, every prod is the plain product a * b
         (constant evaluation) and no other fused operation may occur."""
+        env = self._env(k, f, args, plain)
+        return [env[v] for v in k.output_limbs]
+
+    def _env(self, k, f, args, plain):
         env = dict(zip(k.input_limbs, args))
         for st in k.body:
             a = [self._const(f, x.name) if x.const else env[x.name] for x in st.args]
@@ -691,7 +841,7 @@ class Machine:
                 env.update(zip(st.dsts, self._eval(self.kernel(st.op), f, a, plain)))
             else:
                 env[st.dsts[0]] = self._op(st.op, f, a, plain)
-        return [env[v] for v in k.output_limbs]
+        return env
 
     def _op(self, op, f, a, plain):
         if op == 'add':
@@ -748,6 +898,20 @@ class Machine:
             return unord(a[0], a[1])
         if op == 'max_nl':
             return self.max_nl(a[0], a[1])
+        if op == 'sub_ru':
+            return sub_ru(f, a[0], a[1])
+        if op == 'fma_ru':
+            return fma_ru(f, a[0], a[1], a[2])
+        if op == 'fms_ru':
+            return fms_ru(f, a[0], a[1], a[2])
+        if op == 'min_nl':
+            return self.min_nl(a[0], a[1])
+        if op == 'le0':
+            return self.le0(a[0])
+        if op == 'lt0':
+            return self.lt0(a[0])
+        if op == 'same':
+            return self.same(a[0], a[1])
         raise InterpError(f'the interpreter does not evaluate {op}')
 
 

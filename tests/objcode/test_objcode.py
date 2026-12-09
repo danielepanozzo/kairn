@@ -389,6 +389,124 @@ class Upward(unittest.TestCase):
                 self.assertIn(c, full, (family, c))
 
 
+class Upward2(unittest.TestCase):
+    """The rule of the two-limb round-up interval (objcode.py --upward2, judge_upward2) and its
+    expectations (gen/objcode_upward2.json)."""
+
+    count = Upward.count
+
+    def test_one_function(self):
+        e = {'fused': 12, 'mul': 8}
+        judge = objcode.judge_upward2
+        # Under -ffp-contract=off: the listing's counts, exactly (at least where the two-number form
+        # branches); no negated multiplication.
+        self.assertIsNone(judge(self.count(8, fused=12), e, None))
+        self.assertIn('the listing 12 and 8', judge(self.count(9, fused=12), e, None))
+        self.assertIn('the listing 12 and 8', judge(self.count(8, fused=11), e, None))
+        self.assertIsNone(judge(self.count(10, fused=12), e, None, duplicated=True))
+        self.assertIn('at least 12 and 8', judge(self.count(7, fused=12), e, None, duplicated=True))
+        self.assertIsNone(judge(self.count(30, fused=3), None, None))     # a kernel that branches
+        self.assertIn('negated multiplications', judge(self.count(8, fused=12, negmul=1), e, None))
+        # Under on and fast: the counts of off at the same level, whatever the listing (rule U8),
+        # the additions and subtractions and the negated multiplications too.
+        self.assertIsNone(judge(self.count(9, fused=12), e, (12, 9, 0, 0)))
+        self.assertIn('contracted (rule U8)', judge(self.count(7, fused=13), e, (12, 8, 0, 0)))
+        self.assertIn('contracted (rule U8)', judge(self.count(7, fused=13), None, (12, 8, 0, 0)))
+        fewer = self.count(8, fused=12)
+        fewer.addsub = [('f', 'addsd')] * 5
+        self.assertIsNone(judge(fewer, e, (12, 8, 5, 0)))
+        self.assertIn('contracted (rule U8)', judge(fewer, e, (12, 8, 6, 0)))
+        # A composition whose program negates products: at most one negated multiplication for each,
+        # the same under on and fast as under off.
+        c = {'fused': 12, 'mul': 9, 'negated': 1}
+        self.assertIsNone(judge(self.count(9, fused=12, negmul=1), c, None))
+        self.assertIsNone(judge(self.count(9, fused=12), c, None))
+        self.assertIn('at most 1, the products the program negates', judge(self.count(9, fused=12, negmul=2), c, None))
+        self.assertIsNone(judge(self.count(9, fused=12, negmul=1), {'negated': 1}, None))
+        self.assertIn('contracted (rule U8)', judge(self.count(9, fused=12, negmul=1), c, (12, 9, 0, 0)))
+
+    def test_the_additions_counted(self):
+        for m in ('addsd', 'vaddpd', 'subsd', 'vsubsd', 'haddpd', 'addsubpd', 'fadd', 'fsub', 'faddp', 'fadd.2d',
+                  'fsub.2d', 'fabd'):
+            self.assertTrue(disasm.ADDSUB.match(m), m)
+        for m in ('add', 'addq', 'sub', 'subs', 'adds', 'addp', 'paddq', 'vfmaddsub213pd', 'fmadd', 'vfmadd231sd',
+                  'fmla.2d', 'fmul'):
+            self.assertFalse(disasm.ADDSUB.match(m), m)
+
+    def test_calls(self):
+        kernel = '__ZN5kairn3gen6upward12_GLOBAL__N_112upward_mul_2EDv2_dS2_S2_S2_RS2_S3_'
+        cold = '__ZN5kairn3gen6upward12_GLOBAL__N_121upward_mul_special_2_coldEDv2_dS2_S2_S2_RS2_S3_'
+        arrays = '__ZN5kairn3gen6upward12_GLOBAL__N_119upward_add_2_arraysEPKdS4_S4_S4_S4_S4_S4_S4_PdS5_S5_S5_m'
+        self.assertIn('a kernel is not inlined', objcode.judge_upward2(self.count(calls=[kernel]), None, None))
+        self.assertIsNone(objcode.judge_upward2(self.count(calls=[cold, arrays]), None, None))
+
+    def test_the_functions_of_the_unit(self):
+        # Every function of the unit has counts; GCC's part of a function (F.cold) is counted with
+        # it, not as a function of its own.
+        def program(*names):
+            text = 'Disassembly of section .text:\n'
+            for i, n in enumerate(('kairn_objcode_upward2_form_sse2', 'kairn_objcode_upward2_arrays_form_avx2') + names):
+                text += f'\n{16 * i:016x} <{n}>:\n  {16 * i:x}:\tret\n'
+            return disasm.Program(text)
+        kernels = {'upward_sqr_2': None}
+        cold = program('kairn_objcode_upward2_kernel_upward_sqr_2', 'kairn_objcode_upward2_kernel_upward_sqr_2.cold')
+        out, failures = objcode.upward2_functions(cold, kernels, [])
+        self.assertEqual(failures, [])
+        self.assertEqual(out['upward_sqr_2'], ('kairn_objcode_upward2_kernel_upward_sqr_2', None))
+        stale = program('kairn_objcode_upward2_kernel_upward_sqr_2', 'kairn_objcode_upward2_kernel_upward_cube_2')
+        failures = objcode.upward2_functions(stale, kernels, [])[1]
+        self.assertEqual(len(failures), 1)
+        self.assertIn('upward_cube_2: a function of the unit with no counts', failures[0])
+        # A composition: a function of its own, its counts its kernels' and the program's products.
+        both = {'upward_sqr_2': None, 'upward_neg_2': {'sse2': {'fused': 0, 'mul': 0}},
+                'upward_radius_2': {'sse2': {'fused': 0, 'mul': 1}}}
+        compositions = {'compose_neg_radius': (['upward_neg_2', 'upward_radius_2'], 2, 1),
+                        'compose_neg_sqr': (['upward_neg_2', 'upward_sqr_2'], 0, 0)}
+        p = program('kairn_objcode_upward2_compose_neg_radius', 'kairn_objcode_upward2_compose_neg_sqr')
+        out, failures = objcode.upward2_functions(p, both, [], compositions)
+        self.assertEqual(failures, [])
+        self.assertEqual(out['compose_neg_radius (upward_neg_2 upward_radius_2)'],
+                         ('kairn_objcode_upward2_compose_neg_radius', {'fused': 0, 'mul': 3, 'negated': 1}))
+        self.assertEqual(out['compose_neg_sqr (upward_neg_2 upward_sqr_2)'],
+                         ('kairn_objcode_upward2_compose_neg_sqr', {'negated': 0}))
+        failures = objcode.upward2_functions(program('kairn_objcode_upward2_compose_cube'), both, [], compositions)[1]
+        self.assertEqual(len(failures), 1)
+        self.assertIn('compose_cube: a function of the unit with no counts', failures[0])
+
+    def test_the_compositions(self):
+        # Every composition of gen/tests/upward2_compositions.inc calls kernels that the check
+        # knows; the program's products are counted only by the compositions that compute some.
+        kernels, _ = objcode.load_upward2_expected(os.path.join(objcode.ROOT, 'gen', 'objcode_upward2.json'))
+        compositions = objcode.load_upward2_compositions()
+        self.assertGreaterEqual(len(compositions), 40)
+        for name, (called, products, negated) in compositions.items():
+            self.assertTrue(name.startswith('compose_'), name)
+            self.assertTrue(set(called) <= set(kernels), name)
+            self.assertIn(products, (0, 1, 2), name)
+            self.assertLessEqual(negated, products, name)
+        self.assertEqual(sorted(n for n, c in compositions.items() if c[2]),
+                         ['compose_negprod_make_mul', 'compose_negprod_mul_num'])
+        self.assertEqual(objcode.compositions_expected(kernels, ['upward_neg_2', 'upward_mul_special_2'], 0, 'neon'),
+                         {'fused': 0, 'mul': 4})
+        self.assertIsNone(objcode.compositions_expected(kernels, ['upward_make_2', 'upward_add_2'], 2, 'sse2'))
+
+    def test_the_expectations(self):
+        kernels, arrays = objcode.load_upward2_expected(os.path.join(objcode.ROOT, 'gen', 'objcode_upward2.json'))
+        self.assertEqual(sorted(arrays), ['upward_add_2', 'upward_mul_sel2_2', 'upward_sub_2'])
+        for k, forms in kernels.items():
+            if forms is None:
+                continue
+            self.assertEqual(sorted(forms), ['neon', 'numbers', 'sse2'], k)
+            self.assertEqual(forms['sse2'], forms['neon'], k)
+            # the two-number form does a pair line's two lanes apart
+            for c in ('fused', 'mul'):
+                self.assertGreaterEqual(forms['numbers'][c], forms['sse2'][c], (k, c))
+        # the radius's one product, a scalar in every form
+        for form in ('sse2', 'neon', 'numbers'):
+            self.assertEqual(kernels['upward_radius_2'][form], {'fused': 0, 'mul': 1}, form)
+        self.assertIsNone(kernels['upward_mul_2'])      # printed with branches
+
+
 class Matrix(unittest.TestCase):
     def test_tiers(self):
         for family, size in (('gnu', 24), ('msvc', 9), ('clang-cl', 24)):

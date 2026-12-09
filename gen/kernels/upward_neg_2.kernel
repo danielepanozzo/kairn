@@ -1,0 +1,25 @@
+# The negation of an interval of two limbs (docs/developer/design/upward-multi.md, "The kernels"):
+# the two pairs exchanged, exact, in every rounding mode, as the header's neg_r. Requires the
+# rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC
+# and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_neg_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xuh xul xnh xnl
+ensures:       encloses_interval zuh,zul znh,znl -x x=xuh,xul,xnh,xnl tight=exact bounded_when=abs_le(-x,omega) bounded_exactly
+min_precision: 1
+source:        neg_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Sum.v upward_neg_2_correct
+entry:         yes
+cone_exempt:   each lane is a bound of its own, copied; encloses_interval states what comes out
+
+zuh = copy(xnh) | znh = copy(xuh)    # the heads exchanged
+zul = copy(xnl) | znl = copy(xul)    # the second limbs exchanged

@@ -1,9 +1,10 @@
-// The example of "Experimental: two and four limbs rounded upward" (docs/concepts/experimental.md):
-// EXPERIMENTAL, NOT VERIFIED, opt-in, like the two headers it includes, in which no bound is proved.
-// It requires the rounding mode upward set by kairn::upward::Scope and the options of
+// The example of "Experimental: four limbs rounded upward" (docs/concepts/experimental.md):
+// EXPERIMENTAL, NOT VERIFIED, opt-in, like the two headers of four limbs it includes, in which no
+// bound is proved. It requires the rounding mode upward set by kairn::upward::Scope and the options of
 // docs/concepts/upward.md (GCC and Clang -frounding-math), and is not built with MSVC, which the
-// headers refuse. A sign that one and two limbs cannot decide and four can; the conversions from
-// and to the default Interval<double, 2>; a four-limb function on arrays. ctest builds it with
+// headers refuse. A sign that one and two limbs (the library's round-up intervals, kairn/upward.hpp
+// and kairn/upward2.hpp) cannot decide and four can; the conversions from and to the default
+// Interval<double, 2>; a four-limb function on arrays. ctest builds it with
 // kairn::upward and kairn::fma and the
 // build's flags (tests/experimental/CMakeLists.txt, experimental.example) and compares what it
 // prints with concepts_experimental.txt, which the page shows; it also checks each result itself,
@@ -12,13 +13,13 @@
 // --8<-- [start:opt_in]
 // The opt-in, before the first experimental header: no bound of these headers is proved.
 #define KAIRN_EXPERIMENTAL_UNVERIFIED
-#include <kairn/experimental/upward2.hpp>
 #include <kairn/experimental/upward4.hpp>
 #include <kairn/experimental/upward4_arrays.hpp>
 // --8<-- [end:opt_in]
 
 #include <kairn/kairn.hpp>
 #include <kairn/upward.hpp>
+#include <kairn/upward2.hpp>
 
 #include <cstdio>
 #include <string>
@@ -48,14 +49,19 @@ std::string text(const I& x) {
 }
 
 // --8<-- [start:sign]
-namespace u2 = kairn::experimental::upward2;
 namespace u4 = kairn::experimental::upward4;
+using U2 = kairn::upward::Interval<double, 2>;   // the library's, kairn/upward2.hpp
 
 // x^3 - (1 + 3 2^-52) - 3 2^-104 on an interval x: for x = [a, a], a = 1 + 2^-52, its exact value is
 // 2^-156, which needs 157 bits. Every operation runs inside the caller's kairn::upward::Scope.
 template <class I>
 I cubic(const I& x) {
     return x * x * x - (1 + 0x3p-52) - 0x3p-104;
+}
+// The same on two limbs, its products marked: kairn::unverified compiles whether the kernel of the
+// product is proved or not (docs/concepts/upward.md, "Two limbs").
+U2 cubic(const U2& x) {
+    return kairn::unverified(kairn::unverified(x) * x) * x - (1 + 0x3p-52) - 0x3p-104;
 }
 // --8<-- [end:sign]
 
@@ -65,12 +71,12 @@ int main() {
     // --8<-- [start:sign_call]
     const double a = 1 + 0x1p-52;
     kairn::upward::Interval<double> r1;
-    u2::Interval r2;
+    U2 r2;
     u4::Interval r4;
     {
         kairn::upward::Scope up;
         r1 = cubic(kairn::upward::Interval<double>(a));   // one limb
-        r2 = cubic(u2::Interval(a));                      // two limbs
+        r2 = cubic(U2(a));                                // two limbs
         r4 = cubic(u4::Interval(a));                      // four limbs
     }
     // lower(), upper() and the predicates are exact: any rounding mode.

@@ -1,0 +1,54 @@
+[
+ {
+  "cpu": 31,
+  "sibling": 95,
+  "samples": 1,
+  "spread": 1.0042,
+  "sibling_busy_max": 0.0,
+  "sibling_busy_mean": 0.0,
+  "cpu_busy_mean": 0.938,
+  "reason": "kept",
+  "file": "upward2-linux-clang-O3-r1.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:01:48"
+ },
+ {
+  "cpu": 31,
+  "sibling": 95,
+  "samples": 1,
+  "spread": 1.0054,
+  "sibling_busy_max": 0.002,
+  "sibling_busy_mean": 0.002,
+  "cpu_busy_mean": 0.998,
+  "reason": "kept",
+  "file": "upward2-linux-clang-O3-r2.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:01:59"
+ },
+ {
+  "cpu": 28,
+  "sibling": 92,
+  "samples": 1,
+  "spread": 1.0053,
+  "sibling_busy_max": 0.0,
+  "sibling_busy_mean": 0.0,
+  "cpu_busy_mean": 0.998,
+  "reason": "kept",
+  "file": "upward2-linux-clang-O3-r3.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:02:10"
+ },
+ {
+  "cpu": 28,
+  "sibling": 92,
+  "samples": 1,
+  "spread": 1.0028,
+  "sibling_busy_max": 0.004,
+  "sibling_busy_mean": 0.004,
+  "cpu_busy_mean": 0.994,
+  "reason": "kept",
+  "file": "upward2-linux-clang-O3-r4.json",
+  "attempt": 1,
+  "time": "2026-12-09 10:02:21"
+ }
+]

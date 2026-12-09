@@ -6,7 +6,6 @@
 /// kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math).
 #pragma once
 
-#include <kairn/experimental/upward2_forms.hpp>
 #include <kairn/experimental/upward4.hpp>
 
 namespace kairn::experimental::upward4::detail {
@@ -174,8 +173,29 @@ KAIRN_FORCEINLINE R4 add_inexact_r(const R4& x, const R4& y) noexcept {
 // mul_special.
 
 // Form "table": the operands of the case by a table of lane permutations (the two-limb experiment's
-// controls, upward2_forms.hpp, on each of the four registers), no branch but the one to the case x ∋ 0,
-// y ∋ 0 (two candidates, mul_zero_zero) and the cold path.
+// controls, copied below from its forms, which were removed with its header, on each of the four
+// registers), no branch but the one to the case x ∋ 0, y ∋ 0 (two candidates, mul_zero_zero) and the
+// cold path.
+#if KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_SSE || KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_NEON
+// The controls of the cases, six 64-bit words each: the lane picks of P (two words), of Q (two),
+// and the sign mask of Q (two). On x86-64 vpermilpd selects by bit 1 of each 64-bit control; on
+// AArch64 TBL takes byte indices, lane k of the source being bytes 8 k to 8 k + 7.
+#if KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_SSE
+inline constexpr std::uint64_t kPick0 = 0, kPick1 = 2;
+#else
+inline constexpr std::uint64_t kPick0 = 0x0706050403020100u, kPick1 = 0x0f0e0d0c0b0a0908u;
+#endif
+inline constexpr std::uint64_t kSign = 0x8000000000000000u;
+#define KAIRN_UPWARD4_CTL(k)                                                                                     \
+    {kCases[k].p0 == 1 ? kPick1 : kPick0, kCases[k].p1 == 1 ? kPick1 : kPick0, kCases[k].q0 == 1 ? kPick1 : kPick0, \
+     kCases[k].q1 == 1 ? kPick1 : kPick0, kCases[k].s0 ? kSign : 0, kCases[k].s1 ? kSign : 0}
+alignas(16) inline constexpr std::uint64_t kCtl[16][6] = {
+    KAIRN_UPWARD4_CTL(0),  KAIRN_UPWARD4_CTL(1),  KAIRN_UPWARD4_CTL(2),  KAIRN_UPWARD4_CTL(3),
+    KAIRN_UPWARD4_CTL(4),  KAIRN_UPWARD4_CTL(5),  KAIRN_UPWARD4_CTL(6),  KAIRN_UPWARD4_CTL(7),
+    KAIRN_UPWARD4_CTL(8),  KAIRN_UPWARD4_CTL(9),  KAIRN_UPWARD4_CTL(10), KAIRN_UPWARD4_CTL(11),
+    KAIRN_UPWARD4_CTL(12), KAIRN_UPWARD4_CTL(13), KAIRN_UPWARD4_CTL(14), KAIRN_UPWARD4_CTL(15)};
+#undef KAIRN_UPWARD4_CTL
+#endif
 #if KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_NEON
 KAIRN_FORCEINLINE int case4(const R4& x, const R4& y) noexcept {
     const uint64x2_t wx = vandq_u64(le0(x.r0), vcombine_u64(vcreate_u64(1), vcreate_u64(2)));
@@ -188,9 +208,9 @@ KAIRN_FORCEINLINE int case4(const R4& x, const R4& y) noexcept { return bits(le0
 
 #if KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_SSE
 KAIRN_FORCEINLINE void pick_case4(const R4& x, const R4& y, int k, R4& p, R4& q) noexcept {
-    const __m128i cp = _mm_load_si128(reinterpret_cast<const __m128i*>(&u2d::kCtl[k][0]));
-    const __m128i cq = _mm_load_si128(reinterpret_cast<const __m128i*>(&u2d::kCtl[k][2]));
-    const __m128d s = _mm_castsi128_pd(_mm_load_si128(reinterpret_cast<const __m128i*>(&u2d::kCtl[k][4])));
+    const __m128i cp = _mm_load_si128(reinterpret_cast<const __m128i*>(&kCtl[k][0]));
+    const __m128i cq = _mm_load_si128(reinterpret_cast<const __m128i*>(&kCtl[k][2]));
+    const __m128d s = _mm_castsi128_pd(_mm_load_si128(reinterpret_cast<const __m128i*>(&kCtl[k][4])));
     p = R4{_mm_permutevar_pd(x.r0, cp), _mm_permutevar_pd(x.r1, cp), _mm_permutevar_pd(x.r2, cp), _mm_permutevar_pd(x.r3, cp)};
     q = R4{_mm_xor_pd(_mm_permutevar_pd(y.r0, cq), s), _mm_xor_pd(_mm_permutevar_pd(y.r1, cq), s),
            _mm_xor_pd(_mm_permutevar_pd(y.r2, cq), s), _mm_xor_pd(_mm_permutevar_pd(y.r3, cq), s)};
@@ -201,9 +221,9 @@ KAIRN_FORCEINLINE V pickq4(V a, uint8x16_t c, uint64x2_t s) noexcept {
     return vreinterpretq_f64_u64(veorq_u64(vreinterpretq_u64_f64(pick4(a, c)), s));
 }
 KAIRN_FORCEINLINE void pick_case4(const R4& x, const R4& y, int k, R4& p, R4& q) noexcept {
-    const uint8x16_t cp = vld1q_u8(reinterpret_cast<const std::uint8_t*>(&u2d::kCtl[k][0]));
-    const uint8x16_t cq = vld1q_u8(reinterpret_cast<const std::uint8_t*>(&u2d::kCtl[k][2]));
-    const uint64x2_t s = vld1q_u64(&u2d::kCtl[k][4]);
+    const uint8x16_t cp = vld1q_u8(reinterpret_cast<const std::uint8_t*>(&kCtl[k][0]));
+    const uint8x16_t cq = vld1q_u8(reinterpret_cast<const std::uint8_t*>(&kCtl[k][2]));
+    const uint64x2_t s = vld1q_u64(&kCtl[k][4]);
     p = R4{pick4(x.r0, cp), pick4(x.r1, cp), pick4(x.r2, cp), pick4(x.r3, cp)};
     q = R4{pickq4(y.r0, cq, s), pickq4(y.r1, cq, s), pickq4(y.r2, cq, s), pickq4(y.r3, cq, s)};
 }
@@ -229,8 +249,9 @@ KAIRN_FORCEINLINE R4 mul_table(const R4& x, const R4& y) noexcept {
 }
 
 // Form "sel2": operands selected by the signs of the bounds with blends, two candidates per lane, the
-// greater kept (the two-limb form sel2's selection, upward2_forms.hpp, with its argument, on each of
-// the four registers): branch-free, two product networks.
+// greater kept (the two-limb form sel2's selection, now the kernel upward_mul_sel2_2 of
+// include/kairn/gen/upward2.hpp, with its argument, on each of the four registers): branch-free, two
+// product networks.
 KAIRN_FORCEINLINE void select2_4(const R4& x, const R4& y, R4& pa, R4& qa, R4& pb, R4& qb) noexcept {
     const M xle = le0(x.r0);   // lanes: b <= 0, a >= 0
     const M ylt = lt0(y.r0);   // lanes: d < 0, c > 0

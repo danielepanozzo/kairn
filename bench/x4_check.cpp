@@ -6,7 +6,7 @@
 // results, read as 8 numbers per element (the lower and the upper bound, each the exact sum of four),
 // must equal bit for bit those of its unit's reference (the same kernels on operands read through
 // volatile objects), and, for an enclosure, contain in exact arithmetic
-// (experiments/upward2/tests/exact.hpp) on the two-limb operands of x2::ops() (which every type's
+// (tests/api/upward2/exact.hpp) on the two-limb operands of x2::ops() (which every type's
 // operands contain):
 // - a loop of +, -, * (each kind of operands): the exact range of each element's operation; the square
 //   (on X, and on XR of random signs): the exact range of t^2;
@@ -31,7 +31,7 @@
 #include <xmmintrin.h>
 #endif
 
-#include "../experiments/upward2/tests/exact.hpp"
+#include "../tests/api/upward2/exact.hpp"
 #include "x4_unit.hpp"
 
 namespace kairn_bench::x4 {

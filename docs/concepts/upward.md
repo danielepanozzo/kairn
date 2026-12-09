@@ -19,11 +19,11 @@ calls). This page says what it is for, how its intervals are stored, what a prog
 guarantee for its results to hold, how it differs from the default interval, and what its checks
 see and do not see.
 
-Intervals of two and four limbs of `double` computed the same way, with these scopes and options,
-are in the headers `kairn/experimental/upward2.hpp` and `kairn/experimental/upward4.hpp`, which are
-**EXPERIMENTAL and NOT VERIFIED**: no bound of theirs is proved, and a file opts in to include them
-([Two and four limbs rounded upward](experimental.md)). Everything this page says of proofs is
-about `kairn/upward.hpp` alone.
+The interval of two limbs of `double` computed the same way, `kairn::upward::Interval<double, 2>`,
+is in `kairn/upward2.hpp`, with these scopes and options ([Two limbs](#two-limbs)); the rest of this
+page is about one limb but where that section says otherwise. An interval of four limbs is in the
+header `kairn/experimental/upward4.hpp`, which is **EXPERIMENTAL and NOT VERIFIED**: no bound of it is
+proved, and a file opts in to include it ([Four limbs rounded upward](experimental.md)).
 
 ## What it is for
 
@@ -293,7 +293,8 @@ operation compiles without the marker `kairn::unverified` only when its kernel i
 state: `kairn::unverified(x) + y`, `x.hull(kairn::unverified(y))`, and, for the members without an
 operand, on the marked interval itself, `kairn::unverified(x).is_empty()`; a function on arrays on a
 marked first input, `kairn::upward::add(z, kairn::unverified(x), y)`. In this version every kernel
-of the round-up interval is proved, so no operation needs the marker.
+of the one-limb round-up interval is proved, so no operation of it needs the marker (for two limbs,
+[Two limbs](#two-limbs)).
 
 ## Checks
 
@@ -451,3 +452,178 @@ checks build a program with it so:
 ```cmake
 --8<-- "tests/consume/add_subdirectory/CMakeLists.txt:6:7"
 ```
+
+## Two limbs
+
+`kairn/upward2.hpp`, which includes `kairn/upward.hpp` and which no other header includes, adds the
+round-up interval of two limbs, `kairn::upward::Interval<double, 2>`, and its functions on arrays on
+views `kairn::upward::View<double, 2>`: each bound a sum of two `double`s (about 106 bits), computed
+under the rounding mode upward with the same scopes, options, checks and rules as one limb (every
+section above holds of it, but where this one says otherwise). It is an opt-in alternative to the
+default `kairn::Interval<double, 2>`, used only for speed, and it is generated as the rest of the
+library is: every operation runs one kernel of `include/kairn/gen/upward2.hpp`, printed from the
+listings `gen/kernels/upward_*_2.kernel`, and no arithmetic is written by hand.
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward2.cpp:include"
+```
+
+**The names.** The one-limb type is now `Interval<T, K = 1>`, and its views `View<T, K = 1>`, so that
+`Interval<double>` means what it did and code that names it compiles unchanged;
+`Interval<double, 2>` and `View<double, 2>` are declared by `kairn/upward2.hpp`, and naming them
+without it fails to compile with a message that says to include it. A program's forward declaration
+`template <class T> class Interval;` in `kairn::upward`, or a use of the class as a template template
+argument of one parameter, no longer compiles, and the mangled names have changed (the library is
+headers only: a rebuild is enough). `double` only: `Interval<float, 2>` does not compile.
+
+**Storage.** The interval $[a, b]$ is two *upper pairs*, $(u_h, u_l)$ of value $b$ and $(n_h, n_l)$
+of value $-a$, each *upper-normalized*: $h = \mathrm{RU}(h + l)$, so that $l \le 0$ and $h$ alone is
+the tightest `double` above the bound. In registers the heads $(u_h, n_h)$ and the second limbs
+$(u_l, n_l)$, lane 0 the upper bound, as one limb holds $(u, n)$; in memory, and in `from_limbs` and
+`to_limbs`, $u_h, n_h, u_l, n_l$. The canonical states: the empty set (the heads quiet NaNs, the
+second limbs NaNs or zeros); a nonempty interval, each pair upper-normalized with finite limbs, or
+$(+\infty, 0)$ for an unbounded side, a head $\pm\Omega$ with a second limb zero, and $a \le b$. Every
+operation returns a canonical state and requires canonical operands (checked in a checked build).
+
+**What it has**, with the names of the one-limb type:
+
+- the constructors from one `double` or two (and `from_bounds`), with the cases of one limb (the
+  empty set when `hi < lo`, the whole line for a NaN or the same infinity twice), `empty()`,
+  `whole()`, `from_limbs` and `to_limbs`;
+- the exact members: `lower()` and `upper()` (the heads, the bounds rounded outward to `double`s;
+  $+\infty$ and $-\infty$ for the empty set), `is_empty()`, `is_finite()`, and the predicates of a
+  filter, `certainly_positive()`, `certainly_negative()` and `contains_zero()`;
+- `+`, `-` and `*` of two intervals and with a `double` on either side, unary `-`, `+=`, `-=` and
+  `*=`, `kairn::upward::sqr(x)` (tighter than `x * x` where `x` contains zero), and
+  `kairn::upward::width(x)` and `radius(x)`, rounded up;
+- the conversions, none implicit: `Interval<double, 2>(x)` of a one-limb `x` and `Interval<double>(y)`
+  of a two-limb `y` (the narrowest one-limb interval that contains it), both exact, in any mode;
+  `kairn::upward::from_interval(d)` of a default `kairn::Interval<double, 2>`, under the mode upward
+  (a bound whose second limb is not a number of the format is rounded outward), and
+  `kairn::upward::to_interval(y)` to it, under rounding to nearest, the same bounds;
+- the functions on arrays `kairn::upward::add`, `sub` and `mul` on views of four plain arrays,
+  `View<double, 2>(upper_heads, upper_tails, nlower_heads, nlower_tails, n)`, with the rules of one
+  limb ([above](#the-functions-on-arrays)): each holds its own scope, the views have the same length,
+  the result goes into an operand's arrays or arrays that overlap neither, and they are called by
+  their qualified names. The sum and the difference give each element the operator's set. The
+  product has a kernel of its own, `upward_mul_sel2_2`, which chooses its candidates by selects where
+  the operator's `upward_mul_2` branches: the same statement, but its result may differ from the
+  operator's in the last bits. Near overflow (a leading product or a candidate's head not below
+  the largest finite `double` in magnitude) an element takes the operator's `upward_mul_2`, and
+  its result is the operator's.
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward2.cpp:sign"
+```
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward2.cpp:sign_call"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_upward2.txt:2:3"
+```
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward2.cpp:convert"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_upward2.txt:4:6"
+```
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward2.cpp:arrays"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_upward2.txt:7:8"
+```
+
+The program is
+[`docs/examples/cpp/concepts_upward2.cpp`](https://github.com/danielepanozzo/kairn/blob/main/docs/examples/cpp/concepts_upward2.cpp),
+which ctest builds with `kairn::upward` and `kairn::fma` under each contraction setting and whose
+output it compares with the text above (`api.example.concepts_upward2`).
+
+**What is guaranteed.** Each kernel has a statement in the model of IEEE 754 with its operations
+rounded upward (`gen/claims_upward2.json`; the design page's
+[Statements](../developer/design/upward-multi.md#statements)). Those of the arithmetic say that the
+result is canonical, empty exactly when an operand is, and contains every value of the operation on members of the operands
+($0 \cdot \infty = 0$, the members being real numbers); and for bounded operands whose exact range is
+within half the overflow threshold, the result is bounded and each of its bounds is outside the exact
+one by at most $A|v| + B$, $v$ that bound, $u = 2^{-53}$ and $\eta = 2^{-1074}$:
+
+| Operations | $A$ | $B$ |
+|---|---|---|
+| sum, difference, with a `double` or not, and on arrays | $64 u^2$ | $16\eta$ |
+| product, square, product by a `double`, and the product on arrays | $40 u^2$ | $8\eta$ |
+| the conversion from the default `Interval<double, 2>` | $4 u^2$ | $0$ |
+
+`width` and `radius` give at least the width (half of it), and at most the width $W$ plus
+$64 u^2 W + 16\eta$, rounded up (half of that, rounded up), for $W$ within half the overflow
+threshold. These are not the tightest constants: the one-limb type is exactly rounded, this one is
+not. Near $\Omega$ a bound may become infinite where the exact one is finite; a bound beyond $\Omega$
+is infinite, and a head $\pm\Omega$ has a second limb zero. Where a product's leading products are
+not finite and below $\Omega$ in magnitude (an operand empty or unbounded, $0 \cdot \infty$, an
+overflow), it is the one-limb product of the heads, as wide as one limb's. The special cases otherwise
+follow `Interval<double, 2>`: the empty set, unbounded intervals, and the whole line for an infinite
+or NaN number operand. The sign of a zero bound is unspecified, as for one limb.
+
+**Which statements are proved** is on the [proofs page](../proofs/index.md). As for one limb, an
+operation compiles without the marker `kairn::unverified` only when its kernel is proved, and with
+the marker on an operand in every state (`kairn::unverified(x) * y`,
+`kairn::upward::sqr(kairn::unverified(x))`, `kairn::upward::mul(z, kairn::unverified(xs), ys)`). In
+this version all 21 kernels of two limbs are proved, so no operation of the type needs the marker;
+the example above marks its products all the same, so that it does not depend on the statuses.
+What is not machine-checked is what it is for one limb ([above](#what-the-program-guarantees)):
+that the operations that round run as IEEE 754's rounded upward, which the options and the scopes
+arrange; `x - t` and `t - x`, compositions through an exact negation; `is_finite()`, a test of bits;
+the functions on arrays as loops of their kernels.
+
+**What it does not have**, because no kernel of two limbs computes it: division, square root, the
+hull and the intersection, membership and inclusion (`contains`, `member`, the relations of
+`kairn::upward::ieee1788`), the comparisons (`less` and the others), `is_whole()` and
+`certainly_zero()`, the conversion to the default type as a member (`x.to_interval()`; the function
+`kairn::upward::to_interval(x)` is there), and the functions on arrays of a negation or with a number;
+nor, as for one limb, a midpoint, `split`, a `Ball`, or anything `constexpr`. Each fails to compile with
+a message that says so, as `x / y` does with
+`kairn::upward::Interval<double, 2> has no division: no two-limb kernel computes it`; the tests
+compile each (`api.upward2.reject.*`).
+
+**Where it compiles.** GCC and Clang, on x86-64 with fused multiply-add and on AArch64, which the
+tests run on Linux x86-64 and arm64 (GCC and Clang) and macOS arm64 (Apple clang): on x86-64 the
+generated header refuses a build without FMA (`-mfma`, which `kairn::fma` adds, or a `-march` that
+has it); with AVX2 the functions on arrays take four elements at a time; on AArch64 NEON. On another
+target, or where `KAIRN_UPWARD_FORM=KAIRN_UPWARD_FORM_NUMBERS` forces it, the form of two numbers is
+used, with a correctly rounded `std::fma`. **MSVC is refused** by an `#error` of the header: the
+barriers of its kernels are those of GCC and Clang. clang-cl is not refused but has never been
+tested, and the tests of two limbs are not registered with it; no Windows build of two limbs is
+tested.
+
+**The self-check.** In a file that includes `kairn/upward2.hpp` before the call,
+`kairn::upward::self_test()` also checks the kernels of two limbs: each against the generator's
+interpreter on fixed operands, read through volatile objects and written as literals; an operation
+merged with one before its scope, or moved below its end; each function on arrays against its kernel
+element by element.
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward2.cpp:self_test"
+```
+
+**What it costs**, measured on version 0.6.0 on an Apple M3 Max and an AMD EPYC 7452
+([the measurements](../developer/results/bench-upward.md#two-limbs)): in loops a sum takes 2.1 to
+5.6 ns and a product 1.7 to 3.3 ns, 0.21 to 0.35 and 0.04 to 0.07 of the time of the default
+`Interval<double, 2>`; a 3 by 3 determinant on points 0.10 to 0.14 of its time, about the time of
+`Ball<double, 2>`; 3.8 to 9.4 times the one-limb type's time for a sum, under twice for a product.
+The product on arrays, which does not branch on signs, takes 1.2 to 2.2 times a loop of the
+operator's product on operands whose signs repeat.
+
+**What is tested**, in the quick tier with the label `upward`: the exact checks of every operation
+and function on arrays on random operands of eleven classes and on every pair of a list of special
+values, in exact integer arithmetic (`api.upward2.check`, in each form of the registers and in a
+checked build; on a million cases per class in the full tier); the self-check in each form; a scope in
+one file and the operations in another; the reports of a checked build; what must not compile; the
+compiled kernels against the generator's interpreter, bit for bit, alone and composed
+(`crosscheck.compiled.upward2`); the instructions of the compiled kernels (`objcode.upward2`); and a
+consumer project, through `add_subdirectory` and through `find_package`
+([Testing](../developer/testing.md#two-limbs)).

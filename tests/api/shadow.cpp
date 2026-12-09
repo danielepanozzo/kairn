@@ -10,7 +10,10 @@
 // kairn/upward.hpp, the round-up interval, is included too, with KAIRN_UPWARD_OPTIONS_UNCHECKED:
 // it requires the rounding mode upward set by kairn::upward::Scope and the options of
 // docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict), and this file only
-// goes through the front end, so its guard has nothing to protect here.
+// goes through the front end, so its guard has nothing to protect here. kairn/upward2.hpp, the
+// round-up interval of two limbs, is included where it compiles: not with MSVC, which it refuses, nor
+// with clang-cl, with which it is not tested, and on x86 only with FMA (shadow.py passes the options
+// of kairn::fma).
 #if defined(KAIRN_TEST_GLOBALS)
 #include "shadow_globals.hpp"
 #endif
@@ -22,6 +25,10 @@
 #include <kairn/ball_vector.hpp>
 #define KAIRN_UPWARD_OPTIONS_UNCHECKED
 #include <kairn/upward.hpp>
+#if !defined(_MSC_VER) && (KAIRN_UPWARD_FORM != KAIRN_UPWARD_FORM_SSE2 || defined(__FMA__))
+#define KAIRN_TEST_UPWARD2 1
+#include <kairn/upward2.hpp>
+#endif
 
 namespace use_test {
 
@@ -533,12 +540,88 @@ double use_upward(UseT use_a, UseT use_b) {
     return use_sum + use_u[0];
 }
 
+#if defined(KAIRN_TEST_UPWARD2)
+// Every public operation of kairn/upward2.hpp once, each marked form beside the unmarked one where
+// the kernel is proved: the constructors and conversions, the operators with an interval and with a
+// number, the compound assignments, the members, the square, the width and the radius, the
+// functions on arrays. A template on double, so that the unmarked forms are tried only where their
+// kernel is proved (the requires-expressions depend on UseT).
+template <class UseT>
+double use_upward2(UseT use_a, UseT use_b) {
+    using U2 = kairn::upward::Interval<UseT, 2>;
+    using kairn::unverified;
+    double use_sum = 0;
+    U2 use_x(use_a), use_y(use_a, use_b), use_z;
+    {
+        kairn::upward::Scope use_s;
+        use_z = U2::from_bounds(use_a, use_b);
+        use_z = U2(unverified(use_a)) + U2(unverified(use_a), use_b) + U2::from_bounds(unverified(use_a), use_b);
+        use_z = U2(kairn::upward::Interval<UseT>(use_a)) + U2(unverified(kairn::upward::Interval<UseT>(use_b)));
+        use_z = U2::empty() + U2::whole();
+        use_z = unverified(use_x) + use_y;
+        use_z = unverified(use_x) - use_y;
+        use_z = unverified(use_x) * use_y;
+        use_z = unverified(use_x) + use_a;
+        use_z = use_a + unverified(use_x);
+        use_z = unverified(use_x) - use_a;
+        use_z = use_a - unverified(use_x);
+        use_z = unverified(use_x) * use_a;
+        use_z = use_a * unverified(use_x);
+        use_z = -unverified(use_x);
+        use_z += unverified(use_y);
+        use_z -= unverified(use_y);
+        use_z *= unverified(use_y);
+        use_z += unverified(use_a);
+        use_z -= unverified(use_a);
+        use_z *= unverified(use_a);
+        use_z = kairn::upward::sqr(unverified(use_z));
+        use_sum += kairn::upward::width(unverified(use_z)) + kairn::upward::radius(unverified(use_z));
+        use_z = kairn::upward::from_interval(unverified(kairn::Interval<UseT, 2>(use_a)));
+        if constexpr (requires { kairn::upward::from_interval(kairn::Interval<UseT, 2>(use_b)); })
+            use_z = kairn::upward::from_interval(kairn::Interval<UseT, 2>(use_b));
+        if constexpr (requires { use_x + use_y; }) use_z = use_x + use_y;
+        if constexpr (requires { use_x - use_y; }) use_z = use_x - use_y;
+        if constexpr (requires { use_x * use_y; }) use_z = use_x * use_y;
+        if constexpr (requires { use_x + use_a; }) use_z = use_x + use_a;
+        if constexpr (requires { use_x * use_a; }) use_z = use_x * use_a;
+        if constexpr (requires { -use_x; }) use_z = -use_x;
+        if constexpr (requires { kairn::upward::sqr(use_x); }) use_z = kairn::upward::sqr(use_x);
+        if constexpr (requires { kairn::upward::width(use_x); }) use_sum += kairn::upward::width(use_x);
+        if constexpr (requires { kairn::upward::radius(use_x); }) use_sum += kairn::upward::radius(use_x);
+    }
+    use_sum += use_z.lower() + use_z.upper() + use_z.is_empty() + use_z.is_finite() + use_z.certainly_positive() +
+               use_z.certainly_negative() + use_z.contains_zero();
+    use_sum += kairn::upward::to_interval(unverified(use_z)).lower().limb[0];
+    if constexpr (requires { kairn::upward::to_interval(use_z); })
+        use_sum += kairn::upward::to_interval(use_z).upper().limb[0];
+    const kairn::upward::Interval<UseT> use_one(use_z);
+    use_sum += use_one.upper();
+    UseT use_p[4];
+    use_z.to_limbs(use_p);
+    use_z = U2::from_limbs(use_p);
+    UseT use_uh[3] = {use_b, use_b, use_b}, use_ul[3] = {0, 0, 0}, use_nh[3] = {-use_a, -use_a, -use_a},
+         use_nl[3] = {0, 0, 0};
+    const kairn::upward::View<UseT, 2> use_vw(use_uh, use_ul, use_nh, use_nl, 3);
+    const kairn::upward::View<const UseT, 2> use_r(use_vw);
+    kairn::upward::add(use_vw, unverified(use_r), use_r);
+    kairn::upward::sub(use_vw, unverified(use_r), use_r);
+    kairn::upward::mul(use_vw, unverified(use_r), use_r);
+    if constexpr (requires { kairn::upward::add(use_vw, use_r, use_r); }) kairn::upward::add(use_vw, use_r, use_r);
+    if constexpr (requires { kairn::upward::sub(use_vw, use_r, use_r); }) kairn::upward::sub(use_vw, use_r, use_r);
+    if constexpr (requires { kairn::upward::mul(use_vw, use_r, use_r); }) kairn::upward::mul(use_vw, use_r, use_r);
+    return use_sum + use_p[0] + use_uh[0];
+}
+#endif
+
 }  // namespace use_test
 
 int main() {
     const kairn::Status use_status = kairn::self_test();
     const kairn::Status use_upward_status = kairn::upward::self_test();
-    const double use_upward_total = use_test::use_upward<double>(1.0, 2.0) + use_test::use_upward<float>(1.0f, 2.0f);
+    double use_upward_total = use_test::use_upward<double>(1.0, 2.0) + use_test::use_upward<float>(1.0f, 2.0f);
+#if defined(KAIRN_TEST_UPWARD2)
+    use_upward_total += use_test::use_upward2<double>(1.0, 2.0);
+#endif
     const double use_total = use_test::use_every_operation<double>(1.5, 0x1p-60) +
                              use_test::use_every_operation<float>(1.5f, 0x1p-30f);
     return use_status.ok() && use_upward_status.ok() && kairn::environment_ok() && use_total == use_total &&

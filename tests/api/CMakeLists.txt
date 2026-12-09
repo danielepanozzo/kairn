@@ -15,7 +15,8 @@
 #   runner (by packed forms only for the arithmetic of Packed<T, 1>; a kernel of the round-up
 #   interval by a form of the runner of <kairn/upward.hpp>), or is a building block, or is
 #   an entry kernel on the runner's short list of those not public yet; no entry kernel is a
-#   building block; and the lists below agree.
+#   building block; and the lists below agree. The entry kernels of the round-up interval of two
+#   limbs (gen/claims_upward2.json) are exactly those whose status <kairn/upward2.hpp> names.
 # - api.boundary.*: a product the program computes and passes in gives the result of the same
 #   operation on the rounded product, under each contraction setting; with the generated guard
 #   taken out of a copy of the headers, it must not where the compiler fuses.
@@ -429,7 +430,9 @@ if(Python3_Interpreter_FOUND AND EXISTS "${_api_claims}")
       "-DFOLDS_NOT_PUBLIC=${_api_folds_not_public}"
       "-DFOLDS_NOT_CHECKED=${KAIRN_NOT_YET_CROSS_CHECKED_FOLDS};${KAIRN_NOT_PUBLIC_YET_FOLDS}"
       "-DLOOPS=${_api_loops}" "-DLOOP_PARTS=${_api_loop_parts}"
-      "-DPACKED_HEADER=${_api_include}/kairn/packed.hpp" -P "${CMAKE_CURRENT_SOURCE_DIR}/coverage.cmake")
+      "-DPACKED_HEADER=${_api_include}/kairn/packed.hpp"
+      "-DUPWARD2_CLAIMS=${PROJECT_SOURCE_DIR}/gen/claims_upward2.json"
+      "-DUPWARD2_HEADER=${_api_include}/kairn/upward2.hpp" -P "${CMAKE_CURRENT_SOURCE_DIR}/coverage.cmake")
   set_tests_properties(api.oracle.coverage PROPERTIES LABELS "api;oracle")
   list(LENGTH _api_mapped _n)
   list(LENGTH _flags_names _n_flags)
@@ -1551,6 +1554,15 @@ set_tests_properties(api.constexpr api.environment PROPERTIES LABELS api)
 set(_upward_api_runners "")
 if(KAIRN_UPWARD_TESTS)
   add_subdirectory(upward)
+  # The round-up interval of two limbs, <kairn/upward2.hpp> (upward2/, labels upward and api): with
+  # GCC- and Clang-style compilers only. The header refuses MSVC; clang-cl, which it does not
+  # refuse, has never been tested with it, so no test is registered with it.
+  if(_msvc_style)
+    message(STATUS "Kairn tests: no test of kairn/upward2.hpp, the round-up interval of two limbs, with "
+      "${CMAKE_CXX_COMPILER_ID} in the MSVC style (the header refuses MSVC; clang-cl is not tested)")
+  else()
+    add_subdirectory(upward2)
+  endif()
 endif()
 # For ../full/upward/CMakeLists.txt: the kernels of the round-up interval that upward/ registers
 # api.oracle.upward_K.F for, and the runners it judges them through.

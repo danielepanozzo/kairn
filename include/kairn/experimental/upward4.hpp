@@ -21,8 +21,8 @@
 /// The interval [lo, hi] is kept as two *upper quadruples*: (u0, u1, u2, u3) with u0 + u1 + u2 + u3 >=
 /// hi and (n0, n1, n2, n3) with n0 + n1 + n2 + n3 >= -lo, so that both bounds are rounded the same way
 /// (RD(t) = -RU(-t)). The eight numbers sit in four registers of two lanes, R_i = (u_i, n_i), lane 0 the
-/// upper bound and lane 1 the negated lower bound, as in kairn::upward::Interval<double> and the
-/// two-limb experiment (kairn/experimental/upward2.hpp): one four-limb operation rounded up on the two
+/// upper bound and lane 1 the negated lower bound, as in kairn::upward::Interval<double> and
+/// kairn::upward::Interval<double, 2> (kairn/upward2.hpp): one four-limb operation rounded up on the two
 /// lanes computes both bounds. In memory: u0, n0, u1, n1, u2, n2, u3, n3. The *stored values* U and N
 /// are the bounds: the interval is exactly [-N, U].
 ///
@@ -48,7 +48,7 @@
 ///   that the narrower type can keep;
 /// - |a1 + a2 + a3| < gap(a0) <= 2^-52 |a0| for a normal a0, and likewise for each tail.
 ///
-/// States (as the two-limb experiment and Interval<double, 2>): the empty set has NaN first limbs in
+/// States (as kairn::upward::Interval<double, 2> and Interval<double, 2>): the empty set has NaN first limbs in
 /// both lanes (its later limbs are NaN or zero); the whole line is R0 = (+inf, +inf) with every later
 /// limb 0; [a, +inf] has u0 = +inf, u1 = u2 = u3 = 0; [-inf, b] has n0 = +inf and zero later limbs. No
 /// limb is -inf. A first limb +MAX or -MAX has zero later limbs; a first limb -MAX (an upper bound
@@ -85,9 +85,9 @@
 #error "kairn/experimental/upward4.hpp (EXPERIMENTAL) is not available with MSVC: its barriers need GNU inline assembly, and no MSVC build was part of the experiment (experiments/upward4/README.md)"
 #endif
 
-#include <kairn/experimental/upward2.hpp>
 #include <kairn/kairn.hpp>
 #include <kairn/upward.hpp>
+#include <kairn/upward2.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -95,12 +95,53 @@
 #include <cstring>
 #include <limits>
 
+// --- The register layer ------------------------------------------------------------------------------
+//
+// The registers of two lanes and their operations, which this header shares with no other: they were
+// the experimental two-limb header's (kairn/experimental/upward2.hpp, removed when the
+// round-up interval of two limbs, kairn/upward2.hpp, came to the library over generated kernels),
+// copied here unchanged with their macros, whose names stay those of that experiment so that the
+// programs and the build files that force a form keep working. KAIRN_UPWARD2_FORM selects the registers
+// of this header only (kairn/upward2.hpp follows KAIRN_UPWARD_FORM of kairn/upward.hpp): SSE (x86-64
+// with FMA: __m128d; the functions on arrays use 256-bit AVX2 registers where the file has AVX2), NEON
+// (AArch64: float64x2_t), NUMBERS (two doubles per register, any target, and any target where it is
+// forced: the fallback, which may be slow and must be right).
+#define KAIRN_UPWARD2_FORM_SSE 1
+#define KAIRN_UPWARD2_FORM_NEON 2
+#define KAIRN_UPWARD2_FORM_NUMBERS 3
+#if !defined(KAIRN_UPWARD2_FORM)
+#if (defined(__x86_64__) || defined(_M_X64)) && defined(__FMA__)
+#define KAIRN_UPWARD2_FORM KAIRN_UPWARD2_FORM_SSE
+#elif defined(__aarch64__) && (defined(__GNUC__) || defined(__clang__))
+#define KAIRN_UPWARD2_FORM KAIRN_UPWARD2_FORM_NEON
+#else
+#define KAIRN_UPWARD2_FORM KAIRN_UPWARD2_FORM_NUMBERS
+#endif
+#endif
+#if KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_SSE
+#if !(defined(__x86_64__) || defined(_M_X64)) || !defined(__FMA__)
+#error "KAIRN_UPWARD2_FORM_SSE needs x86-64 with FMA"
+#endif
+#include <immintrin.h>
+#elif KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_NEON
+#if !defined(__aarch64__)
+#error "KAIRN_UPWARD2_FORM_NEON is the form of AArch64"
+#endif
+#include <arm_neon.h>
+#elif KAIRN_UPWARD2_FORM != KAIRN_UPWARD2_FORM_NUMBERS
+#error "KAIRN_UPWARD2_FORM is KAIRN_UPWARD2_FORM_SSE, KAIRN_UPWARD2_FORM_NEON or KAIRN_UPWARD2_FORM_NUMBERS"
+#endif
+#if KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_SSE && defined(__AVX2__)
+#define KAIRN_UPWARD2_AVX2 1
+#else
+#define KAIRN_UPWARD2_AVX2 0
+#endif
+
 // --- The forms ---------------------------------------------------------------------------------------
 //
-// The register layer is the two-limb experiment's (kairn/experimental/upward2.hpp), selected by
-// KAIRN_UPWARD2_FORM: SSE (x86-64 with FMA, __m128d), NEON (AArch64, float64x2_t; every comparison an
-// integer test of the bits), NUMBERS (two plain doubles per register, any target: the fallback, slow
-// and right). An FMA is required: on x86-64 without -mfma the library's headers that this one includes
+// The register layer (above) is selected by KAIRN_UPWARD2_FORM: SSE (x86-64 with FMA, __m128d), NEON
+// (AArch64, float64x2_t; every comparison an integer test of the bits), NUMBERS (two plain doubles per
+// register, any target: the fallback, slow and right). An FMA is required: on x86-64 without -mfma the library's headers that this one includes
 // stop the build (kairn/gen/prelude.hpp: "Kairn needs hardware FMA"), and AArch64 always has it; NUMBERS,
 // the form of other targets or where it is forced, computes its fused operation with std::fma
 // (correctly rounded in every mode, slow where it is not an instruction).
@@ -122,11 +163,25 @@ namespace kairn::experimental::upward4 {
 
 namespace detail {
 
-namespace u2d = ::kairn::experimental::upward2::detail;
-using u2d::kInf;
-using u2d::kMax;
-using u2d::M;
-using u2d::V;
+// The register of two lanes and its mask, per form. Named types (external linkage), so that the
+// class below, which holds them, may be passed between files.
+#if KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_SSE
+using V = __m128d;
+using M = __m128d;
+#elif KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_NEON
+using V = float64x2_t;
+using M = uint64x2_t;
+#else
+struct V {
+    double v0, v1;
+};
+struct M {
+    bool m0, m1;
+};
+#endif
+
+inline constexpr double kInf = std::numeric_limits<double>::infinity();
+inline constexpr double kMax = std::numeric_limits<double>::max();
 
 /// The four registers of an interval, R_i = (u_i, n_i). A named type (external linkage), so that the
 /// class below, which holds it, may be passed between files.
@@ -147,45 +202,191 @@ inline thread_local long cold_count[3] = {0, 0, 0};
 // that each file runs its own copy (docs/developer/design/upward.md, "Linkage").
 namespace {
 
-using u2d::add;
-using u2d::any;
-using u2d::bar;
-using u2d::big;
-using u2d::bits;
-using u2d::blend;
-using u2d::check_mode;
-using u2d::clear;
-using u2d::dup0;
-using u2d::dup1;
-using u2d::eq;
-using u2d::flip;
-using u2d::fmadd;
-using u2d::isnan;
-using u2d::lane0;
-using u2d::lane1;
-using u2d::le0;
-using u2d::lt0;
-using u2d::mall;
-using u2d::mand;
-using u2d::mdup0;
-using u2d::mdup1;
-using u2d::mlane1;
-using u2d::mor;
-using u2d::mswap;
-using u2d::mul;
-using u2d::nanify;
-using u2d::neg;
-using u2d::pin;
-using u2d::sub;
-using u2d::swap;
-using u2d::vabs;
-using u2d::vload;
-using u2d::vmake;
-using u2d::vmax;
-using u2d::vmin;
-using u2d::vset;
-using u2d::vstore;
-using u2d::vzero;
+// --- The operations of a register of two lanes ------------------------------------------------------
+//
+// add, sub, mul: rounded by the current mode (upward inside a Scope). fmadd(a, b, c): a b + c rounded
+// once. vmin, vmax: the smaller or greater of two numbers that are not NaN. The comparisons give a
+// mask per lane. On AArch64 every comparison is an integer test of the bits: Clang under strict
+// floating point turns a vector comparison of doubles into scalar code (docs/developer/design/
+// upward.md, "The printers"); the bit tests differ from the IEEE comparison only on the sign of a
+// zero, noted where it is used.
+#if KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_SSE
+KAIRN_FORCEINLINE V vset(double a) noexcept { return _mm_set1_pd(a); }
+KAIRN_FORCEINLINE V vmake(double a0, double a1) noexcept { return _mm_set_pd(a1, a0); }
+KAIRN_FORCEINLINE V vzero() noexcept { return _mm_setzero_pd(); }
+KAIRN_FORCEINLINE double lane0(V a) noexcept { return _mm_cvtsd_f64(a); }
+KAIRN_FORCEINLINE double lane1(V a) noexcept { return _mm_cvtsd_f64(_mm_unpackhi_pd(a, a)); }
+KAIRN_FORCEINLINE V add(V a, V b) noexcept { return _mm_add_pd(a, b); }
+KAIRN_FORCEINLINE V sub(V a, V b) noexcept { return _mm_sub_pd(a, b); }
+KAIRN_FORCEINLINE V mul(V a, V b) noexcept { return _mm_mul_pd(a, b); }
+KAIRN_FORCEINLINE V fmadd(V a, V b, V c) noexcept { return _mm_fmadd_pd(a, b, c); }
+KAIRN_FORCEINLINE V vmin(V a, V b) noexcept { return _mm_min_pd(a, b); }
+KAIRN_FORCEINLINE V vmax(V a, V b) noexcept { return _mm_max_pd(a, b); }
+KAIRN_FORCEINLINE V neg(V a) noexcept { return _mm_xor_pd(a, _mm_set1_pd(-0.0)); }
+KAIRN_FORCEINLINE V vabs(V a) noexcept { return _mm_andnot_pd(_mm_set1_pd(-0.0), a); }
+KAIRN_FORCEINLINE V swap(V a) noexcept { return _mm_shuffle_pd(a, a, 1); }
+KAIRN_FORCEINLINE V dup0(V a) noexcept { return _mm_unpacklo_pd(a, a); }
+KAIRN_FORCEINLINE V dup1(V a) noexcept { return _mm_unpackhi_pd(a, a); }
+KAIRN_FORCEINLINE V blend(M m, V a, V b) noexcept { return _mm_blendv_pd(b, a, m); }   // a where m
+KAIRN_FORCEINLINE V clear(M m, V a) noexcept { return _mm_andnot_pd(m, a); }           // +0 where m
+KAIRN_FORCEINLINE V flip(M m, V a) noexcept { return _mm_xor_pd(a, _mm_and_pd(m, _mm_set1_pd(-0.0))); }   // -a where m
+KAIRN_FORCEINLINE V nanify(M m, V a) noexcept { return _mm_or_pd(a, m); }               // a NaN where m
+KAIRN_FORCEINLINE M mand(M a, M b) noexcept { return _mm_and_pd(a, b); }
+KAIRN_FORCEINLINE M mor(M a, M b) noexcept { return _mm_or_pd(a, b); }
+KAIRN_FORCEINLINE M mswap(M a) noexcept { return _mm_shuffle_pd(a, a, 1); }
+KAIRN_FORCEINLINE M mdup0(M a) noexcept { return _mm_unpacklo_pd(a, a); }
+KAIRN_FORCEINLINE M mdup1(M a) noexcept { return _mm_unpackhi_pd(a, a); }
+KAIRN_FORCEINLINE M le0(V a) noexcept { return _mm_cmple_pd(a, _mm_setzero_pd()); }
+KAIRN_FORCEINLINE M lt0(V a) noexcept { return _mm_cmplt_pd(a, _mm_setzero_pd()); }
+KAIRN_FORCEINLINE M eq(V a, V b) noexcept { return _mm_cmpeq_pd(a, b); }
+KAIRN_FORCEINLINE M isnan(V a) noexcept { return _mm_cmpunord_pd(a, a); }
+KAIRN_FORCEINLINE M ispinf(V a) noexcept { return _mm_cmpeq_pd(a, _mm_set1_pd(kInf)); }
+// NaN, an infinity, or |a| >= MAX.
+KAIRN_FORCEINLINE M big(V a) noexcept { return _mm_cmpnlt_pd(vabs(a), _mm_set1_pd(kMax)); }
+// NaN or an infinity.
+KAIRN_FORCEINLINE M nonfinite(V a) noexcept { return _mm_cmpnlt_pd(vabs(a), _mm_set1_pd(kInf)); }
+KAIRN_FORCEINLINE M mall() noexcept { return _mm_castsi128_pd(_mm_set1_epi32(-1)); }
+KAIRN_FORCEINLINE M mlane1() noexcept { return _mm_castsi128_pd(_mm_set_epi64x(-1, 0)); }
+KAIRN_FORCEINLINE int bits(M m) noexcept { return _mm_movemask_pd(m); }   // bit k: lane k
+KAIRN_FORCEINLINE bool any(M m) noexcept { return _mm_movemask_pd(m) != 0; }
+KAIRN_FORCEINLINE void bar(V& v) noexcept { KAIRN_DETAIL_UPWARD_BARRIER(v); }
+KAIRN_FORCEINLINE void pin(V& v) noexcept { KAIRN_DETAIL_UPWARD_PIN(v); }
+KAIRN_FORCEINLINE V vload(const double* p) noexcept { return _mm_loadu_pd(p); }
+KAIRN_FORCEINLINE void vstore(double* p, V v) noexcept { _mm_storeu_pd(p, v); }
+#elif KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_NEON
+KAIRN_FORCEINLINE uint64x2_t ubits(V a) noexcept { return vreinterpretq_u64_f64(a); }
+KAIRN_FORCEINLINE V vset(double a) noexcept { return vdupq_n_f64(a); }
+KAIRN_FORCEINLINE V vmake(double a0, double a1) noexcept { return vcombine_f64(vdup_n_f64(a0), vdup_n_f64(a1)); }
+KAIRN_FORCEINLINE V vzero() noexcept { return vdupq_n_f64(0.0); }
+KAIRN_FORCEINLINE double lane0(V a) noexcept { return vgetq_lane_f64(a, 0); }
+KAIRN_FORCEINLINE double lane1(V a) noexcept { return vgetq_lane_f64(a, 1); }
+KAIRN_FORCEINLINE V add(V a, V b) noexcept { return vaddq_f64(a, b); }
+KAIRN_FORCEINLINE V sub(V a, V b) noexcept { return vsubq_f64(a, b); }
+KAIRN_FORCEINLINE V mul(V a, V b) noexcept { return vmulq_f64(a, b); }
+KAIRN_FORCEINLINE V fmadd(V a, V b, V c) noexcept { return vfmaq_f64(c, a, b); }
+KAIRN_FORCEINLINE V vmin(V a, V b) noexcept { return vminq_f64(a, b); }
+KAIRN_FORCEINLINE V vmax(V a, V b) noexcept { return vmaxq_f64(a, b); }
+KAIRN_FORCEINLINE V neg(V a) noexcept { return vnegq_f64(a); }
+KAIRN_FORCEINLINE V vabs(V a) noexcept { return vabsq_f64(a); }
+KAIRN_FORCEINLINE V swap(V a) noexcept { return vextq_f64(a, a, 1); }
+KAIRN_FORCEINLINE V dup0(V a) noexcept { return vdupq_laneq_f64(a, 0); }
+KAIRN_FORCEINLINE V dup1(V a) noexcept { return vdupq_laneq_f64(a, 1); }
+KAIRN_FORCEINLINE V blend(M m, V a, V b) noexcept { return vbslq_f64(m, a, b); }
+KAIRN_FORCEINLINE V clear(M m, V a) noexcept { return vreinterpretq_f64_u64(vbicq_u64(ubits(a), m)); }
+KAIRN_FORCEINLINE V flip(M m, V a) noexcept {
+    return vreinterpretq_f64_u64(veorq_u64(ubits(a), vandq_u64(m, vdupq_n_u64(0x8000000000000000u))));
+}
+KAIRN_FORCEINLINE V nanify(M m, V a) noexcept { return vreinterpretq_f64_u64(vorrq_u64(ubits(a), m)); }
+KAIRN_FORCEINLINE M mand(M a, M b) noexcept { return vandq_u64(a, b); }
+KAIRN_FORCEINLINE M mor(M a, M b) noexcept { return vorrq_u64(a, b); }
+KAIRN_FORCEINLINE M mswap(M a) noexcept { return vextq_u64(a, a, 1); }
+KAIRN_FORCEINLINE M mdup0(M a) noexcept { return vdupq_laneq_u64(a, 0); }
+KAIRN_FORCEINLINE M mdup1(M a) noexcept { return vdupq_laneq_u64(a, 1); }
+// a <= 0: the sign bit set, or +0 (a NaN with the sign bit set too: only an empty operand has one).
+KAIRN_FORCEINLINE M le0(V a) noexcept { return vclezq_s64(vreinterpretq_s64_f64(a)); }
+// a < 0, except that -0 counts as negative: used only where both choices give the same values.
+KAIRN_FORCEINLINE M lt0(V a) noexcept { return vcltzq_s64(vreinterpretq_s64_f64(a)); }
+// The same bits (+0 and -0 differ: used only where either answer gives the same values).
+KAIRN_FORCEINLINE M eq(V a, V b) noexcept { return vceqq_u64(ubits(a), ubits(b)); }
+KAIRN_FORCEINLINE uint64x2_t abits(V a) noexcept { return vandq_u64(ubits(a), vdupq_n_u64(0x7fffffffffffffffu)); }
+KAIRN_FORCEINLINE M isnan(V a) noexcept { return vcgtq_u64(abits(a), vdupq_n_u64(0x7ff0000000000000u)); }
+KAIRN_FORCEINLINE M ispinf(V a) noexcept { return vceqq_u64(ubits(a), vdupq_n_u64(0x7ff0000000000000u)); }
+KAIRN_FORCEINLINE M big(V a) noexcept { return vcgeq_u64(abits(a), vdupq_n_u64(0x7fefffffffffffffu)); }
+KAIRN_FORCEINLINE M nonfinite(V a) noexcept { return vcgeq_u64(abits(a), vdupq_n_u64(0x7ff0000000000000u)); }
+KAIRN_FORCEINLINE M mall() noexcept { return vdupq_n_u64(~std::uint64_t{0}); }
+KAIRN_FORCEINLINE M mlane1() noexcept { return vcombine_u64(vcreate_u64(0), vcreate_u64(~std::uint64_t{0})); }
+KAIRN_FORCEINLINE int bits(M m) noexcept {
+    return int(vgetq_lane_u64(m, 0) & 1u) | int(vgetq_lane_u64(m, 1) & 2u);
+}
+KAIRN_FORCEINLINE bool any(M m) noexcept { return vmaxvq_u32(vreinterpretq_u32_u64(m)) != 0; }
+KAIRN_FORCEINLINE void bar(V& v) noexcept { KAIRN_DETAIL_UPWARD_BARRIER(v); }
+KAIRN_FORCEINLINE void pin(V& v) noexcept { KAIRN_DETAIL_UPWARD_PIN(v); }
+KAIRN_FORCEINLINE V vload(const double* p) noexcept { return vld1q_f64(p); }
+KAIRN_FORCEINLINE void vstore(double* p, V v) noexcept { vst1q_f64(p, v); }
+#else
+KAIRN_FORCEINLINE V vset(double a) noexcept { return {a, a}; }
+KAIRN_FORCEINLINE V vmake(double a0, double a1) noexcept { return {a0, a1}; }
+KAIRN_FORCEINLINE V vzero() noexcept { return {0.0, 0.0}; }
+KAIRN_FORCEINLINE double lane0(V a) noexcept { return a.v0; }
+KAIRN_FORCEINLINE double lane1(V a) noexcept { return a.v1; }
+KAIRN_FORCEINLINE V add(V a, V b) noexcept { return {a.v0 + b.v0, a.v1 + b.v1}; }
+KAIRN_FORCEINLINE V sub(V a, V b) noexcept { return {a.v0 - b.v0, a.v1 - b.v1}; }
+KAIRN_FORCEINLINE V mul(V a, V b) noexcept { return {a.v0 * b.v0, a.v1 * b.v1}; }
+KAIRN_FORCEINLINE V fmadd(V a, V b, V c) noexcept { return {std::fma(a.v0, b.v0, c.v0), std::fma(a.v1, b.v1, c.v1)}; }
+KAIRN_FORCEINLINE V vmin(V a, V b) noexcept { return {b.v0 < a.v0 ? b.v0 : a.v0, b.v1 < a.v1 ? b.v1 : a.v1}; }
+KAIRN_FORCEINLINE V vmax(V a, V b) noexcept { return {a.v0 > b.v0 ? a.v0 : b.v0, a.v1 > b.v1 ? a.v1 : b.v1}; }
+KAIRN_FORCEINLINE V neg(V a) noexcept { return {-a.v0, -a.v1}; }
+KAIRN_FORCEINLINE V vabs(V a) noexcept { return {std::fabs(a.v0), std::fabs(a.v1)}; }
+KAIRN_FORCEINLINE V swap(V a) noexcept { return {a.v1, a.v0}; }
+KAIRN_FORCEINLINE V dup0(V a) noexcept { return {a.v0, a.v0}; }
+KAIRN_FORCEINLINE V dup1(V a) noexcept { return {a.v1, a.v1}; }
+KAIRN_FORCEINLINE V blend(M m, V a, V b) noexcept { return {m.m0 ? a.v0 : b.v0, m.m1 ? a.v1 : b.v1}; }
+KAIRN_FORCEINLINE V clear(M m, V a) noexcept { return {m.m0 ? 0.0 : a.v0, m.m1 ? 0.0 : a.v1}; }
+KAIRN_FORCEINLINE V flip(M m, V a) noexcept { return {m.m0 ? -a.v0 : a.v0, m.m1 ? -a.v1 : a.v1}; }
+KAIRN_FORCEINLINE V nanify(M m, V a) noexcept {
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+    return {m.m0 ? nan : a.v0, m.m1 ? nan : a.v1};
+}
+KAIRN_FORCEINLINE M mand(M a, M b) noexcept { return {a.m0 && b.m0, a.m1 && b.m1}; }
+KAIRN_FORCEINLINE M mor(M a, M b) noexcept { return {a.m0 || b.m0, a.m1 || b.m1}; }
+KAIRN_FORCEINLINE M mswap(M a) noexcept { return {a.m1, a.m0}; }
+KAIRN_FORCEINLINE M mdup0(M a) noexcept { return {a.m0, a.m0}; }
+KAIRN_FORCEINLINE M mdup1(M a) noexcept { return {a.m1, a.m1}; }
+KAIRN_FORCEINLINE M le0(V a) noexcept { return {a.v0 <= 0, a.v1 <= 0}; }
+KAIRN_FORCEINLINE M lt0(V a) noexcept { return {a.v0 < 0, a.v1 < 0}; }
+KAIRN_FORCEINLINE M eq(V a, V b) noexcept { return {a.v0 == b.v0, a.v1 == b.v1}; }
+KAIRN_FORCEINLINE M isnan(V a) noexcept { return {a.v0 != a.v0, a.v1 != a.v1}; }
+KAIRN_FORCEINLINE M ispinf(V a) noexcept { return {a.v0 == kInf, a.v1 == kInf}; }
+KAIRN_FORCEINLINE M big(V a) noexcept { return {!(std::fabs(a.v0) < kMax), !(std::fabs(a.v1) < kMax)}; }
+KAIRN_FORCEINLINE M nonfinite(V a) noexcept { return {!(std::fabs(a.v0) < kInf), !(std::fabs(a.v1) < kInf)}; }
+KAIRN_FORCEINLINE M mall() noexcept { return {true, true}; }
+KAIRN_FORCEINLINE M mlane1() noexcept { return {false, true}; }
+KAIRN_FORCEINLINE int bits(M m) noexcept { return int(m.m0) | (int(m.m1) << 1); }
+KAIRN_FORCEINLINE bool any(M m) noexcept { return m.m0 || m.m1; }
+KAIRN_FORCEINLINE void bar(V& v) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(v.v0);
+    KAIRN_DETAIL_UPWARD_BARRIER(v.v1);
+}
+KAIRN_FORCEINLINE void pin(V& v) noexcept {
+    KAIRN_DETAIL_UPWARD_PIN(v.v0);
+    KAIRN_DETAIL_UPWARD_PIN(v.v1);
+}
+KAIRN_FORCEINLINE V vload(const double* p) noexcept { return {p[0], p[1]}; }
+KAIRN_FORCEINLINE void vstore(double* p, V v) noexcept {
+    p[0] = v.v0;
+    p[1] = v.v1;
+}
+#endif
+
+#if KAIRN_UPWARD2_AVX2
+// The same operations on four lanes (the functions on arrays: one element per lane).
+using V4 = __m256d;
+KAIRN_FORCEINLINE V4 vset4(double a) noexcept { return _mm256_set1_pd(a); }
+KAIRN_FORCEINLINE V4 add(V4 a, V4 b) noexcept { return _mm256_add_pd(a, b); }
+KAIRN_FORCEINLINE V4 sub(V4 a, V4 b) noexcept { return _mm256_sub_pd(a, b); }
+KAIRN_FORCEINLINE V4 mul(V4 a, V4 b) noexcept { return _mm256_mul_pd(a, b); }
+KAIRN_FORCEINLINE V4 fmadd(V4 a, V4 b, V4 c) noexcept { return _mm256_fmadd_pd(a, b, c); }
+KAIRN_FORCEINLINE V4 vmin(V4 a, V4 b) noexcept { return _mm256_min_pd(a, b); }
+KAIRN_FORCEINLINE V4 vmax(V4 a, V4 b) noexcept { return _mm256_max_pd(a, b); }
+KAIRN_FORCEINLINE V4 neg(V4 a) noexcept { return _mm256_xor_pd(a, _mm256_set1_pd(-0.0)); }
+KAIRN_FORCEINLINE V4 vabs(V4 a) noexcept { return _mm256_andnot_pd(_mm256_set1_pd(-0.0), a); }
+KAIRN_FORCEINLINE V4 blend(V4 m, V4 a, V4 b) noexcept { return _mm256_blendv_pd(b, a, m); }
+KAIRN_FORCEINLINE V4 clear(V4 m, V4 a) noexcept { return _mm256_andnot_pd(m, a); }
+KAIRN_FORCEINLINE V4 flip(V4 m, V4 a) noexcept { return _mm256_xor_pd(a, _mm256_and_pd(m, _mm256_set1_pd(-0.0))); }
+KAIRN_FORCEINLINE V4 mand(V4 a, V4 b) noexcept { return _mm256_and_pd(a, b); }
+KAIRN_FORCEINLINE V4 mor(V4 a, V4 b) noexcept { return _mm256_or_pd(a, b); }
+KAIRN_FORCEINLINE V4 le0(V4 a) noexcept { return _mm256_cmp_pd(a, _mm256_setzero_pd(), _CMP_LE_OQ); }
+KAIRN_FORCEINLINE V4 lt0(V4 a) noexcept { return _mm256_cmp_pd(a, _mm256_setzero_pd(), _CMP_LT_OQ); }
+KAIRN_FORCEINLINE V4 eq(V4 a, V4 b) noexcept { return _mm256_cmp_pd(a, b, _CMP_EQ_OQ); }
+KAIRN_FORCEINLINE V4 ispinf(V4 a) noexcept { return _mm256_cmp_pd(a, _mm256_set1_pd(kInf), _CMP_EQ_OQ); }
+KAIRN_FORCEINLINE V4 big(V4 a) noexcept { return _mm256_cmp_pd(vabs(a), _mm256_set1_pd(kMax), _CMP_NLT_UQ); }
+KAIRN_FORCEINLINE bool any(V4 m) noexcept { return _mm256_movemask_pd(m) != 0; }
+KAIRN_FORCEINLINE void bar(V4& v) noexcept { KAIRN_DETAIL_UPWARD_BARRIER(v); }
+KAIRN_FORCEINLINE void pin(V4& v) noexcept { KAIRN_DETAIL_UPWARD_PIN(v); }
+#endif
+
+// The assertion of a checked build, as kairn/upward.hpp makes it before each operation that rounds.
+KAIRN_FORCEINLINE void check_mode() noexcept { (void)::kairn::upward::detail::check_upward(); }
 
 // The same operations on one number, for the cold paths (one lane at a time), rounded by the current
 // mode (upward inside a Scope); fmadd is std::fma, one rounding.
@@ -199,7 +400,8 @@ KAIRN_FORCEINLINE double neg(double a) noexcept { return -a; }
 
 // --- The two building blocks of sums, under the mode upward ------------------------------------------
 //
-// The two-limb experiment's (upward2.hpp, where each has its reasons in full), as templates of this
+// The two-limb experiment's (its reasons in full are in experiments/upward2/README.md and in the
+// history of its header, kairn/experimental/upward2.hpp, now removed), as templates of this
 // file so that they also run on one number (the cold paths) and on four lanes (the forms of AVX2):
 // two_sum(a, b) -> (s, t) with s + t >= a + b for any numbers with no overflow, t = RU(a + b - s) (the
 // smaller of the two orders of Fast2Sum's last two operations, one of which is exact by Boldo,
@@ -288,7 +490,7 @@ KAIRN_FORCEINLINE M veq(V a, V b) noexcept { return _mm_cmpeq_pd(a, b); }       
 // |z| >= t (t >= 0), or z == 0
 KAIRN_FORCEINLINE M not_small(V z, V t) noexcept { return _mm_or_pd(_mm_cmpge_pd(vabs(z), t), _mm_cmpeq_pd(z, _mm_setzero_pd())); }
 #elif KAIRN_UPWARD2_FORM == KAIRN_UPWARD2_FORM_NEON
-KAIRN_FORCEINLINE M ge_abs(V a, V b) noexcept { return vcgeq_u64(u2d::abits(a), u2d::abits(b)); }
+KAIRN_FORCEINLINE M ge_abs(V a, V b) noexcept { return vcgeq_u64(abits(a), abits(b)); }
 KAIRN_FORCEINLINE M mblend(M m, M a, M b) noexcept { return vbslq_u64(m, a, b); }
 KAIRN_FORCEINLINE bool all_set(M m) noexcept { return vminvq_u32(vreinterpretq_u32_u64(m)) != 0; }
 KAIRN_FORCEINLINE M mornot(M a, M b) noexcept { return vornq_u64(a, b); }
@@ -296,8 +498,8 @@ KAIRN_FORCEINLINE M mornot(M a, M b) noexcept { return vornq_u64(a, b); }
 // does not round to zero), tested by its bits without the sign.
 KAIRN_FORCEINLINE M veq(V a, V b) noexcept { return vceqzq_u64(vshlq_n_u64(vreinterpretq_u64_f64(sub(a, b)), 1)); }
 KAIRN_FORCEINLINE M not_small(V z, V t) noexcept {
-    const uint64x2_t az = u2d::abits(z);
-    return vorrq_u64(vcgeq_u64(az, u2d::abits(t)), vceqzq_u64(az));
+    const uint64x2_t az = abits(z);
+    return vorrq_u64(vcgeq_u64(az, abits(t)), vceqzq_u64(az));
 }
 #else
 KAIRN_FORCEINLINE M ge_abs(V a, V b) noexcept { return {std::fabs(a.v0) >= std::fabs(b.v0), std::fabs(a.v1) >= std::fabs(b.v1)}; }
@@ -318,7 +520,7 @@ template <class P>
 KAIRN_FORCEINLINE P bcast(double a) noexcept {
     if constexpr (sizeof(P) == sizeof(V)) return vset(a);
 #if KAIRN_UPWARD2_AVX2
-    else return u2d::vset4(a);
+    else return vset4(a);
 #endif
 }
 template <class P>
@@ -326,7 +528,6 @@ KAIRN_FORCEINLINE typename Mask<P>::type all_mask() noexcept {
     return mall();
 }
 #if KAIRN_UPWARD2_AVX2
-using u2d::V4;
 // GCC warns that the vector attribute of __m256d is ignored on a template argument (-Wignored-attributes);
 // the specialization only names the type, so the warning is silenced here.
 #if defined(__GNUC__) && !defined(__clang__)
@@ -632,7 +833,7 @@ KAIRN_FORCEINLINE void qadd_sloppy(P x0, P x1, P x2, P x3, P y0, P y1, P y2, P y
 // underflows: below, the errors of the products are not numbers of the format, and the exact cold
 // path computes the product. The negation of p in e00 is exact (rule U3 of the design page is
 // about negating a rounded result in place of the rounding of a negation; here the exact negation of p
-// is what is meant, as in the two-limb pair_mul).
+// is what is meant, as in the two-limb experiment's pair_mul).
 template <class P, bool kMixed = false>
 KAIRN_FORCEINLINE void qmul(P a0, P a1, P a2, P a3, P b0, P b1, P b2, P b3, P& p, P& z0, P& z1, P& z2, P& z3,
                             typename Mask<P>::type& ok) noexcept {
@@ -1024,15 +1225,51 @@ KAIRN_DETAIL_COLD R4 qmul2_special(R4 p, R4 q, R4 p2, R4 q2, R4 x, R4 y) noexcep
 //
 // One candidate per lane chosen by branches on the signs of the bounds' first limbs (normalized: the
 // sign of a first limb is the sign of the bound), two in the case where both operands contain zero in
-// their interior; the case table of the two-limb experiment (upward2.hpp, kCases): P takes lane i of x
+// their interior; the case table of the two-limb experiment (kCases below): P takes lane i of x
 // (0 = xu = b, 1 = xn = -a), Q lane j of y (0 = yu = d, 1 = yn = -c), negated where s is set. The
 // operands are moved by the same lanes<> on each of the four registers, and every case shares one
 // product network. The fast path holds when every leading product computed is finite with |p| < MAX
 // and the result passes normal(); otherwise (an empty or unbounded operand, 0 times an infinity, an
 // overflow, a head +-MAX, a carry left by the fixed sequence) mul_special, right for every canonical
 // operand. The forms measured against it are in upward4_forms.hpp.
-using u2d::Case;
-using u2d::kCases;
+// Forms "table" and "branch": one candidate per lane, its operands chosen by the case of the signs,
+// except when both operands contain zero in their interior (two per lane, as sel2 has them there).
+// x's case: bit 0 b <= 0, bit 1 a >= 0 (both: x = [0, 0], taken as a >= 0); y's: bit 0 d <= 0, bit 1
+// c >= 0 (both taken as c >= 0). Lane 0 computes the upper bound, lane 1 the negated lower one; P
+// takes lane i of x (0 = xu = b, 1 = xn = -a), Q lane j of y (0 = yu = d, 1 = yn = -c), negated
+// where s is set:
+//   x >= 0, y >= 0: (b d, -a c) = (xu yu, xn (-yn))        P (0, 1) Q (0, 1) s (0, 1)
+//   x >= 0, y <= 0: (a d, -b c) = (xn (-yu), xu yn)        P (1, 0) Q (0, 1) s (1, 0)
+//   x >= 0, y ∋ 0:  (b d, -b c) = (xu yu, xu yn)           P (0, 0) Q (0, 1) s (0, 0)
+//   x <= 0, y >= 0: (b c, -a d) = (xu (-yn), xn yu)        P (0, 1) Q (1, 0) s (1, 0)
+//   x <= 0, y <= 0: (a c, -b d) = (xn yn, xu (-yu))        P (1, 0) Q (1, 0) s (0, 1)
+//   x <= 0, y ∋ 0:  (a c, -a d) = (xn yn, xn yu)           P (1, 1) Q (1, 0) s (0, 0)
+//   x ∋ 0, y >= 0:  (b d, -a d) = (xu yu, xn yu)           P (0, 1) Q (0, 0) s (0, 0)
+//   x ∋ 0, y <= 0:  (a c, -b c) = (xn yn, xu yn)           P (1, 0) Q (1, 1) s (0, 0)
+//   x ∋ 0, y ∋ 0:   max of (xn, xn) (yn, yu) and (xu, xu) (yu, yn)
+// Each line is the classical case table of interval multiplication.
+struct Case {
+    int p0, p1, q0, q1, s0, s1;
+};
+inline constexpr Case kCases[16] = {
+    // index xc + 4 yc
+    {-1, -1, -1, -1, 0, 0},   // x ∋ 0, y ∋ 0: two candidates
+    {1, 1, 1, 0, 0, 0},       // x <= 0, y ∋ 0
+    {0, 0, 0, 1, 0, 0},       // x >= 0, y ∋ 0
+    {0, 0, 0, 1, 0, 0},       // x = 0, y ∋ 0 (as x >= 0)
+    {1, 0, 1, 1, 0, 0},       // x ∋ 0, y <= 0
+    {1, 0, 1, 0, 0, 1},       // x <= 0, y <= 0
+    {1, 0, 0, 1, 1, 0},       // x >= 0, y <= 0
+    {1, 0, 0, 1, 1, 0},       // x = 0, y <= 0
+    {0, 1, 0, 0, 0, 0},       // x ∋ 0, y >= 0
+    {0, 1, 1, 0, 1, 0},       // x <= 0, y >= 0
+    {0, 1, 0, 1, 0, 1},       // x >= 0, y >= 0
+    {0, 1, 0, 1, 0, 1},       // x = 0, y >= 0
+    {0, 1, 0, 0, 0, 0},       // x ∋ 0, y = 0 (as y >= 0)
+    {0, 1, 1, 0, 1, 0},       // x <= 0, y = 0
+    {0, 1, 0, 1, 0, 1},       // x >= 0, y = 0
+    {0, 1, 0, 1, 0, 1},       // x = 0, y = 0
+};
 
 template <int P0, int P1>
 KAIRN_FORCEINLINE V lanes(V a) noexcept {
@@ -1347,7 +1584,7 @@ private:
 
 // --- The operations (internal linkage; each needs a kairn::upward::Scope) -----------------------------
 //
-// Forced inline, as the two-limb operations (their kernels are forced inline into them).
+// Forced inline, as the operations of kairn/upward2.hpp (their kernels are forced inline into them).
 
 /// x + y.
 [[maybe_unused]] static KAIRN_FORCEINLINE Interval operator+(const Interval& x, const Interval& y) noexcept {
@@ -1440,18 +1677,22 @@ private:
     return r;
 }
 
-/// From the two-limb round-up interval: (h, l, 0, 0) for each upper pair, exact (an upper-normalized
-/// pair is a normalized quadruple with zero third and fourth limbs). Any rounding mode.
-[[maybe_unused]] static KAIRN_FORCEINLINE Interval from_upward2(const ::kairn::experimental::upward2::Interval& x) noexcept {
-    if (x.is_empty()) return Interval::empty();
+/// From the round-up interval of two limbs, kairn::upward::Interval<double, 2> (kairn/upward2.hpp):
+/// (h, l, 0, 0) for each upper pair, exact (an upper-normalized pair is a normalized quadruple with zero
+/// third and fourth limbs). Any rounding mode.
+[[maybe_unused]] static KAIRN_FORCEINLINE Interval from_upward2(const ::kairn::upward::Interval<double, 2>& x) noexcept {
+    double p[4];   // uh, nh, ul, nl
+    x.to_limbs(p);
+    if (p[0] != p[0]) return Interval::empty();
     const detail::V z = detail::vzero();
-    return Interval(detail::R4{x.r_.h, x.r_.l, z, z});
+    return Interval(detail::R4{detail::vmake(p[0], p[1]), detail::vmake(p[2], p[3]), z, z});
 }
-/// To the two-limb round-up interval: the first two limbs of each quadruple (an upper pair of it,
+/// To the round-up interval of two limbs: the first two limbs of each quadruple (an upper pair of it,
 /// upper-normalized: a1 = RU(a1 + a2 + a3) >= the tail, and (a0, a1) is the invariant's first pair).
 /// Exact moves; any rounding mode.
-[[maybe_unused]] static KAIRN_FORCEINLINE ::kairn::experimental::upward2::Interval to_upward2(const Interval& x) noexcept {
-    return ::kairn::experimental::upward2::Interval(::kairn::experimental::upward2::detail::R{x.r_.r0, x.r_.r1});
+[[maybe_unused]] static KAIRN_FORCEINLINE ::kairn::upward::Interval<double, 2> to_upward2(const Interval& x) noexcept {
+    const double p[4] = {detail::lane0(x.r_.r0), detail::lane1(x.r_.r0), detail::lane0(x.r_.r1), detail::lane1(x.r_.r1)};
+    return ::kairn::upward::Interval<double, 2>::from_limbs(p);
 }
 /// From kairn::upward::Interval<double>: (u, 0, 0, 0), (n, 0, 0, 0), exact. Any rounding mode.
 [[maybe_unused]] static KAIRN_FORCEINLINE Interval from_upward1(const ::kairn::upward::Interval<double>& x) noexcept {
@@ -1494,12 +1735,13 @@ private:
     return Interval(z);
 }
 /// To the default Interval<double, 2>, UNDER ROUNDING TO NEAREST (outside a Scope, or inside a
-/// kairn::upward::NearestScope): through the two-limb round-up interval (to_upward2, then its
-/// to_interval: Fast2Sum rounded to nearest of each upper pair, exact), so the default interval's
-/// bounds are the first two limbs' values, which contain the quadruples' (their later limbs are not
-/// positive); the excess is that of the truncation, below 2^-104 of the bound.
+/// kairn::upward::NearestScope): through the round-up interval of two limbs (to_upward2, then
+/// kairn::upward::to_interval, kernel upward_to_interval_2: Fast2Sum rounded to nearest of each upper
+/// pair, exact), so the default interval's bounds are the first two limbs' values, which contain the
+/// quadruples' (their later limbs are not positive); the excess is that of the truncation, below 2^-104
+/// of the bound. Marked (kairn::unverified), as everything in this header is unverified.
 [[maybe_unused]] static KAIRN_FORCEINLINE ::kairn::Interval<double, 2> to_interval(const Interval& x) noexcept {
-    return ::kairn::experimental::upward2::to_interval(to_upward2(x));
+    return ::kairn::upward::to_interval(::kairn::unverified(to_upward2(x)));
 }
 
 }  // namespace kairn::experimental::upward4

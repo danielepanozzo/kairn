@@ -69,3 +69,16 @@ clean:
 	rm -f Makefile.rocq Makefile.rocq.conf .Makefile.rocq.d audit/*.out audit/*.vo audit/*.vok audit/*.vos audit/*.glob audit/.*.aux
 
 .PHONY: all build audit gen clean
+
+# The two-limb round-up interval (docs/developer/design/upward-multi.md, "Statements"): its generated
+# model and statements among the generated files, and the audit of the theorems of its statements,
+# a prerequisite of audit (it runs before audit's own steps).
+GENERATED += gen/Upward2Model.vo gen/Upward2Statements.vo
+audit: audit-upward2
+audit-upward2: build
+	@echo "== assumptions of the theorem of every two-limb kernel of the round-up interval"
+	@$(ROCQ) compile $(LIBS) gen/Upward2Audit.v > audit/Upward2Audit.out
+	@if grep -q "Print Assumptions" gen/Upward2Audit.v; \
+	  then $(PYTHON) $(AUDIT) assumptions gen/Upward2Audit.v audit/Upward2Audit.out $(ALLOWED); \
+	  else echo "  none yet"; fi
+.PHONY: audit-upward2

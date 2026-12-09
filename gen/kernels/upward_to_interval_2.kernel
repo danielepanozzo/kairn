@@ -1,0 +1,47 @@
+# The default Interval<double, 2> of an interval of two limbs rounded upward
+# (docs/developer/design/upward-multi.md, "The kernels"): the header's to_limbs_rn, a Fast2Sum
+# rounded to nearest of each upper-normalized pair, exact, the lower bound the negation of the pair
+# of lane 1; the empty set (+inf, 0, -inf, 0). Requires the rounding to nearest: it runs outside a
+# kairn::upward::Scope (or inside a kairn::upward::NearestScope), under the options of
+# docs/concepts/upward.md.
+kernel:        upward_to_interval_2
+rounding:      nearest
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        zl = zl0 zl1
+output:        zu = zu0 zu1
+requires:      upward xuh xul xnh xnl
+ensures:       same_set zl zu from=xuh,xul,xnh,xnl
+min_precision: 1
+source:        to_limbs_rn of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Exact.v upward_to_interval_2_correct
+entry:         yes
+cone_exempt:   every limb is selected after explicit tests of the empty set and of a head +inf; same_set states what comes out
+
+# Fast2Sum rounded to nearest of each pair, exact: s + t = h + l
+su = add(xuh, xul)       | sn = add(xnh, xnl)
+du = sub(su, xuh)        | dn = sub(sn, xnh)
+tu = sub(xul, du)        | tn = sub(xnl, dn)
+sau = abs(su)            | san = abs(sn)
+sfu = lt(sau, const inf) | sfn = lt(san, const inf)
+nfu = not(sfu)           | nfn = not(sfn)
+tcu = select(nfu, 0, tu) | tcn = select(nfn, 0, tn)    # a head +inf: (+inf, 0)
+# the lower bound: the negation of the pair of lane 1; the upper bound: the pair of lane 0
+# (t + 0.0 in the header: no -0 second limb from a zero one)
+lh = neg(sn)
+lz = eq(tcn, 0)
+lt1 = neg(tcn)
+ll = select(lz, 0, lt1)
+uz = eq(tcu, 0)
+ul = select(uz, 0, tcu)
+em = unord(xuh, xuh)                                   # the empty set: (+inf, 0, -inf, 0)
+ninf = neg(const inf)
+zl0 = select(em, const inf, lh)
+zl1 = select(em, 0, ll)
+zu0 = select(em, ninf, su)
+zu1 = select(em, 0, ul)

@@ -2,7 +2,7 @@
 // kairn/gen/avx2.hpp or neon.hpp, as m2_packed.cpp times them) on the operands X2, Y2 of
 // bench/x2_data.hpp, one array per limb (l0, l1, h0, h1), placed as up_data.hpp says (m2_packed.cpp's
 // arrays are not): backend x2k, variant packed, time per element, the comparison of the functions on
-// arrays of the experimental two-limb interval rounded upward (x2_arrays.cpp). Ordinary code,
+// arrays of the two-limb interval rounded upward (x2_arrays.cpp). Ordinary code,
 // compiled as packed code is (m2_packed.cpp), under rounding to nearest.
 #include <cstring>
 

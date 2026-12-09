@@ -1,18 +1,19 @@
-// The experimental two-limb interval rounded upward (experiments/upward2/; bench/x2_data.hpp),
-// backend x2, and the one-limb kairn::upward::Interval<double> on the same points, backend x2u.
-// EXPERIMENTAL, NOT VERIFIED, not part of the library. Requires the rounding mode upward set by
-// kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math):
+// The round-up interval of two limbs, kairn::upward::Interval<double, 2> (include/kairn/upward2.hpp;
+// bench/x2_data.hpp), backend x2, and the one-limb kairn::upward::Interval<double> on the same points,
+// backend x2u. Until step M8 of docs/developer/design/upward-multi.md backend x2 timed the
+// experimental two-limb header and the forms of its product and sum (experiments/upward2/README.md);
+// the forms went with that header, and the type's operators are those of the generated kernels
+// (include/kairn/gen/upward2.hpp). The products are marked (kairn::unverified), which compiles
+// whether their kernels are proved or not: the same kernels. Requires the rounding mode upward set
+// by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math):
 // bench/CMakeLists.txt compiles this file with the option of the target kairn::upward (and the flags
 // of packed code), and every timed function here holds one Scope around its loop or chain.
 //
 // Arrays of the type, filled outside the timed functions (native storage), placed as up_data.hpp
-// says. Variants: native (the type's operators), the forms of the product (sel2, eight, table,
-// branch, sel4: experiments/upward2/README.md) and of the sum (lean, sloppy) through the same
-// barriers as the operators. Each function has a reference: the same computation by the same
-// kernels on operands read through volatile objects, which its results must equal bit for bit.
-#include <kairn/experimental/upward2.hpp>
-#include <kairn/experimental/upward2_forms.hpp>
+// says. Each function has a reference: the same computation by the same kernels on operands read
+// through volatile objects, which its results must equal bit for bit.
 #include <kairn/upward.hpp>
+#include <kairn/upward2.hpp>
 
 #include <cstring>
 #include <new>
@@ -25,73 +26,31 @@ namespace {
 
 namespace x2 = kairn_bench::x2;
 namespace up = kairn_bench::up;
-namespace u2 = kairn::experimental::upward2;
-namespace d2 = kairn::experimental::upward2::detail;
 namespace ku = kairn::upward;
 using kairn_bench::m2::Entry;
 using kairn_bench::m2::kDeg;
 using kairn_bench::m2::kN;
-using U = u2::Interval;
+using U = ku::Interval<double, 2>;
 using U1 = ku::Interval<double>;
 
-// --- The forms, as operators of a wrapper type --------------------------------------------------------
-
-enum Form { NATIVE, SEL2, EIGHT, TABLE, BRANCH, SEL4, LEAN, SLOPPY };
-
-template <int F>
-KB_X2_INLINE U mulf(const U& x, const U& y) {
-    if constexpr (F == NATIVE || F == LEAN || F == SLOPPY) {
-        return x * y;
-    } else {
-        d2::R a = x.r_, b = y.r_;
-        d2::pin(a);
-        d2::bar(b);
-        d2::R z;
-        if constexpr (F == SEL2) z = d2::mul_sel2(a, b);
-        else if constexpr (F == EIGHT) z = d2::mul_eight(a, b);
-        else if constexpr (F == TABLE) z = d2::mul_table(a, b);
-        else if constexpr (F == BRANCH) z = d2::mul_branch(a, b);
-        else {
-#if KAIRN_UPWARD2_AVX2
-            z = d2::mul_sel4(a, b);
-#else
-            z = d2::mul_sel2(a, b);
-#endif
-        }
-        d2::bar(z);
-        return U(z);
-    }
-}
-template <int F>
-KB_X2_INLINE U addf(const U& x, const U& y) {
-    if constexpr (F == LEAN || F == SLOPPY) {
-        d2::R a = x.r_, b = y.r_;
-        d2::pin(a);
-        d2::bar(b);
-        d2::R z = F == LEAN ? d2::add_lean(a, b) : d2::add_sloppy(a, b);
-        d2::bar(z);
-        return U(z);
-    } else {
-        return x + y;
-    }
-}
-template <int F>
-struct UF {
+// The product marked, and a wrapper whose operators are the type's with the product marked, for the
+// expressions of x2_data.hpp (Horner, the determinant).
+KB_X2_INLINE U mul(const U& x, const U& y) { return kairn::unverified(x) * y; }
+struct W {
     U v;
+    W() = default;
+    W(const U& u) : v(u) {}
 };
-template <int F>
-KB_X2_INLINE UF<F> operator+(const UF<F>& a, const UF<F>& b) { return {addf<F>(a.v, b.v)}; }
-template <int F>
-KB_X2_INLINE UF<F> operator-(const UF<F>& a, const UF<F>& b) { return {a.v - b.v}; }
-template <int F>
-KB_X2_INLINE UF<F> operator*(const UF<F>& a, const UF<F>& b) { return {mulf<F>(a.v, b.v)}; }
+KB_X2_INLINE W operator+(const W& a, const W& b) { return {a.v + b.v}; }
+KB_X2_INLINE W operator-(const W& a, const W& b) { return {a.v - b.v}; }
+KB_X2_INLINE W operator*(const W& a, const W& b) { return {mul(a.v, b.v)}; }
 
 // --- The operands ---------------------------------------------------------------------------------------
 
 U from_default(const double* p) {
     const kairn::Interval<double, 2> k = kairn::Interval<double, 2>::from_limbs(p);   // before the scope
     ku::Scope scope;
-    return u2::from_interval(k);
+    return ku::from_interval(k);
 }
 
 using x2::kRand;
@@ -210,13 +169,12 @@ KB_X2_INLINE double zero_of(const U& p) {
     return q[0] * 0.0;
 }
 
-// Point coordinates of the type with a form, and of the one-limb type.
-template <int F>
+// Point coordinates of the type, and of the one-limb type.
 struct G3 {
     const Local& d;
-    UF<F> x(int j) const { return {d.px[j]}; }
-    UF<F> y(int j) const { return {d.py[j]}; }
-    UF<F> z(int j) const { return {d.pz[j]}; }
+    W x(int j) const { return {d.px[j]}; }
+    W y(int j) const { return {d.py[j]}; }
+    W z(int j) const { return {d.pz[j]}; }
 };
 struct G1 {
     const Local& d;
@@ -235,46 +193,20 @@ struct G1 {
     }
 
 // X(B, SUF, KIND, KERNEL, VAR, BODY...)
-#define KB_X2_FORMS(X, KERNEL, XA, YA, ZA)                                                         \
-    X("x2", x2, tp, KERNEL, sel2, KB_EACH(g->ZA[i] = mulf<SEL2>(g->XA[i], g->YA[i])))               \
-    X("x2", x2, tp, KERNEL, eight, KB_EACH(g->ZA[i] = mulf<EIGHT>(g->XA[i], g->YA[i])))             \
-    X("x2", x2, tp, KERNEL, table, KB_EACH(g->ZA[i] = mulf<TABLE>(g->XA[i], g->YA[i])))             \
-    X("x2", x2, tp, KERNEL, branch, KB_EACH(g->ZA[i] = mulf<BRANCH>(g->XA[i], g->YA[i])))           \
-    X("x2", x2, tp, KERNEL, sel4, KB_EACH(g->ZA[i] = mulf<SEL4>(g->XA[i], g->YA[i])))
-#define KB_X2_CHAINS(X, VAR, F)                                                                    \
-    X("x2", x2, prod, interval_mul_2, VAR, U p(1.0); KB_EACH(p = mulf<F>(p, g->f[i])) g->s = p;)
-#define KB_X2_DETS(X, VAR, F)                                                                      \
-    X("x2", x2, tp, det3pt, VAR, const G3<F> q{*g}; KB_EACH(g->zd[i] = x2::det3pt_at<UF<F>>(q, i).v))
 #define KB_X2_LIST(X)                                                                              \
     X("x2", x2, tp, interval_add_2, native, KB_EACH(g->z[i] = g->x[i] + g->y[i]))                  \
-    X("x2", x2, tp, interval_add_2, lean, KB_EACH(g->z[i] = addf<LEAN>(g->x[i], g->y[i])))          \
-    X("x2", x2, tp, interval_add_2, sloppy, KB_EACH(g->z[i] = addf<SLOPPY>(g->x[i], g->y[i])))      \
     X("x2", x2, tp, interval_sub_2, native, KB_EACH(g->z[i] = g->x[i] - g->y[i]))                  \
-    X("x2", x2, tp, interval_mul_2, native, KB_EACH(g->z[i] = g->x[i] * g->y[i]))                  \
-    KB_X2_FORMS(X, interval_mul_2, x, y, z)                                                        \
-    KB_X2_FORMS(X, interval_mul_2pos, xp, yp, zb)                                                  \
-    KB_X2_FORMS(X, interval_mul_2zero, xz, yz, zc)                                                 \
-    X("x2", x2, tp, sqr_2, native, KB_EACH(g->z[i] = u2::sqr(g->x[i])))                            \
+    X("x2", x2, tp, interval_mul_2, native, KB_EACH(g->z[i] = mul(g->x[i], g->y[i])))              \
+    X("x2", x2, tp, interval_mul_2pos, native, KB_EACH(g->zb[i] = mul(g->xp[i], g->yp[i])))        \
+    X("x2", x2, tp, interval_mul_2zero, native, KB_EACH(g->zc[i] = mul(g->xz[i], g->yz[i])))       \
+    X("x2", x2, tp, sqr_2, native, KB_EACH(g->z[i] = ku::sqr(kairn::unverified(g->x[i]))))         \
     X("x2", x2, sum, interval_add_2, native, U s; KB_EACH(s = s + g->x[i]) g->s = s;)              \
-    X("x2", x2, sum, interval_add_2, lean, U s; KB_EACH(s = addf<LEAN>(s, g->x[i])) g->s = s;)     \
-    X("x2", x2, sum, interval_add_2, sloppy, U s; KB_EACH(s = addf<SLOPPY>(s, g->x[i])) g->s = s;) \
-    X("x2", x2, prod, interval_mul_2, native, U p(1.0); KB_EACH(p = p * g->f[i]) g->s = p;)        \
-    KB_X2_CHAINS(X, sel2, SEL2)                                                                    \
-    KB_X2_CHAINS(X, eight, EIGHT)                                                                  \
-    KB_X2_CHAINS(X, table, TABLE)                                                                  \
-    KB_X2_CHAINS(X, branch, BRANCH)                                                                \
-    KB_X2_CHAINS(X, sel4, SEL4)                                                                    \
-    X("x2", x2, tp, horner_i2, native, KB_EACH(g->z[i] = x2::horner2(g->hc, g->h[i])))             \
+    X("x2", x2, prod, interval_mul_2, native, U p(1.0); KB_EACH(p = mul(p, g->f[i])) g->s = p;)    \
+    X("x2", x2, tp, horner_i2, native, KB_EACH(g->z[i] = x2::horner2(g->hc, W(g->h[i])).v))        \
     X("x2", x2, lat, horner_i2, native, double zz = 0; U p;                                        \
-      KB_EACH(p = x2::horner2(g->hc, arg(g->h[i], zz)); zz = zero_of(p)) g->s = p;)                \
-    X("x2", x2, tp, horner_pt, native, KB_EACH(g->zd[i] = x2::horner2(g->hc, g->ht[i])))           \
-    X("x2", x2, tp, det3pt, native, const G3<NATIVE> q{*g};                                        \
-      KB_EACH(g->zd[i] = x2::det3pt_at<UF<NATIVE>>(q, i).v))                                       \
-    KB_X2_DETS(X, sel2, SEL2)                                                                      \
-    KB_X2_DETS(X, table, TABLE)                                                                    \
-    KB_X2_DETS(X, eight, EIGHT)                                                                    \
-    KB_X2_DETS(X, branch, BRANCH)                                                                  \
-    KB_X2_DETS(X, sel4, SEL4)                                                                      \
+      KB_EACH(p = x2::horner2(g->hc, W(arg(g->h[i], zz))).v; zz = zero_of(p)) g->s = p;)           \
+    X("x2", x2, tp, horner_pt, native, KB_EACH(g->zd[i] = x2::horner2(g->hc, W(g->ht[i])).v))      \
+    X("x2", x2, tp, det3pt, native, const G3 q{*g}; KB_EACH(g->zd[i] = x2::det3pt_at<W>(q, i).v))  \
     X("x2u", x2u, tp, det3pt, u1, const G1 q{*g}; KB_EACH(g->zq[i] = x2::det3pt_at<U1>(q, i)))     \
     X("x2u", x2u, tp, horner_pt, u1, KB_EACH(g->zq[i] = up::horner(g->hc1, g->qt[i])))
 
@@ -293,16 +225,8 @@ KB_X2_LIST(KB_X2_DEF)
         __VA_ARGS__;                                                                               \
     }
 #define KB_X2_RAND(X)                                                                              \
-    X("x2", x2, tp, interval_mul_2rand, sel2, KB_EACHR(g->zr[i] = mulf<SEL2>(g->xr[i], g->yr[i])))  \
-    X("x2", x2, tp, interval_mul_2rand, eight, KB_EACHR(g->zr[i] = mulf<EIGHT>(g->xr[i], g->yr[i]))) \
-    X("x2", x2, tp, interval_mul_2rand, table, KB_EACHR(g->zr[i] = mulf<TABLE>(g->xr[i], g->yr[i]))) \
-    X("x2", x2, tp, interval_mul_2rand, branch, KB_EACHR(g->zr[i] = mulf<BRANCH>(g->xr[i], g->yr[i]))) \
-    X("x2", x2, tp, interval_mul_2rand, sel4, KB_EACHR(g->zr[i] = mulf<SEL4>(g->xr[i], g->yr[i])))  \
-    X("x2", x2, prod, interval_mul_2rand, sel2, U p(1.0); KB_EACHR(p = mulf<SEL2>(p, g->fr[i])) g->s = p;) \
-    X("x2", x2, prod, interval_mul_2rand, eight, U p(1.0); KB_EACHR(p = mulf<EIGHT>(p, g->fr[i])) g->s = p;) \
-    X("x2", x2, prod, interval_mul_2rand, table, U p(1.0); KB_EACHR(p = mulf<TABLE>(p, g->fr[i])) g->s = p;) \
-    X("x2", x2, prod, interval_mul_2rand, branch, U p(1.0); KB_EACHR(p = mulf<BRANCH>(p, g->fr[i])) g->s = p;) \
-    X("x2", x2, prod, interval_mul_2rand, sel4, U p(1.0); KB_EACHR(p = mulf<SEL4>(p, g->fr[i])) g->s = p;)
+    X("x2", x2, tp, interval_mul_2rand, native, KB_EACHR(g->zr[i] = mul(g->xr[i], g->yr[i])))     \
+    X("x2", x2, prod, interval_mul_2rand, native, U p(1.0); KB_EACHR(p = mul(p, g->fr[i])) g->s = p;)
 KB_X2_RAND(KB_X2_DEF)
 
 // --- The references: the same computations on operands read through volatile objects ---------------
@@ -310,8 +234,13 @@ KB_X2_RAND(KB_X2_DEF)
 namespace {
 
 U vread(const U& a) {
-    const volatile double* q = reinterpret_cast<const volatile double*>(&a);
-    double t[4] = {q[0], q[1], q[2], q[3]};
+    double t[4];
+    a.to_limbs(t);
+    volatile double v0 = t[0], v1 = t[1], v2 = t[2], v3 = t[3];
+    t[0] = v0;
+    t[1] = v1;
+    t[2] = v2;
+    t[3] = v3;
     return U::from_limbs(t);
 }
 U1 vread1(const U1& a) {
@@ -322,12 +251,11 @@ U1 vread1(const U1& a) {
     t[1] = v1;
     return U1::from_limbs(t);
 }
-template <int F>
 struct VG3 {
     const TypeData& d;
-    UF<F> x(int j) const { return {vread(d.px[j])}; }
-    UF<F> y(int j) const { return {vread(d.py[j])}; }
-    UF<F> z(int j) const { return {vread(d.pz[j])}; }
+    W x(int j) const { return {vread(d.px[j])}; }
+    W y(int j) const { return {vread(d.py[j])}; }
+    W z(int j) const { return {vread(d.pz[j])}; }
 };
 struct VG1 {
     const TypeData& d;
@@ -367,43 +295,15 @@ Name split(const char* s) {
     }
     return {part[0], part[1], part[2], part[3]};
 }
-int form_of(const std::string& v) {
-    if (v == "sel2") return SEL2;
-    if (v == "eight") return EIGHT;
-    if (v == "table") return TABLE;
-    if (v == "branch") return BRANCH;
-    if (v == "sel4") return SEL4;
-    if (v == "lean") return LEAN;
-    if (v == "sloppy") return SLOPPY;
-    return NATIVE;
-}
-
-template <int F>
-U vmul(const U& a, const U& b) { return mulf<F>(vread(a), vread(b)); }
-U vmul_form(int f, const U& a, const U& b) {
-    switch (f) {
-    case SEL2: return vmul<SEL2>(a, b);
-    case EIGHT: return vmul<EIGHT>(a, b);
-    case TABLE: return vmul<TABLE>(a, b);
-    case BRANCH: return vmul<BRANCH>(a, b);
-    case SEL4: return vmul<SEL4>(a, b);
-    default: return vmul<NATIVE>(a, b);
-    }
-}
-U vadd_form(int f, const U& a, const U& b) {
-    if (f == LEAN) return addf<LEAN>(vread(a), vread(b));
-    if (f == SLOPPY) return addf<SLOPPY>(vread(a), vread(b));
-    return vread(a) + vread(b);
-}
-template <int F>
+U vmul(const U& a, const U& b) { return mul(vread(a), vread(b)); }
+U vadd(const U& a, const U& b) { return vread(a) + vread(b); }
 U vdet(int i) {
-    const VG3<F> q{*g};
-    return x2::det3pt_at<UF<F>>(q, i).v;
+    const VG3 q{*g};
+    return x2::det3pt_at<W>(q, i).v;
 }
 
 int reference(const char* name, double* out) {
     const Name n = split(name);
-    const int f = form_of(n.variant);
     ku::Scope scope;
     if (n.backend == "x2u") {
         const VG1 q{*g};
@@ -421,38 +321,30 @@ int reference(const char* name, double* out) {
         if (n.kernel == "interval_mul_2rand") xa = g->xr, ya = g->yr, count = kRand;
         for (int i = 0; i < count; ++i) {
             U r;
-            if (n.kernel == "interval_add_2") r = vadd_form(f, xa[i], ya[i]);
+            if (n.kernel == "interval_add_2") r = vadd(xa[i], ya[i]);
             else if (n.kernel == "interval_sub_2") r = vread(xa[i]) - vread(ya[i]);
-            else if (n.kernel == "sqr_2") r = u2::sqr(vread(xa[i]));
-            else if (n.kernel == "horner_i2") r = x2::horner2(g->hc, vread(g->h[i]));
-            else if (n.kernel == "horner_pt") r = x2::horner2(g->hc, vread(g->ht[i]));
-            else if (n.kernel == "det3pt") {
-                switch (f) {
-                case SEL2: r = vdet<SEL2>(i); break;
-                case EIGHT: r = vdet<EIGHT>(i); break;
-                case TABLE: r = vdet<TABLE>(i); break;
-                case BRANCH: r = vdet<BRANCH>(i); break;
-                case SEL4: r = vdet<SEL4>(i); break;
-                default: r = vdet<NATIVE>(i); break;
-                }
-            } else r = vmul_form(f, xa[i], ya[i]);
+            else if (n.kernel == "sqr_2") r = ku::sqr(kairn::unverified(vread(xa[i])));
+            else if (n.kernel == "horner_i2") r = x2::horner2(g->hc, W(vread(g->h[i]))).v;
+            else if (n.kernel == "horner_pt") r = x2::horner2(g->hc, W(vread(g->ht[i]))).v;
+            else if (n.kernel == "det3pt") r = vdet(i);
+            else r = vmul(xa[i], ya[i]);
             put(r, out + 4 * i);
         }
         return count;
     }
     U s;
     if (n.kind == "sum") {
-        for (int i = 0; i < kN; ++i) s = vadd_form(f, s, g->x[i]);
+        for (int i = 0; i < kN; ++i) s = vadd(s, g->x[i]);
     } else if (n.kind == "prod") {
         s = U(1.0);
         if (n.kernel == "interval_mul_2rand")
-            for (int i = 0; i < kRand; ++i) s = vmul_form(f, s, g->fr[i]);
+            for (int i = 0; i < kRand; ++i) s = vmul(s, g->fr[i]);
         else
-            for (int i = 0; i < kN; ++i) s = vmul_form(f, s, g->f[i]);
+            for (int i = 0; i < kN; ++i) s = vmul(s, g->f[i]);
     } else {   // lat/horner_i2
         double zz = 0;
         for (int i = 0; i < kN; ++i) {
-            s = x2::horner2(g->hc, arg(vread(g->h[i]), zz));
+            s = x2::horner2(g->hc, W(arg(vread(g->h[i]), zz))).v;
             zz = zero_of(s);
         }
     }
@@ -483,12 +375,11 @@ int read(const char* name, double* out) {
 // A step of a chain: (l0, l1, h0, h1) of the state, as put() wrote it, back to the type exactly.
 void step(const char* name, const double* before, int k, double* after) {
     const Name n = split(name);
-    const int f = form_of(n.variant);
     const double p[4] = {before[2], -before[0], before[3], -before[1]};
     const U s = U::from_limbs(p);
     ku::Scope scope;
     const U* fs = n.kernel == "interval_mul_2rand" ? g->fr : g->f;
-    U r = n.kind == "sum" ? vadd_form(f, s, g->x[k]) : vmul_form(f, s, fs[k]);
+    U r = n.kind == "sum" ? vadd(s, g->x[k]) : vmul(s, fs[k]);
     put(r, after);
 }
 

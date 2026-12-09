@@ -18,6 +18,10 @@
 // scope held by the function of the other file (a product in a kairn::upward::Scope of its own, the
 // function on arrays with the scope it holds), called from rounding to nearest, inside a
 // NearestScope inside a Scope, and in a loop, this file's code to nearest again after each call.
+//
+// Built with UPWARD_TEST_TWO_LIMBS (api.upward2.units, ../upward2/CMakeLists.txt), the same probes
+// run the operations of the round-up interval of two limbs (../upward2/units_b.cpp), each giving the
+// head of its upper bound, which takes the same values.
 #include <kairn/upward.hpp>
 
 #include "environment.hpp"
@@ -55,6 +59,8 @@ void probe_sum(const char* what, double got, double want) {
 int main() {
 #if defined(UPWARD_TEST_DLL)
     const char* name = "api.upward.dll";
+#elif defined(UPWARD_TEST_TWO_LIMBS)
+    const char* name = "api.upward2.units";
 #else
     const char* name = "api.upward.units";
 #endif

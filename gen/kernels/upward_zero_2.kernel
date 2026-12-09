@@ -1,0 +1,28 @@
+# Whether 0 is a member of an interval of two limbs rounded upward
+# (docs/developer/design/upward-multi.md, "The kernels"): the header's contains_zero, nh >= 0 and uh
+# >= 0, false for the empty set. Exact, in every rounding mode. Requires the rounding mode upward
+# set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+# -frounding-math, MSVC /fp:strict).
+kernel:        upward_zero_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        mask m
+requires:      upward xuh xul xnh xnl
+ensures:       certain m member 0 x x=xuh,xul,xnh,xnl exact
+min_precision: 1
+source:        contains_zero of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Predicates.v upward_zero_2_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+unused:        xul the head tells: the second limbs are not read
+unused:        xnl the head tells: the second limbs are not read
+
+a = le(0, xnh)
+b = le(0, xuh)
+m = and(a, b)

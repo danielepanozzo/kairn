@@ -6,6 +6,7 @@
         [--packed-flags "..."] [--disassembler PATH] [--jobs N]
     python3 tests/objcode/objcode.py --controls ...      the negative controls (below)
     python3 tests/objcode/objcode.py --upward ...        the round-up interval (below)
+    python3 tests/objcode/objcode.py --upward2 ...       the round-up interval of two limbs (below)
 
 For each configuration of a compiler's flag matrix, compiles unit.cpp, which has one function per
 kernel and limb type, scalar and packed, disassembles the object file, and checks every kernel
@@ -86,6 +87,31 @@ kernel (every kernel is forced inline into its caller) but with MSVC at /Od, whi
 the calls of other functions of the object are followed, as for the other kernels.
 /O2 /GL is not in the matrix: an object compiled for link-time code generation holds no machine code.
 
+The round-up interval of two limbs (--upward2; docs/developer/design/upward-multi.md, rule U8):
+upward2_unit.cpp, one function per kernel of include/kairn/gen/upward2.hpp (binary64) and one per
+array form, compiled with -frounding-math at each level of UPWARD2_LEVELS, each level with
+-ffp-contract=off, on and fast, in the target's form (with the packed options, its array form), in
+the two-number form, and on x86-64 also without the packed options. The listings of two limbs have
+products that feed sums (a two-sum of a product), which the printer separates by barriers; the rule
+(judge_upward2): under on and under fast, every function has exactly the fused multiply-adds and
+the multiplications it has under off (a contraction shows as a fused instruction more and a
+multiplication fewer); under off, a kernel printed straight has exactly the fused multiply-adds
+(its fma_ru and fms_ru) and the multiplications (its mul_ru) of its listing and its callees'
+(gen/objcode_upward2.json, gen/kairn_gen/upward2_cpp.py, objcode); no negated multiplication
+(fnmul, rule U3); no call outside the object; no call of a kernel but of the cold functions of the
+fix-ups (K_cold), whose code is followed and counted with the caller's. The header refuses MSVC.
+The unit also makes a function of each composition of gen/tests/upward2_compositions.inc (kernels
+forced inline into one function: the output of a kernel printed with no barrier on it, or a product
+of the program, given to a kernel that rounds; the design page, rule U4'), judged by the same rule:
+under on and fast its counts are those of off, and under off, when each of its kernels is printed
+straight, its fused multiply-adds and multiplications are its kernels' and the program's products
+(compositions_expected); and its program's negated products, -(a * b), may be negated
+multiplications, one for each (FNMUL negates the rounded product: the program's expression, where
+rule U3 excludes a negation folded into a kernel's product, which negates before rounding). Under
+on and fast the additions and subtractions and the negated multiplications of every function are
+also those of off: a contraction removes an addition with its product, and a negation folded into
+a product leaves the multiplications as many.
+
 Standard library only. Exits 1 on any failure, with what was found; a compiler or disassembler that
 cannot be run is a failure, never a skip.
 """
@@ -109,6 +135,7 @@ import disasm  # noqa: E402
 
 UNIT = os.path.join(HERE, 'unit.cpp')
 UPWARD_UNIT = os.path.join(HERE, 'upward_unit.cpp')
+UPWARD2_UNIT = os.path.join(HERE, 'upward2_unit.cpp')
 FIXTURE = os.path.join(HERE, 'fixture.cpp')
 ENCLOSURE_UNIT = os.path.join(HERE, 'enclosure_unit.cpp')
 
@@ -1244,6 +1271,199 @@ def check_upward(tools, args, expected, limb_types):
     return ok
 
 
+# --- The round-up interval of two limbs ---------------------------------------------------------------
+
+UPWARD2_EXPECTED = os.path.join(ROOT, 'gen', 'objcode_upward2.json')
+UPWARD2_LEVELS = {'quick': ['-O2', '-O3'], 'full': ['-O0', '-O1', '-O2', '-O3']}
+UPWARD2_CONTRACTION = ('off', 'on', 'fast')
+# A call of a kernel of two limbs that is not inlined: every kernel is forced inline, but for the
+# cold function of a fix-up's slow path (K_cold), which is a call by design.
+KERNEL2_CALL = re.compile(r'upward_[a-z0-9_]+_2(?!_arrays|_cold)(?![a-z0-9_])')
+
+
+def load_upward2_expected(path):
+    """(the kernels' counts {kernel: {form: {fused, mul}} or None}, the kernels of an array form)."""
+    with open(path, encoding='utf-8') as f:
+        doc = json.load(f)
+    return doc['kernels'], doc['arrays']
+
+
+def upward2_forms(program):
+    """(form of the kernels, form of the arrays) of an object of upward2_unit.cpp, from its markers."""
+    form = [f for f in ('sse2', 'neon', 'numbers') if program.find(f'kairn_objcode_upward2_form_{f}')]
+    arrays = [f for f in ('avx2', 'neon', 'loop') if program.find(f'kairn_objcode_upward2_arrays_form_{f}')]
+    if len(form) != 1 or len(arrays) != 1:
+        raise Failure('the unit of two limbs has not one marker of each of its forms')
+    return form[0], arrays[0]
+
+
+UPWARD2_COMPOSITIONS = os.path.join(ROOT, 'gen', 'tests', 'upward2_compositions.inc')
+COMPOSITION2 = re.compile(r'^KAIRN_UPWARD2_COMPOSITION\((\w+),\s*"\w+",\s*"\w+",\s*\'\w\',\s*"([\w ]+)",\s*(\d+),\s*(\d+),',
+                          re.M)
+
+
+def load_upward2_compositions(path=UPWARD2_COMPOSITIONS):
+    """{composition: (the kernels it calls, in order; the products the program computes itself; how
+    many of them it negates)} of gen/tests/upward2_compositions.inc."""
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+    return {m[0]: (m[1].split(), int(m[2]), int(m[3])) for m in COMPOSITION2.findall(text)}
+
+
+def compositions_expected(kernels, called, products, form):
+    """The counts of the listings of a composition ({fused, mul}): its kernels' (the counts of
+    gen/objcode_upward2.json in the form), and the program's own products; None when one of its
+    kernels is printed with branches (no count of its own)."""
+    if any(kernels[k] is None for k in called):
+        return None
+    return {'fused': sum(kernels[k][form]['fused'] for k in called),
+            'mul': sum(kernels[k][form]['mul'] for k in called) + products}
+
+
+def upward2_functions(program, kernels, arrays, compositions=None):
+    """{label: (name, expected or None)} of the functions of upward2_unit.cpp, and the failures of
+    a missing or unknown function."""
+    form, _ = upward2_forms(program)
+    out, failures = {}, []
+    for kernel, forms in kernels.items():
+        out[kernel] = (f'kairn_objcode_upward2_kernel_{kernel}', forms[form] if forms else None)
+    for kernel in arrays:
+        out[f'{kernel} (arrays)'] = (f'kairn_objcode_upward2_arrays_{kernel}', None)
+    for name, (called, products, negated) in (compositions or {}).items():
+        # the counts of its listings, or none when one of its kernels branches; and the program's
+        # negated products, which may be negated multiplications
+        e = compositions_expected(kernels, called, products, form) or {}
+        e['negated'] = negated
+        out[f'{name} ({" ".join(called)})'] = (f'kairn_objcode_upward2_{name}', e)
+    known = {name for name, _ in out.values()}
+    for fn in program.functions:
+        if program.owner(fn) is not fn:
+            continue                        # a part of a function (GCC's F.cold), counted with it
+        for name in fn.names:
+            plain = name[1:] if name.startswith('_kairn_objcode_') else name
+            if (re.match(r'^kairn_objcode_upward2_(kernel_upward_|arrays_upward_|compose_)', plain)
+                    and plain not in known):
+                failures.append(f'{plain}: a function of the unit with no counts in gen/objcode_upward2.json '
+                                f'or gen/tests/upward2_compositions.inc')
+    return out, failures
+
+
+def upward2_counts(count):
+    """(fused multiply-adds, multiplications, additions and subtractions, negated multiplications)
+    of a function: those of off that on and fast must keep."""
+    return len(count.fma), len(count.mul), len(count.addsub), len(count.negmul)
+
+
+def judge_upward2(count, e, reference, duplicated=False):
+    """The failure text of one function of the two-limb unit, or None (the rule of --upward2):
+    `reference` the counts (upward2_counts) of the same function under -ffp-contract=off, None for
+    off itself; `e` the counts of the listing ({fused, mul}) or None, and for a composition the
+    products its program negates ({negated}, with or without the listing's counts): a compiler may
+    make each such -(a * b) a negated multiplication, FNMUL, which negates the rounded product, the
+    program's own expression; rule U3 excludes a negation folded into a kernel's product. With
+    `duplicated` (a function of the two-number form that branches), at least the listing's counts,
+    as for one limb (judge_upward): GCC 16 at -O2 copies the product of upward_radius_2 onto the two
+    paths of a branch of its sum."""
+    problems = []
+    fused, mul, addsub, negmul = got = upward2_counts(count)
+    e = e or {}
+    if reference is not None and got != reference:
+        problems.append(f'{fused} fused multiply-adds, {mul} multiplications, {addsub} additions and '
+                        f'subtractions and {negmul} negated multiplications, {", ".join(map(str, reference[:3]))} '
+                        f'and {reference[3]} under -ffp-contract=off: contracted (rule U8)')
+    if reference is None and 'mul' in e:
+        short = fused < e['fused'] or mul < e['mul']
+        if short if duplicated else (fused, mul) != (e['fused'], e['mul']):
+            problems.append(f'{fused} fused multiply-adds and {mul} multiplications, the listing '
+                            f'{"at least " if duplicated else ""}{e["fused"]} and {e["mul"]}')
+    negated = e.get('negated', 0)
+    if negmul > negated:
+        problems.append(f'{negmul} negated multiplications, expected '
+                        f'{f"at most {negated}, the products the program negates" if negated else "none"} (rule U3)')
+    for fn, sym in count.external:
+        problems.append(f'calls {sym} outside the object (in {fn})')
+    for fn, insn in count.unknown:
+        problems.append(f'a call or jump whose target is not known (in {fn}: {insn})')
+    kernels = sorted({c for c in count.calls if KERNEL2_CALL.search(c)})
+    if kernels:
+        problems.append(f'calls {", ".join(kernels)}: a kernel is not inlined')
+    if not problems:
+        return None
+    detail = []
+    for what, items in (('fused', count.fma), ('multiplications', count.mul), ('fnmul', count.negmul),
+                        ('additions and subtractions', count.addsub)):
+        if items:
+            detail.append(f'{what}: ' + '; '.join(f'{fn}: {i}' for fn, i in items))
+    return '; '.join(problems) + ''.join(f'\n        {d}' for d in detail)
+
+
+def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositions):
+    """[(text, ok)] of one level: each variant (the target's form with the packed options, the
+    two-number form, on x86-64 the one-register form without them) under the three contractions."""
+    variants = [('', [], tools.packed != 'none'), ('numbers', [NUMBERS], False)]
+    if tools.packed == 'avx2':
+        variants.append(('without the packed options', [], False))
+    out = []
+    for j, (what, defines, packed) in enumerate(variants):
+        t0 = time.time()
+        failures, n, reference, head = [], 0, {}, None
+        for c in UPWARD2_CONTRACTION:
+            options = (level, f'-ffp-contract={c}', '-frounding-math')
+            obj = os.path.join(workdir, f'upward2-{index}-{j}-{c}.o')
+            try:
+                tools.compile(UPWARD2_UNIT, obj, options, list(defines) + ['NDEBUG'], packed, workdir)
+                program = disasm.Program(tools.disassemble(obj, workdir))
+                form, arr = upward2_forms(program)
+                functions, missing = upward2_functions(program, kernels, arrays, compositions)
+            except (Failure, ValueError) as e:
+                failures.append(f'-ffp-contract={c}: FAILED: {e}')
+                continue
+            head = f'{level} {what or "the target\'s form"}, form {form}, arrays {arr}'
+            failures += [f'-ffp-contract={c}: {text}' for text in missing]
+            for label, (name, e) in functions.items():
+                f = program.find(name)
+                if f is None:
+                    failures.append(f'-ffp-contract={c} {label}: no function {name} in the disassembly')
+                    continue
+                count = program.count(f)
+                n += 1
+                text = judge_upward2(count, e, reference.get(label) if c != 'off' else None,
+                                     form == 'numbers' and branches(program, f))
+                if c == 'off':
+                    reference[label] = upward2_counts(count)
+                if text:
+                    failures.append(f'-ffp-contract={c} {label}: {text}')
+        took = f'{time.time() - t0:.1f} s'
+        head = head or f'{level} {what}'
+        if failures:
+            out.append((f'{head}: FAILED, {len(failures)} problems in {n} functions ({took}):', False))
+            out += [(f'    {text}', False) for text in failures]
+        else:
+            out.append((f'{head}: {n} functions under off, on and fast: ok ({took})', True))
+    return out
+
+
+def check_upward2(tools, args):
+    if tools.msvc_style:
+        print('objcode --upward2: the header of two limbs refuses MSVC')
+        return False
+    kernels, arrays = load_upward2_expected(UPWARD2_EXPECTED)
+    compositions = load_upward2_compositions()
+    levels = UPWARD2_LEVELS[args.tier]
+    print(f'objcode --upward2: {tools.cxx_path} ({tools.name}, {args.tier} tier: levels {" ".join(levels)}, '
+          f'each with -ffp-contract=off, on and fast); disassembler {tools.disassembler} ({tools.flavor}); '
+          f'packed: {tools.packed}', flush=True)
+    ok = True
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+        jobs = [pool.submit(check_upward2_level, tools, level, i, args.workdir, kernels, arrays, compositions)
+                for i, level in enumerate(levels)]
+        for job in jobs:
+            for text, good in job.result():
+                print('  ' + text, flush=True)
+                ok = ok and good
+    return ok
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1261,6 +1481,8 @@ def main():
     p.add_argument('--expected', default=os.path.join(ROOT, 'gen', 'objcode.json'))
     p.add_argument('--controls', action='store_true', help='run the negative controls instead')
     p.add_argument('--upward', action='store_true', help='check the kernels of the round-up interval instead')
+    p.add_argument('--upward2', action='store_true', help='check the kernels of the round-up interval of two limbs '
+                   'instead (gen/objcode_upward2.json)')
     p.add_argument('--emulator', default='', help='a command that runs the controls\' program, for a '
                    'compiler whose programs this machine cannot run (qemu-aarch64 -L SYSROOT)')
     args = p.parse_args()
@@ -1270,7 +1492,9 @@ def main():
     try:
         tools = Tools(args)
         expected, limb_types = load_expected(args.expected)
-        if args.upward:
+        if args.upward2:
+            ok = check_upward2(tools, args)
+        elif args.upward:
             ok = check_upward(tools, args, load_upward_expected(args.expected), limb_types)
         else:
             folds = load_fold_expected(args.expected)

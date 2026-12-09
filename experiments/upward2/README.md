@@ -1,12 +1,24 @@
 # A two-limb interval rounded upward (experiment)
 
-**EXPERIMENTAL, NOT VERIFIED, opt-in. No bound stated here is proved.** Since version 0.5.0 its
-header is in the library's tree, `include/kairn/experimental/upward2.hpp` (with
+**This is a record: the header it describes has been removed.** The round-up interval of two
+limbs is now the library's `kairn/upward2.hpp`, `kairn::upward::Interval<double, 2>`, over kernels
+generated from listings and stated in the model of IEEE 754 rounded upward
+([Two limbs](../../docs/concepts/upward.md#two-limbs); which kernels are proved: the
+[proofs page](../../docs/proofs/index.md); the plan, its steps and what the generated kernels gave
+against this header: [the design page](../../docs/developer/design/upward-multi.md)). What follows
+describes the experimental header as it was shipped in version 0.5.0, and its measurements; the
+header (`include/kairn/experimental/upward2.hpp`, `upward2_arrays.hpp`), its forms
+(`include/kairn/experimental/upward2_forms.hpp` here) and its check program (`tests/check.cpp`
+here) are in the history of the repository. Its exact arithmetic, `tests/exact.hpp`, is now
+`tests/api/upward2/exact.hpp`; the proof probe of `proofs/` stays here.
+
+**EXPERIMENTAL, NOT VERIFIED, opt-in. No bound stated here is proved.** In version 0.5.0 its
+header was in the library's tree, `include/kairn/experimental/upward2.hpp` (with
 `upward2_arrays.hpp`), shipped without proofs by the owner's decision recorded on 2026-11-28 so
-that clients can experiment while the proofs are worked on: a file that includes it defines
-`KAIRN_EXPERIMENTAL_UNVERIFIED` first, nothing else in `include/` includes it, its exact checks run
-as ctest tests (label `experimental`), and
-[the concept page](../../docs/concepts/experimental.md) describes it. It began as a measurement of
+that clients could experiment while the proofs were worked on: a file that included it defined
+`KAIRN_EXPERIMENTAL_UNVERIFIED` first, nothing else in `include/` included it, its exact checks ran
+as ctest tests (label `experimental`), and the concept page of the experimental headers described
+it. It began as a measurement of
 what a two-limb ("double double") interval computed under the rounding mode upward gains over
 `kairn::Interval<double, 2>`. No MSVC and no Windows were part of this experiment (GCC and Clang on
 Linux x86-64, Apple clang and GCC on macOS arm64 only).
@@ -143,6 +155,10 @@ The tightness of the bounds is measured, not stated.
 
 ## The checks
 
+As they were until the header was removed; the library type's exact checks are
+`tests/api/upward2/check.cpp` (`api.upward2.check`, docs/developer/testing.md, "Two limbs"), which
+began as this program.
+
 `tests/check.cpp` (`x2-check-VARIANT-LEVEL`, built by `CMakeLists.txt` here, a project of its own):
 for each class of operands (2 million cases per class at `-O2` by default: the benchmark's,
 points, narrow and wide intervals, around zero, zeros, tiny values whose second limbs underflow,
@@ -165,6 +181,10 @@ build-x2/x2-check-native-O2 2000000      # [cases per class] [seed] [threads]
 ```
 
 ## The benchmark
+
+As it was until the header was removed: the units `bench/x2_*.cpp` now time the library type
+`kairn::upward::Interval<double, 2>` in its place (backend `x2`), with the generated kernels' single
+form of each operation, and the unit of the generated kernels beside the header (`x2g`) is gone.
 
 The units `bench/x2_*.cpp`, added to `kairn-bench-up-LEVEL` by `-DKAIRN_BENCH_UPWARD2=ON` (default
 off): the type (backend `x2`) with every form of the product and of the sum, on the benchmark's

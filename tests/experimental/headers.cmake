@@ -11,8 +11,16 @@
 # 3. a header that a client would include stays under experiments/: there, kairn/experimental/
 #    holds the forms kept for the measurements only (NAME_forms.hpp), and every other header belongs
 #    in include/kairn/experimental/, with the banner;
-# 4. the claims (gen/claims.json), from which the proof markers and the reference pages are made,
-#    or a reference page (docs/reference/), name the experimental headers or their namespace.
+# 4. the claims (gen/claims.json, gen/claims_upward2.json), from which the proof markers and the
+#    reference pages are made, or a reference page (docs/reference/), name an experimental header
+#    or their namespace: kairn::experimental, a path kairn/experimental/..., or a header name
+#    upward2.hpp, upward4.hpp, upward2_arrays.hpp, upward4_arrays.hpp. Two kinds of name are not
+#    experimental and are left out first: the public header of the round-up interval of two limbs,
+#    kairn/upward2.hpp, and its generated kernels, kairn/gen/upward2.hpp; and the path of a header
+#    that include/kairn/experimental/ no longer has, which a claim may cite as where its algorithm
+#    came from (the two-limb kernels cite the experimental header of 0.5.0, removed when the proved
+#    type replaced it). Every header that include/kairn/experimental/ has, under any of its names,
+#    and the namespace stay faults.
 #
 #   cmake -DSOURCE_DIR=<the repository> -P headers.cmake
 cmake_minimum_required(VERSION 3.21)
@@ -81,13 +89,30 @@ foreach(_path IN LISTS _left)
   endif()
 endforeach()
 
-# 4. Neither the claims nor the reference pages name them.
+# 4. Neither the claims nor the reference pages name them. The public kairn/upward2.hpp and
+# kairn/gen/upward2.hpp, and the path of a header removed from include/kairn/experimental/, are
+# taken out of the text before it is searched; nothing else is.
 file(GLOB_RECURSE _claimed LIST_DIRECTORIES false "${SOURCE_DIR}/docs/reference/*.md")
-foreach(_path IN LISTS _claimed ITEMS "${SOURCE_DIR}/gen/claims.json")
+foreach(_path IN LISTS _claimed ITEMS "${SOURCE_DIR}/gen/claims.json" "${SOURCE_DIR}/gen/claims_upward2.json")
   file(RELATIVE_PATH _rel "${SOURCE_DIR}" "${_path}")
-  file(STRINGS "${_path}" _lines REGEX "kairn(/|::)experimental|upward[24](_arrays)?\\.hpp")
-  if(_lines)
-    list(APPEND _faults "${_rel} names an experimental header or its namespace, which no claim covers")
+  if(NOT EXISTS "${_path}")
+    list(APPEND _faults "${_rel} does not exist")
+    continue()
+  endif()
+  file(READ "${_path}" _text)
+  string(REGEX REPLACE "kairn/(gen/)?upward2\\.hpp" "" _text "${_text}")
+  string(REGEX MATCHALL "kairn/experimental/[A-Za-z0-9_]+\\.hpp" _cited "${_text}")
+  if(_cited)
+    list(REMOVE_DUPLICATES _cited)
+  endif()
+  foreach(_c IN LISTS _cited)
+    if(NOT EXISTS "${SOURCE_DIR}/include/${_c}")
+      string(REPLACE "${_c}" "" _text "${_text}")
+    endif()
+  endforeach()
+  if(_text MATCHES "kairn(/|::)experimental|upward[24](_arrays)?\\.hpp")
+    list(APPEND _faults "${_rel} names an experimental header or its namespace (${CMAKE_MATCH_0}), which no "
+      "claim covers")
   endif()
 endforeach()
 
