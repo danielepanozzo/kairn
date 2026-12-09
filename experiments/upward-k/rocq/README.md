@@ -94,6 +94,40 @@ number of F for every `a` in F. It is `-ulp(pred a)` for `a > 0`, and `-ulp(-a)`
 So a limb `b > pred(a) - a` has `pred(b) >= pred(a) - a`, and adding the rest of the tail
 cannot reach `pred(a)`.
 
+### The guard's passes and the gathered levels (UpkPasses.v): for every k
+
+Step W1 of the design's work breakdown (`docs/developer/design/upward-k.md`). A pass is
+`pass z = renorm two_sum z (length z)`, what `safe_n` repeats. The invariant
+`inv (a :: t :: ts)`: every limb is in F, the tail `t :: ts` is canonical with `t <= 0`, and the
+head `a` is a multiple of `ulp(t)`.
+
+| theorem | statement |
+|---|---|
+| `vsum_canon` | the vector sum of a canonical list whose head is `<= 0` changes nothing |
+| `carry_chain` | for `w <= 0` in F and a multiple of `ulp(t)`, `t :: ts` canonical, `t <= 0`: `renorm two_sum_nonpos (w :: t :: ts)` is canonical, exact (value `w + t + sum ts`), its head is `RU(w + t)`, and for `w = 0` it is `t :: ts ++ [0]` |
+| `pass_step` | one pass on a list with the invariant is **exact** (same value) and either gives a canonical list, or shifts: `a + t` is in F and the result is `(a + t) :: ts ++ [0]`, again with the invariant and with one more trailing zero |
+| `passes_suffice` | with the invariant and at most n limbs of the tail before its trailing zeros, `safe_n n` never reaches its two-limb fallback: the result is canonical, is the i-th pass for some `i <= n`, and has the input's value exactly |
+| `safe_from_P`, `gadd_from_P` | so the guarded sum takes at most k − 2 passes, never the two-limb fallback, and does not change the network's value, **if** the network's result satisfies `P_hyp`: canonical, or the invariant and a last limb equal to 0 |
+| `tsn_exact` | `tsn_from` gathers numbers of F that are `<= 0` exactly (the generic form of `two_sum_nonpos_exact`) |
+| `heads_np` | the heads' cascade gives numbers of F that are `<= 0` (operands' heads in F) |
+| `levels_exact` | with m >= k − 1, under any cancellation, the levels 1..k−1 of `add_k` are exact: the gathered limbs and the bottom level's terms L sum exactly to the cascade's terms plus the operands' tails; the only rounding of the levels is the bottom one, `rusum_left L` |
+
+The quantum arguments use multiples of powers of two: a number of F of magnitude at least `|t|`
+is a multiple of `ulp(t)` (`mult_qe`), rounding up keeps a multiple of `2^e` (`RU_mult`), and
+between `X - ulp(t)` and `X`, for `X <= t <= 0` a multiple of `ulp(t)`, there is no number of F
+(`RU_window`). The error of the head sum, `d = a + t - RU(a + t)`, is a multiple of `ulp(t)` with
+`|d| <= |t|`, so it is in F (`RU_head_err`): the passes are exact.
+
+**Not proved: `P_hyp` on the network's results.** It is measured: `../py/w1/check_P.py` (random
+deep cancellations, k = 3 to 6, p = 3 and 8: no violation). It is a property of the network's
+levels, not of the renormalization alone: `renorm two_sum_nonpos` of arbitrary nonpositive terms
+is not canonical in general (about one random list in five fails), and the network's first
+renormalization takes k + 1 terms that are not canonical, so `vsum_canon` does not apply to it.
+Its vector sum rounds twice (at k = 3, `V = RU(g + RU(t_2 + t_3))`), so its errors can sum to
+nearly `-2 ulp(V)`, outside the one-ulp window the passes' argument uses. A proof needs the
+magnitudes of the network's levels (`g` against `t_2 + t_3`, and so on), the "magnitude
+invariant" of the work breakdown's W1 row.
+
 ### The ball (UpkBall.v)
 
 | theorem | scope | statement |
@@ -190,10 +224,10 @@ to grow the same way. It was not measured here.
 Nothing here bounds how much the sum overshoots, beyond the k = 2 bound that the library already
 proves. A bound `sum z - (sum x + sum y) <= A_k |sum x + sum y| + B_k` for every k would need:
 
-1. **Exactness per level.** The errors of `two_sum_nonpos` on non-positive numbers of F are
-   exact when nothing underflows (the k = 2 file proves this: `nonpos_error_exact`). The heads'
-   cascade needs the same, under the four-limb header's magnitude conditions, which are not
-   proved at any k.
+1. **Exactness per level.** Proved for every k (`UpkPasses.levels_exact`): with m >= k − 1 the
+   levels 1..k−1 are gathered exactly under any cancellation, and the cascade's terms are `<= 0`
+   (`heads_np`). Not proved: how far the cascade's sum is above the heads' error (it is an upper
+   bound, `casc_ge`; the four-limb header's magnitude conditions are not proved at any k).
 2. **Magnitudes per level.** From the strong form, a canonical input has
    `|z_i| <= ulp(z_{i-1})`, so level j is of size about `u^j |v|`. This must be carried through
    `gather` and through every renormalization pass: an invariant on the term lists, by
@@ -205,7 +239,12 @@ proves. A bound `sum z - (sum x + sum y) <= A_k |sum x + sum y| + B_k` for every
    `sum_exact_or_big`: the heads' sum is either exact or large. For k limbs a cancellation can
    run through several levels. The bound then needs either exactness of the leading part of the
    network under cancellation (a Sterbenz-like argument per level), or an absolute term in
-   `|x| + |y|`.
+   `|x| + |y|`. **The first is not enough, and a bound relative to `|sum x + sum y|` alone is
+   false at k = 3 and 4** (`../py/w1/cex3.py`, `cex4.py`, every p >= 8, binary64 included): the
+   levels 1..k−1 are exact, but the bottom level is a rounded sum, and when the cancellation
+   goes deeper than k levels its rounding error is a constant fraction of the result (3/17 of it
+   at k = 3, 7/17 at k = 4; `../py/w1/excess_source.py` shows it is the whole excess). A bound
+   needs a term in `u^(k+1) (|x| + |y|)` (README, section 14).
 
 The k = 2 proof (`add_r_excess`) is the model. A generic version is an induction over levels
 with a magnitude invariant. It is clearly harder than everything in this directory. This agrees
@@ -214,7 +253,7 @@ first, their width bound after.
 
 ## Audit
 
-`sh build.sh audit` prints the assumptions of the 23 main theorems listed in `UpkAudit.v`: the
+`sh build.sh audit` prints the assumptions of the 32 main theorems listed in `UpkAudit.v`: the
 theorems of the tables above, and the `_correct` lemmas of the three unrolled listings. Each one rests on exactly these four axioms, all in `proofs/audit/allowed_axioms.txt`:
 
     ClassicalDedekindReals.sig_not_dec
@@ -235,6 +274,7 @@ on a shared machine. The library files the probe imports take about 8 s in all.
 | `UpkDefs.v` | 294 | 1.0–1.6 s | the definitions |
 | `UpkSum.v` | 714 | 1.4–2.3 s | the sum: upper bound, length, formats, tail signs, last pair, guarded sum |
 | `UpkInvariant.v` | 258 | 1.0–2.0 s | the invariant and its consequences |
+| `UpkPasses.v` | 786 | 2.3–2.9 s | the guard's passes (exact, at most k − 2 under `P_hyp`) and the gathered levels' exactness |
 | `UpkBall.v` | 227 | 1.1–2.0 s | the ball: two-lane for every k, a-priori at k = 2 |
 | `UpkInstances.v` | 57 | 1.2–1.8 s | k = 2 is `add_r`; instances |
 | `UpkUnrolled.v` | 353 (generated) | 98–134 s | the listings of k = 2, 3, 4 and their links (k = 4 alone: 96–132 s) |
