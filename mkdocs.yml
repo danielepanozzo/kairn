@@ -107,7 +107,7 @@ nav:
       - Values, threads and constant expressions: concepts/values.md
       - Arrays: concepts/arrays.md
       - The round-up interval: concepts/upward.md
-      - "Experimental, not verified: four limbs rounded upward": concepts/experimental.md
+      - The removed experimental headers: concepts/experimental.md
   - Tutorials:
       - Accurate sums and dot products: tutorials/accurate-sums.md
       - The range of a polynomial: tutorials/intervals.md
@@ -317,6 +317,28 @@ nav:
           - The square of a round-up interval of two limbs: reference/upward_sqr_2.md
           - The width of a round-up interval of two limbs, rounded up: reference/upward_width_2.md
           - The radius of a round-up interval of two limbs, rounded up: reference/upward_radius_2.md
+      - The round-up interval of four limbs:
+          - A round-up interval of four limbs from two values of double: reference/upward_make_4.md
+          - A round-up interval of one limb as four limbs: reference/upward_from_upward1_4.md
+          - A round-up interval of two limbs as four limbs: reference/upward_from_upward2_4.md
+          - A round-up interval of four limbs as one limb: reference/upward_to_upward1_4.md
+          - A round-up interval of four limbs as two limbs: reference/upward_to_upward2_4.md
+          - A round-up interval of four limbs from a default interval of two limbs: reference/upward_from_interval_4.md
+          - The bounds of a round-up interval of four limbs, rounded outward: reference/upward_bounds_4.md
+          - Whether a round-up interval of four limbs is empty: reference/upward_empty_4.md
+          - Whether a round-up interval of four limbs is certainly positive: reference/upward_positive_4.md
+          - Whether a round-up interval of four limbs is certainly negative: reference/upward_negative_4.md
+          - Whether a round-up interval of four limbs contains zero: reference/upward_zero_4.md
+          - The negation of a round-up interval of four limbs: reference/upward_neg_4.md
+          - The sum of two round-up intervals of four limbs: reference/upward_add_4.md
+          - The difference of two round-up intervals of four limbs: reference/upward_sub_4.md
+          - A round-up interval of four limbs plus a double: reference/upward_add_num_4.md
+          - The product of two round-up intervals of four limbs: reference/upward_mul_4.md
+          - The product of two round-up intervals of four limbs, its slow path: reference/upward_mul_special_4.md
+          - A round-up interval of four limbs times a double: reference/upward_mul_num_4.md
+          - The square of a round-up interval of four limbs: reference/upward_sqr_4.md
+          - An upper bound of the width of a round-up interval of four limbs: reference/upward_width_4.md
+          - An upper bound of the radius of a round-up interval of four limbs: reference/upward_radius_4.md
       - Building blocks on T:
           - TwoSum on values of the program: reference/two_sum_entry.md
           - Fast2Sum on values of the program: reference/fast_two_sum_entry.md

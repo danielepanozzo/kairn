@@ -103,13 +103,19 @@ and `Model.v` (for the kernels of the round-up interval, `"rounding": "upward"` 
 `proofs/gen/UpwardModel.v` and `UpwardStatements.v`, and `include/kairn/gen/upward.hpp`, which
 says whether the generator printed their C++), the axiom audit's allow-list and files (below), and
 the stored brute-force summaries under `results/` with `results/brute-code.json` (below), and prints
-every number, status and formula of a page from them. The kernels of the round-up interval of two
-limbs have files of their own, and the script prints their pages apart from the others' (the class
-`Upward2`), from `gen/claims_upward2.json`, `proofs/gen/Upward2Statements.v` and `Upward2Model.v`,
-`include/kairn/gen/upward2.hpp`, and their descriptions' `assumes:` lines; it knows the five kinds
-of their claims (`encloses_interval`, `certain`, `same_set`, `makes_interval` and `width`, in the
-vocabulary of [The round-up interval of two limbs](architecture.md#the-round-up-interval-of-two-limbs))
-and the properties of the operations their statements assume, and stops on anything else. Rerun it after any of these changes;
+every number, status and formula of a page from them. The kernels of the round-up intervals of two
+and of four limbs have files of their own, and the script prints their pages apart from the
+others' (the class `UpwardK`, once for $k = 2$ and once for $k = 4$, from the table
+`UPWARD_FAMILIES`), from `gen/claims_upward2.json` and `gen/claims_upward4.json`,
+`proofs/gen/Upward2Statements.v`, `Upward2Model.v`, `Upward4Statements.v` and `Upward4Model.v`,
+`include/kairn/gen/upward2.hpp` and `upward4.hpp`, and their descriptions' `assumes:` lines; it
+knows the five kinds of their claims (`encloses_interval`, `certain`, `same_set`, `makes_interval`
+and `width`, in the vocabulary of
+[The round-up interval of two limbs](architecture.md#the-round-up-interval-of-two-limbs); a `width`
+claim with neither `rel` nor `abs`, as the four-limb width and radius have, is a bound from below
+only) and the properties of the operations their statements assume, and stops on anything else.
+For the four-limb products it prints the cases measured below the minimum precision from the table
+`UPWARD4_BELOW_MINIMUM`, which the script checks against `min_precision`. Rerun it after any of these changes;
 `--check` and the tests run in CI (the workflow `checks.yml`) and in ctest: `docs.reference.check`
 in the quick tier, and `full.tools.docs.reference.test` in the full tier.
 
@@ -123,7 +129,10 @@ last, and in the table, `upward::Interval<T>` is `kairn::upward::Interval<T>` an
 `upward2.hpp` against the table `UPWARD2_KERNELS` and `gen/claims_upward2.json` the same way; there
 `upward::Interval<double, 2>` is the round-up interval of two limbs, `upward::View<double, 2>` its
 view of four arrays, `upward::Interval<double>` the one-limb type and `Interval<double, 2>` the
-default interval.
+default interval. It reads `upward4.hpp` against `UPWARD4_KERNELS` and `gen/claims_upward4.json`;
+there `upward::Interval<double, 4>` is the round-up interval of four limbs,
+`upward::View<double, 4>` its view of eight arrays and `upward::Interval<double, 2>` the
+two-limb type.
 
 The script knows the claim kinds, fields and requirements of `docs/developer/architecture.md`
 ("Claims", "Claims of the second wave", "Claims of the non-finite layer", and, for the kernels

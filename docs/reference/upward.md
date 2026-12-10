@@ -166,3 +166,58 @@ What is assumed outside the proofs is what it is for one limb ([above](#what-is-
 for the operations of two limbs: each operation that rounds upward runs as IEEE 754's in the scope,
 `upward_to_interval_2`'s sums run rounded to nearest outside it, and each `min_nl`, `max_nl`, `le0`,
 `lt0` and `same` runs as one of its machine forms.
+
+## Four limbs
+
+The round-up interval of four limbs, `kairn::upward::Interval<double, 4>` of `kairn/upward4.hpp`
+([Four limbs](../concepts/upward.md#four-limbs)), has 21 kernels, `upward_*_4`, with claims of their
+own, `gen/claims_upward4.json`, from which `docs/tools/reference.py` prints their pages as it prints
+those of two limbs ([The round-up interval of four limbs](index.md#the-round-up-interval-of-four-limbs)
+in the index lists them). Their statements are in the IEEE model only, in
+`proofs/gen/Upward4Statements.v`, and `proofs/gen/Upward4Audit.v` prints the axioms of the theorem
+of each; all 21 are proved. The plan and its decisions are on the design page,
+[Four limbs rounded upward, proved for every number of limbs](../developer/design/upward-k.md). What
+differs from two limbs:
+
+- **The state.** The interval $[a, b]$ is two *upper expansions*: $(u_0, u_1, u_2, u_3)$ of value
+  $b$ and $(n_0, n_1, n_2, n_3)$ of value $-a$, each the exact sum of its four limbs, each limb and
+  the next an upper-normalized pair, $z_i = \mathrm{RU}(z_i + z_{i+1})$, so that the head alone is
+  the tightest `double` above the bound. The canonical states: the empty set, both heads NaNs and
+  each later limb a NaN or a zero; a nonempty interval, each expansion an upper expansion with finite
+  limbs, or $(+\infty, 0, 0, 0)$ for an unbounded side, a head $\pm\Omega$ with every later limb
+  zero, and $a \le b$. A page names a state by its limbs:
+  $X = [-(x_{n0} + x_{n1} + x_{n2} + x_{n3}), x_{u0} + x_{u1} + x_{u2} + x_{u3}]$.
+- **Soundness only.** The claims are the design page's stage 1
+  ([Claims](../developer/design/upward-k.md#claims)). The sums, the products, the square and the
+  slow path of the products claim I1 to I3 and, in place of I5, that a bounded result has every
+  member of the range within $\Omega$; they claim no I4, no distance from a bound of the result to
+  the exact one. The width and the radius are at least the exact ones, $+\infty$ for an unbounded
+  interval and a NaN for the empty set, with no bound from above. For the sum, a bound of that
+  distance is proved in the real model for every number of limbs from three
+  (`proofs/theories/UpwardKRealSumExcess.v`), but it is not carried to these statements, so no page
+  claims it. The other kernels claim what their two-limb counterparts claim: the negation is exact,
+  the conversions to one and to two limbs and the bounds `lower()` and `upper()` are the bounds
+  rounded outward, the predicates are exact, the conversions from one and from two limbs have the
+  same members, and the conversion from the default type, `from_interval<4>`, has each bound outside
+  the exact one $v$ by at most $16u^4\,\lvert v\rvert$ for a range within $2^{e_{\max}-1}$.
+  `to_interval` has no kernel of its own: it is the conversion to two limbs, then
+  `upward_to_interval_2`.
+- **The minimum precision** is 4 bits for `upward_mul_4` and `upward_sqr_4`, which run the same
+  network, and 1 for every other kernel: the statements are proved from those precisions on.
+  `double` has 53. At precision 1 the two statements are false; at precisions 2 and 3 they are not
+  proved, and no violation was found in 16,382,044 cases measured there
+  ([The minimum precision of the products](../developer/design/upward-k.md#the-minimum-precision-of-the-products)).
+- **What the statements assume of the operations.** The listings use the operations of two limbs but
+  `lt0` and `same`: of those taken as variables with a property, only `max_nl`, `min_nl` and `le0`.
+  No description has an `assumes:` line.
+- **Where the algorithms come from.** The networks are written once for every number of limbs in
+  `gen/kairn_gen/upward_k.py`, which traces them at $k = 4$ into the descriptions, and each claim
+  cites the network it runs ([The networks](../developer/design/upward-k.md#the-networks),
+  [The other kernels](../developer/design/upward-k.md#the-other-kernels)). The conversion from the
+  default type cites the experimental, unverified header of versions 0.5.0 and 0.6.0;
+  `kairn/upward4.hpp` replaced it in version 0.7.0.
+
+What is assumed outside the proofs is what it is for two limbs, for the operations of four limbs:
+each operation that rounds upward runs as IEEE 754's in the scope, `to_interval`'s second step,
+`upward_to_interval_2`, runs rounded to nearest outside it, and each `min_nl`, `max_nl` and `le0`
+runs as one of its machine forms.
