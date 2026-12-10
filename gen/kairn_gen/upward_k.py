@@ -1264,6 +1264,11 @@ IEEE_THEOREMS = {
     'upward_positive_4': 'proofs/theories/IeeeUpward4Predicates.v upward_positive_4_correct',
     'upward_negative_4': 'proofs/theories/IeeeUpward4Predicates.v upward_negative_4_correct',
     'upward_zero_4': 'proofs/theories/IeeeUpward4Predicates.v upward_zero_4_correct',
+    'upward_add_4': 'proofs/theories/IeeeUpward4Sum.v upward_add_4_correct',
+    'upward_sub_4': 'proofs/theories/IeeeUpward4Sum.v upward_sub_4_correct',
+    'upward_add_num_4': 'proofs/theories/IeeeUpward4Sum.v upward_add_num_4_correct',
+    'upward_width_4': 'proofs/theories/IeeeUpward4Sum.v upward_width_4_correct',
+    'upward_radius_4': 'proofs/theories/IeeeUpward4Sum.v upward_radius_4_correct',
 }
 
 
