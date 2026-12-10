@@ -2264,3 +2264,62 @@ Print Assumptions IeeeUpward2MulSel2.assemble.
 Print Assumptions IeeeUpward2MulSel2.ok_case.
 Print Assumptions IeeeUpward2MulSel2.sel2_main.
 
+(* Round-up expansions of k limbs, for every k, in the real model (theories/UpwardKReal.v and the
+   files below): the sum add_k (UpwardKRealSum.v); the invariant, the signs of the head, the
+   truncation, one list per value and the order of canonical lists, lexmax and its listing's form
+   (UpwardKRealInvariant.v); the repaired product mul_k, with the errors of two_sum3 and the
+   counting of its terms (UpwardKRealMul.v); the test, the fallback, the guarded sum and product,
+   the sign tests of the case table and the greater of two guarded candidates
+   (UpwardKRealGuard.v); the instances at two limbs (add_r, pair_mul, lexmax) and four
+   (UpwardKRealInstances.v). *)
+From Kairn Require UpwardKReal UpwardKRealSum UpwardKRealInvariant UpwardKRealMul.
+From Kairn Require UpwardKRealGuard UpwardKRealInstances.
+Print Assumptions UpwardKRealSum.add_k_upper.
+Print Assumptions UpwardKRealSum.add_k_length.
+Print Assumptions UpwardKRealSum.add_k_format.
+Print Assumptions UpwardKRealSum.add_k_last.
+Print Assumptions UpwardKRealSum.add_k_tail_nonpos.
+Print Assumptions UpwardKRealInvariant.pairs_strong.
+Print Assumptions UpwardKRealInvariant.strong_pairs.
+Print Assumptions UpwardKRealInvariant.canonical_strong.
+Print Assumptions UpwardKRealInvariant.head_round.
+Print Assumptions UpwardKRealInvariant.head_nonpos_iff.
+Print Assumptions UpwardKRealInvariant.head_sign.
+Print Assumptions UpwardKRealInvariant.tail_nonpos.
+Print Assumptions UpwardKRealInvariant.truncate.
+Print Assumptions UpwardKRealInvariant.canonical_unique.
+Print Assumptions UpwardKRealInvariant.lexlt_iff.
+Print Assumptions UpwardKRealInvariant.lexmax_value.
+Print Assumptions UpwardKRealInvariant.lexmax_canonical.
+Print Assumptions UpwardKRealInvariant.lexmax_sel_eq.
+Print Assumptions UpwardKRealInvariant.lexmax_sel_value.
+Print Assumptions UpwardKRealMul.two_sum3_err_nonpos.
+Print Assumptions UpwardKRealMul.levels_chain_perm.
+Print Assumptions UpwardKRealMul.levels_chain_sum.
+Print Assumptions UpwardKRealMul.mul_k_upper.
+Print Assumptions UpwardKRealMul.mul_k_length.
+Print Assumptions UpwardKRealMul.mul_k_format.
+Print Assumptions UpwardKRealMul.mul_k_last.
+Print Assumptions UpwardKRealMul.mul_k_tail_nonpos.
+Print Assumptions UpwardKRealGuard.test_pairs.
+Print Assumptions UpwardKRealGuard.pairs_test.
+Print Assumptions UpwardKRealGuard.fallback_two_correct.
+Print Assumptions UpwardKRealGuard.safe_n_correct.
+Print Assumptions UpwardKRealGuard.safe_correct.
+Print Assumptions UpwardKRealGuard.safe_n_canonical.
+Print Assumptions UpwardKRealGuard.gadd_correct.
+Print Assumptions UpwardKRealGuard.gmul_correct.
+Print Assumptions UpwardKRealGuard.gmul_opp_l.
+Print Assumptions UpwardKRealGuard.le0_canonical.
+Print Assumptions UpwardKRealGuard.lexmax_sel_upper.
+Print Assumptions UpwardKRealGuard.zero_zero_guarded.
+Print Assumptions UpwardKRealInstances.add_k_2_is_add_r.
+Print Assumptions UpwardKRealInstances.mul_k_2_is_pair_mul.
+Print Assumptions UpwardKRealInstances.lexmax_sel_2_is_lexmax.
+Print Assumptions UpwardKRealInstances.gadd_2.
+Print Assumptions UpwardKRealInstances.gmul_2.
+Print Assumptions UpwardKRealInstances.add_r_from_generic.
+Print Assumptions UpwardKRealInstances.pair_mul_from_generic.
+Print Assumptions UpwardKRealInstances.guarded_add_4.
+Print Assumptions UpwardKRealInstances.guarded_mul_4.
+
