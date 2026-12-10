@@ -35,6 +35,9 @@ def _load(kernel_dir=None):
 
 
 def cmd_build(args):
+    # The four-limb listings first (upward_k.py): the kernels are loaded from them.
+    for rel, what in build.write(ROOT, build.listings()):
+        print(f'{what:9}  {rel}')
     kernels = _load()
     for rel, what in build.write(ROOT, build.outputs(kernels)):
         print(f'{what:9}  {rel}')

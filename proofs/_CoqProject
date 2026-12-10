@@ -161,3 +161,6 @@ theories/IeeeUpward2MulNumLane.v
 theories/IeeeUpward2MulNum.v
 theories/IeeeUpward2Sqr.v
 theories/IeeeUpward2MulSel2.v
+theories/IeeeUpwardVocabularyK.v
+gen/Upward4Model.v
+gen/Upward4Statements.v

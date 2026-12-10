@@ -82,3 +82,16 @@ audit-upward2: build
 	  then $(PYTHON) $(AUDIT) assumptions gen/Upward2Audit.v audit/Upward2Audit.out $(ALLOWED); \
 	  else echo "  none yet"; fi
 .PHONY: audit-upward2
+
+# The four-limb round-up interval (docs/developer/design/upward-k.md, "Claims", stage 1; UNVERIFIED):
+# its generated model and statements among the generated files, and the audit of the theorems of its
+# statements (none yet), a prerequisite of audit.
+GENERATED += gen/Upward4Model.vo gen/Upward4Statements.vo
+audit: audit-upward4
+audit-upward4: build
+	@echo "== assumptions of the theorem of every four-limb kernel of the round-up interval"
+	@$(ROCQ) compile $(LIBS) gen/Upward4Audit.v > audit/Upward4Audit.out
+	@if grep -q "Print Assumptions" gen/Upward4Audit.v; \
+	  then $(PYTHON) $(AUDIT) assumptions gen/Upward4Audit.v audit/Upward4Audit.out $(ALLOWED); \
+	  else echo "  none yet"; fi
+.PHONY: audit-upward4

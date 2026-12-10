@@ -549,8 +549,9 @@ class ClaimsAndRocq(unittest.TestCase):
         for path in ('proofs/gen/Upward2Model.v', 'proofs/gen/Upward2Statements.v', 'proofs/gen/Upward2Audit.v',
                      'gen/claims_upward2.json'):
             self.assertIn(path, files)
-        # without the two-limb kernels, every other file is the same
-        bare = ir.ordered(dict(ks), getattr(ks, 'folds', {}), ks.upward, {})
+        # without the two-limb kernels, every other file is the same (the four-limb family's too, which
+        # calls no two-limb kernel)
+        bare = ir.ordered(dict(ks), getattr(ks, 'folds', {}), ks.upward, {}, ks.upward4)
         other = build.outputs(bare)
         for path, text in other.items():
             if 'upward2' not in path.lower():     # the family's own files, of the proofs and of C++

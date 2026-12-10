@@ -5,11 +5,18 @@ import re
 from . import claims, cpp, ieee, ir, library, objcode, rocq, rules, simd, upward, upward2, upward_cpp
 from . import upward2_cpp
 from . import emulated
+from . import upward4, upward_k
 
 # Every file in these directories must be one that build writes.
 GENERATED_DIRS = ('proofs/gen', 'include/kairn/gen')
 # The kernels for the emulated limb type of the tests (emulated.py), in a directory of their own.
 GENERATED_DIRS += ('tests/emulated/gen',)
+
+
+def listings():
+    """The listings of the four-limb round-up interval (gen/kernels/upward_*_4.kernel), as
+    upward_k.py expands its generic networks: committed, read by load like every description."""
+    return upward_k.listings()
 
 
 def load(root, kernel_dir=None):
@@ -46,6 +53,14 @@ def outputs(kernels):
         'proofs/gen/Upward2Statements.v': upward2.statements(kernels),
         'proofs/gen/Upward2Audit.v': upward2.audit(kernels),
         'gen/claims_upward2.json': claims.claims_upward2(kernels),
+        # The four-limb round-up interval (docs/developer/design/upward-k.md), UNVERIFIED: its
+        # listings, written by upward_k.py from the generic networks (cmd_build writes them before it
+        # loads the kernels, check compares them), its Rocq files and its claims, files of their own.
+        **listings(),
+        'proofs/gen/Upward4Model.v': upward4.model(kernels),
+        'proofs/gen/Upward4Statements.v': upward4.statements(kernels),
+        'proofs/gen/Upward4Audit.v': upward4.audit(kernels),
+        'gen/claims_upward4.json': claims.claims_upward4(kernels),
         'include/kairn/gen/prelude.hpp': cpp.prelude(kernels),
         'include/kairn/gen/scalar.hpp': cpp.scalar(kernels),
         'include/kairn/gen/avx2.hpp': simd.header(simd.AVX2, kernels),
@@ -284,6 +299,7 @@ def upward_summary(kernels):
     """The lines about the upward family (the round-up interval), which the lines above leave out."""
     family = getattr(kernels, 'upward', {})
     family2 = getattr(kernels, 'upward2', {})
+    family4 = getattr(kernels, 'upward4', {})
     u8 = {n: len(rules.contraction_products(k, family2)) for n, k in family2.items()}
     return [f'upward family (rounding upward; proofs/gen/Upward*.v): {len(family)} kernels',
             f'upward family IEEE model UNVERIFIED: '
@@ -293,4 +309,7 @@ def upward_summary(kernels):
             f'two-limb upward family IEEE model UNVERIFIED: '
             f'{", ".join(n for n, k in family2.items() if k.ieee_status != "proved") or "none"}',
             f'two-limb upward family, products that feed a sum (rule U8: a barrier each): '
-            f'{", ".join(f"{n} {c}" for n, c in u8.items() if c) or "none"}']
+            f'{", ".join(f"{n} {c}" for n, c in u8.items() if c) or "none"}',
+            f'four-limb upward family (upward_*_4, written by gen/kairn_gen/upward_k.py; proofs/gen/Upward4*.v, '
+            f'gen/claims_upward4.json): {len(family4)} kernels, '
+            f'{sum(1 for k in family4.values() if k.ieee_status != "proved")} UNVERIFIED']

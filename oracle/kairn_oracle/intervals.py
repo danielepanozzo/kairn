@@ -460,7 +460,7 @@ def _bound_outputs(e, kernel, raw, where):
             raise _error("%s: the outputs are lower and upper, or upper and nlower, not both" % where)
         st = UP2.outputs(kernel, {"upper": raw["upper"], "nlower": raw["nlower"]}, where, "the result")
         e.lower, e.upper, e.nlower = None, list(st[0]), list(st[1])
-        return 2, 2
+        return len(st[0]), len(st[0])
     if "nlower" in raw:
         from . import upward as UP
         return UP.stored_outputs(e, kernel, raw, where)
@@ -479,7 +479,7 @@ def _outs_of(e):
 
 def _outs_text(e):
     if isinstance(e.nlower, list):
-        return "upper %s+%s, nlower %s+%s" % tuple(e.upper + e.nlower)
+        return "upper %s, nlower %s" % ("+".join(e.upper), "+".join(e.nlower))
     return ("%s, %s" % (e.lower, e.upper) if e.nlower is None
             else "upper %s, nlower %s" % (e.upper, e.nlower))
 
@@ -717,7 +717,7 @@ def _read_makes_interval(e, kernel, raw, where):
 def _read_encloses_interval(e, kernel, raw, where):
     _require(raw, _out_fields(raw) + ("set", "intervals", "tight", "bounded_when"), where)
     lo_l, hi_l = _bound_outputs(e, kernel, raw, where)
-    if e.lower == e.upper or lo_l != hi_l or lo_l not in (1, 2):
+    if e.lower == e.upper or lo_l != hi_l or lo_l not in ((1, 2, 4) if isinstance(e.nlower, list) else (1, 2)):
         raise _error("%s: lower and upper must be two outputs of one limb each or two each" % where)
     e.intervals = _interval_names(kernel, raw, where)
     # numbers (the round-up interval, upward.py): one-limb inputs, each the members of
@@ -745,7 +745,12 @@ def _read_encloses_interval(e, kernel, raw, where):
                          "bounded_only_when (I5')" % where)
     elif e.tight == "rounded":
         e.steps = _tight_rounded(t, where, ("when",))
-        if lo_l != 1:
+        # A state of two limbs from one of four (the four-limb round-up interval, upward2.py): each
+        # bound rounded up to two limbs (round_up2), no step and no when.
+        e.round2 = isinstance(e.nlower, list) and lo_l == 2
+        if e.round2 and (e.steps or "when" in t):
+            raise _error("%s: tight rounded of a state of two limbs has no steps and no when" % where)
+        if lo_l != 1 and not e.round2:
             raise _error("%s: tight rounded is for bounds of one limb (a two-limb bound has no "
                          "rounding of its own)" % where)
         if "when" in t:
@@ -1456,7 +1461,8 @@ def plan_entry(pl, e, claims):
                  ivs={n: _pair_sl(sl, pair) for n, pair in e.intervals.items()},
                  tight=e.tight, steps=e.steps, when=e.when, bw=e.bounded_when,
                  bexact=e.bounded_exactly, zero_factor=e.zero_factor,
-                 bwhen=getattr(e, "when_bounded", False), bonly=getattr(e, "bounded_only", []))
+                 bwhen=getattr(e, "when_bounded", False), bonly=getattr(e, "bounded_only", []),
+                 round2=getattr(e, "round2", False))
         if e.numbers:
             c["nums"] = {n: sl[n][0] for n in e.numbers}
         if e.tight_exact:
@@ -1829,6 +1835,17 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
         if _cmp(zl, q, lo, s) != 0 or _cmp(zu, q, hi, s) != 0:
             fail("I4", "the bounds are not those of the exact range [%s, %s]"
                  % (_hexv(fmt, lo, s), _hexv(fmt, hi, s)))
+    elif tight == "rounded" and c.get("round2"):
+        # each bound rounded up to two limbs (upward2.round_up2): the upper bound, and the lower
+        # bound negated
+        from . import upward2 as UP2
+        for name, zv, want in (("lower", zl, XT.x_neg(UP2.round_up2(fmt, XT.x_neg(lo), s))),
+                               ("upper", zu, UP2.round_up2(fmt, hi, s))):
+            if _cmp(zv, q, want, q) != 0:
+                fail("I4", "the %s bound is %s, not the range bound rounded to two limbs (%s)" % (
+                    name, F.fixed_hex(fmt, zv), F.fixed_hex(fmt, want)))
+            else:
+                es.count(SIDE_AT % name)
     elif tight == "rounded":
         exact = False
         if c["when"]:
