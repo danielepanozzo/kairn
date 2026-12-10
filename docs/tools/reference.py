@@ -4912,7 +4912,10 @@ class Upward2:
         src = self.entries[name]["source"]
         text = "**Algorithm:** %s. **License:** %s." % (self.site.cite(src["cite"]), src["license"])
         # The experimental header the algorithms come from was removed when this type replaced it: a
-        # page says so where its claim cites it (tests/experimental/headers.cmake, check 4).
+        # page says so where its claim cites it (the check of the tree that asked for it,
+        # tests/experimental/headers.cmake, went with the last experimental header). The text names the
+        # two-limb header only: the four-limb claims, which cite kairn/experimental/upward4.hpp, have no
+        # page yet.
         gone = sorted({p for p in re.findall(r"kairn/experimental/\w+\.hpp", src["cite"])
                        if not os.path.exists(os.path.join(self.site.root, "include", p))})
         if gone:

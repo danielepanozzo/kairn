@@ -1,6 +1,6 @@
 // Exact arithmetic for the checks of the round-up intervals of several limbs: check.cpp here (the
-// two-limb type), the checks and studies of the experimental four-limb header
-// (experiments/upward4/, experiments/upward4-fallback/) and the benchmark's checks (bench/x2_check.cpp,
+// two-limb type), ../upward4/check.cpp (the four-limb type; before it, the checks and studies of the
+// experimental four-limb header, removed) and the benchmark's checks (bench/x2_check.cpp,
 // bench/x4_check.cpp). Not part of the library and not verified; written for these checks only,
 // compiled as ordinary code and run under rounding to nearest.
 //
@@ -198,8 +198,8 @@ public:
 
 // The least number of the format at least v, RU(v) (+inf above the largest finite number, -MAX below
 // -MAX, -0 for a v in (-2^-1074, 0)): an approximation from value(), moved by exact comparisons until
-// it is at least v and its predecessor is below v. For the checks of the four-limb experiment
-// (experiments/upward4/tests), which make their operands and the best four-limb bounds with it.
+// it is at least v and its predecessor is below v. For the checks of the four-limb type
+// (../upward4/check.cpp), which make their operands and the best four-limb bounds with it.
 inline double ru(const Exact& v0) {
     constexpr double inf = HUGE_VAL, mx = 1.7976931348623157e308;
     Exact v = v0, t;

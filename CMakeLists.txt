@@ -16,7 +16,8 @@ cmake_minimum_required(VERSION 3.18...3.21)
 
 # 0.6.0: the development line with the opt-in round-up interval, kairn/upward.hpp, after Milestone 2
 # and the changes decided at its review, its interval of two limbs, kairn/upward2.hpp, with every
-# kernel proved, and the experimental four-limb header of kairn/experimental/, which is NOT VERIFIED
+# kernel proved, and its interval of four limbs, kairn/upward4.hpp, whose kernels are not proved yet
+# (UNVERIFIED; it replaced the experimental four-limb header of kairn/experimental/, removed)
 # (include/kairn/version.hpp says what each version has); not a release.
 project(kairn
   VERSION 0.6.0

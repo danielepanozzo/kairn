@@ -1,6 +1,6 @@
 // The kernels of the benchmark of 1, 2 and 4 limbs (bench/x4_data.hpp), as templates that every unit
 // x4_*.cpp instantiates with its type T and an operations class Ops (static add, sub, mul, sqr, one:
-// the type's operators, or a form of them). EXPERIMENTAL, NOT VERIFIED. The same template body is the
+// the type's operators, or a form of them). The same template body is the
 // timed function (operands as they are) and its reference (operands read through volatile objects,
 // accessor VRead), so that the two run the same kernels.
 #pragma once

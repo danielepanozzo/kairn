@@ -19,12 +19,6 @@
 # crosscheck.compiled.upward4, objcode.upward4, consume_upward4), are among them in the Linux and
 # macOS jobs; with MSVC and clang-cl they are not registered, since the headers refuse MSVC and have
 # never been tested with clang-cl, so no Windows job runs them.
-#
-# The tests of the experimental headers, kairn/experimental/ (label experimental: the four-limb
-# interval rounded upward, EXPERIMENTAL and NOT VERIFIED, opt-in, whose exact checks are tests, not
-# proofs; docs/concepts/experimental.md), run in the Linux and macOS jobs of the quick tier with the
-# rest. No Windows job runs them: with MSVC and clang-cl they are not registered, since the headers
-# refuse MSVC and Windows was never part of the experiments.
 name: Build and test
 
 on:
