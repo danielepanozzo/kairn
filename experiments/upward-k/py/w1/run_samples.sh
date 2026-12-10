@@ -1,7 +1,8 @@
 #!/bin/sh
 # W1's samples in large precisions (b64_sample.py), in order; each writes <out>/<name>.txt.
 #   run_samples.sh <procs> [out]       (default out: ../../results/w1)
-# On 16 processes of an AMD EPYC 7452 the whole list takes about an hour.
+# On an AMD EPYC 7452 (shared with other jobs) the sums took about 20 minutes on 16 processes and
+# the products about 9 minutes on 32.
 set -e
 P=${1:-8}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -38,6 +39,12 @@ for k in 2 3 4; do
   for op in mulr mul; do
     run m_k${k}_${op}_b64_random $op $k random 200000
     run m_k${k}_${op}_b64_pow2   $op $k pow2 200000
+    run m_k${k}_${op}_b64_full   $op $k full 200000
     run m_k${k}_${op}_b64_climb  $op $k climb 2000 --iters 300
+    run m_k${k}_${op}_b64_climbf $op $k climbf 2000 --iters 300
+  done
+  # full tails at intermediate precisions (does the product's constant depend on p?)
+  for p in 8 11 24; do
+    run m_k${k}_mulr_p${p}_full mulr $k full 100000 --p $p
   done
 done

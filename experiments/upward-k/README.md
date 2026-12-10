@@ -1041,19 +1041,33 @@ lane:
 | k | format | enumeration | `mul_k` | repaired | its $E/\lvert v\rvert$ |
 |---|---|---|---|---|---|
 | 2 | $p = 5$, 6 | all tails | 12.1 / 10.4, 13.7 / 12.8 | the same network at k = 2 | 0.012 |
-| 2 | binary64 | searches | | 11.96 / 10.88 | |
+| 2 | binary64 | searches | | 12.99 / 15.39 | |
+| 2 | $p = 8$, 11, 24 | full tails | | 13.60 / 13.61 | |
 | 3 | $p = 3$ | all tails | 18.96 / 14.22 | 13.23 / 14.22 | 0.028 |
 | 3 | $p = 4$ | D = 8 | 27.3 / 27.8 | 18.5 / 27.2 | 0.007 |
 | 3 | $p = 5$ | D = 6 | | 21.9 / 39.6 | 0.001 |
-| 3 | binary64 | searches | 27.1 / 28.8 | 20.5 / 22.6 | |
+| 3 | $p = 8$, 11, 24 | full tails | | 21.11 / 44.22 | |
+| 3 | binary64 | searches | 31.30 / 48.93 | 31.46 / 60.69 | |
 | 4 | $p = 3$ | D = 6 | 66.99 / 43.97 | 35.6 / 32.9 | 0.009 |
 | 4 | $p = 4$ | D = 4, s = 16 | | 50.1 / 56.8 | 0.001 |
-| 4 | binary64 | searches | 107 / 69.4 | 51.8 / 27.9 | |
+| 4 | $p = 8$, 11, 24 | full tails | | 53.81 / 91.08 | |
+| 4 | binary64 | searches | 169.4 / 218.4 | 64.32 / 127.1 | |
+
+(The searches: `b64_sample.py` with the generators random, pow2, full (every tail just below the
+largest its canonical range allows, the shape of the exhaustive worst cases), climb and climbf (hill
+climbing from random and from full seeds); each cell the largest over them, `results/w1/m_*.txt`.
+The full-tail rows: the largest over $p = 8$, 11 and 24, 100 000 cases each.) **The binary64 cells
+of an earlier version of this table were biased**: a bug in `b64_sample.py` rejected every mirror-lane
+draw whose first operand had tails, so that lane saw only operands without tails, and the full and
+climbf generators did not exist; the cells above are from the corrected script. The exhaustive rows
+were not affected.
 
 Near underflow (`n_k3_p3_mulr`, `n_k4_p3_mulr`): with $B = 16$, the repaired product's $(E -
 16\eta)/(u^k|v|)$ is at most 13.95 at k = 3 and 34.8 at k = 4. At k = 2 every value is within the
-proved $40u^2|v| + 8\eta$. The products' values are the filtered runs' of section 13: the filter
-hid nothing there.
+proved $40u^2|v| + 8\eta$. The exhaustive products' values are the filtered runs' of section 13: the
+filter hid nothing there. But the small formats do not reach the product's worst cases: the
+searches in larger precisions go about twice as high at k = 4 (127.1 against 56.8), and none of
+these values is saturated; they are lower bounds of the constant, not estimates of it.
 
 **Reading, and the candidate claims.** A product of canonical operands cannot cancel: each operand
 is within $2u$ of its head, so $|v| \ge (1 - 2u)^2|x_0y_0|$ (*argued*), and every rounding of the
@@ -1082,9 +1096,11 @@ operands. So:
    loop that stops at the first canonical list would cost about 340 operations in the usual case of
    one pass, but its length depends on the data, which the generated straight-line code cannot
    express without a branch.
-5. **Product, relative to the result**, $E \le A_k u^k|v| + B_k\eta$ (the design's claim): safe.
-   For the repaired product $A$ at most 39.6 at k = 3 and 56.8 at k = 4 (65.7 in the binary64
-   samples of section 13.2); $B = 16$ with $A$ at most 34.8 at k = 4 near underflow.
+5. **Product, relative to the result**, $E \le A_k u^k|v| + B_k\eta$ (the design's claim): safe in
+   its form, since a product cannot cancel. Its constants are not measured, only bounded below:
+   for the repaired product $A_3 \ge 61$ and $A_4 \ge 127$ (the binary64 searches, mirror lane),
+   with no sign that the searches have saturated; the constant must come from a proof. Near
+   underflow $B = 16$ needs $A$ at least 34.8 at k = 4 ($p = 3$).
 
 **What each would cost to prove** (*argued*). Every claim of order $u^k$ for the sum needs
 `P_hyp` first (14.3), or else a lemma that a result that is not canonical comes only from a

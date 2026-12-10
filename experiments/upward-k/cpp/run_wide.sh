@@ -4,7 +4,8 @@
 # group: fast, long, mulr (the repaired product), phyp (the sum at k = 5 and 6); default: all. Build first:
 #   c++ -std=c++20 -O2 -pthread -o wide wide.cpp
 # Arguments (see wide.cpp): sum p emin k m ylo D [threads [stride [tmin]]]; mul p emin k D [...].
-# On 80 threads of an AMD EPYC 7452 the group fast takes about an hour and the group long about two.
+# On 80 threads of an AMD EPYC 7452 (shared with other jobs) the groups took about 35 minutes (fast),
+# 1.6 hours (long), 40 minutes (mulr) and 20 minutes (phyp).
 set -e
 T=${1:-8}
 G=${2:-all}

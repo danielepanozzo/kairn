@@ -15,7 +15,9 @@ GEN, for the sum:
           E/(u^(k+1) S) and E/(u^k |v|) (the latter restricted to |v| > u S, depth 0);
   climbv  the same climb on E/(u^k |v|) at any depth (the search for errors of order one in v);
 for the products: random (heads in [1, 2), dense or sparse tails, both lanes), pow2 (heads at or just
-below a power of two, sparse tails) and climb (on E/(u^k |v|)).
+below a power of two, sparse tails), full (every tail just below the largest its canonical range
+allows, about one ulp of the limb above: the shape of the exhaustive worst cases; heads of few bits)
+and climb (on E/(u^k |v|), from random seeds; climbf: from full seeds).
 Every case runs through the exact model ../upk.py (wk.run_sum / wk.run_mul: the network, then the
 guard), N cases in all (for climb: N seeds of --iters steps). Reported: as cpp/wide.cpp (the least
 constants of each claim over the far cases, by depth, the guard's paths), with the worst cases.
@@ -137,17 +139,24 @@ def gen_mul(fm, k, kind):
     def one(sign):
         if kind == 'pow2':
             h = Q(1) if random.random() < 0.5 else Q(2) - Q(2) ** (1 - fm.p) * random.randint(1, 3)
+        elif kind == 'full' and random.random() < 0.7:
+            b = random.randint(1, 6)
+            h = 1 + Q(random.randint(0, 2 ** b - 1), 2 ** b)
         else:
             h = rnum(fm, 0)
         z = [sign * h]
-        sparse = kind == 'pow2' or random.random() < 0.5
+        sparse = kind == 'pow2' or (kind == 'random' and random.random() < 0.5)
         for _ in range(1, k):
-            if random.random() < 0.1:
+            if kind != 'full' and random.random() < 0.1:
                 z.append(Q(0))
                 continue
             g = fm.gap_below(z[-1]) if z[-1] != 0 else 0
             if g == 0:
                 z.append(Q(0))
+                continue
+            if kind == 'full':
+                t = -fm.rd(g * (1 - Q(random.randint(1, 255), 2 ** random.randint(8, 3 * fm.p // 2 + 8))))
+                z.append(clip_tail(fm, z[-1], t))
                 continue
             e = lg(g) - 1 - (random.randint(0, 3 * fm.p) if sparse else random.randint(0, 2))
             z.append(clip_tail(fm, z[-1], -rnum(fm, e)))
@@ -260,7 +269,7 @@ def worker(args):
     while done < n:
         lane = 0
         if isprod:
-            x, y, lane = gen_mul(base, k, 'pow2' if gen == 'pow2' else 'random')
+            x, y, lane = gen_mul(base, k, gen if gen in ('pow2', 'full') else 'full' if gen == 'climbf' else 'random')
         elif gen == 'walk' or (gen in ('climb', 'climbv') and (k not in (3, 4) or random.random() < 0.6)):
             x, y = gen_walk(base, k)
         elif gen in ('family', 'climb', 'climbv'):
@@ -270,14 +279,15 @@ def worker(args):
         else:
             x, y = gen_random(base, k)
         assert len(x) == k and len(y) == k
-        if not (upk.canonical(base, x) and upk.canonical(base, y)):
+        # the mirror lane's first operand is the negation of an upper expansion
+        if not (upk.canonical(base, [-b for b in x] if lane == 1 else x) and upk.canonical(base, y)):
             continue
         if isprod and (upk.val(x) == 0 or upk.val(y) == 0):
             continue
         r = run_one(fm, op, x, y, m)
         done += 1
         record(st, base, k, x, y, r, isprod, lane)
-        if gen not in ('climb', 'climbv'):
+        if gen not in ('climb', 'climbv', 'climbf'):
             continue
         which = 2 if (isprod or gen == 'climbv') else random.choice([0, 1])
         best = objective(base, k, r, which)
@@ -334,7 +344,7 @@ def main():
     m = a.m if a.m is not None else a.k - 1
     print('b64_sample: op %s k %d%s gen %s p %d emin %d: %d cases (%s), far %d, violations %d'
           % (a.op, a.k, (' m %d' % m) if a.op == 'sum' else '', a.gen, a.p, a.emin, st.n,
-             '%d seeds of %d steps' % (a.n, a.iters) if a.gen in ('climb', 'climbv') else 'drawn', st.far, st.bad))
+             '%d seeds of %d steps' % (a.n, a.iters) if a.gen in ('climb', 'climbv', 'climbf') else 'drawn', st.far, st.bad))
     print('  guard paths (0 canonical; n after n passes; %d the two-limb normalization): %s'
           % (max(1, a.k - 2) + 1, dict(sorted(st.paths.items()))))
     print('  far, v = 0: %d (E > 0: %d); far, E >= |v|/8: %d' % (st.v0, st.v0pos, st.big))
