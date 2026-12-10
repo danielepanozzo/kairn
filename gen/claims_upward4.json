@@ -410,9 +410,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Exact.v",
+        "name": "upward_bounds_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the heads",
         "license": "algorithm: MIT"
@@ -500,9 +504,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Predicates.v",
+        "name": "upward_empty_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the upper head",
         "license": "algorithm: MIT"
@@ -589,9 +597,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Exact.v",
+        "name": "upward_from_upward1_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the head, then later limbs +0 (a NaN kept)",
         "license": "algorithm: MIT"
@@ -692,9 +704,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Exact.v",
+        "name": "upward_from_upward2_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the two limbs, then later limbs +0",
         "license": "algorithm: MIT"
@@ -777,9 +793,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Exact.v",
+        "name": "upward_make_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the two-limb make, the later limbs 0",
         "license": "algorithm: MIT"
@@ -1414,9 +1434,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Exact.v",
+        "name": "upward_neg_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the lanes exchanged, limb by limb",
         "license": "algorithm: MIT"
@@ -1505,9 +1529,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Predicates.v",
+        "name": "upward_negative_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the upper head",
         "license": "algorithm: MIT"
@@ -1596,9 +1624,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Predicates.v",
+        "name": "upward_positive_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the lower head",
         "license": "algorithm: MIT"
@@ -2097,9 +2129,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Exact.v",
+        "name": "upward_to_upward1_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the heads",
         "license": "algorithm: MIT"
@@ -2211,9 +2247,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Exact.v",
+        "name": "upward_to_upward2_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the first two limbs",
         "license": "algorithm: MIT"
@@ -2387,9 +2427,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Predicates.v",
+        "name": "upward_zero_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the heads",
         "license": "algorithm: MIT"
@@ -2495,9 +2539,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4FromInterval.v",
+        "name": "upward_from_interval_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the peel of kairn/experimental/upward4.hpp, lane by lane",
         "license": "algorithm: MIT"
