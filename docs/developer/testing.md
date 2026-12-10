@@ -2376,6 +2376,42 @@ the generated kernels were also compared with the experimental two-limb header t
 from (`gen/tests/upward2_compare.py`), which step M8 removed with that header: the comparison's last
 results are in the design page ([Measured (step M5)](design/upward-multi.md#measured-step-m5)).
 
+### Four limbs
+
+The 21 kernels of the round-up interval of four limbs (`upward_*_4`, `include/kairn/gen/upward4.hpp`,
+printed by `gen/kairn_gen/upward4_cpp.py`; the [design page](design/upward-k.md), "C++"), UNVERIFIED:
+no proof yet, no type, and no CTest test or CI job yet (the design page's later steps add them). What
+tests them today runs by hand:
+
+- **The generator's cross-checks**, `gen/tests/test_upward4_cxx.py` (`kairn-gen test`), as at two
+  limbs: the runner `gen/tests/upward4_runner.cpp` built with each compiler at `-O2` and `-O3`, under
+  each contraction setting, in the target's form and the two-number form (on x86-64 with and without
+  `-mavx2`), and with Clang without `-frounding-math`; every request one by one and through the array
+  forms of `upward_add_4`, `upward_sub_4` and `upward_mul_4`, the interpreter's lines byte for byte;
+  the stored results of the self-check in every build with the options (`--self-check`). The requests
+  are the random, special, deep and tiny cases of `test_upward4.py` and runs of operands of moderate
+  magnitude with the deep cancellations of the sums among them, so that every guard of the sums and
+  products takes its fallback, alone and inside packs of the array forms whose other elements pass
+  (`Guards`), and the compositions of `gen/tests/upward4_compositions.inc` (U4′ and U8 at four
+  limbs). Three faults planted by hand in the generated header were each caught: a sum of the
+  fallback's NEON form made a difference (every NEON build), and the test of a pack's guard, and of
+  the product's operands containing zero, taken as passed in the NEON array forms (every `--arrays`
+  build).
+- **The object code**, `tests/objcode/objcode.py --upward4`, the object code of
+  `tests/objcode/upward4_unit.cpp`, by the rule of `--upward2` (`gen/objcode_upward4.json`), with
+  the fallback a call by design: never inlined, counted with its caller, and called by exactly the
+  kernels the expectations list as guarded.
+- **The benchmark**, backends `x4g` and `x4ga` of `kairn-bench-up-LEVEL` (`bench/x4_gen.cpp`, with
+  `KAIRN_BENCH_UPWARD2` and `KAIRN_BENCH_UPWARD4` on): the generated kernels against the experimental
+  four-limb header on the same operands, each function checked first (bit for bit against itself on
+  operands read through volatile objects, and in exact arithmetic).
+
+```sh
+python3 gen/kairn-gen test -k test_upward4_cxx            # the runner in every form, the compositions
+python3 tests/objcode/objcode.py --cxx g++ --flags=-mfma --packed-flags=-mavx2 \
+    --upward4 --tier full --jobs 8 --workdir objcode
+```
+
 ## The round-up interval's environment
 
 `tests/api/upward/` holds the tests of `kairn/upward.hpp`

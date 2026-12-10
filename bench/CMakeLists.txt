@@ -310,14 +310,16 @@ if(KAIRN_BENCH_UPWARD)
   # and the benchmark of 1, 2 and 4 limbs on the two-limb benchmark's operands, added when KAIRN_BENCH_UPWARD4
   # is on (default off; needs KAIRN_BENCH_UPWARD2): x4_type.cpp (the type and its functions on arrays) and
   # x4_one.cpp (the one-limb round-up interval) with the option of kairn::upward and the flags of packed
-  # code, x4_default.cpp (the default types), x4_floor.cpp (plain double) and x4_check.cpp as m2.cpp.
+  # code, x4_default.cpp (the default types), x4_floor.cpp (plain double) and x4_check.cpp as m2.cpp; and
+  # x4_gen.cpp (backends x4g and x4ga: the generated kernels, include/kairn/gen/upward4.hpp, UNVERIFIED,
+  # against the experimental header on the same operands) as x4_type.cpp.
   option(KAIRN_BENCH_UPWARD4 "Add the experimental four-limb interval rounded upward (kairn/experimental/upward4.hpp, NOT VERIFIED) to kairn-bench-up-LEVEL" OFF)
   if(KAIRN_BENCH_UPWARD4)
     if(NOT KAIRN_BENCH_UPWARD2)
       message(FATAL_ERROR "KAIRN_BENCH_UPWARD4 needs KAIRN_BENCH_UPWARD2 (its operands and the two-limb type)")
     endif()
-    set_source_files_properties(x4_type.cpp x4_one.cpp PROPERTIES COMPILE_OPTIONS "${_upward_option};${_packed_isa}")
-    list(APPEND _up_sources x4_type.cpp x4_one.cpp x4_default.cpp x4_floor.cpp x4_check.cpp)
+    set_source_files_properties(x4_type.cpp x4_one.cpp x4_gen.cpp PROPERTIES COMPILE_OPTIONS "${_upward_option};${_packed_isa}")
+    list(APPEND _up_sources x4_type.cpp x4_one.cpp x4_gen.cpp x4_default.cpp x4_floor.cpp x4_check.cpp)
   endif()
   if(_opt_O2 STREQUAL "/O2")
     set(_up_no_contract "")

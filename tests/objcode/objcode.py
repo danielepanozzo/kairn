@@ -7,6 +7,7 @@
     python3 tests/objcode/objcode.py --controls ...      the negative controls (below)
     python3 tests/objcode/objcode.py --upward ...        the round-up interval (below)
     python3 tests/objcode/objcode.py --upward2 ...       the round-up interval of two limbs (below)
+    python3 tests/objcode/objcode.py --upward4 ...       the round-up interval of four limbs (below)
 
 For each configuration of a compiler's flag matrix, compiles unit.cpp, which has one function per
 kernel and limb type, scalar and packed, disassembles the object file, and checks every kernel
@@ -112,6 +113,12 @@ on and fast the additions and subtractions and the negated multiplications of ev
 also those of off: a contraction removes an addition with its product, and a negation folded into
 a product leaves the multiplications as many.
 
+The round-up interval of four limbs (--upward4; docs/developer/design/upward-k.md, "C++"; UNVERIFIED):
+the same check on upward4_unit.cpp, include/kairn/gen/upward4.hpp, gen/objcode_upward4.json and
+gen/tests/upward4_compositions.inc. A guard's fallback (upward_fallback_4_cold) is a cold function
+of its own, never inlined: it is counted with its caller, it computes no product, and every kernel
+that gen/objcode_upward4.json lists as guarded calls it (a call found in its function, in every form).
+
 Standard library only. Exits 1 on any failure, with what was found; a compiler or disassembler that
 cannot be run is a failure, never a skip.
 """
@@ -136,6 +143,7 @@ import disasm  # noqa: E402
 UNIT = os.path.join(HERE, 'unit.cpp')
 UPWARD_UNIT = os.path.join(HERE, 'upward_unit.cpp')
 UPWARD2_UNIT = os.path.join(HERE, 'upward2_unit.cpp')
+UPWARD4_UNIT = os.path.join(HERE, 'upward4_unit.cpp')
 FIXTURE = os.path.join(HERE, 'fixture.cpp')
 ENCLOSURE_UNIT = os.path.join(HERE, 'enclosure_unit.cpp')
 
@@ -1288,26 +1296,54 @@ def load_upward2_expected(path):
     return doc['kernels'], doc['arrays']
 
 
-def upward2_forms(program):
-    """(form of the kernels, form of the arrays) of an object of upward2_unit.cpp, from its markers."""
-    form = [f for f in ('sse2', 'neon', 'numbers') if program.find(f'kairn_objcode_upward2_form_{f}')]
-    arrays = [f for f in ('avx2', 'neon', 'loop') if program.find(f'kairn_objcode_upward2_arrays_form_{f}')]
+UPWARD2_COMPOSITIONS = os.path.join(ROOT, 'gen', 'tests', 'upward2_compositions.inc')
+
+
+class Limbs:
+    """What the checks of two limbs (--upward2) and four limbs (--upward4) differ by: the unit, its
+    expectations, its compositions, the prefix of its functions, the calls that are kernels."""
+
+    def __init__(self, tag, what, unit, expected, compositions, kernel_call):
+        self.tag, self.what, self.unit, self.expected = tag, what, unit, expected
+        self.compositions, self.kernel_call = compositions, kernel_call
+        self.composition = re.compile(rf'^KAIRN_{tag.upper()}_COMPOSITION\((\w+),\s*"\w+",\s*"\w+",\s*\'\w\','
+                                      r'\s*"([\w ]+)",\s*(\d+),\s*(\d+),', re.M)
+
+
+UPWARD2 = Limbs('upward2', 'two limbs', UPWARD2_UNIT, UPWARD2_EXPECTED, UPWARD2_COMPOSITIONS, KERNEL2_CALL)
+# Four limbs: a kernel of four limbs, or of two (a composition calls upward_to_interval_2), not
+# inlined; the guard's fallback (upward_fallback_4_cold) and the cold functions of the fix-ups are
+# calls by design.
+UPWARD4 = Limbs('upward4', 'four limbs', UPWARD4_UNIT, os.path.join(ROOT, 'gen', 'objcode_upward4.json'),
+                os.path.join(ROOT, 'gen', 'tests', 'upward4_compositions.inc'),
+                re.compile(r'upward_[a-z0-9_]+_[24](?!_arrays|_cold)(?![a-z0-9_])'))
+COMPOSITION2 = UPWARD2.composition
+
+
+def upward2_forms(program, fam=UPWARD2):
+    """(form of the kernels, form of the arrays) of an object of upward2_unit.cpp (upward4_unit.cpp),
+    from its markers."""
+    form = [f for f in ('sse2', 'neon', 'numbers') if program.find(f'kairn_objcode_{fam.tag}_form_{f}')]
+    arrays = [f for f in ('avx2', 'neon', 'loop') if program.find(f'kairn_objcode_{fam.tag}_arrays_form_{f}')]
     if len(form) != 1 or len(arrays) != 1:
-        raise Failure('the unit of two limbs has not one marker of each of its forms')
+        raise Failure(f'the unit of {fam.what} has not one marker of each of its forms')
     return form[0], arrays[0]
 
 
-UPWARD2_COMPOSITIONS = os.path.join(ROOT, 'gen', 'tests', 'upward2_compositions.inc')
-COMPOSITION2 = re.compile(r'^KAIRN_UPWARD2_COMPOSITION\((\w+),\s*"\w+",\s*"\w+",\s*\'\w\',\s*"([\w ]+)",\s*(\d+),\s*(\d+),',
-                          re.M)
-
-
-def load_upward2_compositions(path=UPWARD2_COMPOSITIONS):
+def load_upward2_compositions(path=UPWARD2_COMPOSITIONS, fam=UPWARD2):
     """{composition: (the kernels it calls, in order; the products the program computes itself; how
-    many of them it negates)} of gen/tests/upward2_compositions.inc."""
+    many of them it negates)} of gen/tests/upward2_compositions.inc (or upward4_compositions.inc)."""
     with open(path, encoding='utf-8') as f:
         text = f.read()
-    return {m[0]: (m[1].split(), int(m[2]), int(m[3])) for m in COMPOSITION2.findall(text)}
+    return {m[0]: (m[1].split(), int(m[2]), int(m[3])) for m in fam.composition.findall(text)}
+
+
+def load_upward4_expected(path=UPWARD4.expected):
+    """(the kernels' counts, the kernels of an array form, the fallbacks, the kernels that call one)
+    of gen/objcode_upward4.json."""
+    with open(path, encoding='utf-8') as f:
+        doc = json.load(f)
+    return doc['kernels'], doc['arrays'], doc['fallbacks'], doc['guarded']
 
 
 def compositions_expected(kernels, called, products, form):
@@ -1320,31 +1356,34 @@ def compositions_expected(kernels, called, products, form):
             'mul': sum(kernels[k][form]['mul'] for k in called) + products}
 
 
-def upward2_functions(program, kernels, arrays, compositions=None):
-    """{label: (name, expected or None)} of the functions of upward2_unit.cpp, and the failures of
-    a missing or unknown function."""
-    form, _ = upward2_forms(program)
+def upward2_functions(program, kernels, arrays, compositions=None, fam=UPWARD2, others=None):
+    """{label: (name, expected or None)} of the functions of upward2_unit.cpp (upward4_unit.cpp), and
+    the failures of a missing or unknown function. `others`: the counts of kernels of another unit that
+    a composition calls (four limbs: those of two limbs)."""
+    form, _ = upward2_forms(program, fam)
     out, failures = {}, []
+    t = fam.tag
     for kernel, forms in kernels.items():
-        out[kernel] = (f'kairn_objcode_upward2_kernel_{kernel}', forms[form] if forms else None)
+        out[kernel] = (f'kairn_objcode_{t}_kernel_{kernel}', forms[form] if forms else None)
     for kernel in arrays:
-        out[f'{kernel} (arrays)'] = (f'kairn_objcode_upward2_arrays_{kernel}', None)
+        out[f'{kernel} (arrays)'] = (f'kairn_objcode_{t}_arrays_{kernel}', None)
+    callees = {**(others or {}), **kernels}
     for name, (called, products, negated) in (compositions or {}).items():
         # the counts of its listings, or none when one of its kernels branches; and the program's
         # negated products, which may be negated multiplications
-        e = compositions_expected(kernels, called, products, form) or {}
+        e = compositions_expected(callees, called, products, form) or {}
         e['negated'] = negated
-        out[f'{name} ({" ".join(called)})'] = (f'kairn_objcode_upward2_{name}', e)
+        out[f'{name} ({" ".join(called)})'] = (f'kairn_objcode_{t}_{name}', e)
     known = {name for name, _ in out.values()}
     for fn in program.functions:
         if program.owner(fn) is not fn:
             continue                        # a part of a function (GCC's F.cold), counted with it
         for name in fn.names:
             plain = name[1:] if name.startswith('_kairn_objcode_') else name
-            if (re.match(r'^kairn_objcode_upward2_(kernel_upward_|arrays_upward_|compose_)', plain)
+            if (re.match(rf'^kairn_objcode_{t}_(kernel_upward_|arrays_upward_|compose_)', plain)
                     and plain not in known):
-                failures.append(f'{plain}: a function of the unit with no counts in gen/objcode_upward2.json '
-                                f'or gen/tests/upward2_compositions.inc')
+                failures.append(f'{plain}: a function of the unit with no counts in gen/objcode_{t}.json '
+                                f'or gen/tests/{t}_compositions.inc')
     return out, failures
 
 
@@ -1354,7 +1393,7 @@ def upward2_counts(count):
     return len(count.fma), len(count.mul), len(count.addsub), len(count.negmul)
 
 
-def judge_upward2(count, e, reference, duplicated=False):
+def judge_upward2(count, e, reference, duplicated=False, kernel_call=KERNEL2_CALL):
     """The failure text of one function of the two-limb unit, or None (the rule of --upward2):
     `reference` the counts (upward2_counts) of the same function under -ffp-contract=off, None for
     off itself; `e` the counts of the listing ({fused, mul}) or None, and for a composition the
@@ -1363,7 +1402,8 @@ def judge_upward2(count, e, reference, duplicated=False):
     program's own expression; rule U3 excludes a negation folded into a kernel's product. With
     `duplicated` (a function of the two-number form that branches), at least the listing's counts,
     as for one limb (judge_upward): GCC 16 at -O2 copies the product of upward_radius_2 onto the two
-    paths of a branch of its sum."""
+    paths of a branch of its sum. `kernel_call` matches the name of a call that is a kernel not
+    inlined (UPWARD4.kernel_call for four limbs)."""
     problems = []
     fused, mul, addsub, negmul = got = upward2_counts(count)
     e = e or {}
@@ -1384,7 +1424,7 @@ def judge_upward2(count, e, reference, duplicated=False):
         problems.append(f'calls {sym} outside the object (in {fn})')
     for fn, insn in count.unknown:
         problems.append(f'a call or jump whose target is not known (in {fn}: {insn})')
-    kernels = sorted({c for c in count.calls if KERNEL2_CALL.search(c)})
+    kernels = sorted({c for c in count.calls if kernel_call.search(c)})
     if kernels:
         problems.append(f'calls {", ".join(kernels)}: a kernel is not inlined')
     if not problems:
@@ -1397,9 +1437,27 @@ def judge_upward2(count, e, reference, duplicated=False):
     return '; '.join(problems) + ''.join(f'\n        {d}' for d in detail)
 
 
-def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositions):
+def fallback_calls(count, fallbacks):
+    """The calls of a function (its callees' included) that are a guard's fallback (four limbs)."""
+    return [c for c in count.calls if any(f in c for f in fallbacks)]
+
+
+def judge_fallbacks(count, guarded, fallbacks):
+    """The failure text of the calls of a guard's fallback in a kernel's function of four limbs, or None:
+    a guarded kernel calls one (the fallback is never inlined), another kernel none."""
+    calls = fallback_calls(count, fallbacks)
+    if guarded and not calls:
+        return 'calls no fallback of a guard (upward_fallback_4_cold): inlined, or the guard left out'
+    if not guarded and calls:
+        return f'calls {", ".join(sorted(set(calls)))}: a fallback where the listing has no guard'
+    return None
+
+
+def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositions, fam=UPWARD2, guards=None):
     """[(text, ok)] of one level: each variant (the target's form with the packed options, the
-    two-number form, on x86-64 the one-register form without them) under the three contractions."""
+    two-number form, on x86-64 the one-register form without them) under the three contractions.
+    `guards`, for four limbs: (the fallbacks, the kernels that call one, the counts of the kernels of
+    two limbs that a composition calls)."""
     variants = [('', [], tools.packed != 'none'), ('numbers', [NUMBERS], False)]
     if tools.packed == 'avx2':
         variants.append(('without the packed options', [], False))
@@ -1409,12 +1467,13 @@ def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositi
         failures, n, reference, head = [], 0, {}, None
         for c in UPWARD2_CONTRACTION:
             options = (level, f'-ffp-contract={c}', '-frounding-math')
-            obj = os.path.join(workdir, f'upward2-{index}-{j}-{c}.o')
+            obj = os.path.join(workdir, f'{fam.tag}-{index}-{j}-{c}.o')
             try:
-                tools.compile(UPWARD2_UNIT, obj, options, list(defines) + ['NDEBUG'], packed, workdir)
+                tools.compile(fam.unit, obj, options, list(defines) + ['NDEBUG'], packed, workdir)
                 program = disasm.Program(tools.disassemble(obj, workdir))
-                form, arr = upward2_forms(program)
-                functions, missing = upward2_functions(program, kernels, arrays, compositions)
+                form, arr = upward2_forms(program, fam)
+                functions, missing = upward2_functions(program, kernels, arrays, compositions, fam,
+                                                       guards[2] if guards else None)
             except (Failure, ValueError) as e:
                 failures.append(f'-ffp-contract={c}: FAILED: {e}')
                 continue
@@ -1428,7 +1487,10 @@ def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositi
                 count = program.count(f)
                 n += 1
                 text = judge_upward2(count, e, reference.get(label) if c != 'off' else None,
-                                     form == 'numbers' and branches(program, f))
+                                     form == 'numbers' and branches(program, f), fam.kernel_call)
+                if guards and label in kernels:
+                    more = judge_fallbacks(count, label in guards[1], guards[0])
+                    text = '; '.join(t for t in (text, more) if t) or None
                 if c == 'off':
                     reference[label] = upward2_counts(count)
                 if text:
@@ -1443,19 +1505,25 @@ def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositi
     return out
 
 
-def check_upward2(tools, args):
+def check_upward2(tools, args, fam=UPWARD2):
     if tools.msvc_style:
-        print('objcode --upward2: the header of two limbs refuses MSVC')
+        print(f'objcode --{fam.tag}: the header of {fam.what} refuses MSVC')
         return False
-    kernels, arrays = load_upward2_expected(UPWARD2_EXPECTED)
-    compositions = load_upward2_compositions()
+    guards = None
+    if fam is UPWARD2:
+        kernels, arrays = load_upward2_expected(UPWARD2_EXPECTED)
+    else:
+        kernels, arrays, fallbacks, guarded = load_upward4_expected(fam.expected)
+        guards = (fallbacks, set(guarded), load_upward2_expected(UPWARD2_EXPECTED)[0])
+    compositions = load_upward2_compositions(fam.compositions, fam)
     levels = UPWARD2_LEVELS[args.tier]
-    print(f'objcode --upward2: {tools.cxx_path} ({tools.name}, {args.tier} tier: levels {" ".join(levels)}, '
+    print(f'objcode --{fam.tag}: {tools.cxx_path} ({tools.name}, {args.tier} tier: levels {" ".join(levels)}, '
           f'each with -ffp-contract=off, on and fast); disassembler {tools.disassembler} ({tools.flavor}); '
           f'packed: {tools.packed}', flush=True)
     ok = True
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        jobs = [pool.submit(check_upward2_level, tools, level, i, args.workdir, kernels, arrays, compositions)
+        jobs = [pool.submit(check_upward2_level, tools, level, i, args.workdir, kernels, arrays, compositions,
+                            fam, guards)
                 for i, level in enumerate(levels)]
         for job in jobs:
             for text, good in job.result():
@@ -1483,6 +1551,8 @@ def main():
     p.add_argument('--upward', action='store_true', help='check the kernels of the round-up interval instead')
     p.add_argument('--upward2', action='store_true', help='check the kernels of the round-up interval of two limbs '
                    'instead (gen/objcode_upward2.json)')
+    p.add_argument('--upward4', action='store_true', help='check the kernels of the round-up interval of four '
+                   'limbs instead (gen/objcode_upward4.json; UNVERIFIED)')
     p.add_argument('--emulator', default='', help='a command that runs the controls\' program, for a '
                    'compiler whose programs this machine cannot run (qemu-aarch64 -L SYSROOT)')
     args = p.parse_args()
@@ -1492,7 +1562,9 @@ def main():
     try:
         tools = Tools(args)
         expected, limb_types = load_expected(args.expected)
-        if args.upward2:
+        if args.upward4:
+            ok = check_upward2(tools, args, UPWARD4)
+        elif args.upward2:
             ok = check_upward2(tools, args)
         elif args.upward:
             ok = check_upward(tools, args, load_upward_expected(args.expected), limb_types)

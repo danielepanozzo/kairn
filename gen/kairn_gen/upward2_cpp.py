@@ -189,11 +189,12 @@ def _fold(st):
 @dataclass
 class Node:
     index: int
-    kind: str                 # 'pair', 'scalar' or 'call'
+    kind: str                 # 'pair', 'scalar' or 'call' (and 'guard', 'guarded': upward4_cpp.py)
     stmts: tuple              # (lane 0, lane 1), (statement,), (call,)
     dsts: tuple = ()
     key: tuple = None         # the register of a pair line
     keys: dict = field(default_factory=dict)   # a call: {callee output group: register key}
+    deps: tuple = ()          # a guard (upward4_cpp.py): the values it reads, the operands of its call
 
 
 class Shape:
@@ -641,6 +642,8 @@ class Resolution:
 
 def _deps(shape, res, n, fuse):
     """The values node n reads, resolved."""
+    if n.kind == 'guard':
+        return [res.follow(a) for a in n.deps]
     if n.kind != 'call' and fuse and n.dsts[0] in shape.flip:
         return [res.follow(a) for v in n.dsts for a in shape.flip[v][:2]]
     if n.kind != 'call' and fuse and n.dsts[0] in shape.zclear:
@@ -2069,14 +2072,14 @@ def _same_output(a, b):
     return a == b
 
 
-def selftest_cases(k, kernels):
+def selftest_cases(k, kernels, operands=None):
     """[(inputs, outputs)] of k, the inputs interpreter values in its input order, the outputs the
     interpreter's (every machine form's: PrintError when they differ but in the sign of a zero or
-    the bits of a NaN)."""
+    the bits of a NaN). The operands are those of `operands(k)` (default: the two-limb ones)."""
     f = interp.parse_format('binary64')
     machines = [interp.Machine(kernels, **forms) for forms in SELFTEST_MACHINES]
     out = []
-    for i, ops in enumerate(_selftest_operands(k), 1):
+    for i, ops in enumerate((operands or _selftest_operands)(k), 1):
         ins = [interp.parse_limb(float.hex(v)) if v == v else interp.NaN for v in ops]
         results = [m.run(k.name, f, ins) for m in machines]
         for other in results[1:]:
@@ -2087,12 +2090,12 @@ def selftest_cases(k, kernels):
     return out
 
 
-def selftest_function(k, kernels, literal):
+def selftest_function(k, kernels, literal, operands=None):
     """The cases of k as one function: the operands read through volatile objects or (literal)
     written as literals; the label of the first case whose result differs, or nullptr."""
     suffix = '_literal' if literal else ''
     lines = [f'inline const char* {k.name}_double{suffix}() noexcept {{']
-    for i, (ins, outs) in enumerate(selftest_cases(k, kernels), 1):
+    for i, (ins, outs) in enumerate(selftest_cases(k, kernels, operands), 1):
         lines.append('    {')
         vals = {}
         for j, (v, kind) in enumerate(zip(ins, k.input_kinds)):

@@ -282,7 +282,16 @@ the exact range, and bounded only if the range is within $\Omega$ (`tight=none` 
 `bounded_only_when`); no bound of the width, which is stage 2. No statement has an `assumes:` line:
 the lexicographic maximum compares with `lt` and `eq` and selects, with no `max_nl` or `same`, and
 the tests run the listings with any `min_nl`, `max_nl` and sign tests that have the properties the
-statements bind, not only the machine forms. No C++ is printed for the family yet.
+statements bind, not only the machine forms. Their C++, `include/kairn/gen/upward4.hpp`
+(UNVERIFIED; printed by `kairn_gen/upward4_cpp.py` on the two-limb printers of `upward2_cpp.py`),
+has every form the two-limb header has: four registers of two lanes per state (SSE2 with FMA, NEON)
+or eight numbers, and the array forms of `upward_add_4`, `upward_sub_4` and `upward_mul_4` (AVX2,
+NEON, or the loop); the barriers of rule U4′ and U8 with `_4` for `_2`. Each guard of the sums and
+products is a branch, its fast path `[[likely]]`, its other arm a call of the one fallback that every
+guard of the family computes, `upward_fallback_4_cold`, a cold function of its own never inlined;
+`build` also writes the runner's table `gen/tests/upward4_kernels.inc` and the expectations of the
+object-code check, `gen/objcode_upward4.json`. Nothing of the library includes the header yet (the
+type is a later step of the design page).
 
 ## A fold description
 
@@ -855,7 +864,19 @@ statement uses too is `Model.v`'s, under one name: the doubling of `ball_from_in
   printed, not claimed (the deep cancellations give $7/17$ of the result, the tiny tails some
   $u^2$ of it: stage 2 must state its bound around both). 22 tests, some two minutes on the Mac;
   `--full` raises the samples to 200 000 per kernel and format and adds the formats of precision 1
-  and 2 with more exponents.
+  and 2 with more exponents;
+- the C++ of four limbs (`test_upward4_cxx.py`, UNVERIFIED kernels): the runner
+  `gen/tests/upward4_runner.cpp` built as the two-limb one (each compiler at `-O2` and `-O3`, under
+  each contraction setting, in the target's form and in the two-number form, on x86-64 with and
+  without `-mavx2`, and with Clang without `-frounding-math`), every request one by one and through
+  the array forms, the interpreter's lines byte for byte; the requests are `test_upward4.py`'s
+  random, special, deep and tiny cases and runs of operands of moderate magnitude with the deep
+  cancellations among them, so that every guard takes its fallback one by one and inside packs that
+  otherwise pass; the stored results of the self-check (`--self-check`); the compositions of
+  `gen/tests/upward4_compositions.inc` (U4′ and U8 at four limbs) against their models; and the
+  printers: the pin and the barriers in the kernels and the fallback, a barrier on every product that
+  feeds a sum, the guard's branch and its one cold fallback, one instruction per pair line. With the
+  two compilers of the Mac, some 85 seconds.
 
 `--full` raises the sizes to a few hundred thousand requests per kernel; `--jobs N` (or
 `$KAIRN_GEN_JOBS`) caps the processes and compilers that run at once, on a shared machine.
