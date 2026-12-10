@@ -197,7 +197,7 @@ Definition upward_mul_4_spec : Prop :=
   (upward_bounded_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] ->
    forall z : R, range_2 Rmult X Y z -> Rabs z <= omega prec emax).
 
-(* upward_mul_num_4: gen/kairn_gen/upward_k.py: mul_k (k = 4) with Q = (|t|, 0, 0, 0), the guard and the clamp; the slow path upward_mul_special_4. IEEE-model status: unverified. *)
+(* upward_mul_num_4: gen/kairn_gen/upward_k.py: mul_k (k = 4) with Q = (|t|, 0, 0, 0), the guard and the clamp; the slow path upward_mul_special_4. IEEE-model status: proved. *)
 Definition upward_mul_num_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
@@ -289,7 +289,7 @@ Definition upward_radius_4_spec : Prop :=
    let W := (val_k [xu0; xu1; xu2; xu3]) + val_k [xn0; xn1; xn2; xn3] in
    xle (XFin (W / 2)) (xval r) = true).
 
-(* upward_sqr_4: gen/kairn_gen/upward_k.py: mul_k (k = 4) of (M, m) by (M, -m), the guard and the clamp; the slow path upward_mul_special_4. IEEE-model status: unverified. *)
+(* upward_sqr_4: gen/kairn_gen/upward_k.py: mul_k (k = 4) of (M, m) by (M, -m), the guard and the clamp; the slow path upward_mul_special_4. IEEE-model status: proved. *)
 Definition upward_sqr_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)

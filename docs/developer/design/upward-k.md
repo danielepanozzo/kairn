@@ -60,7 +60,7 @@ proved first; the width bound is a later stage (decision 2).
   At $k = 4$ that is two passes (decision 16, which replaces decision 5's one).
 - **Claims.** Stage 1, for every kernel at $k = 4$: a canonical result, empty exactly when an
   operand is, containing the exact range, bounded only when the range is within $\Omega$, for every
-  precision (the products of two intervals from precision 4, decision 22: they are false at precision
+  precision (the product of two intervals and the square from precision 4, decision 22: they are false at precision
   1, [The minimum precision of the products](#the-minimum-precision-of-the-products)), on all values (special
   values and overflow included). Stage 2: each bound within
   $A_4 u^4|v| + B_4\eta$ of the exact one, with $A_4$ expected near $2^9$ for the sum and $2^{10}$
@@ -750,8 +750,9 @@ precision 1 the same run found 18,060 violations in 5,191,052 cases of the produ
 
 *(Chosen by the steps, the same departure of route from decision 14 as
 [the sums'](#the-sums-a-direct-argument-on-all-values), the owner informed on 2026-12-09. The claims
-are stage 1's, from the minimum precision above.)* `upward_mul_4` is proved in the IEEE model on all
-values, from precision 4, lane by lane, from the IEEE operations directly:
+are stage 1's, from the minimum precision above.)* The three products are proved in the IEEE model on
+all values, `upward_mul_4` and `upward_sqr_4` from precision 4 and `upward_mul_num_4` at every
+precision, lane by lane, from the IEEE operations directly:
 
 - the blocks (`IeeeUpward4MulSteps.v`): a product rounded upward and its error (`fms`), whose sum is
   at least the exact product and whose error is at most zero; the chain of the lowest level, fused
@@ -775,11 +776,31 @@ values, from precision 4, lane by lane, from the IEEE operations directly:
   operands contain zero in their interior, the four lanes of $k$ and $h$ are of the first kind and
   their lexmax is above the two corners of its side (`zz_corners`); otherwise the slow path's
   theorem. The four conclusions follow from the shared lemma (`upwardk_binary_facts`) with the exact
-  range's bounds of the one-limb product (`IeeeInterval1.range_mul_lower`, `range_mul_upper`).
+  range's bounds of the one-limb product (`IeeeInterval1.range_mul_lower`, `range_mul_upper`);
+- the square (`IeeeUpward4SqrWalk.v`, `IeeeUpward4Sqr.v`), from precision 4: the listing walked into
+  its parts (the lane of $M$ by $M$, $M$ the lexmax of the two bounds; the lane of $m$ by $-m$, $m$
+  the lower bound negated where its head tests at most zero, else the upper bound where its head
+  does, else zero; the slow path; the test). Where the test passes, both heads are finite (a head
+  $+\infty$ is the greater one, the one the lexmax takes: `sqr_heads`); $M$ is one of the bounds and
+  at least both in value, so its head is at least zero and its lane is of the first kind, above every
+  $x^2$; the lane of $m$ is of the second kind, and minus it is below every $x^2$. The four
+  conclusions follow from these two bounds (`unary_bounds`, the shared lemma's argument, which uses
+  only these bounds of the range); otherwise the slow path's theorem on $x$ and $x$;
+- the product by a number (`IeeeUpward4MulNumLane.v`, `IeeeUpward4MulNumWalk.v`,
+  `IeeeUpward4MulNum.v`), at every precision: its lane multiplies a bound of $x$ by $\lvert t\rvert$
+  (the bounds exchanged for $t < 0$); the limbs after the head of a bound are at most zero, so every
+  value of the lane but the leading product is at most zero and the lane needs no lemma of
+  magnitudes (`num4_lane_full`: the products, the levels, the renormalization with nothing above
+  zero but the head, then the guard and the clamp as in `mul4_lane_full`). Where the test passes,
+  both heads and $t$ are finite, the two lanes bound $xt$ above and below on all of $x$
+  (`num_lanes`) and the four conclusions follow (`num_bounds`); otherwise the slow path's theorem on
+  $x$ and $t$ padded to a state (`number_state_4`, as at two limbs).
 
 Measured on the same machine: the walk of the 1499 statements of `upward_mul_4` takes 275 s and its
 `Qed` 140 s (7 minutes and 5.6 GB for the file; the walk grows as the square of the length, the
 sums' 477 statements take 25 to 37 s); the steps take 8 s, the lane 5 s, the kernel's theorem 3 s.
+The square's walk takes 40 s and its theorem 2 s; the product by a number's lane takes 2 s, its walk
+22 s and its theorem 1 s.
 The lane's link to the real model is kept for stage 2, audited (`proofs/audit/HandAudit.v`): a lane
 of the products read in the real model is the guarded generic product `gmul 2` of its operands
 (`IeeeUpward4MulGlue.v`, `mul4_lane`), block by block with `UpwardKRealUnfold.v`.

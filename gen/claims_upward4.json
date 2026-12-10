@@ -1316,9 +1316,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4MulNum.v",
+        "name": "upward_mul_num_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: mul_k (k = 4) with Q = (|t|, 0, 0, 0), the guard and the clamp; the slow path upward_mul_special_4",
         "license": "algorithm: MIT"
@@ -1868,9 +1872,13 @@
         }
       ],
       "min_precision": 4,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Sqr.v",
+        "name": "upward_sqr_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: mul_k (k = 4) of (M, m) by (M, -m), the guard and the clamp; the slow path upward_mul_special_4",
         "license": "algorithm: MIT"
