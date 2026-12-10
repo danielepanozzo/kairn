@@ -1,0 +1,11 @@
+b64_sample: op mulr k 3 gen full p 53 emin -1074: 200000 cases (drawn), far 200000, violations 0
+  guard paths (0 canonical; n after n passes; 2 the two-limb normalization): {0: 200000}
+  far, v = 0: 0 (E > 0: 0); far, E >= |v|/8: 0
+  lane 0: E/(u^k|v|)           19.6973  x = [0x1.0316911c21b77p+0, -0x1.fffffff1d0000p-53, -0x1.ffffffffffffdp-106]  y = [0x1.006766e20fb10p+0, -0x1.fffffffffffffp-53, -0x1.fffffffffffffp-106]  v = 135322777084126241256344982500147652154397903852298799990139012042782389242489169893306803421187*2^-316  network z = [0x1.037f37504ba7bp+0, -0x1.413f50304087cp-53, -0x1.8be6f9fa7f610p-106]  guarded = [0x1.037f37504ba7bp+0, -0x1.413f50304087cp-53, -0x1.8be6f9fa7f610p-106]  path 0
+  lane 0: E/|v|                2.69549e-47  x = [0x1.0316911c21b77p+0, -0x1.fffffff1d0000p-53, -0x1.ffffffffffffdp-106]  y = [0x1.006766e20fb10p+0, -0x1.fffffffffffffp-53, -0x1.fffffffffffffp-106]  v = 135322777084126241256344982500147652154397903852298799990139012042782389242489169893306803421187*2^-316  network z = [0x1.037f37504ba7bp+0, -0x1.413f50304087cp-53, -0x1.8be6f9fa7f610p-106]  guarded = [0x1.037f37504ba7bp+0, -0x1.413f50304087cp-53, -0x1.8be6f9fa7f610p-106]  path 0
+  lane 1: E/(u^k|v|)           39.0535  x = [0x1.4c62efa26b049p+0, 0x1.ffffffffffffep-53, 0x1.ffffffffff700p-106]  y = [-0x1.117273fd9ef99p+0, -0x1.fffffffffffffp-53, -0x1.ffffffffffffdp-106]  v = -723228220025721781525060109876296887559832417438812366979997157368665718892478890564542005275*2^-308  network z = [-0x1.630a1c34a8498p+0, -0x1.84a807d2a4506p-53, -0x1.dd1b1804c1710p-106]  guarded = [-0x1.630a1c34a8498p+0, -0x1.84a807d2a4506p-53, -0x1.dd1b1804c1710p-106]  path 0
+  lane 1: E/|v|                5.34429e-47  x = [0x1.4c62efa26b049p+0, 0x1.ffffffffffffep-53, 0x1.ffffffffff700p-106]  y = [-0x1.117273fd9ef99p+0, -0x1.fffffffffffffp-53, -0x1.ffffffffffffdp-106]  v = -723228220025721781525060109876296887559832417438812366979997157368665718892478890564542005275*2^-308  network z = [-0x1.630a1c34a8498p+0, -0x1.84a807d2a4506p-53, -0x1.dd1b1804c1710p-106]  guarded = [-0x1.630a1c34a8498p+0, -0x1.84a807d2a4506p-53, -0x1.dd1b1804c1710p-106]  path 0
+exit 0
+real 9.35
+user 241.92
+sys 0.31

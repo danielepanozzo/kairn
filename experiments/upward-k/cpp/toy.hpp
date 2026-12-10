@@ -24,10 +24,22 @@ inline int msb(I a) {   // a > 0
 }
 inline I absI(I a) { return a < 0 ? -a : a; }
 
+#ifdef UPK_TRACK
+// (wide.cpp only) the least magnitude of a nonzero exact argument of a rounding since the last reset,
+// 0 if none: a run where every such argument is at least 2^(emin + p) never rounds near underflow
+inline thread_local I track_min = 0;
+inline void track(I a) {   // a > 0
+    if (track_min == 0 || a < track_min) track_min = a;
+}
+#else
+inline void track(I) {}
+#endif
+
 // RU of the exact count x
 inline I ru(I x) {
     if (x == 0) return 0;
     const I a = absI(x);
+    track(a);
     const int eabs = msb(a) + 2 * F.emin;   // floor(log2 |x|) of the value
     const int q = std::max(eabs - F.p + 1, F.emin);
     const int s = q - 2 * F.emin;          // >= -emin >= 0
