@@ -98,6 +98,7 @@ needs only k = 4, never 3 or 8 (then A is cheaper by the generic induction's ove
 | `rocq/` | The machine-checked sample: definitions over lists for every k, the generic theorems, the instances, the per-k link ([below](#5-the-rocq-sample)). |
 | `py/w1/`, `rocq/UpkPasses.v` | Added in step W1 ([section 14](#14-step-w1-the-width-claim-relative-to-the-result-and-the-passes)): the counterexamples to the width claim relative to the result, the candidate claims measured, the passes proved. `py/w1/sim.py` is an integer model of the blocks (counts of $\eta$) for fast searches; `t10.py` and `t12.py` the structural checks behind the proof of the passes; `wk.py`, `b64_sample.py`, `mechanism.py`, `counterexamples.py` the measurements of 14.4 on the exact model. |
 | `cpp/wide.cpp`, `cpp/run_wide.sh`, `cpp/b64check.cpp`, `py/w1/gen_b64.py`, `py/w1/wide_crosscheck.py` | Added in step W1: the exhaustive runs in wide formats (`toy.hpp`'s networks, with `UPK_TRACK` recording every rounding's argument), their cross-check against the Python model, and the binary64 cases on the hardware; `results/w1/`. |
+| `py/p1/check_levels.py` | Added in step P1 ([section 15](#15-step-p1-p_hyp-proved-under-two-hypotheses-on-the-precision)): the intermediate claims of the proof of `P_hyp`, measured where its hypotheses hold and where they fail; `results/p1/`. |
 
 Nothing outside `experiments/upward-k/` was changed by the probe. The two models agree: 3000 random cases (precisions
 3 to 6, k = 1 to 5, sums and products) through the C++ port and the Python model, 0 differences
@@ -210,7 +211,9 @@ at k = 3, 2 at k = 4, 3 at k = 5, 4 at k = 6, 6 at k = 8, that is $k - 2$, each 
 afterwards). *Not proved*: that $k - 2$ passes always suffice (an argument would show that each pass
 fixes at least the topmost failing pair). *Added in step W1*: *machine-checked* for every k under a
 hypothesis on the network's result, which is measured, not proved
-([section 14.3](#143-the-passes-proved)). *Added after the probe*: the exhaustive runs of
+([section 14.3](#143-the-passes-proved)). *Added in step P1*: that hypothesis *machine-checked*
+for every k >= 3 under two hypotheses on the precision, $p \ge 4$ and $2k + 1 \le 2^p$
+([section 15](#15-step-p1-p_hyp-proved-under-two-hypotheses-on-the-precision)). *Added after the probe*: the exhaustive runs of
 [section 13](#13-after-the-probe-the-products-accuracy-and-the-fallbacks-passes) confirm the $k - 2$
 passes and refute that argument.
 
@@ -688,6 +691,15 @@ sh cpp/run_wide.sh 80                                 # the exhaustive runs of 1
 sh py/w1/run_samples.sh 16                            # the searches in larger precisions (about an hour on 16 processes)
 ```
 
+Section 15's checks (exact arithmetic; exit status 1 if any claim fails):
+
+```sh
+python3 py/p1/check_levels.py 1 2 20000 8 > results/p1/levels_p2.txt   # seed, p, cases per (k, m), largest k
+python3 py/p1/check_levels.py 2 3 20000 8 > results/p1/levels_p3.txt
+python3 py/p1/check_levels.py 3 4 20000 8 > results/p1/levels_p4.txt
+python3 py/p1/check_levels.py 4 8 10000 8 > results/p1/levels_p8.txt
+```
+
 ## 13. After the probe: the product's accuracy and the fallback's passes
 
 Added for the design page of the four-limb type (`docs/developer/design/upward-k.md`), with the same
@@ -986,7 +998,9 @@ lists of numbers $\le 0$ the renormalization's result is not canonical about onc
 network's renormalization rounds twice in its vector sum (at k = 3, $V = \mathrm{RU}(g +
 \mathrm{RU}(t_2 + t_3))$), so the errors below its head can reach nearly $-2\,\mathrm{ulp}(V)$, outside
 the one-ulp window the passes' argument uses. A proof needs bounds on the magnitudes of the levels
-($g$ against $t_2 + t_3$, and so on down): the "magnitude invariant" of the W1 row.
+($g$ against $t_2 + t_3$, and so on down): the "magnitude invariant" of the W1 row. *Added in
+step P1*: proved in the library for every k >= 3 under $p \ge 4$ and $2k + 1 \le 2^p$, by such
+bounds ([section 15](#15-step-p1-p_hyp-proved-under-two-hypotheses-on-the-precision)).
 
 ### 14.4 The claims that hold, measured without the filter
 
@@ -1113,3 +1127,67 @@ claim 2. Claim 4 needs a design, and a proof of full passes on exact lists of te
 invariant of 14.3 does not cover: 2 to 4 days beyond claim 2's. Claim 5 is the design's W3 (4 to 6
 days) plus a lemma that the product's network is canonical (it was on every case measured; not
 proved).
+
+## 15. Step P1: `P_hyp` proved, under two hypotheses on the precision
+
+Added in step P1 of the work breakdown, with the same labels. The hypothesis `P_hyp` of 14.3 is
+*machine-checked* for the sum's network, in the library rather than in the probe:
+`proofs/theories/UpwardKRealPasses.v` (the passes of 14.3 ported to the library's definitions, and
+the renormalization of aligned lists) and `proofs/theories/UpwardKRealPassesNet.v` (the network's
+levels), in the library's build and its hand audit (`proofs/audit/HandAudit.v`, the four allowed
+axioms). The statements are about the library's `UpwardKReal.add_k` and `UpwardKReal.gadd`:
+
+- `add_k_P`: for every k >= 3 and every m, for canonical x and y of k limbs, if $p \ge 4$ and
+  $2k + 1 \le 2^p$, then `P_hyp (add_k m x y)`: the result is canonical, or it has the invariant
+  of 14.3 and a trailing zero;
+- `gadd_k_passes`: under the same hypotheses the guarded sum returns the i-th pass of the network's
+  result for some $i \le k - 2$; it is canonical, has the network's value exactly, and the two-limb
+  fallback is never reached.
+
+There is no hypothesis on underflow: every bound is an argument on quanta in the format with
+gradual underflow. **The two hypotheses on the precision are the proof's, not the network's**, so
+this is a *fallback* of the full statement, which has none. They hold in binary32 for
+$k \le 2^{23} - 1$ and in binary64 for $k \le 2^{52} - 1$. Where they fail, the measurements find
+nothing either (below).
+
+**The proof** (*machine-checked*; the files' headers give the details).
+
+1. *Aligned lists.* A list of terms $l_0, \ldots, l_n$ (numbers of the format, $\le 0$) is aligned
+   when each $l_i$ is a multiple of $\mathrm{ulp}(V_{i+1})$, $V_{i+1}$ the vector sum of the terms
+   below it. Then the vector sum is the sum rounded up, its errors are aligned again, and
+   `renorm two_sum_nonpos` of an aligned list is canonical (`vsum_cr`, `vsum_aligned`,
+   `renorm_aligned`).
+2. *The levels.* The network's levels $t_1, \ldots, t_k$ are $\le 0$, and below each $t_j$ the sum
+   of the lower levels is more than $-(n_j + 4)\,\mathrm{ulp}(t_j)$, with $n_j \le 2j - 1$ the
+   errors carried down to it (`gather_lev`, from the heads' cascade `heads_ok` and the operands'
+   pairs `zipw_ok`). With $2k + 1 \le 2^p$ that is more than $-2^p\,\mathrm{ulp}(t_j)$, which makes
+   the levels aligned (`lev_aligned`).
+3. *The head.* $s_0 = \mathrm{RU}(x_0 + y_0)$ is a multiple of $\mathrm{ulp}(t_1)$, since
+   $|t_1| < |c_1| + \mathrm{ulp}(x_0) + \mathrm{ulp}(y_0)$ (`head_mult`; this step uses $p \ge 4$).
+4. *The top.* So the top `two_sum` $(v, g)$ of $s_0$ and $t_1$ leaves the terms $g, t_2, \ldots,
+   t_k$ aligned, with $v$ a multiple of the ulp of their vector sum $V$. If $v + V$ is a number of
+   the format, the top sum of the renormalization is exact, its error is 0 and the result has the
+   invariant with a trailing zero; otherwise the result is canonical (`top_P`).
+5. `gadd_from_P` (14.3) then gives `gadd_k_passes`.
+
+`passes_suffice` of the library takes one hypothesis more than the probe's: at least three limbs,
+because the library's test skips the last pair (it is upper-normalized by construction).
+
+**Measured where the hypotheses fail** (`py/p1/check_levels.py`, exact integer arithmetic on
+`py/w1/sim.py`; $m \in \{0, 1, k - 2, k - 1\}$, k = 3 to 8; deep cancellations as in
+`check_P.py`, a quarter of random pairs; small differences reach the subnormal range). Each case
+checks `P_hyp`, step 3's multiple, step 2's bound (with $2^p$) and the alignment of the levels;
+the last column is the largest $-(t_{j+1} + \cdots + t_k)/\mathrm{ulp}(t_j)$ met.
+
+| $p$ | Cases | Hypotheses fail in | Failures of any claim | Largest ratio |
+|---|---|---|---|---|
+| 2 | 460 000 | all ($p < 4$, $2k + 1 > 4$) | 0 | 1.9988 |
+| 3 | 460 000 | all ($p < 4$) | 0 | 1.9998 |
+| 4 | 460 000 | 80 000 (k = 8: $17 > 16$) | 0 | 1.9998 |
+| 8 | 230 000 | none | 0 | 1.9997 |
+
+The exhaustive runs of 14.4 at $p = 2$ and 3, where $p \ge 4$ fails, found no failure of `P_hyp`
+either. The sum below a level never reached $-2\,\mathrm{ulp}(t_j)$, far inside the proof's
+$-2^p\,\mathrm{ulp}(t_j)$: the count of step 2 is loose. *Argued*: a proof without the hypotheses
+would need that bound of 2 ulps, which depends on how the carried errors of one level compare with
+each other, not only on their number, and a separate argument for step 3 at $p \le 3$.

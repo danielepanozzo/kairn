@@ -126,7 +126,10 @@ renormalization takes k + 1 terms that are not canonical, so `vsum_canon` does n
 Its vector sum rounds twice (at k = 3, `V = RU(g + RU(t_2 + t_3))`), so its errors can sum to
 nearly `-2 ulp(V)`, outside the one-ulp window the passes' argument uses. A proof needs the
 magnitudes of the network's levels (`g` against `t_2 + t_3`, and so on), the "magnitude
-invariant" of the work breakdown's W1 row.
+invariant" of the work breakdown's W1 row. *Added in step P1*: proved in the library, not here,
+for every k >= 3 and every m under two hypotheses on the precision, `4 <= prec` and
+`2k + 1 <= 2^prec` (`proofs/theories/UpwardKRealPassesNet.v`, `add_k_P` and `gadd_k_passes`; the
+probe's README, section 15).
 
 ### The ball (UpkBall.v)
 

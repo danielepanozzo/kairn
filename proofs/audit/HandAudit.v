@@ -2323,3 +2323,27 @@ Print Assumptions UpwardKRealInstances.pair_mul_from_generic.
 Print Assumptions UpwardKRealInstances.guarded_add_4.
 Print Assumptions UpwardKRealInstances.guarded_mul_4.
 
+(* The passes of the guarded sum of k limbs, for every k, in the real model: a pass on a list
+   with the invariant is exact, and is canonical or a shift; with P_hyp, k - 2 passes suffice and
+   the fallback is never reached; aligned lists are renormalized exactly into canonical ones
+   (UpwardKRealPasses.v). The sum's network gives P_hyp for canonical operands, every k >= 3 and
+   every m, under 4 <= prec and 2k + 1 <= 2^prec (UpwardKRealPassesNet.v). *)
+From Kairn Require UpwardKRealPasses UpwardKRealPassesNet.
+Print Assumptions UpwardKRealPasses.carry_chain.
+Print Assumptions UpwardKRealPasses.pass_step.
+Print Assumptions UpwardKRealPasses.passes_suffice.
+Print Assumptions UpwardKRealPasses.safe_from_P.
+Print Assumptions UpwardKRealPasses.gadd_from_P.
+Print Assumptions UpwardKRealPasses.vsum_cr.
+Print Assumptions UpwardKRealPasses.vsum_aligned.
+Print Assumptions UpwardKRealPasses.renorm_aligned.
+Print Assumptions UpwardKRealPasses.renorm_zero_head.
+Print Assumptions UpwardKRealPasses.top_P.
+Print Assumptions UpwardKRealPassesNet.heads_ok.
+Print Assumptions UpwardKRealPassesNet.zipw_ok.
+Print Assumptions UpwardKRealPassesNet.gather_lev.
+Print Assumptions UpwardKRealPassesNet.lev_aligned.
+Print Assumptions UpwardKRealPassesNet.head_mult.
+Print Assumptions UpwardKRealPassesNet.add_k_P.
+Print Assumptions UpwardKRealPassesNet.gadd_k_passes.
+
