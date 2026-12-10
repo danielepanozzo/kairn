@@ -34,7 +34,11 @@ square and of the arrays' product each assume one property more of an operation 
 and an element that fails the test takes the proved scalar product (decision 12, step M7d). Step
 M8 has put the generated header behind the library's `<kairn/upward2.hpp>`,
 `kairn::upward::Interval<double, 2>`, and removed the experimental two-limb header
-([As built](#as-built-step-m8)); the experimental four-limb header stays.
+([As built](#as-built-step-m8)); the experimental four-limb header stays. *(Since, version 0.7.0,
+2026-12-10: the four-limb type `kairn::upward::Interval<double, 4>` is built by
+[the generic plan](upward-k.md) and its 21 kernels are proved (stage 1: soundness, no width claim);
+the experimental four-limb header and its arrays header are removed, decision 19. No experimental
+header is left.)*
 
 **Four limbs: replaced.** The four-limb parts of this page (the sections titled "Four limbs", the
 four-limb fallback, step Q0 and the outline Q1 to Q4) are the plan as it stood before decision 14:
@@ -42,9 +46,10 @@ four limbs are now to be proved by theorems written for every number of limbs an
 four, as [Four limbs rounded upward, for every number of limbs](upward-k.md) designs. Those parts are
 kept as the record of what was measured and decided then; where they differ, the new page holds.
 
-**What is decided, and by whom.** The owner decided on 2026-12-08 and 2026-12-09 what
-[Decisions](#decisions) lists (16 to 19 are about four limbs, on the questions of
-[the four-limb page](upward-k.md#open-questions)). Everything else on this page is a proposal, marked *(proposed)* where
+**What is decided, and by whom.** The owner's decisions of 2026-12-08, 2026-12-09 and 2026-12-10 are
+what [Decisions](#decisions) lists (16 to 19 are about four limbs, on the questions of
+[the four-limb page](upward-k.md#open-questions); 20 to 23 were taken during the four-limb work).
+Everything else on this page is a proposal, marked *(proposed)* where
 it is made and listed in [Proposals](#proposals) for review.
 
 ## In short
@@ -213,6 +218,22 @@ The owner's decisions of 2026-12-09 on the open questions of
     for four limbs only.
 19. **The experimental four-limb headers are removed, with no alias,** in the version that lands the
     proved `Interval<double, 4>`.
+
+The owner's decisions of 2026-12-09 and 2026-12-10 during the four-limb work (the four-limb page
+says more of each, [Decisions](upward-k.md#decisions)):
+
+20. **The round-up ball is not built now** (2026-12-09).
+21. **The width claim of the four-limb sum is the mixed bound** (2026-12-09): each bound's excess
+    $E \le D\,(u^k\lvert v\rvert + u^{k+1}(\lvert x\rvert + \lvert y\rvert))$, $v$ the exact bound
+    and $\lvert x\rvert$, $\lvert y\rvert$ the operands' magnitudes, since a bound relative to $v$
+    alone is false after a cancellation. Proved in the real model for every $k \ge 3$ with no term
+    in $\eta$ (step W2, $D_4 = 66176$); not yet in the kernels' statements.
+22. **A minimum precision on the four-limb products is accepted** (2026-12-09), only binary32 and
+    binary64 being used: precision 4 for `upward_mul_4` and `upward_sqr_4`, as their proof needs
+    (they are false at precision 1), none for `upward_mul_num_4`.
+23. **The width claim of the four-limb product is $A u^4\lvert v\rvert$ for results above an explicit
+    threshold fixed by the proof, with containment only below it** (2026-12-10), since the claim
+    relative to $v$ is false near underflow; no change to the code. Not proved yet.
 
 ## Proposals
 
@@ -908,8 +929,8 @@ changes *(proposed)*:
   contraction under `-ffp-contract=fast`, as for one limb. The experimental headers have no such
   barrier; whether a compiler contracts there was not checked for this page.
 
-**The barriers U4′ leaves out**, and which barrier serves each purpose of U4's instead *(proposed,
-with U4′)*:
+**The barriers U4′ leaves out**, and which barrier serves each purpose of U4's instead *(proposed
+with U4′, and decided with it, decision 13)*:
 
 - *No fold at compile time in rounding to nearest, no merge across a change of mode, no move across
   the scope's writes.* What these kernels compute is exact, the same in each mode the environment
@@ -1297,10 +1318,13 @@ would halve it.
   program that includes it moves to `<kairn/upward2.hpp>` and `kairn::upward::Interval<double, 2>`;
   the release notes say so. Four limbs keep the experimental header as it is (with the integer
   cold path) until the four-limb type lands proved; the experiment's forms and studies stay under
-  `experiments/`.
+  `experiments/`. *(Since, version 0.7.0: the four-limb header and its arrays header are removed in
+  the same way, decision 19; the release notes are the entry of 0.7.0 in
+  `include/kairn/version.hpp`.)*
 - **What stays experimental meanwhile**: four limbs, until the proved four-limb type lands
   ([the generic plan](upward-k.md), which replaced step Q4); the forms; the two-limb
-  operations not in the plan (none of the type's are left out).
+  operations not in the plan (none of the type's are left out). *(Since 0.7.0 the library has no
+  experimental header; the forms and studies stay under `experiments/`.)*
 
 ### As built (step M8)
 

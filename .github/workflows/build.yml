@@ -15,8 +15,8 @@
 # and run those tests alone with each compiler, so that the long jobs do not get longer. The tests of
 # kairn/upward2.hpp, the round-up interval of two limbs (api.upward2.*, crosscheck.compiled.upward2,
 # objcode.upward2, consume_upward2; docs/developer/testing.md, "Two limbs"), and those of
-# kairn/upward4.hpp, the round-up interval of four limbs (UNVERIFIED: api.upward4.*,
-# crosscheck.compiled.upward4, objcode.upward4, consume_upward4), are among them in the Linux and
+# kairn/upward4.hpp, the round-up interval of four limbs (api.upward4.*, crosscheck.compiled.upward4,
+# objcode.upward4, consume_upward4; its kernels proved since 0.7.0), are among them in the Linux and
 # macOS jobs; with MSVC and clang-cl they are not registered, since the headers refuse MSVC and have
 # never been tested with clang-cl, so no Windows job runs them.
 name: Build and test

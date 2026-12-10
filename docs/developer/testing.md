@@ -2379,9 +2379,10 @@ results are in the design page ([Measured (step M5)](design/upward-multi.md#meas
 ### Four limbs
 
 The 21 kernels of the round-up interval of four limbs (`upward_*_4`, `include/kairn/gen/upward4.hpp`,
-printed by `gen/kairn_gen/upward4_cpp.py`; the [design page](design/upward-k.md), "C++"), UNVERIFIED:
-no proof yet, and the type over them, `kairn::upward::Interval<double, 4>` in `kairn/upward4.hpp`
-(step G6), whose every operation needs the marker `kairn::unverified`. The generator's cross-checks
+printed by `gen/kairn_gen/upward4_cpp.py`; the [design page](design/upward-k.md), "C++"), all proved
+since version 0.7.0 (soundness only, the product and the square from a precision of 4 bits: the
+[proofs page](../proofs/index.md)), and the type over them, `kairn::upward::Interval<double, 4>` in
+`kairn/upward4.hpp` (step G6), whose operations need no marker. The generator's cross-checks
 below are part of the generator's suite, so they run wherever it runs (`generator.yml` with every
 GCC-style compiler; the tests without C++ in the full tier's `full.tools.kairn-gen.test`); the
 cross-checks of the compiled kernels and their object code are also CTest tests, as at two limbs
@@ -2390,9 +2391,11 @@ and `full.objcode.upward4` in the full tier), and the type's own tests are `test
 (`api.upward4.*`, labels `api` and `upward`: the exact checks of `check.cpp`, ported from the removed
 experimental header's, in the build's form, the two-number form, a checked build and AVX2; the
 self-check with the four-limb checks; a scope in one file and the operations in another; the reports
-of a checked build; and what must not compile, including every operation written without the marker,
-against a copy of the headers where the other kernels are proved; `tests/api/upward4/CMakeLists.txt`
-lists them). They run with GCC- and Clang-style compilers only, in every job of `build.yml` and
+of a checked build; what must not compile, among it an operation written without the marker against
+a copy of the headers in which the kernels of `gen/upward4.hpp` are unverified, and every operation
+written without it against a copy in which every kernel but one is proved; and the example of the
+concept page's section "Four limbs", `api.example.concepts_upward4.*`, under each contraction
+setting; `tests/api/upward4/CMakeLists.txt` lists them). They run with GCC- and Clang-style compilers only, in every job of `build.yml` and
 `full.yml` that runs the two-limb tests; with MSVC and clang-cl none is registered, as at two limbs.
 
 - **The generator's cross-checks**, `gen/tests/test_upward4_cxx.py` (`kairn-gen test`), as at two

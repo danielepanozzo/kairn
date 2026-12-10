@@ -16,9 +16,10 @@
 /// kernels are generated for binary64 only); the product of two intervals and the square
 /// (upward_mul_4, upward_sqr_4) are proved from precision 4, which binary64 meets, the other kernels
 /// at every precision (at precision 1 those two statements are false: gen/tests/test_upward4.py pins
-/// the counterexamples); and no statement claims how close a result is to the exact one. The width
-/// bound of the sum is proved in the real model, for every number of limbs, and not yet carried to
-/// these kernels' statements; no width bound of the product is proved yet.
+/// the counterexamples); and no statement of an arithmetic operation (the sums, the products, the
+/// width, the radius) claims how close its result is to the exact one, only the conversions do. The
+/// width bound of the sum is proved in the real model, for every number of limbs, and not yet carried
+/// to these kernels' statements; no width bound of the product is proved yet.
 ///
 /// Every operation runs one kernel of include/kairn/gen/upward4.hpp, generated from the listings
 /// gen/kernels/upward_*_4.kernel, whose statements are those of gen/claims_upward4.json; whether

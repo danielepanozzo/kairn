@@ -2,8 +2,8 @@
    (docs/developer/design/upward-k.md, "The invariant" and "The vocabulary"). Written by hand:
    definitions only, those of the design page; the generated statements of the four-limb kernels
    (proofs/gen/Upward4Statements.v) apply them to the lists of their arguments, [u0; u1; u2; u3].
-   NOTHING ABOUT FOUR LIMBS IS PROVED YET: these definitions are the words of statements that are
-   UNVERIFIED (stage 1 of the design page proves them).
+   The four-limb statements are proved in the IEEE model (stage 1 of the design page: the theorems
+   of IeeeUpward4*.v, checked in Upward4Audit.v); these definitions are their words.
 
    A state of kairn::upward::Interval<double, k> is two upper expansions: U = [u0; ...], of value b,
    the upper bound, and N = [n0; ...], of value -a, the lower bound negated; in registers

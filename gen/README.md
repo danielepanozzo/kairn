@@ -265,7 +265,7 @@ zu = add_ru(xu, yu) | zn = add_ru(xn, yn)    a pair line: the two lanes of one i
 - Every description of the family says in its first paragraph that it requires the mode upward
   set by `kairn::upward::Scope` and the options of `docs/concepts/upward.md` (`upward.MARK`).
 
-**Four limbs (UNVERIFIED except those proved).** The 21 kernels of the round-up interval of four limbs
+**Four limbs (all proved since 0.7.0).** The 21 kernels of the round-up interval of four limbs
 ([design page](../docs/developer/design/upward-k.md), stage 1), `gen/kernels/upward_*_4.kernel`,
 are a family of their own (`ir.KernelSet.upward4`, `Kernel.upward4`), read and checked as the
 two-limb one is, with states of four limbs bound-major (`upward xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3`).
@@ -283,22 +283,23 @@ reflexivity), a constant that Rocq's kernel does not unfold when it compares ter
 chains of several hundred statements are compared as written and not with every value inlined
 (the design page, "Linking each size to the generic definitions"). The kernels whose IEEE-model
 statement is proved are those of `upward_k.IEEE_THEOREMS`, which the listings name as their
-`ieee_theorem` (status and `ieee_status` proved) and `Upward4Audit.v` checks; every other kernel is
-unverified. The sums and products claim stage 1 only: a canonical result, empty exactly when an operand is, containing
+`ieee_theorem` (status and `ieee_status` proved) and `Upward4Audit.v` checks: all 21 since version
+0.7.0, `upward_mul_4` and `upward_sqr_4` from precision 4 (their `min_precision`), and any kernel
+left out of it would be unverified. The sums and products claim stage 1 only: a canonical result, empty exactly when an operand is, containing
 the exact range, and bounded only if the range is within $\Omega$ (`tight=none` with
 `bounded_only_when`); no bound of the width, which is stage 2. No statement has an `assumes:` line:
 the lexicographic maximum compares with `lt` and `eq` and selects, with no `max_nl` or `same`, and
 the tests run the listings with any `min_nl`, `max_nl` and sign tests that have the properties the
 statements bind, not only the machine forms. Their C++, `include/kairn/gen/upward4.hpp`
-(UNVERIFIED; printed by `kairn_gen/upward4_cpp.py` on the two-limb printers of `upward2_cpp.py`),
+(printed by `kairn_gen/upward4_cpp.py` on the two-limb printers of `upward2_cpp.py`),
 has every form the two-limb header has: four registers of two lanes per state (SSE2 with FMA, NEON)
 or eight numbers, and the array forms of `upward_add_4`, `upward_sub_4` and `upward_mul_4` (AVX2,
 NEON, or the loop); the barriers of rule U4′ and U8 with `_4` for `_2`. Each guard of the sums and
 products is a branch, its fast path `[[likely]]`, its other arm a call of the one fallback that every
 guard of the family computes, `upward_fallback_4_cold`, a cold function of its own never inlined;
 `build` also writes the runner's table `gen/tests/upward4_kernels.inc` and the expectations of the
-object-code check, `gen/objcode_upward4.json`. Nothing of the library includes the header yet (the
-type is a later step of the design page).
+object-code check, `gen/objcode_upward4.json`. `include/kairn/upward4.hpp`, the type
+`kairn::upward::Interval<double, 4>` (step G6 of the design page), includes the header.
 
 ## A fold description
 
@@ -872,7 +873,7 @@ statement uses too is `Model.v`'s, under one name: the doubling of `ball_from_in
   $u^2$ of it: stage 2 must state its bound around both). 22 tests, some two minutes on the Mac;
   `--full` raises the samples to 200 000 per kernel and format and adds the formats of precision 1
   and 2 with more exponents;
-- the C++ of four limbs (`test_upward4_cxx.py`, UNVERIFIED kernels): the runner
+- the C++ of four limbs (`test_upward4_cxx.py`): the runner
   `gen/tests/upward4_runner.cpp` built as the two-limb one (each compiler at `-O2` and `-O3`, under
   each contraction setting, in the target's form and in the two-number form, on x86-64 with and
   without `-mavx2`, and with Clang without `-frounding-math`), every request one by one and through

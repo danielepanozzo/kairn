@@ -2,8 +2,9 @@
 // (include/kairn/upward4.hpp; docs/developer/design/upward-k.md), ported from the checks of the
 // experimental four-limb header it replaces (step G6 of the design page). Every operation below is
 // written with the kairn::unverified marker, which compiles whatever gen/upward4.hpp says of the
-// kernels (all are proved; the marker was needed while none was). Requires the rounding mode upward set by kairn::upward::Scope
-// and the options of docs/concepts/upward.md (GCC and Clang -frounding-math): every operation of the
+// kernels (all are proved; the marker was needed while none was). Requires the rounding mode
+// upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+// -frounding-math): every operation of the
 // type below runs inside a Scope (the functions on arrays hold their own); the checks themselves run
 // under rounding to nearest.
 //

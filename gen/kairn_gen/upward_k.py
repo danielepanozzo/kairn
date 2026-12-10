@@ -2,10 +2,10 @@
 expand into (docs/developer/design/upward-k.md, "The networks", "The other kernels", "The invariant,
 its test and its fallback", "The generator and the proofs").
 
-The kernels of four limbs are UNVERIFIED except those of IEEE_THEOREMS, whose IEEE-model statement
-is proved (stage 1 of the design page's work breakdown, steps G5a and G5b, proves them); their
-statements are generated (upward4.py) and judged by the oracle in the tests
-(gen/tests/test_upward4.py).
+The kernels of four limbs whose IEEE-model statement is proved are those of IEEE_THEOREMS, all 21
+since version 0.7.0 (stage 1 of the design page's work breakdown, steps G5a and G5b); a kernel not
+there would be UNVERIFIED. Their statements are generated (upward4.py) and judged by the oracle in
+the tests (gen/tests/test_upward4.py).
 
 The networks are written once, as functions of k over an interface of operations, as the probe's
 experiments/upward-k/py/upk.py and py/mulfix.py write them (their sources are cited there and on the

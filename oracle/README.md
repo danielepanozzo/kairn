@@ -964,7 +964,7 @@ machine forms of `max_nl`, `--max sel` (x86's `MAXPD`, the default) and `--max n
 `FMAXNM` on quiet NaNs). Its variants (`refrun --list-variants`, `up-*`) plant the faults of the
 selftest below.
 
-**Two and four limbs** (`upward2.py`; four limbs UNVERIFIED, [upward-k.md](../docs/developer/design/upward-k.md)):
+**Two and four limbs** (`upward2.py`; four limbs: [upward-k.md](../docs/developer/design/upward-k.md)):
 a requirement `upward(U0, U1, N0, N1)` or `upward(U0, U1, U2, U3, N0, N1, N2, N3)` names a state of
 two or four limbs, bound-major, each bound an upper expansion (finite limbs, each pair $z_i =
 \mathrm{RU}(z_i + z_{i+1})$, the limb after $\pm\Omega$ zero) or $+\infty$ followed by zeros, the

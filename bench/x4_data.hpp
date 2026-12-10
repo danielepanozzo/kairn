@@ -18,7 +18,7 @@
 // call), tp/sqr, tp/sqrrand (the square on XR, random signs; four limbs only), sum/add (a chain of sums),
 // prod/mul and prod/mulrand (chains of products), tp/det3pt
 // (on points), tp/horner_pt (on points), tp/horner_i (on intervals). Backends: x4 (the four-limb type,
-// kairn/upward4.hpp, UNVERIFIED; variant native), x4u (kairn::upward::Interval<double>, variant u1),
+// kairn/upward4.hpp; variant native), x4u (kairn::upward::Interval<double>, variant u1),
 // x4d (the default types: i1 Interval<double, 1>, b1 Ball<double, 1>, i2 Interval<double, 2>, b2
 // Ball<double, 2>), x4f (plain double, variant double: the floor), x4a (the four-limb functions on
 // arrays, variants native and loop). The two-limb

@@ -35,23 +35,26 @@ Read them in this order:
    accumulator, how the error of a sum or a dot product grows with its length, and the order of
    summation.
 8. [The round-up interval](upward.md), for a program that needs it: the opt-in headers
-   `kairn/upward.hpp` and `kairn/upward2.hpp`, which **require compiler options and scopes**:
-   intervals of one limb and of two limbs computed under the rounding mode upward, for speed; what the
-   program must guarantee, how they differ from the default intervals, what two limbs have and lack
-   and where they compile, the checks and their limits, and MSVC's weaker assurance (one limb only).
-9. [Four limbs rounded upward](experimental.md), **EXPERIMENTAL and NOT VERIFIED**: the opt-in
-   header `kairn/experimental/upward4.hpp`, an interval of four limbs computed like the round-up
-   interval, shipped without proofs so that clients can try it; how to opt in, what it has, and what
-   is tested.
+   `kairn/upward.hpp`, `kairn/upward2.hpp` and `kairn/upward4.hpp`, which **require compiler options
+   and scopes**: intervals of one, two and four limbs computed under the rounding mode upward, for
+   speed; what the program must guarantee, how they differ from the default intervals, what two and
+   four limbs have and lack and where they compile, what is proved of four limbs (that each result
+   contains the exact one; no bound of its width yet), the checks and their limits, and MSVC's weaker
+   assurance (one limb only).
+9. [The removed experimental headers](experimental.md): the headers of `kairn/experimental/` of
+   versions 0.5.0 and 0.6.0, intervals of two and four limbs rounded upward shipped without proofs,
+   removed with no alias (four limbs in 0.7.0), and how a program that used them moves to
+   `kairn/upward4.hpp`.
 
 ## What the library does not have yet
 
 Kairn is in development ([Status](../index.md#status)), and these pages describe only what its
 headers have today: numbers of one and two limbs of `float` or `double`, intervals, balls and ball
 vectors around them, and functions on arrays of them, on the CPU. The rest is planned for later
-milestones and does not exist yet: three and four limbs (the experimental four-limb interval rounded
-upward of [Four limbs rounded upward](experimental.md) is not them: it has no proof, where
-Milestone 4 plans numbers, balls and intervals of three and four limbs with proofs), eight limbs and
+milestones and does not exist yet: three and four limbs (the round-up interval of four limbs of
+[Four limbs](upward.md#four-limbs) is not them: it is one opt-in interval type computed under the
+rounding mode upward, where Milestone 4 plans numbers, balls and intervals of three and four limbs
+under rounding to nearest), eight limbs and
 a number of limbs chosen at run time; division, square root and the elementary functions; decimal input and output; code for
 GPUs (CUDA and Metal), and with it any comparison of `float` and `double` limbs on a GPU;
 conversions between limb types; matrix products (`gemv`, `gemm`); AVX-512 and the choice of an

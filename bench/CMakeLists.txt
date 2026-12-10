@@ -305,14 +305,14 @@ if(KAIRN_BENCH_UPWARD)
     set_source_files_properties(x2_packed.cpp PROPERTIES COMPILE_OPTIONS "${_packed_isa}")
     list(APPEND _up_sources x2_type.cpp x2_arrays.cpp x2_proto.cpp x2_default.cpp x2_packed.cpp x2_check.cpp)
   endif()
-  # The round-up interval of four limbs (include/kairn/upward4.hpp, UNVERIFIED; bench/x4_data.hpp; until
-  # step G6 of docs/developer/design/upward-k.md the experimental four-limb header, and the generated
+  # The round-up interval of four limbs (include/kairn/upward4.hpp; bench/x4_data.hpp; until step G6 of
+  # docs/developer/design/upward-k.md also the experimental four-limb header, and the generated
   # kernels against it, x4_gen.cpp) and the benchmark of 1, 2 and 4 limbs on the two-limb benchmark's
   # operands, added when KAIRN_BENCH_UPWARD4 is on (default off; needs KAIRN_BENCH_UPWARD2): x4_type.cpp
   # (the type and its functions on arrays) and x4_one.cpp (the one-limb round-up interval) with the option
   # of kairn::upward and the flags of packed code, x4_default.cpp (the default types), x4_floor.cpp (plain
   # double) and x4_check.cpp as m2.cpp.
-  option(KAIRN_BENCH_UPWARD4 "Add the round-up interval of four limbs (kairn/upward4.hpp, UNVERIFIED) to kairn-bench-up-LEVEL" OFF)
+  option(KAIRN_BENCH_UPWARD4 "Add the round-up interval of four limbs (kairn/upward4.hpp) to kairn-bench-up-LEVEL" OFF)
   if(KAIRN_BENCH_UPWARD4)
     if(NOT KAIRN_BENCH_UPWARD2)
       message(FATAL_ERROR "KAIRN_BENCH_UPWARD4 needs KAIRN_BENCH_UPWARD2 (its operands and the two-limb type)")

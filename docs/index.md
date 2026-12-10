@@ -16,12 +16,13 @@ structure-of-arrays form (`kairn/packed.hpp`, `kairn/soa.hpp`), the functions on
 (`kairn/batch.hpp`), `BallVector` (`kairn/ball_vector.hpp`), and the opt-in round-up interval
 (`kairn/upward.hpp`), an interval of one limb computed under the rounding mode upward, for speed,
 which requires compiler options and the header's scopes ([The round-up interval](concepts/upward.md)),
-with its interval of two limbs of `double` (`kairn/upward2.hpp`, GCC and Clang only), whose 21
-kernels are proved ([proofs page](proofs/index.md); [Two limbs](concepts/upward.md#two-limbs)).
-Apart from all of these, `kairn/experimental/` has an interval of four limbs computed the same
-way, which is **EXPERIMENTAL and NOT VERIFIED**: no bound of it is proved, a program opts in
-to include it, and nothing below about proofs applies to it
-([Four limbs rounded upward](concepts/experimental.md)).
+with its intervals of two and of four limbs of `double` (`kairn/upward2.hpp` and
+`kairn/upward4.hpp`, GCC and Clang only), whose 21 kernels each are proved
+([proofs page](proofs/index.md); [Two limbs](concepts/upward.md#two-limbs),
+[Four limbs](concepts/upward.md#four-limbs)); of four limbs, what is proved is that each result
+contains the exact one, and no statement bounds its width yet. The experimental headers of
+`kairn/experimental/`, unproved, are removed in version 0.7.0
+([the removed experimental headers](concepts/experimental.md)).
 The rest of the plan is to come.
 The kernels these operations call have checked proofs of their
 claims: the error bounds, normalization and the containment of ball arithmetic in a model where
@@ -80,10 +81,11 @@ k-number center with a radius of the limb type. The library is to be used as the
   bounds. No release
   happens before every public operation is proved, documented and exercised by a tutorial example
   in CI ([Plan](developer/design/phase0/plan.md#milestones)). The one stated exception, by the
-  owner's decision recorded on 2026-11-28: the experimental headers of `kairn/experimental/`, which
-  ship without proofs so that clients can experiment while the proofs are worked on, compile only
-  in a file that defines `KAIRN_EXPERIMENTAL_UNVERIFIED`, and state no bound
-  ([Four limbs rounded upward](concepts/experimental.md)).
+  owner's decision recorded on 2026-11-28, was the experimental headers of `kairn/experimental/` of
+  versions 0.5.0 and 0.6.0, which shipped without proofs so that clients could experiment while
+  the proofs were worked on, compiled only in a file that defined `KAIRN_EXPERIMENTAL_UNVERIFIED`,
+  and stated no bound; version 0.7.0 removes the last of them
+  ([the removed experimental headers](concepts/experimental.md)).
 
 ## What Phase 0 found
 
@@ -129,15 +131,20 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   listings and proved in the model of IEEE 754 rounded upward (the
   [proofs page](proofs/index.md)); it replaces the experimental two-limb header. Version 0.6.0
   ([measurements](developer/results/bench-upward.md#two-limbs)).
+- **The round-up interval of four limbs**, not a milestone ([design](developer/design/upward-k.md),
+  [concept](concepts/upward.md#four-limbs)): the opt-in header `kairn/upward4.hpp`,
+  `kairn::upward::Interval<double, 4>` and its functions on arrays, over 21 kernels generated from
+  listings written once for every number of limbs and proved in the model of IEEE 754 rounded
+  upward, for `double`: each result is a canonical state that contains the exact one, on all values
+  (the product and the square from a precision of 4 bits, which `double` meets); no statement bounds
+  the width of a result yet. It replaces the experimental four-limb header, removed with no alias.
+  Version 0.7.0 ([measurements](developer/results/bench-upward.md#four-limbs)).
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
-  VERIFIED**, by the owner's decision recorded on 2026-11-28 ([concept](concepts/experimental.md)):
+  VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on
-  arrays), tested by exact checks in both tiers, with no proof (a probe of part of the two-limb type, not
-  built by the CI, is the only machine-checked work so far). They are not Milestone 4's numbers of
-  three and four limbs. Version 0.5.0. The two-limb header has since been replaced by
-  `kairn/upward2.hpp` (above); four limbs stay experimental until the proved four-limb type
-  replaces them, planned with theorems written once for every number of limbs
-  ([design](developer/design/upward-k.md)).
+  arrays), tested by exact checks in both tiers, with no proof. They were not Milestone 4's numbers
+  of three and four limbs. Version 0.5.0. Both have since been removed, with no alias: two limbs
+  for `kairn/upward2.hpp` in 0.6.0, four limbs for `kairn/upward4.hpp` in 0.7.0 (above).
 - The later milestones are in the [Plan](developer/design/phase0/plan.md#milestones).
 
 ## Where to go next
@@ -146,8 +153,8 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
 - [Concepts](concepts/index.md): what a number of several limbs is, how many digits it has at each
   magnitude, intervals, balls and ball vectors and when to use which, what a guarantee says and how
   it is established, what the library needs of the floating-point environment, arrays, the
-  opt-in round-up intervals of one and two limbs, and the experimental interval of four limbs, not
-  verified.
+  opt-in round-up intervals of one, two and four limbs, and the experimental headers that the last
+  replaced.
 - [Accurate sums and dot products](tutorials/accurate-sums.md): a tutorial with two-limb numbers
   and balls, on a sum that `double` gets entirely wrong.
 - [The range of a polynomial](tutorials/intervals.md): a tutorial with intervals and balls, on the

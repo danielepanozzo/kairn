@@ -11,18 +11,29 @@ measured everything else. Notation is that of [Numbers](phase0/numbers.md): $p$ 
 2^{-p}$, $\eta$ the smallest positive subnormal number, $\Omega$ the greatest finite number,
 $\mathrm{RU}$ rounding toward $+\infty$; $v$ is a bound of the exact range of an operation.
 
-**State on 2026-12-09.** Nothing this page proposes is implemented. What exists: the two-limb type
-and its proofs (`kairn/upward2.hpp`, `proofs/theories/Upward2Real*.v`, `IeeeUpward2*.v`,
-`IeeeBridgeUp.v`); the experimental four-limb header `kairn/experimental/upward4.hpp`, not verified,
-with its exact integer cold path; the probe; and the measurements this page adds to the probe
-([The product's accuracy](#the-products-accuracy), [The invariant](#the-invariant-its-test-and-its-fallback);
-the probe's README, section 13).
+**State on 2026-12-10, version 0.7.0.** Stage 1 is built and proved (steps G1 to G7):
+`kairn::upward::Interval<double, 4>` in `kairn/upward4.hpp`, over 21 kernels generated from the
+listings that `gen/kairn_gen/upward_k.py` writes, **all 21 proved** in the IEEE model on all values
+(`upward_mul_4` and `upward_sqr_4` from precision 4, decision 22; the
+[proofs page](../../proofs/index.md)), with its tests, its reference pages, its concept section
+([Four limbs](../../concepts/upward.md#four-limbs)) and the speed gate's measurements
+([Four limbs](../results/bench-upward.md#four-limbs)); the experimental four-limb header is removed
+(decision 19). Of stage 2, in the real model only: L-passes is proved for the sum
+([The fallback](#the-fallback)), and so is the sum's width bound in the mixed form of decision 21,
+for every $k \ge 3$ (step W2, `UpwardKRealSumExcess.v`); neither is carried to the IEEE statements,
+which claim no width. The product's width bound (W3, decision 23) and the stage-2 statements (W4)
+are not done. Two claims of stage 2 as this page first wrote them are false: the sum's relative to
+the result, and the product's near underflow ([Stage 2](#stage-2-the-width-bound)). The probe's
+README has the measurements behind this page (sections 13 to 16). This page was written before the
+work; where a later step changed or refuted it, the section says so, dated.
 
-**What is decided, and by whom.** The owner's decisions are those numbered 1 to 19 in
+**What is decided, and by whom.** The owner's decisions are those numbered 1 to 23 in
 [Decisions](upward-multi.md#decisions) of the two-limb page; the three of 2026-12-09 that shape this
-page, and the four of the same date that answer its open questions (16 to 19), are repeated
-[below](#decisions). The page's three other open questions were not put to the owner: the steps
-settled them as the page recommended ([below](#decisions)). Everything else here is a proposal, marked
+page, the four of the same date that answer its open questions (16 to 19), and the four of 2026-12-09
+and 2026-12-10 taken during the work (20 to 23) are repeated [below](#decisions). The page's three
+other open questions were not put to the owner: the steps settled them as the page recommended
+([below](#decisions)), and the steps chose the route of the stage-1 proofs, which the owner was told
+of and may reverse ([below](#decisions)). Everything else here is a proposal, marked
 *(proposed)* where it is made and listed in [Proposals](#proposals); the
 [Open questions](#open-questions) are kept with their options, each with its answer.
 
@@ -56,31 +67,42 @@ proved first; the width bound is a later stage (decision 2).
   fallback renormalizes up to $N_k$ times and, if that is still not canonical, normalizes to two
   limbs, which is canonical by construction. **Soundness holds for any $N_k$** (machine-checked in
   the probe). $N_k = k - 2$ always sufficed in measurement, exhaustively at $k = 3$ to 5 and on half the pairs at $k = 6$; that it
-  always suffices is not proved, and the width bound needs it ([The invariant](#the-invariant-its-test-and-its-fallback)).
+  always suffices for the sum is now proved, for every $k \ge 3$ from precision 4 with $2k + 1 \le
+  2^p$ (`UpwardKRealPassesNet.v`), and the width bound needs it ([The invariant](#the-invariant-its-test-and-its-fallback)).
   At $k = 4$ that is two passes (decision 16, which replaces decision 5's one).
 - **Claims.** Stage 1, for every kernel at $k = 4$: a canonical result, empty exactly when an
   operand is, containing the exact range, bounded only when the range is within $\Omega$, for every
   precision (the product of two intervals and the square from precision 4, decision 22: they are false at precision
   1, [The minimum precision of the products](#the-minimum-precision-of-the-products)), on all values (special
-  values and overflow included). Stage 2: each bound within
-  $A_4 u^4|v| + B_4\eta$ of the exact one, with $A_4$ expected near $2^9$ for the sum and $2^{10}$
-  for the product (measured worst cases: 3.2 and 66) ([Claims](#claims)).
+  values and overflow included); built and proved. Stage 2, the width bound, as first written here
+  (each bound within $A_4 u^4|v| + B_4\eta$ of the exact one) is **false** for the sum relative to
+  the result, as soon as the operands cancel by more than their first limb, and for the product
+  near underflow. The sum's
+  claim is now the mixed bound $D_k(u^k|v| + u^{k+1}(|x| + |y|))$ (decision 21), proved in the real
+  model for every $k \ge 3$ ($D_4 = 66176$); the product's is $A_4u^4|v|$ above an explicit
+  threshold (decision 23), not proved yet ([Claims](#claims)).
 - **The proofs.** The real-model theorems are generic (definitions over lists, induction on the
   levels and passes); the IEEE layer (special values, overflow, the bridge to the generated code) is
-  per size, as decision 14 says. Each four-limb listing is linked to the generic definition by
-  computation, which the probe measured at about 100 s for the sum at $k = 4$ and which does not
-  scale beyond $k = 4$; a proved comparison of programs (`add_k_prog`) is the route for larger $k$
-  and is not needed now ([The generator and the proofs](#the-generator-and-the-proofs)).
+  per size, as decision 14 says. The link of each four-limb listing to the generic definition by
+  computation, which this page planned, is infeasible at $k = 4$: the generated model with every
+  `let` inlined has $10^{14}$ to $10^{15}$ nodes. The model is printed with `ulet` and walked one
+  statement at a time, and the stage-1 theorems are proved by a direct argument on the listings in
+  the IEEE model, the links of a lane of the sum and of the product to the generic networks kept as
+  audited theorems (chosen by the steps; the owner was informed on 2026-12-09 and may reverse it)
+  ([The generator and the proofs](#the-generator-and-the-proofs)).
 - **The generator** gains a module that traces the generic networks into ordinary straight-line
   listings (`gen/kernels/upward_*_4.kernel`, committed and checked for freshness); the IR, the
   rules, the printers and the bridge need nothing new for four limbs but the size.
 - **C++.** Operators keep one register of two lanes per limb, $(u_i, n_i)$, as the two-limb type
   and the experimental header do; the functions on arrays use the packed printers (four elements per
-  AVX2 register). Rule U4′ applies as decided (decision 13). The experimental header stays, unchanged,
-  until the proved type replaces it; the speed gate times both in the same run.
+  AVX2 register). Rule U4′ applies as decided (decision 13). The speed gate timed the type against
+  the experimental header in the same run before the header was removed: 67 of 102 cells missed the
+  gate's 5%, the square the most, 1.64 to 2.09 times the header's square
+  ([The speed gate](#the-speed-gate-and-the-experimental-header-meanwhile)).
 - **The work**: about 17 agent-days for soundness at $k = 4$ (seven steps, at most four agents at
   once) and 13 to 20 more for the width bound, the largest risk, with a per-size fallback and a
-  trigger for taking it ([Work breakdown](#work-breakdown)).
+  trigger for taking it ([Work breakdown](#work-breakdown)). Stage 1 is done; of stage 2, L-passes
+  and the sum's width bound in the real model.
 
 ## Decisions
 
@@ -112,9 +134,19 @@ those, and recorded in [the two-limb page](upward-multi.md#decisions) too:
 19. **The experimental four-limb headers are removed, with no alias, in the version that lands the
     proved `Interval<double, 4>`** (open question 4).
 
-The owner's decision of 2026-12-09 on the products' precision, asked by step G5b:
+The owner's decisions of 2026-12-09 and 2026-12-10 taken during the work, recorded in
+[the two-limb page](upward-multi.md#decisions) too (22 asked by step G5b):
 
-22. **A minimum precision is accepted for the three four-limb product kernels** `upward_mul_4`,
+20. **The round-up ball is not built now** (2026-12-09). Decision 15 wants it at two limbs only; it
+    waits.
+21. **The width claim of the four-limb sum is the mixed bound** (2026-12-09): each bound's excess
+    over the exact bound $v$ at most $D(u^k\lvert v\rvert + u^{k+1}(\lvert x\rvert + \lvert
+    y\rvert))$, $\lvert x\rvert$ and $\lvert y\rvert$ the magnitudes of the operands, in place of a
+    bound relative to the result alone, which is false after a cancellation
+    ([Stage 2](#stage-2-the-width-bound)). Step W2 proved it in the real model for every $k \ge 3$,
+    with no term in $\eta$ (`gadd_excess_mixed`, $D_4 = 66176$); it is not carried to the IEEE
+    statements yet.
+22. **A minimum precision is accepted for the three four-limb product kernels** (2026-12-09) `upward_mul_4`,
     `upward_mul_num_4` and `upward_sqr_4`, at most 24, on the ground that only binary32 and binary64
     are to be used. The owner approved the limit, not a number: the minimum $p_0$ is chosen by the
     step that proves them, as its proof needs, and set as `min_precision` in their descriptions.
@@ -124,12 +156,27 @@ The owner's decision of 2026-12-09 on the products' precision, asked by step G5b
     magnitudes that shows it at two limbs holds from precision 7; at four limbs no argument was found
     that holds at every precision, though no case was found where a value leaves the range (every
     case of two small formats of precision 1 and 2, and samples near overflow at precisions 1 to 7).
+    Step G5b chose 4 for `upward_mul_4` and `upward_sqr_4`, which are false at precision 1, and none
+    for `upward_mul_num_4`.
+23. **The width claim of the four-limb product is $A u^4\lvert v\rvert$ for results above an explicit
+    threshold that the proof fixes, with containment only below it** (2026-12-10); no change to the
+    code. The claim relative to the result is false near underflow
+    ([Stage 2](#stage-2-the-width-bound)). Not proved yet (step W3).
 
 Chosen by the steps, as this page recommended, **not decided by the owner** (2026-12-09): the
 products' slow path at four limbs is the one-limb product on the first limbs padded with zeros, as
 decision 9 at two limbs (open question 2); step W1 starts beside stage 1 as a probe and lands nothing
 before stage 1 (open question 3); the speed gate is 5% per entry against the experimental header,
 the misses reported (open question 5).
+
+Chosen by the steps, **not decided by the owner; the owner was informed on 2026-12-09 and may reverse
+it**: the stage-1 theorems of the sums and of the products are proved by a direct argument on the
+listings in the IEEE model, not through the bridge and the generic real-model theorems that decision
+14 names ([The sums](#the-sums-a-direct-argument-on-all-values),
+[The products](#the-products-the-sums-direct-argument)); the links of a lane of the generated sum
+and product to the generic networks (`IeeeUpward4Glue.add4_lane`, `IeeeUpward4MulGlue.mul4_lane`)
+are kept as audited theorems; and the generated model is printed with `ulet`
+([Linking each size](#linking-each-size-to-the-generic-definitions)).
 
 Decisions 2 (four limbs: soundness first, the width bound later), 3 and 5 (the integer cold path
 replaced by "keep and normalize", the tightness tests removed; the one pass of 5 replaced by 16), 6
@@ -153,13 +200,15 @@ Each is made where the page says so; listed here for review. Those that an answe
 5. The generator's module that expands the generic networks into committed four-limb listings
    ([The generator and the proofs](#the-generator-and-the-proofs)).
 6. The link of each four-limb listing to the generic definition by computation; `add_k_prog` only
-   when a size above four is wanted.
+   when a size above four is wanted. *(Not done: infeasible at $k = 4$; the steps proved stage 1
+   directly, [Linking each size](#linking-each-size-to-the-generic-definitions).)*
 7. The products' slow path at four limbs: the one-limb product on the first limbs, padded with three
    zeros, decision 9 carried to four limbs ([The IEEE layer](#the-ieee-layer-at-four-limbs); chosen by
    the steps as recommended, open question 2).
 8. The square as `mul_k` of the larger bound by itself, as at two limbs, with no network of its own
    in the first delivery; the arrays' product element by element through the operator's kernel, with
-   no `sel2` form ([The other kernels](#the-other-kernels); the arrays' part is decision 17).
+   no `sel2` form ([The other kernels](#the-other-kernels); the arrays' part is decision 17). The
+   square is the speed gate's largest miss ([The speed gate](#the-speed-gate-and-the-experimental-header-meanwhile)).
 9. Registers of two lanes per limb for the operators, the packed printers for arrays; no form that
    puts the limbs of one bound across the lanes of a register ([C++](#c)).
 10. The speed gate: the generated kernels within 5% of the experimental header per entry of the
@@ -383,10 +432,10 @@ two-limb ones with `_4`.
 | `x - y` | `upward_sub_4` | the same on $y$'s lanes exchanged (a swap: exact) |
 | `-x` | `upward_neg_4` | the lanes exchanged |
 | `x + t`, `x - t` | `upward_add_num_4` | `add_k` with $y = (t, 0, \ldots, 0)$, traced with the operations on a zero that are exact on real numbers left out (a lemma for every $k$: the traced network equals `add_k` on that operand), and the select for a $t$ that is not finite |
-| `x * y` | `upward_mul_4` | the two-limb case table on the heads' signs (it does not depend on $k$), `mul_k` per lane; where both operands contain zero, two candidates and `lexmax`; the test and the fallback; the slow path below |
+| `x * y` | `upward_mul_4` | the two-limb case table on the heads' signs (it does not depend on $k$), `mul_k` per lane, the test and the fallback, and the clamp; where both operands contain zero, two candidates, each so guarded, and their `lexmax`; the slow path below |
 | (the slow path) | `upward_mul_special_4` | the one-limb product `upward_mul_1` on the heads, each bound padded with three zeros ([below](#the-products-slow-path)) |
-| `x * t` | `upward_mul_num_4` | `mul_k` with $Q = (\lvert t\rvert, 0, \ldots, 0)$ traced as for the sum with a number, the lanes exchanged for $t < 0$ |
-| `sqr(x)` | `upward_sqr_4` | `mul_k` of $(M)$ by $(M)$ and its mirror, $M$ the `lexmax` of the two bounds, as `sqr_r` at two limbs |
+| `x * t` | `upward_mul_num_4` | `mul_k` with $Q = (\lvert t\rvert, 0, \ldots, 0)$ traced as for the sum with a number, the lanes exchanged for $t < 0$; the test and the fallback, and the clamp |
+| `sqr(x)` | `upward_sqr_4` | `mul_k` of $(M)$ by $(M)$ and its mirror, $M$ the `lexmax` of the two bounds, as `sqr_r` at two limbs; the test and the fallback, and the clamp |
 | `width(x)` | `upward_width_4` | lane 0 of `upward_add_4`$(x, -x)$: the head, after the test and the fallback (a head of a list that is not canonical may exceed the rounding of its value) |
 | `radius(x)` | `upward_radius_4` | `mul_ru`$(w, $ `const up(1/2)`$)$ |
 | constructors | `upward_make_4` | `make_r` padded with zeros: exact selects |
@@ -397,6 +446,14 @@ two-limb ones with `_4`.
 | predicates | `upward_empty_4`, `upward_positive_4`, `upward_negative_4`, `upward_zero_4` | tests of the heads (exact by `head_round`) |
 | arrays `add`, `sub` | `upward_add_4`, `upward_sub_4` | the packed printers on the same listings |
 | arrays `mul` | `upward_mul_4` | element by element, the packed printing of the operator's listing (decision 17) |
+
+*(As built, step G3.)* Each candidate of a product is guarded (the test of the invariant and the
+fallback) and clamped (later limbs zero after a head not below $\Omega$) before the lexicographic
+maximum of the two candidates where both operands contain zero; the rows above said "two candidates
+and `lexmax`; the test and the fallback", the maximum first, as this page was first written. The
+maximum is one of two canonical candidates, so it needs no test of its own
+(`Invariant.test_the_maximum_takes_guarded_candidates` in `gen/tests/test_upward4.py` checks the
+listing's data flow).
 
 That is 21 kernels at $k = 4$: the two-limb list without the arrays' `upward_mul_sel2_2` and
 without a kernel for `to_interval` (a composition in the type), with `upward_from_upward2_4` and
@@ -465,7 +522,17 @@ $|v|$ F-A's worst is the passes' there, and relative to the operands it is 2 and
 $1.98u^5(|x| + |y|)$ and $8.03u^6(|x| + |y|)$. Formats of two bits are too narrow for more; the
 binary64 samples are the evidence.)
 
-**What is not proved, and why the width bound needs it (lemma L-passes).** That $N_k = k - 2$ passes
+**Proved since (step P1 of the probe, 2026-12-09): L-passes for the sum.** For every $k \ge 3$ and
+every number of gathered levels, from precision 4 and with $2k + 1 \le 2^p$, the guarded sum of two
+canonical operands returns a pass $i \le k - 2$ of the network's result, canonical, with the
+network's value exactly, and never reaches the two-limb normalization (`gadd_k_passes`,
+`UpwardKRealPassesNet.v`; `add_k_P`, the hypothesis `P_hyp` on the network's result; the passes
+themselves exact, `UpwardKRealPasses.v`). The two hypotheses on the precision are the proof's (the
+measurements find no failure where they fail); they hold in binary32 and binary64. Nothing of the
+kind is proved for the product, which needed no pass in any measurement. The rest of this paragraph is
+the plan as it stood before.
+
+**What was not proved, and why the width bound needs it (lemma L-passes).** That $N_k = k - 2$ passes
 always suffice. The natural argument, "each pass fixes at least the topmost failing pair", is false:
 in every case that needed two passes the first pass left the same pair failing. An argument that
 fits the measurements: a failing pass lowers the head by at least one unit in the last place (its
@@ -509,6 +576,27 @@ G5b chose 4 for `upward_mul_4` and `upward_sqr_4`, which are false at precision 
 
 ### Stage 2: the width bound
 
+*(Found by the steps W1, W2 and G5b, 2026-12-09 and 2026-12-10; the plan as first written follows
+this paragraph and is refuted where said.)* **The claim relative to the result is false for the
+sum**: after a cancellation of a whole limb the excess of the guarded sum's result is relative to
+the operands, not to the result. In binary64 the family of the probe's README, section 14.1, gives a
+sum whose exact value is $17 \cdot 2^{-268}$ and whose upper bound is $24 \cdot 2^{-268}$, $7/17$ of
+the exact value above it, with operands near $1/2$; another family reaches $2^{106} - 1$ times the
+exact value (section 14.1); no constant $A_4$ holds. The cause is the last level's rounding, at the
+scale of the operands (section 14.2). `gen/tests/test_upward4.py` pins the first family through the
+listings. **The claim relative to the result is false for the product near underflow**: where the
+operands' later limbs are so small that their products underflow, a few $\eta$ reach the top
+`fast_two_sum`, whose error under rounding upward is not a number, and the bound is about $u^2|v|$
+above $v$, far above $u^4|v|$ when $|v|$ is far above $\eta$ (binary64: $x = [h/2, h + l]$, $h =$
+`0x1.004p-400`, $l = -2^{-700}$, the upper bound of $x \cdot x$ is about $2^{-106}|v|$ above $v$;
+`WidthBound.test_the_tiny_tails`). **What holds instead**: for the sum, the mixed bound $E \le
+D_k(u^k|v| + u^{k+1}(|x| + |y|))$ (decision 21), proved in the real model for every $k \ge 3$ with no
+term in $\eta$ (`UpwardKRealSumExcess.v`: `gadd_excess_mixed`, $D_3 = 4480$, $D_4 = 66176$; with
+`gadd_excess_operands`, `gadd_excess_result` for $|v| \ge u(|x| + |y|)$, and `gadd_width`; measured
+at most 6.53 in place of $D_4$); for the product, $A_4u^4|v|$ above an explicit threshold, containment
+only below (decision 23), not proved. Neither is carried to the IEEE statements: the four-limb
+kernels' statements are stage 1's, and claim no width.
+
 Each bound of the result within $A_k u^k\lvert v\rvert + B_k\eta$ of the bound $v$ of the exact
 range, for bounded operands whose exact bounds are at most $2^{e_{\max} - 1}$ in magnitude (the
 two-limb hypothesis), and the width's and the radius's claims with the sum's constants. *(Proposed:)*
@@ -524,11 +612,16 @@ precision.
 | Ratio, expected to measured | about 160 | about 16 |
 | Two-limb, for comparison | proved 64, measured 4.9 (13) | proved 40, measured 12.4 (3.3) |
 
+*(Since, 2026-12-10: the sum's form is the mixed bound of decision 21, proved with $D_4 = 66176$,
+about $2^{16}$, and $B_4 = 0$; measured at most 6.53 (the probe's README, section 16). The
+product's form is decision 23's; step W1's searches bound its constants below, $A_3 \ge 61$ and
+$A_4 \ge 127$ in binary64 (section 14.4), not saturated; nothing proved.)*
+
 At $u^4 = 2^{-212}$ an $A_4$ of $2^{10}$ is a relative bound of $2^{-202}$: the looseness costs ten of
 the 212 bits, against nothing measured so far that uses them. Sharper constants cost proof effort,
 per size; the generic proof's constants are accepted (decision 18).
 
-**Relative to the bound, not to the operands.** The two-limb page's outline expected the four-limb
+**Relative to the bound, not to the operands** *(refuted for the sum: above, and decision 21)*. The two-limb page's outline expected the four-limb
 sum's width bound relative to the operands, $A_4(|x| + |y|)$, because F-A's two-limb path loses the
 bits a deep cancellation exposes. With $m = k - 1$ and $N_k$ passes the measured excess is relative to
 the result even under deep cancellation (the probe: within $3.24u^4|v|$ exhaustively and $2.8u^4|v|$
@@ -540,7 +633,8 @@ magnitude, which needs neither (the [Risks](#risks)).
 
 **The minimum precision** of stage 2: what the proofs need, expected between 6 and 12 (the two-limb
 bounds needed 6 and 7; the generic magnitude invariant needs room for $k$ levels); checked by the
-oracle on the emulated formats above it. Binary64 is far above.
+oracle on the emulated formats above it. Binary64 is far above. *(Since: the sum's mixed bound is
+proved from precision 4 with $2k + 1 \le 2^p$, the hypotheses of L-passes.)*
 
 ## The generator and the proofs
 
@@ -584,7 +678,8 @@ the product's link should take about a tenth of the sum's; at $k = 5$ the sizes 
 and $3.8\cdot10^{11}$, out of reach. **At $k = 4$ computation is enough** *(proposed)*: a few minutes
 in all for the four-limb proofs, in the CI's proof job.
 
-*(Chosen by the steps, on measurements of the four-limb proofs; replaces the paragraph above.)*
+*(Chosen by the steps, on measurements of the four-limb proofs; the owner was informed on 2026-12-09
+and may reverse it. Replaces the paragraph above.)*
 Computation is not enough at $k = 4$: the generated model is far larger than the probe's term. The
 listing of `upward_add_4` has 477 statements (the guard's two passes and its fallback, the specials,
 both lanes), and its outputs with every `let` inlined have $10^{14}$ to $10^{15}$ nodes
@@ -639,7 +734,8 @@ $2^{e_{\max}}$), with four limbs.
 
 ### The sums: a direct argument on all values
 
-*(Chosen by the steps, a departure of route from decision 14, the owner informed on 2026-12-09.
+*(Chosen by the steps, a departure of route from decision 14; the owner was informed on 2026-12-09
+and may reverse it.
 The claims are unchanged, and are now proved for every precision.)* The statements of the five
 sums (`upward_add_4`, `upward_sub_4`, `upward_add_num_4`, `upward_width_4`, `upward_radius_4`) are
 stage 1's I1 to I3 and I5′: a lane's result must be an upper expansion at least the exact bound, and
@@ -749,7 +845,8 @@ precision 1 the same run found 18,060 violations in 5,191,052 cases of the produ
 ### The products: the sums' direct argument
 
 *(Chosen by the steps, the same departure of route from decision 14 as
-[the sums'](#the-sums-a-direct-argument-on-all-values), the owner informed on 2026-12-09. The claims
+[the sums'](#the-sums-a-direct-argument-on-all-values); the owner was informed on 2026-12-09 and may
+reverse it. The claims
 are stage 1's, from the minimum precision above.)* The three products are proved in the IEEE model on
 all values, `upward_mul_4` and `upward_sqr_4` from precision 4 and `upward_mul_num_4` at every
 precision, lane by lane, from the IEEE operations directly:
@@ -905,6 +1002,19 @@ are the largest miss after the square; why is not analyzed yet. The fast path of
 spill around the call (the disassembly of the NEON sum, Apple clang `-O2`: the registers are saved
 in the cold arm only), so its cost on the M3 is the network's and the test's, not the call's.
 
+**The gate (step G6, 2026-12-10).** Run on the library type, its generated kernels and the
+experimental header in the same program at commit `01555f8a`, before the header was removed: the
+tables, the protocol and the cause of each miss are on the benchmark page
+([Four limbs](../results/bench-upward.md#four-limbs)). In short: the type's time over its
+generated kernel's is 0.96 to 1.02, so every miss is the listing's; 67 of the 102 cells miss the
+gate's 5%; the square takes 1.64 to 2.09 times the header's (`mul_k`'s 22 product operations
+against the header's dedicated square's 14, the later step of [The other kernels](#the-other-kernels));
+the products and their chains miss on both machines, which the benchmark page traces, *argued* from
+a model of latencies and not measured, to the product's critical path, a chain of nine fused
+operations followed by a serial sum of the level, against the header's shorter one; the sums meet
+the gate on the AMD EPYC (0.89 to 0.96) and miss it on the M3 (1.14), a cause not established. The
+misses are reported, not accepted by any decision yet.
+
 ## Interface, tests, CI, documentation, benchmarks
 
 - **Names** (decision 6): `kairn::upward::Interval<double, 4>` and `kairn::upward::View<double, 4>`
@@ -920,7 +1030,8 @@ in the cold arm only), so its cost on the M3 is the network's and the test's, no
   the compositions of U4′ and U8 (as `gen/tests/upward2_compositions.inc`) and the object-code check
   (`objcode.py --upward4`).
 - **CI**: the same jobs as two limbs, plus the freshness of the expanded listings; the proof job
-  gains the four-limb files (a few minutes for the links by computation).
+  gains the four-limb files (as built: no link by computation; the walks of the listings, the
+  product's about seven minutes, [The products](#the-products-the-sums-direct-argument)).
 - **Documentation**: the reference pages from `gen/claims_upward4.json` (`docs/tools/reference.py`), a
   section "Four limbs" in the concept page `docs/concepts/upward.md`, the proofs page, the
   experimental page (the header removed), the README's milestone list, the decisions log, the version.
@@ -950,6 +1061,13 @@ owns the files it creates; files that several steps append to (`proofs/_CoqProje
 | **W3. Width bound of the product, generic** | W1 | `UpwardKRealMulExcess.v` | as W2 | W1; beside W2 | 4 to 6 | **high** |
 | **W4. Stage-2 statements** | W2, W3, G5 | the claims with I4′ and the width's; the fast-path lemmas (in range no product takes its slow path, no result reaches the fallback's last resort); the IEEE in-range lemmas; the reference pages | as G5 | W2, W3, G5 | 2 to 3 | medium |
 
+**Status on 2026-12-10.** Done: G1 to G7 (stage 1, version 0.7.0), W1 (the passes proved exact
+and enough under `P_hyp`; the claim relative to the result refuted), P1 (`P_hyp` proved for the
+sum, an added step), W2 (the sum's mixed bound, decision 21, in the real model). Not done: W3 (the
+product's bound, decision 23) and W4 (the stage-2 statements). G5a and G5b proved their kernels by a
+direct argument in the IEEE model, not through the link this table names
+([The sums](#the-sums-a-direct-argument-on-all-values)).
+
 **Parallel work, at most four agents.** First G2, G3 and W1 (W1 is the largest risk, so it starts
 first, as a probe of its own whose results land after stage 1, as the steps settled [open question 3](#open-questions)).
 Then G4, G5a, G5b beside W1. Then G6 beside W2 and W3; then G7 and W4. **Totals**: stage 1 (G1 to
@@ -966,7 +1084,8 @@ networks of every size and the oracle of the tests.
 
 In order, largest first:
 
-1. **The generic width bound, with L-passes** (W1 to W3). No generic width bound for expansions
+1. **The generic width bound, with L-passes** (W1 to W3; L-passes and the sum's mixed bound proved,
+   the claim relative to the result refuted, [Stage 2](#stage-2-the-width-bound)). No generic width bound for expansions
    exists under any rounding in the literature (the probe's survey; BJMP17 proves a generic
    renormalization under rounding to nearest only). Mitigation: W1 first, beside stage 1; the
    per-size fallback above; the sum's claim relative to the operands if the cancellation argument
@@ -974,6 +1093,8 @@ In order, largest first:
 2. **The link by computation at $k = 4$** (G5): the real side measured (about 100 s for the sum); the
    IEEE side of the recipe not measured, likely the same growth. Mitigation: the product's term is a
    tenth of the sum's; if the sum's link exceeds about 10 minutes, `add_k_prog` for the sum (2 to 3).
+   *(It happened: the link by computation was infeasible; the steps printed the model with `ulet`
+   and proved stage 1 directly, [Linking each size](#linking-each-size-to-the-generic-definitions).)*
 3. **The case table at four limbs** (G3, G5b): the case where both operands contain zero computes two
    candidates and their `lexmax`; `lexmax_value` is generic, the rest per size.
 4. **Speed** (G4, G6): the generic networks have 9 (sum) and 3 (product) more operations than the

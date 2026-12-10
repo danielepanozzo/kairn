@@ -53,7 +53,7 @@ def outputs(kernels):
         'proofs/gen/Upward2Statements.v': upward2.statements(kernels),
         'proofs/gen/Upward2Audit.v': upward2.audit(kernels),
         'gen/claims_upward2.json': claims.claims_upward2(kernels),
-        # The four-limb round-up interval (docs/developer/design/upward-k.md), UNVERIFIED: its
+        # The four-limb round-up interval (docs/developer/design/upward-k.md), all proved: its
         # listings, written by upward_k.py from the generic networks (cmd_build writes them before it
         # loads the kernels, check compares them), its Rocq files and its claims, files of their own.
         **listings(),

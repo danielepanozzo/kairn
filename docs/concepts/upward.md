@@ -19,11 +19,12 @@ calls). This page says what it is for, how its intervals are stored, what a prog
 guarantee for its results to hold, how it differs from the default interval, and what its checks
 see and do not see.
 
-The interval of two limbs of `double` computed the same way, `kairn::upward::Interval<double, 2>`,
-is in `kairn/upward2.hpp`, with these scopes and options ([Two limbs](#two-limbs)); the rest of this
-page is about one limb but where that section says otherwise. An interval of four limbs is in the
-header `kairn/experimental/upward4.hpp`, which is **EXPERIMENTAL and NOT VERIFIED**: no bound of it is
-proved, and a file opts in to include it ([Four limbs rounded upward](experimental.md)).
+The intervals of two and four limbs of `double` computed the same way,
+`kairn::upward::Interval<double, 2>` and `kairn::upward::Interval<double, 4>`, are in
+`kairn/upward2.hpp` and `kairn/upward4.hpp`, with these scopes and options ([Two limbs](#two-limbs),
+[Four limbs](#four-limbs)); the rest of this page is about one limb but where those sections say
+otherwise. The four-limb type replaced the experimental four-limb header of versions 0.5.0 and 0.6.0,
+removed in 0.7.0 ([The removed experimental headers](experimental.md)).
 
 ## What it is for
 
@@ -627,3 +628,189 @@ compiled kernels against the generator's interpreter, bit for bit, alone and com
 (`crosscheck.compiled.upward2`); the instructions of the compiled kernels (`objcode.upward2`); and a
 consumer project, through `add_subdirectory` and through `find_package`
 ([Testing](../developer/testing.md#two-limbs)).
+
+## Four limbs
+
+`kairn/upward4.hpp`, which includes `kairn/upward2.hpp` and through it `kairn/upward.hpp`, and which
+no other header includes, adds the round-up interval of four limbs, `kairn::upward::Interval<double,
+4>`, and its functions on arrays on views `kairn::upward::View<double, 4>`: each bound a sum of four
+`double`s (about 212 bits), computed under the rounding mode upward with the same scopes, options,
+checks and rules as one limb (every section above holds of it, but where this one says otherwise).
+The default types have no interval of four limbs yet (they are Milestone 4's); this one is used for
+speed, as the others are, and for the bits that two limbs do not hold. It is generated as the rest of
+the library is: every operation runs one kernel of `include/kairn/gen/upward4.hpp`, printed from the
+listings `gen/kernels/upward_*_4.kernel`, which `gen/kairn_gen/upward_k.py` writes from networks
+defined once for every number of limbs ([the design page](../developer/design/upward-k.md)); no
+arithmetic is written by hand. It replaces the experimental four-limb header of versions 0.5.0 and
+0.6.0, removed in 0.7.0 with no alias ([The removed experimental headers](experimental.md) says how a
+program moves).
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward4.cpp:include"
+```
+
+**The names.** `Interval<double, 4>` and `View<double, 4>` are declared by `kairn/upward4.hpp`;
+naming them without it fails to compile with a message that says to include it. `double` only:
+`Interval<float, 4>` does not compile.
+
+**Storage.** The interval $[a, b]$ is two *upper expansions* of four limbs, $(u_0, u_1, u_2, u_3)$
+of value $b$ and $(n_0, n_1, n_2, n_3)$ of value $-a$, each upper-normalized pair by pair, $z_i =
+\mathrm{RU}(z_i + z_{i+1})$: each later limb is at most zero and smaller in magnitude than the gap
+below the limb before it, and the head alone is the tightest `double` above the bound. In registers
+$R_i = (u_i, n_i)$, lane 0 the upper bound, as one limb holds $(u, n)$; in memory, and in
+`from_limbs` and `to_limbs`, $u_0, n_0, u_1, n_1, u_2, n_2, u_3, n_3$. The canonical states: the
+empty set (the heads quiet NaNs, the later limbs NaNs or zeros); a nonempty interval, each expansion
+upper-normalized with finite limbs, or $(+\infty, 0, 0, 0)$ for an unbounded side, a head $\pm\Omega$
+with later limbs zero, and $a \le b$. Every operation returns a canonical state and requires canonical
+operands (checked in a checked build).
+
+**What it has**, with the names of the types of one and two limbs:
+
+- the constructors from one `double` or two (and `from_bounds`), with the cases of one limb,
+  `empty()`, `whole()`, `from_limbs` and `to_limbs`;
+- the exact members `lower()` and `upper()` (the heads), `is_empty()`, `is_finite()`,
+  `certainly_positive()`, `certainly_negative()` and `contains_zero()`;
+- `+`, `-` and `*` of two intervals and with a `double` on either side, unary `-`, `+=`, `-=` and
+  `*=`, `kairn::upward::sqr(x)` (tighter than `x * x` where `x` contains zero), and
+  `kairn::upward::width(x)` and `radius(x)`, rounded up;
+- the conversions, none implicit: `Interval<double, 4>(x)` of a one-limb or two-limb `x`, and
+  `Interval<double>(y)` and `Interval<double, 2>(y)` of a four-limb `y` (its first limbs: the
+  narrowest interval of fewer limbs that contains it), all exact, in any mode;
+  `kairn::upward::from_interval<4>(d)` of a default `kairn::Interval<double, 2>`, under the mode upward
+  (each bound peeled into four limbs, each rounded outward); and `kairn::upward::to_interval(y)` to
+  it, under rounding to nearest (the bounds of `y`'s first two limbs);
+- the functions on arrays `kairn::upward::add`, `sub` and `mul` on views of eight plain arrays,
+  `View<double, 4>(u0, u1, u2, u3, n0, n1, n2, n3, n)`, with the rules of one limb
+  ([above](#the-functions-on-arrays)). Each element's result is the operator's, bit for bit: the
+  product on arrays has no kernel of its own, and runs the operator's product kernel element by
+  element.
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward4.cpp:sign"
+```
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward4.cpp:sign_call"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_upward4.txt:2:3"
+```
+
+Two limbs hold about 106 bits: the cube of $a = 1 + 2^{-52}$ needs 157, so the two-limb result
+contains $2^{-156}$ but also 0, and cannot give its sign; four limbs give it exactly.
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward4.cpp:convert"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_upward4.txt:4:6"
+```
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward4.cpp:arrays"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_upward4.txt:7:8"
+```
+
+The program is
+[`docs/examples/cpp/concepts_upward4.cpp`](https://github.com/danielepanozzo/kairn/blob/main/docs/examples/cpp/concepts_upward4.cpp),
+which ctest builds with `kairn::upward` and `kairn::fma` under each contraction setting and whose
+output it compares with the text above (`api.example.concepts_upward4`).
+
+**What is guaranteed.** Each kernel has a statement in the model of IEEE 754 with its operations
+rounded upward (`gen/claims_upward4.json`; the design page's
+[Claims](../developer/design/upward-k.md#claims)), and **all 21 are proved** in that model, on all
+values ([proofs page](../proofs/index.md)), so no operation needs the marker `kairn::unverified`.
+Those of the arithmetic (the sum, the difference, the products, the square, the operations with a
+`double`, the width and the radius) are the design page's stage 1, soundness: the result is
+canonical, empty exactly when an operand is, and contains every value of the operation on members of
+the operands ($0 \cdot \infty = 0$, the members being real numbers); a bound is finite only where the
+exact one is within $\Omega$. **They do not say how close the result is to the exact one**: no width
+bound is stated at four limbs, where two limbs states one (the design page's stage 2). Those of the
+conversions do: to one and two limbs and the bounds, the narrowest result around the operand, the
+negation exact, and from the default `Interval<double, 2>` each bound within $16u^4\lvert v\rvert$ of
+the bound $v$ when both bounds are at most $2^{e_{\max}-1}$ in magnitude ($u = 2^{-53}$).
+
+Its limits: `double` only, binary64, for which the kernels are generated; the product of two
+intervals and the square (`upward_mul_4`, `upward_sqr_4`) are proved from precision 4, which
+binary64's 53 bits meet, and the other kernels at every precision (at precision 1 the statements of
+those two are false, and the generator's tests pin the cases); and what the proofs cannot see is what
+it is for one limb ([above](#what-the-program-guarantees)): that the operations that round run as
+IEEE 754's rounded upward, which the options and the scopes arrange; `is_finite()`, a test of bits;
+the functions on arrays as loops of their kernels.
+
+**How wide a sum is.** The removed experimental header computed a sum whose result cancelled more
+than 48 bits of its operands exactly, on a cold path of integers; the type has no such path (a
+fallback built only from operations that the proofs can express replaced it). Its sum's result
+contains the exact one, proved. How far above it a bound can be is proved in the real model, for
+every number of limbs and not yet carried to the IEEE statements of these kernels: each bound of the
+sum exceeds the exact bound $v$ by at most $D_4(u^4\lvert v\rvert + u^5(\lvert x\rvert + \lvert
+y\rvert))$, with $D_4 = 66176$ and $\lvert x\rvert$, $\lvert y\rvert$ the magnitudes of the operands'
+bounds (`gadd_excess_mixed` in `UpwardKRealSumExcess.v`, under no hypothesis on underflow); it is the form
+of the claim the sum is to state, the owner's decision 21 of the
+[design page](../developer/design/upward-k.md#decisions). The
+constant is not sharp: the probe's searches and exhaustive runs measured at most 6.53 in its place
+(`experiments/upward-k/README.md`, section 14.4). What the bound says: four limbs relative to the
+result when the operands do not cancel, and an error of about $u^5$ of the operands when they do, one
+limb more than four limbs of the operands. Relative to the result alone no constant holds after a
+cancellation of a whole limb: in binary64, $x$ = (`-0x1.000000000002fp-1`, `-0x1.66p-105`,
+`-0x1.0000000000002p-162`, `-0x1.fffffffffffefp-216`) and $y$ = (`0x1.0000000000030p-1`,
+`-0x1.ffffffffffffdp-54`, `-0x1.9ffffffffffffp-109`, `-0x1.ffffffffffffbp-163`) sum exactly to
+$17 \cdot 2^{-268}$, and the upper bound of their sum is $24 \cdot 2^{-268}$, $7/17$ of the exact sum
+above it, where the operands are near $1/2$ (`gen/tests/test_upward4.py` pins this family through
+the listings). The same holds of `width` and `radius`, the head of the sum $x + (-x)$: on an interval
+narrower than four limbs can tell from its bounds, the width is an upper bound, but it can be far
+above the exact one relative to it (the exact checks print how many are; on intervals whose width is
+$2^{-249}$ of their bounds, they found widths $2^{-17}$ above it). No width bound of the products is
+proved yet; a product does not cancel, and the probe measured its excess as a multiple of
+$u^4\lvert v\rvert$ (section 14.4).
+
+**What it does not have**, because no four-limb kernel computes it: division, square root, the hull
+and the intersection, membership and inclusion, the comparisons and relations, `is_whole()` and
+`certainly_zero()`, the conversion to the default type as a member (`x.to_interval()`; the function
+`kairn::upward::to_interval(x)` is there), and the functions on arrays of a negation or with a
+number; nor a midpoint, `split`, a `Ball`, or anything `constexpr`. Each fails to compile with a
+message that says so; the tests compile each (`api.upward4.reject.*`).
+
+**Where it compiles.** As two limbs: GCC and Clang, on x86-64 with fused multiply-add and on AArch64,
+which the tests run on Linux x86-64 and arm64 (GCC and Clang) and macOS arm64 (Apple clang); on x86-64 the generated header refuses a build
+without FMA; with AVX2 the functions on arrays take four elements at a time; on another target, or
+where `KAIRN_UPWARD_FORM=KAIRN_UPWARD_FORM_NUMBERS` forces it, the form of two numbers, with a
+correctly rounded `std::fma`. **MSVC is refused** by an `#error` of the header, and clang-cl has never
+been tested with it.
+
+**The self-check.** In a file that includes `kairn/upward4.hpp` before the call,
+`kairn::upward::self_test()` checks the kernels of four limbs too, after those of one and two: each
+against the generator's interpreter on fixed operands, read through volatile objects and written as
+literals; an operation merged with one before its scope, or moved below its end; each function on
+arrays against the operator element by element.
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward4.cpp:self_test"
+```
+
+**What it costs**, measured by the speed gate against the removed experimental header, at the
+kernels of version 0.7.0, on an Apple M3 Max and an AMD EPYC 7452
+([the measurements](../developer/results/bench-upward.md#four-limbs)): in loops a sum takes 14 ns on
+the M3 and 26 to 27 ns on the AMD EPYC, a product 15 and 36 to 41 ns, a square 22 and 41 to 45 ns; a
+3 by 3 determinant on points 459 and 728 to 764 ns, Horner of degree 8 438 and 532 to 566 ns; the
+functions on arrays 11 to 18 ns per element. Against the removed header: the sums 0.89 to 0.96 of its
+time on the AMD EPYC and 1.14 times on the M3; the products 1.04 to 1.37 times, the chains of
+products 1.13 to 1.73 times, and the square 1.64 to 2.09 times (its listing is the product's network,
+where the header had a square of its own). A loop of the operators over the arrays takes 2.4 to 3.4
+times the functions on arrays on the AMD EPYC, and 0.98 to 1.31 times on the M3. Not measured: the
+type against the default types and the round-up types of one and two limbs.
+
+**What is tested**, in the quick tier with the label `upward`: the exact checks of every operation
+and function on arrays on random operands of twenty-two classes and on every pair of a list of
+special values, in exact integer arithmetic (`api.upward4.check`, in each form of the registers and
+in a checked build; on 200 000 cases per class in the full tier); the self-check in each form; a
+scope in one file and the operations in another; the reports of a checked build; what must not
+compile; the compiled kernels against the generator's interpreter, bit for bit, alone and composed
+(`crosscheck.compiled.upward4`); the instructions of the compiled kernels (`objcode.upward4`); and a
+consumer project, through `add_subdirectory` and through `find_package`
+([Testing](../developer/testing.md#four-limbs)).

@@ -30,8 +30,8 @@ What this module adds to the vocabulary of upward.py:
   under the same threshold, r <= RU(RU(W + rel W + abs) / 2));
 - in certain, the point 0 of member (0 is a member of the set: the header's contains_zero).
 
-The four-limb round-up interval (docs/developer/design/upward-k.md, gen/claims_upward4.json,
-UNVERIFIED) is read and judged by the same code: a state of k limbs is {"upper": [U0, ..., U(k-1)],
+The four-limb round-up interval (docs/developer/design/upward-k.md, gen/claims_upward4.json, every
+kernel proved since 0.7.0) is read and judged by the same code: a state of k limbs is {"upper": [U0, ..., U(k-1)],
 "nlower": [N0, ..., N(k-1)]}, required upward(U0, ..., U(k-1), N0, ..., N(k-1)); it is canonical
 when both heads are NaN and every later limb a NaN or a zero (the empty set), or when each bound is
 an upper expansion (finite limbs, every adjacent pair an upper pair, zero later limbs after a head

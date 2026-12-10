@@ -38,7 +38,7 @@ jobs:
     # minutes from one run to the next and was cancelled at 60 in a third: the four Linux jobs
     # are two jobs each too.
     # On 2026-12-09, with the round-up interval of two limbs, the first macOS shard took 51 minutes
-    # and the Windows job 51 and 58. The tests of four limbs (UNVERIFIED) add 41 tests, about 3
+    # and the Windows job 51 and 58. The tests of four limbs (then UNVERIFIED) add 41 tests, about 3
     # minutes of one core of an Apple M3 Max, about 8 on the hosted macOS runners (2.7 times
     # slower on the two-limb tests), which put about 7 more minutes into the first macOS shard,
     # and about 7 to the Windows job (2.6 times slower): the macOS job is three jobs, each every

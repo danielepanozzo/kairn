@@ -3,10 +3,10 @@
 Kairn's public headers cover `Expansion<T, 1>`, `Expansion<T, 2>`, `Ball<T, 1>`, `Ball<T, 2>` and
 `Interval<T, 1>`, `Interval<T, 2>` for `T` = `float` and `double`, `Packed` and the arrays of
 numbers, the functions on arrays and the accumulator, and the opt-in round-up intervals
-`kairn::upward::Interval<T>` and `kairn::upward::Interval<double, 2>`
-([below](#the-round-up-interval)); the experimental headers of `kairn/experimental/` are **not
-verified**, and nothing this page says is proved holds of them
-([below](#the-experimental-headers-nothing-is-proved)). This page says, for each
+`kairn::upward::Interval<T>`, `kairn::upward::Interval<double, 2>` and
+`kairn::upward::Interval<double, 4>` ([below](#the-round-up-interval)); the experimental headers of
+`kairn/experimental/`, which were not verified, are removed
+([below](#the-experimental-headers-removed)). This page says, for each
 operation, what is proved, what the
 library returns at overflow and for infinite and NaN values, and what is not proved yet. It
 describes the repository as `gen/claims.json` stands in this version; the compiler enforces the
@@ -57,13 +57,12 @@ In this version every kernel that an operation of these headers calls is proved,
 one-limb round-up interval included, so no operation of them needs the marker; the kernels of Milestone 2 written so far are proved too, and the functions on
 arrays call loops all of whose kernels are proved ([below](#sums-dot-products-and-maps-of-arrays));
 a function on arrays has no marked form, and compiles only while the kernels of its loop are.
-The kernels of the round-up interval of two limbs are all proved too
-([proofs page](../proofs/index.md)), so none of its operations, its functions on arrays included,
-needs the marker ([below](#the-round-up-interval)). It is how the
+The kernels of the round-up intervals of two and of four limbs are all proved too
+([proofs page](../proofs/index.md)), so none of their operations, their functions on arrays
+included, needs the marker ([below](#the-round-up-interval)). It is how the
 operations still to come (three and four limbs, division, square root) will ship before their
-proofs. The experimental headers are outside this mechanism: they have no kernel of
-`gen/claims.json`, so the marker neither applies to them nor tells anything about them, and a file
-opts in to all of them at once ([below](#the-experimental-headers-nothing-is-proved)).
+proofs. The experimental headers of earlier versions were outside this mechanism, with no kernel
+and an opt-in of their own; they are removed ([below](#the-experimental-headers-removed)).
 
 ## The operations
 
@@ -758,6 +757,25 @@ the overflow threshold a bound may become infinite
 where the exact one is finite. As for one limb, `x - t` and `t - x` are compositions through an exact
 negation, and the assumption below is the same.
 
+**Four limbs.** `kairn/upward4.hpp`, which includes `kairn/upward2.hpp`, holds
+`kairn::upward::Interval<double, 4>`, an interval whose bounds are sums of four `double`s computed
+under the rounding mode upward, and its functions on arrays
+([Four limbs](../concepts/upward.md#four-limbs)); GCC and Clang only, `double` only. Each of its 21
+kernels is generated from a listing (`gen/kernels/upward_*_4.kernel`) and has a statement in the
+model of IEEE 754 with its operations rounded upward (`gen/claims_upward4.json`), and each is proved
+([proofs page](../proofs/index.md)). What those of the arithmetic state is soundness: the result is
+canonical, empty exactly when an operand is, contains every value of the operation on members of
+the operands, and is bounded only where the exact range is within the largest finite number, on all
+values (zeros, infinities, NaN, overflow). The product of two intervals and the square are proved
+from a precision of 4 bits, which `double` meets, the other kernels at every precision (at a
+precision of 1 bit those two statements are false). Unlike two limbs, no statement of an arithmetic
+operation says how close its result is to the exact one: the width bound of the sum, that a
+bound exceeds the exact one $v$ by at most $D_k(u^k|v| + u^{k+1}(|x| + |y|))$, $x$ and $y$ the
+operands' bounds and $D_4 = 66176$, is proved in the real model for every number of limbs $k$ and
+not yet carried to the kernels' statements, and no width bound of the product is proved. After a cancellation of a whole limb a sum's bound can be far from the exact
+one relative to it: 7/17 of the exact bound beyond it in a family the tests measure, where the
+excess is below $u^4$ times the operands' magnitudes. The assumption below is the same.
+
 **A new assumption.** The statements are about IEEE 754's operations rounded upward; that each
 operation of the header that rounds runs as such is assumed, not proved, and is the program's to
 arrange: the files that include the header are compiled with `-frounding-math` (GCC and Clang) or
@@ -768,21 +786,18 @@ compile-time guard, the assertions of a build with `KAIRN_CHECKS` and `kairn::up
 are evidence of it, not a proof ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
 On MSVC the assurance is weaker ([MSVC](../concepts/upward.md#msvc)).
 
-## The experimental headers: nothing is proved
+## The experimental headers, removed
 
-`kairn/experimental/upward4.hpp`, with its functions on arrays, holds an interval of four limbs of
-`double` computed under the rounding mode upward ([Four limbs rounded upward](../concepts/experimental.md)).
-It is **EXPERIMENTAL and NOT VERIFIED**: the stated exception, by the owner's decision recorded on
-2026-11-28, to the rule that every bound Kairn ships is machine-checked, so that clients can
-experiment while the proofs are worked on. No bound of it is proved, and it states none: that a
-result contains the exact range, and how tight it is, are tested and measured only, by exact checks
-in both tiers of the tests. A file includes it only after it defines `KAIRN_EXPERIMENTAL_UNVERIFIED`;
-nothing else of the library includes it, and it has no claim, no reference page and no entry in
-`kairn::traits` ([What is machine-checked so far](../concepts/experimental.md#what-is-machine-checked-so-far):
-nothing). Its assumptions are those of the round-up interval ([above](#the-round-up-interval)), and
-its interface may change or disappear in any version. The experimental two-limb header that was
-beside it has been removed: two limbs are the library's `kairn/upward2.hpp`
-([above](#the-round-up-interval)).
+`kairn/experimental/upward4.hpp`, with its functions on arrays, held an interval of four limbs of
+`double` computed under the rounding mode upward. It was **EXPERIMENTAL and NOT VERIFIED**: the
+stated exception, by the owner's decision recorded on 2026-11-28, to the rule that every bound
+Kairn ships is machine-checked, so that clients could experiment while the proofs were worked on;
+no bound of it was proved, and a file included it only after it defined
+`KAIRN_EXPERIMENTAL_UNVERIFIED`. It shipped in versions 0.5.0 and 0.6.0 and is removed in 0.7.0,
+with no alias, for the library's `kairn/upward4.hpp` ([above](#the-round-up-interval)), as the
+experimental two-limb header was removed in 0.6.0 for `kairn/upward2.hpp`. How a program that
+included it moves to the library's header is in [the removed experimental
+headers](../concepts/experimental.md).
 
 ## The environment
 

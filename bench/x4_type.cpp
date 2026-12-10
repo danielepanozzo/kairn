@@ -1,6 +1,8 @@
-// The round-up interval of four limbs, kairn::upward::Interval<double, 4> (include/kairn/upward4.hpp,
-// UNVERIFIED: every operation marked with kairn::unverified; bench/x4_data.hpp), backend x4, variant
-// native: the type's operators. Requires the rounding mode upward set by kairn::upward::Scope and the
+// The round-up interval of four limbs, kairn::upward::Interval<double, 4> (include/kairn/upward4.hpp;
+// bench/x4_data.hpp), backend x4, variant native: the type's operators. Every operation here is marked
+// with kairn::unverified, which the type needed until its kernels were proved (version 0.7.0): the
+// marker changes nothing at run time, and is kept so that the program stays the one the speed gate
+// measured at commit 01555f8a. Requires the rounding mode upward set by kairn::upward::Scope and the
 // options of docs/concepts/upward.md (GCC and Clang -frounding-math): bench/CMakeLists.txt compiles this
 // file with the option of the target kairn::upward (and the flags of packed code), and every timed
 // function here holds one Scope around its loop or chain.
@@ -31,7 +33,7 @@ namespace ku = kairn::upward;
 using kairn::unverified;
 using T = ku::Interval<double, 4>;
 
-// The type's operators, each marked (the kernels are not proved yet).
+// The type's operators, each marked (the marker is kept: above).
 struct Native {
     static KB_X2_INLINE T add(const T& a, const T& b) { return unverified(a) + b; }
     static KB_X2_INLINE T sub(const T& a, const T& b) { return unverified(a) - b; }

@@ -4,14 +4,15 @@ Rigorous floating-point expansions ("k-numbers") with interval and ball arithmet
 header-only C++20. Every error bound is meant to carry a machine-checked proof, and the shipped
 code is generated from the same source the proofs are about.
 
-**Status: pre-release (version 0.6.0). Phase 0 (specification and feasibility) and Milestone 1
+**Status: pre-release (version 0.7.0). Phase 0 (specification and feasibility) and Milestone 1
 are complete ([report](docs/developer/results/milestone1.md)); Milestone 2 is complete, and the
 changes decided at the owner's review of 2026-11-23 are made
 ([report](docs/developer/results/milestone2.md#the-owners-review)); the opt-in round-up interval
 is complete and was reviewed by the owner on 2026-11-27; its interval of two limbs, over generated
-kernels, all 21 proved, has replaced the experimental two-limb header (the proofs of its kernels:
-the [proofs page](docs/proofs/index.md)); the experimental interval of four limbs rounded upward is on
-`main` as opt-in code that is NOT VERIFIED; Milestone 3 has not started ([what each milestone adds](#milestones)). Nothing here should be relied on yet.** The
+kernels, all 21 proved, has replaced the experimental two-limb header, and its interval of four
+limbs, over 21 generated kernels proved sound (no claim yet of how wide a result is), has replaced
+the experimental four-limb header (the proofs of their kernels: the
+[proofs page](docs/proofs/index.md)); no experimental header is left; Milestone 3 has not started ([what each milestone adds](#milestones)). Nothing here should be relied on yet.** The
 documentation is at <https://danielepanozzo.github.io/kairn/>.
 
 Public on `main`, for `T` = `float` or `double`:
@@ -40,19 +41,22 @@ Public on `main`, for `T` = `float` or `double`:
   rounding mode upward, with its functions on arrays, over 21 generated kernels whose statements are
   in the model of IEEE 754 rounded upward, all proved there ([proofs page](docs/proofs/index.md);
   [Two limbs](docs/concepts/upward.md#two-limbs)). The same options and scopes as one limb; MSVC is
-  refused.
+  refused;
+- in `kairn/upward4.hpp`, opt-in, for `double` and GCC and Clang only: the round-up interval of four
+  limbs `kairn::upward::Interval<double, 4>`, with its functions on arrays, over 21 generated
+  kernels whose statements are in the same model, all proved there: each result contains the exact
+  range and is a valid state, on all values, the product of two intervals and the square from
+  precision 4; **no statement claims how wide a sum or a product is**: the width bound of the sum
+  is proved in the real model, for every number of limbs, and not yet carried to these statements,
+  and no width bound of the product is proved yet ([Four limbs](docs/concepts/upward.md#four-limbs)).
+  The same options and scopes; MSVC is refused. It is not Milestone 4's numbers of four limbs.
 
-`kairn/kairn.hpp` does not include the last six headers. The later milestones are not built.
+`kairn/kairn.hpp` does not include the last seven headers. The later milestones are not built.
 
-Also on `main`, and **EXPERIMENTAL, NOT VERIFIED: no bound of theirs is proved**: the headers of
-`kairn/experimental/`, an interval of four limbs of `double` computed like the round-up interval
-(`kairn::experimental::upward4::Interval`) and functions on arrays of it. They are the one stated
-exception to the rule that every shipped bound is machine-checked, by the owner's decision recorded
-on 2026-11-28, so that clients can experiment while the proofs are worked on; a file includes them
-only after defining `KAIRN_EXPERIMENTAL_UNVERIFIED`, their exact checks are tests and not proofs,
-and their interface may change or disappear ([Four limbs rounded upward](docs/concepts/experimental.md)).
-They are not Milestone 4's numbers of four limbs. The experimental two-limb header that was beside
-them has been removed: two limbs are `kairn/upward2.hpp`, above.
+The experimental headers of `kairn/experimental/` (version 0.5.0, intervals of two and four limbs
+rounded upward, not verified) are removed, with no alias: two limbs are `kairn/upward2.hpp` since
+version 0.6.0 and four limbs `kairn/upward4.hpp` since 0.7.0, above
+([The removed experimental headers](docs/concepts/experimental.md)).
 
 **What is proved.** The kernels these operations call have proved claims: error bounds and the
 containment of ball arithmetic in a model where nothing overflows; what happens at overflow and
@@ -60,7 +64,9 @@ for infinities and NaN, every claim of the intervals and of the interface of the
 loops over arrays for every length and order of summation, in a model of IEEE 754; and every claim
 of the 24 kernels of the round-up interval, in that model with their sums and products rounded
 upward, and of the 21 kernels of its interval of two limbs, in the same model (two of them with
-one property more of an operation that every machine form has: the
+one property more of an operation that every machine form has), and the soundness of the 21
+kernels of its interval of four limbs, in the same model (containment, valid states, special
+values; two of the products from precision 4; no claim of width: the
 [proofs page](docs/proofs/index.md)). The operators return results like those of `T` at overflow and for infinities and NaN (a ball: the whole line or
 the empty set; an interval: an infinite bound, or the whole line); `kairn::finite::` skips that
 layer.
@@ -74,8 +80,7 @@ argued and not proved as one statement; the integer bookkeeping of the bounds of
 accumulator (the count of terms and its conversion to the limb type); the tests of bit
 patterns written by hand (`sign`, `isfinite`, `is_normalized`, the states of a ball); for the
 round-up interval, that each of its operations that rounds runs as the IEEE operation rounded
-upward, which is the program's to arrange with the options and the scopes; and everything in the
-experimental headers above.
+upward, which is the program's to arrange with the options and the scopes.
 [What holds today](docs/getting-started/guarantees.md) says what is proved, in which model, and
 what is not yet.
 
@@ -101,8 +106,8 @@ documentation for what it added. The table with each milestone's exit criteria a
 | 2 | `Interval`; one enclosure interface shared by `Interval` and `Ball` (predicates, comparisons, hull, intersection, midpoint and radius, conversions, split); the building blocks as public functions (`two_sum`, `two_prod`, sums and products rounded down and up without changing the rounding mode); numbers built at compile time from an integer or a rational; `BallVector`, arrays of centers with one radius, and the functions on arrays (sum, dot product, `axpy`, convolution, an upper bound of the norm, the accumulator) with their bounds as functions of the length; containers in structure-of-arrays form and the packed SIMD type; exhaustive tests on small emulated formats; each cross-check of the quick tier in one process. It ends when the first client's ball path can be written against it | done; reviewed by the owner on 2026-11-23, and the changes decided then are made: the operators of `Packed<T, 1>`, guards in the constructors of two limbs, the report of the environment check out of line, reference pages that show every stored run of unchanged code; one limitation found then is documented and not repaired, a square passed straight in under Clang's `-ffp-contract=fast` ([report](docs/developer/results/milestone2.md#the-owners-review), [design](docs/developer/design/milestone2.md)) |
 | — | The round-up interval, between Milestones 2 and 3 and not a milestone: the opt-in header `kairn/upward.hpp`, an interval of one limb of `float` or `double` kept in one SIMD register and computed under the rounding mode upward, used only for speed, with every special case answered as `Interval<T, 1>` answers it; scopes that set the mode, functions on two plain arrays, a self-check, a compile-time guard of the options and the CMake target `kairn::upward`; 24 kernels of their own, proved in the model of IEEE 754 with their sums and products rounded upward. Decided by the owner on 2026-11-24 and 2026-11-25; the default types do not change. Version 0.4.0 | complete, reviewed by the owner on 2026-11-27: the header, its 24 kernels, all proved, its tests in both tiers with MSVC and clang-cl in jobs of their own in CI, the measurements on the shipped code ([results](docs/developer/results/bench-upward.md)) and its documentation ([concept](docs/concepts/upward.md), [design](docs/developer/design/upward.md)) |
 | — | The round-up interval of two limbs, between Milestones 2 and 3 and not a milestone: the opt-in header `kairn/upward2.hpp`, `kairn::upward::Interval<double, 2>` and its functions on arrays, over 21 kernels generated from listings and stated in the model of IEEE 754 rounded upward, which replace the experimental two-limb header (removed, with no alias); the one-limb type becomes `Interval<T, K = 1>`, so that code that names it compiles unchanged. Planned in steps M0 to M9 of the [design page](docs/developer/design/upward-multi.md#work-breakdown), with the four-limb proofs after it (its steps Q0 to Q4, since replaced: the row of four limbs below). Version 0.6.0 | complete (steps M1 to M9), not yet reviewed by the owner: the library type, its tests in the quick and full tiers on Linux and macOS (not with MSVC, which the header refuses, or clang-cl) and its documentation; its 21 kernels, all proved (step M7; the square's and the arrays' product's statements each assume one property more of an operation, decisions 10 and 11 of the owner on 2026-12-09; the arrays' product's listing was repaired near overflow before its proof, decision 12, a fault that 0.5.0's experimental two-limb product on arrays has) ([proofs page](docs/proofs/index.md)), with a reference page each; its measurements on the shipped code ([results](docs/developer/results/bench-upward.md#two-limbs)) |
-| — | The experimental intervals of two and four limbs rounded upward, between Milestones 2 and 3 and not a milestone, **NOT VERIFIED**: the opt-in headers `kairn/experimental/upward2.hpp` and `kairn/experimental/upward4.hpp`, intervals of two and four limbs of `double` kept in registers of two lanes and computed under the rounding mode upward like the round-up interval, with functions on arrays; written by hand, with no kernel, no claim and no proof. On `main` without proofs by the owner's decision recorded on 2026-11-28, so that clients can experiment while the proofs are worked on: the one stated exception to the rule that every shipped bound is machine-checked. The four limbs here are not Milestone 4's numbers of three and four limbs, which are `Expansion`, `Ball` and `Interval` under rounding to nearest, generated and proved. Version 0.5.0 | on `main`, experimental and not verified: the headers with their banner and opt-in, their exact checks in both tiers on Linux and macOS (not with MSVC or clang-cl), their documentation ([concept](docs/concepts/experimental.md)); machine-checked so far: a probe of the two-limb sum and of the fast path of its product, in the model without overflow, which the CI does not build; nothing of four limbs. The two-limb header has since been removed for the library's `kairn/upward2.hpp` (the row above); four limbs stay here |
-| — | The round-up interval of four limbs, between Milestones 2 and 3 and not a milestone: `kairn::upward::Interval<double, 4>` in `<kairn/upward4.hpp>`, its networks and their real-model theorems written once for every number of limbs and instantiated at four, the IEEE layer per size (the owner's decision of 2026-12-09); soundness first, the width bound after it; it replaces the experimental four-limb header. Planned in the [design page](docs/developer/design/upward-k.md#work-breakdown), after a probe of a generic number of limbs (`experiments/upward-k/`) | planned: the design page is written, its open questions wait for the owner; nothing built |
+| — | The experimental intervals of two and four limbs rounded upward, between Milestones 2 and 3 and not a milestone, **NOT VERIFIED**: the opt-in headers `kairn/experimental/upward2.hpp` and `kairn/experimental/upward4.hpp`, intervals of two and four limbs of `double` kept in registers of two lanes and computed under the rounding mode upward like the round-up interval, with functions on arrays; written by hand, with no kernel, no claim and no proof. On `main` without proofs by the owner's decision recorded on 2026-11-28, so that clients can experiment while the proofs are worked on: the one stated exception to the rule that every shipped bound is machine-checked. The four limbs here are not Milestone 4's numbers of three and four limbs, which are `Expansion`, `Ball` and `Interval` under rounding to nearest, generated and proved. Version 0.5.0 | removed, with no alias: the two-limb header in version 0.6.0 for the library's `kairn/upward2.hpp` (the row above), the four-limb header and its arrays header in version 0.7.0 for `kairn/upward4.hpp` (the row below), by the owner's decisions 7 and 19; their record is the [concept page](docs/concepts/experimental.md) |
+| — | The round-up interval of four limbs, between Milestones 2 and 3 and not a milestone: `kairn::upward::Interval<double, 4>` in `<kairn/upward4.hpp>`, its networks and their real-model theorems written once for every number of limbs and instantiated at four, the IEEE layer per size (the owner's decision of 2026-12-09); soundness first, the width bound after it; it replaces the experimental four-limb header. Built in steps G1 to G7 of the [design page](docs/developer/design/upward-k.md#work-breakdown), after a probe of a generic number of limbs (`experiments/upward-k/`). Version 0.7.0 | soundness complete (steps G1 to G7), not yet reviewed by the owner: the library type and its functions on arrays, its tests in the quick and full tiers on Linux and macOS (not with MSVC, which the header refuses, or clang-cl) and its documentation ([Four limbs](docs/concepts/upward.md#four-limbs)); its 21 kernels, all proved in the IEEE model for soundness (containment, valid states, special values; the product of two intervals and the square from precision 4, the owner's decision 22), with a reference page each ([proofs page](docs/proofs/index.md)); the experimental four-limb headers removed (decision 19). The width bound of the sum is proved in the real model for every number of limbs (decision 21) and not yet carried to the kernels' statements; none of the product is proved yet (decision 23). Its measurements against the removed header ([results](docs/developer/results/bench-upward.md#four-limbs)): 67 of 102 cells over the gate's 5%, the square 1.6 to 2.1 times the header's |
 | 3 | The CUDA backend, for the kernels and loops that are proved today, with `float` limbs and with `double` limbs: the generated code for the device; the public operations callable from device code, element by element, with helpers for a program that spreads an array over the threads of a warp; a self-test on the device; the oracle's cross-checks run on the devices; and benchmarks of `float` against `double` on the GPUs. No new theorem is planned: by default CUDA's arithmetic is the IEEE arithmetic the proofs are about, which Phase 0 measured on three cards ([environment](docs/developer/design/phase0/environment.md#cuda)). To be measured there: what the device compiler does with a product the program passes in. The scope is the owner's decision of 2026-11-23; what this row held besides is in Milestone 4 | planned; not started |
 | 4 | Numbers of three and four limbs: the networks first, marked unverified, then their Rocq proofs. The highest proof risk of the plan. Moved here from Milestone 3 by the owner's decision of 2026-11-23: the conversions of numbers and balls between limb types (`double` limbs to `float` limbs with the enclosure kept, and back), which need a second number format in the generator, its Rocq model and the oracle, and with them the bounds of a ball or an interval as numbers of another limb type ([design](docs/developer/design/milestone2.md#limbs-of-another-type)): two `float` limbs hold 48 bits, fewer than one `double`, so numbers of `float` limbs pass `double` only with four; the Metal backend, with the proofs for flush-to-zero arithmetic that its devices need, its device code and its self-test; and the flush-to-zero variant of the exhaustive tests on emulated formats, which needs those statements to be judged against | planned |
 | 5 | Division and square root (two limbs from the existing proofs; three and four limbs by Newton iteration); matrix-vector and matrix-matrix products; dispatch to AVX-512 | planned |
