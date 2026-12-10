@@ -1,0 +1,12 @@
+p 11 emin -60 k 4: heads 2^[-3, 4], 376928 pairs (20000 random), the three lanes
+ lane first  cases  376928, condition holds  303082 (a zero second limb: 30684), failures 0
+   condition holds: largest E/(u^k|v|) 27.6 at |v| 2^6
+   condition fails: largest E/(u^k|v|) 1.504e+17 at |v| 2^-72
+   eta <= rho^(k+1)|a0 b0| but a1 b1 > 0 and X < 64 eta, E > 1000 u^k|v|: largest X/eta = 1.875 at |v| 2^-6
+ lane mirror cases  376928, condition holds  367999 (a zero second limb: 30670), failures 0
+   condition holds: largest E/(u^k|v|) 54.05 at |v| 2^10
+   condition fails: largest E/(u^k|v|) 1.759e+13 at |v| 2^-69
+ lane oppl   cases  376928, condition holds  367999 (a zero second limb: 30670), failures 0
+   condition holds: largest E/(u^k|v|) 54.05 at |v| 2^10
+   condition fails: largest E/(u^k|v|) 1.759e+13 at |v| 2^-69
+ P = Q = (0.875, -eta, 0..): condition False, E/(u^k|v|) = 5.478e+06
