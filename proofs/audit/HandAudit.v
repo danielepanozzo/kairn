@@ -2329,3 +2329,43 @@ Print Assumptions UpwardKRealInstances.guarded_mul_4.
    "Linking each size to the generic definitions"). *)
 From Kairn Require IeeeUpward4MulGlue.
 Print Assumptions IeeeUpward4MulGlue.mul4_lane.
+
+(* The four-limb round-up interval in the IEEE model, beside the theorems of its generated
+   statements, which proofs/gen/Upward4Audit.v lists. The link of the listings of the sums to the
+   generic definitions in the real model (theories/IeeeUpward4Glue.v): a lane of upward_add_4,
+   of upward_sub_4 and of upward_add_num_4 is the guarded generic sum gadd 3, the width the head
+   of one, the radius that head times up(1/2); and the steps of the bridge of each operation
+   on finite operands. The blocks of the direct argument of the sums, for any number of limbs
+   where they are lists (IeeeUpward4SumSteps.v), the lanes of the two listings on all values
+   (IeeeUpward4SumLane.v), the kernels' lanes after the walk, the difference's on the lanes of y
+   exchanged (IeeeUpward4SumWalk.v), and up(1/2) for every precision (IeeeUpward4Sum.v). *)
+From Kairn Require IeeeUpward4Glue IeeeUpward4SumSteps IeeeUpward4SumLane IeeeUpward4SumWalk.
+From Kairn Require IeeeUpward4Sum.
+Print Assumptions IeeeUpward4Glue.add4_lane.
+Print Assumptions IeeeUpward4Glue.add_num4_lane.
+Print Assumptions IeeeUpward4Glue.sub4_lane.
+Print Assumptions IeeeUpward4Glue.width4_lane.
+Print Assumptions IeeeUpward4Glue.radius4_lane.
+Print Assumptions IeeeUpward4Glue.g_add.
+Print Assumptions IeeeUpward4Glue.g_sub.
+Print Assumptions IeeeUpward4Glue.g_min.
+Print Assumptions IeeeUpward4Glue.g_max.
+Print Assumptions IeeeUpward4Glue.g_abs.
+Print Assumptions IeeeUpward4Glue.g_le.
+Print Assumptions IeeeUpward4Glue.g_lt.
+Print Assumptions IeeeUpward4Glue.g_eq.
+Print Assumptions IeeeUpward4Glue.g_sel.
+Print Assumptions IeeeUpward4SumSteps.ts_w.
+Print Assumptions IeeeUpward4SumSteps.fts_w.
+Print Assumptions IeeeUpward4SumSteps.addn_block.
+Print Assumptions IeeeUpward4SumSteps.casc_block.
+Print Assumptions IeeeUpward4SumSteps.test_pair.
+Print Assumptions IeeeUpward4SumSteps.test2.
+Print Assumptions IeeeUpward4SumSteps.ru_pairs_upper.
+Print Assumptions IeeeUpward4SumSteps.specials_k.
+Print Assumptions IeeeUpward4SumLane.add4_lane_ieee.
+Print Assumptions IeeeUpward4SumLane.add_num4_lane_ieee.
+Print Assumptions IeeeUpward4SumWalk.upward_add_4_lanes.
+Print Assumptions IeeeUpward4SumWalk.upward_sub_4_lanes.
+Print Assumptions IeeeUpward4SumWalk.upward_add_num_4_lanes.
+Print Assumptions IeeeUpward4Sum.up_half_4.

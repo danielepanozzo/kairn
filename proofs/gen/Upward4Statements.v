@@ -18,7 +18,7 @@ From Kairn.Gen Require Upward4Model.
 Import ListNotations.
 Open Scope R_scope.
 
-(* upward_add_4: gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3), the guard and the specials. IEEE-model status: unverified. *)
+(* upward_add_4: gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3), the guard and the specials. IEEE-model status: proved. *)
 Definition upward_add_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
@@ -40,7 +40,7 @@ Definition upward_add_4_spec : Prop :=
   (upward_bounded_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] ->
    forall z : R, range_2 Rplus X Y z -> Rabs z <= omega prec emax).
 
-(* upward_add_num_4: gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) with y = (t, 0, 0, 0), the guard and the specials. IEEE-model status: unverified. *)
+(* upward_add_num_4: gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) with y = (t, 0, 0, 0), the guard and the specials. IEEE-model status: proved. *)
 Definition upward_add_num_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
@@ -271,7 +271,7 @@ Definition upward_positive_4_spec : Prop :=
     upward_nonempty_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] /\
     (forall x : R, in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] x -> 0 < x)).
 
-(* upward_radius_4: gen/kairn_gen/upward_k.py: RU of half the head of upward_add_4(x, -x). IEEE-model status: unverified. *)
+(* upward_radius_4: gen/kairn_gen/upward_k.py: RU of half the head of upward_add_4(x, -x). IEEE-model status: proved. *)
 Definition upward_radius_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
@@ -313,7 +313,7 @@ Definition upward_sqr_4_spec : Prop :=
   (upward_bounded_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] ->
    forall z : R, range_1 (fun x : R => x * x) X z -> Rabs z <= omega prec emax).
 
-(* upward_sub_4: gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) on the lanes of y exchanged, the guard and the specials. IEEE-model status: unverified. *)
+(* upward_sub_4: gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) on the lanes of y exchanged, the guard and the specials. IEEE-model status: proved. *)
 Definition upward_sub_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
@@ -385,7 +385,7 @@ Definition upward_to_upward2_4_spec : Prop :=
     range_1 (fun x : R => x) X z ->
     Rabs z <= omega prec emax)).
 
-(* upward_width_4: gen/kairn_gen/upward_k.py: the head of upward_add_4(x, -x). IEEE-model status: unverified. *)
+(* upward_width_4: gen/kairn_gen/upward_k.py: the head of upward_add_4(x, -x). IEEE-model status: proved. *)
 Definition upward_width_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)

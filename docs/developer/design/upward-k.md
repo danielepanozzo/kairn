@@ -604,7 +604,8 @@ The link to the generic definitions is then made block by block, on named values
 network (a two-sum, the cascade, a level, a pass of the renormalization, the test, the fallback)
 applied to named values equals other named values, by the one-step equations of
 `UpwardKRealUnfold.v`, and the generic theorems (`gadd_correct`, `safe_n_correct`) apply to the
-folded result.
+folded result. The sums' statements of stage 1 do not use this link (they are proved directly:
+[The sums](#the-sums-a-direct-argument-on-all-values)); it is kept for stage 2.
 
 For a size above four, the scalable route is to compare programs, not terms: the network written once
 over an interface that can also emit the bridge's instructions, `add_k_prog k m`, with a theorem,
@@ -634,6 +635,54 @@ gets zero later limbs; the fallback runs only on lanes whose head is finite and 
 proofs follow `IeeeUpward2SumLane.v` (a lane on all values by the upward chain; in range, through the
 bridge) and `IeeeUpward2SumMag.v` (operands within the statement's range give a real run below
 $2^{e_{\max}}$), with four limbs.
+
+### The sums: a direct argument on all values
+
+*(Chosen by the steps, a departure of route from decision 14, the owner informed on 2026-12-09.
+The claims are unchanged, and are now proved for every precision.)* The statements of the five
+sums (`upward_add_4`, `upward_sub_4`, `upward_add_num_4`, `upward_width_4`, `upward_radius_4`) are
+stage 1's I1 to I3 and I5′: a lane's result must be an upper expansion at least the exact bound, and
+nothing is claimed about how close. They are proved in the IEEE model on all values, lane by lane,
+from the IEEE operations directly, without the bridge, the generic real-model theorems or a
+magnitude lemma:
+
+- the blocks (`IeeeUpward4SumSteps.v`): a two-sum, the fast two-sum on the minimum and the maximum,
+  the cascade of the heads and the sum rounded upward of the last level keep every value finite and
+  the total at least the exact sum (rounding upward only moves it up), with their later terms at
+  most zero; a pair that passes the test, $\mathrm{RU}(a + b) = a$ with $a > -\Omega$, is an upper
+  pair; a two-sum whose sum is above $-\Omega$ leaves an upper pair (the last pair of the
+  renormalization, and of the fallback); and the specials make an upper expansion of limbs that are
+  finite, at most zero and upper pairs below a head above $-\Omega$, or zero them when the head
+  reaches $\pm\Omega$;
+- the lane (`IeeeUpward4SumLane.v`): the heads, the levels, the renormalization, the guard's two
+  passes and its fallback, each a candidate with those properties, the guard's selects keeping one,
+  then the specials; a head $+\infty$ or a NaN through the selects;
+- the kernels (`IeeeUpward4SumWalk.v`, `IeeeUpward4Sum.v`): each listing walked (25 to 37 s, and
+  8 to 22 s at Qed, per function on an AMD EPYC 7452), the lane lemma applied to the walked names,
+  and the shared lemma of the four conclusions (`IeeeUpwardKFacts.v`). The difference is walked on
+  its own: deciding `upward_sub_4` equal to `upward_add_4` on the lanes of $y$ exchanged by
+  `reflexivity` did not finish in five minutes, the unifier unfolding `ulet` where the two heads
+  differ.
+
+The route of decision 14 proves these statements through the bridge on runs in range and the
+generic `gadd_correct`, with a magnitude lemma per listing for the runs in range, as the two-limb
+sums do with `IeeeUpward2SumMag.v`; that lemma needs a minimum precision (6 at two limbs), and the
+bridge over one walked lane of `upward_add_4` (226 statements, 136 of them rounded) took 12 to 21
+minutes on the same machine. The direct argument needs neither. The blocks are stated over values
+or lists and do not depend on the number of limbs (`ts_w`, `fts_w`, `addn_block`, `casc_block`,
+`test_pair`, `test2`, `ru_pairs`, `specials_k`); the chaining of a lane (`heads4`, the levels,
+`renorm5`, `pass4`, `fallback4`, `back`), the lane lemmas and the walks are per listing, written from
+the listing's statements by a script.
+
+The link to the generic definitions is kept, audited (`proofs/audit/HandAudit.v`), for stage 2: a
+lane of `upward_add_4`, `upward_sub_4` or `upward_add_num_4` read in the real model is the guarded
+generic sum `gadd 3` (`add4_lane`, `sub4_lane`, `add_num4_lane` in `IeeeUpward4Glue.v`, the last for
+later limbs of the format), the width its head and the radius that head times up(1/2), rounded up
+(`width4_lane`, `radius4_lane`), with the bridge's step for each operation on finite operands
+(`g_add` to `g_sel`). What stage 2 still needs to carry a bound proved on `gadd` to these kernels:
+per listing, a magnitude lemma bounding every rounded value of a run below $2^{e_{\max}}$ from the
+operands' range (with a minimum precision, about 6 as at two limbs), and the bridge applied to the
+walked lane under it.
 
 ### The products' slow path
 

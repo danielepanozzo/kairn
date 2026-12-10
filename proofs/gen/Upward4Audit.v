@@ -10,12 +10,19 @@ From Kairn Require Import IeeeUpward4Exact.
 From Kairn Require Import IeeeUpward4FromInterval.
 From Kairn Require Import IeeeUpward4MulSpecial.
 From Kairn Require Import IeeeUpward4Predicates.
+From Kairn Require Import IeeeUpward4Sum.
 
 (* The model (Upward4Model.v) writes each statement as Ulet.ulet E (fun x => ...): it is the
    let x := E in ..., by reflexivity. *)
 Definition upward4_ulet_is_let :
   forall (A B : Type) (a : A) (f : A -> B), Ulet.ulet a f = (let x := a in f x) :=
   fun A B a f => eq_refl.
+
+Definition upward_add_4_audit : upward_add_4_spec := upward_add_4_correct.
+Print Assumptions upward_add_4_correct.
+
+Definition upward_add_num_4_audit : upward_add_num_4_spec := upward_add_num_4_correct.
+Print Assumptions upward_add_num_4_correct.
 
 Definition upward_bounds_4_audit : upward_bounds_4_spec := upward_bounds_4_correct.
 Print Assumptions upward_bounds_4_correct.
@@ -44,11 +51,20 @@ Print Assumptions upward_negative_4_correct.
 Definition upward_positive_4_audit : upward_positive_4_spec := upward_positive_4_correct.
 Print Assumptions upward_positive_4_correct.
 
+Definition upward_radius_4_audit : upward_radius_4_spec := upward_radius_4_correct.
+Print Assumptions upward_radius_4_correct.
+
+Definition upward_sub_4_audit : upward_sub_4_spec := upward_sub_4_correct.
+Print Assumptions upward_sub_4_correct.
+
 Definition upward_to_upward1_4_audit : upward_to_upward1_4_spec := upward_to_upward1_4_correct.
 Print Assumptions upward_to_upward1_4_correct.
 
 Definition upward_to_upward2_4_audit : upward_to_upward2_4_spec := upward_to_upward2_4_correct.
 Print Assumptions upward_to_upward2_4_correct.
+
+Definition upward_width_4_audit : upward_width_4_spec := upward_width_4_correct.
+Print Assumptions upward_width_4_correct.
 
 Definition upward_zero_4_audit : upward_zero_4_spec := upward_zero_4_correct.
 Print Assumptions upward_zero_4_correct.

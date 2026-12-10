@@ -169,9 +169,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Sum.v",
+        "name": "upward_add_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3), the guard and the specials",
         "license": "algorithm: MIT"
@@ -310,9 +314,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Sum.v",
+        "name": "upward_add_num_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) with y = (t, 0, 0, 0), the guard and the specials",
         "license": "algorithm: MIT"
@@ -1718,9 +1726,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Sum.v",
+        "name": "upward_radius_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: RU of half the head of upward_add_4(x, -x)",
         "license": "algorithm: MIT"
@@ -2033,9 +2045,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Sum.v",
+        "name": "upward_sub_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) on the lanes of y exchanged, the guard and the specials",
         "license": "algorithm: MIT"
@@ -2340,9 +2356,13 @@
         }
       ],
       "min_precision": 1,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Sum.v",
+        "name": "upward_width_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the head of upward_add_4(x, -x)",
         "license": "algorithm: MIT"

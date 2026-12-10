@@ -181,3 +181,7 @@ theories/IeeeUpward4Predicates.v
 theories/IeeeUpward4Exact.v
 theories/IeeeUpward4FromInterval.v
 theories/IeeeUpward4MulGlue.v
+theories/IeeeUpward4SumSteps.v
+theories/IeeeUpward4SumLane.v
+theories/IeeeUpward4SumWalk.v
+theories/IeeeUpward4Sum.v
