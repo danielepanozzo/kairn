@@ -1162,7 +1162,7 @@
           ]
         }
       ],
-      "min_precision": 1,
+      "min_precision": 4,
       "status": "unverified",
       "ieee_status": "unverified",
       "theorem": null,
@@ -1851,7 +1851,7 @@
           ]
         }
       ],
-      "min_precision": 1,
+      "min_precision": 4,
       "status": "unverified",
       "ieee_status": "unverified",
       "theorem": null,

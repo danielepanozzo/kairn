@@ -180,3 +180,4 @@ theories/IeeeUpward4Glue.v
 theories/IeeeUpward4Predicates.v
 theories/IeeeUpward4Exact.v
 theories/IeeeUpward4FromInterval.v
+theories/IeeeUpward4MulGlue.v

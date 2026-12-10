@@ -181,6 +181,7 @@ Definition upward_mul_4_spec : Prop :=
          (min_nl max_nl : binary_float prec emax -> binary_float prec emax -> binary_float prec emax)
          (min_nl_ok_ : min_nl_ok prec emax min_nl) (max_nl_ok_ : max_nl_ok prec emax max_nl)
          (le0 : binary_float prec emax -> bool) (le0_ok_ : sign_ok prec emax le0),
+  (4 <= prec)%Z ->
   forall xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : binary_float prec emax,
   upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
   upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] ->
@@ -298,6 +299,7 @@ Definition upward_sqr_4_spec : Prop :=
          (min_nl max_nl : binary_float prec emax -> binary_float prec emax -> binary_float prec emax)
          (min_nl_ok_ : min_nl_ok prec emax min_nl) (max_nl_ok_ : max_nl_ok prec emax max_nl)
          (le0 : binary_float prec emax -> bool) (le0_ok_ : sign_ok prec emax le0),
+  (4 <= prec)%Z ->
   forall xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : binary_float prec emax,
   upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
   let '(zu0, zu1, zu2, zu3, zn0, zn1, zn2, zn3) :=

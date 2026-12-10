@@ -66,6 +66,9 @@ num = U2.num
 exact = U1.exact
 SUMS = ('upward_add_4', 'upward_sub_4', 'upward_add_num_4')
 PRODUCTS = ('upward_mul_4', 'upward_mul_num_4', 'upward_sqr_4')
+# The kernels claimed from a minimum precision, upward_k.MIN_PRODUCT (decision 22): the products of
+# two later limbs make them fail at precision 1 (BelowMinimum).
+BELOW = ('upward_mul_4', 'upward_sqr_4')
 
 
 def family():
@@ -107,7 +110,8 @@ class Descriptions(unittest.TestCase):
             self.assertEqual((k.status, k.ieee_status), (status, status), name)
             self.assertEqual(k.ieee_theorem, tuple(theorem.split()) if theorem else None, name)
             self.assertEqual(k.assumes, (), name)
-            self.assertEqual(k.min_precision, 1, name)
+            # the products of two intervals from upward_k.MIN_PRODUCT on (decision 22: BelowMinimum)
+            self.assertEqual(k.min_precision, upward_k.MIN_PRODUCT if name in BELOW else 1, name)
             # The lexicographic maximum is written with IEEE comparisons: no operation whose
             # statement would need an assumption of its own (upward-multi.md, decisions 10 and 11).
             ops = {p.op for p in ir.prims(k, ks.upward4)}
@@ -258,14 +262,15 @@ class Gen:
         m = (1 << (f.p - 1)) | rnd.getrandbits(f.p - 1) if f.p > 1 else 1
         return interp.canon(neg, m, e)
 
-    def later(self, h, rnd):
+    def later(self, h, rnd, far=0.25, zero=0.12):
         """A limb after the limb h of an upper expansion: at most zero, and h + l above pred(h) (in
-        the format with no largest number); zero after a zero and after +-Omega."""
-        if is_zero(h) or abs(exact(h)) == self.om or rnd.random() < 0.12:
+        the format with no largest number); zero after a zero and after +-Omega. The farthest with
+        probability far, zero with probability zero."""
+        if is_zero(h) or abs(exact(h)) == self.om or rnd.random() < zero:
             return a_zero(rnd)
         gap = exact(h) - exact(interp.pred(self.g, h))
         q = self.f.qmin
-        if rnd.random() < 0.25:
+        if rnd.random() < far:
             # the farthest: the largest number below the gap
             n = int(gap / self.eta) * 2 - 1
             return interp.rnd_up(self.f, True, n, q - 1)
@@ -622,6 +627,95 @@ def tiny_cases(k, f, rnd, count):
 
 
 # ---------------------------------------------------------------------------------------------
+# The products near overflow (decision 22, BelowMinimum): on the fast path only the leading product
+# p = RU(p0 q0) is tested below Omega; in a lane whose product is at least 0 the products of two later
+# limbs are at least 0 too, and their sum v, rounded upward, enters the head line RU(p + v). The cases
+# that make p + v largest: p the greatest below Omega (or a few steps under it), the heads' later limbs
+# the farthest their upper pairs allow (so that p_i q_j is largest), in a lane of each kind: both
+# operands at least 0 (the upper bound's lane), both at most 0 (the upper bound from the lower ones),
+# of opposite signs (the lower bound's lane), both containing zero (the two candidates).
+
+def floor_number(f, x):
+    """The greatest number of the format at most x > 0, or None below eta or above Omega."""
+    e = ilog2(x) - f.p - 4
+    v = interp.neg(interp.rnd_up(f, True, math.floor(x / Fraction(2) ** e), e))
+    if v[0] != NUM or v[2] == 0:
+        return None
+    while exact(interp.succ(f, v)) <= x if interp.succ(f, v)[0] == NUM else False:
+        v = interp.succ(f, v)
+    return v
+
+
+def edge_operands(G, rnd, square):
+    """(P, Q), two upper bounds of four limbs with heads p0, q0 > 0, p0 q0 at most pred(Omega) and close
+    to it (P = Q for the square), their later limbs mostly the farthest."""
+    f = G.f
+    top = exact(interp.pred(G.g, interp.largest(f, False)))
+    while True:
+        if square:
+            p0 = floor_number(f, Fraction(math.isqrt(int(top * 2 ** 200)), 2 ** 100))
+            q0 = p0
+        else:
+            p0 = interp.canon(False, (1 << (f.p - 1)) | rnd.getrandbits(f.p - 1) if f.p > 1 else 1,
+                              rnd.randint(f.qmin, f.qmax))
+            q0 = floor_number(f, top / exact(p0))
+        if p0 is None or q0 is None:
+            continue
+        for _ in range(rnd.choice((0, 0, 0, 1, 2))):
+            q0 = interp.pred(G.g, q0)
+            if square:
+                p0 = q0
+        if q0[0] != NUM or q0[1] or q0[2] == 0:
+            continue
+        P, Q = [p0], [q0]
+        for _ in range(K - 1):
+            P.append(G.later(P[-1], rnd, far=0.7, zero=0.05))
+            Q.append(G.later(Q[-1], rnd, far=0.7, zero=0.05))
+        return P, (P if square else Q)
+
+
+def edge_other(G, rnd, B, sign):
+    """The other bound of an operand whose bound is B (four limbs): sign 0 an interval that contains
+    zero, +1 one at least 0 whose upper bound is B (the negated lower bound at most 0), -1 one at most 0
+    whose negated lower bound is B."""
+    while True:
+        O = G.bound(rnd)
+        if O[0][0] != NUM:
+            continue
+        if sign == 0 and value(O) >= 0 or sign != 0 and value(O) <= 0 and -value(O) <= value(B):
+            return O
+
+
+def edge_cases(k, f, rnd, count):
+    """Count cases of the product k near overflow (edge_operands), the lanes of each kind in turn."""
+    G = Gen(f)
+    out = []
+    for i in range(count):
+        P, Q = edge_operands(G, rnd, k.name == 'upward_sqr_4')
+        kind = i % 4
+        if k.name == 'upward_sqr_4':
+            # x^2: x at least 0 (upper bound P), at most 0 (lower bound -P), or containing zero
+            sign = (1, -1, 0, 0)[kind]
+            O = edge_other(G, rnd, P, sign)
+            U, N = (P, O) if sign >= 0 else (O, P)
+            given = dict(zip(k.requires[0][1:], U + N))
+        else:
+            sx, sy = ((1, 1), (-1, -1), (1, -1), (0, 0))[kind]
+            X = (P, edge_other(G, rnd, P, sx))
+            Y = (Q, edge_other(G, rnd, Q, sy))
+            if kind == 2:
+                # x at least 0, y at most 0: the lower bound x_u y_l, -(lower) = P Q with Q y's negated
+                # lower bound
+                Y = (Y[1], Y[0])
+            if kind == 1:
+                X, Y = (X[1], X[0]), (Y[1], Y[0])
+            given = dict(zip(k.requires[0][1:], X[0] + X[1]))
+            given.update(zip(k.requires[1][1:], Y[0] + Y[1]))
+        out.append(given)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
 # The runs through the oracle
 
 FORMS = U2.FORMS
@@ -683,7 +777,7 @@ def lines(job):
     """The interpreter's completed lines of a piece of a run: every case (lo to hi of the first
     group's slices), `count` samples of the seed, the special operands two by two (cases lo to hi),
     or the deep cancellations."""
-    name, fmt, form, mode, a, b = job
+    name, fmt, form, mode, a, b = job[:6]
     k = family()[name]
     f = interp.parse_format(fmt)
     m = machine(form)
@@ -718,6 +812,12 @@ def lines(job):
         lo, hi = a
         for given in itertools.islice(special_cases(k, f), lo, hi):
             yield line(given)
+    elif mode == 'edge':
+        for given in edge_cases(k, f, random.Random(f'edge {name} {fmt} {a}'), b):
+            yield line(given)
+    elif mode == 'given':
+        for given in a:
+            yield line(dict(given))
     else:
         cases = deep_cases if name in SUMS else tiny_cases
         for given in cases(k, f, random.Random(f'deep {name} {fmt}'), b):
@@ -727,16 +827,20 @@ def lines(job):
 ORACLE = os.path.join(common.ROOT, 'oracle', 'kairn-oracle')
 
 
-def check_command():
-    return [sys.executable, ORACLE, 'check', '--claims', CLAIMS, '--fail-on-suspicious', '--expect-valid']
+def check_command(below=False):
+    """The oracle's command line; below: judge the lines of a precision below the kernel's minimum too
+    (the measurements of BelowMinimum)."""
+    return [sys.executable, ORACLE, 'check', '--claims', CLAIMS, '--fail-on-suspicious', '--expect-valid'] + (
+        ['--ignore-min-precision'] if below else [])
 
 
 def piece(job):
     """One piece judged by the oracle's command line in a process of its own: (lines, status, the
-    oracle's report)."""
+    oracle's report). A job of seven fields with the last true is judged below the minimum precision."""
     n, buf = 0, []
     with tempfile.TemporaryFile() as out:
-        p = subprocess.Popen(check_command(), stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT)
+        p = subprocess.Popen(check_command(len(job) > 6 and job[6]), stdin=subprocess.PIPE, stdout=out,
+                             stderr=subprocess.STDOUT)
         try:
             for ln in lines(job):
                 buf.append(ln)
@@ -926,6 +1030,102 @@ class Oracle(unittest.TestCase):
         r = subprocess.run([sys.executable, os.path.join(common.GEN, 'kairn-gen'), 'interp'] + form_text(form).split(),
                            input=requests, capture_output=True, text=True)
         self.assertEqual(r.stdout, '\n'.join(done) + '\n', r.stderr)
+
+
+# ---------------------------------------------------------------------------------------------
+# Below the minimum precision (decision 22). upward_mul_4 and upward_sqr_4 are claimed from precision
+# upward_k.MIN_PRODUCT on, and the oracle leaves the lines of a smaller precision out of scope. Here it
+# judges them anyway (--ignore-min-precision): the violations are counted and reported, not failed.
+# Precision 1 has them (PINNED, the smallest cases found, which is why the minimum exists); precisions 2
+# and 3 are not proved, and the design page ("The minimum precision of the products") gives the count
+# of the cases run there with no violation, every case of the small formats, the samples and the
+# cases near overflow (edge_cases) of the formats of fewest exponents.
+
+def limbs_of(*vs):
+    return [MZERO if v == '-0' else PZERO if v == '0' else num(Fraction(v)) for v in vs]
+
+
+PINNED = {
+    # x = [-9/4, 1/8], y = [-9/8, -3/4], precision 1, Omega = 16: the lane of the upper bound multiplies
+    # (4, -1, -1/2, -1/4) by (2, -1/2, -1/4, -1/8). The leading product 8 is below Omega (the fast
+    # path), but the products of the later limbs rounded upward make v = 16, the head line RU(8 + 16)
+    # overflows to +inf, the later limbs become -inf and NaN, and the guard's passes give a NaN head.
+    'upward_mul_4': ('fp:1:-3:4', (limbs_of('1/8', '-0', '0', '0'), limbs_of('4', '-1', '-1/2', '-1/4')),
+                     (limbs_of('-1/2', '-1/4', '-0', '0'), limbs_of('2', '-1/2', '-1/4', '-1/8'))),
+    # x = [-9/8, -1/2], its square's upper bound (2, -1/2, -1/4, -1/8) squared, the same way.
+    'upward_sqr_4': ('fp:1:-3:4', (limbs_of('-1/2', '0', '-0', '-0'), limbs_of('2', '-1/2', '-1/4', '-1/8'))),
+}
+# The formats below the minimum measured: every exponent range of precision 1 up to qmax 4 (the
+# pinned cases need qmax 4), the smallest of precisions 2 and 3, and one larger of each.
+BELOW_FORMATS = U1.formats((1, 1), (1, 2), (1, 3), (1, 4), (1, 6), (2, 1), (2, 2), (2, 3), (2, 5), (3, 1),
+                           (3, 2), (3, 3), (3, 6))
+BELOW_SAMPLES = int(os.environ.get('KAIRN_GEN_UPWARD4_BELOW') or common.size(2_000, 400_000))
+FAILED_COUNT = re.compile(r'(\d+) cases: (\d+) passed, (\d+) failed')
+FIRST_FAILURE = re.compile(r'FAILURE: [^\n]*\n\s*(upward_\S+ [^\n]*)')
+
+
+def measure(jobs):
+    """The jobs judged below the minimum: {(kernel, precision): [lines, violations, the first violation]}."""
+    out = {}
+    for job, (n, _, report) in zip(jobs, pool().map(piece, [j + (True,) for j in jobs])):
+        m = FAILED_COUNT.search(report)
+        if not m:
+            raise AssertionError(f'no count in the oracle\'s report on {job[:4]}: {report[-2000:]}')
+        row = out.setdefault((job[0], interp.parse_format(job[1]).p), [0, 0, None])
+        row[0] += n
+        row[1] += int(m.group(3))
+        first = FIRST_FAILURE.search(report)
+        if row[2] is None and first:
+            row[2] = first.group(1)
+    return out
+
+
+class BelowMinimum(unittest.TestCase):
+    """The products of two intervals below their minimum precision: the smallest violations found, and
+    the count of violations per precision (measured, not claimed)."""
+
+    def pinned(self, name):
+        fmt, *operands = PINNED[name]
+        k = family()[name]
+        given = {}
+        for r, (U, N) in zip(k.requires, operands):
+            given.update(zip(r[1:], U + N))
+        return (name, fmt, forms_of(name)[0], 'given', (tuple(given.items()),), 1)
+
+    def test_the_smallest_violations(self):
+        for name in BELOW:
+            job = self.pinned(name)
+            self.assertLess(interp.parse_format(job[1]).p, upward_k.MIN_PRODUCT)
+            (line,) = lines(job)
+            self.assertTrue(line.split(' -> ')[1].startswith('nan '), line)
+            # out of scope for the claims, and a violation when judged
+            n, status, report = piece(job)
+            self.assertEqual((n, status), (1, 0), report)
+            self.assertIn('1 out of scope', report)
+            n, status, report = piece(job + (True,))
+            self.assertNotEqual(status, 0, report)
+            self.assertIn('FAILURE: I1: the result is not a canonical interval', report)
+
+    def test_measured_below_the_minimum(self):
+        every = [(n, U1.formats((1, 1))[0], n == 'upward_sqr_4') for n in BELOW]
+        if common.FULL:
+            every += [(n, U1.formats((1, 2))[0], False) for n in BELOW] + [
+                ('upward_sqr_4', f, s) for f in U1.formats((1, 2), (2, 1)) for s in (False, True)]
+        jobs = every_jobs(every)
+        per = BELOW_SAMPLES // 2
+        for fmt in BELOW_FORMATS:
+            for name in BELOW:
+                form = forms_of(name)[0]
+                for s in range(0, per, 25_000):
+                    jobs.append((name, fmt, form, 'sample', f'below {s}', min(25_000, per - s)))
+                    jobs.append((name, fmt, form, 'edge', f'{s}', min(25_000, per - s)))
+        found = measure(jobs)
+        rows = []
+        for (name, p), (n, bad, first) in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+            rows.append(f'  {name} precision {p}: {n} cases, {bad} violations' + (f' (first: {first})' if first else ''))
+        sys.stderr.write('\nbelow the minimum precision (measured, not claimed):\n' + '\n'.join(rows) + '\n')
+        self.assertEqual({p for _, p in found}, set(range(1, upward_k.MIN_PRODUCT)))
+        self.assertEqual({name for name, _ in found}, set(BELOW))
 
 
 # ---------------------------------------------------------------------------------------------

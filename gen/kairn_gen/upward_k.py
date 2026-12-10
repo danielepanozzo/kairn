@@ -1066,6 +1066,16 @@ WHY_SOUND = ('Stage 1 claims I1 to I3 and I5\': a canonical result, empty exactl
              'the exact range, bounded only if the range is within Omega; no bound of its distance to the exact range '
              '(I4\') is claimed (tight=none): stage 2 states it (decision 18).')
 
+# The minimum precision of the products of two intervals (decision 22; the design page, "The minimum
+# precision of the products"): on the fast path only the leading product is tested below Omega, and
+# the products of two later limbs, at least 0 in a lane whose product is, are rounded upward; at
+# precision 1 their sum v takes the head line RU(p + v) above Omega (a NaN head out of the guard).
+# The proof bounds v from the canonical operands, which holds from precision 4 on.
+MIN_PRODUCT = 4
+MIN_PRODUCT_WHY = (f'Claimed from precision {MIN_PRODUCT} on (min_precision, decision 22): at precision 1 the head '
+                   'line of the fast path can overflow, the products of the later limbs rounded upward taking it '
+                   'above Omega (a NaN head); precisions 2 and 3 are not proved.')
+
 SPECS = {
     'upward_add_4': dict(
         fn=kernel_add,
@@ -1105,11 +1115,11 @@ SPECS = {
              'signs, mul_k on each lane (the repaired product of the probe), the guard and the clamp of each '
              'candidate; where both operands contain zero in their interior, two candidates and their '
              'lexicographic maximum; the slow path upward_mul_special_4 where an operand is empty or unbounded or '
-             'a leading product is not below Omega. ' + WHY_SOUND),
+             'a leading product is not below Omega. ' + WHY_SOUND + ' ' + MIN_PRODUCT_WHY),
         inputs=_state_in('x') + _state_in('y'), outputs=STATE_OUT, requires=[_req('x'), _req('y')],
         ensures=f'encloses_interval {Z4} x*y {X4} {Y4} ' + SOUND.format(s='x*y'),
         source=f'{MODULE}: mul_k (k = 4) in the case table, the guard, the clamp, lexmax; the slow path '
-               'upward_mul_special_4', cone=CONE_MUL),
+               'upward_mul_special_4', cone=CONE_MUL, min_precision=MIN_PRODUCT),
     'upward_mul_special_4': dict(
         fn=kernel_mul_special, entry=False,
         doc=('The product of two intervals of four limbs rounded upward for every canonical operand, the slow '
@@ -1139,11 +1149,11 @@ SPECS = {
         fn=kernel_sqr,
         doc=('The square of an interval of four limbs rounded upward: mul_k of (M, m) by (M, -m), M the '
              'lexicographic maximum of the two bounds, m as in the two-limb square; the guard and the clamp; the '
-             'slow path. ' + WHY_SOUND),
+             'slow path. ' + WHY_SOUND + ' ' + MIN_PRODUCT_WHY),
         inputs=_state_in('x'), outputs=STATE_OUT, requires=[_req('x')],
         ensures=f'encloses_interval {Z4} x*x {X4} ' + SOUND.format(s='x*x'),
         source=f'{MODULE}: mul_k (k = 4) of (M, m) by (M, -m), the guard and the clamp; the slow path '
-               'upward_mul_special_4', cone=CONE_MUL),
+               'upward_mul_special_4', cone=CONE_MUL, min_precision=MIN_PRODUCT),
     'upward_width_4': dict(
         fn=kernel_width,
         doc=('The width of an interval of four limbs rounded upward: the head of lane 0 of upward_add_4(x, -x), '

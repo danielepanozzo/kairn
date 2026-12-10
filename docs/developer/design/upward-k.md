@@ -60,7 +60,8 @@ proved first; the width bound is a later stage (decision 2).
   At $k = 4$ that is two passes (decision 16, which replaces decision 5's one).
 - **Claims.** Stage 1, for every kernel at $k = 4$: a canonical result, empty exactly when an
   operand is, containing the exact range, bounded only when the range is within $\Omega$, for every
-  precision (the three products from a minimum of at most 24, decision 22), on all values (special
+  precision (the products of two intervals from precision 4, decision 22: they are false at precision
+  1, [The minimum precision of the products](#the-minimum-precision-of-the-products)), on all values (special
   values and overflow included). Stage 2: each bound within
   $A_4 u^4|v| + B_4\eta$ of the exact one, with $A_4$ expected near $2^9$ for the sum and $2^{10}$
   for the product (measured worst cases: 3.2 and 66) ([Claims](#claims)).
@@ -502,7 +503,9 @@ probe's), nor had the two-limb soundness conjuncts but the products'. The real-m
 generic; each four-limb statement is proved through the per-size IEEE layer. The exception is
 decision 22: the IEEE layer of the products `upward_mul_4`, `upward_mul_num_4` and `upward_sqr_4`
 (their fast path's lemma of magnitudes) may need a minimum precision, at most 24, chosen by the step
-that proves them; the two-limb products' statements hold from precision 7 for the same reason.
+that proves them; the two-limb products' statements hold from precision 7 for the same reason. Step
+G5b chose 4 for `upward_mul_4` and `upward_sqr_4`, which are false at precision 1, and none for
+`upward_mul_num_4` ([The minimum precision of the products](#the-minimum-precision-of-the-products)).
 
 ### Stage 2: the width bound
 
@@ -651,6 +654,47 @@ heads, overflow) the two-limb product takes its own slow path, which is this one
 would add a call, a truncation lemma for states and a dependence on the two-limb product's proof.
 Accepted as at two limbs: half-line operands and results that overflow get one-limb accuracy in their
 finite bounds.
+
+### The minimum precision of the products
+
+*(Found by step G5b on 2026-12-10, after decision 22.)* **At precision 1, `upward_mul_4` and
+`upward_sqr_4` are false**: their result is not a canonical state (I1). The smallest case found has
+precision 1 and $e_{\max} = 5$, $\Omega = 16$ (the oracle's format `fp:1:-3:4`): $x = [-9/4, 1/8]$
+and $y = [-9/8, -3/4]$. The lane of the upper bound multiplies the negated lower bounds,
+$P = (4, -1, -\tfrac12, -\tfrac14)$ by $Q = (2, -\tfrac12, -\tfrac14, -\tfrac18)$. The leading
+product $\mathrm{RU}(8) = 8$ is below $\Omega$, so the fast path is taken; but the sum $v$ of the
+network's other terms is $16$, the head line $\mathrm{RU}(8 + v)$ overflows to $+\infty$, the later
+limbs become $-\infty$ and NaN, the guard's passes give a NaN head, and the clamp, which zeroes the
+later limbs of a head not below $\Omega$, outputs it. The square fails in the same way on
+$x = [-9/8, -1/2]$, the lane of $(2, -\tfrac12, -\tfrac14, -\tfrac18)$ squared. Both cases are pinned in
+`gen/tests/test_upward4.py` (`BelowMinimum`).
+
+The mechanism. On the fast path only the leading product $p = \mathrm{RU}(p_0 q_0)$ is tested below
+$\Omega$. In a lane whose product is at least 0 (both heads at least 0, every later limb at most 0)
+the products of two later limbs $p_i q_j$, $i, j \ge 1$, are at least 0, and every operation of the
+network rounds upward, so their sum, which enters $v$ and the head line $\mathrm{RU}(p + v)$, can be
+far above the exact rest of the product (which is at most 0): at precision 1 one rounding upward can
+double a value. The lane's other values are at most 0, or far below $\Omega$; an overflow downward
+gives $-\Omega$, above the value, and does no harm; and a lane whose product is at most 0 has no
+value above 0. `upward_mul_num_4` multiplies by $(\lvert t\rvert, 0, 0, 0)$, which has no product of
+two later limbs: it keeps every precision.
+
+**The minimum is $p_0 = 4$** (`min_precision`, decision 22) for `upward_mul_4` and `upward_sqr_4`,
+which run the same network. The proof bounds $v$ from above by two facts: each later limb of a
+canonical bound is at most $2^{1-p}$ times the limb before it in magnitude ($\lvert l\rvert <
+\mathrm{ulp}(h)$ when $\mathrm{RU}(h + l) = h$), and a rounding upward of $t \ge 0$ is at most
+$(1 + 2^{1-p})\,t + \eta$. With $p_0 q_0 \le p < \Omega$ and $e_{\max} > p$ they give $v$ below
+about $0.56\,U$ from precision 4 on ($U = 2^{e_{\max}-p}$, the ulp of $\Omega$), so $p + v \le
+\Omega$ and the head line is finite. At precisions 2 and 3 the same two facts give more than $U$, so
+a proof there would need finer ones (the ulp of each limb rather than a ratio, each rounding followed
+on its own, in the subnormal range one by one). Below $p_0$,
+measured with the oracle's `--ignore-min-precision` (`BelowMinimum`): precision 1 is refuted;
+precisions 2 and 3 are **not proved, and no violation was found in 16,382,044 cases**: at precision 2,
+4,000,000 cases of `upward_mul_4` and 4,382,044 of `upward_sqr_4`; at precision 3, 4,000,000 of each
+(half random canonical operands, half operands near overflow, in the formats of the smallest exponent
+ranges, `BELOW_FORMATS`, and for the square every operand of the smallest format of precision 2). At
+precision 1 the same run found 18,060 violations in 5,191,052 cases of the product and 106,529 in
+5,120,024 of the square.
 
 ### What is reused from two limbs
 

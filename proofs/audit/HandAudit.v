@@ -2323,3 +2323,9 @@ Print Assumptions UpwardKRealInstances.pair_mul_from_generic.
 Print Assumptions UpwardKRealInstances.guarded_add_4.
 Print Assumptions UpwardKRealInstances.guarded_mul_4.
 
+(* The link of one lane of the four-limb products to the guarded generic product of the real model
+   (IeeeUpward4MulGlue.v, mul4_lane: the lane's statements, each an equation, compute gmul 2 P Q),
+   block by block with UpwardKRealUnfold.v; stage 2 rests on it (docs/developer/design/upward-k.md,
+   "Linking each size to the generic definitions"). *)
+From Kairn Require IeeeUpward4MulGlue.
+Print Assumptions IeeeUpward4MulGlue.mul4_lane.
