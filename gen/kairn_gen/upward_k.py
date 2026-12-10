@@ -204,14 +204,21 @@ class _Ops:
         pass
 
     prefix = ''        # the stem of a candidate of the products, before every stem of its network
+    k = None           # the number of limbs of the kernels run on this interface (None: K)
 
     def stem(self, s):
         pass
 
+    def limbs(self):
+        """The number of limbs of a state of the kernels run on this interface: K unless the
+        interface was made for another number (Trace(k), Eval(..., k)); the kernels below are written
+        once for every number of limbs, and only the descriptions of SPECS are those of K = 4."""
+        return K if self.k is None else self.k
+
     # The inputs, by the names of the descriptions.
     def state(self, name, k=None):
-        """The pair inputs of a state of k limbs (default K): name0 = nameu0 namen0, ..."""
-        return [self.pair(f'{name}u{i}', f'{name}n{i}') for i in range(K if k is None else k)]
+        """The pair inputs of a state of k limbs (default: limbs()): name0 = nameu0 namen0, ..."""
+        return [self.pair(f'{name}u{i}', f'{name}n{i}') for i in range(self.limbs() if k is None else k)]
 
     def pair(self, u, n):
         return Pair(self._input(u), self._input(n))
@@ -224,11 +231,12 @@ class Trace(_Ops):
     """Writes the listing: statements as text, pair lines lane 0 on the left. Names are a stem, a
     counter of the stem and, in a pair line, the lane (u, n)."""
 
-    def __init__(self):
+    def __init__(self, k=None):
         self.lines = []        # ('stmt', lane-0 text, lane-1 text or None) or ('comment', text)
         self.count = {}
         self._stem = 'v'
         self.taken = set()
+        self.k = k
 
     def stem(self, s):
         self._stem = self.prefix + s
@@ -310,8 +318,9 @@ class Eval(_Ops):
     """Evaluates on a format of the interpreter, with the operations of `machine` (an
     interp.Machine, which also gives its machine forms of min_nl, max_nl, le0 and same)."""
 
-    def __init__(self, machine, fmt, inputs):
+    def __init__(self, machine, fmt, inputs, k=None):
         self.m, self.f, self.inputs = machine, fmt, dict(inputs)
+        self.k = k
 
     def _input(self, name):
         return self.inputs[name]
@@ -337,9 +346,9 @@ class Eval(_Ops):
         return Scalar(self.m._op(ops[0], self.f, [self._val(a, 0) for a in args], False))
 
     def call(self, kernel, args, dsts):
-        spec = SPECS[kernel]
-        sub = Eval(self.m, self.f, zip(input_limbs(spec), [self._val(a, 0) for a in args]))
-        return [Scalar(v) for v in flatten(sub, spec['fn'](sub))]
+        fn, names, k = callee(kernel)
+        sub = Eval(self.m, self.f, zip(names, [self._val(a, 0) for a in args]), k=k)
+        return [Scalar(v) for v in flatten(sub, fn(sub))]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -676,8 +685,9 @@ def lexmax(o, a, b):
 # kernels"). Each returns its outputs in the order of its description's output groups: a Pair per
 # output pair, a Scalar per number or mask.
 
-def out_names(k=K, z='z'):
-    return [(f'{z}u{i}', f'{z}n{i}') for i in range(k)]
+def out_names(k=None, z='z'):
+    """The names of the output pairs of a state of k limbs (default K)."""
+    return [(f'{z}u{i}', f'{z}n{i}') for i in range(K if k is None else k)]
 
 
 def _specials_sum(o, s0, g, dsts):
@@ -697,7 +707,7 @@ def kernel_add(o, y=None):
     y = o.state('y') if y is None else y
     s0, z = add_k_heads(o, x, y)
     g = guard(o, z, both=True)
-    return _specials_sum(o, s0, g, out_names())
+    return _specials_sum(o, s0, g, out_names(o.limbs()))
 
 
 def kernel_sub(o):
@@ -708,18 +718,20 @@ def kernel_sub(o):
 
 def kernel_neg(o):
     o.comment('the lanes exchanged, limb by limb')
-    return [o.copy(p.swap(), dst=d) for p, d in zip(o.state('x'), out_names())]
+    return [o.copy(p.swap(), dst=d) for p, d in zip(o.state('x'), out_names(o.limbs()))]
 
 
-def kernel_add_num(o):
+def kernel_add_num(o, zero=ZERO):
     """x + t: add_k with y = (t, 0, ..., 0), traced with the operations on a zero left out; the
-    select for a t that is not finite."""
+    select for a t that is not finite. With zero=C0 the later limbs of y are the constant +0 and
+    no operation is left out (the network the generic Rocq model computes, which the tests compare
+    with the template of experiments/upward-generic/printed)."""
     x = o.state('x')
     t = o.scalar('t')
     o.stem('tt')
     o.comment('[t, t] is the expansions (t, 0, 0, 0) and (-t, 0, 0, 0)')
     tt = o.neg_lane(t, 1)
-    s0, z = add_k_heads(o, x, [tt] + [ZERO] * (K - 1))
+    s0, z = add_k_heads(o, x, [tt] + [zero] * (o.limbs() - 1))
     g = guard(o, z, both=True)
     zs = _specials_sum(o, s0, g, None)
     o.stem('nf')
@@ -728,7 +740,7 @@ def kernel_add_num(o):
     ft = o.lt(ta, CINF)
     nf = o.not_(ft)
     wh = o.add(x[0], CINF)
-    d = out_names()
+    d = out_names(o.limbs())
     return [o.sel(nf, wh, zs[0], dst=d[0])] + [o.sel(nf, C0, v, dst=d[i + 1]) for i, v in enumerate(zs[1:])]
 
 
@@ -754,14 +766,15 @@ def _product(o, P, Q, stem):
 
 
 def _special_call(o, x, y):
-    """upward_mul_special_4 on x and y (each a list of K pairs, or of constants for a number's
-    later limbs): its outputs as pairs."""
+    """upward_mul_special_k on x and y (each a list of k pairs, or of constants for a number's
+    later limbs; k = 4: upward_mul_special_4): its outputs as pairs."""
     def lanes(p):
         return (p.lane(0), p.lane(1)) if isinstance(p, Pair) else (p, p)
+    k = len(x)
     args = [a for p in x + y for a in lanes(p)]
-    names = [n for i in range(K) for n in (f'su{i}', f'sn{i}')]
-    outs = o.call('upward_mul_special_4', args, names)
-    return [Pair(outs[2 * i].v, outs[2 * i + 1].v) for i in range(K)]
+    names = [n for i in range(k) for n in (f'su{i}', f'sn{i}')]
+    outs = o.call(f'upward_mul_special_{k}', args, names)
+    return [Pair(outs[2 * i].v, outs[2 * i + 1].v) for i in range(k)]
 
 
 def kernel_mul(o):
@@ -831,7 +844,7 @@ def kernel_mul(o):
     s = _special_call(o, x, y)
     o.stem('th')
     tz = [o.sel(okz, a, b) for a, b in zip(zm, s)]
-    return [o.sel(ok, a, b, dst=d) for a, b, d in zip(f, tz, out_names())]
+    return [o.sel(ok, a, b, dst=d) for a, b, d in zip(f, tz, out_names(o.limbs()))]
 
 
 def kernel_mul_special(o):
@@ -850,15 +863,17 @@ def kernel_mul_special(o):
     m3 = o.max(q3, m2, dst=('m3u', 'm3n'))
     m4 = o.max(q4, m3, dst=('m4u', 'm4n'))
     e = o.unord(x[0], y[0], dst=('eu', 'en'))
-    d = out_names()
+    d = out_names(o.limbs())
     z0 = o.sel(e, CNAN, m4, dst=d[0])
     o.comment('the later limbs: +0')
-    return [z0] + [o.copy(Pair(C0, C0), dst=d[i]) for i in range(1, K)]
+    return [z0] + [o.copy(Pair(C0, C0), dst=d[i]) for i in range(1, o.limbs())]
 
 
-def kernel_mul_num(o):
+def kernel_mul_num(o, zero=ZERO):
     """x * t: mul_k with Q = (|t|, 0, ..., 0) traced with the operations on a zero left out, the
-    lanes of x exchanged for t < 0; the guard and the clamp; the slow path with Interval(t)."""
+    lanes of x exchanged for t < 0; the guard and the clamp; the slow path with Interval(t). With
+    zero=C0 the later limbs of Q are the constant +0 and no operation is left out (as
+    kernel_add_num)."""
     x = o.state('x')
     t = o.scalar('t')
     o.comment('t < 0: the lanes of x exchanged')
@@ -873,12 +888,12 @@ def kernel_mul_num(o):
     tu = o.sel(ft, t, CINF, dst='tu')
     tn = o.sel(ft, mt, CINF, dst='tn')
     o.comment('mul_k of P by (|t|, 0, 0, 0)')
-    fbig, f = _product(o, P, [ta] + [ZERO] * (K - 1), 'f')
+    fbig, f = _product(o, P, [ta] + [zero] * (o.limbs() - 1), 'f')
     ok = o.not_(fbig, dst='ok')
     o.comment('the slow path: the product with Interval(t); ok is also false for every t infinite or a NaN, and '
               '0 times an infinity')
-    s = _special_call(o, x, [Pair(tu.v, tn.v)] + [C0] * (K - 1))
-    return [o.sel(ok, a, b, dst=d) for a, b, d in zip(f, s, out_names())]
+    s = _special_call(o, x, [Pair(tu.v, tn.v)] + [C0] * (o.limbs() - 1))
+    return [o.sel(ok, a, b, dst=d) for a, b, d in zip(f, s, out_names(o.limbs()))]
 
 
 def kernel_sqr(o):
@@ -907,16 +922,18 @@ def kernel_sqr(o):
     ok = o.not_(fbig, dst='ok')
     o.comment('the slow path: the product x x')
     s = _special_call(o, x, x)
-    return [o.sel(ok, a, b, dst=d) for a, b, d in zip(f, s, out_names())]
+    return [o.sel(ok, a, b, dst=d) for a, b, d in zip(f, s, out_names(o.limbs()))]
 
 
 def kernel_width(o, half=False):
-    """width(x): lane 0 of upward_add_4(x, -x), its head after the guard; radius: RU(w / 2)."""
+    """width(x): lane 0 of upward_add_k(x, -x) (k = 4: upward_add_4), its head after the guard;
+    radius: RU(w / 2)."""
     x = o.state('x')
+    k = o.limbs()
     o.comment('x + (-x): lane 0 of the sum is U + N, the width; its head is at least it')
     args = [a for p in x for a in (p.lane(0), p.lane(1))] + [a for p in x for a in (p.lane(1), p.lane(0))]
-    names = [n for i in range(K) for n in (f'wu{i}', f'wn{i}')]
-    w = o.call('upward_add_4', args, names)
+    names = [n for i in range(k) for n in (f'wu{i}', f'wn{i}')]
+    w = o.call(f'upward_add_{k}', args, names)
     if half:
         return [o.mul(w[0], CHALF, dst='r')]
     return [o.copy(w[0], dst='w')]
@@ -941,17 +958,17 @@ def kernel_make(o):
     mlo = o.sel(lz, C0, nlo, dst='mlo')
     oh = o.sel(rv, CNAN, CINF, dst=('ohu', 'ohn'))
     ol = o.sel(rv, CNAN, C0, dst=('olu', 'oln'))
-    d = out_names()
+    d = out_names(o.limbs())
     o.comment('(hi, -lo): a make; the later limbs 0')
-    return [o.sel(v, Pair(hi.v, mlo.v), oh, dst=d[0])] + [o.sel(v, C0, ol, dst=d[i]) for i in range(1, K)]
+    return [o.sel(v, Pair(hi.v, mlo.v), oh, dst=d[0])] + [o.sel(v, C0, ol, dst=d[i]) for i in range(1, o.limbs())]
 
 
 def kernel_from_upward1(o):
     x = o.pair('xu', 'xn')
     e = o.unord(x, x, dst=('eu', 'en'))
-    d = out_names()
+    d = out_names(o.limbs())
     o.comment('a NaN stays (the empty set), otherwise +0')
-    return [o.copy(x, dst=d[0])] + [o.sel(e, x, C0, dst=d[i]) for i in range(1, K)]
+    return [o.copy(x, dst=d[0])] + [o.sel(e, x, C0, dst=d[i]) for i in range(1, o.limbs())]
 
 
 def kernel_to_upward1(o):
@@ -960,10 +977,10 @@ def kernel_to_upward1(o):
 
 
 def kernel_from_upward2(o):
-    d = out_names()
+    d = out_names(o.limbs())
     o.comment('the two limbs, then later limbs +0')
     return [o.copy(o.pair('xuh', 'xnh'), dst=d[0]), o.copy(o.pair('xul', 'xnl'), dst=d[1])] + \
-        [o.copy(Pair(C0, C0), dst=d[i]) for i in range(2, K)]
+        [o.copy(Pair(C0, C0), dst=d[i]) for i in range(2, o.limbs())]
 
 
 def kernel_to_upward2(o):
@@ -983,7 +1000,7 @@ def kernel_from_interval(o):
     zs = []
     o.stem('pe')
     o.comment("the peel: z = RU(r + s), then r = RU(b - z) and s = s', b the larger of r and s in magnitude")
-    for _ in range(K - 1):
+    for _ in range(o.limbs() - 1):
         zs.append(o.add(r, s))
         rb = o.ge_abs(r, s)
         b = o.sel(rb, r, s)
@@ -994,7 +1011,7 @@ def kernel_from_interval(o):
     c = clamp(o, zs)
     o.comment('the default empty set (+inf, -inf)')
     em = o.eq(o.scalar('xl0'), CINF, dst='em')
-    d = out_names()
+    d = out_names(o.limbs())
     return [o.sel(em, CNAN, v, dst=d[i]) for i, v in enumerate(c)]
 
 
@@ -1327,6 +1344,26 @@ def _wrap(text, width=100, prefix='# '):
     return lines
 
 
+def _interface(name, inputs, outputs):
+    """The lines kernel:, rounding:, input: and output: of a listing."""
+    lines = [f'kernel:        {name}', 'rounding:      upward']
+    for g in inputs:
+        if g[0] == 'pair':
+            lines.append(f'input:         pair {"stored " if g[4] else ""}{g[1]} = {g[2]} {g[3]}')
+        elif g[0] == 'group':
+            lines.append(f'input:         {g[1]} = {" ".join(g[2])}')
+        else:
+            lines.append(f'input:         {g[1]}')
+    for g in outputs:
+        if g[0] == 'pair':
+            lines.append(f'output:        pair {g[1]} = {g[2]} {g[3]}')
+        elif g[0] == 'mask':
+            lines.append(f'output:        mask {g[1]}')
+        else:
+            lines.append(f'output:        {g[1]}')
+    return lines
+
+
 def listing(name):
     """The text of gen/kernels/NAME.kernel."""
     spec = SPECS[name]
@@ -1339,22 +1376,7 @@ def listing(name):
             f'Generated by {MODULE} from its generic networks, k = {K}: '
             'do not edit, change the module and run python3 gen/kairn-gen build. ' + upward.MARK)
     lines = _wrap(head)
-    lines.append(f'kernel:        {name}')
-    lines.append('rounding:      upward')
-    for g in spec['inputs']:
-        if g[0] == 'pair':
-            lines.append(f'input:         pair {"stored " if g[4] else ""}{g[1]} = {g[2]} {g[3]}')
-        elif g[0] == 'group':
-            lines.append(f'input:         {g[1]} = {" ".join(g[2])}')
-        else:
-            lines.append(f'input:         {g[1]}')
-    for g in spec['outputs']:
-        if g[0] == 'pair':
-            lines.append(f'output:        pair {g[1]} = {g[2]} {g[3]}')
-        elif g[0] == 'mask':
-            lines.append(f'output:        mask {g[1]}')
-        else:
-            lines.append(f'output:        {g[1]}')
+    lines += _interface(name, spec['inputs'], spec['outputs'])
     for r in spec['requires']:
         lines.append(f'requires:      {r}')
     lines.append(f'ensures:       {spec["ensures"]}')
@@ -1386,7 +1408,69 @@ def listings():
 
 def evaluate(name, machine, fmt, inputs):
     """The outputs of kernel `name` on `inputs` (values in the order of its input limbs), computed by
-    the module's own networks with the operations of `machine` on format `fmt`, without the listing."""
-    spec = SPECS[name]
-    o = Eval(machine, fmt, zip(input_limbs(spec), inputs))
-    return flatten(o, spec['fn'](o))
+    the module's own networks with the operations of `machine` on format `fmt`, without the listing.
+    NAME = upward_OP_k may name the kernel at any k (callee)."""
+    fn, names, k = callee(name)
+    o = Eval(machine, fmt, zip(names, inputs), k=k)
+    return flatten(o, fn(o))
+
+
+# ---------------------------------------------------------------------------------------------
+# The kernels at any number of limbs k (experiments/upward-generic: the template for any K is checked
+# against these listings through the interpreter). The kernel functions above are written once for
+# every k; SPECS describes them at k = 4 only, and nothing below is a description of gen/kernels.
+
+def _split(name):
+    """('upward_OP', k) of a kernel name upward_OP_k."""
+    stem, _, k = name.rpartition('_')
+    if not stem.startswith('upward_') or not k.isdigit() or f'{stem}_{K}' not in SPECS:
+        raise KeyError(f'{name} is not a kernel upward_OP_k of the family')
+    return stem, int(k)
+
+
+def _at(groups, k):
+    """Input or output groups of a kernel of SPECS at k limbs: each state of four limbs (the pairs
+    s0 .. s3 = su_i sn_i that _state_in and STATE_OUT write) becomes one of k limbs; every other group
+    is the same at every k."""
+    out, seen = [], set()
+    for g in groups:
+        stem = g[1].rstrip('0123456789') if g[0] == 'pair' else None
+        i = g[1][len(stem):] if stem is not None else ''
+        if stem and i and g[2] == f'{stem}u{i}' and g[3] == f'{stem}n{i}':
+            if stem not in seen:
+                seen.add(stem)
+                out += [(g[0], f'{stem}{j}', f'{stem}u{j}', f'{stem}n{j}') + tuple(g[4:]) for j in range(k)]
+        else:
+            out.append(g)
+    return out
+
+
+def callee(name):
+    """(the function, the names of its input limbs in their order, k) of the kernel NAME =
+    upward_OP_k of the family at any k (a call of a listing: upward_mul_special_k, upward_add_k): the
+    function of upward_OP_4 on states of k limbs."""
+    if name in SPECS:
+        return SPECS[name]['fn'], input_limbs(SPECS[name]), K
+    stem, k = _split(name)
+    spec = SPECS[f'{stem}_{K}']
+    return spec['fn'], input_limbs({'inputs': _at(spec['inputs'], k)}), k
+
+
+def listing_at(name, folded=True):
+    """The listing of kernel NAME = upward_OP_k at k limbs, for the interpreter: its inputs and
+    outputs at k and the body traced at k from the kernel function of upward_OP_4 (at k = 4 and
+    folded, the body of gen/kernels/upward_OP_4.kernel). It carries no claim, status or theorem: it
+    is not a description of gen/kernels. folded=False: the sum and the product with a number with
+    later limbs +0 (zero=C0), no operation left out, the network of the generic Rocq model."""
+    stem, k = _split(name)
+    spec = SPECS[f'{stem}_{K}']
+    o = Trace(k)
+    if folded:
+        spec['fn'](o)
+    else:
+        spec['fn'](o, zero=C0)
+    lines = [f'# {stem} at k = {k}, traced by {MODULE} for the tests: not a description of gen/kernels.']
+    lines += _interface(name, _at(spec['inputs'], k), _at(spec['outputs'], k))
+    lines.append('')
+    lines += o.body()
+    return '\n'.join(lines) + '\n'
