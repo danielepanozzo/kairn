@@ -48,7 +48,7 @@ kept as the record of what was measured and decided then; where they differ, the
 
 **What is decided, and by whom.** The owner's decisions of 2026-12-08, 2026-12-09 and 2026-12-10 are
 what [Decisions](#decisions) lists (16 to 19 are about four limbs, on the questions of
-[the four-limb page](upward-k.md#open-questions); 20 to 23 were taken during the four-limb work).
+[the four-limb page](upward-k.md#open-questions); 20 to 24 were taken during the four-limb work).
 Everything else on this page is a proposal, marked *(proposed)* where
 it is made and listed in [Proposals](#proposals) for review.
 
@@ -231,9 +231,20 @@ says more of each, [Decisions](upward-k.md#decisions)):
 22. **A minimum precision on the four-limb products is accepted** (2026-12-09), only binary32 and
     binary64 being used: precision 4 for `upward_mul_4` and `upward_sqr_4`, as their proof needs
     (they are false at precision 1), none for `upward_mul_num_4`.
-23. **The width claim of the four-limb product is $A u^4\lvert v\rvert$ for results above an explicit
-    threshold fixed by the proof, with containment only below it** (2026-12-10), since the claim
-    relative to $v$ is false near underflow; no change to the code. Not proved yet.
+23. **The width claim of the four-limb product is $A u^4\lvert v\rvert$ under a condition, with
+    containment only outside it** (2026-12-10), since the claim relative to $v$ is false for some
+    operands; no change to the code. As decided, the condition was a threshold on the size of the
+    result; decision 24 replaces that form.
+24. **The product's condition is stated on the operands' limbs, not as a threshold on the size of
+    the result** (2026-12-10), replacing the form of decision 23 after the proof showed that the
+    threshold announced earlier, near underflow, was wrong: an operand with a limb of the size of
+    $\eta$ breaks the bound at results of ordinary size. The condition: the heads' product at least
+    $\eta/\rho^{k+1}$ ($2^{-866}$ and $2^{-814}$ in binary64 at three and four limbs) and, when
+    both second limbs are nonzero with a positive product, the products of a head by a second limb
+    at least $16\eta$ (three limbs), $64\eta$ (four limbs) in sum. Under it, step W3 proved in the
+    real model $0 \le E \le 768u^3\lvert v\rvert$ and $10752u^4\lvert v\rvert$ from precision 7, at
+    every size of the result; not yet in the kernels' statements. The bound is false for the
+    generic product from six limbs; five limbs are neither proved nor refuted.
 
 ## Proposals
 

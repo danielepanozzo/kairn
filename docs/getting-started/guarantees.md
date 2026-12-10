@@ -771,10 +771,16 @@ from a precision of 4 bits, which `double` meets, the other kernels at every pre
 precision of 1 bit those two statements are false). Unlike two limbs, no statement of an arithmetic
 operation says how close its result is to the exact one: the width bound of the sum, that a
 bound exceeds the exact one $v$ by at most $D_k(u^k|v| + u^{k+1}(|x| + |y|))$, $x$ and $y$ the
-operands' bounds and $D_4 = 66176$, is proved in the real model for every number of limbs $k$ and
-not yet carried to the kernels' statements, and no width bound of the product is proved. After a cancellation of a whole limb a sum's bound can be far from the exact
-one relative to it: 7/17 of the exact bound beyond it in a family the tests measure, where the
-excess is below $u^4$ times the operands' magnitudes. The assumption below is the same.
+operands' bounds and $D_4 = 66176$, is proved in the real model for every number of limbs $k$, and
+the width bound of the product, $10752u^4|v|$ at four limbs, is proved in the real model at three
+and four limbs under a condition on the operands' limbs (the heads' product at least $2^{-814}$, and
+the products of a head by a second limb at least $64\eta$ when both second limbs are nonzero with a
+positive product); neither is carried to the kernels' statements yet. After a cancellation of a
+whole limb a sum's bound can be far from the exact one relative to it: 7/17 of the exact bound
+beyond it in a family the tests measure, where the excess is below $u^4$ times the operands'
+magnitudes; and outside its condition a product's bound can be about $2u|v|$ beyond the exact one
+$v$ at results of ordinary size ([Four limbs](../concepts/upward.md#four-limbs)). The assumption
+below is the same.
 
 **A new assumption.** The statements are about IEEE 754's operations rounded upward; that each
 operation of the header that rounds runs as such is assumed, not proved, and is the program's to

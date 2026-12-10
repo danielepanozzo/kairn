@@ -765,9 +765,28 @@ above it, where the operands are near $1/2$ (`gen/tests/test_upward4.py` pins th
 the listings). The same holds of `width` and `radius`, the head of the sum $x + (-x)$: on an interval
 narrower than four limbs can tell from its bounds, the width is an upper bound, but it can be far
 above the exact one relative to it (the exact checks print how many are; on intervals whose width is
-$2^{-249}$ of their bounds, they found widths $2^{-17}$ above it). No width bound of the products is
-proved yet; a product does not cancel, and the probe measured its excess as a multiple of
-$u^4\lvert v\rvert$ (section 14.4).
+$2^{-249}$ of their bounds, they found widths $2^{-17}$ above it).
+
+**How wide a product is.** Its result contains the exact one, proved. How far above it a bound can
+be is proved in the real model at four limbs (and at three), not yet carried to the IEEE statements
+of these kernels, and only under a condition on the operands' limbs; it is the form of the claim the
+product is to state, the owner's decisions 23 and 24 of the
+[design page](../developer/design/upward-k.md#decisions). For operands $(a_0, a_1, a_2, a_3)$ and
+$(b_0, b_1, b_2, b_3)$ of one lane whose heads' product is at least $2^{-814}$ in magnitude, and
+with, when both second limbs are nonzero and their product is positive, $\lvert a_0b_1\rvert +
+\lvert a_1b_0\rvert \ge 64\eta$ ($\eta = 2^{-1074}$), the bound exceeds the exact bound $v$ by at most
+$10752u^4\lvert v\rvert$, at every size of $v$ and with no term in $\eta$ (`mul4_limbs` in
+`UpwardKRealMulExcessLimbs.v`, from precision 7, which binary64 meets; at three limbs
+$768u^3\lvert v\rvert$, with $2^{-866}$ and $16\eta$). The theorem is stated on the operands of one
+lane (both canonical with values at least zero, or one the negation of such an expansion), and not
+yet linked to the kernels' choice of lanes. The constant is not sharp: the probe's searches found
+$127u^4\lvert v\rvert$ (section 14.4), and at most $75.7u^4\lvert v\rvert$ where the condition holds
+(section 17). Outside the condition the bound is false, at results of ordinary size: in binary64
+$x = y = (0.875, -2^{-1074}, 0, 0)$, an upper expansion of four limbs, give $v \approx 0.766$ and an
+upper bound of $x \cdot y$ about $2u\lvert v\rvert$ above it (the products of a head by a tail round
+up to zero, the product of the two tails up to $\eta$, and the head goes up by one unit in the last
+place). The containment holds there too. And the network has no such bound for every number of
+limbs: the generic product's is false from six limbs, and five limbs are neither proved nor refuted.
 
 **What it does not have**, because no four-limb kernel computes it: division, square root, the hull
 and the intersection, membership and inclusion, the comparisons and relations, `is_whole()` and

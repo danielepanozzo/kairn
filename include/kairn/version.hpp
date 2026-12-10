@@ -15,7 +15,10 @@
 ///   the product of two intervals and the square from precision 4 (binary32 and binary64 have 24
 ///   and 53). No statement of a sum, a product, the width or the radius claims how wide its result
 ///   is: the width bound of the sum is proved in the real model, for every number of limbs, and
-///   not yet carried to these statements, and no width bound of the product is proved yet.
+///   that of the product in the real model at three and four limbs under a condition on the
+///   operands' limbs (10752 u^4 |v| at four limbs, at every size of v; false outside the
+///   condition, and for the generic product from six limbs); neither is carried to these
+///   statements yet.
 ///   kairn::upward::self_test() checks the four-limb kernels too in a file that includes it.
 ///   BREAKING: the experimental four-limb headers kairn/experimental/upward4.hpp and
 ///   upward4_arrays.hpp of 0.5.0 (unchanged in 0.6.0) are removed, with the directory

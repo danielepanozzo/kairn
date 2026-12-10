@@ -18,8 +18,12 @@
 /// at every precision (at precision 1 those two statements are false: gen/tests/test_upward4.py pins
 /// the counterexamples); and no statement of an arithmetic operation (the sums, the products, the
 /// width, the radius) claims how close its result is to the exact one, only the conversions do. The
-/// width bound of the sum is proved in the real model, for every number of limbs, and not yet carried
-/// to these kernels' statements; no width bound of the product is proved yet.
+/// width bound of the sum is proved in the real model, for every number of limbs; that of the product
+/// is proved in the real model at three and four limbs (at most 10752 u^4 |v| above the exact bound v
+/// at four limbs, from precision 7), only under a condition on the operands' limbs (the heads'
+/// product at least 2^-814 in binary64, and the products of a head by a second limb at least 64 eta
+/// when both second limbs are nonzero with a positive product), and is false outside it; neither is
+/// carried to these kernels' statements yet.
 ///
 /// Every operation runs one kernel of include/kairn/gen/upward4.hpp, generated from the listings
 /// gen/kernels/upward_*_4.kernel, whose statements are those of gen/claims_upward4.json; whether

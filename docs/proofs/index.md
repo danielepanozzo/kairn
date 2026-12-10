@@ -239,8 +239,12 @@ lists:
   `UpwardKRealInstances.v` (at two limbs the generic networks are the two-limb real model),
   `UpwardKRealUnfold.v` (one step of each definition on named values), `UpwardKRealPasses.v` and
   `UpwardKRealPassesNet.v` (for $k \ge 3$, from precision 4 and with $2k + 1 \le 2^p$, the guarded
-  sum needs at most $k - 2$ renormalization passes and never its fallback), and
-  `UpwardKRealSumExcess.v` (the width bound of the sum, [below](#what-is-proved-and-in-which-model)).
+  sum needs at most $k - 2$ renormalization passes and never its fallback),
+  `UpwardKRealSumExcess.v` (the width bound of the sum, [below](#what-is-proved-and-in-which-model)),
+  and, at three and four limbs only, `UpwardKRealMulExcess.v` (the blocks and renormalizations of the
+  product), `UpwardKRealMulExcess3.v` and `UpwardKRealMulExcess4.v` (the product's networks and its
+  width bound above a threshold on the result) and `UpwardKRealMulExcessLimbs.v` (the same bound under
+  a condition on the operands' limbs, at every size of the result; [below](#what-is-proved-and-in-which-model)).
   And `IeeeUpward4Glue.v` and `IeeeUpward4MulGlue.v`: one lane of the generated sum, written in the
   real model statement by statement, computes the generic guarded sum at $k = 4$ (`add4_lane`), and
   one lane of the generated product the generic guarded product (`mul4_lane`). The kernels' theorems
@@ -303,8 +307,9 @@ Then it runs the audit, in six steps, each of which stops the build on a failure
    the bridge between the two models, the example that joins a generated kernel to it, the
    lemmas the theorems of the two-limb kernels rest on, the machine forms' proofs of the two
    properties that the square's and the arrays' product's statements add (above), and of four
-   limbs the links of a lane of the sum and of the product to the generic networks and the real
-   model's theorems for every number of limbs (the passes and the width bound of the sum).
+   limbs the links of a lane of the sum and of the product to the generic networks, the real
+   model's theorems for every number of limbs (the passes and the width bound of the sum), and
+   the width bound of the product at three and four limbs.
 4. **A negative control**: `proofs/audit/Bad.v`, a false theorem closed with `Admitted`, must be
    rejected by both checks.
 5. **The IEEE-model theorem of every kernel that accepts infinite and NaN operands**, from the
@@ -338,7 +343,7 @@ What it prints, after the compilation lines, shortened where it says `...` (a ru
   ok           upward_add_num_2_correct: 4 axioms
   ...
 == text scan of the proof files
-  193 files: no Admitted, admit, Axiom or Parameter
+  197 files: no Admitted, admit, Axiom or Parameter
 == assumptions of every theorem that establishes a generated statement
   ok           acc_add_1_correct: 4 axioms
       allowed      ClassicalDedekindReals.sig_forall_dec
@@ -601,7 +606,38 @@ u(\lvert x\rvert + \lvert y\rvert)$, relative to the result alone; and `gadd_wid
 interval sum whose two lanes are such sums. No term in $\eta$: every rounding of the network is of a
 sum of numbers of the format. The constants are not sharp (the probe measured at most 6.53 in place of
 $D_4$). The step that would carry the bound to the IEEE statements of the four-limb sums is not done,
-so their statements claim no width; **no width bound of the products is proved**, in either model.
+so their statements claim no width.
+
+**The width bound of the product is proved in the real model at three and four limbs, under a
+condition on the operands' limbs, and not carried to the IEEE statements.**
+`UpwardKRealMulExcessLimbs.v`, in the same real model, for every guard depth and from precision 7:
+for operands $P = (a_0, a_1, \ldots)$ and $Q = (b_0, b_1, \ldots)$ of one lane of the interval
+product (`lane3`, `lane4`: both canonical with values at least zero, or one canonical with value at
+most zero and the other the negation of such a list, in either order) that meet the condition on the
+limbs (`limbs3`, `limbs4`): $\eta \le \rho^{k+1}\lvert a_0b_0\rvert$, $\rho = 2u$ (in binary64 a
+heads' product of at least $2^{-866}$ at three limbs and $2^{-814}$ at four), and $a_1b_1 \le 0$ or
+$\lvert a_0b_1\rvert + \lvert a_1b_0\rvert \ge 16\eta$ at three limbs, $64\eta$ at four, the guarded
+product is canonical (its network needs no pass) and its excess $E$ over the exact product $v$
+satisfies $0 \le E \le 768u^3\lvert v\rvert$ (`mul3_limbs`) and $0 \le E \le 10752u^4\lvert v\rvert$
+(`mul4_limbs`), **at every size of $v$**, with no term in $\eta$; `mul3_limbs_width`,
+`mul4_limbs_width` (the width of an interval product of two such lanes) and `mul3_limbs_zero`,
+`mul4_limbs_zero` (both operands containing zero: the greater of two lanes' results) in the same
+form. This is the form the owner chose for the product's claim
+([decisions 23 and 24](../developer/design/upward-k.md#decisions)). In the two lanes of operands of
+opposite signs $a_1b_1 \le 0$ always (`limbs3_mirror`, `limbs3_oppl`, `limbs4_mirror`,
+`limbs4_oppl`), so the heads' condition is all they need. The theorems of the first form, with a
+threshold on $\lvert v\rvert$ in place of the condition (`mul3_lane`, `mul4_lane`, in
+`UpwardKRealMulExcess3.v` and `UpwardKRealMulExcess4.v`), are kept. **Outside the condition the
+bound is false**, at results of ordinary size: in binary64 $P = Q = (0.875, -2^{-1074}, 0)$ has an
+excess of about $2u\lvert v\rvert$, $\lvert v\rvert \approx 0.766$ (the same at four limbs with a
+fourth limb 0). The constants are not sharp (the probe's searches bound them below by 61 and 127).
+The theorems are about the shapes of a lane's operands; they are not yet linked to the case table of
+the kernels, nor carried to their IEEE statements, so **no kernel's statement claims a width**.
+**Not for every number of limbs**: the bound is false for the generic product from six limbs (its
+level 2 gathers the products by `two_sum3`, which loses a positive product of two tails far below the
+level's largest at about $\rho^3$ times that largest), and five limbs are neither proved nor refuted;
+the proof is on the generic definitions instantiated at three and four limbs
+(`experiments/upward-k/README.md`, section 17).
 
 ## Sums and dot products of arrays
 

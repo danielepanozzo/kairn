@@ -2,9 +2,10 @@
 
 **This is a record: the header it describes has been removed.** The round-up interval of four limbs
 is now the library's `kairn/upward4.hpp`, `kairn::upward::Interval<double, 4>`, over kernels generated
-from listings (`include/kairn/gen/upward4.hpp`) whose statements are not proved yet: every operation
-of it is UNVERIFIED and needs the marker `kairn::unverified` (the plan, its steps and what the
-generated kernels gave against this header: [the design page](../../docs/developer/design/upward-k.md)).
+from listings (`include/kairn/gen/upward4.hpp`) whose statements of soundness are all proved since
+version 0.7.0, and which claim no width ([the proofs page](../../docs/proofs/index.md); the plan, its
+steps and what the generated kernels gave against this header:
+[the design page](../../docs/developer/design/upward-k.md)).
 There is no alias. What follows describes the experimental header as it was shipped in versions 0.5.0
 and 0.6.0, and its measurements; the header (`include/kairn/experimental/upward4.hpp`,
 `upward4_arrays.hpp`), its forms (`include/kairn/experimental/upward4_forms.hpp` here), its programs

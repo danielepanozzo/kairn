@@ -80,8 +80,8 @@ endif()
 #   past 1800 with both compilers, 1853 seconds alone, 882 of them in one test of test_check.py that
 #   ran kairn-gen check once per generated file; with one run for all of them it took 1098 seconds
 #   with GCC 13 and 1434 with Clang 18, among the full tier's first eight tests four at a time on 16
-#   pinned threads of the Linux machine (load average about 24): within the limit, with less margin
-#   than before.
+#   pinned threads of the Linux machine (load average about 24): within 1800, with less margin
+#   than before, so its limit is 2700, about twice the slower of the two.
 # - full.tools.kairn-oracle.selftest: oracle/kairn-oracle selftest --quick without the six tests of
 #   full.kairn-oracle.selftest (--skip). It compiles its own C++ runner with this build's compiler,
 #   in the build tree, and skips the tests that need it, with a SKIP line, if the compiler does not
@@ -106,7 +106,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/gen/kairn-gen")
   add_test(NAME full.tools.kairn-gen.test
     COMMAND "${Python3_EXECUTABLE}" gen/kairn-gen test --no-cxx ${_args}
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-  set_tests_properties(full.tools.kairn-gen.test PROPERTIES TIMEOUT 1800
+  set_tests_properties(full.tools.kairn-gen.test PROPERTIES TIMEOUT 2700
     LABELS "full;tools;generator")
 endif()
 if(EXISTS "${PROJECT_SOURCE_DIR}/oracle/kairn-oracle")
