@@ -2375,8 +2375,11 @@ Print Assumptions UpwardKRealSumExcess.sum_D_4.
    (UpwardKRealMulExcess.v); the result canonical (no pass) and the excess at most 88 rho^3 and
    640 rho^4 times the heads' product (mul3_core, mul4_core); relative to the value, 768 u^3 |v|
    and 10752 u^4 |v|, in the three lanes of the case table, and the interval's width
-   (UpwardKRealMulExcess3.v, UpwardKRealMulExcess4.v). *)
+   (UpwardKRealMulExcess3.v, UpwardKRealMulExcess4.v); the same under a condition on the limbs
+   of the operands instead of a threshold on the result, at every size of the result
+   (UpwardKRealMulExcessLimbs.v). *)
 From Kairn Require UpwardKRealMulExcess UpwardKRealMulExcess3 UpwardKRealMulExcess4.
+From Kairn Require UpwardKRealMulExcessLimbs.
 Print Assumptions UpwardKRealMulExcess.prod_pair.
 Print Assumptions UpwardKRealMulExcess.ts_spec.
 Print Assumptions UpwardKRealMulExcess.tsn_spec.
@@ -2404,4 +2407,14 @@ Print Assumptions UpwardKRealMulExcess4.mul4_width_oppl.
 Print Assumptions UpwardKRealMulExcess4.mul4_lane.
 Print Assumptions UpwardKRealMulExcess4.mul4_width.
 Print Assumptions UpwardKRealMulExcess4.mul4_width_zero.
+Print Assumptions UpwardKRealMulExcessLimbs.limbs3_mirror.
+Print Assumptions UpwardKRealMulExcessLimbs.limbs3_oppl.
+Print Assumptions UpwardKRealMulExcessLimbs.limbs4_mirror.
+Print Assumptions UpwardKRealMulExcessLimbs.limbs4_oppl.
+Print Assumptions UpwardKRealMulExcessLimbs.mul3_limbs.
+Print Assumptions UpwardKRealMulExcessLimbs.mul3_limbs_width.
+Print Assumptions UpwardKRealMulExcessLimbs.mul3_limbs_zero.
+Print Assumptions UpwardKRealMulExcessLimbs.mul4_limbs.
+Print Assumptions UpwardKRealMulExcessLimbs.mul4_limbs_width.
+Print Assumptions UpwardKRealMulExcessLimbs.mul4_limbs_zero.
 

@@ -153,6 +153,7 @@ theories/UpwardKRealSumExcess.v
 theories/UpwardKRealMulExcess.v
 theories/UpwardKRealMulExcess3.v
 theories/UpwardKRealMulExcess4.v
+theories/UpwardKRealMulExcessLimbs.v
 theories/IeeeBridgeUp.v
 theories/IeeeUpwardVocabulary2.v
 gen/Upward2Model.v

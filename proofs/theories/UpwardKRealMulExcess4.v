@@ -283,6 +283,10 @@ assert (Np3 : ch <= 0 -> rusum_from ch [e02; e11; e20; d1; d2; d3a; d3b; d3c; d4
 set (t3 := rusum_from ch [e02; e11; e20; d1; d2; d3a; d3b; d3c; d4]) in *.
 cbn [length labs lsum] in T1, T2, T3.
 rewrite I9 in T3.
+(* The hypotheses with a disjunction or an implication stay out of the context of the arithmetic:
+   lra case-splits on each of them, which multiplied its work (the file took about 800 s to
+   compile with them, 10 s without). They are used for H23 only. *)
+revert Reg RI11 RI33 Nch Np3.
 (* the arithmetic *)
 set (r := rho) in *.
 set (y00 := Rabs (a0 * b0)) in *. set (y01 := Rabs (a0 * b1)) in *.
@@ -397,6 +401,7 @@ assert (Av1 : Rabs (RU (t2 + t3)) <= 33 / 32 * (Rabs t2 + Rabs t3)).
   apply Rle_trans with ((1 + 2 * r) * (Rabs t2 + Rabs t3));
     [apply Rmult_le_compat_l; [lra | apply Rabs_triang]|].
   apply Rmult_le_compat_r; lra. }
+intros Reg RI11 RI33 Nch Np3.
 assert (H23 : ((t2 <= 0 /\ t3 <= 0) \/ 2 * Rabs (RU (t2 + t3)) <= Rabs t1) /\
               (qe (RU (t2 + t3)) <= qe t1)%Z).
 { destruct Reg as [N|QX].
@@ -409,6 +414,7 @@ assert (H23 : ((t2 <= 0 /\ t3 <= 0) \/ 2 * Rabs (RU (t2 + t3)) <= Rabs t1) /\
     (* the magnitudes without eta, every term being <= 0 *)
     destruct N as [_ [N12 [N21 [N13 [N31 [N22 [N23 [N32 N33]]]]]]]].
     destruct (RI33 N33) as [_ A33].
+    clear RI11 RI33 Nch Np3.
     assert (Apa' : Rabs pa <= Rabs pb + Rabs m11).
     { rewrite Hpa. apply Rle_trans with (Rabs (pb + m11)); [apply RU_np_abs; lra | apply Rabs_triang]. }
     assert (At2' : Rabs t2 <= Rabs pa + Rabs ea).
@@ -443,12 +449,14 @@ assert (H23 : ((t2 <= 0 /\ t3 <= 0) \/ 2 * Rabs (RU (t2 + t3)) <= Rabs t1) /\
       apply UpwardKRealPasses.qe_lt_p; [lia|].
       assert (B : bpow radix2 (emin + 1) <= bpow radix2 (emin + prec)) by (apply bpow_le; lia).
       rewrite UpwardKRealMulExcess.bpow_S1 in B. lra.
-  - assert (D : 2 * Rabs (RU (t2 + t3)) <= Rabs t1).
+  - clear RI11 RI33 Nch Np3.
+    assert (D : 2 * Rabs (RU (t2 + t3)) <= Rabs t1).
     { assert (KX := K64 (r * (y01 + y10)) ltac:(lra)).
       assert (KA := K64 (r * ae) ltac:(apply Rmult_le_pos; lra)). lra. }
     split; [right; exact D|].
     apply UpwardKRealPasses.qe_le. generalize (Rabs_pos (RU (t2 + t3))). lra. }
 destruct H23 as [H2 H3].
+clear Reg RI11 RI33 Nch Np3.
 assert (Y4 : r * y00 <= / 64 * y00) by (apply K64; lra).
 assert (Y5 : r * (r * y00) <= / 64 * (r * y00)) by (apply K64; apply Rmult_le_pos; lra).
 assert (Y6 : r * (r * (r * y00)) <= / 64 * (r * (r * y00)))
@@ -463,6 +471,7 @@ assert (H4b : bpow radix2 (emin + prec + 2) <= Rabs p) by lra.
 destruct (renorm4 p t1 t2 t3 Fp Ft1 Ft2 Ft3 Nt1 H2 H3 H4 H4b
             ltac:(change (bpow radix2 (1 - prec)) with r; lra)) as [Cz [_ [Z1 Z2]]].
 change (bpow radix2 (1 - prec)) with r in Z2.
+clear H2.
 split; [exact Cz|].
 (* the excess *)
 assert (KR : r * r * (Rabs t2 + Rabs t3) <=
