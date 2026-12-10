@@ -174,3 +174,7 @@ theories/IeeeUpwardKFacts.v
 theories/Ulet.v
 theories/UletWalk.v
 theories/UpwardKRealUnfold.v
+theories/IeeeUpward4Glue.v
+theories/IeeeUpward4Predicates.v
+theories/IeeeUpward4Exact.v
+theories/IeeeUpward4FromInterval.v
