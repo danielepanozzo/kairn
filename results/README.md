@@ -52,6 +52,15 @@ is an input of the library, of the generator, or of the proofs.
   machine, the compiler and the optimization level), and the record of every attempt
   (`attempts-*-upward2.json`); `bench/x2_report.py` prints the tables of the section "Two limbs" of
   `docs/developer/results/bench-upward.md` from them.
+- `upward4/bench/`: the speed gate of the round-up interval of four limbs (`<kairn/upward4.hpp>`,
+  step G6 of `docs/developer/design/upward-k.md`), taken before the experimental four-limb header was
+  removed: one JSON file per run of `kairn-bench-up-LEVEL --reps 31 --filter x4/,x4a/,x4g/,x4ga/`
+  built with `KAIRN_BENCH_UPWARD2` and `KAIRN_BENCH_UPWARD4` at commit `01555f8a` (`gate-`, named by the
+  machine, the compiler, the optimization level and the run), three runs per configuration. Each
+  file has, on the same operands, the type (`x4/.../native`, `x4a/.../native`), the generated kernels
+  called directly (`x4g/.../gen`, `x4ga/.../gen`) and the experimental header (`x4g/.../hdr`,
+  `x4ga/.../hdr`); the gate's ratio of an entry is the type's median over the header's within a run,
+  and the median of the three runs. `bench/x4_gen.cpp`, which timed the header, went with it.
 - `brute-code.json`: for every commit that a summary under `*/brute/` names as the code of its
   runs, the SHA-256 of the code and of the claims of every kernel and loop at that commit, written
   from the repository's history by `docs/tools/brute_code.py`. A kernel's reference page shows the
