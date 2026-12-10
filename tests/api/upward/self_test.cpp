@@ -16,8 +16,12 @@
 //   give on most targets.
 // - Built with UPWARD_TEST_TWO_LIMBS (api.upward2.self_test and its variants,
 //   ../upward2/CMakeLists.txt), the file includes kairn/upward2.hpp first, so that self_test() runs
-//   the checks of the round-up interval of two limbs too, the same way.
-#if defined(UPWARD_TEST_TWO_LIMBS)
+//   the checks of the round-up interval of two limbs too, the same way; built with
+//   UPWARD_TEST_FOUR_LIMBS (api.upward4.self_test and its variants, ../upward4/CMakeLists.txt), it
+//   includes kairn/upward4.hpp, and self_test() runs the checks of two and of four limbs.
+#if defined(UPWARD_TEST_FOUR_LIMBS)
+#include <kairn/upward4.hpp>
+#elif defined(UPWARD_TEST_TWO_LIMBS)
 #include <kairn/upward2.hpp>
 #endif
 #include <kairn/upward.hpp>
@@ -77,7 +81,11 @@ int main() {
     set_environment(FE_DOWNWARD, true);
     call("with the mode downward and flush to zero set by hand");
     set_environment(FE_TONEAREST, false);
-#if defined(UPWARD_TEST_TWO_LIMBS) && defined(UPWARD_TEST_WITHOUT_OPTIONS)
+#if defined(UPWARD_TEST_FOUR_LIMBS) && defined(UPWARD_TEST_WITHOUT_OPTIONS)
+    return summary("api.upward4.self_test.without_options");
+#elif defined(UPWARD_TEST_FOUR_LIMBS)
+    return summary("api.upward4.self_test");
+#elif defined(UPWARD_TEST_TWO_LIMBS) && defined(UPWARD_TEST_WITHOUT_OPTIONS)
     return summary("api.upward2.self_test.without_options");
 #elif defined(UPWARD_TEST_TWO_LIMBS)
     return summary("api.upward2.self_test");

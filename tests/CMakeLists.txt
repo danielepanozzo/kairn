@@ -4,7 +4,7 @@
 #   ctest --test-dir build --output-on-failure               the quick tier
 #   ctest --test-dir build/tests/full --output-on-failure    the full tier
 #
-# The quick tier is the tests of this directory, of api/ and of experimental/: the library, with
+# The quick tier is the tests of this directory and of api/: the library, with
 # this build's compiler and flags. The full tier is what left it to keep it quick: the same
 # cross-checks on more cases, the interpreter's enumerations of toy formats, and the tools' own
 # tests (the generator's, the oracle's, those of the cross-checks' guards, of the script of the
@@ -29,10 +29,6 @@
 #   add_subdirectory, in which Kairn prints nothing when configured and installs nothing unless
 #   asked (KAIRN_INSTALL), and one that uses them through find_package after this build tree is
 #   installed into a prefix under the build directory.
-# - The tests of the experimental headers, kairn/experimental/ (EXPERIMENTAL, NOT VERIFIED,
-#   opt-in), in experimental/ (label experimental): their exact checks, which are tests and not
-#   proofs, the guard of their opt-in, their example and a consumer project; with GCC- and
-#   Clang-style compilers only.
 
 find_package(Python3 COMPONENTS Interpreter)
 include(CheckCXXSourceCompiles)
@@ -41,11 +37,6 @@ include(CMakePushCheckState)
 # The tests of <kairn/upward.hpp>, the round-up interval (api/upward/, label upward): on by default;
 # a job that runs them on its own turns them off in the others.
 option(KAIRN_UPWARD_TESTS "Register the tests of kairn/upward.hpp, the round-up interval (label upward)" ON)
-# The tests of the experimental headers, kairn/experimental/ (EXPERIMENTAL, NOT VERIFIED, opt-in;
-# experimental/, label experimental): on by default; registered with GCC- and Clang-style compilers
-# only, since the headers refuse MSVC and Windows was never part of the experiments.
-option(KAIRN_EXPERIMENTAL_TESTS
-  "Register the tests of the experimental headers kairn/experimental/ (NOT VERIFIED; label experimental)" ON)
 
 # MSVC and clang-cl take MSVC-style options; everything else here takes GCC-style ones.
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC" OR
@@ -359,6 +350,35 @@ if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/gen/
   endif()
 endif()
 
+# The runners of the round-up interval of four limbs (gen/tests/upward4_runner.cpp; UNVERIFIED), for
+# crosscheck.compiled.upward4 (tests/crosscheck_upward4.py), the same three as for two limbs: the
+# kernels of include/kairn/gen/upward4.hpp (behind kairn/upward4.hpp), their array forms and the
+# compositions of gen/tests/upward4_compositions.inc, against the generator's interpreter. Not with
+# MSVC or clang-cl. About 11 seconds on an Apple M3 Max (the interpreter of four limbs, in parallel).
+set(_upward4_compiled "")
+if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/gen/tests/upward4_runner.cpp")
+  foreach(_variant register arrays numbers)
+    set(_target kairn-gen-upward4-runner-${_variant})
+    add_executable(${_target} "${PROJECT_SOURCE_DIR}/gen/tests/upward4_runner.cpp")
+    target_include_directories(${_target} PRIVATE "${PROJECT_SOURCE_DIR}/gen/tests")
+    target_link_libraries(${_target} PRIVATE kairn::upward kairn::fma)
+    target_compile_options(${_target} PRIVATE ${_warnings})
+    if(_variant STREQUAL "arrays")
+      target_compile_options(${_target} PRIVATE ${_isa_option})
+    elseif(_variant STREQUAL "numbers")
+      target_compile_definitions(${_target} PRIVATE KAIRN_UPWARD_FORM=KAIRN_UPWARD_FORM_NUMBERS)
+    endif()
+    list(APPEND _upward4_compiled --runner "upward4-${_variant}" "$<TARGET_FILE:${_target}>")
+  endforeach()
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME crosscheck.compiled.upward4
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/crosscheck_upward4.py" ${_upward4_compiled}
+        --jobs 4)
+    set_tests_properties(crosscheck.compiled.upward4 PROPERTIES TIMEOUT 900 PROCESSORS 4
+      LABELS "crosscheck;compiled;upward")
+  endif()
+endif()
+
 # --- The emulated formats (begin) ---------------------------------------------------------------
 #
 # tests/emulated/number.hpp is a floating-point type of a format chosen at run time, computed with
@@ -517,6 +537,14 @@ if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/obj
       COMMAND ${_objcode_command} --upward2 --tier quick --jobs 2
         --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward2")
     set_tests_properties(objcode.upward2 PROPERTIES TIMEOUT 600 PROCESSORS 2 LABELS "objcode;upward")
+  endif()
+  # objcode.upward4: the same of the kernels of four limbs (objcode/upward4_unit.cpp, objcode.py
+  # --upward4; UNVERIFIED), the guards' cold fallbacks called where gen/objcode_upward4.json lists them.
+  if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward4_unit.cpp")
+    add_test(NAME objcode.upward4
+      COMMAND ${_objcode_command} --upward4 --tier quick --jobs 2
+        --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward4")
+    set_tests_properties(objcode.upward4 PROPERTIES TIMEOUT 900 PROCESSORS 2 LABELS "objcode;upward")
   endif()
   message(STATUS "Kairn tests: the object code of every kernel with ${CMAKE_CXX_COMPILER_ID} "
     "(packed: ${_objcode_packed})")
@@ -1564,21 +1592,6 @@ if(KAIRN_INSTALL)
 endif()
 add_subdirectory(api)
 
-# --- The experimental headers -------------------------------------------------------------------
-#
-# The four-limb interval rounded upward of kairn/experimental/ (EXPERIMENTAL, NOT VERIFIED, opt-in:
-# docs/concepts/experimental.md): its exact checks, the guard of the opt-in, the example of its page
-# and a consumer project, in experimental/ (label experimental), which also defines the full tier's
-# (full/, full.experimental.*). Not with MSVC or clang-cl.
-set(_experimental_tests OFF)
-if(KAIRN_EXPERIMENTAL_TESTS AND NOT _msvc_style)
-  set(_experimental_tests ON)
-  add_subdirectory(experimental)
-elseif(KAIRN_EXPERIMENTAL_TESTS)
-  message(STATUS "Kairn tests: the experimental headers (NOT VERIFIED) have no test with MSVC or "
-    "clang-cl: the headers refuse MSVC, and Windows was never part of the experiments")
-endif()
-
 # --- The emulated formats: the cross-checks (begin) ---------------------------------------------
 #
 # The kernels printed for the emulated type (above), run by kairn-emulated-runner and
@@ -1668,11 +1681,9 @@ if(KAIRN_UPWARD_TESTS)
   if(NOT _msvc_style)
     get_property(_upward2_tests DIRECTORY api/upward2 PROPERTY TESTS)
     list(APPEND _quick_tests ${_upward2_tests})
+    get_property(_upward4_tests DIRECTORY api/upward4 PROPERTY TESTS)
+    list(APPEND _quick_tests ${_upward4_tests})
   endif()
-endif()
-if(_experimental_tests)
-  get_property(_experimental_quick DIRECTORY experimental PROPERTY TESTS)
-  list(APPEND _quick_tests ${_experimental_quick})
 endif()
 list(LENGTH _quick_tests _n_quick)
 

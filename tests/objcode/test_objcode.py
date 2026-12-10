@@ -507,6 +507,62 @@ class Upward2(unittest.TestCase):
         self.assertIsNone(kernels['upward_mul_2'])      # printed with branches
 
 
+class Upward4(unittest.TestCase):
+    """The check of the four-limb round-up interval (objcode.py --upward4, UNVERIFIED): the rule of two
+    limbs, the guard's fallback, and its expectations (gen/objcode_upward4.json)."""
+
+    count = Upward.count
+
+    def test_calls(self):
+        kernel = '__ZN5kairn3gen6upward12_GLOBAL__N_112upward_add_4EDv2_dS2_S2_S2_RS2_S3_'
+        two = '__ZN5kairn3gen6upward12_GLOBAL__N_120upward_to_interval_2EDv2_dS2_RS2_'
+        fallback = '__ZN5kairn3gen6upward12_GLOBAL__N_122upward_fallback_4_coldEDv2_dS2_S2_S2_Dv2_mRS2_S4_S4_S4_'
+        cold = '__ZN5kairn3gen6upward12_GLOBAL__N_117upward_mul_4_coldEDv2_dS2_'
+        arrays = '__ZN5kairn3gen6upward12_GLOBAL__N_119upward_add_4_arraysEPKdS4_m'
+        judge = objcode.judge_upward2
+        call = objcode.UPWARD4.kernel_call
+        for k in (kernel, two):
+            self.assertIn('a kernel is not inlined', judge(self.count(calls=[k]), None, None, kernel_call=call), k)
+        self.assertIsNone(judge(self.count(calls=[fallback, cold, arrays]), None, None, kernel_call=call))
+        fallbacks = ['upward_fallback_4_cold']
+        self.assertIsNone(objcode.judge_fallbacks(self.count(calls=[fallback]), True, fallbacks))
+        self.assertIsNone(objcode.judge_fallbacks(self.count(calls=[cold]), False, fallbacks))
+        self.assertIn('calls no fallback', objcode.judge_fallbacks(self.count(calls=[cold]), True, fallbacks))
+        self.assertIn('no guard', objcode.judge_fallbacks(self.count(calls=[fallback]), False, fallbacks))
+
+    def test_the_expectations(self):
+        kernels, arrays, fallbacks, guarded = objcode.load_upward4_expected()
+        self.assertEqual(sorted(arrays), ['upward_add_4', 'upward_mul_4', 'upward_sub_4'])
+        self.assertEqual(fallbacks, ['upward_fallback_4_cold'])
+        self.assertEqual(sorted(guarded), ['upward_add_4', 'upward_add_num_4', 'upward_mul_4', 'upward_mul_num_4',
+                                           'upward_radius_4', 'upward_sqr_4', 'upward_sub_4', 'upward_width_4'])
+        self.assertTrue(set(guarded) <= set(kernels))
+        for k, forms in kernels.items():
+            self.assertTrue(k.endswith('_4'), k)
+            if forms is not None:
+                self.assertEqual(sorted(forms), ['neon', 'numbers', 'sse2'], k)
+                self.assertEqual(forms['sse2'], forms['neon'], k)
+        for form in ('sse2', 'neon', 'numbers'):
+            self.assertEqual(kernels['upward_radius_4'][form], {'fused': 0, 'mul': 1}, form)
+            self.assertEqual(kernels['upward_add_4'][form], {'fused': 0, 'mul': 0}, form)
+        self.assertIsNone(kernels['upward_mul_4'])      # printed with branches
+
+    def test_the_compositions(self):
+        kernels = objcode.load_upward4_expected()[0]
+        two = objcode.load_upward2_expected(objcode.UPWARD2_EXPECTED)[0]
+        compositions = objcode.load_upward2_compositions(objcode.UPWARD4.compositions, objcode.UPWARD4)
+        self.assertGreaterEqual(len(compositions), 40)
+        for name, (called, products, negated) in compositions.items():
+            self.assertTrue(name.startswith('compose_'), name)
+            self.assertTrue(set(called) <= set(kernels) | set(two), name)
+            self.assertIn(products, (0, 1, 2), name)
+            self.assertLessEqual(negated, products, name)
+        self.assertEqual(sorted(n for n, c in compositions.items() if c[2]),
+                         ['compose_negprod_make_mul', 'compose_negprod_mul_num'])
+        self.assertEqual(objcode.compositions_expected({**two, **kernels}, ['upward_neg_4', 'upward_mul_special_4'], 0,
+                                                       'neon'), {'fused': 0, 'mul': 4})
+
+
 class Matrix(unittest.TestCase):
     def test_tiers(self):
         for family, size in (('gnu', 24), ('msvc', 9), ('clang-cl', 24)):

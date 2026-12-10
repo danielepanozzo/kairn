@@ -16,7 +16,8 @@ build's compiler, flags and options (the target kairn::upward).
     tests/crosscheck_upward2.py --runner LABEL EXECUTABLE [--runner ...] [--count N]
         [--compositions N] [--seed S] [--jobs J]
 
-Exit status 0 when every runner gave the interpreter's lines.
+Exit status 0 when every runner gave the interpreter's lines. tests/crosscheck_upward4.py runs the same
+for four limbs (main() with the generator's test of four limbs).
 """
 import argparse
 import os
@@ -33,8 +34,8 @@ import test_upward_cxx as U1C  # noqa: E402
 import test_upward2_cxx as T  # noqa: E402
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+def main(T=T, title='crosscheck_upward2', doc=__doc__):
+    p = argparse.ArgumentParser(description=doc.split('\n\n')[0])
     p.add_argument('--runner', nargs=2, action='append', metavar=('LABEL', 'EXECUTABLE'), required=True)
     p.add_argument('--count', type=int, default=T.N, help='random requests per kernel (default: the '
                    "generator's test's)")
@@ -47,7 +48,7 @@ def main():
     t0 = time.time()
     lines = T.requests(args.seed)
     text = '\n'.join(lines) + '\n'
-    print(f'crosscheck_upward2: {len(lines)} requests ({args.count} per kernel, {args.compositions} per '
+    print(f'{title}: {len(lines)} requests ({args.count} per kernel, {args.compositions} per '
           f'composition, seed {args.seed})', flush=True)
     want, failures = {}, []
     for label, exe in args.runner:
@@ -76,7 +77,7 @@ def main():
                 print(f'  {name}: {len(lines)} lines, the interpreter\'s', flush=True)
     for f in failures:
         print(f'  FAILED {f}', flush=True)
-    print(f'crosscheck_upward2: {"ok" if not failures else f"{len(failures)} failures"} '
+    print(f'{title}: {"ok" if not failures else f"{len(failures)} failures"} '
           f'({time.time() - t0:.1f} s)', flush=True)
     return 0 if not failures else 1
 

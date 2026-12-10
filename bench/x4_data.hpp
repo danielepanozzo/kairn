@@ -1,5 +1,6 @@
-// The benchmark of 1, 2 and 4 limbs (experiments/upward4/README.md, which says how to build and run
-// it): what the units x4_*.cpp share. EXPERIMENTAL, NOT VERIFIED, not part of the library. Requires
+// The benchmark of 1, 2 and 4 limbs (-DKAIRN_BENCH_UPWARD2=ON -DKAIRN_BENCH_UPWARD4=ON,
+// bench/CMakeLists.txt; begun for the experimental four-limb header, whose README,
+// experiments/upward4/README.md, recorded its runs): what the units x4_*.cpp share. Requires
 // the rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC
 // and Clang -frounding-math): the units of the round-up types (x4_type.cpp, x4_one.cpp) are compiled
 // with the option of the target kairn::upward and every timed function there holds one Scope; the
@@ -16,10 +17,11 @@
 // tp/sub, tp/mul, tp/mulpos (one sign), tp/mulzero (around zero), tp/mulrand (random signs, kRand per
 // call), tp/sqr, tp/sqrrand (the square on XR, random signs; four limbs only), sum/add (a chain of sums),
 // prod/mul and prod/mulrand (chains of products), tp/det3pt
-// (on points), tp/horner_pt (on points), tp/horner_i (on intervals). Backends: x4 (the four-limb type;
-// variants native and the forms), x4u (kairn::upward::Interval<double>, variant u1), x4d (the default
-// types: i1 Interval<double, 1>, b1 Ball<double, 1>, i2 Interval<double, 2>, b2 Ball<double, 2>), x4f
-// (plain double, variant double: the floor), x4a (the four-limb functions on arrays). The two-limb
+// (on points), tp/horner_pt (on points), tp/horner_i (on intervals). Backends: x4 (the four-limb type,
+// kairn/upward4.hpp, UNVERIFIED; variant native), x4u (kairn::upward::Interval<double>, variant u1),
+// x4d (the default types: i1 Interval<double, 1>, b1 Ball<double, 1>, i2 Interval<double, 2>, b2
+// Ball<double, 2>), x4f (plain double, variant double: the floor), x4a (the four-limb functions on
+// arrays, variants native and loop). The two-limb
 // round-up type is the backend x2 (x2_type.cpp) on the same operands.
 #pragma once
 

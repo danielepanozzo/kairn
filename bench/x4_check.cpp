@@ -1,5 +1,5 @@
 // The checks of the benchmark of 1, 2 and 4 limbs (bench/x4_data.hpp), made before anything is timed:
-// ordinary code, compiled as m2.cpp and run under rounding to nearest. EXPERIMENTAL, NOT VERIFIED.
+// ordinary code, compiled as m2.cpp and run under rounding to nearest. Tests, not proofs.
 //
 // Each function runs on cleared outputs, from rounding to nearest, and is refused if it leaves the C
 // library's mode or the control register (rounding control, flush to zero) other than it found it; its

@@ -85,7 +85,7 @@ needs only k = 4, never 3 or 8 (then A is cheaper by the generic induction's ove
 | `py/crosscheck.py` | Random cases through the C++ toy port and the Python model, compared value for value. |
 | `py/gen_cpp.py` | Traces the model's networks into straight-line C++ for any k: `cpp/gen_unrolled.hpp` (generated, not committed: about 200 KB; a comment before each network gives its operation count). |
 | `cpp/toy.hpp`, `cpp/exhaustive.cpp`, `cpp/run_exhaustive.sh` | The same networks on integers (exact), and the exhaustive runs over every pair of canonical expansions in small formats; `results/exhaustive/*.txt`. |
-| `cpp/timing.cpp` | The timing probe (Apple M3 Max). |
+| `cpp/timing.cpp` | The timing probe (Apple M3 Max). It times the experimental four-limb header for comparison, which has since been removed: it builds from a checkout of version 0.6.0 or earlier. |
 | `cpp/hybrid.hpp`, `cpp/mulv.hpp`, `py/mulfix.py`, `py/sample_mul.py` | Added after the probe ([section 13](#13-after-the-probe-the-products-accuracy-and-the-fallbacks-passes)): the hybrids of `qmul` and `mul_k`, the variants of `mul_k` and its repair, their binary64 samples; `cpp/exhaustive.cpp`'s modes `hyb`, `gen`, `same` and `passes`. |
 | `rocq/` | The machine-checked sample: definitions over lists for every k, the generic theorems, the instances, the per-k link ([below](#5-the-rocq-sample)). |
 
@@ -629,7 +629,7 @@ python3 py/crosscheck.py cpp/exhaustive 3000          # C++ and Python agree
 for g in k2 k3 k4; do sh cpp/run_exhaustive.sh 56 $g; done   # the exhaustive runs, into cpp/results/ (about an hour on 56 threads)
 python3 py/sample.py --n 2000 --procs 48 --ks 2,3,4   # binary64 samples
 python3 py/gen_cpp.py > cpp/gen_unrolled.hpp          # the traced C++
-clang++ -std=c++20 -O3 -DNDEBUG -ffp-contract=off -frounding-math -I../../include cpp/timing.cpp -o /tmp/timing
+clang++ -std=c++20 -O3 -DNDEBUG -ffp-contract=off -frounding-math -I../../include cpp/timing.cpp -o /tmp/timing   # with the include/ of 0.6.0 or earlier
 # the Rocq sample: copy rocq/ as proofs/upk/ in a checkout, then from proofs/upk/ (Rocq 9.0.1, Flocq 4.2.2):
 #   sh build.sh lib && sh build.sh && sh build.sh audit
 ```

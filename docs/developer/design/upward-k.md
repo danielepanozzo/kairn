@@ -863,6 +863,48 @@ probe's timing (Apple M3 Max, its own harness, no specials) had the generic sum 
 the header's 12.44 and its product before the repair (one case of the table, one operation fewer
 than the repaired) at 12.58 against 12.28.
 
+**As printed (step G4).** *(Chosen by the steps.)* Every guard of the sums and products
+([The fallback](#the-fallback)) is a branch, its fast path `[[likely]]` and its other arm the call of
+the fallback; the fallbacks of every guard are one listing up to names, so the header has one cold
+function, `upward_fallback_4_cold`, never inlined, that every guarded kernel calls. The array forms
+assume each guard passes, and the product's fast path too, and take a pack in which one fails again
+element by element through the one-register form; a pack in which an element has both operands
+containing zero is therefore taken element by element, where the experimental arrays header computes
+the two candidates packed. The products and the square keep the case splits of two limbs
+(`upward2_cpp.BRANCHED`): printed with every select a blend instead, the product took 20.6 ns
+against 14.9 and the product around zero 53 against 33 on the Apple M3 Max (the square no
+different). The benchmark unit is `bench/x4_gen.cpp`, backends `x4g` (the operators: the loops,
+chains, determinant and Horner of the benchmark of 1, 2 and 4 limbs) and `x4ga` (the functions on
+arrays), each function checked before it is timed.
+
+**First timings (step G4, 2026-12-09; no gate yet).** The generated kernel's median over the
+header's, `kairn-bench-up-LEVEL --reps 31 --filter x4g`, at `-O2` and `-O3`: on an Apple M3 Max
+with Apple clang 21 (NEON), two runs each, not pinned, one-minute load average 1.7 to 3.1; on an AMD
+EPYC 7452 with GCC 13 and Clang 18 (SSE2 with FMA, arrays AVX2), three runs each, pinned to one
+logical CPU of a shared machine whose one-minute load average was 33 to 35. Below 1 the generated
+kernel is the faster.
+
+| Entry | M3, Apple clang 21 | EPYC, GCC 13 | EPYC, Clang 18 |
+|---|---|---|---|
+| `tp/add`, `tp/sub` | 1.13-1.15 | 0.92-0.94 | 0.87-0.93 |
+| `sum/add` (chain) | 1.02-1.09 | 0.93-0.95 | 0.94-0.96 |
+| `tp/mul`, `mulpos`, `mulrand` | 1.13-1.21 | 1.05-1.17 | 1.05-1.10 |
+| `tp/mulzero` | 1.28-1.31 | 1.37 | 1.14-1.15 |
+| `tp/sqr`, `sqrrand` | 1.68-2.14 | 1.48-1.67 | 1.49-1.72 |
+| `prod/mul`, `prod/mulrand` (chains) | 1.72-1.73 | 1.13-1.25 | 1.16-1.24 |
+| `tp/det3pt` | 1.22 | 1.01 | 1.03-1.04 |
+| `tp/horner_pt`, `horner_i` | 1.29-1.41 | 1.08-1.09 | 1.10 |
+| arrays `add`, `sub` | 0.96-1.07 | 0.73-0.74 | 0.76-0.85 |
+| arrays `mul` | 1.24-1.26 | 1.05-1.07 | 0.75-1.21 (noisy) |
+
+The sums meet the gate's 5% on the EPYC and miss it on the M3 (their arrays meet it on both). The
+products one at a time miss it on both machines (ratios 1.05 to 1.37), the square the most (1.48 to
+2.14): it is `mul_k`'s whole network (22 products where the header's `qsqr` has 14: the later,
+optional step of [The other kernels](#the-other-kernels)). The chains of products on the M3 (1.72)
+are the largest miss after the square; why is not analyzed yet. The fast path of the sum calls the fallback with no
+spill around the call (the disassembly of the NEON sum, Apple clang `-O2`: the registers are saved
+in the cold arm only), so its cost on the M3 is the network's and the test's, not the call's.
+
 ## Interface, tests, CI, documentation, benchmarks
 
 - **Names** (decision 6): `kairn::upward::Interval<double, 4>` and `kairn::upward::View<double, 4>`
