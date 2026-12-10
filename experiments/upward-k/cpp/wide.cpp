@@ -44,6 +44,13 @@
 //   passes:           histogram of the guard's paths (0: canonical; n: after n passes; k-1: two limbs)
 //   P_hyp (sums, k >= 3): the network's results (before the guard) where the hypothesis P_hyp of
 //                     rocq/UpkPasses.v fails (py/w1/check_P.py's definition; see p_hyp below)
+// Compiled with -DUPK_BLOW=0 (step W2), the smaller B of the ALL-cases measures is 0 instead of 16: the
+// claims with no eta term, as proved in proofs/theories/UpwardKRealSumExcess.v.
+#ifndef UPK_BLOW
+#define UPK_BLOW 16
+#endif
+#define UPK_STR2(x) #x
+#define UPK_STR(x) UPK_STR2(x)
 #define UPK_TRACK 1
 #include "toy.hpp"
 #include "mulv.hpp"
@@ -243,7 +250,7 @@ static void record(Stat& st, int k, bool isprod, const V& x, const V& y, const V
     const I av = absI(v);
     // every case: the claims with B eta
     for (int b = 0; b < 2; ++b) {
-        const double B = b ? 64 : 16;
+        const double B = b ? 64 : UPK_BLOW;
         Worst& R = b ? st.rel64 : st.rel16;
         Worst& O = b ? st.ops64 : st.ops16;
         Worst& M = b ? st.mix64 : st.mix16;
@@ -323,7 +330,8 @@ static void report(const Stat& t, int k, bool isprod, const char* what) {
     for (int i = 0; i < 8; ++i) if (t.paths_far[i]) std::printf(" %d: %lld", i, t.paths_far[i]);
     std::printf("\n  far, v = 0: %lld cases, with E > 0: %lld (max E/eta %.4g)\n", t.v0far, t.v0far_pos, t.v0_eta);
     std::printf("  far, E >= |v|/8: %lld cases\n", t.big);
-    std::printf("  v = 0 with E > 16 eta: %lld; with E > 64 eta: %lld (no finite result-relative A)\n", t.inf16, t.inf64);
+    std::printf("  v = 0 with E > " UPK_STR(UPK_BLOW) " eta: %lld; with E > 64 eta: %lld (no finite result-relative A)\n",
+                t.inf16, t.inf64);
     if (!isprod && k >= 3) {
         std::printf("  P_hyp false on the network's result (before the guard): %lld (far: %lld)", t.pfail, t.pfail_far);
         if (!t.pfx.empty()) {
@@ -340,13 +348,13 @@ static void report(const Stat& t, int k, bool isprod, const char* what) {
     t.rel.print("far: E/(u^k|v|)");
     t.relT.print("far, |v|>=T: E/(u^k|v|)");
     t.net_rel.print("far, network: E/(u^k|v|)");
-    t.rel16.print("all: (E-16eta)/(u^k|v|)");
+    t.rel16.print("all: (E-" UPK_STR(UPK_BLOW) "eta)/(u^k|v|)");
     t.rel64.print("all: (E-64eta)/(u^k|v|)");
     t.ops.print("far: E/(u^k S)");
-    t.ops16.print("all: (E-16eta)/(u^k S)");
+    t.ops16.print("all: (E-" UPK_STR(UPK_BLOW) "eta)/(u^k S)");
     t.ops64.print("all: (E-64eta)/(u^k S)");
     t.mix.print("far: E/(u^k|v|+u^(k+1)S)");
-    t.mix16.print("all: (E-16eta)/mix");
+    t.mix16.print("all: (E-" UPK_STR(UPK_BLOW) "eta)/mix");
     t.mix64.print("all: (E-64eta)/mix");
     t.ev.print("far: E/|v|");
     if (!isprod) {

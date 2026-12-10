@@ -2347,3 +2347,26 @@ Print Assumptions UpwardKRealPassesNet.head_mult.
 Print Assumptions UpwardKRealPassesNet.add_k_P.
 Print Assumptions UpwardKRealPassesNet.gadd_k_passes.
 
+(* The excess of the guarded sum of k limbs, for every k >= 3, in the real model: the MIXED bound
+   2^(k+2) u^k |v| + D_k u^(k+1) (|x| + |y|), no term for underflow, for m >= k - 1 and under
+   4 <= prec and 2k + 1 <= 2^prec; its corollaries relative to the operands, to the result, and the
+   width of an interval sum of two lanes (UpwardKRealSumExcess.v). *)
+From Kairn Require UpwardKRealSumExcess.
+Print Assumptions UpwardKRealSumExcess.err_rel.
+Print Assumptions UpwardKRealSumExcess.RU_rel.
+Print Assumptions UpwardKRealSumExcess.canon_geo.
+Print Assumptions UpwardKRealSumExcess.casc_exact.
+Print Assumptions UpwardKRealSumExcess.heads_exact.
+Print Assumptions UpwardKRealSumExcess.gather_main.
+Print Assumptions UpwardKRealSumExcess.renorm_excess.
+Print Assumptions UpwardKRealSumExcess.renorm_top_excess.
+Print Assumptions UpwardKRealSumExcess.excess_algebra.
+Print Assumptions UpwardKRealSumExcess.add_k_excess_rho.
+Print Assumptions UpwardKRealSumExcess.gadd_excess.
+Print Assumptions UpwardKRealSumExcess.gadd_excess_mixed.
+Print Assumptions UpwardKRealSumExcess.gadd_excess_operands.
+Print Assumptions UpwardKRealSumExcess.gadd_excess_result.
+Print Assumptions UpwardKRealSumExcess.gadd_width.
+Print Assumptions UpwardKRealSumExcess.sum_D_3.
+Print Assumptions UpwardKRealSumExcess.sum_D_4.
+

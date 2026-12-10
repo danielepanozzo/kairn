@@ -56,7 +56,10 @@ words:
    at k = 4. What holds is a mixed bound, $D_k(u^k|v| + u^{k+1}(|x| + |y|)) + 16\eta$ with $D$ at
    most 3.9 at k = 3 and 6.6 at k = 4 measured
    ([section 14](#14-step-w1-the-width-claim-relative-to-the-result-and-the-passes)). The runs below
-   missed it: their "far from underflow" filter removed nearly all such cases.
+   missed it: their "far from underflow" filter removed nearly all such cases. *Added in step W2*:
+   the mixed bound is machine-checked for every k >= 3, without the $\eta$ term, under $p \ge 4$
+   and $2k + 1 \le 2^p$, with a proved $D_k$ far above the measured one (4480 at k = 3)
+   ([section 16](#16-step-w2-the-sums-mixed-bound-proved-for-every-k--3)).
 3. **The invariant needs a test from k = 3 on, and the fallback must renormalize up to k − 2 times.**
    The last pair of limbs is canonical by construction for every k; the others are not (rarely on
    random operands, but most results of deep cancellations). The four-limb design's fallback
@@ -99,6 +102,7 @@ needs only k = 4, never 3 or 8 (then A is cheaper by the generic induction's ove
 | `py/w1/`, `rocq/UpkPasses.v` | Added in step W1 ([section 14](#14-step-w1-the-width-claim-relative-to-the-result-and-the-passes)): the counterexamples to the width claim relative to the result, the candidate claims measured, the passes proved. `py/w1/sim.py` is an integer model of the blocks (counts of $\eta$) for fast searches; `t10.py` and `t12.py` the structural checks behind the proof of the passes; `wk.py`, `b64_sample.py`, `mechanism.py`, `counterexamples.py` the measurements of 14.4 on the exact model. |
 | `cpp/wide.cpp`, `cpp/run_wide.sh`, `cpp/b64check.cpp`, `py/w1/gen_b64.py`, `py/w1/wide_crosscheck.py` | Added in step W1: the exhaustive runs in wide formats (`toy.hpp`'s networks, with `UPK_TRACK` recording every rounding's argument), their cross-check against the Python model, and the binary64 cases on the hardware; `results/w1/`. |
 | `py/p1/check_levels.py` | Added in step P1 ([section 15](#15-step-p1-p_hyp-proved-under-two-hypotheses-on-the-precision)): the intermediate claims of the proof of `P_hyp`, measured where its hypotheses hold and where they fail; `results/p1/`. |
+| `py/w2/check_excess.py` | Added in step W2 ([section 16](#16-step-w2-the-sums-mixed-bound-proved-for-every-k--3)): the intermediate claims of the proof of the sum's mixed bound, checked on the exact model before the proof; `results/w2/`. |
 
 Nothing outside `experiments/upward-k/` was changed by the probe. The two models agree: 3000 random cases (precisions
 3 to 6, k = 1 to 5, sums and products) through the C++ port and the Python model, 0 differences
@@ -700,6 +704,17 @@ python3 py/p1/check_levels.py 3 4 20000 8 > results/p1/levels_p4.txt
 python3 py/p1/check_levels.py 4 8 10000 8 > results/p1/levels_p8.txt
 ```
 
+Section 16's checks (exact arithmetic; exit status 1 if any claim fails), and the runs of `wide.cpp`
+with $B = 0$ (one shown; the first line of each `results/w2/n_*.txt` gives its run's arguments, all on
+48 threads):
+
+```sh
+for p in 2 3 5 8 11 24; do python3 py/w2/check_excess.py 11 $p 20000 6 > results/w2/excess_p$p.txt; done
+python3 py/w2/check_excess.py 11 4 20000 8 > results/w2/excess_p4.txt   # seed, p, cases per k, largest k
+c++ -std=c++20 -O2 -pthread -DUPK_BLOW=0 -o cpp/wide0 cpp/wide.cpp
+cpp/wide0 sum 4 -18 3 2 -8 0 48 1 -18 > results/w2/n_k3_p4_m2_B0.txt    # about 4 minutes
+```
+
 ## 13. After the probe: the product's accuracy and the fallback's passes
 
 Added for the design page of the four-limb type (`docs/developer/design/upward-k.md`), with the same
@@ -1191,3 +1206,90 @@ either. The sum below a level never reached $-2\,\mathrm{ulp}(t_j)$, far inside 
 $-2^p\,\mathrm{ulp}(t_j)$: the count of step 2 is loose. *Argued*: a proof without the hypotheses
 would need that bound of 2 ulps, which depends on how the carried errors of one level compare with
 each other, not only on their number, and a separate argument for step 3 at $p \le 3$.
+
+## 16. Step W2: the sum's mixed bound proved, for every k >= 3
+
+Added in step W2 of the work breakdown. Claim 2 of 14.4, the *mixed* bound on the guarded sum's
+excess, is *machine-checked* in the library for every $k \ge 3$, with $B = 0$:
+`proofs/theories/UpwardKRealSumExcess.v`, in the build and the hand audit (the four allowed
+axioms). With $u = 2^{-p}$, $v$ = `lsum x + lsum y`, $E$ = `lsum (gadd m x y)` $- v$, and
+$|x|$, $|y|$ the magnitudes of the operands' *values* (`Rabs (lsum x)`, not of their heads), for
+canonical x and y of $k \ge 3$ limbs and $m \ge k - 1$ (the design's $m = k - 1$ included), under
+the hypotheses of `gadd_k_passes` (section 15: $p \ge 4$, $2k + 1 \le 2^p$) and none on underflow:
+
+- `gadd_excess`: $0 \le E \le 2^{k+2}u^k|v| + D_k u^{k+1}(|x| + |y|)$, with
+  $D_k = 2^{k+2}(3\beta_k + 8)$ and $\beta_k$ = `sum_lev k`, an explicit recursion on k
+  ($\beta_3 = 44$, $\beta_4 = 342$: $D_3 = 4480$, $D_4 = 66176$, `sum_D_3`, `sum_D_4`);
+- `gadd_excess_mixed`: $E \le D_k(u^k|v| + u^{k+1}(|x| + |y|))$, claim 2 with $B = 0$;
+- `gadd_excess_operands`: $E \le D_k(1 + u)u^k(|x| + |y|)$, claim 1;
+- `gadd_excess_result`: $E \le 2D_k u^k|v|$ when $|v| \ge u(|x| + |y|)$, claim 3;
+- `gadd_width`: for an interval sum whose two lanes are guarded sums of the same length (the upper
+  bound, and the negated lower bound), the width exceeds the exact one by at most the two lanes'
+  mixed bounds added;
+- `add_k_excess_rho`: the network before the guard (the guard returns its value), relative to
+  $\rho = 2u$ and to the heads: $E \le 3\rho^k|v| + (3\beta_k + 8)\rho^{k+1}(|x_0| + |y_0|)$.
+
+**The constants are not sharp**: $D_3 = 4480$ and $D_4 = 66176$ against the measured 3.87 and 6.53
+(14.4); the proof bounds every rounding by $\rho$ times its result, and the errors carried down to
+the bottom level by their count. **No $\eta$ term**: every rounding of the network rounds a sum of
+numbers of the format, a multiple of $\eta$, and its error, a multiple of $\eta$ less than one ulp
+of the result, is at most $\rho$ times the result; it is 0 when the result is subnormal
+(`err_rel`, `RU_rel`).
+
+**At k = 2** nothing new: `gadd` is `add_k` (`UpwardKRealInstances.gadd_2`); with $m = 0$ it is the
+shipped `add_r`, proved within $64u^2|v| + 16\eta$ for $p \ge 6$; the design's $m = 1$ is another
+network (`docs/developer/design/upward-k.md`, "The sum"), for which no bound is proved (measured within
+$3.94u^2|v|$, 14.4).
+
+**The proof** (*machine-checked*; the file's header gives the details). The excess is the sum of
+three roundings, $E = H + d_b + d_{rn}$; every other operation of the network is exact.
+
+1. *The heads* (`heads_exact`): $s_0 = \mathrm{RU}(x_0 + y_0)$ with $\varepsilon_0 = s_0 - (x_0 +
+   y_0) \le \rho|s_0|$; the cascade's differences are exact, its limbs below $\varepsilon_0$
+   decrease by $\rho$, and its last error is $H \le \rho^{k-1}\varepsilon_0$.
+2. *The levels* (`gather_main`): the operands' limbs and the pairs `two_sum_nonpos`$(x_i, y_i)$
+   decrease by $\rho$ (`canon_geo`, `zipw_geo`); every level above the bottom is exact; the bottom
+   level's sum rounds $2k - 3$ times, $d_b \le \beta_k\rho^k(\varepsilon_0 + \rho(|x_0| + |y_0|))$.
+3. *The top* `two_sum`$(s_0, t_1)$ is exact (section 15's `head_mult`), and the renormalization
+   of the aligned levels is exact but for its last sum (`renorm_top_excess`, `renorm_excess`):
+   $d_{rn} \le \rho^{k-1}|g + t_2 + \cdots + t_k|$.
+4. *The arithmetic* (`excess_algebra`, `head_le_value`): with $\rho \le 1/8$ ($p \ge 4$),
+   $|s_0| \le \frac87(|v| + \rho(|x_0| + |y_0|))$, the levels below $t_1$ sum to at most
+   $\rho^2(2|s_0| + 3(|x_0| + |y_0|))$ and $|x_0| \le \frac87|x|$.
+
+**Measured before the proof** (`py/w2/check_excess.py`, exact integer arithmetic on
+`py/w1/sim.py`, the operand classes of `py/p1/check_levels.py` plus opposite heads with the largest
+tails; small differences reach the subnormal range): each intermediate claim the proof states
+(the exact differences, the contractions, the levels' bounds, $E = H + d_b + d_{rn}$ against the
+network, the final bounds), 20 000 cases per precision and k; files `results/w2/excess_p*.txt`.
+No claim failed, including where the hypotheses fail ($p = 2$, 3; $k = 8$ at $p = 4$). The
+largest $E/(u^k|v| + u^{k+1}(|x| + |y|))$ met:
+
+| $p$ | k = 3 | k = 4 | k = 5 | k = 6 | hypotheses |
+|---|---|---|---|---|---|
+| 2 | 2.76 | 2.82 | 2.80 | 3.43 | fail ($p < 4$, $2k + 1 > 4$) |
+| 3 | 3.40 | 2.85 | 6.26 | 3.18 | fail ($p < 4$) |
+| 4 | 2.94 | 3.19 | 4.91 | 3.82 | hold (k = 7: 4.59; k = 8, where they fail: 4.56) |
+| 5 | 3.59 | 3.40 | 5.04 | 5.15 | hold |
+| 8 | 2.75 | 2.73 | 6.49 | 3.23 | hold |
+| 11 | 3.11 | 2.99 | 2.89 | 4.76 | hold |
+| 24 | 3.05 | 3.85 | 8.65 | 5.86 | hold |
+
+At k = 5 the samples go above the 3.71 of 14.4 (8.65 at $p = 24$): random searches, lower bounds of
+the constant, far below the proved $D_5$.
+
+**$B = 0$ measured on the C++ model** (`cpp/wide.cpp` compiled with `-DUPK_BLOW=0`: its measures over
+ALL cases, near underflow included, with no $\eta$ term; narrow formats, tails down to $\eta$ as in
+14.4's `n_*` runs; 48 threads of the machine of 14.4; files `results/w2/n_*_B0.txt`). No violation;
+the largest $E/(u^k|v| + u^{k+1}(|x| + |y|))$ over all cases, and no case with $v = 0$ and $E > 0$:
+
+| k | format | enumeration | cases | all cases, $B = 0$ | far from underflow |
+|---|---|---|---|---|---|
+| 3 | $p = 4$, $e_{\min} = -18$ | all tails | $7.2\cdot10^{9}$ | 3.44 | 3.44 |
+| 3 | $p = 5$, $e_{\min} = -20$ | D = 3, s = 2 | $1.6\cdot10^{10}$ | 3.55 | 3.55 |
+| 4 | $p = 4$, $e_{\min} = -18$ | D = 4, s = 16 | $8.2\cdot10^{9}$ | 5.55 | 0 (3% far, all exact) |
+| 3 | $p = 3$, $e_{\min} = -14$ | all tails | $6.4\cdot10^{7}$ | 2.98 | 2.98 |
+| 4 | $p = 3$, $e_{\min} = -16$ | all tails | $4.9\cdot10^{9}$ | 6.07 | 6.07 |
+
+The last two rows are outside the proof's hypotheses ($p < 4$). Relative to the result alone the
+same runs give no constant (28672 at k = 3, $p = 4$), as 14.1 found.

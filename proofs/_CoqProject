@@ -149,6 +149,7 @@ theories/UpwardKRealGuard.v
 theories/UpwardKRealInstances.v
 theories/UpwardKRealPasses.v
 theories/UpwardKRealPassesNet.v
+theories/UpwardKRealSumExcess.v
 theories/IeeeBridgeUp.v
 theories/IeeeUpwardVocabulary2.v
 gen/Upward2Model.v

@@ -1,0 +1,24 @@
+p 4 k 3 cases 20000 failures {}
+   E / (u^k |v| + u^(k+1) W)    2.9388
+   E / proved bound             0.0100
+   d_b / (rho^(k+1) X)          0.3113
+p 4 k 4 cases 20000 failures {}
+   E / (u^k |v| + u^(k+1) W)    3.1866
+   E / proved bound             0.0006
+   d_b / (rho^(k+1) X)          0.1818
+p 4 k 5 cases 20000 failures {}
+   E / (u^k |v| + u^(k+1) W)    4.9101
+   E / proved bound             0.0000
+   d_b / (rho^(k+1) X)          0.1090
+p 4 k 6 cases 20000 failures {}
+   E / (u^k |v| + u^(k+1) W)    3.8155
+   E / proved bound             0.0000
+   d_b / (rho^(k+1) X)          0.0580
+p 4 k 7 cases 20000 failures {}
+   E / (u^k |v| + u^(k+1) W)    4.5883
+   E / proved bound             0.0000
+   d_b / (rho^(k+1) X)          0.0448
+p 4 k 8 cases 20000 failures {}
+   E / (u^k |v| + u^(k+1) W)    4.5583
+   E / proved bound             0.0000
+   d_b / (rho^(k+1) X)          0.0110
