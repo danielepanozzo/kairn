@@ -5,7 +5,14 @@
    it depends on are printed, for the audit script to compare with the allow-list. Nothing else
    is printed. *)
 From Kairn.Gen Require Import Upward4Statements.
+From Kairn Require Ulet.
 From Kairn Require Import IeeeUpward4MulSpecial.
+
+(* The model (Upward4Model.v) writes each statement as Ulet.ulet E (fun x => ...): it is the
+   let x := E in ..., by reflexivity. *)
+Definition upward4_ulet_is_let :
+  forall (A B : Type) (a : A) (f : A -> B), Ulet.ulet a f = (let x := a in f x) :=
+  fun A B a f => eq_refl.
 
 Definition upward_mul_special_4_audit : upward_mul_special_4_spec := upward_mul_special_4_correct.
 Print Assumptions upward_mul_special_4_correct.

@@ -581,6 +581,28 @@ the product's link should take about a tenth of the sum's; at $k = 5$ the sizes 
 and $3.8\cdot10^{11}$, out of reach. **At $k = 4$ computation is enough** *(proposed)*: a few minutes
 in all for the four-limb proofs, in the CI's proof job.
 
+*(Chosen by the steps, on measurements of the four-limb proofs; replaces the paragraph above.)*
+Computation is not enough at $k = 4$: the generated model is far larger than the probe's term. The
+listing of `upward_add_4` has 477 statements (the guard's two passes and its fallback, the specials,
+both lanes), and its outputs with every `let` inlined have $10^{14}$ to $10^{15}$ nodes
+(`upward_mul_4`: 1499 statements, $10^{15}$ nodes and more). Rocq's kernel compares two terms by
+reducing them to weak head normal form, which substitutes every `let` (zeta), and its conversion
+shares nothing, so any comparison that is not syntactic walks the inlined term: a proof that takes
+the let-chain of `upward_add_4` apart one statement at a time costs, at each step, the remaining
+chain inlined (on an AMD EPYC 7452: 17 s at Qed for a prefix of 160 statements, $2.7\cdot10^{4}$
+nodes; the whole chain did not finish in 15 minutes). The four-limb model is therefore printed with
+`ulet E (fun x => ...)` in place of `let x := E in ...` (`proofs/theories/Ulet.v`: `ulet a f` is
+`f a` by definition, `ulet_let` states that it is the `let`, and `Upward4Audit.v` checks it by
+reflexivity). The weak head normal form stops at a constant, so the chain is compared as written:
+the walk (`UletWalk.v`), which turns the 477 statements of `upward_add_4` into named values with
+their equations, takes about 25 s of tactics and 8 s at Qed, and `Upward4Model.v` compiles in about 15 s
+instead of 11 minutes. The listings, the statements and every other generated file are unchanged.
+The link to the generic definitions is then made block by block, on named values: each block of the
+network (a two-sum, the cascade, a level, a pass of the renormalization, the test, the fallback)
+applied to named values equals other named values, by the one-step equations of
+`UpwardKRealUnfold.v`, and the generic theorems (`gadd_correct`, `safe_n_correct`) apply to the
+folded result.
+
 For a size above four, the scalable route is to compare programs, not terms: the network written once
 over an interface that can also emit the bridge's instructions, `add_k_prog k m`, with a theorem,
 once for every $k$, that running it on real numbers gives `add_k` (a simulation argument, one lemma per
