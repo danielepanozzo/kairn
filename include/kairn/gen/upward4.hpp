@@ -54,7 +54,7 @@ namespace kairn::gen::upward {
 // --- The exact kernels: the same result in every rounding mode and under every option.
 
 // upward_bounds_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> zl, zu: exact; printed straight.
-// gen/kairn_gen/upward_k.py: the heads. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the heads. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_bounds_4(__m128d x0, [[maybe_unused]] __m128d x1, [[maybe_unused]] __m128d x2, [[maybe_unused]] __m128d x3, double& zl_out, double& zu_out) noexcept {
     KAIRN_DETAIL_UPWARD_BARRIER(x0);
@@ -110,7 +110,7 @@ KAIRN_GEN_FORCEINLINE void upward_bounds_4(numbers<double> x0, [[maybe_unused]] 
 #endif
 
 // upward_empty_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> mask m: exact; printed straight.
-// gen/kairn_gen/upward_k.py: the upper head. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the upper head. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_empty_4(__m128d x0, [[maybe_unused]] __m128d x1, [[maybe_unused]] __m128d x2, [[maybe_unused]] __m128d x3, bool& m_out) noexcept {
     const double xu0 = _mm_cvtsd_f64(x0);
@@ -132,7 +132,7 @@ KAIRN_GEN_FORCEINLINE void upward_empty_4(numbers<double> x0, [[maybe_unused]] n
 #endif
 
 // upward_from_upward1_4(pair x = (xu, xn)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): exact; printed straight.
-// gen/kairn_gen/upward_k.py: the head, then later limbs +0 (a NaN kept). Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the head, then later limbs +0 (a NaN kept). Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_from_upward1_4(__m128d x, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     const __m128d eu_en = _mm_cmpunord_pd(x, x);
@@ -195,7 +195,7 @@ KAIRN_GEN_FORCEINLINE void upward_from_upward1_4(numbers<double> x, numbers<doub
 #endif
 
 // upward_from_upward2_4(pair xh = (xuh, xnh), pair xl = (xul, xnl)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): exact; printed straight.
-// gen/kairn_gen/upward_k.py: the two limbs, then later limbs +0. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the two limbs, then later limbs +0. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_from_upward2_4(__m128d xh, __m128d xl, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     const __m128d zu0_zn0 = xh;
@@ -258,7 +258,7 @@ KAIRN_GEN_FORCEINLINE void upward_from_upward2_4(numbers<double> xh, numbers<dou
 #endif
 
 // upward_make_4(lo, hi) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): exact; printed branches (case splits, fix-ups).
-// gen/kairn_gen/upward_k.py: the two-limb make, the later limbs 0. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the two-limb make, the later limbs 0. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_make_4(double lo, double hi, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_BARRIER(lo);
@@ -392,7 +392,7 @@ KAIRN_GEN_FORCEINLINE void upward_make_4(double lo, double hi, numbers<double>& 
 #endif
 
 // upward_neg_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): exact; printed straight.
-// gen/kairn_gen/upward_k.py: the lanes exchanged, limb by limb. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the lanes exchanged, limb by limb. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_neg_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     const __m128d x0_swap = _mm_shuffle_pd(x0, x0, 1);
@@ -465,7 +465,7 @@ KAIRN_GEN_FORCEINLINE void upward_neg_4(numbers<double> x0, numbers<double> x1, 
 #endif
 
 // upward_negative_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> mask m: exact; printed straight.
-// gen/kairn_gen/upward_k.py: the upper head. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the upper head. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_negative_4(__m128d x0, [[maybe_unused]] __m128d x1, [[maybe_unused]] __m128d x2, [[maybe_unused]] __m128d x3, bool& m_out) noexcept {
     const double xu0 = _mm_cvtsd_f64(x0);
@@ -487,7 +487,7 @@ KAIRN_GEN_FORCEINLINE void upward_negative_4(numbers<double> x0, [[maybe_unused]
 #endif
 
 // upward_positive_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> mask m: exact; printed straight.
-// gen/kairn_gen/upward_k.py: the lower head. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the lower head. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_positive_4(__m128d x0, [[maybe_unused]] __m128d x1, [[maybe_unused]] __m128d x2, [[maybe_unused]] __m128d x3, bool& m_out) noexcept {
     const double xn0 = _mm_cvtsd_f64(_mm_unpackhi_pd(x0, x0));
@@ -509,7 +509,7 @@ KAIRN_GEN_FORCEINLINE void upward_positive_4(numbers<double> x0, [[maybe_unused]
 #endif
 
 // upward_to_upward1_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> pair z = (zu, zn): exact; printed straight.
-// gen/kairn_gen/upward_k.py: the heads. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the heads. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_to_upward1_4(__m128d x0, [[maybe_unused]] __m128d x1, [[maybe_unused]] __m128d x2, [[maybe_unused]] __m128d x3, __m128d& z_out) noexcept {
     const __m128d zu_zn = x0;
@@ -535,7 +535,7 @@ KAIRN_GEN_FORCEINLINE void upward_to_upward1_4(numbers<double> x0, [[maybe_unuse
 #endif
 
 // upward_to_upward2_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> pair zh = (zuh, znh), pair zl = (zul, znl): exact; printed straight.
-// gen/kairn_gen/upward_k.py: the first two limbs. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the first two limbs. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_to_upward2_4(__m128d x0, __m128d x1, [[maybe_unused]] __m128d x2, [[maybe_unused]] __m128d x3, __m128d& zh_out, __m128d& zl_out) noexcept {
     const __m128d zuh_znh = x0;
@@ -574,7 +574,7 @@ KAIRN_GEN_FORCEINLINE void upward_to_upward2_4(numbers<double> x0, numbers<doubl
 #endif
 
 // upward_zero_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> mask m: exact; printed straight.
-// gen/kairn_gen/upward_k.py: the heads. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the heads. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_zero_4(__m128d x0, [[maybe_unused]] __m128d x1, [[maybe_unused]] __m128d x2, [[maybe_unused]] __m128d x3, bool& m_out) noexcept {
     const double xn0 = _mm_cvtsd_f64(_mm_unpackhi_pd(x0, x0));
@@ -1059,7 +1059,7 @@ inline KAIRN_DETAIL_COLD void upward_fallback_4_cold(numbers<double> rn40u_rn40n
 #endif
 
 // upward_add_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), pair y0 = (yu0, yn0), pair y1 = (yu1, yn1), pair y2 = (yu2, yn2), pair y3 = (yu3, yn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): rounds upward; printed straight, its guard a branch to the fallback.
-// gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3), the guard and the specials. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3), the guard and the specials. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_add_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d y0, __m128d y1, __m128d y2, __m128d y3, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_PIN(x0);
@@ -1777,7 +1777,7 @@ KAIRN_GEN_FORCEINLINE void upward_add_4(numbers<double> x0, numbers<double> x1, 
 #endif
 
 // upward_add_num_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), t) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): rounds upward; printed branches (case splits, fix-ups), its guard a branch to the fallback.
-// gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) with y = (t, 0, 0, 0), the guard and the specials. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) with y = (t, 0, 0, 0), the guard and the specials. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_add_num_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, double t, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_PIN(x0);
@@ -2406,7 +2406,7 @@ KAIRN_GEN_FORCEINLINE void upward_add_num_4(numbers<double> x0, numbers<double> 
 #endif
 
 // upward_mul_special_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), pair y0 = (yu0, yn0), pair y1 = (yu1, yn1), pair y2 = (yu2, yn2), pair y3 = (yu3, yn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): rounds upward; printed straight.
-// gen/kairn_gen/upward_k.py: upward_mul_1 on the heads, padded with later limbs +0. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: upward_mul_1 on the heads, padded with later limbs +0. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_mul_special_4(__m128d x0, [[maybe_unused]] __m128d x1, [[maybe_unused]] __m128d x2, [[maybe_unused]] __m128d x3, __m128d y0, [[maybe_unused]] __m128d y1, [[maybe_unused]] __m128d y2, [[maybe_unused]] __m128d y3, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_PIN(x0);
@@ -2554,7 +2554,7 @@ KAIRN_GEN_FORCEINLINE void upward_mul_special_4(numbers<double> x0, [[maybe_unus
 inline KAIRN_DETAIL_COLD void upward_mul_special_4_cold(pair<double> x0, pair<double> x1, pair<double> x2, pair<double> x3, pair<double> y0, pair<double> y1, pair<double> y2, pair<double> y3, pair<double>& z0_out, pair<double>& z1_out, pair<double>& z2_out, pair<double>& z3_out) noexcept { upward_mul_special_4(x0, x1, x2, x3, y0, y1, y2, y3, z0_out, z1_out, z2_out, z3_out); }
 
 // upward_mul_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), pair y0 = (yu0, yn0), pair y1 = (yu1, yn1), pair y2 = (yu2, yn2), pair y3 = (yu3, yn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): rounds upward; printed branches (case splits, fix-ups), its guard a branch to the fallback.
-// gen/kairn_gen/upward_k.py: mul_k (k = 4) in the case table, the guard, the clamp, lexmax; the slow path upward_mul_special_4. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: mul_k (k = 4) in the case table, the guard, the clamp, lexmax; the slow path upward_mul_special_4. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_mul_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d y0, __m128d y1, __m128d y2, __m128d y3, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_PIN(x0);
@@ -9251,7 +9251,7 @@ KAIRN_GEN_FORCEINLINE void upward_mul_4(numbers<double> x0, numbers<double> x1, 
 #endif
 
 // upward_mul_num_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), t) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): rounds upward; printed branches (case splits, fix-ups), its guard a branch to the fallback.
-// gen/kairn_gen/upward_k.py: mul_k (k = 4) with Q = (|t|, 0, 0, 0), the guard and the clamp; the slow path upward_mul_special_4. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: mul_k (k = 4) with Q = (|t|, 0, 0, 0), the guard and the clamp; the slow path upward_mul_special_4. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_mul_num_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, double t, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_PIN(x0);
@@ -10289,7 +10289,7 @@ KAIRN_GEN_FORCEINLINE void upward_mul_num_4(numbers<double> x0, numbers<double> 
 #endif
 
 // upward_radius_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> r: rounds upward; printed straight.
-// gen/kairn_gen/upward_k.py: RU of half the head of upward_add_4(x, -x). Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: RU of half the head of upward_add_4(x, -x). Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_radius_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, double& r_out) noexcept {
     KAIRN_DETAIL_UPWARD_PIN(x0);
@@ -10364,7 +10364,7 @@ KAIRN_GEN_FORCEINLINE void upward_radius_4(numbers<double> x0, numbers<double> x
 #endif
 
 // upward_sqr_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): rounds upward; printed branches (case splits, fix-ups), its guard a branch to the fallback.
-// gen/kairn_gen/upward_k.py: mul_k (k = 4) of (M, m) by (M, -m), the guard and the clamp; the slow path upward_mul_special_4. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: mul_k (k = 4) of (M, m) by (M, -m), the guard and the clamp; the slow path upward_mul_special_4. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_sqr_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_PIN(x0);
@@ -12730,7 +12730,7 @@ KAIRN_GEN_FORCEINLINE void upward_sqr_4(numbers<double> x0, numbers<double> x1, 
 #endif
 
 // upward_sub_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), pair y0 = (yu0, yn0), pair y1 = (yu1, yn1), pair y2 = (yu2, yn2), pair y3 = (yu3, yn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): rounds upward; printed straight, its guard a branch to the fallback.
-// gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) on the lanes of y exchanged, the guard and the specials. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3) on the lanes of y exchanged, the guard and the specials. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_sub_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d y0, __m128d y1, __m128d y2, __m128d y3, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_PIN(x0);
@@ -13456,7 +13456,7 @@ KAIRN_GEN_FORCEINLINE void upward_sub_4(numbers<double> x0, numbers<double> x1, 
 #endif
 
 // upward_width_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> w: rounds upward; printed straight.
-// gen/kairn_gen/upward_k.py: the head of upward_add_4(x, -x). Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the head of upward_add_4(x, -x). Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_width_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, double& w_out) noexcept {
     KAIRN_DETAIL_UPWARD_PIN(x0);
@@ -13531,7 +13531,7 @@ KAIRN_GEN_FORCEINLINE void upward_width_4(numbers<double> x0, numbers<double> x1
 #endif
 
 // upward_from_interval_4(xl, xu) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): rounds upward; printed branches (case splits, fix-ups).
-// gen/kairn_gen/upward_k.py: the peel of kairn/experimental/upward4.hpp, lane by lane. Status: unverified (IEEE model only).
+// gen/kairn_gen/upward_k.py: the peel of kairn/experimental/upward4.hpp, lane by lane. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_from_interval_4(double xl0, double xl1, double xu0, double xu1, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_BARRIER(xl0);
@@ -16256,47 +16256,47 @@ inline void upward_mul_4_arrays(const double* xu0_in, const double* xn0_in, cons
 // exactly when gen/claims_upward4.json gives K the IEEE-model status proved.
 namespace bounds {
 template <class T> struct upward_add_4;
-template <> struct upward_add_4<double> { static constexpr bool proved = false; };
+template <> struct upward_add_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_add_num_4;
-template <> struct upward_add_num_4<double> { static constexpr bool proved = false; };
+template <> struct upward_add_num_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_bounds_4;
-template <> struct upward_bounds_4<double> { static constexpr bool proved = false; };
+template <> struct upward_bounds_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_empty_4;
-template <> struct upward_empty_4<double> { static constexpr bool proved = false; };
+template <> struct upward_empty_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_from_upward1_4;
-template <> struct upward_from_upward1_4<double> { static constexpr bool proved = false; };
+template <> struct upward_from_upward1_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_from_upward2_4;
-template <> struct upward_from_upward2_4<double> { static constexpr bool proved = false; };
+template <> struct upward_from_upward2_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_make_4;
-template <> struct upward_make_4<double> { static constexpr bool proved = false; };
+template <> struct upward_make_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_mul_special_4;
-template <> struct upward_mul_special_4<double> { static constexpr bool proved = false; };
+template <> struct upward_mul_special_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_mul_4;
-template <> struct upward_mul_4<double> { static constexpr bool proved = false; };
+template <> struct upward_mul_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_mul_num_4;
-template <> struct upward_mul_num_4<double> { static constexpr bool proved = false; };
+template <> struct upward_mul_num_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_neg_4;
-template <> struct upward_neg_4<double> { static constexpr bool proved = false; };
+template <> struct upward_neg_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_negative_4;
-template <> struct upward_negative_4<double> { static constexpr bool proved = false; };
+template <> struct upward_negative_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_positive_4;
-template <> struct upward_positive_4<double> { static constexpr bool proved = false; };
+template <> struct upward_positive_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_radius_4;
-template <> struct upward_radius_4<double> { static constexpr bool proved = false; };
+template <> struct upward_radius_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_sqr_4;
-template <> struct upward_sqr_4<double> { static constexpr bool proved = false; };
+template <> struct upward_sqr_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_sub_4;
-template <> struct upward_sub_4<double> { static constexpr bool proved = false; };
+template <> struct upward_sub_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_to_upward1_4;
-template <> struct upward_to_upward1_4<double> { static constexpr bool proved = false; };
+template <> struct upward_to_upward1_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_to_upward2_4;
-template <> struct upward_to_upward2_4<double> { static constexpr bool proved = false; };
+template <> struct upward_to_upward2_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_width_4;
-template <> struct upward_width_4<double> { static constexpr bool proved = false; };
+template <> struct upward_width_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_zero_4;
-template <> struct upward_zero_4<double> { static constexpr bool proved = false; };
+template <> struct upward_zero_4<double> { static constexpr bool proved = true; };
 template <class T> struct upward_from_interval_4;
-template <> struct upward_from_interval_4<double> { static constexpr bool proved = false; };
+template <> struct upward_from_interval_4<double> { static constexpr bool proved = true; };
 }  // namespace bounds
 
 // --- The stored results of the self-check of four limbs (the two-limb one's of
