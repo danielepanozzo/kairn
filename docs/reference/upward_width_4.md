@@ -32,7 +32,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - $w = +\infty$ when $X$ is nonempty and unbounded.
 - When $X$ is nonempty and bounded, of width $W = (x_{u0} + x_{u1} + x_{u2} + x_{u3}) + (x_{n0} + x_{n1} + x_{n2} + x_{n3})$: $W \le w$. No bound of $w$ from above is claimed.
 
-Proved for every binary format with a precision of at least 1 bit, its sums rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 1 bit, its sums rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 

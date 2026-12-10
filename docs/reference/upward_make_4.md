@@ -36,7 +36,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - If the bounds are reversed, $\mathit{hi} < \mathit{lo}$ as extended real numbers ($[+\infty, -\infty]$ among them): $Z$ is the empty set.
 - If $\mathit{lo} \le \mathit{hi}$, $\mathit{lo} < +\infty$ and $\mathit{hi} > -\infty$: $Z$ is $[\mathit{lo}, \mathit{hi}]$, $-(z_{n0} + z_{n1} + z_{n2} + z_{n3}) = \mathit{lo}$ and $z_{u0} + z_{u1} + z_{u2} + z_{u3} = \mathit{hi}$ as extended real numbers, and every later limb is a zero.
 
-Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 

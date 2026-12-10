@@ -1319,7 +1319,11 @@ would halve it.
   `Interval<T, k>`. Decision 6 takes the first.
 - **`double` only**, as the experimental types: `Interval<float, 2>` is refused by a
   `static_assert` until it is tested; the statements are for every precision, so it would need no
-  new proof.
+  new proof. *(Since: the generated kernels of two and four limbs have their `float` forms, the same
+  listings in `float` registers and `fmaf`'s one rounding, tested as those of `double` are (the
+  compiled runners in binary32, the self-check, the object-code check); the audit checks every
+  theorem at binary32 as at binary64, every minimum precision being at most 7. The types are not
+  changed yet: the `static_assert` stays until they are tested.)*
 - **The scope** is `kairn::upward::Scope`, as for one limb; MSVC refused, as by the experimental
   headers (rule U6 is kept, so that MSVC could be added later with its own job).
 - **The members and functions** are those of the experimental types, with the same names; the

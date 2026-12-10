@@ -11,9 +11,10 @@
 //
 // NAME, IN, OUT and ROUNDING as in gen/tests/upward4_kernels.inc (in[i], out[i]: the limbs by position
 // among the inputs and outputs, a state its eight limbs as stored, u0 n0 u1 n1 u2 n2 u3 n3; mo[i] the
-// masks; P the pair type); KERNELS the kernels the body calls, in order; PRODUCTS the number of
-// multiplications the body computes itself (the program's own products, in the mode of the
-// composition), NEGATED how many of them it negates, -(a * b). The runner gen/tests/upward4_runner.cpp
+// masks; P the pair type and T the limb type, double or float: the runner and the unit have a table
+// of each); KERNELS the kernels the body calls, in order; PRODUCTS the number of multiplications the
+// body computes itself (the program's own products, in the mode of the composition), NEGATED how
+// many of them it negates, -(a * b). The runner gen/tests/upward4_runner.cpp
 // completes them as kernels, and gen/tests/test_upward4_cxx.py (COMPOSITIONS, the same compositions run
 // kernel by kernel by the interpreter) compares its lines byte for byte; tests/objcode/upward4_unit.cpp
 // makes each one a function, whose fused multiply-adds, multiplications and additions objcode.py
@@ -70,9 +71,9 @@ KAIRN_UPWARD4_COMPOSITION(compose_neg_mul_num, "lllllllll", "llllllll", 'u', "up
     KAIRN_C4_ABCD KAIRN_C4_Z upward_neg_4(KAIRN_C4_X, a_, b_, c_, d_);
     upward_mul_num_4(a_, b_, c_, d_, in[8], z0_, z1_, z2_, z3_); KAIRN_C4_OUT(z0_, z1_, z2_, z3_))
 KAIRN_UPWARD4_COMPOSITION(compose_neg_width, "llllllll", "l", 'u', "upward_neg_4 upward_width_4", 0, 0,
-    KAIRN_C4_ABCD double w_; upward_neg_4(KAIRN_C4_X, a_, b_, c_, d_); upward_width_4(a_, b_, c_, d_, w_); out[0] = w_;)
+    KAIRN_C4_ABCD T w_; upward_neg_4(KAIRN_C4_X, a_, b_, c_, d_); upward_width_4(a_, b_, c_, d_, w_); out[0] = w_;)
 KAIRN_UPWARD4_COMPOSITION(compose_neg_radius, "llllllll", "l", 'u', "upward_neg_4 upward_radius_4", 0, 0,
-    KAIRN_C4_ABCD double r_; upward_neg_4(KAIRN_C4_X, a_, b_, c_, d_); upward_radius_4(a_, b_, c_, d_, r_); out[0] = r_;)
+    KAIRN_C4_ABCD T r_; upward_neg_4(KAIRN_C4_X, a_, b_, c_, d_); upward_radius_4(a_, b_, c_, d_, r_); out[0] = r_;)
 
 // --- The conversions from one and two limbs (exact moves) into the sum, the product, the square and
 // the product by a number; a conversion to one and to two limbs and back into a product.
@@ -112,11 +113,11 @@ KAIRN_UPWARD4_COMPOSITION(compose_to2_from2_mul, "llllllllllllllll", "llllllll",
 // --- The conversion to the default type: upward_to_upward2_4 (exact) into upward_to_interval_2 (to
 // nearest, outside a scope), after the negation too.
 KAIRN_UPWARD4_COMPOSITION(compose_to2_to_interval, "llllllll", "llll", 'n', "upward_to_upward2_4 upward_to_interval_2", 0, 0,
-    P h_; P l_; double l0_; double l1_; double h0_; double h1_; upward_to_upward2_4(KAIRN_C4_X, h_, l_);
+    P h_; P l_; T l0_; T l1_; T h0_; T h1_; upward_to_upward2_4(KAIRN_C4_X, h_, l_);
     upward_to_interval_2(h_, l_, l0_, l1_, h0_, h1_); out[0] = l0_; out[1] = l1_; out[2] = h0_; out[3] = h1_;)
 KAIRN_UPWARD4_COMPOSITION(compose_neg_to2_to_interval, "llllllll", "llll", 'n',
                           "upward_neg_4 upward_to_upward2_4 upward_to_interval_2", 0, 0,
-    KAIRN_C4_ABCD P h_; P l_; double l0_; double l1_; double h0_; double h1_; upward_neg_4(KAIRN_C4_X, a_, b_, c_, d_);
+    KAIRN_C4_ABCD P h_; P l_; T l0_; T l1_; T h0_; T h1_; upward_neg_4(KAIRN_C4_X, a_, b_, c_, d_);
     upward_to_upward2_4(a_, b_, c_, d_, h_, l_); upward_to_interval_2(h_, l_, l0_, l1_, h0_, h1_);
     out[0] = l0_; out[1] = l1_; out[2] = h0_; out[3] = h1_;)
 
@@ -143,9 +144,9 @@ KAIRN_UPWARD4_COMPOSITION(compose_make_mul_num, "lll", "llllllll", 'u', "upward_
     KAIRN_C4_ABCD KAIRN_C4_Z upward_make_4(in[0], in[1], a_, b_, c_, d_);
     upward_mul_num_4(a_, b_, c_, d_, in[2], z0_, z1_, z2_, z3_); KAIRN_C4_OUT(z0_, z1_, z2_, z3_))
 KAIRN_UPWARD4_COMPOSITION(compose_make_width, "ll", "l", 'u', "upward_make_4 upward_width_4", 0, 0,
-    KAIRN_C4_ABCD double w_; upward_make_4(in[0], in[1], a_, b_, c_, d_); upward_width_4(a_, b_, c_, d_, w_); out[0] = w_;)
+    KAIRN_C4_ABCD T w_; upward_make_4(in[0], in[1], a_, b_, c_, d_); upward_width_4(a_, b_, c_, d_, w_); out[0] = w_;)
 KAIRN_UPWARD4_COMPOSITION(compose_make_radius, "ll", "l", 'u', "upward_make_4 upward_radius_4", 0, 0,
-    KAIRN_C4_ABCD double r_; upward_make_4(in[0], in[1], a_, b_, c_, d_); upward_radius_4(a_, b_, c_, d_, r_); out[0] = r_;)
+    KAIRN_C4_ABCD T r_; upward_make_4(in[0], in[1], a_, b_, c_, d_); upward_radius_4(a_, b_, c_, d_, r_); out[0] = r_;)
 
 // --- The program's own arithmetic into the kernels: a product (rounded in the composition's mode) and
 // the negation of one as the bounds given to upward_make_4, as a one-limb state given to
@@ -176,7 +177,7 @@ KAIRN_UPWARD4_COMPOSITION(compose_prod_from1_mul, "llllllllllll", "llllllll", 'u
     upward_mul_4(a_, b_, c_, d_, KAIRN_C4_AT(4), z0_, z1_, z2_, z3_); KAIRN_C4_OUT(z0_, z1_, z2_, z3_))
 KAIRN_UPWARD4_COMPOSITION(compose_prod_from2_mul, "llllllllllll", "llllllll", 'u', "upward_from_upward2_4 upward_mul_4", 2, 0,
     KAIRN_C4_ABCD KAIRN_C4_Z
-    upward_from_upward2_4(pair_make(in[0] * in[1], in[2] * in[3]), pair_make(0.0, 0.0), a_, b_, c_, d_);
+    upward_from_upward2_4(pair_make(in[0] * in[1], in[2] * in[3]), pair_make(T(0), T(0)), a_, b_, c_, d_);
     upward_mul_4(a_, b_, c_, d_, KAIRN_C4_AT(4), z0_, z1_, z2_, z3_); KAIRN_C4_OUT(z0_, z1_, z2_, z3_))
 KAIRN_UPWARD4_COMPOSITION(compose_prod_add_num, "llllllllll", "llllllll", 'u', "upward_add_num_4", 1, 0,
     KAIRN_C4_Z upward_add_num_4(KAIRN_C4_X, in[8] * in[9], z0_, z1_, z2_, z3_); KAIRN_C4_OUT(z0_, z1_, z2_, z3_))
@@ -219,6 +220,6 @@ KAIRN_UPWARD4_COMPOSITION(compose_add_to2, "llllllllllllllll", "llll", 'u', "upw
     out[0] = pair_upper(h_); out[1] = pair_nlower(h_); out[2] = pair_upper(l_); out[3] = pair_nlower(l_);)
 KAIRN_UPWARD4_COMPOSITION(compose_bounds_make_mul, "llllllllllllllll", "llllllll", 'u',
                           "upward_bounds_4 upward_make_4 upward_mul_4", 0, 0,
-    KAIRN_C4_ABCD KAIRN_C4_Z double lo_; double hi_; upward_bounds_4(KAIRN_C4_X, lo_, hi_);
+    KAIRN_C4_ABCD KAIRN_C4_Z T lo_; T hi_; upward_bounds_4(KAIRN_C4_X, lo_, hi_);
     upward_make_4(lo_, hi_, a_, b_, c_, d_);
     upward_mul_4(a_, b_, c_, d_, KAIRN_C4_Y, z0_, z1_, z2_, z3_); KAIRN_C4_OUT(z0_, z1_, z2_, z3_))

@@ -33,7 +33,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - **I3.** $Z$ and $X$ have the same members: the same set, exactly.
 - **I4.** For a nonempty $X$, the same bounds as extended real numbers: $-(z_{nh} + z_{nl}) = -x_n$ and $z_{uh} + z_{ul} = x_u$.
 
-Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 

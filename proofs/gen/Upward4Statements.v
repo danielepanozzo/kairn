@@ -10,7 +10,9 @@
    le0, lt0 and same with their properties (IeeeUpwardOperations.v); the sums and the products
    are rounded toward +infinity, and emin = 3 - emax - prec. A state of four limbs is two lists,
    [u0; u1; u2; u3] and [n0; n1; n2; n3]. A hand-written proof of statement S is a theorem whose
-   type is exactly S. *)
+   type is exactly S. The formats of the C++ types are instances: binary64 (`double`, prec = 53,
+   emax = 1024) and binary32 (`float`, prec = 24, emax = 128), each at or above every kernel's
+   minimum precision; Upward4Audit.v checks every proved theorem at both. *)
 From Stdlib Require Import Reals ZArith List.
 From Flocq Require Import Core Binary.
 From Kairn Require Import IeeeVocabulary IeeeIntervalVocabulary IeeeUpwardOperations IeeeUpwardVocabulary IeeeUpwardVocabulary2 IeeeUpwardVocabularyK.

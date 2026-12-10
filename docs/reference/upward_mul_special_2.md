@@ -35,7 +35,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - **I4.** No distance from the bounds of $Z$ to those of the exact range is claimed: $Z$ contains the range (I3), and nothing is said of how much wider it is.
 - **I5.** If $Z$ is bounded, every member $z$ of the exact range satisfies $\lvert z\rvert \le \Omega$, the largest finite number of the format.
 
-Proved for every binary format with a precision of at least 1 bit, its products rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 1 bit, its products rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 

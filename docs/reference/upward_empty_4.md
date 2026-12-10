@@ -30,7 +30,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 
 - $m$ is true exactly when $X$ is empty: the answer is exact.
 
-Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 

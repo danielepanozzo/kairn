@@ -8,7 +8,9 @@
    le0, lt0 and same with their properties (IeeeUpwardOperations.v); the sums and the products
    are rounded toward +infinity, and emin = 3 - emax - prec. A state of two limbs is written
    bound-major, uh ul nh nl. A hand-written proof of statement S is a theorem whose type is
-   exactly S. *)
+   exactly S. The formats of the C++ types are instances: binary64 (`double`, prec = 53,
+   emax = 1024) and binary32 (`float`, prec = 24, emax = 128), each at or above every kernel's
+   minimum precision; Upward2Audit.v checks every theorem at both. *)
 From Stdlib Require Import Reals ZArith.
 From Flocq Require Import Core Binary.
 From Kairn Require Import IeeeVocabulary IeeeIntervalVocabulary IeeeUpwardOperations IeeeUpwardVocabulary IeeeUpwardVocabulary2.

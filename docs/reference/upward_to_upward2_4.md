@@ -35,7 +35,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - **I4.** For a nonempty $X$, where $\ell$ and $h$ are the greatest lower bound and the least upper bound of the exact range $\{\, x : x \in X \,\}$, as extended real numbers: $z_{uh} + z_{ul}$ is the least value of a bound of two limbs (an upper-normalized pair, or $(+\infty, 0)$) that is at least $h$, and $z_{nh} + z_{nl}$ the least that is at least $-\ell$: each bound of the range rounded outward to two limbs.
 - **I5.** For bounded $X$, $Z$ is bounded exactly when every member $z$ of the exact range satisfies $\lvert z\rvert \le \Omega$, the largest finite number of the format.
 
-Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 

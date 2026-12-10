@@ -2303,7 +2303,8 @@ The CI runs them in its Linux and macOS jobs; its Windows jobs have none.
   below (random cases of every stratum per kernel, every pair of special operands, and the
   compositions of `gen/tests/upward2_compositions.inc`) and compares its lines, the arrays' too, byte
   for byte with the interpreter's in the runner's machine forms: 300 cases per kernel and 150 per
-  composition in the quick tier, 6 000 and 3 000 in the full tier.
+  composition in the quick tier, 6 000 and 3 000 in the full tier, each in binary64 (the kernels of
+  `double`) and in binary32 (the same listings in `float`, which the type does not call yet).
 - **The generator's cross-checks**, `gen/tests/test_upward2_cxx.py` (`kairn-gen test`), the same
   comparison with a matrix of builds that CMake does not make: the runner built with each compiler at
   `-O2` and `-O3`, with `-ffp-contract=off`, `on` and `fast`, in the target's form and in the
@@ -2320,7 +2321,8 @@ The CI runs them in its Linux and macOS jobs; its Windows jobs have none.
   program's `-(a * b)` rounded upward as `(-a) * b` there, whatever the barriers.
 - **The object code**, `objcode.upward2` (`--tier quick`) and `full.objcode.upward2` (`--tier
   full`): `tests/objcode/objcode.py --upward2`, the object code of `tests/objcode/upward2_unit.cpp`
-  (a function per kernel, per kernel of arrays and per composition) with `-frounding-math`, at `-O2`
+  (a function per kernel, per kernel of arrays and per composition, for `double` and for `float`,
+  with the same counts) with `-frounding-math`, at `-O2`
   and `-O3` (`--tier full`: `-O0` to `-O3`), each with the three contraction settings, in the
   target's form, in the two-number form, and on x86-64 without the packed options: under `on` and
   `fast` every function has the fused multiply-adds, multiplications, additions and subtractions and
@@ -2402,7 +2404,8 @@ setting; `tests/api/upward4/CMakeLists.txt` lists them). They run with GCC- and 
   limbs: the runner `gen/tests/upward4_runner.cpp` built with each compiler at `-O2` and `-O3`, under
   each contraction setting, in the target's form and the two-number form (on x86-64 with and without
   `-mavx2`), and with Clang without `-frounding-math`; every request one by one and through the array
-  forms of `upward_add_4`, `upward_sub_4` and `upward_mul_4`, the interpreter's lines byte for byte;
+  forms of `upward_add_4`, `upward_sub_4` and `upward_mul_4`, the interpreter's lines byte for byte,
+  in binary64 and in binary32 (the kernels of `double` and of `float`, as at two limbs);
   the stored results of the self-check in every build with the options (`--self-check`). The requests
   are the random, special, deep and tiny cases of `test_upward4.py` and runs of operands of moderate
   magnitude with the deep cancellations of the sums among them, so that every guard of the sums and

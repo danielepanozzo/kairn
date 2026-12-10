@@ -34,7 +34,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - **I4.** No distance from the bounds of $Z$ to those of the exact range is claimed: $Z$ contains the range (I3), and nothing is said of how much wider it is.
 - **I5.** If $Z$ is bounded, every member $z$ of the exact range satisfies $\lvert z\rvert \le \Omega$, the largest finite number of the format.
 
-Proved for every binary format with a precision of at least 4 bits, its sums, products and fused multiply-adds rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 4 bits, its sums, products and fused multiply-adds rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 **Below 4 bits.** At precision 1 the statement is false: its result is not always a canonical state. The smallest cases, and why, are in [The minimum precision of the products](../developer/design/upward-k.md#the-minimum-precision-of-the-products); `gen/tests/test_upward4.py` pins them (class `BelowMinimum`). At precisions 2 and 3 the statement is not proved, and no violation was found in the 8,382,044 cases measured there (4,382,044 at precision 2, 4,000,000 at precision 3); 16,382,044 with those of [`upward_mul_4`](upward_mul_4.md), which runs the same network: measured, not claimed.
 

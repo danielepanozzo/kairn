@@ -9,18 +9,23 @@
 //   c++ -std=c++20 -frounding-math -I include -I gen/tests gen/tests/upward2_runner.cpp -o runner
 //   ./runner [--arrays] < requests > completed
 //   ./runner --describe          the forms of this build, as "form SSE2 arrays AVX2"
+//   ./runner --self-check        the stored results of the self-check of two limbs (namespace selftest of
+//                                the header), for double and float, those of the kernels that round
+//                                upward in an upward scope and those that round to nearest outside one:
+//                                "ok", or the label of the first case that differs (exit status 1)
 //
 // The compositions of gen/tests/upward2_compositions.inc (several kernels forced inline into one
 // function, with the program's own products) are completed as kernels, by their names.
 //
 // It runs the form of the kernels that include/kairn/gen/upward.hpp chooses for the build (one register,
 // SSE2 with FMA on x86-64 or NEON on arm64, or two numbers with
-// -DKAIRN_UPWARD_FORM=KAIRN_UPWARD_FORM_NUMBERS), binary64 only. With --arrays, the requests of a kernel
-// that has an array form (K_arrays) are completed through it, in chunks of the lengths of CHUNKS in turn
-// (so that the loop of registers and the remainder after it both run), every other chunk in place (the
-// arrays written are the arrays of the first state read); the requests of the other kernels as without
-// --arrays. The limbs printed are the interpreter's (kairn-gen interp): normalized hexadecimal literals,
-// every NaN nan.
+// -DKAIRN_UPWARD_FORM=KAIRN_UPWARD_FORM_NUMBERS); binary64 requests on double, binary32 on float. With
+// --arrays, the requests of a kernel that has an array form (K_arrays) are completed through it, those
+// of one kernel and format together, in chunks of the lengths of CHUNKS in turn (so that the loop of
+// registers and the remainder after it both run), every other chunk in place (the arrays written are
+// the arrays of the first state read); the requests of the other kernels as without --arrays. The
+// limbs printed are the interpreter's (kairn-gen interp): normalized hexadecimal literals, every NaN
+// nan.
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -49,26 +54,30 @@ long lineno = 0;
 
 constexpr int max_limbs = 8;
 
+template <class T>
 struct Kernel {
     const char* name;
     const char* in_kinds;   // one letter per input value: l a limb, m a mask
     const char* out_kinds;
     char rounding;          // u: upward, in a scope; n: to nearest, outside one
-    void (*run)(const double* in, double* out, const bool* mi, bool* mo);
+    void (*run)(const T* in, T* out, const bool* mi, bool* mo);
 };
 
-#define KAIRN_UPWARD2_ARGS \
-    [[maybe_unused]] const double* in, [[maybe_unused]] double* out, [[maybe_unused]] const bool* mi, [[maybe_unused]] bool* mo
+#define KAIRN_UPWARD2_ARGS(T) \
+    [[maybe_unused]] const T* in, [[maybe_unused]] T* out, [[maybe_unused]] const bool* mi, [[maybe_unused]] bool* mo
 
-const std::vector<Kernel>& kernels() {
-    using P = pair<double>;
-    static const std::vector<Kernel> table = {
-#define KAIRN_UPWARD2_KERNEL(NAME, IN, OUT, ROUNDING, ...) {#NAME, IN, OUT, ROUNDING, [](KAIRN_UPWARD2_ARGS) { __VA_ARGS__ }},
+// The table of upward2_kernels.inc and upward2_compositions.inc for the limb type T, the call text the
+// same for every type.
+template <class T>
+const std::vector<Kernel<T>>& kernels() {
+    using P = pair<T>;
+    static const std::vector<Kernel<T>> table = {
+#define KAIRN_UPWARD2_KERNEL(NAME, IN, OUT, ROUNDING, ...) {#NAME, IN, OUT, ROUNDING, [](KAIRN_UPWARD2_ARGS(T)) { __VA_ARGS__ }},
 #include "upward2_kernels.inc"
 #undef KAIRN_UPWARD2_KERNEL
     // The compositions of kernels (gen/tests/upward2_compositions.inc), completed as kernels.
 #define KAIRN_UPWARD2_COMPOSITION(NAME, IN, OUT, ROUNDING, KERNELS, PRODUCTS, NEGATED, ...) \
-    {#NAME, IN, OUT, ROUNDING, [](KAIRN_UPWARD2_ARGS) { __VA_ARGS__ }},
+    {#NAME, IN, OUT, ROUNDING, [](KAIRN_UPWARD2_ARGS(T)) { __VA_ARGS__ }},
 #include "upward2_compositions.inc"
 #undef KAIRN_UPWARD2_COMPOSITION
     };
@@ -76,21 +85,23 @@ const std::vector<Kernel>& kernels() {
     return table;
 }
 
+template <class T>
 struct Array {
     const char* name;
     int reads, numbers, writes;   // the arrays read (the lanes of the pairs), the numbers, the arrays written
-    void (*run)(const double* const* a, const double* s, double* const* w, std::size_t n);
+    void (*run)(const T* const* a, const T* s, T* const* w, std::size_t n);
 };
 
-#define KAIRN_UPWARD2_ARRAY_ARGS                                                                                \
-    [[maybe_unused]] const double* const* a, [[maybe_unused]] const double* s, [[maybe_unused]] double* const* w, \
+#define KAIRN_UPWARD2_ARRAY_ARGS(T)                                                                   \
+    [[maybe_unused]] const T* const* a, [[maybe_unused]] const T* s, [[maybe_unused]] T* const* w, \
         [[maybe_unused]] std::size_t n
 
-const std::vector<Array>& arrays() {
-    static const std::vector<Array> table = {
+template <class T>
+const std::vector<Array<T>>& arrays() {
+    static const std::vector<Array<T>> table = {
 #define KAIRN_UPWARD2_KERNEL(NAME, IN, OUT, ROUNDING, ...)
 #define KAIRN_UPWARD2_ARRAY(NAME, READS, NUMBERS, WRITES, CALL) \
-    {#NAME, READS, NUMBERS, WRITES, [](KAIRN_UPWARD2_ARRAY_ARGS) { CALL; }},
+    {#NAME, READS, NUMBERS, WRITES, [](KAIRN_UPWARD2_ARRAY_ARGS(T)) { CALL; }},
 #include "upward2_kernels.inc"
 #undef KAIRN_UPWARD2_ARRAY
 #undef KAIRN_UPWARD2_KERNEL
@@ -98,9 +109,10 @@ const std::vector<Array>& arrays() {
     return table;
 }
 
-// The lengths of the chunks of an array run, in turn: every remainder of the loops of 4 (AVX2) and 2
-// (NEON) after zero, one and several registers, and longer runs.
-constexpr std::size_t CHUNKS[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 23, 31, 64, 100};
+// The lengths of the chunks of an array run, in turn: every remainder of the loops of 8 (AVX2 of
+// float), 4 (AVX2 of double, NEON of float) and 2 (NEON of double) after zero, one and several
+// registers, and longer runs.
+constexpr std::size_t CHUNKS[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 23, 31, 64, 100};
 
 // --- Limbs as text ----------------------------------------------------------------------------------
 
@@ -135,8 +147,19 @@ std::string text(double v) {
     return text_of(negative, frac | (std::uint64_t{1} << 52), long(exp) - 1075);
 }
 
+std::string text(float v) {
+    std::uint32_t b;
+    std::memcpy(&b, &v, sizeof b);
+    const bool negative = (b >> 31) != 0;
+    const std::uint32_t exp = (b >> 23) & 0xff, frac = b & 0x7fffffu;
+    if (exp == 0xff) return frac ? "nan" : negative ? "-inf" : "inf";
+    if (exp == 0 && frac == 0) return negative ? "-0x0p+0" : "0x0p+0";
+    if (exp == 0) return text_of(negative, frac, -149);
+    return text_of(negative, frac | (std::uint32_t{1} << 23), long(exp) - 150);
+}
+
 // A limb is a C99 hexadecimal literal, inf, -inf or nan; strtod alone would also take decimals.
-double parse(const std::string& text) {
+double parse64(const std::string& text) {
     if (text == "inf") return std::numeric_limits<double>::infinity();
     if (text == "-inf") return -std::numeric_limits<double>::infinity();
     if (text == "nan") return std::numeric_limits<double>::quiet_NaN();
@@ -149,6 +172,18 @@ double parse(const std::string& text) {
     return v;
 }
 
+void parse_limb(const std::string& t, double& out) { out = parse64(t); }
+
+// A binary32 limb: a binary64 one that is a binary32 number (the conversion exact).
+void parse_limb(const std::string& t, float& out) {
+    const double v = parse64(t);
+    const double top = std::numeric_limits<float>::max();
+    // A finite double beyond the float range cannot even be converted (undefined).
+    if (v == v && v - v == 0 && (v > top || v < -top)) fail(t + " is not a binary32 number");
+    out = static_cast<float>(v);
+    if (static_cast<double>(out) != v && v == v) fail(t + " is not a binary32 number");
+}
+
 // --- One request ------------------------------------------------------------------------------------
 
 struct Request {
@@ -156,24 +191,26 @@ struct Request {
     std::vector<std::string> limbs; // the fields after KERNEL FORMAT, the tag left out
 };
 
-const Kernel& find(const std::string& name) {
-    for (const Kernel& k : kernels())
+template <class T>
+const Kernel<T>& find(const std::string& name) {
+    for (const Kernel<T>& k : kernels<T>())
         if (name == k.name) return k;
     fail("unknown kernel " + name);
 }
 
 // The completion of one request by the kernel's function: " -> OUT ...".
-std::string complete(const Kernel& k, const std::vector<std::string>& fields) {
+template <class T>
+std::string complete(const Kernel<T>& k, const std::vector<std::string>& fields) {
     const int inputs = int(std::strlen(k.in_kinds)), outputs = int(std::strlen(k.out_kinds));
     if (int(fields.size()) != inputs) fail(std::string(k.name) + " takes " + std::to_string(inputs) + " limbs");
-    double in[max_limbs] = {}, res[max_limbs] = {};
+    T in[max_limbs] = {}, res[max_limbs] = {};
     bool mi[max_limbs] = {}, mo[max_limbs] = {};
     for (int i = 0; i < inputs; ++i) {
         if (k.in_kinds[i] == 'm') {
             if (fields[i] != "0" && fields[i] != "1") fail("not a mask: " + fields[i]);
             mi[i] = fields[i] == "1";
         } else {
-            in[i] = parse(fields[i]);
+            parse_limb(fields[i], in[i]);
         }
     }
     if (k.rounding == 'u') {
@@ -190,8 +227,9 @@ std::string complete(const Kernel& k, const std::vector<std::string>& fields) {
     return out;
 }
 
-// The completions of the requests of one kernel by its array form, in chunks.
-void complete_arrays(const Array& f, const std::vector<Request>& requests, std::vector<std::string>& outs) {
+// The completions of the requests of one kernel and format by its array form, in chunks.
+template <class T>
+void complete_arrays(const Array<T>& f, const std::vector<Request>& requests, std::vector<std::string>& outs) {
     const int width = f.reads + f.numbers;
     std::size_t start = 0, chunk = 0;
     while (start < requests.size()) {
@@ -205,20 +243,20 @@ void complete_arrays(const Array& f, const std::vector<Request>& requests, std::
                    return true;
                }())
             ++n;
-        std::vector<std::vector<double>> a(f.reads, std::vector<double>(n)), w(f.writes, std::vector<double>(n));
-        std::vector<double> s(f.numbers > 0 ? f.numbers : 1);
+        std::vector<std::vector<T>> a(f.reads, std::vector<T>(n)), w(f.writes, std::vector<T>(n));
+        std::vector<T> s(f.numbers > 0 ? f.numbers : 1);
         for (std::size_t i = 0; i < n; ++i) {
             lineno = long(requests[start + i].line) + 1;
             const std::vector<std::string>& limbs = requests[start + i].limbs;
             if (int(limbs.size()) != width) fail(std::string(f.name) + " takes " + std::to_string(width) + " limbs");
-            for (int j = 0; j < f.reads; ++j) a[j][i] = parse(limbs[j]);
+            for (int j = 0; j < f.reads; ++j) parse_limb(limbs[j], a[j][i]);
             if (i == 0)
-                for (int j = 0; j < f.numbers; ++j) s[j] = parse(limbs[f.reads + j]);
+                for (int j = 0; j < f.numbers; ++j) parse_limb(limbs[f.reads + j], s[j]);
         }
         // In place every other chunk: the arrays written are those of the first state read.
         const bool in_place = chunk % 2 == 1 && f.writes <= f.reads;
-        std::vector<const double*> ap(f.reads);
-        std::vector<double*> wp(f.writes);
+        std::vector<const T*> ap(f.reads);
+        std::vector<T*> wp(f.writes);
         for (int j = 0; j < f.reads; ++j) ap[j] = a[j].data();
         for (int j = 0; j < f.writes; ++j) wp[j] = in_place ? a[j].data() : w[j].data();
         {
@@ -269,6 +307,25 @@ int main(int argc, char** argv) {
             use_arrays = true;
             continue;
         }
+        if (arg == "--self-check") {
+            const char* label = nullptr;
+            {
+                kairn::upward::Scope scope;
+                label = selftest::run_volatile_2();
+            }
+            if (!label) {
+                kairn::upward::Scope scope;
+                label = selftest::run_literal_2();
+            }
+            if (!label) label = selftest::run_nearest_volatile_2();
+            if (!label) label = selftest::run_nearest_literal_2();
+            if (label) {
+                std::printf("%s\n", label);
+                return 1;
+            }
+            std::printf("ok\n");
+            return 0;
+        }
         std::fprintf(stderr, "upward2_runner: unknown option %s\n", arg.c_str());
         return 2;
     }
@@ -279,9 +336,9 @@ int main(int argc, char** argv) {
         lines.push_back(line);
     }
     outs = lines;
-    // The requests that go to an array form, by kernel, in the order of their lines.
+    // The requests that go to an array form, by kernel and format, in the order of their lines.
     struct Group {
-        std::string kernel;
+        std::string kernel, format;
         std::vector<Request> requests;
     };
     std::vector<Group> groups;
@@ -292,27 +349,34 @@ int main(int argc, char** argv) {
         std::vector<std::string> fields = split(line);
         const std::string name = fields[0], format = fields[1];
         fields.erase(fields.begin(), fields.begin() + 2);
-        if (format != "binary64") fail("this runner knows binary64 only, not " + format);
+        if (format != "binary64" && format != "binary32") fail("this runner knows binary64 and binary32, not " + format);
         bool array = false;
         if (use_arrays)
-            for (const Array& a : arrays())
+            for (const Array<double>& a : arrays<double>())
                 if (name == a.name) array = true;
         if (array) {
             Group* g = nullptr;
             for (Group& h : groups)
-                if (h.kernel == name) g = &h;
+                if (h.kernel == name && h.format == format) g = &h;
             if (!g) {
-                groups.push_back({name, {}});
+                groups.push_back({name, format, {}});
                 g = &groups.back();
             }
             g->requests.push_back({i, fields});
             continue;
         }
-        outs[i] += complete(find(name), fields);
+        if (format == "binary64") outs[i] += complete(find<double>(name), fields);
+        else outs[i] += complete(find<float>(name), fields);
     }
-    for (const Group& g : groups)
-        for (const Array& a : arrays())
-            if (g.kernel == a.name) complete_arrays(a, g.requests, outs);
+    for (const Group& g : groups) {
+        if (g.format == "binary64") {
+            for (const Array<double>& a : arrays<double>())
+                if (g.kernel == a.name) complete_arrays(a, g.requests, outs);
+        } else {
+            for (const Array<float>& a : arrays<float>())
+                if (g.kernel == a.name) complete_arrays(a, g.requests, outs);
+        }
+    }
     for (const std::string& out : outs) {
         std::fwrite(out.data(), 1, out.size(), stdout);
         std::fputc('\n', stdout);

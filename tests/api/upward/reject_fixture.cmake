@@ -13,8 +13,9 @@
 # The kernels' statuses are the specializations of kairn::gen::upward::bounds, one line each,
 # `template <> struct K<double> { static constexpr bool proved = true; };` and its float twin. With
 # -DUPWARD_HEADER=upward2.hpp, those of kairn/gen/upward2.hpp, the round-up interval of two limbs
-# (../../upward2/reject.cpp), which has double only; with -DUPWARD_HEADER=upward4.hpp, those of
-# kairn/gen/upward4.hpp, four limbs (../../upward4/reject.cpp), double only, whose kernels may all be
+# (../../upward2/reject.cpp; its kernels have the float twin too, which the type, double only, does
+# not call); with -DUPWARD_HEADER=upward4.hpp, those of kairn/gen/upward4.hpp, four limbs
+# (../../upward4/reject.cpp), likewise, whose kernels may all be
 # unverified still (stage 1 of docs/developer/design/upward-k.md): marking every kernel unverified
 # then changes nothing, and the copy is the header as generated. With -DUPWARD_PROVE_OTHERS=1 (with
 # UPWARD_ONLY), every kernel of the header is first marked proved, as the landing of its proofs will
@@ -29,11 +30,8 @@ endforeach()
 if(NOT UPWARD_HEADER)
   set(UPWARD_HEADER upward.hpp)
 endif()
-if(UPWARD_HEADER STREQUAL "upward2.hpp" OR UPWARD_HEADER STREQUAL "upward4.hpp")
-  set(_formats 1)
-else()
-  set(_formats 2)
-endif()
+# Each kernel has two specializations, double and float, in every header.
+set(_formats 2)
 
 file(REMOVE_RECURSE "${UPWARD_FIXTURE}")
 file(COPY "${INCLUDE}/kairn" DESTINATION "${UPWARD_FIXTURE}")

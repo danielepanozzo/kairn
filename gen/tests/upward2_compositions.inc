@@ -11,8 +11,9 @@
 //
 // NAME, IN, OUT and ROUNDING as in gen/tests/upward2_kernels.inc (in[i], out[i]: the limbs by position
 // among the inputs and outputs, a state its four limbs as stored, uh nh ul nl; mo[i] the masks; P the
-// pair type); KERNELS the kernels the body calls, in order; PRODUCTS the number of multiplications
-// the body computes itself (the program's own products, in the mode of the composition), NEGATED
+// pair type and T the limb type, double or float: the runner and the unit have a table of each);
+// KERNELS the kernels the body calls, in order; PRODUCTS the number of multiplications the body
+// computes itself (the program's own products, in the mode of the composition), NEGATED
 // how many of them it negates, -(a * b): a compiler may make each one negated multiplication (FNMUL
 // on arm64, which negates the rounded product: the program's expression exactly; what rule U3
 // excludes is a negation folded into a kernel's product, which negates before rounding). The runner
@@ -60,11 +61,11 @@ KAIRN_UPWARD2_COMPOSITION(compose_neg_mul_num, "lllll", "llll", 'u', "upward_neg
     P a_; P b_; P zh_; P zl_; upward_neg_2(KAIRN_C2_X, a_, b_); upward_mul_num_2(a_, b_, in[4], zh_, zl_);
     KAIRN_C2_OUT(zh_, zl_))
 KAIRN_UPWARD2_COMPOSITION(compose_neg_width, "llll", "l", 'u', "upward_neg_2 upward_width_2", 0, 0,
-    P a_; P b_; double w_; upward_neg_2(KAIRN_C2_X, a_, b_); upward_width_2(a_, b_, w_); out[0] = w_;)
+    P a_; P b_; T w_; upward_neg_2(KAIRN_C2_X, a_, b_); upward_width_2(a_, b_, w_); out[0] = w_;)
 KAIRN_UPWARD2_COMPOSITION(compose_neg_radius, "llll", "l", 'u', "upward_neg_2 upward_radius_2", 0, 0,
-    P a_; P b_; double r_; upward_neg_2(KAIRN_C2_X, a_, b_); upward_radius_2(a_, b_, r_); out[0] = r_;)
+    P a_; P b_; T r_; upward_neg_2(KAIRN_C2_X, a_, b_); upward_radius_2(a_, b_, r_); out[0] = r_;)
 KAIRN_UPWARD2_COMPOSITION(compose_neg_to_interval, "llll", "llll", 'n', "upward_neg_2 upward_to_interval_2", 0, 0,
-    P a_; P b_; double l0_; double l1_; double h0_; double h1_; upward_neg_2(KAIRN_C2_X, a_, b_);
+    P a_; P b_; T l0_; T l1_; T h0_; T h1_; upward_neg_2(KAIRN_C2_X, a_, b_);
     upward_to_interval_2(a_, b_, l0_, l1_, h0_, h1_); out[0] = l0_; out[1] = l1_; out[2] = h0_; out[3] = h1_;)
 
 // --- The conversions from and to one limb (moves and selects), into the kernels that round.
@@ -111,9 +112,9 @@ KAIRN_UPWARD2_COMPOSITION(compose_make_mul_num, "lll", "llll", 'u', "upward_make
     P a_; P b_; P zh_; P zl_; upward_make_2(in[0], in[1], a_, b_); upward_mul_num_2(a_, b_, in[2], zh_, zl_);
     KAIRN_C2_OUT(zh_, zl_))
 KAIRN_UPWARD2_COMPOSITION(compose_make_width, "ll", "l", 'u', "upward_make_2 upward_width_2", 0, 0,
-    P a_; P b_; double w_; upward_make_2(in[0], in[1], a_, b_); upward_width_2(a_, b_, w_); out[0] = w_;)
+    P a_; P b_; T w_; upward_make_2(in[0], in[1], a_, b_); upward_width_2(a_, b_, w_); out[0] = w_;)
 KAIRN_UPWARD2_COMPOSITION(compose_make_radius, "ll", "l", 'u', "upward_make_2 upward_radius_2", 0, 0,
-    P a_; P b_; double r_; upward_make_2(in[0], in[1], a_, b_); upward_radius_2(a_, b_, r_); out[0] = r_;)
+    P a_; P b_; T r_; upward_make_2(in[0], in[1], a_, b_); upward_radius_2(a_, b_, r_); out[0] = r_;)
 
 // --- The program's own arithmetic into the kernels: a product (rounded in the composition's mode) and
 // the negation of one as the bounds given to upward_make_2, as a one-limb state given to
@@ -171,5 +172,5 @@ KAIRN_UPWARD2_COMPOSITION(compose_mul_to1, "llllllll", "ll", 'u', "upward_mul_2 
     P a_; P b_; P o_; upward_mul_2(KAIRN_C2_X, KAIRN_C2_Y, a_, b_); upward_to_upward1_2(a_, b_, o_);
     out[0] = pair_upper(o_); out[1] = pair_nlower(o_);)
 KAIRN_UPWARD2_COMPOSITION(compose_bounds_make_mul, "llllllll", "llll", 'u', "upward_bounds_2 upward_make_2 upward_mul_2", 0, 0,
-    double lo_; double hi_; P a_; P b_; P zh_; P zl_; upward_bounds_2(KAIRN_C2_X, lo_, hi_); upward_make_2(lo_, hi_, a_, b_);
+    T lo_; T hi_; P a_; P b_; P zh_; P zl_; upward_bounds_2(KAIRN_C2_X, lo_, hi_); upward_make_2(lo_, hi_, a_, b_);
     upward_mul_2(a_, b_, KAIRN_C2_Y, zh_, zl_); KAIRN_C2_OUT(zh_, zl_))

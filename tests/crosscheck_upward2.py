@@ -7,7 +7,8 @@ Each runner is gen/tests/upward2_runner.cpp built by CMake (the line protocol; i
 kairn::upward::Scope around each kernel that rounds upward). The requests are those of the generator's
 test gen/tests/test_upward2_cxx.py (its function requests: random cases of every stratum per kernel,
 every special operand, and the compositions of gen/tests/upward2_compositions.inc, several kernels
-inlined into one function); each runner completes them one by one and, with --arrays, the kernels that
+inlined into one function; each in binary64, on the kernels of double, and in binary32, on those of
+float); each runner completes them one by one and, with --arrays, the kernels that
 have an array form through it; its lines must be the interpreter's in the machine forms of the form
 the runner says it was built in (--describe), byte for byte. The generator's test builds the runner
 itself with a matrix of compilers and flags; this one takes the runners of a CMake build, with that
@@ -49,7 +50,7 @@ def main(T=T, title='crosscheck_upward2', doc=__doc__):
     lines = T.requests(args.seed)
     text = '\n'.join(lines) + '\n'
     print(f'{title}: {len(lines)} requests ({args.count} per kernel, {args.compositions} per '
-          f'composition, seed {args.seed})', flush=True)
+          f'composition, in each format, seed {args.seed})', flush=True)
     want, failures = {}, []
     for label, exe in args.runner:
         r = subprocess.run([exe, '--describe'], capture_output=True, text=True)

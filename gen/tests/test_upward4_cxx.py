@@ -16,8 +16,9 @@ rounds upward or is exact).
   moderate magnitude with every limb nonzero (so that packs of the array forms take their fast path,
   and the product's case of two operands containing zero), the deep cancellations of the sum, which
   take the guard's fallback, interleaved among them, the products' tiny tails, and the special operands
-  of test_upward4.special_cases. Every build also runs the stored results of the self-check of four
-  limbs (--self-check).
+  of test_upward4.special_cases; each in binary64 (the kernels on double) and in binary32 (on float,
+  the same listings). Every build also runs the stored results of the self-check of four limbs, of
+  both types (--self-check).
 - The guard (Guards): the requests take the fallback of every guard of the sums and products, run one
   by one and in packs that also hold elements that pass; the kernels branch on it and call the one
   cold fallback.
@@ -52,7 +53,14 @@ N = common.size(160, 3000)          # random requests per kernel, and as many of
 SPECIAL_MAX = common.size(500, 5000)    # special operands per kernel at most (a sample beyond)
 MACHINE_FORMS = U2C.MACHINE_FORMS
 F64 = interp.parse_format('binary64')
+F32 = interp.parse_format('binary32')
+FORMATS = (F64, F32)        # the requests of each, binary64 first
 NaN, PZERO = interp.NaN, (interp.NUM, False, 0, 0)
+
+
+def fmt_of(f):
+    """The two-limb tests' format (test_upward2_cxx.Fmt, numbers as Python floats) of the format f."""
+    return U2C.F64 if f.name == 'binary64' else U2C.F32
 
 
 def family():
@@ -63,8 +71,8 @@ def text(v):
     return interp.format_mask(v) if isinstance(v, bool) else interp.format_limb(v)
 
 
-def request(name, values, tag):
-    return ' '.join([name, 'binary64'] + values) + f' #{tag}'
+def request(name, values, tag, f=F64):
+    return ' '.join([name, f.name] + values) + f' #{tag}'
 
 
 def of_case(k, given):
@@ -74,63 +82,73 @@ def of_case(k, given):
 # ---------------------------------------------------------------------------------------------
 # Operands of moderate magnitude: every limb nonzero, the full networks and the fast paths.
 
-def _rest_up(r):
-    h = float(r)
-    if Fraction(h) < r:
-        h = math.nextafter(h, math.inf)
-    return h
-
-
-def expansion(v, k=4):
-    """The upper expansion of k limbs of the rational v (each limb the rounding up of the rest)."""
+def expansion(v, k=4, f=F64):
+    """The upper expansion of k limbs of the rational v in the format f (each limb the rounding up of
+    the rest)."""
+    F = fmt_of(f)
     out, r = [], Fraction(v)
     for _ in range(k):
-        h = _rest_up(r)
+        h = F.up(r)
         out.append(h)
         r -= Fraction(h)
     return out
 
 
-def moderate_value(rnd, lo=-20, hi=20):
+# The exponents of the moderate values of each format, (of the states, of the numbers): binary64
+# about 1, binary32 high enough that every limb of a state of four limbs stays a normal number (its
+# terms span about 4 (p + 3) bits below the head).
+MODERATE = {'binary64': ((-20, 20), (-6, 6)), 'binary32': ((20, 40), (20, 26))}
+
+
+def moderate_value(rnd, lo=None, hi=None, f=F64):
+    p = f.p
+    if lo is None:
+        lo, hi = MODERATE[f.name][0]
     e = rnd.randint(lo, hi)
-    v = Fraction(rnd.getrandbits(53) | (1 << 52)) * Fraction(2) ** (e - 52)
+    v = Fraction(rnd.getrandbits(p) | (1 << (p - 1))) * Fraction(2) ** (e - (p - 1))
     for i in range(1, 5):
-        e -= 53 + rnd.randint(0, 6)
-        v += Fraction(rnd.getrandbits(53) | (1 << 52)) * Fraction(2) ** (e - 52) * rnd.choice((1, -1))
+        e -= p + rnd.randint(0, 6)
+        v += Fraction(rnd.getrandbits(p) | (1 << (p - 1))) * Fraction(2) ** (e - (p - 1)) * rnd.choice((1, -1))
     return -v if rnd.random() < 0.5 else v
+
+
+def moderate_number(rnd, f=F64):
+    """A moderate number of the format f (rounded to nearest)."""
+    return fmt_of(f).near(moderate_value(rnd, *MODERATE[f.name][1], f=f))
 
 
 def lim(x):
     return interp.parse_limb(float.hex(x))
 
 
-def moderate_state(rnd, k=4):
+def moderate_state(rnd, k=4, f=F64):
     """(U, N) of a random bounded state of moderate magnitude, interpreter values."""
-    a, b = sorted((moderate_value(rnd), moderate_value(rnd)))
-    return [lim(x) for x in expansion(b, k)], [lim(x) for x in expansion(-a, k)]
+    a, b = sorted((moderate_value(rnd, f=f), moderate_value(rnd, f=f)))
+    return [lim(x) for x in expansion(b, k, f)], [lim(x) for x in expansion(-a, k, f)]
 
 
-def moderate_case(k, rnd):
+def moderate_case(k, rnd, f=F64):
     """{input: value} of k on moderate operands; a default interval and the numbers moderate too."""
+    F = fmt_of(f)
     given = {}
     for r in k.requires:
         if r[0] == ir.UPWARD:
             n = (len(r) - 1) // 2
-            U, N_ = moderate_state(rnd, n)
+            U, N_ = moderate_state(rnd, n, f)
             given.update(zip(r[1:], U + N_))
         elif r[0] == 'interval':
             gs = {g.name: g for g in k.inputs}
-            a, b = sorted((moderate_value(rnd), moderate_value(rnd)))
+            a, b = sorted((moderate_value(rnd, f=f), moderate_value(rnd, f=f)))
             pa, pb = [], []
             for v, out in ((a, pa), (b, pb)):
-                h = float(v)
-                out += [lim(h), lim(float(v - Fraction(h)))]
+                h = F.near(v)
+                out += [lim(h), lim(F.near(v - Fraction(h)))]
             given.update(zip(tuple(gs[r[1]].limbs) + tuple(gs[r[2]].limbs), pa + pb))
     for v in k.input_limbs:
         if v not in given:
-            given[v] = lim(float(moderate_value(rnd, -6, 6)))
+            given[v] = lim(moderate_number(rnd, f))
     if k.name == 'upward_make_4':
-        lo, hi = sorted(float(moderate_value(rnd)) for _ in range(2))
+        lo, hi = sorted(F.near(moderate_value(rnd, f=f)) for _ in range(2))
         given = {'lo': lim(lo), 'hi': lim(hi)}
     return given
 
@@ -138,27 +156,29 @@ def moderate_case(k, rnd):
 # ---------------------------------------------------------------------------------------------
 # The requests.
 
-def kernel_requests(name, seed):
+def kernel_requests(name, seed, f=F64):
     k = family()[name]
-    G = T4.Gen(F64)
-    rnd = random.Random(f'{seed}:{name}')
+    G = T4.Gen(f)
+    F = fmt_of(f)
+    rnd = random.Random(U2C.seeded(seed, F, name))
     lines = []
     for i in range(N):
-        lines.append(request(name, of_case(k, T4.random_case(k, G, rnd)), f'random:{i}'))
-    deep = T4.deep_cases(k, F64, random.Random(f'{seed}:{name}:deep'), N) if name in ('upward_add_4', 'upward_sub_4') else []
+        lines.append(request(name, of_case(k, T4.random_case(k, G, rnd)), f'random:{i}', f))
+    deep = (T4.deep_cases(k, f, random.Random(U2C.seeded(seed, F, name, 'deep')), N)
+            if name in ('upward_add_4', 'upward_sub_4') else [])
     for i in range(N):
         # runs of moderate cases, the deep cancellations (the fallback) among them now and then
         if deep and rnd.random() < 0.06:
-            lines.append(request(name, of_case(k, deep[i]), f'deep:{i}'))
+            lines.append(request(name, of_case(k, deep[i]), f'deep:{i}', f))
         else:
-            lines.append(request(name, of_case(k, moderate_case(k, rnd)), f'moderate:{i}'))
-    for i, given in enumerate(T4.tiny_cases(k, F64, rnd, 40) if name in ('upward_mul_4', 'upward_sqr_4') else []):
-        lines.append(request(name, of_case(k, given), f'tiny:{i}'))
-    specials = list(T4.special_cases(k, F64))
+            lines.append(request(name, of_case(k, moderate_case(k, rnd, f)), f'moderate:{i}', f))
+    for i, given in enumerate(T4.tiny_cases(k, f, rnd, 40) if name in ('upward_mul_4', 'upward_sqr_4') else []):
+        lines.append(request(name, of_case(k, given), f'tiny:{i}', f))
+    specials = list(T4.special_cases(k, f))
     if len(specials) > SPECIAL_MAX:
-        specials = random.Random(f'{seed}:{name}:special').sample(specials, SPECIAL_MAX)
+        specials = random.Random(U2C.seeded(seed, F, name, 'special')).sample(specials, SPECIAL_MAX)
     for i, given in enumerate(specials):
-        lines.append(request(name, of_case(k, given), f'special:{i}'))
+        lines.append(request(name, of_case(k, given), f'special:{i}', f))
     return lines
 
 
@@ -281,38 +301,43 @@ def memory(U, N_):
 
 
 def composition_inputs(groups, rnd, G, moderate):
-    """The input limbs (text) of one random case of a composition of these operand groups."""
-    V = U2C.Values(rnd)
+    """The input limbs (text) of one random case of a composition of these operand groups, in G's
+    format."""
+    f = G.f
+    F = fmt_of(f)
+    V = U2C.Values(rnd, F)
     out = []
     for g in groups:
         if g == 'S':
-            U, N_ = moderate_state(rnd) if moderate else G.state(rnd)
+            U, N_ = moderate_state(rnd, 4, f) if moderate else G.state(rnd)
             out += [text(v) for v in memory(U, N_)]
         elif g == 'T':
             if moderate:
-                U, N_ = moderate_state(rnd, 2)
+                U, N_ = moderate_state(rnd, 2, f)
                 out += [text(v) for v in memory(U, N_)]
             else:
                 out += [U2C.limb(x) for x in U2C.memory(U2C.random_state(V, rnd.choice(U2C.STRATA)))]
         elif g == 'O':
             out += U2C.one_limb_state(V, rnd.choice(U1C.STRATA))
         elif g == 'N':
-            out.append(text(lim(float(moderate_value(rnd, -6, 6)))) if moderate else U2C.limb(V.number()))
+            out.append(text(lim(moderate_number(rnd, f))) if moderate else U2C.limb(V.number()))
         else:
             a, b = V.number(), V.number()
             if moderate or rnd.random() < 0.5:
-                a, b = sorted([float(moderate_value(rnd)), float(moderate_value(rnd))] if moderate else [a, b],
-                              key=lambda x: (x != x, x))
+                a, b = sorted([F.near(moderate_value(rnd, f=f)), F.near(moderate_value(rnd, f=f))] if moderate
+                              else [a, b], key=lambda x: (x != x, x))
             out += [U2C.limb(a), U2C.limb(b)]
     return out
 
 
-def composition_specials(groups, rng):
-    choices = {'S': [[text(v) for v in memory(U, N_)] for U, N_ in T4.special_states(F64)],
-               'T': [[U2C.limb(x) for x in U2C.memory(s)] for s in U2C.special_states()],
-               'O': [[interp.format_limb(u), interp.format_limb(n)] for u, n in U1C.special_states(F64)],
-               'N': [[U2C.limb(t)] for t in U2C.SPECIAL_NUMBERS],
-               'B': [[U2C.limb(a), U2C.limb(b)] for a in U2C.SPECIAL_NUMBERS for b in U2C.SPECIAL_NUMBERS]}
+def composition_specials(groups, rng, f=F64):
+    F = fmt_of(f)
+    numbers = U2C.special_numbers(F)
+    choices = {'S': [[text(v) for v in memory(U, N_)] for U, N_ in T4.special_states(f)],
+               'T': [[U2C.limb(x) for x in U2C.memory(s)] for s in U2C.special_states(F)],
+               'O': [[interp.format_limb(u), interp.format_limb(n)] for u, n in U1C.special_states(f)],
+               'N': [[U2C.limb(t)] for t in numbers],
+               'B': [[U2C.limb(a), U2C.limb(b)] for a in numbers for b in numbers]}
     total = math.prod(len(choices[g]) for g in groups)
     if total <= SPECIAL_COMBINATIONS:
         out = [[]]
@@ -323,29 +348,37 @@ def composition_specials(groups, rng):
 
 
 def requests(seed):
-    """Every request of the comparison: per kernel (kernel_requests), then NC random cases of each
-    composition (half of moderate magnitude) and its special operands."""
+    """Every request of the comparison, in each format of FORMATS (binary64, then binary32): per kernel
+    (kernel_requests), then NC random cases of each composition (half of moderate magnitude) and its
+    special operands."""
     lines = []
-    for name in family():
-        lines += kernel_requests(name, seed)
-    G = T4.Gen(F64)
-    for name, (groups, _) in COMPOSITIONS.items():
-        rnd = random.Random(f'{seed}:{name}')
-        for i in range(NC):
-            moderate = i % 2 == 1
-            lines.append(request(name, composition_inputs(groups, rnd, G, moderate),
-                                 f'{"moderate" if moderate else "random"}:{i}'))
-        for i, ins in enumerate(composition_specials(groups, random.Random(f'{seed}:{name}:special'))):
-            lines.append(request(name, ins, f'special:{i}'))
+    for f in FORMATS:
+        F = fmt_of(f)
+        for name in family():
+            lines += kernel_requests(name, seed, f)
+        G = T4.Gen(f)
+        for name, (groups, _) in COMPOSITIONS.items():
+            rnd = random.Random(U2C.seeded(seed, F, name))
+            for i in range(NC):
+                moderate = i % 2 == 1
+                lines.append(request(name, composition_inputs(groups, rnd, G, moderate),
+                                     f'{"moderate" if moderate else "random"}:{i}', f))
+            for i, ins in enumerate(composition_specials(groups, random.Random(U2C.seeded(seed, F, name, 'special')), f)):
+                lines.append(request(name, ins, f'special:{i}', f))
     return lines
+
+
+def format_of(line):
+    """The format of a request line."""
+    return F64 if line.split(' ', 2)[1] == 'binary64' else F32
 
 
 def _complete(job):
     form, lines = job
     m = interp.Machine(common.kernels(), **MACHINE_FORMS[form])
-    formats, f, table = {}, F64, composition_table()
-    return [complete_composition(m, line, f, table) if line.startswith('compose_') else interp.complete(m, line, formats)
-            for line in lines]
+    formats, table = {}, composition_table()
+    return [complete_composition(m, line, format_of(line), table) if line.startswith('compose_')
+            else interp.complete(m, line, formats) for line in lines]
 
 
 def pool():
@@ -381,7 +414,7 @@ def _guard_job(job):
     out = []
     for i, line in items:
         fields = line.split(' ')[2:-1]
-        out.append((i, dict(zip(masks, m.run(name, F64, [interp.parse_limb(t) for t in fields])))))
+        out.append((i, dict(zip(masks, m.run(name, format_of(line), [interp.parse_limb(t) for t in fields])))))
     return out
 
 
@@ -455,7 +488,8 @@ class Compiled(unittest.TestCase):
                 self.assertIn(('SSE2', 'LOOP'), seen)
 
     def test_the_self_check(self):
-        # The stored results of the self-check of four limbs, in every build that has the options.
+        # The stored results of the self-check of four limbs, double and float, in every build that has
+        # the options.
         failures = []
         for i, (label, cmd) in enumerate(self.builds.configs):
             if self.builds.results[i][0] or '-frounding-math' not in cmd:
@@ -468,10 +502,18 @@ class Compiled(unittest.TestCase):
     def test_the_requests_reach_every_kind(self):
         tags = {line.rsplit('#', 1)[1].split(':')[0] for line in self.lines}
         self.assertEqual(tags, {'random', 'moderate', 'deep', 'tiny', 'special'})
-        for line in self.lines[:3000]:
-            for t in line.split(' ')[2:-1]:
-                if t not in ('0', '1'):
-                    interp.parse_limb(t)
+        for f in FORMATS:
+            mine = [line for line in self.lines if line.split(' ', 2)[1] == f.name]
+            self.assertEqual({line.rsplit('#', 1)[1].split(':')[0] for line in mine}, tags, f.name)
+            names = {line.split(' ', 1)[0] for line in mine}
+            self.assertEqual(names, set(family()) | set(COMPOSITIONS), f.name)
+            # every limb a number of the request's format
+            for line in mine[:3000]:
+                for t in line.split(' ')[2:-1]:
+                    if t not in ('0', '1'):
+                        v = interp.parse_limb(t)
+                        if v[0] == interp.NUM:
+                            self.assertTrue(fmt_of(f).exact(Fraction(float.fromhex(t))), line)
 
 
 class Guards(unittest.TestCase):
@@ -480,31 +522,35 @@ class Guards(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.lines = [x for name in GUARDS for x in kernel_requests(name, 0)]
+        cls.lines = [x for f in FORMATS for name in GUARDS for x in kernel_requests(name, 0, f)]
         cls.values = guard_values(cls.lines)
 
     def test_every_guard_fails_and_passes(self):
-        for name, masks in GUARDS.items():
-            idx = [i for i, line in enumerate(self.lines) if line.startswith(name + ' ')]
-            for m in masks:
-                got = [self.values[i][m] for i in idx]
-                if m in ('kgt6', 'hgt6'):
-                    # computed for every request, used where both operands contain zero
-                    self.assertIn(True, got, (name, m))
-                    continue
-                self.assertIn(False, got, (name, m))
-                self.assertIn(True, got, (name, m))
+        for f in FORMATS:
+            for name, masks in GUARDS.items():
+                idx = [i for i, line in enumerate(self.lines) if line.startswith(f'{name} {f.name} ')]
+                for m in masks:
+                    got = [self.values[i][m] for i in idx]
+                    if m in ('kgt6', 'hgt6'):
+                        # computed for every request, used where both operands contain zero
+                        self.assertIn(True, got, (f.name, name, m))
+                        continue
+                    self.assertIn(False, got, (f.name, name, m))
+                    self.assertIn(True, got, (f.name, name, m))
 
     def test_packs_mix_failures_and_passes(self):
         # In the runs of moderate cases of the sums (in the order of the requests, as the array forms
-        # take them), a failing element sits beside passing ones, and runs of four that pass exist.
-        for name in ('upward_add_4', 'upward_sub_4'):
-            run = [self.values[i]['gt6'] for i, line in enumerate(self.lines)
-                   if line.startswith(name + ' ') and ('#moderate' in line or '#deep' in line)]
-            fails = [j for j, v in enumerate(run) if not v]
-            self.assertTrue(fails, name)
-            self.assertTrue(any(0 < j < len(run) - 1 and run[j - 1] and run[j + 1] for j in fails), name)
-            self.assertTrue(any(all(run[j:j + 4]) for j in range(0, len(run) - 4, 4)), name)
+        # take them), a failing element sits beside passing ones, and runs of four (of eight for float,
+        # the AVX2 pack) that pass exist.
+        for f in FORMATS:
+            w = 4 if f is F64 else 8
+            for name in ('upward_add_4', 'upward_sub_4'):
+                run = [self.values[i]['gt6'] for i, line in enumerate(self.lines)
+                       if line.startswith(f'{name} {f.name} ') and ('#moderate' in line or '#deep' in line)]
+                fails = [j for j, v in enumerate(run) if not v]
+                self.assertTrue(fails, (f.name, name))
+                self.assertTrue(any(0 < j < len(run) - 1 and run[j - 1] and run[j + 1] for j in fails), (f.name, name))
+                self.assertTrue(any(all(run[j:j + w]) for j in range(0, len(run) - w, w)), (f.name, name))
 
     def test_one_fallback_and_the_branch(self):
         ks = common.kernels()
@@ -514,22 +560,23 @@ class Guards(unittest.TestCase):
         for name, masks in GUARDS.items():
             sh = upward4_cpp.Shape(fam[name], fam)
             self.assertEqual([g.mask for g in upward4_cpp.find_guards(sh)], masks, name)
-        # every form of the fallback: cold, never inlined, of internal linkage (in the unnamed
-        # namespace of the kernels that round)
-        self.assertEqual(text_h.count('inline KAIRN_DETAIL_COLD void upward_fallback_4_cold('), 3)
+        # every form of the fallback, for double and for float: cold, never inlined, of internal
+        # linkage (in the unnamed namespace of the kernels that round)
+        self.assertEqual(text_h.count('inline KAIRN_DETAIL_COLD void upward_fallback_4_cold('), 6)
         rounding = text_h.split('// --- The kernels that depend on the rounding mode')[1].split('}  // namespace')[0]
-        self.assertEqual(rounding.count('inline KAIRN_DETAIL_COLD void upward_fallback_4_cold('), 3)
+        self.assertEqual(rounding.count('inline KAIRN_DETAIL_COLD void upward_fallback_4_cold('), 6)
         # each guard a branch, its fast path likely, its other arm the call of the fallback
         for form in ('SSE2', 'NEON', 'NUMBERS'):
-            for name in ('upward_add_4', 'upward_sub_4'):
-                k = fam[name]
-                lines = (upward4_cpp.numbers_function(k, fam) if form == 'NUMBERS'
-                         else upward4_cpp.register_function(k, fam, form))[0]
-                body = '\n'.join(lines)
-                self.assertIn('if (gt6) [[likely]] {', body, (name, form))
-                self.assertEqual(body.count('upward_fallback_4_cold('), 1, (name, form))
-                # none of the fallback's statements is in the kernel
-                self.assertNotIn('gp1u', body, (name, form))
+            for ctype in upward2_cpp.TYPES:
+                for name in ('upward_add_4', 'upward_sub_4'):
+                    k = fam[name]
+                    lines = (upward4_cpp.numbers_function(k, fam, ctype=ctype) if form == 'NUMBERS'
+                             else upward4_cpp.register_function(k, fam, form, ctype=ctype))[0]
+                    body = '\n'.join(lines)
+                    self.assertIn('if (gt6) [[likely]] {', body, (name, form, ctype))
+                    self.assertEqual(body.count('upward_fallback_4_cold('), 1, (name, form, ctype))
+                    # none of the fallback's statements is in the kernel
+                    self.assertNotIn('gp1u', body, (name, form, ctype))
 
 
 class Compositions(unittest.TestCase):
@@ -547,6 +594,9 @@ class Compositions(unittest.TestCase):
         G = T4.Gen(F64)
         for name, (groups, _) in COMPOSITIONS.items():
             ins_k, outs_k, rounding, kernels, products, negated = self.table[name]
+            # the same inputs, of the right kinds, in binary32
+            ins32 = composition_inputs(groups, random.Random(name), T4.Gen(F32), name.endswith('mul'))
+            self.assertEqual(len(ins32), len(ins_k), name)
             rnd = random.Random(name)
             ins = [interp.parse_limb(t) for t in composition_inputs(groups, rnd, G, True)]
             self.assertEqual(len(ins), len(ins_k), name)
@@ -592,7 +642,8 @@ class Printers(unittest.TestCase):
         cls.text = upward4_cpp.header(common.kernels())
 
     def signed(self, name):
-        """(signature, body) of every one-register and two-number function named `name`."""
+        """(signature, body) of every one-register and two-number function named `name`: SSE2 for
+        double and for float, NEON for each, the two numbers for each."""
         return re.findall(rf'\n(?:KAIRN_GEN_FORCEINLINE|inline KAIRN_DETAIL_COLD) void {name}(\([^\n]*)\n(.*?)\n\}}',
                           self.text, re.S)
 
@@ -612,7 +663,7 @@ class Printers(unittest.TestCase):
         for name, k in fam.items():
             rounds = upward2_cpp._rounds(k)
             functions = self.signed(name)
-            self.assertEqual(len(functions), 3, name)
+            self.assertEqual(len(functions), 6, name)
             sh = upward2_cpp.Shape(k, fam)
             for signature, body in functions:
                 numbers = 'numbers<' in signature
@@ -651,7 +702,7 @@ class Printers(unittest.TestCase):
     def test_the_fallback_has_its_barriers(self):
         # The pin on its first register (or number), a barrier on every other input and output.
         functions = self.signed('upward_fallback_4_cold')
-        self.assertEqual(len(functions), 3)
+        self.assertEqual(len(functions), 6)
         for signature, body in functions:
             params = [p.strip().split(' ') for p in signature[1:signature.index(')')].split(',')]
             ins = [p[-1] for p in params if not p[-1].endswith('_out') and p[0] != 'bool']
@@ -698,31 +749,44 @@ class Printers(unittest.TestCase):
     def test_one_operation_per_pair_line(self):
         # In a register form each pair line of add_ru, sub_ru, mul_ru, fma_ru, fms_ru, max_nl and
         # min_nl of a kernel printed straight is one intrinsic, in the kernel or (the lines of its
-        # guard's fallback) in the fallback.
-        ops = {'add_ru': ('_mm_add_pd', 'vaddq_f64'), 'sub_ru': ('_mm_sub_pd', 'vsubq_f64'),
-               'mul_ru': ('_mm_mul_pd', 'vmulq_f64'), 'max_nl': ('_mm_max_pd', 'vmaxnmq_f64'),
-               'min_nl': ('_mm_min_pd', 'vminnmq_f64')}
+        # guard's fallback) in the fallback; for double and for float (the functions in the order of
+        # signed(): SSE2 double, SSE2 float, NEON double, NEON float).
+        ops = {'add_ru': ('_mm_add_pd', 'vaddq_f64', '_mm_add_ps', 'vadd_f32'),
+               'sub_ru': ('_mm_sub_pd', 'vsubq_f64', '_mm_sub_ps', 'vsub_f32'),
+               'mul_ru': ('_mm_mul_pd', 'vmulq_f64', '_mm_mul_ps', 'vmul_f32'),
+               'max_nl': ('_mm_max_pd', 'vmaxnmq_f64', '_mm_max_ps', 'vmaxnm_f32'),
+               'min_nl': ('_mm_min_pd', 'vminnmq_f64', '_mm_min_ps', 'vminnm_f32')}
         ks = common.kernels()
         fam = ks.upward4
-        fallback = [b for _, b in self.signed('upward_fallback_4_cold')][:2]
+        fallback = [b for _, b in self.signed('upward_fallback_4_cold')][:4]
         for name, k in fam.items():
             if name in upward4_cpp.BRANCHED:
                 continue
             sh = upward4_cpp.Shape(k, fam)
             cold = {i for g in upward4_cpp.find_guards(sh) for i in g.cold}
-            bodies = [b for _, b in self.signed(name)][:2]
-            for op, (x86, arm) in ops.items():
+            bodies = [b for _, b in self.signed(name)][:4]
+            for op, (x86, arm, x86f, armf) in ops.items():
                 hot = sum(1 for n in sh.nodes if n.kind == 'pair' and n.index not in cold and n.stmts[0].op == op)
                 coldn = sum(1 for i in cold if sh.nodes[i].kind == 'pair' and sh.nodes[i].stmts[0].op == op)
                 for i, body in enumerate(bodies):
-                    spelled = x86 if i == 0 else arm
+                    spelled = (x86, x86f, arm, armf)[i]
                     self.assertEqual(body.count(spelled + '('), hot, (name, op, i))
                     if cold:
                         self.assertEqual(fallback[i].count(spelled + '('), coldn, (name, op, i))
 
+    def test_float_computes_in_float(self):
+        # The functions of float, the fallback's among them, compute in float: no operation, type or
+        # constant of double in them (FMA of float operands; nothing through double).
+        for name in list(family()) + ['upward_fallback_4_cold']:
+            for signature, body in self.signed(name):
+                if not any(t in signature for t in ('__m128 ', 'float32x2_t', 'numbers<float>')):
+                    continue
+                for word in ('double', '_pd(', '_f64', '_u64', '_s64', '_epi64', '0x7ff0', '0x7fef', '0x8000000000000000'):
+                    self.assertNotIn(word, body, (name, signature[:60]))
+
     def test_the_operations_of_the_table(self):
-        self.assertNotIn('vminq_f64', self.text)
-        self.assertNotIn('vmaxq_f64', self.text)
+        for word in ('vminq_f64', 'vmaxq_f64', 'vmin_f32', 'vmax_f32', 'vminq_f32', 'vmaxq_f32'):
+            self.assertNotIn(word, self.text)
         numbers = [b for name in family() for s, b in self.signed(name) if 'numbers<' in s]
         mins = [m for b in numbers for m in re.findall(r'= (\w+) > (\w+) \? (\w+) : (\w+);', b)]
         self.assertTrue(mins)
@@ -737,20 +801,31 @@ class Printers(unittest.TestCase):
         for name, k in family().items():
             status = 'proved' if name in upward_k.IEEE_THEOREMS else 'unverified'
             self.assertEqual(k.ieee_status, status, name)
-            self.assertIn(f'template <> struct {name}<double> {{ static constexpr bool proved = '
-                          f'{"true" if status == "proved" else "false"}; }};', self.text)
+            # float too: every minimum precision is at most 24 (4 for the product and the square),
+            # and the audit checks each statement at binary32
+            self.assertLessEqual(k.min_precision or 1, 24, name)
+            for t in ('double', 'float'):
+                self.assertIn(f'template <> struct {name}<{t}> {{ static constexpr bool proved = '
+                              f'{"true" if status == "proved" else "false"}; }};', self.text)
 
     def test_the_self_check_cases(self):
         # Every kernel has cases; the sum's and the difference's include the deep cancellation, which
         # takes the fallback.
-        for name, k in family().items():
-            self.assertTrue(upward4_cpp._selftest_operands(k), name)
-        for name in ('upward_add_4', 'upward_sub_4'):
-            k = family()[name]
-            vals = guard_values([request(name, [interp.format_limb(interp.parse_limb(float.hex(x)) if x == x
-                                                                   else NaN) for x in ops], 'self')
-                                 for ops in upward4_cpp._selftest_operands(k)])
-            self.assertIn(False, [v['gt6'] for v in vals.values()], name)
+        for f, t in ((F64, 'double'), (F32, 'float')):
+            for name, k in family().items():
+                ops = upward4_cpp._selftest_operands(k, t)
+                self.assertTrue(ops, (name, t))
+                for case in ops:
+                    for x in case:
+                        if x is not None and x == x and not math.isinf(x):
+                            self.assertTrue(fmt_of(f).exact(Fraction(x)), (name, t, x))
+                self.assertIn(f'inline const char* {name}_{t}() noexcept', self.text)
+            for name in ('upward_add_4', 'upward_sub_4'):
+                k = family()[name]
+                vals = guard_values([request(name, [interp.format_limb(interp.parse_limb(float.hex(x)) if x == x
+                                                                       else NaN) for x in ops], 'self', f)
+                                     for ops in upward4_cpp._selftest_operands(k, t)])
+                self.assertIn(False, [v['gt6'] for v in vals.values()], (name, t))
 
 
 if __name__ == '__main__':

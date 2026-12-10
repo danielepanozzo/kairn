@@ -533,7 +533,9 @@ def statements(kernels):
              '   le0, lt0 and same with their properties (IeeeUpwardOperations.v); the sums and the products',
              '   are rounded toward +infinity, and emin = 3 - emax - prec. A state of four limbs is two lists,',
              '   [u0; u1; u2; u3] and [n0; n1; n2; n3]. A hand-written proof of statement S is a theorem whose',
-             '   type is exactly S. *)',
+             '   type is exactly S. The formats of the C++ types are instances: binary64 (`double`, prec = 53,',
+             '   emax = 1024) and binary32 (`float`, prec = 24, emax = 128), each at or above every kernel\'s',
+             '   minimum precision; Upward4Audit.v checks every proved theorem at both. *)',
              'From Stdlib Require Import Reals ZArith List.',
              'From Flocq Require Import Core Binary.',
              f'From {THEORIES_PATH} Require Import IeeeVocabulary IeeeIntervalVocabulary IeeeUpwardOperations '
@@ -551,14 +553,18 @@ def statements(kernels):
 
 def audit(kernels):
     """For every four-limb kernel whose ieee_status is proved, the check that its ieee_theorem has
-    exactly the generated statement as its type, and its assumptions (none yet)."""
+    exactly the generated statement as its type, and its assumptions; then the theorem at each
+    format of upward2.FORMATS (upward2.instances) and its assumptions."""
     family = _kernels(kernels)
     verified = [k for k in family.values() if k.ieee_theorem and k.ieee_status == 'proved']
     lines = [HEADER, '',
              '(* For every statement of the four-limb round-up interval whose theorem is named',
              '   (ieee_theorem): the theorem has exactly the generated statement as its type, and the axioms',
-             '   it depends on are printed, for the audit script to compare with the allow-list. Nothing else',
-             '   is printed. *)',
+             '   it depends on are printed, for the audit script to compare with the allow-list. Then the',
+             '   theorem at each format of the C++ types the library compiles the kernels for,',
+             f'   {upward2.INSTANCES_TEXT}, and its axioms.',
+             '   Nothing else is printed. *)',
+             'From Stdlib Require Import ZArith.',
              f'From {GEN_PATH} Require Import Upward4Statements.',
              f'From {THEORIES_PATH} Require Ulet.']
     for m in sorted({rocq.theory_module(k.ieee_theorem[0]) for k in verified}):
@@ -574,4 +580,5 @@ def audit(kernels):
     for k in verified:
         lines += ['', f'Definition {k.name}_audit : {k.name}_spec := {k.ieee_theorem[1]}.',
                   f'Print Assumptions {k.ieee_theorem[1]}.']
+        lines += upward2.instances(k, k.ieee_theorem[1], _binders(_variables(k, family), k.assumes))
     return '\n'.join(lines) + '\n'

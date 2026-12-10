@@ -2,8 +2,11 @@
 
 (* For every statement of the four-limb round-up interval whose theorem is named
    (ieee_theorem): the theorem has exactly the generated statement as its type, and the axioms
-   it depends on are printed, for the audit script to compare with the allow-list. Nothing else
-   is printed. *)
+   it depends on are printed, for the audit script to compare with the allow-list. Then the
+   theorem at each format of the C++ types the library compiles the kernels for,
+   binary64 (prec = 53, emax = 1024) and binary32 (prec = 24, emax = 128), and its axioms.
+   Nothing else is printed. *)
+From Stdlib Require Import ZArith.
 From Kairn.Gen Require Import Upward4Statements.
 From Kairn Require Ulet.
 From Kairn Require Import IeeeUpward4Exact.
@@ -24,62 +27,204 @@ Definition upward4_ulet_is_let :
 Definition upward_add_4_audit : upward_add_4_spec := upward_add_4_correct.
 Print Assumptions upward_add_4_correct.
 
+Definition upward_add_4_binary64 := upward_add_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_add_4_binary64.
+
+Definition upward_add_4_binary32 := upward_add_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_add_4_binary32.
+
 Definition upward_add_num_4_audit : upward_add_num_4_spec := upward_add_num_4_correct.
 Print Assumptions upward_add_num_4_correct.
+
+Definition upward_add_num_4_binary64 := upward_add_num_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_add_num_4_binary64.
+
+Definition upward_add_num_4_binary32 := upward_add_num_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_add_num_4_binary32.
 
 Definition upward_bounds_4_audit : upward_bounds_4_spec := upward_bounds_4_correct.
 Print Assumptions upward_bounds_4_correct.
 
+Definition upward_bounds_4_binary64 := upward_bounds_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_bounds_4_binary64.
+
+Definition upward_bounds_4_binary32 := upward_bounds_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_bounds_4_binary32.
+
 Definition upward_empty_4_audit : upward_empty_4_spec := upward_empty_4_correct.
 Print Assumptions upward_empty_4_correct.
+
+Definition upward_empty_4_binary64 := upward_empty_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_empty_4_binary64.
+
+Definition upward_empty_4_binary32 := upward_empty_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_empty_4_binary32.
 
 Definition upward_from_upward1_4_audit : upward_from_upward1_4_spec := upward_from_upward1_4_correct.
 Print Assumptions upward_from_upward1_4_correct.
 
+Definition upward_from_upward1_4_binary64 := upward_from_upward1_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_from_upward1_4_binary64.
+
+Definition upward_from_upward1_4_binary32 := upward_from_upward1_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_from_upward1_4_binary32.
+
 Definition upward_from_upward2_4_audit : upward_from_upward2_4_spec := upward_from_upward2_4_correct.
 Print Assumptions upward_from_upward2_4_correct.
+
+Definition upward_from_upward2_4_binary64 := upward_from_upward2_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_from_upward2_4_binary64.
+
+Definition upward_from_upward2_4_binary32 := upward_from_upward2_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_from_upward2_4_binary32.
 
 Definition upward_make_4_audit : upward_make_4_spec := upward_make_4_correct.
 Print Assumptions upward_make_4_correct.
 
+Definition upward_make_4_binary64 := upward_make_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_make_4_binary64.
+
+Definition upward_make_4_binary32 := upward_make_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_make_4_binary32.
+
 Definition upward_mul_special_4_audit : upward_mul_special_4_spec := upward_mul_special_4_correct.
 Print Assumptions upward_mul_special_4_correct.
+
+Definition upward_mul_special_4_binary64 := upward_mul_special_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_mul_special_4_binary64.
+
+Definition upward_mul_special_4_binary32 := upward_mul_special_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_mul_special_4_binary32.
 
 Definition upward_mul_4_audit : upward_mul_4_spec := upward_mul_4_correct.
 Print Assumptions upward_mul_4_correct.
 
+Definition upward_mul_4_binary64 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const min_nl max_nl min_nl_ok_ max_nl_ok_ le0 le0_ok_ =>
+  upward_mul_4_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const min_nl max_nl min_nl_ok_ max_nl_ok_ le0 le0_ok_
+    (proj1 (Z.leb_le 4 53) eq_refl).
+Print Assumptions upward_mul_4_binary64.
+
+Definition upward_mul_4_binary32 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const min_nl max_nl min_nl_ok_ max_nl_ok_ le0 le0_ok_ =>
+  upward_mul_4_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const min_nl max_nl min_nl_ok_ max_nl_ok_ le0 le0_ok_
+    (proj1 (Z.leb_le 4 24) eq_refl).
+Print Assumptions upward_mul_4_binary32.
+
 Definition upward_mul_num_4_audit : upward_mul_num_4_spec := upward_mul_num_4_correct.
 Print Assumptions upward_mul_num_4_correct.
+
+Definition upward_mul_num_4_binary64 := upward_mul_num_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_mul_num_4_binary64.
+
+Definition upward_mul_num_4_binary32 := upward_mul_num_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_mul_num_4_binary32.
 
 Definition upward_neg_4_audit : upward_neg_4_spec := upward_neg_4_correct.
 Print Assumptions upward_neg_4_correct.
 
+Definition upward_neg_4_binary64 := upward_neg_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_neg_4_binary64.
+
+Definition upward_neg_4_binary32 := upward_neg_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_neg_4_binary32.
+
 Definition upward_negative_4_audit : upward_negative_4_spec := upward_negative_4_correct.
 Print Assumptions upward_negative_4_correct.
+
+Definition upward_negative_4_binary64 := upward_negative_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_negative_4_binary64.
+
+Definition upward_negative_4_binary32 := upward_negative_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_negative_4_binary32.
 
 Definition upward_positive_4_audit : upward_positive_4_spec := upward_positive_4_correct.
 Print Assumptions upward_positive_4_correct.
 
+Definition upward_positive_4_binary64 := upward_positive_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_positive_4_binary64.
+
+Definition upward_positive_4_binary32 := upward_positive_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_positive_4_binary32.
+
 Definition upward_radius_4_audit : upward_radius_4_spec := upward_radius_4_correct.
 Print Assumptions upward_radius_4_correct.
+
+Definition upward_radius_4_binary64 := upward_radius_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_radius_4_binary64.
+
+Definition upward_radius_4_binary32 := upward_radius_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_radius_4_binary32.
 
 Definition upward_sqr_4_audit : upward_sqr_4_spec := upward_sqr_4_correct.
 Print Assumptions upward_sqr_4_correct.
 
+Definition upward_sqr_4_binary64 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const min_nl max_nl min_nl_ok_ max_nl_ok_ le0 le0_ok_ =>
+  upward_sqr_4_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const min_nl max_nl min_nl_ok_ max_nl_ok_ le0 le0_ok_
+    (proj1 (Z.leb_le 4 53) eq_refl).
+Print Assumptions upward_sqr_4_binary64.
+
+Definition upward_sqr_4_binary32 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const min_nl max_nl min_nl_ok_ max_nl_ok_ le0 le0_ok_ =>
+  upward_sqr_4_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const min_nl max_nl min_nl_ok_ max_nl_ok_ le0 le0_ok_
+    (proj1 (Z.leb_le 4 24) eq_refl).
+Print Assumptions upward_sqr_4_binary32.
+
 Definition upward_sub_4_audit : upward_sub_4_spec := upward_sub_4_correct.
 Print Assumptions upward_sub_4_correct.
+
+Definition upward_sub_4_binary64 := upward_sub_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_sub_4_binary64.
+
+Definition upward_sub_4_binary32 := upward_sub_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_sub_4_binary32.
 
 Definition upward_to_upward1_4_audit : upward_to_upward1_4_spec := upward_to_upward1_4_correct.
 Print Assumptions upward_to_upward1_4_correct.
 
+Definition upward_to_upward1_4_binary64 := upward_to_upward1_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_to_upward1_4_binary64.
+
+Definition upward_to_upward1_4_binary32 := upward_to_upward1_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_to_upward1_4_binary32.
+
 Definition upward_to_upward2_4_audit : upward_to_upward2_4_spec := upward_to_upward2_4_correct.
 Print Assumptions upward_to_upward2_4_correct.
+
+Definition upward_to_upward2_4_binary64 := upward_to_upward2_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_to_upward2_4_binary64.
+
+Definition upward_to_upward2_4_binary32 := upward_to_upward2_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_to_upward2_4_binary32.
 
 Definition upward_width_4_audit : upward_width_4_spec := upward_width_4_correct.
 Print Assumptions upward_width_4_correct.
 
+Definition upward_width_4_binary64 := upward_width_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_width_4_binary64.
+
+Definition upward_width_4_binary32 := upward_width_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_width_4_binary32.
+
 Definition upward_zero_4_audit : upward_zero_4_spec := upward_zero_4_correct.
 Print Assumptions upward_zero_4_correct.
 
+Definition upward_zero_4_binary64 := upward_zero_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_zero_4_binary64.
+
+Definition upward_zero_4_binary32 := upward_zero_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_zero_4_binary32.
+
 Definition upward_from_interval_4_audit : upward_from_interval_4_spec := upward_from_interval_4_correct.
 Print Assumptions upward_from_interval_4_correct.
+
+Definition upward_from_interval_4_binary64 := upward_from_interval_4_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_from_interval_4_binary64.
+
+Definition upward_from_interval_4_binary32 := upward_from_interval_4_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_from_interval_4_binary32.

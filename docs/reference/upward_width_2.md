@@ -34,7 +34,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 
 The constants: $A = 64u^2$ and $B = 16\eta$, with $u = 2^{-p}$ the unit roundoff and $\eta$ the smallest positive number of the format; for `double`, $u = 2^{-53}$ and $\eta = 2^{-1074}$, so $A = 2^{-100} \approx 7.9 \cdot 10^{-31}$ and $B = 2^{-1070} \approx 7.9 \cdot 10^{-323}$, and $2^{e_{\max}-1} = 2^{1023}$, half the overflow threshold.
 
-Proved for every binary format with a precision of at least 6 bits, its sums rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 6 bits, its sums rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 

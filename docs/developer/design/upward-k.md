@@ -1069,7 +1069,10 @@ misses are reported, not accepted by any decision yet.
   in `<kairn/upward4.hpp>`, including `<kairn/upward2.hpp>`; a partial specialization for `double`,
   as two limbs; the operations of the experimental type with the same names, its conversions as
   explicit constructors; `kairn::upward::self_test()` checks the four-limb kernels in a file that
-  includes the header. MSVC refused, clang-cl untested, as two limbs.
+  includes the header. MSVC refused, clang-cl untested, as two limbs. *(Since: the generated
+  kernels have their `float` forms too, the same listings, the fallback's included, tested as those
+  of `double`; the audit checks each theorem at binary32 (the product's and the square's minimum
+  precision 4 holds at 24); the type is still `double` only.)*
 - **Tests**: the generator's suite on the expanded listings (the interpreter judged by the oracle on
   precisions 3 to 8, every claim); `crosscheck.compiled.upward4` (the compiled runners bit for bit
   the interpreter's in every form); the exact checks of the experiment's classes
