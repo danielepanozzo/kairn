@@ -21,8 +21,9 @@
 # -DKAIRN_UPWARD_TESTS=OFF: the jobs "Windows x64, upward" of build.yml run the family's tests that
 # depend on the compiler with MSVC and clang-cl, and the python jobs below its enumerations.
 #
-# The full tier's tests of the round-up interval of two limbs (full.api.upward2.check,
-# full.crosscheck.compiled.upward2, full.objcode.upward2) and of the experimental headers (label
+# The full tier's tests of the round-up intervals of two and four limbs (full.api.upward2.check,
+# full.crosscheck.compiled.upward2, full.objcode.upward2, and the same of upward4, UNVERIFIED) and of
+# the experimental headers (label
 # experimental, full.experimental.*: the exact checks of the four-limb interval rounded upward,
 # EXPERIMENTAL and NOT VERIFIED, in every variant at -O2 and -O3) depend on the compiler: they run in
 # the compiled jobs on Linux and macOS. With MSVC and clang-cl they are not registered, so no Windows

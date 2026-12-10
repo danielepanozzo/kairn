@@ -82,6 +82,11 @@ concept any_upward2 = (upward2_interval<X> || ...);
 // Always false, and dependent: the message of an operation that two limbs do not have.
 template <class... X>
 inline constexpr bool no_kernel = false;
+// The conversion of an interval of K limbs, K > 2, to two limbs, for the explicit constructor of
+// Interval<double, 2> below: declared here, defined by the header of K limbs (kairn/upward4.hpp for
+// K = 4), with `proved`, whether its kernel is proved, and run(x), the interval of two limbs.
+template <class T, int K>
+struct narrowing2;
 
 // --- Canonical states -----------------------------------------------------------------------------
 //
@@ -293,6 +298,18 @@ public:
     /// The same with a marked operand.
     explicit Interval(const ::kairn::Unverified<Interval<double, 1>>& x) noexcept
         : Interval(detail::from_upward1(x.value)) {}
+    /// The round-up interval of four limbs X (kairn/upward4.hpp, Interval<double, 4>) as two limbs,
+    /// by the kernel that header names for it: the first two limbs of each expansion, the tightest
+    /// upper pairs above the upper bound and the negated lower bound, so the narrowest two-limb
+    /// interval that contains X. Exact. Explicit: a conversion by name.
+    template <class U, int J>
+        requires(std::is_same_v<U, T> && J > 2 && detail::narrowing2<U, J>::proved)
+    explicit Interval(const Interval<U, J>& x) noexcept : Interval(detail::narrowing2<U, J>::run(x)) {}
+    /// The same with a marked operand.
+    template <class U, int J>
+        requires(std::is_same_v<U, T> && J > 2)
+    explicit Interval(const ::kairn::Unverified<Interval<U, J>>& x) noexcept
+        : Interval(detail::narrowing2<U, J>::run(x.value)) {}
     /// The default kairn::Interval<double, 2> is not converted by a constructor: the conversion
     /// rounds upward, so it is kairn::upward::from_interval(x), a function of internal linkage, inside
     /// a kairn::upward::Scope.

@@ -359,6 +359,35 @@ if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/gen/
   endif()
 endif()
 
+# The runners of the round-up interval of four limbs (gen/tests/upward4_runner.cpp; UNVERIFIED), for
+# crosscheck.compiled.upward4 (tests/crosscheck_upward4.py), the same three as for two limbs: the
+# kernels of include/kairn/gen/upward4.hpp (behind kairn/upward4.hpp), their array forms and the
+# compositions of gen/tests/upward4_compositions.inc, against the generator's interpreter. Not with
+# MSVC or clang-cl. About 11 seconds on an Apple M3 Max (the interpreter of four limbs, in parallel).
+set(_upward4_compiled "")
+if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/gen/tests/upward4_runner.cpp")
+  foreach(_variant register arrays numbers)
+    set(_target kairn-gen-upward4-runner-${_variant})
+    add_executable(${_target} "${PROJECT_SOURCE_DIR}/gen/tests/upward4_runner.cpp")
+    target_include_directories(${_target} PRIVATE "${PROJECT_SOURCE_DIR}/gen/tests")
+    target_link_libraries(${_target} PRIVATE kairn::upward kairn::fma)
+    target_compile_options(${_target} PRIVATE ${_warnings})
+    if(_variant STREQUAL "arrays")
+      target_compile_options(${_target} PRIVATE ${_isa_option})
+    elseif(_variant STREQUAL "numbers")
+      target_compile_definitions(${_target} PRIVATE KAIRN_UPWARD_FORM=KAIRN_UPWARD_FORM_NUMBERS)
+    endif()
+    list(APPEND _upward4_compiled --runner "upward4-${_variant}" "$<TARGET_FILE:${_target}>")
+  endforeach()
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME crosscheck.compiled.upward4
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/crosscheck_upward4.py" ${_upward4_compiled}
+        --jobs 4)
+    set_tests_properties(crosscheck.compiled.upward4 PROPERTIES TIMEOUT 900 PROCESSORS 4
+      LABELS "crosscheck;compiled;upward")
+  endif()
+endif()
+
 # --- The emulated formats (begin) ---------------------------------------------------------------
 #
 # tests/emulated/number.hpp is a floating-point type of a format chosen at run time, computed with
@@ -517,6 +546,14 @@ if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/obj
       COMMAND ${_objcode_command} --upward2 --tier quick --jobs 2
         --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward2")
     set_tests_properties(objcode.upward2 PROPERTIES TIMEOUT 600 PROCESSORS 2 LABELS "objcode;upward")
+  endif()
+  # objcode.upward4: the same of the kernels of four limbs (objcode/upward4_unit.cpp, objcode.py
+  # --upward4; UNVERIFIED), the guards' cold fallbacks called where gen/objcode_upward4.json lists them.
+  if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward4_unit.cpp")
+    add_test(NAME objcode.upward4
+      COMMAND ${_objcode_command} --upward4 --tier quick --jobs 2
+        --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward4")
+    set_tests_properties(objcode.upward4 PROPERTIES TIMEOUT 900 PROCESSORS 2 LABELS "objcode;upward")
   endif()
   message(STATUS "Kairn tests: the object code of every kernel with ${CMAKE_CXX_COMPILER_ID} "
     "(packed: ${_objcode_packed})")
@@ -1668,6 +1705,8 @@ if(KAIRN_UPWARD_TESTS)
   if(NOT _msvc_style)
     get_property(_upward2_tests DIRECTORY api/upward2 PROPERTY TESTS)
     list(APPEND _quick_tests ${_upward2_tests})
+    get_property(_upward4_tests DIRECTORY api/upward4 PROPERTY TESTS)
+    list(APPEND _quick_tests ${_upward4_tests})
   endif()
 endif()
 if(_experimental_tests)
