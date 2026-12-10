@@ -4,15 +4,13 @@
 // and above its bounds). Requires the rounding mode upward set by kairn::upward::Scope and the options of
 // docs/concepts/upward.md: compiled with the option of the target kairn::upward, every timed function
 // holding one Scope. The type has no square: no tp/sqr here.
-#include <kairn/experimental/upward4.hpp>
-#include <kairn/upward.hpp>
+#include <kairn/upward4.hpp>
 
 #include "x4_unit.hpp"
 
 namespace {
 
 namespace x4 = kairn_bench::x4;
-namespace u4 = kairn::experimental::upward4;
 namespace ku = kairn::upward;
 using T = ku::Interval<double>;
 
@@ -33,12 +31,12 @@ void fill() {
         *g,
         [](const double* p) {
             const kairn::Interval<double, 2> k = kairn::Interval<double, 2>::from_limbs(p);
-            u4::Interval q;
+            ku::Interval<double, 4> q;
             {
                 ku::Scope scope;
-                q = u4::from_interval(k);
+                q = ku::from_interval<4>(kairn::unverified(k));
             }
-            return u4::to_upward1(q);
+            return T(kairn::unverified(q));   // exact: the first limbs
         },
         [](double t) { return T(t); });
 }
