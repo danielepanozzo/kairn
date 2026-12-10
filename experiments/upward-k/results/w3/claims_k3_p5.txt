@@ -1,0 +1,12 @@
+FAIL |t1| lower bound ([Fraction(4294967296, 1), Fraction(-15872, 1), Fraction(-1, 1073741824)], [Fraction(134217728, 1), Fraction(-3840, 1), Fraction(-3, 1073741824)])
+FAIL |t1| lower bound ([Fraction(-507904, 1), Fraction(-15872, 1), Fraction(-464, 1)], [Fraction(608, 1), Fraction(22, 1), Fraction(31, 32)])
+FAIL |t1| lower bound ([Fraction(507904, 1), Fraction(15872, 1), Fraction(464, 1)], [Fraction(-608, 1), Fraction(-22, 1), Fraction(-31, 32)])
+FAIL core: 8 (|t1| + |t2|) <= |p| ([Fraction(-19, 1), Fraction(-31, 32), Fraction(-31, 1024)], [Fraction(5, 32), Fraction(31, 4096), Fraction(27, 131072)])
+FAIL core: 8 (|t1| + |t2|) <= |p| ([Fraction(19, 1), Fraction(31, 32), Fraction(31, 1024)], [Fraction(-5, 32), Fraction(-31, 4096), Fraction(-27, 131072)])
+FAIL core: 8 (|t1| + |t2|) <= |p| ([Fraction(-25, 32), Fraction(-31, 1024), Fraction(-31, 32768)], [Fraction(46, 1), Fraction(31, 16), Fraction(31, 512)])
+p 5 emin -30 k 3 n 20000 seed 1
+  FAIL core: 8 (|t1| + |t2|) <= |p|                                      406
+  FAIL |t1| lower bound                                                 4870
+  worst core: E / (rho^3 M)                                        3.786 at |v| 2^13
+  worst lane above the threshold: E / (u^k |v|)                    27.45 at |v| 2^13
+  largest |v| with E > 1000 u^k |v| (no guard): 2^-23

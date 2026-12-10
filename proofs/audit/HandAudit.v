@@ -2370,3 +2370,38 @@ Print Assumptions UpwardKRealSumExcess.gadd_width.
 Print Assumptions UpwardKRealSumExcess.sum_D_3.
 Print Assumptions UpwardKRealSumExcess.sum_D_4.
 
+(* The excess of the guarded product of three and four limbs, in the real model, above a
+   threshold (k >= 6 is false, k = 5 not proved): the blocks and the renormalizations
+   (UpwardKRealMulExcess.v); the result canonical (no pass) and the excess at most 88 rho^3 and
+   640 rho^4 times the heads' product (mul3_core, mul4_core); relative to the value, 768 u^3 |v|
+   and 10752 u^4 |v|, in the three lanes of the case table, and the interval's width
+   (UpwardKRealMulExcess3.v, UpwardKRealMulExcess4.v). *)
+From Kairn Require UpwardKRealMulExcess UpwardKRealMulExcess3 UpwardKRealMulExcess4.
+Print Assumptions UpwardKRealMulExcess.prod_pair.
+Print Assumptions UpwardKRealMulExcess.ts_spec.
+Print Assumptions UpwardKRealMulExcess.tsn_spec.
+Print Assumptions UpwardKRealMulExcess.ts3_spec.
+Print Assumptions UpwardKRealMulExcess.top_exact.
+Print Assumptions UpwardKRealMulExcess.rchain_err.
+Print Assumptions UpwardKRealMulExcess.rsum_err.
+Print Assumptions UpwardKRealMulExcess.renorm3.
+Print Assumptions UpwardKRealMulExcess.renorm4.
+Print Assumptions UpwardKRealMulExcess3.mul3_net.
+Print Assumptions UpwardKRealMulExcess3.mul3_core.
+Print Assumptions UpwardKRealMulExcess3.mul3_gen.
+Print Assumptions UpwardKRealMulExcess3.mul3_width_first.
+Print Assumptions UpwardKRealMulExcess3.mul3_width_mirror.
+Print Assumptions UpwardKRealMulExcess3.mul3_width_oppl.
+Print Assumptions UpwardKRealMulExcess3.mul3_lane.
+Print Assumptions UpwardKRealMulExcess3.mul3_width.
+Print Assumptions UpwardKRealMulExcess3.mul3_width_zero.
+Print Assumptions UpwardKRealMulExcess4.mul4_net.
+Print Assumptions UpwardKRealMulExcess4.mul4_core.
+Print Assumptions UpwardKRealMulExcess4.mul4_gen.
+Print Assumptions UpwardKRealMulExcess4.mul4_width_first.
+Print Assumptions UpwardKRealMulExcess4.mul4_width_mirror.
+Print Assumptions UpwardKRealMulExcess4.mul4_width_oppl.
+Print Assumptions UpwardKRealMulExcess4.mul4_lane.
+Print Assumptions UpwardKRealMulExcess4.mul4_width.
+Print Assumptions UpwardKRealMulExcess4.mul4_width_zero.
+

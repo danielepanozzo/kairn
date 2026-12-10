@@ -59,7 +59,12 @@ words:
    missed it: their "far from underflow" filter removed nearly all such cases. *Added in step W2*:
    the mixed bound is machine-checked for every k >= 3, without the $\eta$ term, under $p \ge 4$
    and $2k + 1 \le 2^p$, with a proved $D_k$ far above the measured one (4480 at k = 3)
-   ([section 16](#16-step-w2-the-sums-mixed-bound-proved-for-every-k--3)).
+   ([section 16](#16-step-w2-the-sums-mixed-bound-proved-for-every-k--3)). *Added in step W3*: the
+   product's bound relative to the exact value, with no $\eta$ term, is machine-checked at k = 3
+   and 4 above an explicit threshold ($768u^3|v|$ and $10752u^4|v|$ for $p \ge 7$, $|v|$ at least
+   64, resp. 1024, in the first lane), and the product's result needs no pass there; it is false
+   below $|v| \approx 1$ in binary64, and false for the generic product from k = 6
+   ([section 17](#17-step-w3-the-products-width-bound-proved-at-three-and-four-limbs-above-a-threshold)).
 3. **The invariant needs a test from k = 3 on, and the fallback must renormalize up to k − 2 times.**
    The last pair of limbs is canonical by construction for every k; the others are not (rarely on
    random operands, but most results of deep cancellations). The four-limb design's fallback
@@ -103,6 +108,7 @@ needs only k = 4, never 3 or 8 (then A is cheaper by the generic induction's ove
 | `cpp/wide.cpp`, `cpp/run_wide.sh`, `cpp/b64check.cpp`, `py/w1/gen_b64.py`, `py/w1/wide_crosscheck.py` | Added in step W1: the exhaustive runs in wide formats (`toy.hpp`'s networks, with `UPK_TRACK` recording every rounding's argument), their cross-check against the Python model, and the binary64 cases on the hardware; `results/w1/`. |
 | `py/p1/check_levels.py` | Added in step P1 ([section 15](#15-step-p1-p_hyp-proved-under-two-hypotheses-on-the-precision)): the intermediate claims of the proof of `P_hyp`, measured where its hypotheses hold and where they fail; `results/p1/`. |
 | `py/w2/check_excess.py` | Added in step W2 ([section 16](#16-step-w2-the-sums-mixed-bound-proved-for-every-k--3)): the intermediate claims of the proof of the sum's mixed bound, checked on the exact model before the proof; `results/w2/`. |
+| `py/w3/` | Added in step W3 ([section 17](#17-step-w3-the-products-width-bound-proved-at-three-and-four-limbs-above-a-threshold)): `net.py` the product's network of three and four limbs with every intermediate named, `claims.py` the intermediate claims of the proof of the product's width bound, `threshold.py` where the bound stops holding, `generic_k.py` the counterexample from k = 6; `results/w3/`. |
 
 Nothing outside `experiments/upward-k/` was changed by the probe. The two models agree: 3000 random cases (precisions
 3 to 6, k = 1 to 5, sums and products) through the C++ port and the Python model, 0 differences
@@ -715,6 +721,25 @@ c++ -std=c++20 -O2 -pthread -DUPK_BLOW=0 -o cpp/wide0 cpp/wide.cpp
 cpp/wide0 sum 4 -18 3 2 -8 0 48 1 -18 > results/w2/n_k3_p4_m2_B0.txt    # about 4 minutes
 ```
 
+Section 17's checks (exact arithmetic, one thread; `claims.py` exits with status 1 if a claim fails,
+as it does at $p = 5$, outside the proof's hypotheses):
+
+```sh
+python3 py/w3/net.py                                                  # the network = mulfix.mul_kv
+for k in 3 4; do
+  for pe in "5 -30" "7 -40" "8 -60" "11 -60" "24 -149" "53 -1074"; do set -- $pe
+    python3 py/w3/claims.py $1 $2 $k 20000 1 > results/w3/claims_k${k}_p$1.txt   # p, emin, k, pairs, seed
+  done
+  for pe in "53 -1074" "24 -149" "11 -60"; do set -- $pe
+    python3 py/w3/threshold.py tiny $1 $2 $k -3 4 > results/w3/tiny_k${k}_p$1.txt  # heads 2^-3 .. 2^4
+  done
+  for pe in "53 -1074" "11 -60"; do set -- $pe
+    python3 py/w3/threshold.py binades $1 $2 $k 20000 -12 12 1 > results/w3/binades_k${k}_p$1.txt
+  done
+done
+python3 py/w3/generic_k.py > results/w3/generic_k.txt                 # false from k = 6
+```
+
 ## 13. After the probe: the product's accuracy and the fallback's passes
 
 Added for the design page of the four-limb type (`docs/developer/design/upward-k.md`), with the same
@@ -1129,7 +1154,10 @@ operands. So:
    its form, since a product cannot cancel. Its constants are not measured, only bounded below:
    for the repaired product $A_3 \ge 61$ and $A_4 \ge 127$ (the binary64 searches, mirror lane),
    with no sign that the searches have saturated; the constant must come from a proof. Near
-   underflow $B = 16$ needs $A$ at least 34.8 at k = 4 ($p = 3$).
+   underflow $B = 16$ needs $A$ at least 34.8 at k = 4 ($p = 3$). *Added in step W3*: proved at
+   k = 3 and 4 with $B = 0$ above a threshold on $|v|$ ($A_3 = 768$, $A_4 = 10752$), false below
+   it and false for this network from k = 6
+   ([section 17](#17-step-w3-the-products-width-bound-proved-at-three-and-four-limbs-above-a-threshold)).
 
 **What each would cost to prove** (*argued*). Every claim of order $u^k$ for the sum needs
 `P_hyp` first (14.3), or else a lemma that a result that is not canonical comes only from a
@@ -1293,3 +1321,133 @@ the largest $E/(u^k|v| + u^{k+1}(|x| + |y|))$ over all cases, and no case with $
 
 The last two rows are outside the proof's hypotheses ($p < 4$). Relative to the result alone the
 same runs give no constant (28672 at k = 3, $p = 4$), as 14.1 found.
+
+## 17. Step W3: the product's width bound proved at three and four limbs, above a threshold
+
+Added in step W3 of the work breakdown. Claim 5 of 14.4, the guarded product's excess relative to
+the exact value, is *machine-checked* in the library at k = 3 and k = 4, with **no $\eta$ term**,
+for values above an explicit threshold: `proofs/theories/UpwardKRealMulExcess.v` (the blocks and
+the renormalizations of three and four limbs), `UpwardKRealMulExcess3.v` and
+`UpwardKRealMulExcess4.v` (the networks and the bounds), in the build and the hand audit (the four
+allowed axioms). **Not for every k**: the bound is false for the generic product from k = 6 (below),
+so the proof is on the generic definitions instantiated at k = 3 and 4 (`mul3_net`, `mul4_net`:
+`mul_k` unfolded by computation, then the network's operations named one by one). k = 5 is neither
+proved nor refuted.
+
+With $u = 2^{-p}$, $\rho = 2u$, $\eta = 2^{e_{\min}}$, $v$ = `lsum P * lsum Q` and $E$ =
+`lsum (gmul n P Q)` $- v$, for every guard depth n and under $p \ge 7$:
+
+- `mul3_lane`, `mul4_lane`: in each lane of the interval product's case table (both operands
+  canonical of values $\ge 0$; or one operand canonical of value $\le 0$ and the other the negation
+  of such a list, in either order), the result is canonical and
+  $0 \le E \le 768u^3|v|$ when $|v| \ge \max(64, 2^{e_{\min} + 4p})$ (k = 3),
+  $0 \le E \le 10752u^4|v|$ when $|v| \ge \max(1024, 2^{e_{\min} + 5p})$ (k = 4).
+  In the two mirror lanes the threshold is $2^{e_{\min} + 4p}$, resp. $2^{e_{\min} + 5p}$, alone
+  (`mul3_width_mirror`, `mul3_width_oppl` and the same at four limbs); 64 and 1024 are needed in the
+  first lane only (`mul3_width_first`, `mul4_width_first`), and the proof uses them only where both
+  operands have a nonzero second limb. In binary64, $2^{e_{\min} + 4p} = 2^{-862}$ and
+  $2^{e_{\min} + 5p} = 2^{-809}$.
+- `mul3_width`, `mul4_width`: an interval whose upper bound and negated lower bound are each a lane
+  is wider than the exact one by at most $A_ku^k$ times the sum of the two exact bounds'
+  magnitudes; `mul3_width_zero`, `mul4_width_zero`: both operands contain zero, the bound is the
+  greater of two lanes' results (`lexmax_sel`), and exceeds the greater exact value by at most
+  $A_ku^k$ times the greater magnitude when both candidates are above the threshold.
+- `mul3_core`, `mul4_core`: the network itself, on numbers whose products by a head are $\le 0$,
+  whose limbs decrease by $\rho$, with either all products of two tails $\le 0$ (regime I) or
+  $|a_0b_1| + |a_1b_0| \ge 16\eta$ (k = 3), $64\eta$ (k = 4) (regime II), and
+  $\eta \le \rho^{k+1}|a_0b_0|$: its result is **canonical**, so the guard returns it unchanged
+  (the network needs no pass), and $0 \le E \le 88\rho^3|a_0b_0|$ (k = 3), $640\rho^4|a_0b_0|$
+  (k = 4).
+
+**The threshold is real.** Below it the bound fails: in binary64, $P = Q = (0.875, -2^{-1074}, 0)$,
+$|v| = 0.766$, has $E \approx 2u|v|$, $E/(u^3|v|) \approx 1.2\cdot10^{16}$ (the same at k = 4 with
+a fourth limb 0). The products of a head by a tail, $-0.875\eta$, round up to 0, so that
+$t_1 = 0$, while the product of the two tails, $\eta^2 > 0$, rounds up to $\eta$: $t_2 = \eta > 0$,
+and the renormalization's first sum rounds the head up by one ulp. `threshold.py tiny` (heads of
+three bits from $2^{-3}$ to $2^4$, tails of 1 to 6 $\eta$ at the second limb or a normal second
+limb and 1 to 3 $\eta$ at the third, every pair, the three lanes) finds the largest $|v|$ with
+$E > 1000u^k|v|$ at 0.766 at k = 3 and 4, in binary64, binary32 and at $p = 11$ ($e_{\min} = -60$),
+the same operands each time. In the mirror lanes no case of this search fails (at most
+$21.4u^k|v|$): every product of two tails is $\le 0$ there (regime I, which needs no lower bound on
+the products by a head), and only the threshold's second term is needed (below). Between 1 and 64
+(k = 3), 1024 (k = 4) the first lane held on every case measured but is **not proved**: regime II
+needs the products by a head to exceed the $\eta$'s the roundings of products add to the lower
+levels (up to $7.6\eta$ in $t_2$ at k = 3) by a margin; with
+tails of at least $\eta$ this is $a_0 + b_0 \ge 16$ (resp. 64), which $a_0b_0 \ge 64$ (1024) gives.
+The term $2^{e_{\min} + (k+1)p}$ gives $\eta \le \rho^{k+1}|a_0b_0|$: the head's product far above
+the subnormals, so that the renormalization's hypotheses hold and its $\eta$'s are below
+$\rho^k|a_0b_0|$.
+
+**False from k = 6** (`py/w3/generic_k.py`, binary64, $|v| \approx 1$): $P = (1, -2^{-900}, 0,
+\ldots)$, $Q = (1, -2^{-60}, -2^{-120}, 0, \ldots)$ give $E/(u^k|v|) = 6.1\cdot10^{-5}$,
+$1.2\cdot10^{-4}$, $1.2\cdot10^{-4}$ at k = 3, 4, 5, then $5.5\cdot10^{11}$ at k = 6 and
+$5.0\cdot10^{27}$ at k = 7 ($E/|v| = 2^{-279}$ from k = 5 on). From k = 5 the level 2 gathers its
+products by `two_sum3` (the levels $j \le k - 3$), and the positive product of two tails
+$a_1b_1 \approx 2^{-960}$, far below $a_0b_2 = 2^{-120}$, loses about $\rho^3|a_0b_2|$ there: below
+$u^5$, far above $u^6$. No constant $A_k$ exists for this network from k = 6; changing the network
+is outside this step.
+
+**The constants are not sharp**: 768 and 10752 against the measured lower bounds 61 and 127 of
+14.4; the core's 88 and 640 against at most 4.97 and 4.63 measured (below). The proof bounds
+every rounding by $\rho$ times its result, plus $\eta$ where its argument is a product (a rounding
+of a sum of numbers of the format has no $\eta$ term, `RU_rel`); the products of the levels
+$\ge 2$ by those of the level 1, $X = |a_0b_1| + |a_1b_0|$ (each $|a_ib_j| \le \rho^{i+j-1}X$); then
+$\rho^k|a_0b_0|$ becomes $u^k|v|$ with $\rho = 2u$ and $|a_0b_0| \le \frac{32}{31}|v|$, a factor
+$2^k\cdot\frac{32}{31}$.
+
+**The proof** (*machine-checked*; the files' headers give the details).
+
+1. *The blocks* (`UpwardKRealMulExcess.v`): a product and its error, `prod_pair`, exceed $ab$ by at
+   most $4\eta$; `two_sum`, `two_sum_nonpos`, `two_sum3_any` and the chain of fused operations
+   (`ts_spec`, `tsn_spec`, `ts3_spec`, `rchain_err`, `rsum_err`) with their excess and the
+   magnitudes of their results; `renorm3` and `renorm4`: the renormalization of
+   $[p; t_1; t_2]$ and $[p; t_1; t_2; t_3]$ is canonical and exceeds its input's sum by at most
+   $2\rho^2(|t_1| + |t_2|)$, resp. $2\rho^2(|t_2| + |t_3|) + 3\rho^3|t_1|$, when $t_1 \le 0$,
+   $|p| \ge 8(|t_1| + |t_2| (+ |t_3|))$, $|p| \ge 2^{e_{\min} + p + 2}$ and the lower terms are
+   $\le 0$ or small against $t_1$ (at four limbs also $\mathrm{ulp}(\mathrm{RU}(t_2 + t_3)) \le
+   \mathrm{ulp}(t_1)$).
+2. *The levels* (`mul3_core`, `mul4_core`): $|t_1| \ge \frac{63}{64}(\frac{63}{64}(\frac{63}{64}X -
+   2\eta) + |e_{00}|)$; at k = 3, $|t_2| \le \frac{23}{20}(\frac{21}{4}\rho X + \rho|e_{00}| +
+   \frac{33}{5}\eta)$; at k = 4, $|t_2| \le \frac{21}{4}\rho X + \frac{26}{25}\rho|e_{00}| +
+   \frac{27}{25}\eta$ and $|t_3| \le \frac{33}{25}(\frac{201}{10}\rho^2X + \frac{51}{25}\rho^2|e_{00}|
+   + \frac{58}{5}\eta)$. In regime I every term of the lower levels is $\le 0$, and at k = 4
+   $|t_2| + |t_3| \le 6\rho X + 2\rho|e_{00}|$ with no $\eta$; in regime II the lower levels are
+   at most half of $|t_1|$.
+3. *The lanes*: a canonical operand is within $\rho$ of its head, its tails $\le 0$
+   (`canon3`, `canon4`), so that in each lane the products by a head are $\le 0$, and in the mirror
+   lanes every product of two tails too; in the first lane a zero second limb makes every tail 0
+   (regime I), and otherwise $X \ge (a_0 + b_0)\eta$.
+
+**Measured before the proof** (`py/w3/claims.py`, exact rational arithmetic on the network of
+`py/w3/net.py`, which is `mulfix.mul_kv` with flags 9 operation for operation, cross-checked on 7200
+cases; operands with tails of every size down to $\eta$, heads from near the subnormals to $2^{40}$,
+the three lanes; 20 000 pairs per row, 60 000 cases): every intermediate bound the proof states, the
+core's and the lanes' bounds. No claim failed where the hypotheses hold ($p \ge 7$); at $p = 5$
+($\rho = 1/16$, outside them) the lower bound of $|t_1|$ and $8(|t_1| + \ldots) \le |p|$ fail, as
+expected, while the lanes' bounds still hold. The largest ratios:
+
+| k | $p$, $e_{\min}$ | core: $E/(\rho^k\lvert a_0b_0\rvert)$ | lanes above the threshold: $E/(u^k\lvert v\rvert)$ | binade of the largest $\lvert v\rvert$ with $E > 1000u^k\lvert v\rvert$ |
+|---|---|---|---|---|
+| 3 | 5, −30 (outside: $p < 7$) | 3.79 | 27.5 | $2^{-23}$ |
+| 3 | 7, −40 | 4.15 | 32.3 | $2^{-28}$ |
+| 3 | 8, −60 | 4.03 | 29.6 | $2^{-45}$ |
+| 3 | 11, −60 | 3.64 | 29.1 | $2^{-3}$ |
+| 3 | 24, −149 | 3.94 | 30.6 | $2^{-3}$ |
+| 3 | 53, −1074 | 4.97 | 30.6 | $2^{-4}$ |
+| 4 | 5, −30 (outside: $p < 7$) | 3.50 | 45.5 | $2^{-3}$ |
+| 4 | 7, −40 | 4.01 | 62.6 | $2^{-2}$ |
+| 4 | 8, −60 | 4.23 | 66.7 | $2^{-5}$ |
+| 4 | 11, −60 | 4.63 | 67.4 | $2^{-3}$ |
+| 4 | 24, −149 | 4.14 | 65.1 | $2^{-2}$ |
+| 4 | 53, −1074 | 3.87 | 60.7 | $2^{-3}$ |
+
+The last column is from the random operands, not a search; `threshold.py tiny` gives the
+threshold's searches above. Per binade of $|v|$ (`threshold.py binades`, heads from $2^{-12}$ to
+$2^{12}$, 20 000 pairs, the three lanes; files `results/w3/binades_*.txt`), in binary64 and at
+$p = 11$: in the first lane every binade from $2^{-24}$ to $2^{-3}$ has cases with $E \approx
+2u|v|$, none from $2^{-2}$ on, and above 1 the first lane stays within $13.0u^3|v|$ and
+$29.9u^4|v|$. The mirror lanes stay within $40.6u^3|v|$ and $84.4u^4|v|$ above the threshold;
+below it (k = 4, $p = 11$, $e_{\min} = -60$, threshold $2^{-5}$) they reach $1022u^4|v|$ at
+$|v| \approx 2^{-25}$, where one $\eta$ is $2^9u^4|v|$: the term $2^{e_{\min} + (k+1)p}$ is needed in
+every lane. The two mirror lanes give the same results: their products are the same numbers,
+$a_i \cdot (-y_j) = (-a_i) \cdot y_j$.
