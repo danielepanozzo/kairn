@@ -240,10 +240,12 @@ proves. A bound `sum z - (sum x + sum y) <= A_k |sum x + sum y| + B_k` for every
    run through several levels. The bound then needs either exactness of the leading part of the
    network under cancellation (a Sterbenz-like argument per level), or an absolute term in
    `|x| + |y|`. **The first is not enough, and a bound relative to `|sum x + sum y|` alone is
-   false at k = 3 and 4** (`../py/w1/cex3.py`, `cex4.py`, every p >= 8, binary64 included): the
-   levels 1..k−1 are exact, but the bottom level is a rounded sum, and when the cancellation
-   goes deeper than k levels its rounding error is a constant fraction of the result (3/17 of it
-   at k = 3, 7/17 at k = 4; `../py/w1/excess_source.py` shows it is the whole excess). Gathering
+   false from k = 3 on** (`../py/w1/counterexamples.py`, `cex3.py`, `cex4.py`, binary64
+   included): the levels 1..k−1 are exact, but the bottom level is a rounded sum whose error is of
+   the order of `u^(k+1) (|x| + |y|)`, so once the operands cancel by a whole level it is no longer
+   bounded by a multiple of `u^k |v|`; with operands built for it, it is `(2^p - 1) |v|` at k = 3
+   and `(2^(2p) - 1) |v|` at k = 4 (`../py/w1/excess_source.py`, `mechanism.py`: it is the whole
+   excess). Gathering
    the bottom level exactly too does not help: the same loss moves into the renormalization's
    last rounded sum, which also rounds before the head's cancellation is resolved
    (`../py/w1/bottom_exact.py`, same excess). See README, section 14, for the claims that hold.

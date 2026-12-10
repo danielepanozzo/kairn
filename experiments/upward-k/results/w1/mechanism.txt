@@ -1,0 +1,52 @@
+ones3, p =  2: c_1 = 0, the rounded levels above the bottom exact, E = the bottom level's rounding error = (2^(p(k-2)) - 1) v: yes
+ones3, p = 4 (units of 2^0): x = [15*2^16, -15*2^8, -15*2^0], y = [-7*2^17, -15*2^12, -15*2^4], v = 1*2^0
+  level 3 rounded: terms [-15*2^0, 0, -15*2^4, 0] -> -15*2^4 (error 15*2^0)
+  network [1*2^8, -15*2^4, 0], guarded [1*2^4, 0, 0] (path 1), E = 15*2^0
+ones3, p =  4: c_1 = 0, the rounded levels above the bottom exact, E = the bottom level's rounding error = (2^(p(k-2)) - 1) v: yes
+ones3, p =  8: c_1 = 0, the rounded levels above the bottom exact, E = the bottom level's rounding error = (2^(p(k-2)) - 1) v: yes
+ones3, p = 53: c_1 = 0, the rounded levels above the bottom exact, E = the bottom level's rounding error = (2^(p(k-2)) - 1) v: yes
+ones4, p =  2: c_1 = 0, the rounded levels above the bottom exact, E = the bottom level's rounding error = (2^(p(k-2)) - 1) v: yes
+ones4, p = 4 (units of 2^0): x = [15*2^32, -15*2^16, -15*2^12, -15*2^8], y = [-7*2^33, -15*2^28, -15*2^24, -15*2^20], v = 1*2^8
+  level 4 rounded: terms [-15*2^8, 0, -15*2^12, 0, -15*2^16, 0] -> -15*2^16 (error 255*2^8)
+  network [1*2^24, -15*2^20, -15*2^16, 0], guarded [1*2^16, 0, 0, 0] (path 2), E = 255*2^8
+ones4, p =  4: c_1 = 0, the rounded levels above the bottom exact, E = the bottom level's rounding error = (2^(p(k-2)) - 1) v: yes
+ones4, p =  8: c_1 = 0, the rounded levels above the bottom exact, E = the bottom level's rounding error = (2^(p(k-2)) - 1) v: yes
+ones4, p = 53: c_1 = 0, the rounded levels above the bottom exact, E = the bottom level's rounding error = (2^(p(k-2)) - 1) v: yes
+k = 2, m = 0, p = 8 (3000 walks):
+  depth 0:   1291 cases; heads exact (c_1 = 0)   1291; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0   1188; max E/(u^(k+1) S) 32.26
+  depth 1:    635 cases; heads exact (c_1 = 0)    635; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0    552; max E/(u^(k+1) S) 0.9075
+  depth 2:    550 cases; heads exact (c_1 = 0)    550; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0    550; max E/(u^(k+1) S) 0
+k = 2, m = 0, p = 53 (3000 walks):
+  depth 0:   1261 cases; heads exact (c_1 = 0)   1261; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0   1170; max E/(u^(k+1) S) 24.12
+  depth 1:    625 cases; heads exact (c_1 = 0)    625; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0    536; max E/(u^(k+1) S) 0.8061
+  depth 2:    558 cases; heads exact (c_1 = 0)    558; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0    558; max E/(u^(k+1) S) 0
+k = 2, m = 1, p = 8 (3000 walks):
+  depth 0:   1289 cases; heads exact (c_1 = 0)   1289; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0   1177; max E/(u^(k+1) S) 37.49
+  depth 1:    633 cases; heads exact (c_1 = 0)    633; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0    551; max E/(u^(k+1) S) 0.8943
+  depth 2:    554 cases; heads exact (c_1 = 0)    554; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0    554; max E/(u^(k+1) S) 0
+  depth 3+:      1 cases; heads exact (c_1 = 0)      1; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0      1; max E/(u^(k+1) S) 0
+k = 2, m = 1, p = 53 (3000 walks):
+  depth 0:   1293 cases; heads exact (c_1 = 0)   1293; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0   1221; max E/(u^(k+1) S) 23.15
+  depth 1:    658 cases; heads exact (c_1 = 0)    658; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0    570; max E/(u^(k+1) S) 0.9301
+  depth 2:    530 cases; heads exact (c_1 = 0)    530; a rounded level with >= 2 nonzero terms      0; a rounded level inexact      0; E = 0    530; max E/(u^(k+1) S) 0
+k = 3, m = 2, p = 8 (3000 walks):
+  depth 0:   1248 cases; heads exact (c_1 = 0)   1248; a rounded level with >= 2 nonzero terms     90; a rounded level inexact     70; E = 0   1145; max E/(u^(k+1) S) 11.7
+  depth 1:    700 cases; heads exact (c_1 = 0)    700; a rounded level with >= 2 nonzero terms     95; a rounded level inexact     54; E = 0    602; max E/(u^(k+1) S) 1.407
+  depth 2:    814 cases; heads exact (c_1 = 0)    814; a rounded level with >= 2 nonzero terms    123; a rounded level inexact     65; E = 0    749; max E/(u^(k+1) S) 0.9813
+  depth 3+:    156 cases; heads exact (c_1 = 0)    156; a rounded level with >= 2 nonzero terms     17; a rounded level inexact      1; E = 0    155; max E/(u^(k+1) S) 0.3575
+k = 3, m = 2, p = 53 (3000 walks):
+  depth 0:   1290 cases; heads exact (c_1 = 0)   1290; a rounded level with >= 2 nonzero terms     77; a rounded level inexact     53; E = 0   1208; max E/(u^(k+1) S) 17.55
+  depth 1:    699 cases; heads exact (c_1 = 0)    699; a rounded level with >= 2 nonzero terms    101; a rounded level inexact     66; E = 0    597; max E/(u^(k+1) S) 1.59
+  depth 2:    792 cases; heads exact (c_1 = 0)    792; a rounded level with >= 2 nonzero terms     95; a rounded level inexact     57; E = 0    735; max E/(u^(k+1) S) 0.9259
+  depth 3+:    151 cases; heads exact (c_1 = 0)    151; a rounded level with >= 2 nonzero terms      9; a rounded level inexact      0; E = 0    151; max E/(u^(k+1) S) 0
+k = 4, m = 3, p = 8 (3000 walks):
+  depth 0:   1300 cases; heads exact (c_1 = 0)   1300; a rounded level with >= 2 nonzero terms     99; a rounded level inexact     75; E = 0   1207; max E/(u^(k+1) S) 2.248
+  depth 1:    686 cases; heads exact (c_1 = 0)    686; a rounded level with >= 2 nonzero terms    119; a rounded level inexact     94; E = 0    571; max E/(u^(k+1) S) 1.17
+  depth 2:    761 cases; heads exact (c_1 = 0)    761; a rounded level with >= 2 nonzero terms    232; a rounded level inexact    170; E = 0    591; max E/(u^(k+1) S) 1.013
+  depth 3+:    227 cases; heads exact (c_1 = 0)    227; a rounded level with >= 2 nonzero terms     45; a rounded level inexact     23; E = 0    204; max E/(u^(k+1) S) 0.5878
+k = 4, m = 3, p = 53 (3000 walks):
+  depth 0:   1283 cases; heads exact (c_1 = 0)   1283; a rounded level with >= 2 nonzero terms    100; a rounded level inexact     81; E = 0   1187; max E/(u^(k+1) S) 2.608
+  depth 1:    718 cases; heads exact (c_1 = 0)    718; a rounded level with >= 2 nonzero terms    124; a rounded level inexact     92; E = 0    603; max E/(u^(k+1) S) 1.402
+  depth 2:    782 cases; heads exact (c_1 = 0)    782; a rounded level with >= 2 nonzero terms    258; a rounded level inexact    182; E = 0    600; max E/(u^(k+1) S) 2.619
+  depth 3+:    195 cases; heads exact (c_1 = 0)    195; a rounded level with >= 2 nonzero terms     28; a rounded level inexact     15; E = 0    180; max E/(u^(k+1) S) 0.3301
+exit 0

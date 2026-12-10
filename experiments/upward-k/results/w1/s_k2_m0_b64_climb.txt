@@ -1,0 +1,20 @@
+b64_sample: op sum k 2 m 0 gen climb p 53 emin -1074: 1204000 cases (4000 seeds of 300 steps), far 1204000, violations 0
+  guard paths (0 canonical; n after n passes; 2 the two-limb normalization): {0: 1204000}
+  far, v = 0: 1091 (E > 0: 0); far, E >= |v|/8: 0
+  by depth d = floor(log2(S/|v|)/p), far cases: 0: 1132673, 1: 67898, 2: 2322, 3: 16
+  E/(u^k S)                    1.24103e-14  x = [0x1.2499f456c7ce2p-1, -0x1.6a0c4e8fe4e26p-65]  y = [-0x1.2499f456c7c9ep-1, -0x1.b0fe3fe1cbc14p-134]  v = 185112667674452506830050170288942823821563*2^-184  network z = [0x1.0fffa57cec5c1p-47, -0x1.271300006c3f8p-100]  guarded = [0x1.0fffa57cec5c1p-47, -0x1.271300006c3f8p-100]  path 0
+  E/(u^k|v| + u^(k+1) S)       1.92852  x = [0x1.22f4caac7df4bp-1, -0x1.1f1216ae33a26p-78]  y = [-0x1.22f4caac7df6bp-1, -0x1.343797ff3cb41p-130]  v = -21778071505684142452438913239182206028609*2^-182  network z = [-0x1.000000047c485p-48, -0x1.5719d139a1bcbp-101]  guarded = [-0x1.000000047c485p-48, -0x1.5719d139a1bcbp-101]  path 0
+  E/(u^k|v|)                   1.99994  x = [-0x1.b86dc5236853cp-1, -0x1.4e6d4777b7fffp-119]  y = [0x1.b86dc52368538p-1, -0x1.3f09db7d39d1bp-104]  v = -1329227995784916056822867190241361919*2^-171  network z = [-0x1.0000000000000p-51, -0x1.3f0c7857c8c11p-104]  guarded = [-0x1.0000000000000p-51, -0x1.3f0c7857c8c11p-104]  path 0
+  E/|v|                        2.46512e-32  x = [-0x1.b86dc5236853cp-1, -0x1.4e6d4777b7fffp-119]  y = [0x1.b86dc52368538p-1, -0x1.3f09db7d39d1bp-104]  v = -1329227995784916056822867190241361919*2^-171  network z = [-0x1.0000000000000p-51, -0x1.3f0c7857c8c11p-104]  guarded = [-0x1.0000000000000p-51, -0x1.3f0c7857c8c11p-104]  path 0
+  depth  0: E/(u^(k+1) S)      111.782  x = [0x1.2499f456c7ce2p-1, -0x1.6a0c4e8fe4e26p-65]  y = [-0x1.2499f456c7c9ep-1, -0x1.b0fe3fe1cbc14p-134]  v = 185112667674452506830050170288942823821563*2^-184  network z = [0x1.0fffa57cec5c1p-47, -0x1.271300006c3f8p-100]  guarded = [0x1.0fffa57cec5c1p-47, -0x1.271300006c3f8p-100]  path 0
+  depth  0: E/(u^k|v|)         1.99994  x = [-0x1.b86dc5236853cp-1, -0x1.4e6d4777b7fffp-119]  y = [0x1.b86dc52368538p-1, -0x1.3f09db7d39d1bp-104]  v = -1329227995784916056822867190241361919*2^-171  network z = [-0x1.0000000000000p-51, -0x1.3f0c7857c8c11p-104]  guarded = [-0x1.0000000000000p-51, -0x1.3f0c7857c8c11p-104]  path 0
+  depth  1: E/(u^(k+1) S)      1.98277  x = [0x1.002efe56c4987p-1, -0x1.2e5cd642ed877p-94]  y = [-0x1.002efe56c4988p-1, -0x1.e7efd06a926f0p-153]  v = -356811923176681615358382649296874073049698927*2^-201  network z = [-0x1.0000000000972p-53, -0x1.cd642ed87703cp-106]  guarded = [-0x1.0000000000972p-53, -0x1.cd642ed87703cp-106]  path 0
+  depth  1: E/(u^k|v|)         1.99701  x = [-0x1.4d5cd798a9750p-1, -0x1.ff3bd122ec61ep-159]  y = [0x1.4d5cd798a974fp-1, -0x1.291d1f2871674p-77]  v = -182687717304184410885488307344001654525301056271*2^-210  network z = [-0x1.000001291d1f2p-53, -0x1.0e2ce80000000p-106]  guarded = [-0x1.000001291d1f2p-53, -0x1.0e2ce80000000p-106]  path 0
+  depth  2: E/(u^(k+1) S)      0  x = [0x1.8d1daa8f9af46p-1, -0x1.e000000000001p-58]  y = [-0x1.8d1daa8f9af45p-1, -0x1.e200000000000p-54]  v = -1*2^-110  network z = [-0x1.0000000000000p-110, 0x0.0p+0]  guarded = [-0x1.0000000000000p-110, 0x0.0p+0]  path 0
+  depth  2: E/(u^k|v|)         0  x = [0x1.8d1daa8f9af46p-1, -0x1.e000000000001p-58]  y = [-0x1.8d1daa8f9af45p-1, -0x1.e200000000000p-54]  v = -1*2^-110  network z = [-0x1.0000000000000p-110, 0x0.0p+0]  guarded = [-0x1.0000000000000p-110, 0x0.0p+0]  path 0
+  depth  3: E/(u^(k+1) S)      0  x = [0x1.cfc669268f8b0p-1, 0x0.0p+0]  y = [-0x1.cfc669268f8b0p-1, -0x1.fbd9bbc010c86p-160]  v = -4467100424898115*2^-211  network z = [-0x1.fbd9bbc010c86p-160, 0x0.0p+0]  guarded = [-0x1.fbd9bbc010c86p-160, 0x0.0p+0]  path 0
+  depth  3: E/(u^k|v|)         0  x = [0x1.cfc669268f8b0p-1, 0x0.0p+0]  y = [-0x1.cfc669268f8b0p-1, -0x1.fbd9bbc010c86p-160]  v = -4467100424898115*2^-211  network z = [-0x1.fbd9bbc010c86p-160, 0x0.0p+0]  guarded = [-0x1.fbd9bbc010c86p-160, 0x0.0p+0]  path 0
+exit 0
+real 64.74
+user 936.92
+sys 0.23
