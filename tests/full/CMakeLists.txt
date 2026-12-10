@@ -76,7 +76,12 @@ endif()
 #   suite, C++ included, in generator.yml; by hand, python3 gen/kairn-gen test. With the 223
 #   kernels and 44 folds of the joined tree of the ball vectors and stage B2 it took 571 seconds on
 #   the Linux machine (GCC 13, the full tier), near its limit of 600, as full.kairn-gen.test above
-#   had gone past it: its limit is 1800.
+#   had gone past it: its limit is 1800. With the four-limb round-up interval (version 0.7.0) it ran
+#   past 1800 with both compilers, 1853 seconds alone, 882 of them in one test of test_check.py that
+#   ran kairn-gen check once per generated file; with one run for all of them it took 1098 seconds
+#   with GCC 13 and 1434 with Clang 18, among the full tier's first eight tests four at a time on 16
+#   pinned threads of the Linux machine (load average about 24): within the limit, with less margin
+#   than before.
 # - full.tools.kairn-oracle.selftest: oracle/kairn-oracle selftest --quick without the six tests of
 #   full.kairn-oracle.selftest (--skip). It compiles its own C++ runner with this build's compiler,
 #   in the build tree, and skips the tests that need it, with a SKIP line, if the compiler does not
