@@ -1280,6 +1280,7 @@ IEEE_THEOREMS = {
     'upward_add_num_4': 'proofs/theories/IeeeUpward4Sum.v upward_add_num_4_correct',
     'upward_width_4': 'proofs/theories/IeeeUpward4Sum.v upward_width_4_correct',
     'upward_radius_4': 'proofs/theories/IeeeUpward4Sum.v upward_radius_4_correct',
+    'upward_mul_4': 'proofs/theories/IeeeUpward4Mul.v upward_mul_4_correct',
 }
 
 

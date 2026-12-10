@@ -8,6 +8,7 @@ From Kairn.Gen Require Import Upward4Statements.
 From Kairn Require Ulet.
 From Kairn Require Import IeeeUpward4Exact.
 From Kairn Require Import IeeeUpward4FromInterval.
+From Kairn Require Import IeeeUpward4Mul.
 From Kairn Require Import IeeeUpward4MulSpecial.
 From Kairn Require Import IeeeUpward4Predicates.
 From Kairn Require Import IeeeUpward4Sum.
@@ -41,6 +42,9 @@ Print Assumptions upward_make_4_correct.
 
 Definition upward_mul_special_4_audit : upward_mul_special_4_spec := upward_mul_special_4_correct.
 Print Assumptions upward_mul_special_4_correct.
+
+Definition upward_mul_4_audit : upward_mul_4_spec := upward_mul_4_correct.
+Print Assumptions upward_mul_4_correct.
 
 Definition upward_neg_4_audit : upward_neg_4_spec := upward_neg_4_correct.
 Print Assumptions upward_neg_4_correct.

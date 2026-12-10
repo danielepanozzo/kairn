@@ -605,7 +605,8 @@ network (a two-sum, the cascade, a level, a pass of the renormalization, the tes
 applied to named values equals other named values, by the one-step equations of
 `UpwardKRealUnfold.v`, and the generic theorems (`gadd_correct`, `safe_n_correct`) apply to the
 folded result. The sums' statements of stage 1 do not use this link (they are proved directly:
-[The sums](#the-sums-a-direct-argument-on-all-values)); it is kept for stage 2.
+[The sums](#the-sums-a-direct-argument-on-all-values)), nor do the products'
+([The products](#the-products-the-sums-direct-argument)); it is kept for stage 2.
 
 For a size above four, the scalable route is to compare programs, not terms: the network written once
 over an interface that can also emit the bridge's instructions, `add_k_prog k m`, with a theorem,
@@ -744,6 +745,44 @@ precisions 2 and 3 are **not proved, and no violation was found in 16,382,044 ca
 ranges, `BELOW_FORMATS`, and for the square every operand of the smallest format of precision 2). At
 precision 1 the same run found 18,060 violations in 5,191,052 cases of the product and 106,529 in
 5,120,024 of the square.
+
+### The products: the sums' direct argument
+
+*(Chosen by the steps, the same departure of route from decision 14 as
+[the sums'](#the-sums-a-direct-argument-on-all-values), the owner informed on 2026-12-09. The claims
+are stage 1's, from the minimum precision above.)* `upward_mul_4` is proved in the IEEE model on all
+values, from precision 4, lane by lane, from the IEEE operations directly:
+
+- the blocks (`IeeeUpward4MulSteps.v`): a product rounded upward and its error (`fms`), whose sum is
+  at least the exact product and whose error is at most zero; the chain of the lowest level, fused
+  multiply-adds rounded upward; the two-sum on the operands ordered by magnitude (`tsa_block`) and
+  the head line (`fhead_block`); the lexicographic maximum of two candidates (`lexmax4`: one of
+  them, at least each in value); and the magnitudes: the ratio of the limbs of an upper expansion
+  (`pair_ratio`) and the bound of the products of two later limbs in a lane whose product is at
+  least zero (`plus_products`), the one place that needs precision 4;
+- the lane (`IeeeUpward4MulLane.v`, `mul4_lane_full`): on finite operands $P$, $Q$ of one of two
+  kinds, both heads at least zero (`plus_kind`) or every limb of $P$ at most zero and every limb of
+  $Q$ at least zero (`minus_kind`, $Q$ the negation of an expansion), whose leading product passes
+  the test, the products, the levels, the renormalization, the guard's passes and its fallback, its
+  selects and the clamp give an upper expansion at least $PQ$; with the sums' blocks
+  (`IeeeUpward4SumSteps.v`) and their chaining (`IeeeUpward4SumLane.v`: `cand`, `pass4`,
+  `fallback4`);
+- the kernel (`IeeeUpward4MulWalk.v`, `IeeeUpward4Mul.v`): the listing walked into its parts (the
+  six lanes of the candidates $f$, $k$ and $h$ on the operands the sign tests select, the lexmax of
+  $k$ and $h$ on each side, the slow path, the tests), then the case table: on the row of the heads'
+  signs both lanes are of the two kinds and their exact products are the greatest corner and minus
+  the least (`row_ok`; an operand both of whose heads test at most zero is $\{0\}$); where both
+  operands contain zero in their interior, the four lanes of $k$ and $h$ are of the first kind and
+  their lexmax is above the two corners of its side (`zz_corners`); otherwise the slow path's
+  theorem. The four conclusions follow from the shared lemma (`upwardk_binary_facts`) with the exact
+  range's bounds of the one-limb product (`IeeeInterval1.range_mul_lower`, `range_mul_upper`).
+
+Measured on the same machine: the walk of the 1499 statements of `upward_mul_4` takes 275 s and its
+`Qed` 140 s (7 minutes and 5.6 GB for the file; the walk grows as the square of the length, the
+sums' 477 statements take 25 to 37 s); the steps take 8 s, the lane 5 s, the kernel's theorem 3 s.
+The lane's link to the real model is kept for stage 2, audited (`proofs/audit/HandAudit.v`): a lane
+of the products read in the real model is the guarded generic product `gmul 2` of its operands
+(`IeeeUpward4MulGlue.v`, `mul4_lane`), block by block with `UpwardKRealUnfold.v`.
 
 ### What is reused from two limbs
 

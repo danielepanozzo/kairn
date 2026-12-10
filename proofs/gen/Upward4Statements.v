@@ -171,7 +171,7 @@ Definition upward_mul_special_4_spec : Prop :=
   (upward_bounded_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] ->
    forall z : R, range_2 Rmult X Y z -> Rabs z <= omega prec emax).
 
-(* upward_mul_4: gen/kairn_gen/upward_k.py: mul_k (k = 4) in the case table, the guard, the clamp, lexmax; the slow path upward_mul_special_4. IEEE-model status: unverified. *)
+(* upward_mul_4: gen/kairn_gen/upward_k.py: mul_k (k = 4) in the case table, the guard, the clamp, lexmax; the slow path upward_mul_special_4. IEEE-model status: proved. *)
 Definition upward_mul_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)

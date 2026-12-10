@@ -1171,9 +1171,13 @@
         }
       ],
       "min_precision": 4,
-      "status": "unverified",
-      "ieee_status": "unverified",
+      "status": "proved",
+      "ieee_status": "proved",
       "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Mul.v",
+        "name": "upward_mul_4_correct"
+      },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: mul_k (k = 4) in the case table, the guard, the clamp, lexmax; the slow path upward_mul_special_4",
         "license": "algorithm: MIT"

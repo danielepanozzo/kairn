@@ -185,3 +185,7 @@ theories/IeeeUpward4SumSteps.v
 theories/IeeeUpward4SumLane.v
 theories/IeeeUpward4SumWalk.v
 theories/IeeeUpward4Sum.v
+theories/IeeeUpward4MulSteps.v
+theories/IeeeUpward4MulLane.v
+theories/IeeeUpward4MulWalk.v
+theories/IeeeUpward4Mul.v
