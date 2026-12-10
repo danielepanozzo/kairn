@@ -6,7 +6,10 @@
    is printed. *)
 From Kairn.Gen Require Import Upward4Statements.
 From Kairn Require Ulet.
+From Kairn Require Import IeeeUpward4Exact.
+From Kairn Require Import IeeeUpward4FromInterval.
 From Kairn Require Import IeeeUpward4MulSpecial.
+From Kairn Require Import IeeeUpward4Predicates.
 
 (* The model (Upward4Model.v) writes each statement as Ulet.ulet E (fun x => ...): it is the
    let x := E in ..., by reflexivity. *)
@@ -14,5 +17,41 @@ Definition upward4_ulet_is_let :
   forall (A B : Type) (a : A) (f : A -> B), Ulet.ulet a f = (let x := a in f x) :=
   fun A B a f => eq_refl.
 
+Definition upward_bounds_4_audit : upward_bounds_4_spec := upward_bounds_4_correct.
+Print Assumptions upward_bounds_4_correct.
+
+Definition upward_empty_4_audit : upward_empty_4_spec := upward_empty_4_correct.
+Print Assumptions upward_empty_4_correct.
+
+Definition upward_from_upward1_4_audit : upward_from_upward1_4_spec := upward_from_upward1_4_correct.
+Print Assumptions upward_from_upward1_4_correct.
+
+Definition upward_from_upward2_4_audit : upward_from_upward2_4_spec := upward_from_upward2_4_correct.
+Print Assumptions upward_from_upward2_4_correct.
+
+Definition upward_make_4_audit : upward_make_4_spec := upward_make_4_correct.
+Print Assumptions upward_make_4_correct.
+
 Definition upward_mul_special_4_audit : upward_mul_special_4_spec := upward_mul_special_4_correct.
 Print Assumptions upward_mul_special_4_correct.
+
+Definition upward_neg_4_audit : upward_neg_4_spec := upward_neg_4_correct.
+Print Assumptions upward_neg_4_correct.
+
+Definition upward_negative_4_audit : upward_negative_4_spec := upward_negative_4_correct.
+Print Assumptions upward_negative_4_correct.
+
+Definition upward_positive_4_audit : upward_positive_4_spec := upward_positive_4_correct.
+Print Assumptions upward_positive_4_correct.
+
+Definition upward_to_upward1_4_audit : upward_to_upward1_4_spec := upward_to_upward1_4_correct.
+Print Assumptions upward_to_upward1_4_correct.
+
+Definition upward_to_upward2_4_audit : upward_to_upward2_4_spec := upward_to_upward2_4_correct.
+Print Assumptions upward_to_upward2_4_correct.
+
+Definition upward_zero_4_audit : upward_zero_4_spec := upward_zero_4_correct.
+Print Assumptions upward_zero_4_correct.
+
+Definition upward_from_interval_4_audit : upward_from_interval_4_spec := upward_from_interval_4_correct.
+Print Assumptions upward_from_interval_4_correct.

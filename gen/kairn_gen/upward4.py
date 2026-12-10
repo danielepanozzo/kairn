@@ -1,11 +1,11 @@
 """The Rocq printer of the four-limb round-up interval: proofs/gen/Upward4Model.v, Upward4Statements.v
 and Upward4Audit.v (docs/developer/design/upward-k.md, "Claims", "The vocabulary").
 
-EVERYTHING HERE IS UNVERIFIED but the kernels whose ieee_status is proved; the statements are those that
-stage 1 of the design page proves (I1 to I3 and I5' for the sums, the products, the numbers and the
-square; NaN, +inf and at least the exact width for the width and the radius; the two-limb claims of
-the exact kernels; I1 to I5' with the outward tightness of the design page for the conversion from
-the default type).
+The four-limb kernels are UNVERIFIED except those whose ieee_status is proved, whose theorem the
+audit checks (Upward4Audit.v); the statements are those that stage 1 of the design page proves (I1
+to I3 and I5' for the sums, the products, the numbers and the square; NaN, +inf and at least the
+exact width for the width and the radius; the two-limb claims of the exact kernels; I1 to I5' with
+the outward tightness of the design page for the conversion from the default type).
 
 The four-limb kernels (named upward_*_4, ir.KernelSet.upward4, written by upward_k.py) have generated
 files of their own, as the two-limb ones do, so that every other generated file stays what it was.
@@ -101,8 +101,7 @@ def definition(k, family):
     kinds = dict(zip(k.input_limbs, k.input_kinds))
     okinds = dict(zip(k.output_limbs, k.output_kinds))
     outs = model_outputs(k)
-    unverified = '' if k.ieee_status == 'proved' else ' UNVERIFIED.'
-    lines = [f'(* {k.name}: {k.source or "no source given"}.{unverified} *)',
+    lines = [f'(* {k.name}: {k.source or "no source given"}. *)',
              f'Definition {k.name}{_params(ins, [kinds[v] for v in ins])} : '
              f'{" * ".join(_type(okinds[v]) for v in outs)} :=']
     for st in k.body:
@@ -124,18 +123,12 @@ def definition(k, family):
     return lines
 
 
-def _status_line(family):
-    """The model header's word on the theorems: none yet, or the kernels whose status is proved."""
-    if any(k.ieee_status == 'proved' for k in family.values()):
-        return 'UNVERIFIED where a kernel\'s comment says so.'
-    return 'UNVERIFIED: no theorem is about them yet.'
-
-
 def model(kernels):
     family = _kernels(kernels)
     lines = [HEADER, '',
              '(* The IEEE model of the four-limb kernels of the round-up interval',
-             '   (docs/developer/design/upward-k.md, "Claims"), ' + _status_line(family),
+             '   (docs/developer/design/upward-k.md, "Claims"); Upward4Statements.v says the IEEE-model status',
+             '   of each, and Upward4Audit.v checks the theorems of those proved.',
              '   One function per kernel over Flocq\'s binary_float prec emax, as Upward2Model.v writes the',
              '   two-limb ones: the operations of IeeeUpwardOperations.v (add_ru, sub_ru, mul_ru, fma_ru,',
              '   fms_ru rounded toward +infinity, one rounding each; unord; Omega, cmax) and of',
@@ -529,14 +522,10 @@ def kernel_statement(k, kernels):
 
 def statements(kernels):
     family = _kernels(kernels)
-    if any(k.ieee_status == 'proved' for k in family.values()):
-        status = ['   stage 1 of docs/developer/design/upward-k.md, "Claims": those whose IEEE-model status is',
-                  '   proved have the theorem Upward4Audit.v names; the others are UNVERIFIED.']
-    else:
-        status = ['   UNVERIFIED: no theorem proves them yet (stage 1 of docs/developer/design/upward-k.md, "Claims").']
     lines = [HEADER, '',
              '(* The statements about the IEEE model of the four-limb round-up interval (Upward4Model.v),',
-             *status,
+             '   each with its IEEE-model status: those proved have their theorem checked in Upward4Audit.v,',
+             '   the others are UNVERIFIED (stage 1 of docs/developer/design/upward-k.md, "Claims").',
              '   Built from the claims in the vocabulary over lists of IeeeUpwardVocabularyK.v (with',
              '   IeeeUpwardVocabulary2.v, IeeeUpwardVocabulary.v, IeeeIntervalVocabulary.v and',
              '   IeeeVocabulary.v): for all precisions from the kernel\'s minimum on and all emax with',

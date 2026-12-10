@@ -265,7 +265,7 @@ zu = add_ru(xu, yu) | zn = add_ru(xn, yn)    a pair line: the two lanes of one i
 - Every description of the family says in its first paragraph that it requires the mode upward
   set by `kairn::upward::Scope` and the options of `docs/concepts/upward.md` (`upward.MARK`).
 
-**Four limbs (UNVERIFIED).** The 21 kernels of the round-up interval of four limbs
+**Four limbs (UNVERIFIED except those proved).** The 21 kernels of the round-up interval of four limbs
 ([design page](../docs/developer/design/upward-k.md), stage 1), `gen/kernels/upward_*_4.kernel`,
 are a family of their own (`ir.KernelSet.upward4`, `Kernel.upward4`), read and checked as the
 two-limb one is, with states of four limbs bound-major (`upward xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3`).
@@ -281,8 +281,10 @@ vocabulary over lists of `proofs/theories/IeeeUpwardVocabularyK.v`) and `Upward4
 definition (`proofs/theories/Ulet.v`; `Upward4Audit.v` checks that it is the `let`, by
 reflexivity), a constant that Rocq's kernel does not unfold when it compares terms, so that the
 chains of several hundred statements are compared as written and not with every value inlined
-(the design page, "Linking each size to the generic definitions"). Every kernel is unverified, and the sums
-and products claim stage 1 only: a canonical result, empty exactly when an operand is, containing
+(the design page, "Linking each size to the generic definitions"). The kernels whose IEEE-model
+statement is proved are those of `upward_k.IEEE_THEOREMS`, which the listings name as their
+`ieee_theorem` (status and `ieee_status` proved) and `Upward4Audit.v` checks; every other kernel is
+unverified. The sums and products claim stage 1 only: a canonical result, empty exactly when an operand is, containing
 the exact range, and bounded only if the range is within $\Omega$ (`tight=none` with
 `bounded_only_when`); no bound of the width, which is stage 2. No statement has an `assumes:` line:
 the lexicographic maximum compares with `lt` and `eq` and selects, with no `max_nl` or `same`, and
@@ -839,8 +841,8 @@ statement uses too is `Model.v`'s, under one name: the doubling of `ball_from_in
   register and number given and returned, one instruction per pair line in the register form, the
   emulated listing the two-number listing of `double` with the type's operations. With one
   compiler and four jobs it takes some 26 seconds on the Mac.
-- the round-up interval of four limbs (`test_upward4.py`, UNVERIFIED kernels): the family, its
-  listings fresh and marked, the rules accepting it and refusing a listing that rounds to nearest,
+- the round-up interval of four limbs (`test_upward4.py`): the family, its statuses (proved
+  exactly the kernels of `upward_k.IEEE_THEOREMS`, with their theorem), its listings fresh and marked, the rules accepting it and refusing a listing that rounds to nearest,
   a sum without `bounded_only_when` and an I5′ of another set; its
   claims, Rocq files and no change to any other generated file; every kernel through the
   interpreter, in every combination of the machine forms of the operations it uses, judged by the
