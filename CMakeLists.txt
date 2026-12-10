@@ -14,13 +14,13 @@
 # A project that uses Kairn needs CMake 3.18; Kairn's own tests and benchmarks need 3.21.
 cmake_minimum_required(VERSION 3.18...3.21)
 
-# 0.6.0: the development line with the opt-in round-up interval, kairn/upward.hpp, after Milestone 2
-# and the changes decided at its review, its interval of two limbs, kairn/upward2.hpp, with every
-# kernel proved, and its interval of four limbs, kairn/upward4.hpp, whose kernels are not proved yet
-# (UNVERIFIED; it replaced the experimental four-limb header of kairn/experimental/, removed)
-# (include/kairn/version.hpp says what each version has); not a release.
+# 0.7.0: the development line with the opt-in round-up interval, kairn/upward.hpp, after Milestone 2
+# and the changes decided at its review, and its intervals of two and four limbs, kairn/upward2.hpp
+# and kairn/upward4.hpp, with every kernel proved; the experimental four-limb headers of
+# kairn/experimental/ are removed (include/kairn/version.hpp says what each version has); not a
+# release.
 project(kairn
-  VERSION 0.6.0
+  VERSION 0.7.0
   DESCRIPTION "Floating-point expansions with interval and ball arithmetic"
   LANGUAGES CXX)
 
