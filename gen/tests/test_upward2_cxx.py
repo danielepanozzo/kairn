@@ -38,7 +38,6 @@ import re
 import shutil
 import subprocess
 import unittest
-from concurrent.futures import ProcessPoolExecutor
 from fractions import Fraction
 
 import common
@@ -617,18 +616,12 @@ def _complete(job):
             for line in lines]
 
 
-_pool = None
-
-
 def interpret(lines, form):
     """The interpreter's completions of the lines in the machine forms of the header's form, in
     parallel."""
-    global _pool
-    if _pool is None:
-        _pool = ProcessPoolExecutor(max_workers=common.JOBS)
     step = max(1, len(lines) // (4 * common.JOBS) + 1)
     parts = [lines[i:i + step] for i in range(0, len(lines), step)]
-    return [x for part in _pool.map(_complete, [(form, p) for p in parts]) for x in part]
+    return [x for part in common.pool().map(_complete, [(form, p) for p in parts]) for x in part]
 
 
 # ---------------------------------------------------------------------------------------------

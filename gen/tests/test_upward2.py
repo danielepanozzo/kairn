@@ -897,7 +897,7 @@ def run(jobs):
     [the reports of the pieces with failures UNCLAIMED_BELOW only]."""
     global _pool
     if _pool is None:
-        _pool = ProcessPoolExecutor(max_workers=max(1, common.JOBS // 2))
+        _pool = ProcessPoolExecutor(max_workers=common.workers(2))
     out, failed, unclaimed = {}, [], []
     for job, (n, v, report) in zip(jobs, _pool.map(piece, jobs)):
         key = (job[0], job[1], form_text(job[2]))
@@ -1407,7 +1407,7 @@ class SlowPath(unittest.TestCase):
     def pool(self):
         global _pool
         if _pool is None:
-            _pool = ProcessPoolExecutor(max_workers=max(1, common.JOBS // 2))
+            _pool = ProcessPoolExecutor(max_workers=common.workers(2))
         return _pool
 
     def report(self, title, jobs, results):

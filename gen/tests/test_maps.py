@@ -246,7 +246,7 @@ def map_corpus(fmt, orders, seed):
 def expected(cases):
     ks = common.kernels()
     jobs = [(c[0], c[1], c[2], c[3], c[4], folds_tests.arrays_of(c[5], ks.folds[c[0]])) for c in cases]
-    with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+    with ProcessPoolExecutor(max_workers=common.workers()) as ex:
         return list(ex.map(_run_map, jobs, chunksize=4))
 
 

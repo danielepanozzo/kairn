@@ -865,7 +865,7 @@ _pool = None
 def pool():
     global _pool
     if _pool is None:
-        _pool = ProcessPoolExecutor(max_workers=max(1, common.JOBS // 2))
+        _pool = ProcessPoolExecutor(max_workers=common.workers(2))
     return _pool
 
 

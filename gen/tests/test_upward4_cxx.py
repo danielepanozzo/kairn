@@ -36,7 +36,6 @@ import os
 import random
 import re
 import unittest
-from concurrent.futures import ProcessPoolExecutor
 from fractions import Fraction
 
 import common
@@ -349,14 +348,10 @@ def _complete(job):
             for line in lines]
 
 
-_pool = None
-
-
 def pool():
-    global _pool
-    if _pool is None:
-        _pool = ProcessPoolExecutor(max_workers=common.JOBS)
-    return _pool
+    """The suite's shared pool (common.pool()): a pool of this module's own, beside it, ran the suite
+    out of file descriptors on a machine of 128 processors."""
+    return common.pool()
 
 
 def interpret(lines, form):

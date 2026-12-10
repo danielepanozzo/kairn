@@ -614,7 +614,7 @@ class Interp(unittest.TestCase):
             jobs += [(name, p, emax, common.size(150, 1500)) for p, emax in writers.toy_formats(fd.min_precision)]
             jobs += [(name, p, emax, common.size(150, 1500)) for p, emax in smallest_formats(fd)]
             jobs += [(name, None, fmt, common.size(80, 600)) for fmt in ('binary64', 'binary32')]
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_judge, jobs))
         self.assertEqual([r[4] for r in results if r[4]], [])
         for name in BVS:
@@ -708,7 +708,7 @@ class Interp(unittest.TestCase):
             jobs += [(name, p, emax, common.size(300, 3000)) for p, emax in writers.toy_formats(fd.min_precision)]
             jobs += [(name, p, p + 1, common.size(300, 3000)) for p in (fd.min_precision,)]   # the smallest format
             jobs += [(name, None, fmt, common.size(200, 1500)) for fmt in ('binary64', 'binary32')]
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_judge_make, jobs))
         self.assertEqual([r[4] for r in results if r[4]], [])
         for name in MAKES:
@@ -984,7 +984,7 @@ def _run(job):
 
 
 def expected(cases):
-    with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+    with ProcessPoolExecutor(max_workers=common.workers()) as ex:
         return list(ex.map(_run, [c[:6] for c in cases], chunksize=4))
 
 

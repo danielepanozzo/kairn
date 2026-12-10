@@ -330,7 +330,7 @@ class Interp(unittest.TestCase):
         for name in PRODUCTS:
             jobs += [(name, p, emax, common.size(250, 2500), 'r') for p, emax in formats()]
             jobs += [(name, None, fmt, common.size(100, 800), 'r') for fmt in ('binary64', 'binary32')]
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_judge, jobs))
         self.assertEqual([r[5] for r in results if r[5]], [])
         for name in PRODUCTS:
@@ -343,7 +343,7 @@ class Interp(unittest.TestCase):
     def test_v4_at_its_limits(self):
         jobs = [(name, p, emax, common.size(600, 6000)) for name in PRODUCTS for p, emax in formats()]
         jobs += [(name, None, fmt, common.size(200, 1500)) for name in PRODUCTS for fmt in ('binary64', 'binary32')]
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_limits, jobs))
         self.assertEqual([r[3] for r in results if r[3]], [])
         for name in PRODUCTS:
@@ -534,7 +534,7 @@ class Cxx(unittest.TestCase):
             raise unittest.SkipTest('no C++ compiler (set KAIRN_GEN_CXX)')
         cls.builds = cxx.shared_builds()
         cls.cases = corpus('binary64', 'cxx') + corpus('binary32', 'cxx')
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             cls.want = list(ex.map(_run, [c[:5] for c in cls.cases], chunksize=4))
         cls.text = ''.join(c[5] + '\n' for c in cls.cases)
 

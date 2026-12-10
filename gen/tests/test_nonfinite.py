@@ -1266,7 +1266,7 @@ def situation(k, fmt, e, values, outs):
 def run_all(names, seed):
     ks = common.kernels()
     jobs = [(n, f, seed) for n in names for f in FORMATS if not ks[n].min_precision or f[0] >= ks[n].min_precision]
-    with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+    with ProcessPoolExecutor(max_workers=common.workers()) as ex:
         return list(ex.map(judge, jobs))
 
 

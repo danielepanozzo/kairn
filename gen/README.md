@@ -886,7 +886,11 @@ statement uses too is `Model.v`'s, under one name: the doubling of `ball_from_in
   two compilers of the Mac, some 85 seconds.
 
 `--full` raises the sizes to a few hundred thousand requests per kernel; `--jobs N` (or
-`$KAIRN_GEN_JOBS`) caps the processes and compilers that run at once, on a shared machine.
+`$KAIRN_GEN_JOBS`) caps the processes and compilers that run at once, on a shared machine (by
+default the processors the suite may run on, as `taskset` leaves them on Linux). The modules share
+one pool of processes, and no pool has more than 32 (`gen/tests/common.py`, `POOL_CAP`): with a pool
+of one process per processor in each module, the suite ran out of file descriptors on a machine of
+128 logical processors.
 `-k TEXT` runs only the tests whose name (`module.Class.test`) contains TEXT, and `--skip TEXT`
 leaves them out; either fails if no test's name contains TEXT. ctest's full tier runs the suite
 without C++ in two tests, with `--skip` for its four longest classes and those four with `-k`

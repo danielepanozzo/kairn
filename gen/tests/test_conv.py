@@ -197,7 +197,7 @@ class Interp(unittest.TestCase):
         jobs = [(name, fmt, doc[self.ks.folds[name].coefficients]) for name in CONVS
                 for fmt in ((3, -8, 4), (4, -10, 4), (5, -12, 5), (6, -12, 5))
                 if fmt[0] >= self.ks.folds[name].min_precision]
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_judge_conv, jobs))
         self.assertEqual([r for r in results if r[2]], [])
         self.assertGreater(sum(r[1] for r in results), 3000)
@@ -291,7 +291,7 @@ def conv_corpus(fmt, seed):
 def expected(cases):
     ks = common.kernels()
     jobs = [(c[0], c[1], limb_arrays(ks.folds[c[0]], c[2], c[3])) for c in cases]
-    with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+    with ProcessPoolExecutor(max_workers=common.workers()) as ex:
         return list(ex.map(_run_conv, jobs, chunksize=4))
 
 

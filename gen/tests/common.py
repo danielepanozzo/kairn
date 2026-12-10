@@ -18,9 +18,34 @@ sys.path.insert(0, GEN)
 from kairn_gen import build, interp, ir  # noqa: E402
 
 FULL = os.environ.get('KAIRN_GEN_TEST_FULL', '0') == '1'
-# Processes and compilers run at once: all cores, unless $KAIRN_GEN_JOBS says otherwise.
-JOBS = int(os.environ.get('KAIRN_GEN_JOBS') or os.cpu_count() or 4)
 TEST_KERNELS = os.path.join(TESTS, 'kernels')
+
+
+def _cores():
+    """The processors this process may run on (on Linux those that taskset or a cgroup leaves it),
+    else all of them."""
+    try:
+        return len(os.sched_getaffinity(0))
+    except AttributeError:
+        return os.cpu_count() or 4
+
+
+# Processes and compilers run at once: the processors this process may run on, unless
+# $KAIRN_GEN_JOBS says otherwise.
+JOBS = int(os.environ.get('KAIRN_GEN_JOBS') or _cores())
+# The processes of one pool: at most POOL_CAP, whatever JOBS is. Each process of a pool holds a
+# file descriptor in this one, and a pool lives from the first test that uses it to the end of the
+# suite. On an AMD EPYC 7452 (128 logical processors, the default limit of 1024 descriptors) the
+# suite once kept a pool of 128 processes per module, ran out of descriptors and hung until
+# ctest's limit. So the modules whose jobs run one busy process each share one pool (pool()
+# below), and no pool has more than POOL_CAP processes.
+POOL_CAP = 32
+
+
+def workers(share=1):
+    """The processes of a pool: JOBS, at most POOL_CAP, divided by `share` (2 for a pool whose
+    every job runs two busy processes)."""
+    return max(1, min(JOBS, POOL_CAP) // share)
 
 
 def size(quick, full):
@@ -244,13 +269,20 @@ def _run(job):
 _pool = None
 
 
+def pool():
+    """The suite's one pool of processes, of workers() processes, which every module's jobs of one
+    busy process share (the function of a job is pickled by name: a process of the pool imports
+    its module when it first runs one)."""
+    global _pool
+    if _pool is None:
+        _pool = ProcessPoolExecutor(max_workers=workers())
+    return _pool
+
+
 def interpret(directory, name, fmt, cases, fused=True, consteval=False, chunk=1000):
     """The interpreter's outputs for each case, as floats, computed by a pool of processes."""
-    global _pool
     jobs = [(directory, fused, consteval, name, fmt, cases[i:i + chunk])
             for i in range(0, len(cases), chunk)]
     if len(jobs) <= 1:
         return [out for job in jobs for out in _run(job)]
-    if _pool is None:
-        _pool = ProcessPoolExecutor(max_workers=JOBS)
-    return [out for part in _pool.map(_run, jobs) for out in part]
+    return [out for part in pool().map(_run, jobs) for out in part]
