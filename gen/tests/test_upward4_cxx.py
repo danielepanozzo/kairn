@@ -39,7 +39,7 @@ import unittest
 from fractions import Fraction
 
 import common
-from kairn_gen import interp, ir, rules, upward, upward2_cpp, upward4_cpp
+from kairn_gen import interp, ir, rules, upward, upward2_cpp, upward4_cpp, upward_k
 
 import test_upward_cxx as U1C
 import test_upward2_cxx as U2C
@@ -733,9 +733,12 @@ class Printers(unittest.TestCase):
         self.assertIn('#if defined(_MSC_VER) && !defined(__clang__)\n#error', self.text)
 
     def test_the_bounds_structs(self):
+        # proved exactly the kernels of upward_k.IEEE_THEOREMS (all 21 since 0.7.0), as at two limbs
         for name, k in family().items():
-            self.assertEqual(k.ieee_status, 'unverified', name)
-            self.assertIn(f'template <> struct {name}<double> {{ static constexpr bool proved = false; }};', self.text)
+            status = 'proved' if name in upward_k.IEEE_THEOREMS else 'unverified'
+            self.assertEqual(k.ieee_status, status, name)
+            self.assertIn(f'template <> struct {name}<double> {{ static constexpr bool proved = '
+                          f'{"true" if status == "proved" else "false"}; }};', self.text)
 
     def test_the_self_check_cases(self):
         # Every kernel has cases; the sum's and the difference's include the deep cancellation, which
