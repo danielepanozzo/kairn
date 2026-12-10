@@ -350,7 +350,7 @@ if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/gen/
   endif()
 endif()
 
-# The runners of the round-up interval of four limbs (gen/tests/upward4_runner.cpp; UNVERIFIED), for
+# The runners of the round-up interval of four limbs (gen/tests/upward4_runner.cpp; proved), for
 # crosscheck.compiled.upward4 (tests/crosscheck_upward4.py), the same three as for two limbs: the
 # kernels of include/kairn/gen/upward4.hpp (behind kairn/upward4.hpp), their array forms and the
 # compositions of gen/tests/upward4_compositions.inc, against the generator's interpreter. Not with
@@ -539,7 +539,7 @@ if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/obj
     set_tests_properties(objcode.upward2 PROPERTIES TIMEOUT 600 PROCESSORS 2 LABELS "objcode;upward")
   endif()
   # objcode.upward4: the same of the kernels of four limbs (objcode/upward4_unit.cpp, objcode.py
-  # --upward4; UNVERIFIED), the guards' cold fallbacks called where gen/objcode_upward4.json lists them.
+  # --upward4; proved), the guards' cold fallbacks called where gen/objcode_upward4.json lists them.
   if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward4_unit.cpp")
     add_test(NAME objcode.upward4
       COMMAND ${_objcode_command} --upward4 --tier quick --jobs 2

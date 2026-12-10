@@ -1,4 +1,4 @@
-# The tests of <kairn/upward4.hpp>, the round-up interval of four limbs (UNVERIFIED;
+# The tests of <kairn/upward4.hpp>, the round-up interval of four limbs (docs/concepts/upward.md;
 # docs/developer/design/upward-k.md), labels upward and api, in the quick tier; registered when
 # KAIRN_UPWARD_TESTS is on, with GCC- and Clang-style compilers only (../CMakeLists.txt): the header
 # refuses MSVC, and clang-cl, which it does not refuse, has never been tested with it, as for two
@@ -9,8 +9,8 @@
 # - api.upward4.check, .numbers, .checked, .avx2: the exact checks of the type (check.cpp, exact
 #   arithmetic in ../upward2/exact.hpp): every operation and function on arrays, on random operands of
 #   twenty-two classes and on every pair of special values, gives a canonical result that contains
-#   the exact range (the kernels' statements; no bound of the width is stated yet, and the excess is
-#   printed); the functions on arrays give the operators' results bit for bit; the compositions give
+#   the exact range (the kernels' statements, proved; no bound of the width is stated yet, and the
+#   excess is printed); the functions on arrays give the operators' results bit for bit; the compositions give
 #   their kernels' results one at a time bit for bit; the members (bounds, predicates, width, radius,
 #   the conversions to and from one and two limbs and the default type); with the build's flags, the
 #   two-number form forced, in a checked build (KAIRN_CHECKS 1, which must report nothing on
@@ -24,15 +24,18 @@
 # - api.upward4.units: a scope in one file and the operations in another (../upward/units_a.cpp
 #   with units_b.cpp here), the probes of api.upward.units on the heads of the type's results.
 # - api.upward4.checks, .checks.off: the reports of a checked build (checks.cpp) and none without.
+# - api.example.concepts_upward4, .contract-off, .contract-on, .contract-fast: the example of the
+#   section "Four limbs" of docs/concepts/upward.md (docs/examples/cpp/concepts_upward4.cpp), with the
+#   build's flags and under each contraction setting, which checks its own results; what it prints
+#   must be the text the page shows (../example_output.cmake).
 # - api.upward4.reject.*: what must not compile (reject.cpp, through ../compile_fail.cmake): what the
 #   type does not have, the conversions and mixed operations, and, against a copy of the headers in
-#   which the kernels of gen/upward4.hpp are unverified (../upward/reject_fixture.cmake; while none is
-#   proved, the header itself), an operation written without the marker; and against a copy in which
-#   every kernel but one is proved, every operation written without it.
+#   which the kernels of gen/upward4.hpp are unverified (../upward/reject_fixture.cmake), an operation
+#   written without the marker; and against a copy in which every kernel but one is proved, every
+#   operation written without it.
 #
 # The kernels themselves are tested by crosscheck.compiled.upward4 and objcode.upward4
-# (../../CMakeLists.txt). No example of a concept page yet (the documentation of four limbs is a
-# later step).
+# (../../CMakeLists.txt).
 find_package(Threads REQUIRED)
 
 function(_kairn_upward4_program target)
@@ -100,6 +103,24 @@ add_test(NAME api.upward4.checks COMMAND kairn-api-upward4-checks)
 _kairn_upward4_program(kairn-api-upward4-checks-off checks.cpp)
 target_compile_definitions(kairn-api-upward4-checks-off PRIVATE KAIRN_CHECKS=0 KAIRN_TEST_CHECKS_OFF)
 add_test(NAME api.upward4.checks.off COMMAND kairn-api-upward4-checks-off)
+
+# The example of the concept page, as api.example.concepts_upward2 (../upward2/CMakeLists.txt).
+foreach(_variant IN ITEMS build contract-off contract-on contract-fast)
+  set(_suffix "")
+  set(_option "")
+  if(NOT _variant STREQUAL "build")
+    set(_suffix ".${_variant}")
+    string(REPLACE "contract-" "-ffp-contract=" _option "${_variant}")
+  endif()
+  _kairn_upward4_program(kairn-example-concepts-upward4-${_variant}
+    "${PROJECT_SOURCE_DIR}/docs/examples/cpp/concepts_upward4.cpp")
+  target_compile_options(kairn-example-concepts-upward4-${_variant} PRIVATE ${_option})
+  add_test(NAME api.example.concepts_upward4${_suffix}
+    COMMAND "${CMAKE_COMMAND}" "-DPROGRAM=$<TARGET_FILE:kairn-example-concepts-upward4-${_variant}>"
+      "-DEXPECTED=${PROJECT_SOURCE_DIR}/docs/examples/cpp/concepts_upward4.txt"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/../example_output.cmake")
+  set_tests_properties(api.example.concepts_upward4${_suffix} PROPERTIES LABELS "example;concepts")
+endforeach()
 
 get_property(_upward4_programs DIRECTORY PROPERTY TESTS)
 set_tests_properties(${_upward4_programs} PROPERTIES TIMEOUT 120)

@@ -113,7 +113,7 @@ on and fast the additions and subtractions and the negated multiplications of ev
 also those of off: a contraction removes an addition with its product, and a negation folded into
 a product leaves the multiplications as many.
 
-The round-up interval of four limbs (--upward4; docs/developer/design/upward-k.md, "C++"; UNVERIFIED):
+The round-up interval of four limbs (--upward4; docs/developer/design/upward-k.md, "C++"):
 the same check on upward4_unit.cpp, include/kairn/gen/upward4.hpp, gen/objcode_upward4.json and
 gen/tests/upward4_compositions.inc. A guard's fallback (upward_fallback_4_cold) is a cold function
 of its own, never inlined: it is counted with its caller, it computes no product, and every kernel
@@ -1552,7 +1552,7 @@ def main():
     p.add_argument('--upward2', action='store_true', help='check the kernels of the round-up interval of two limbs '
                    'instead (gen/objcode_upward2.json)')
     p.add_argument('--upward4', action='store_true', help='check the kernels of the round-up interval of four '
-                   'limbs instead (gen/objcode_upward4.json; UNVERIFIED)')
+                   'limbs instead (gen/objcode_upward4.json)')
     p.add_argument('--emulator', default='', help='a command that runs the controls\' program, for a '
                    'compiler whose programs this machine cannot run (qemu-aarch64 -L SYSROOT)')
     args = p.parse_args()

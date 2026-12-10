@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The kernels of the round-up interval of four limbs (include/kairn/gen/upward4.hpp, behind
-kairn/upward4.hpp; UNVERIFIED), compiled with a build's compiler and flags, bit for bit the generator's
+kairn/upward4.hpp; proved), compiled with a build's compiler and flags, bit for bit the generator's
 interpreter: crosscheck.compiled.upward4 and full.crosscheck.compiled.upward4 (tests/CMakeLists.txt).
 
 The same check as tests/crosscheck_upward2.py, whose main() it runs with the generator's test of four

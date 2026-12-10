@@ -3,18 +3,19 @@
 // python3 gen/kairn-gen build.
 // Requires the rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
 //
-// UNVERIFIED: the kernels of the round-up interval of four limbs (docs/developer/design/upward-k.md),
-// for double only, none proved yet (each struct of namespace bounds below says so; stage 1 of the
-// design page proves them). A state is four pairs of the one-limb form, R_i = (u_i, n_i) for i = 0
-// to 3: the limbs of the upper bound U = u_0 + u_1 + u_2 + u_3 in lane 0, those of the negated lower
-// bound N in lane 1, each pair a kairn::gen::upward::pair<double> of include/kairn/gen/upward.hpp in
-// the form KAIRN_UPWARD_FORM chooses there (one register of two lanes, x86-64 SSE2 with FMA or arm64
-// NEON, or two numbers): the two bounds computed at once, as for one and two limbs. A pair input is
-// passed by value and an output returned by reference; a number of the program is a double; a mask
-// a bool. The kernels that the functions on arrays run also have an array form, K_arrays, on two
-// plain arrays per pair (eight per state): AVX2 or NEON registers of W lanes for the first W (n / W)
-// elements, the rest by the one-register form; a loop of the one-register form where there is
-// neither (KAIRN_UPWARD_ARRAYS).
+// The kernels of the round-up interval of four limbs (docs/developer/design/upward-k.md), the
+// operations of kairn::upward::Interval<double, 4> (include/kairn/upward4.hpp), each proved or
+// not as its struct of namespace bounds below says (gen/claims_upward4.json; the proofs page,
+// docs/proofs/index.md), for double only. A state is four pairs of the one-limb form,
+// R_i = (u_i, n_i) for i = 0 to 3: the limbs of the upper bound U = u_0 + u_1 + u_2 + u_3 in
+// lane 0, those of the negated lower bound N in lane 1, each pair a kairn::gen::upward::pair<double>
+// of include/kairn/gen/upward.hpp in the form KAIRN_UPWARD_FORM chooses there (one register of two
+// lanes, x86-64 SSE2 with FMA or arm64 NEON, or two numbers): the two bounds computed at once, as
+// for one and two limbs. A pair input is passed by value and an output returned by reference; a
+// number of the program is a double; a mask a bool. The kernels that the functions on arrays run
+// also have an array form, K_arrays, on two plain arrays per pair (eight per state): AVX2 or NEON
+// registers of W lanes for the first W (n / W) elements, the rest by the one-register form; a loop
+// of the one-register form where there is neither (KAIRN_UPWARD_ARRAYS).
 //
 // The operations, the barriers and the branches are those of include/kairn/gen/upward2.hpp (rule
 // U4' with _4 for _2: KAIRN_DETAIL_UPWARD_PIN on the first pair input of a kernel that rounds,

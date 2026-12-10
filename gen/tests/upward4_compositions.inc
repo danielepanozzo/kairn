@@ -1,5 +1,5 @@
 // Compositions of the kernels of the round-up interval of four limbs (include/kairn/gen/upward4.hpp,
-// UNVERIFIED), written by hand: the tests of the barriers that the printers leave out
+// proved), written by hand: the tests of the barriers that the printers leave out
 // (docs/developer/design/upward-k.md, "C++", "Barriers": rule U4' with _4 for _2, and U8), as
 // gen/tests/upward2_compositions.inc is for two limbs. A kernel that moves, compares and selects only
 // (upward_neg_4, the conversions from and to one and two limbs, the predicates) has no barrier, and

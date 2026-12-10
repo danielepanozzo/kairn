@@ -508,7 +508,7 @@ class Upward2(unittest.TestCase):
 
 
 class Upward4(unittest.TestCase):
-    """The check of the four-limb round-up interval (objcode.py --upward4, UNVERIFIED): the rule of two
+    """The check of the four-limb round-up interval (objcode.py --upward4): the rule of two
     limbs, the guard's fallback, and its expectations (gen/objcode_upward4.json)."""
 
     count = Upward.count

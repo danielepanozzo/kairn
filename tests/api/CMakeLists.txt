@@ -1557,7 +1557,7 @@ set(_upward_api_runners "")
 if(KAIRN_UPWARD_TESTS)
   add_subdirectory(upward)
   # The round-up intervals of two and four limbs, <kairn/upward2.hpp> (upward2/) and
-  # <kairn/upward4.hpp> (upward4/, UNVERIFIED), labels upward and api: with GCC- and Clang-style
+  # <kairn/upward4.hpp> (upward4/), labels upward and api: with GCC- and Clang-style
   # compilers only. The headers refuse MSVC; clang-cl, which they do not refuse, has never been
   # tested with them, so no test is registered with it.
   if(_msvc_style)

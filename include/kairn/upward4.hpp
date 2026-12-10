@@ -7,12 +7,18 @@
 /// does; this header includes kairn/upward2.hpp and, through it, kairn/upward.hpp, whose scopes,
 /// pass(), checks and self-check serve the three types.
 ///
-/// UNVERIFIED: the kernels of four limbs are not machine-checked yet (stage 1 of the design page
-/// proves them; each struct of namespace bounds of include/kairn/gen/upward4.hpp says so). Every
-/// operation below therefore compiles only with the kairn::unverified marker on an operand, as the
-/// operations of an unproved kernel do for one and two limbs; when a kernel's proof lands, its
-/// generated status says so and the operation compiles without the marker, with nothing here
-/// changed but this paragraph.
+/// Proved: the 21 kernels of four limbs are machine-checked in the IEEE model (each struct of
+/// namespace bounds of include/kairn/gen/upward4.hpp says so; the proofs page lists their theorems),
+/// so no operation needs the kairn::unverified marker. What is proved is the soundness of stage 1 of
+/// the design page ("Claims"): each result is a canonical state, empty exactly when an operand is,
+/// containing every exact result on members of the operands, and bounded only where the exact range
+/// is within MAX, on all values (zeros, infinities, NaN, overflow). Its limits: double only (the
+/// kernels are generated for binary64 only); the product of two intervals and the square
+/// (upward_mul_4, upward_sqr_4) are proved from precision 4, which binary64 meets, the other kernels
+/// at every precision (at precision 1 those two statements are false: gen/tests/test_upward4.py pins
+/// the counterexamples); and no statement claims how close a result is to the exact one. The width
+/// bound of the sum is proved in the real model, for every number of limbs, and not yet carried to
+/// these kernels' statements; no width bound of the product is proved yet.
 ///
 /// Every operation runs one kernel of include/kairn/gen/upward4.hpp, generated from the listings
 /// gen/kernels/upward_*_4.kernel, whose statements are those of gen/claims_upward4.json; whether
@@ -251,12 +257,12 @@ KAIRN_FORCEINLINE bool contains_zero(const Interval<double, 4>& x) noexcept;
 /// and requires canonical operands (checked when KAIRN_CHECKS is 1).
 ///
 /// What an operation guarantees is its kernel's statement (gen/claims_upward4.json; the design page,
-/// "Claims", stage 1): the result is canonical, empty exactly when an operand is, and contains every
-/// value of the operation on members of the operands (0 times infinity being 0, as the members are
-/// real numbers), and a bound is finite only where the exact one is within MAX. No bound of the
-/// width is stated yet (stage 2 of the design page): near MAX a bound may become infinite where the
-/// exact one is finite, and a result may be wider than four limbs could hold. Whether each statement
-/// is machine-checked yet is on the proofs page (docs/proofs/index.md).
+/// "Claims", stage 1), machine-checked for every kernel (the proofs page, docs/proofs/index.md; the
+/// product and the square from precision 4): the result is canonical, empty exactly when an operand
+/// is, and contains every value of the operation on members of the operands (0 times infinity being
+/// 0, as the members are real numbers), and a bound is finite only where the exact one is within
+/// MAX. No bound of the width is stated (stage 2 of the design page): near MAX a bound may become
+/// infinite where the exact one is finite, and a result may be wider than four limbs could hold.
 ///
 /// No conversion between this type and another interval is implicit: Interval<double, 4>(x) of a
 /// one-limb or two-limb x, Interval<double>(y) and Interval<double, 2>(y) of a four-limb y are exact

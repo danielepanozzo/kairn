@@ -1,4 +1,4 @@
-// A runner of the kernels of the round-up interval of four limbs (include/kairn/gen/upward4.hpp, UNVERIFIED)
+// A runner of the kernels of the round-up interval of four limbs (include/kairn/gen/upward4.hpp, proved)
 // on the line protocol (docs/developer/architecture.md, "The line protocol"): request lines on standard
 // input, completed lines on standard output, a state its eight limbs as stored (u0 n0 u1 n1 u2 n2 u3 n3),
 // `upward_add_4 binary64 XU0 XN0 ... XN3 YU0 YN0 ... YN3 -> ZU0 ZN0 ... ZN3`. It holds a

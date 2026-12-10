@@ -1,10 +1,9 @@
-// The translation unit of the object-code check of the round-up interval of four limbs
-// (objcode.py --upward4; docs/developer/design/upward-k.md, "C++"), UNVERIFIED like the header it
-// checks. It requires the rounding mode upward set by kairn::upward::Scope and the options of
-// docs/concepts/upward.md (GCC and Clang -frounding-math), with which objcode.py compiles it;
-// nothing here runs. One function per kernel (binary64 only), externally visible and never inlined,
-// that makes the kernel's operands from memory, calls it and stores its results, and one per array
-// form:
+// The translation unit of the object-code check of the round-up interval of four limbs (objcode.py
+// --upward4; docs/developer/design/upward-k.md, "C++"). It requires the rounding mode upward set by
+// kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math),
+// with which objcode.py compiles it; nothing here runs. One function per kernel (binary64 only),
+// externally visible and never inlined, that makes the kernel's operands from memory, calls it and
+// stores its results, and one per array form:
 //
 //   kairn_objcode_upward4_kernel_K       the form of include/kairn/gen/upward4.hpp
 //   kairn_objcode_upward4_arrays_K       K_arrays, for the kernels that have one

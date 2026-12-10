@@ -2,8 +2,9 @@
 its runner and the expectations of its object-code check (docs/developer/design/upward-k.md, "C++";
 step G4 of its work breakdown).
 
-EVERYTHING HERE IS UNVERIFIED: no four-limb kernel has a theorem yet (steps G5a and G5b of the design
-page prove them); the header says so in its struct of namespace bounds, as the two-limb one does.
+Whether each kernel is proved is its description's IEEE-model status (gen/claims_upward4.json): the
+header says so in its struct of namespace bounds, as the two-limb one does. Steps G5a and G5b of the
+design page proved all 21 (stage 1: soundness; upward_mul_4 and upward_sqr_4 from precision 4).
 
 The listings (ir.KernelSet.upward4, written by upward_k.py) are those of the two-limb family with four
 limbs: a state is four pair inputs (u_i, n_i), lane 0 its upper bound and lane 1 its lower bound
@@ -874,18 +875,19 @@ def header(kernels):
     lines = [HEADER,
              f'// {upward.MARK}',
              '//',
-             '// UNVERIFIED: the kernels of the round-up interval of four limbs (docs/developer/design/upward-k.md),',
-             '// for double only, none proved yet (each struct of namespace bounds below says so; stage 1 of the',
-             '// design page proves them). A state is four pairs of the one-limb form, R_i = (u_i, n_i) for i = 0',
-             '// to 3: the limbs of the upper bound U = u_0 + u_1 + u_2 + u_3 in lane 0, those of the negated lower',
-             '// bound N in lane 1, each pair a kairn::gen::upward::pair<double> of include/kairn/gen/upward.hpp in',
-             '// the form KAIRN_UPWARD_FORM chooses there (one register of two lanes, x86-64 SSE2 with FMA or arm64',
-             '// NEON, or two numbers): the two bounds computed at once, as for one and two limbs. A pair input is',
-             '// passed by value and an output returned by reference; a number of the program is a double; a mask',
-             '// a bool. The kernels that the functions on arrays run also have an array form, K_arrays, on two',
-             '// plain arrays per pair (eight per state): AVX2 or NEON registers of W lanes for the first W (n / W)',
-             '// elements, the rest by the one-register form; a loop of the one-register form where there is',
-             '// neither (KAIRN_UPWARD_ARRAYS).',
+             '// The kernels of the round-up interval of four limbs (docs/developer/design/upward-k.md), the',
+             '// operations of kairn::upward::Interval<double, 4> (include/kairn/upward4.hpp), each proved or',
+             '// not as its struct of namespace bounds below says (gen/claims_upward4.json; the proofs page,',
+             '// docs/proofs/index.md), for double only. A state is four pairs of the one-limb form,',
+             '// R_i = (u_i, n_i) for i = 0 to 3: the limbs of the upper bound U = u_0 + u_1 + u_2 + u_3 in',
+             '// lane 0, those of the negated lower bound N in lane 1, each pair a kairn::gen::upward::pair<double>',
+             '// of include/kairn/gen/upward.hpp in the form KAIRN_UPWARD_FORM chooses there (one register of two',
+             '// lanes, x86-64 SSE2 with FMA or arm64 NEON, or two numbers): the two bounds computed at once, as',
+             '// for one and two limbs. A pair input is passed by value and an output returned by reference; a',
+             '// number of the program is a double; a mask a bool. The kernels that the functions on arrays run',
+             '// also have an array form, K_arrays, on two plain arrays per pair (eight per state): AVX2 or NEON',
+             '// registers of W lanes for the first W (n / W) elements, the rest by the one-register form; a loop',
+             '// of the one-register form where there is neither (KAIRN_UPWARD_ARRAYS).',
              '//',
              '// The operations, the barriers and the branches are those of include/kairn/gen/upward2.hpp (rule',
              "// U4' with _4 for _2: KAIRN_DETAIL_UPWARD_PIN on the first pair input of a kernel that rounds,",
@@ -979,7 +981,7 @@ def runner_table(kernels):
              '// The kernels of the round-up interval of four limbs that gen/tests/upward4_runner.cpp runs:',
              '// name, input and output kinds (l: limb, m: mask), the call; then the array forms',
              '// (KAIRN_UPWARD4_ARRAY): name, the number of arrays read, of numbers and of arrays written, the',
-             f'// call. UNVERIFIED. {upward.MARK}']
+             f'// call. {upward.MARK}']
     for k in family.values():
         pos = {v: i for i, v in enumerate(k.input_limbs)}
         args, body = [], []

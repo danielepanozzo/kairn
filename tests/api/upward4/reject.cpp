@@ -20,8 +20,7 @@
 //   23     kairn::upward::from_interval<K> for K other than 4 (the four-limb conversion is named
 //          with its limb count; the control names 4)
 //   24-37  against a copy of the headers in which every kernel of gen/upward4.hpp is marked
-//          unverified (../upward/reject_fixture.cmake with UPWARD_HEADER upward4.hpp; while stage 1
-//          of the design page has proved none, the copy is the header itself): an operator, the
+//          unverified (../upward/reject_fixture.cmake with UPWARD_HEADER upward4.hpp): an operator, the
 //          constructor of two numbers, a member, a function on arrays, the conversions from and to
 //          the default type, from and to one limb and from and to two limbs, the width, the radius,
 //          the square, the negation and an operation with a number, written without

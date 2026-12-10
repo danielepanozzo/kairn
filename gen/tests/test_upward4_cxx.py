@@ -1,6 +1,6 @@
 """The C++ of the round-up interval of four limbs (docs/developer/design/upward-k.md, "C++"; step G4 of
-its work breakdown): include/kairn/gen/upward4.hpp, UNVERIFIED, compiled in every form, bit for bit the
-interpreter's. The kernels it tests require the rounding mode upward set by kairn::upward::Scope and
+its work breakdown): include/kairn/gen/upward4.hpp, proved (stage 1), compiled in every form, bit for
+bit the interpreter's. The kernels it tests require the rounding mode upward set by kairn::upward::Scope and
 the options of docs/concepts/upward.md (GCC and Clang -frounding-math); the runner,
 gen/tests/upward4_runner.cpp, holds a scope around each evaluation of a kernel (every four-limb kernel
 rounds upward or is exact).
@@ -601,7 +601,8 @@ class Printers(unittest.TestCase):
         for t in (self.text, upward4_cpp.runner_table(ks)):
             first = ' '.join(line[2:].strip() for line in t.split('\n')[:8] if line.startswith('//'))
             self.assertIn(upward.MARK, first)
-            self.assertIn('UNVERIFIED', ' '.join(t.split('\n')[:8]))
+            # Proved: the banner says so through the structs of namespace bounds, as at two limbs.
+            self.assertNotIn('UNVERIFIED', t)
 
     def test_the_barriers(self):
         # The pin on the first pair input exactly in the kernels that round; a barrier on every

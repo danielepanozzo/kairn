@@ -71,8 +71,9 @@ else()
   string(REGEX MATCHALL "template <> struct upward_[a-z0-9_]+<(double|float)> ${_proved}" _all "${_text}")
   list(LENGTH _all _n)
   if(_n EQUAL 0)
-    # The four-limb header's kernels may all be unverified still: the copy is then the header as
-    # generated, which must have the specializations (the pattern still matches its text).
+    # A four-limb header whose kernels are all unverified (as before their proofs landed): the copy
+    # is then the header as generated, which must have the specializations (the pattern still
+    # matches its text).
     string(REGEX MATCHALL "template <> struct upward_[a-z0-9_]+<(double|float)> ${_unverified}" _none "${_text}")
     if(NOT UPWARD_HEADER STREQUAL "upward4.hpp" OR NOT _none)
       message(FATAL_ERROR "found no proved kernel of the round-up interval in ${_header}")

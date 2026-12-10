@@ -1,9 +1,9 @@
 """The four-limb round-up interval in the generator (docs/developer/design/upward-k.md, step G3 of
 "Work breakdown"): its 21 kernel descriptions, written by gen/kairn_gen/upward_k.py from the generic
 networks at k = 4, their rules, claims (gen/claims_upward4.json, stage 1) and Rocq files, and every
-kernel run through the interpreter and judged by the oracle in exact arithmetic. The family is
-UNVERIFIED except the kernels of upward_k.IEEE_THEOREMS, whose IEEE-model statement is proved (stage 1
-of the design page proves them all; proofs/gen/Upward4Audit.v checks the theorems). The kernels
+kernel run through the interpreter and judged by the oracle in exact arithmetic. The kernels of
+upward_k.IEEE_THEOREMS, all 21, have their IEEE-model statement proved (stage 1 of the design page;
+upward_mul_4 and upward_sqr_4 from precision 4; proofs/gen/Upward4Audit.v checks the theorems). The kernels
 require the rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md;
 this file runs the generator and its interpreter, which need neither.
 

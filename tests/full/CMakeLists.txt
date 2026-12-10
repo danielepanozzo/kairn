@@ -432,7 +432,7 @@ if(_objcode_command)
     set_tests_properties(full.objcode.upward2 PROPERTIES TIMEOUT 1200 PROCESSORS 4
       LABELS "full;objcode;upward")
   endif()
-  # The same of four limbs (objcode.upward4; UNVERIFIED).
+  # The same of four limbs (objcode.upward4).
   if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward4_unit.cpp")
     add_test(NAME full.objcode.upward4
       COMMAND ${_objcode_command} --upward4 --tier full --jobs 4
@@ -461,7 +461,7 @@ if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
   endif()
 endif()
 
-# --- The round-up interval of four limbs (UNVERIFIED) ---------------------------------------------
+# --- The round-up interval of four limbs ---------------------------------------------------------
 #
 # crosscheck.compiled.upward4 on the generator's full sizes (3 000 random requests per kernel, 2 000
 # per composition), and the exact checks of the type (api.upward4.check) on 200 000 cases per class
