@@ -1,0 +1,15 @@
+throughput, ns per operation (ratio to the shipped kernel of four limbs)
+                                add              mul              sqr          add_num          mul_num
+shipped upward4        14.25 (1.00)     14.41 (1.00)     21.30 (1.00)     12.58 (1.00)     10.05 (1.00)
+template K=3            7.77 (0.55)      8.97 (0.63)      8.73 (0.41)      8.01 (0.64)      5.88 (0.59)
+template K=4           14.21 (1.00)     20.82 (1.45)     21.78 (1.03)     14.76 (1.18)     15.66 (1.56)
+template K=6           30.78 (2.17)     79.41 (5.52)     80.43 (3.78)     30.57 (2.43)     74.45 (7.42)
+template K=8           56.46 (3.97)   214.01 (14.86)   222.56 (10.46)     55.38 (4.41)   202.90 (20.20)
+latency, ns per operation (ratio to the shipped kernel of four limbs)
+                                add              mul              sqr          add_num          mul_num
+shipped upward4        24.83 (1.00)     34.54 (1.00)     43.98 (1.00)     21.26 (1.00)     22.26 (1.00)
+template K=3           17.44 (0.71)     18.34 (0.54)     22.84 (0.52)     17.32 (0.82)     15.73 (0.71)
+template K=4           23.48 (0.95)     35.98 (1.05)     43.61 (1.00)     23.35 (1.10)     34.54 (1.56)
+template K=6           40.38 (1.63)     85.64 (2.48)     90.73 (2.07)     39.35 (1.86)     84.19 (3.79)
+template K=8           57.63 (2.33)    215.82 (6.25)    212.08 (4.83)     57.21 (2.70)    203.55 (9.15)
+bench done

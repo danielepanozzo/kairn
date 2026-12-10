@@ -1,0 +1,30 @@
+K=3 (first version: for loops with an unroll pragma)
+ug_add                                       508 bytes    127 instructions   0 loops   1 calls     6 stack accesses
+ug_mul                                      1860 bytes    465 instructions   0 loops   4 calls    26 stack accesses
+ug_mul_num                                   512 bytes    128 instructions   0 loops   2 calls     8 stack accesses
+ug_sqr                                       652 bytes    163 instructions   0 loops   2 calls     6 stack accesses
+K=4 (first version: for loops with an unroll pragma)
+ug_add                                       776 bytes    194 instructions   0 loops   1 calls     6 stack accesses
+ug_mul                                      3824 bytes    956 instructions   3 loops  11 calls   122 stack accesses
+ug_mul_num                                  1112 bytes    278 instructions   1 loops   5 calls    43 stack accesses
+ug_sqr                                      1364 bytes    341 instructions   1 loops   5 calls    40 stack accesses
+K=5 (first version: for loops with an unroll pragma)
+ug_add                                      1140 bytes    285 instructions   0 loops   1 calls    12 stack accesses
+ug_mul                                     20368 bytes   5092 instructions  15 loops  17 calls   254 stack accesses
+ug_mul_num                                  6556 bytes   1639 instructions   5 loops   7 calls    79 stack accesses
+ug_sqr                                      6892 bytes   1723 instructions   5 loops   7 calls    77 stack accesses
+K=6 (first version: for loops with an unroll pragma)
+ug_add                                      1520 bytes    380 instructions   0 loops   1 calls    12 stack accesses
+ug_mul                                     34048 bytes   8512 instructions  21 loops  23 calls   376 stack accesses
+ug_mul_num                                 11068 bytes   2767 instructions   7 loops   9 calls   117 stack accesses
+ug_sqr                                     11504 bytes   2876 instructions   7 loops   9 calls   120 stack accesses
+K=7 (first version: for loops with an unroll pragma)
+ug_add                                      1980 bytes    495 instructions   0 loops   1 calls    14 stack accesses
+ug_mul                                     48352 bytes  12088 instructions  27 loops  29 calls   508 stack accesses
+ug_mul_num                                 15804 bytes   3951 instructions   9 loops  11 calls   166 stack accesses
+ug_sqr                                     16320 bytes   4080 instructions   9 loops  11 calls   169 stack accesses
+K=8 (first version: for loops with an unroll pragma)
+ug_add                                      2488 bytes    622 instructions   0 loops   1 calls    16 stack accesses
+ug_mul                                     63448 bytes  15862 instructions  33 loops  35 calls   725 stack accesses
+ug_mul_num                                 20680 bytes   5170 instructions  11 loops  13 calls   214 stack accesses
+ug_sqr                                     21288 bytes   5322 instructions  11 loops  13 calls   219 stack accesses
