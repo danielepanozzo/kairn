@@ -5,5 +5,7 @@
    it depends on are printed, for the audit script to compare with the allow-list. Nothing else
    is printed. *)
 From Kairn.Gen Require Import Upward4Statements.
+From Kairn Require Import IeeeUpward4MulSpecial.
 
-(* No statement of the four-limb round-up interval has a theorem yet. *)
+Definition upward_mul_special_4_audit : upward_mul_special_4_spec := upward_mul_special_4_correct.
+Print Assumptions upward_mul_special_4_correct.

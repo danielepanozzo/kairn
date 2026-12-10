@@ -171,3 +171,5 @@ theories/IeeeUpwardVocabularyK.v
 gen/Upward4Model.v
 gen/Upward4Statements.v
 theories/IeeeUpwardKFacts.v
+theories/IeeeUpward4MulFacts.v
+theories/IeeeUpward4MulSpecial.v

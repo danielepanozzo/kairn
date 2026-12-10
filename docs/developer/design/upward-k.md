@@ -60,7 +60,8 @@ proved first; the width bound is a later stage (decision 2).
   At $k = 4$ that is two passes (decision 16, which replaces decision 5's one).
 - **Claims.** Stage 1, for every kernel at $k = 4$: a canonical result, empty exactly when an
   operand is, containing the exact range, bounded only when the range is within $\Omega$, for every
-  precision, on all values (special values and overflow included). Stage 2: each bound within
+  precision (the three products from a minimum of at most 24, decision 22), on all values (special
+  values and overflow included). Stage 2: each bound within
   $A_4 u^4|v| + B_4\eta$ of the exact one, with $A_4$ expected near $2^9$ for the sum and $2^{10}$
   for the product (measured worst cases: 3.2 and 66) ([Claims](#claims)).
 - **The proofs.** The real-model theorems are generic (definitions over lists, induction on the
@@ -109,6 +110,19 @@ those, and recorded in [the two-limb page](upward-multi.md#decisions) too:
     proved for four limbs only (open question 7).
 19. **The experimental four-limb headers are removed, with no alias, in the version that lands the
     proved `Interval<double, 4>`** (open question 4).
+
+The owner's decision of 2026-12-09 on the products' precision, asked by step G5b:
+
+22. **A minimum precision is accepted for the three four-limb product kernels** `upward_mul_4`,
+    `upward_mul_num_4` and `upward_sqr_4`, at most 24, on the ground that only binary32 and binary64
+    are to be used. The owner approved the limit, not a number: the minimum $p_0$ is chosen by the
+    step that proves them, as its proof needs, and set as `min_precision` in their descriptions.
+    Their slow path `upward_mul_special_4` keeps every precision. The tests below $p_0$ keep running
+    through the oracle (measured, not claimed). Why it was asked: on the fast path the IEEE run is the
+    real model's only while no value of the network reaches $2^{e_{\max}}$, and the lemma of
+    magnitudes that shows it at two limbs holds from precision 7; at four limbs no argument was found
+    that holds at every precision, though no case was found where a value leaves the range (every
+    case of two small formats of precision 1 and 2, and samples near overflow at precisions 1 to 7).
 
 Chosen by the steps, as this page recommended, **not decided by the owner** (2026-12-09): the
 products' slow path at four limbs is the one-limb product on the first limbs padded with zeros, as
@@ -484,8 +498,11 @@ number of the default type, has at most four significant limbs, which is the usu
 
 **On all values**: finite limbs, zeros of both signs, infinities, NaN, overflow, as at two limbs. **For
 every precision**: none of the generic soundness lemmas has a hypothesis on the precision (the
-probe's), nor had the two-limb soundness conjuncts. The real-model theorems are generic; each
-four-limb statement is proved through the per-size IEEE layer.
+probe's), nor had the two-limb soundness conjuncts but the products'. The real-model theorems are
+generic; each four-limb statement is proved through the per-size IEEE layer. The exception is
+decision 22: the IEEE layer of the products `upward_mul_4`, `upward_mul_num_4` and `upward_sqr_4`
+(their fast path's lemma of magnitudes) may need a minimum precision, at most 24, chosen by the step
+that proves them; the two-limb products' statements hold from precision 7 for the same reason.
 
 ### Stage 2: the width bound
 
