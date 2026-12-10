@@ -276,7 +276,12 @@ probe `experiments/upward-k/py/upk.py` and `mulfix.py`, and expands them at $k =
 the listings and `check` compares them like any generated file. The Rocq printer
 `kairn_gen/upward4.py` writes `proofs/gen/Upward4Model.v`, `Upward4Statements.v` (in the
 vocabulary over lists of `proofs/theories/IeeeUpwardVocabularyK.v`) and `Upward4Audit.v`, and
-`claims.claims_upward4` writes `gen/claims_upward4.json`. Every kernel is unverified, and the sums
+`claims.claims_upward4` writes `gen/claims_upward4.json`. The model writes each statement as
+`ulet E (fun x => ...)` where the two-limb model writes `let x := E in ...`: `ulet a f` is `f a` by
+definition (`proofs/theories/Ulet.v`; `Upward4Audit.v` checks that it is the `let`, by
+reflexivity), a constant that Rocq's kernel does not unfold when it compares terms, so that the
+chains of several hundred statements are compared as written and not with every value inlined
+(the design page, "Linking each size to the generic definitions"). Every kernel is unverified, and the sums
 and products claim stage 1 only: a canonical result, empty exactly when an operand is, containing
 the exact range, and bounded only if the range is within $\Omega$ (`tight=none` with
 `bounded_only_when`); no bound of the width, which is stage 2. No statement has an `assumes:` line:

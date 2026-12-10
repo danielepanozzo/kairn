@@ -13,9 +13,11 @@ The model is printed as the two-limb printer prints it (upward2.py): one Rocq de
 over Flocq's binary_float prec emax, in a section whose variables are the NaN functions and the
 operations given by a property only (min_nl, max_nl, le0, lt0, same with min_nl_ok, max_nl_ok,
 sign_ok, same_ok), each definition abstracted over those it uses; a pair line is its two statements,
-lane 0 first; a call stays a call. The arguments are bound-major: a state of four limbs is the four
-limbs of its upper bound, then those of its lower bound negated (u0 u1 u2 u3 n0 n1 n2 n3), and a
-state of two limbs (the conversions) uh ul nh nl.
+lane 0 first; a call stays a call. One difference: each statement is a ulet (proofs/theories/Ulet.v)
+where the two-limb model has a let, ulet E (fun x => ...) for let x := E in ...; ulet a f is f a by
+definition, and the audit states that it is the let (ulet_let). The arguments are bound-major: a
+state of four limbs is the four limbs of its upper bound, then those of its lower bound negated
+(u0 u1 u2 u3 n0 n1 n2 n3), and a state of two limbs (the conversions) uh ul nh nl.
 
 The statements apply the vocabulary over lists (proofs/theories/IeeeUpwardVocabularyK.v) to the lists
 of their arguments: upward_k [u0; u1; u2; u3] [n0; n1; n2; n3], in_upward_k ..., xval_k ...; a state
@@ -80,9 +82,21 @@ def _variables(k, family):
 # ---------------------------------------------------------------------------------------------
 # Upward4Model.v
 
+def _ulet(pattern, term):
+    """One statement of a four-limb definition: ulet TERM (fun PATTERN =>, closed after the result.
+    ulet a f is f a by definition (proofs/theories/Ulet.v: ulet_let, it is the let), a constant that
+    Rocq's kernel does not unfold when it reduces a term to weak head normal form, so that its
+    conversion compares the chain of statements as written instead of the term with every value
+    inlined, which reaches 10^15 nodes in the four-limb listings."""
+    if pattern == 'ulet' or 'ulet' in pattern.strip("'()").split(', '):
+        raise PrintError('a value of a four-limb kernel is named ulet')
+    return f'  ulet {"(" + term + ")" if " " in term else term} (fun {pattern} =>'
+
+
 def definition(k, family):
-    """One kernel as a Rocq definition: each statement a let, a pair line its two statements; the
-    inputs and the outputs bound-major, a call's arguments and results by the callee's order."""
+    """One kernel as a Rocq definition: each statement a ulet (Ulet.v), a pair line its two
+    statements; the inputs and the outputs bound-major, a call's arguments and results by the
+    callee's order."""
     ins = model_inputs(k)
     kinds = dict(zip(k.input_limbs, k.input_kinds))
     okinds = dict(zip(k.output_limbs, k.output_kinds))
@@ -96,12 +110,16 @@ def definition(k, family):
             callee = family[st.op]
             cargs = _permute(callee, args, callee.input_limbs, model_inputs(callee))
             cdsts = _permute(callee, list(st.dsts), callee.output_limbs, model_outputs(callee))
-            lines.append(f'  let {_pattern(cdsts)} := {" ".join([st.op] + cargs)} in')
+            lines.append(_ulet(_pattern(cdsts), " ".join([st.op] + cargs)))
         else:
             if st.op not in SPELL:
                 raise PrintError(f'kernel {k.name}: the model of the four-limb round-up interval has no {st.op}')
-            lines.append(f'  let {st.dsts[0]} := {SPELL[st.op].format(*args)} in')
-    lines.append(f'  {outs[0]}.' if len(outs) == 1 else f'  ({", ".join(outs)}).')
+            lines.append(_ulet(st.dsts[0], SPELL[st.op].format(*args)))
+    lines.append(f'  {outs[0]}' if len(outs) == 1 else f'  ({", ".join(outs)})')
+    # the closing parentheses of the statements, at most 100 a line
+    n = len(k.body)
+    lines += ['  ' + ')' * min(100, n - i) for i in range(0, n, 100)]
+    lines[-1] += '.'
     return lines
 
 
@@ -119,10 +137,15 @@ def model(kernels):
              '   variables it uses. The inputs and the outputs are bound-major: a state of four limbs is',
              '   u0 u1 u2 u3 n0 n1 n2 n3, one of two limbs uh ul nh nl. A pair line is its two statements,',
              '   lane 0 first; a call stays a call; the names of the values are those of the listings',
-             '   (gen/kernels/upward_*_4.kernel, written by gen/kairn_gen/upward_k.py). *)',
+             '   (gen/kernels/upward_*_4.kernel, written by gen/kairn_gen/upward_k.py).',
+             '   Each statement is written ulet E (fun x => ...) where Upward2Model.v writes',
+             '   let x := E in ...: ulet a f is f a by definition, the let (Ulet.v, ulet_let, by',
+             '   reflexivity), a constant so that Rocq\'s kernel compares these long chains as written and',
+             '   not with every value inlined. *)',
              'From Stdlib Require Import Reals ZArith.',
              'From Flocq Require Import Core Binary.',
              f'From {THEORIES_PATH} Require IeeeOperations IeeeUpwardOperations.',
+             f'From {THEORIES_PATH} Require Import Ulet.',
              '',
              'Section Upward4Kernels.',
              'Variable prec emax : Z.',
@@ -534,9 +557,16 @@ def audit(kernels):
              '   (ieee_theorem): the theorem has exactly the generated statement as its type, and the axioms',
              '   it depends on are printed, for the audit script to compare with the allow-list. Nothing else',
              '   is printed. *)',
-             f'From {GEN_PATH} Require Import Upward4Statements.']
+             f'From {GEN_PATH} Require Import Upward4Statements.',
+             f'From {THEORIES_PATH} Require Ulet.']
     for m in sorted({rocq.theory_module(k.ieee_theorem[0]) for k in verified}):
         lines.append(f'From {THEORIES_PATH} Require Import {m}.')
+    lines += ['',
+              '(* The model (Upward4Model.v) writes each statement as Ulet.ulet E (fun x => ...): it is the',
+              '   let x := E in ..., by reflexivity. *)',
+              'Definition upward4_ulet_is_let :',
+              '  forall (A B : Type) (a : A) (f : A -> B), Ulet.ulet a f = (let x := a in f x) :=',
+              '  fun A B a f => eq_refl.']
     if not verified:
         lines += ['', '(* No statement of the four-limb round-up interval has a theorem yet. *)']
     for k in verified:
