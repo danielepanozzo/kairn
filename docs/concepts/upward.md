@@ -783,9 +783,11 @@ yet linked to the kernels' choice of lanes. The constant is not sharp: the probe
 $127u^4\lvert v\rvert$ (section 14.4), and at most $75.7u^4\lvert v\rvert$ where the condition holds
 (section 17). Outside the condition the bound is false, at results of ordinary size: in binary64
 $x = y = (0.875, -2^{-1074}, 0, 0)$, an upper expansion of four limbs, give $v \approx 0.766$ and an
-upper bound of $x \cdot y$ about $2u\lvert v\rvert$ above it (the products of a head by a tail round
-up to zero, the product of the two tails up to $\eta$, and the head goes up by one unit in the last
-place). The containment holds there too. And the network has no such bound for every number of
+upper bound of $x \cdot y$, $(0.765625 + 2^{-53}, -(2^{53} - 1)2^{-106}, 0, 0)$, about
+$1.3u^2\lvert v\rvert$ above it: the accuracy of two limbs (the products of a head by a tail round up
+to zero, the product of the two tails up to $\eta$, and the head goes up by one unit in the last
+place, which the second limb takes back but for one unit in its own; `gen/tests/test_upward4.py`
+pins it). The containment holds there too. And the network has no such bound for every number of
 limbs: the generic product's is false from six limbs, and five limbs are neither proved nor refuted.
 
 **What it does not have**, because no four-limb kernel computes it: division, square root, the hull

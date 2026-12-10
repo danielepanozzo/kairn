@@ -778,8 +778,9 @@ the products of a head by a second limb at least $64\eta$ when both second limbs
 positive product); neither is carried to the kernels' statements yet. After a cancellation of a
 whole limb a sum's bound can be far from the exact one relative to it: 7/17 of the exact bound
 beyond it in a family the tests measure, where the excess is below $u^4$ times the operands'
-magnitudes; and outside its condition a product's bound can be about $2u|v|$ beyond the exact one
-$v$ at results of ordinary size ([Four limbs](../concepts/upward.md#four-limbs)). The assumption
+magnitudes; and outside its condition a product's bound can be about $u^2|v|$ beyond the exact one
+$v$ at results of ordinary size, the accuracy of two limbs
+([Four limbs](../concepts/upward.md#four-limbs)). The assumption
 below is the same.
 
 **A new assumption.** The statements are about IEEE 754's operations rounded upward; that each

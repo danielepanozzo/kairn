@@ -25,7 +25,7 @@
    at every size of the result; the two-lane width (mul3_limbs_width, mul4_limbs_width) and the
    case where both operands contain zero (mul3_limbs_zero, mul4_limbs_zero) in the same form.
    Outside the condition the bound can fail: P = Q = [0.875; -2^-1074; 0] in binary64 has
-   a1 b1 = eta^2 > 0 and |a0 b1| + |a1 b0| = 1.75 eta < 16 eta, and an excess of about 2 u |v|
+   a1 b1 = eta^2 > 0 and |a0 b1| + |a1 b0| = 1.75 eta < 16 eta, and an excess of about 1.3 u^2 |v|
    (experiments/upward-k/py/w3/, README section 17). The theorems with a threshold on |v| of
    UpwardKRealMulExcess3.v and UpwardKRealMulExcess4.v are kept as they are. *)
 From Stdlib Require Import Reals ZArith Lia Lra List Bool.

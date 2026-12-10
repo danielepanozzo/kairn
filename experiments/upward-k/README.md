@@ -1384,10 +1384,15 @@ With $u = 2^{-p}$, $\rho = 2u$, $\eta = 2^{e_{\min}}$, $v$ = `lsum P * lsum Q` a
   (k = 4).
 
 **The threshold is real.** Below it the bound fails: in binary64, $P = Q = (0.875, -2^{-1074}, 0)$,
-$|v| = 0.766$, has $E \approx 2u|v|$, $E/(u^3|v|) \approx 1.2\cdot10^{16}$ (the same at k = 4 with
-a fourth limb 0). The products of a head by a tail, $-0.875\eta$, round up to 0, so that
+$|v| = 0.766$, has $E \approx 1.3u^2|v|$ (about $2^{-106}$), $E/(u^3|v|) \approx 1.2\cdot10^{16}$
+(the same at k = 4 with a fourth limb 0, $E/(u^4|v|) \approx 1.1\cdot10^{32}$; a two-limb
+accuracy). The products of a head by a tail, $-0.875\eta$, round up to 0, so that
 $t_1 = 0$, while the product of the two tails, $\eta^2 > 0$, rounds up to $\eta$: $t_2 = \eta > 0$,
-and the renormalization's first sum rounds the head up by one ulp. `threshold.py tiny` (heads of
+and the renormalization's first sum rounds the head up by one ulp, which the second limb takes back
+but for one unit in its own last place. *(Corrected after the step: this section said
+$E \approx 2u|v|$, which its own ratios contradict; checked through the generated four-limb listing
+of `upward_mul_4` with the generator's interpreter, whose result is
+$(0.765625 + 2^{-53}, -(2^{53} - 1)2^{-106}, 0, 0)$.)* `threshold.py tiny` (heads of
 three bits from $2^{-3}$ to $2^4$, tails of 1 to 6 $\eta$ at the second limb or a normal second
 limb and 1 to 3 $\eta$ at the third, every pair, the three lanes) finds the largest $|v|$ with
 $E > 1000u^k|v|$ at 0.766 at k = 3 and 4, in binary64, binary32 and at $p = 11$ ($e_{\min} = -60$),
@@ -1492,7 +1497,8 @@ The last column is from the random operands, not a search; `threshold.py tiny` g
 threshold's searches above. Per binade of $|v|$ (`threshold.py binades`, heads from $2^{-12}$ to
 $2^{12}$, 20 000 pairs, the three lanes; files `results/w3/binades_*.txt`), in binary64 and at
 $p = 11$: in the first lane every binade from $2^{-24}$ to $2^{-3}$ has cases with $E \approx
-2u|v|$, none from $2^{-2}$ on, and above 1 the first lane stays within $13.0u^3|v|$ and
+2u^2|v|$ (corrected after the step from $2u|v|$: the files' largest ratios are $2/u$ at k = 3 and
+$2/u^2$ at k = 4), none from $2^{-2}$ on, and above 1 the first lane stays within $13.0u^3|v|$ and
 $29.9u^4|v|$. The mirror lanes stay within $40.6u^3|v|$ and $84.4u^4|v|$ above the threshold;
 below it (k = 4, $p = 11$, $e_{\min} = -60$, threshold $2^{-5}$) they reach $1022u^4|v|$ at
 $|v| \approx 2^{-25}$, where one $\eta$ is $2^9u^4|v|$: the term $2^{e_{\min} + (k+1)p}$ is needed in

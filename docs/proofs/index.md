@@ -629,8 +629,9 @@ opposite signs $a_1b_1 \le 0$ always (`limbs3_mirror`, `limbs3_oppl`, `limbs4_mi
 threshold on $\lvert v\rvert$ in place of the condition (`mul3_lane`, `mul4_lane`, in
 `UpwardKRealMulExcess3.v` and `UpwardKRealMulExcess4.v`), are kept. **Outside the condition the
 bound is false**, at results of ordinary size: in binary64 $P = Q = (0.875, -2^{-1074}, 0)$ has an
-excess of about $2u\lvert v\rvert$, $\lvert v\rvert \approx 0.766$ (the same at four limbs with a
-fourth limb 0). The constants are not sharp (the probe's searches bound them below by 61 and 127).
+excess of about $1.3u^2\lvert v\rvert$, $\lvert v\rvert \approx 0.766$, the accuracy of two limbs
+(the same at four limbs with a fourth limb 0, which `gen/tests/test_upward4.py` pins through the
+listings). The constants are not sharp (the probe's searches bound them below by 61 and 127).
 The theorems are about the shapes of a lane's operands; they are not yet linked to the case table of
 the kernels, nor carried to their IEEE statements, so **no kernel's statement claims a width**.
 **Not for every number of limbs**: the bound is false for the generic product from six limbs (its

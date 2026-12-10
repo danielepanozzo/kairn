@@ -238,7 +238,7 @@ says more of each, [Decisions](upward-k.md#decisions)):
 24. **The product's condition is stated on the operands' limbs, not as a threshold on the size of
     the result** (2026-12-10), replacing the form of decision 23 after the proof showed that the
     threshold announced earlier, near underflow, was wrong: an operand with a limb of the size of
-    $\eta$ breaks the bound at results of ordinary size. The condition: the heads' product at least
+    $\eta$ can break the bound at results of ordinary size. The condition: the heads' product at least
     $\eta/\rho^{k+1}$ ($2^{-866}$ and $2^{-814}$ in binary64 at three and four limbs) and, when
     both second limbs are nonzero with a positive product, the products of a head by a second limb
     at least $16\eta$ (three limbs), $64\eta$ (four limbs) in sum. Under it, step W3 proved in the

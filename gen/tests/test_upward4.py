@@ -1500,6 +1500,31 @@ class WidthBound(unittest.TestCase):
                 self.assertEqual(ilog2((value(z) - v) / v), -106, (name, form))
                 self.assertEqual(z[2:], [PZERO, PZERO], (name, form))
 
+    def test_a_tail_of_one_eta(self):
+        # The same at a result of ordinary size (the probe's README, section 17): x = [h/2, h + l] with
+        # h = 0.875 and l = -eta in binary64. The products of the head by the tail round up to 0, that
+        # of the two tails up to eta, and the upper bound of x * x (and of the square) is
+        # (0.765625 + 2^-53, -(2^53 - 1) 2^-106, 0, 0), about 1.3 u^2 |v| above v = (h + l)^2: the
+        # accuracy of two limbs. Sound; outside the condition on the limbs of decision 24 by its second
+        # part only (a1 b1 = eta^2 > 0 and |a0 b1| + |a1 b0| = 1.75 eta, below 64 eta).
+        f = interp.parse_format('binary64')
+        h, tail = Fraction(7, 8), -Fraction(2) ** -1074
+        U = [num(h), num(tail), PZERO, PZERO]
+        N = [num(-h / 2), PZERO, PZERO, PZERO]
+        for name in ('upward_mul_4', 'upward_sqr_4'):
+            k = family()[name]
+            given = {}
+            for r in k.requires:
+                given.update(zip(r[1:], U + N))
+            for form in forms_of(name):
+                out = dict(zip(k.output_limbs, machine(form).run(name, f, [given[v] for v in k.input_limbs])))
+                z = [out[f'zu{i}'] for i in range(K)]
+                self.assertEqual(value(z[:1]), Fraction(49, 64) + Fraction(2) ** -53, (name, form))
+                self.assertEqual(value(z[1:2]), -(2 ** 53 - 1) * Fraction(2) ** -106, (name, form))
+                self.assertEqual(z[2:], [PZERO, PZERO], (name, form))
+                v = (h + tail) ** 2
+                self.assertEqual(ilog2((value(z) - v) / v), -106, (name, form))
+
     def test_the_deep_cancellations(self):
         # The families of deep cancellation through the listings: the upper bound of x + y (and of
         # x - y) is 24 2^(s-5p-3) where the exact sum is 17 2^(s-5p-3), 7/17 of it above (sound); relative

@@ -25,7 +25,7 @@
    when the value is at least the threshold: 2^(emin + 4 prec) in every lane, and also 64 in the
    first lane (both operands of value >= 0; the proof needs it only where both second limbs are
    nonzero, to reach regime II). Below 1 the first lane's bound fails in binary64 (the tails'
-   products underflow: P = Q = [0.875; -2^-1074; 0], |v| = 0.766, excess about 2 u |v|; measured,
+   products underflow: P = Q = [0.875; -2^-1074; 0], |v| = 0.766, excess about 1.3 u^2 |v|; measured,
    experiments/upward-k/py/w3/, README section 17); between 1 and 64 it is not proved. *)
 From Stdlib Require Import Reals ZArith Lia Lra List Bool.
 From Flocq Require Import Core.

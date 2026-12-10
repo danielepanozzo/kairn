@@ -80,7 +80,7 @@ proved first; the width bound is a later stage (decision 2).
   values and overflow included); built and proved. Stage 2, the width bound, as first written here
   (each bound within $A_4 u^4|v| + B_4\eta$ of the exact one) is **false** for the sum relative to
   the result, as soon as the operands cancel by more than their first limb, and for the product
-  as soon as an operand has a limb of the size of $\eta$, even at results of ordinary size. The sum's
+  where the products of the operands' tails underflow, even at results of ordinary size. The sum's
   claim is now the mixed bound $D_k(u^k|v| + u^{k+1}(|x| + |y|))$ (decision 21), proved in the real
   model for every $k \ge 3$ ($D_4 = 66176$); the product's is $A_ku^k|v|$ under a condition on the
   operands' limbs (decisions 23 and 24), proved in the real model at $k = 3$ and 4 from precision 7
@@ -171,7 +171,7 @@ The owner's decisions of 2026-12-09 and 2026-12-10 taken during the work, record
 24. **The product's condition is stated on the operands' limbs, not as a threshold on the size of
     the result** (2026-12-10). It replaces the form of decision 23, after the proof showed that the
     threshold announced earlier, near underflow, was wrong: an operand with a limb of the size of
-    $\eta$ breaks the bound at results of ordinary size (about 0.77 in binary64), so that a threshold
+    $\eta$ can break the bound at results of ordinary size (about 0.77 in binary64), so that a threshold
     on the result would be 64 at three limbs and 1024 at four. The condition: the heads' product
     $\lvert a_0b_0\rvert \ge \eta/\rho^{k+1}$, $\rho = 2u$ ($2^{-866}$ and $2^{-814}$ in binary64),
     and, when both second limbs are nonzero with a positive product,
@@ -607,11 +607,13 @@ operands' later limbs are so small that their products underflow, a few $\eta$ r
 `fast_two_sum`, whose error under rounding upward is not a number, and the bound is about $u^2|v|$
 above $v$, far above $u^4|v|$ when $|v|$ is far above $\eta$ (binary64: $x = [h/2, h + l]$, $h =$
 `0x1.004p-400`, $l = -2^{-700}$, the upper bound of $x \cdot x$ is about $2^{-106}|v|$ above $v$;
-`WidthBound.test_the_tiny_tails`). Step W3 found that this is not confined to underflow: in
-binary64 $P = Q = (0.875, -2^{-1074}, 0)$, $|v| \approx 0.766$, gives an upper bound about $2u|v|$
-above $v$ (the products of a head by a tail round up to 0, the product of the two tails up to
-$\eta$, and the renormalization rounds the head up by one unit in the last place; the probe's README,
-section 17).
+`WidthBound.test_the_tiny_tails`). Step W3 found that the result need not be near underflow, only
+the products of the tails: in binary64 $x = y = (0.875, -2^{-1074}, 0, 0)$, $|v| \approx 0.766$,
+give an upper bound of $x \cdot y$ about $1.3u^2|v|$ ($2^{-106}$) above $v$, the accuracy of two
+limbs (the products of a head by a tail round up to 0, the product of the two tails up to $\eta$,
+and the renormalization rounds the head up by one unit in the last place, which the second limb
+takes back but for one unit in its own; the probe's README, section 17;
+`WidthBound.test_a_tail_of_one_eta` pins it through the listings).
 
 **What holds instead**: for the sum, the mixed bound $E \le
 D_k(u^k|v| + u^{k+1}(|x| + |y|))$ (decision 21), proved in the real model for every $k \ge 3$ with no
@@ -635,7 +637,7 @@ the kernels. The forms with a threshold on the result that the proof gave first 
 where the condition holds: at most $37.6u^3|v|$ and $75.7u^4|v|$ (the probe's README, section 17).
 **The product's bound is false for the generic product from $k = 6$**: from $k = 5$ the level 2
 gathers its products by `two_sum3`, where a positive product of two tails far below the level's
-largest loses about $\rho^3$ times that product, below $u^5|v|$ and far above $u^6|v|$ (binary64:
+largest loses about $\rho^3$ times the largest, below $u^5|v|$ and far above $u^6|v|$ (binary64:
 $E/(u^6|v|) \approx 5.5 \cdot 10^{11}$); $k = 5$ is neither proved nor refuted. So the product's bound
 is proved per size, on the generic definitions instantiated at $k = 3$ and 4, not for every $k$.
 Neither the sum's bound nor the product's is carried to the IEEE statements: the four-limb kernels'
