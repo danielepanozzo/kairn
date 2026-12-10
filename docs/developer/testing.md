@@ -2380,8 +2380,10 @@ results are in the design page ([Measured (step M5)](design/upward-multi.md#meas
 
 The 21 kernels of the round-up interval of four limbs (`upward_*_4`, `include/kairn/gen/upward4.hpp`,
 printed by `gen/kairn_gen/upward4_cpp.py`; the [design page](design/upward-k.md), "C++"), UNVERIFIED:
-no proof yet, no type, and no CTest test or CI job yet (the design page's later steps add them). What
-tests them today runs by hand:
+no proof yet and no type. The generator's cross-checks below are part of the generator's suite, so
+they run wherever it runs (`generator.yml` with every GCC-style compiler; the tests without C++ in the
+full tier's `full.tools.kairn-gen.test`); the object-code check and the benchmark have no CTest test
+or CI job yet (the design page's later steps add them) and run by hand:
 
 - **The generator's cross-checks**, `gen/tests/test_upward4_cxx.py` (`kairn-gen test`), as at two
   limbs: the runner `gen/tests/upward4_runner.cpp` built with each compiler at `-O2` and `-O3`, under
