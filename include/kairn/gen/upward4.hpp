@@ -13531,7 +13531,7 @@ KAIRN_GEN_FORCEINLINE void upward_width_4(numbers<double> x0, numbers<double> x1
 #endif
 
 // upward_from_interval_4(xl, xu) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): rounds upward; printed branches (case splits, fix-ups).
-// gen/kairn_gen/upward_k.py: the peel of kairn/experimental/upward4.hpp, lane by lane. Status: proved (IEEE model only).
+// gen/kairn_gen/upward_k.py: the peel of the experimental header of 0.5.0 and 0.6.0, lane by lane (kairn/experimental/upward4.hpp, removed in 0.7.0). Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
 KAIRN_GEN_FORCEINLINE void upward_from_interval_4(double xl0, double xl1, double xu0, double xu1, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
     KAIRN_DETAIL_UPWARD_BARRIER(xl0);

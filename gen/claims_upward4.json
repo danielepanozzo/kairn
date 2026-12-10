@@ -2583,7 +2583,7 @@
         "name": "upward_from_interval_4_correct"
       },
       "source": {
-        "cite": "gen/kairn_gen/upward_k.py: the peel of kairn/experimental/upward4.hpp, lane by lane",
+        "cite": "gen/kairn_gen/upward_k.py: the peel of the experimental header of 0.5.0 and 0.6.0, lane by lane (kairn/experimental/upward4.hpp, removed in 0.7.0)",
         "license": "algorithm: MIT"
       },
       "flops": 14,

@@ -415,7 +415,7 @@ Definition upward_zero_4_spec : Prop :=
   (m = true <->
     in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] 0).
 
-(* upward_from_interval_4: gen/kairn_gen/upward_k.py: the peel of kairn/experimental/upward4.hpp, lane by lane. IEEE-model status: proved. *)
+(* upward_from_interval_4: gen/kairn_gen/upward_k.py: the peel of the experimental header of 0.5.0 and 0.6.0, lane by lane (kairn/experimental/upward4.hpp, removed in 0.7.0). IEEE-model status: proved. *)
 Definition upward_from_interval_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)

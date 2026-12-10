@@ -1212,13 +1212,14 @@ SPECS = {
     'upward_from_interval_4': dict(
         fn=kernel_from_interval,
         doc=('The conversion from the default Interval<double, 2>: each bound peeled into four limbs, lane by '
-             'lane (the peel of the experimental four-limb header), a head that is not finite and below Omega '
-             'with later limbs 0, the default empty set (+inf, -inf) the empty set.'),
+             'lane (the peel of the experimental four-limb header of versions 0.5.0 and 0.6.0), a head that is '
+             'not finite and below Omega with later limbs 0, the default empty set (+inf, -inf) the empty set.'),
         inputs=[('group', 'xl', ['xl0', 'xl1']), ('group', 'xu', ['xu0', 'xu1'])], outputs=STATE_OUT,
         requires=['interval xl xu'],
         ensures=f'encloses_interval {Z4} x x=xl,xu tight=outward;rel=16*u^4;abs=0;when=bounded_when '
                 'bounded_when=abs_le(x,-1) bounded_only_when=abs_le(x,omega)',
-        source=f'{MODULE}: the peel of kairn/experimental/upward4.hpp, lane by lane',
+        source=(f'{MODULE}: the peel of the experimental header of 0.5.0 and 0.6.0, lane by lane '
+                '(kairn/experimental/upward4.hpp, removed in 0.7.0)'),
         cone='every limb is selected after explicit tests of the empty set and of a head not finite and below '
              'Omega; encloses_interval states what comes out'),
     'upward_bounds_4': dict(

@@ -4086,7 +4086,7 @@ Definition upward_zero_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : float) : bool :=
   m
   ))).
 
-(* upward_from_interval_4: gen/kairn_gen/upward_k.py: the peel of kairn/experimental/upward4.hpp, lane by lane. *)
+(* upward_from_interval_4: gen/kairn_gen/upward_k.py: the peel of the experimental header of 0.5.0 and 0.6.0, lane by lane (kairn/experimental/upward4.hpp, removed in 0.7.0). *)
 Definition upward_from_interval_4 (xl0 xl1 xu0 xu1 : float) : float * float * float * float * float * float * float * float :=
   ulet xu0 (fun hhu =>
   ulet (neg xl0) (fun hhn =>
