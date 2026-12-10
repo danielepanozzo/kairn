@@ -34,10 +34,22 @@ square and of the arrays' product each assume one property more of an operation 
 and an element that fails the test takes the proved scalar product (decision 12, step M7d). Step
 M8 has put the generated header behind the library's `<kairn/upward2.hpp>`,
 `kairn::upward::Interval<double, 2>`, and removed the experimental two-limb header
-([As built](#as-built-step-m8)); the experimental four-limb header stays.
+([As built](#as-built-step-m8)); the experimental four-limb header stays. *(Since, version 0.7.0,
+2026-12-10: the four-limb type `kairn::upward::Interval<double, 4>` is built by
+[the generic plan](upward-k.md) and its 21 kernels are proved (stage 1: soundness, no width claim);
+the experimental four-limb header and its arrays header are removed, decision 19. No experimental
+header is left.)*
 
-**What is decided, and by whom.** The owner decided on 2026-12-08 and 2026-12-09 what
-[Decisions](#decisions) lists. Everything else on this page is a proposal, marked *(proposed)* where
+**Four limbs: replaced.** The four-limb parts of this page (the sections titled "Four limbs", the
+four-limb fallback, step Q0 and the outline Q1 to Q4) are the plan as it stood before decision 14:
+four limbs are now to be proved by theorems written for every number of limbs and instantiated at
+four, as [Four limbs rounded upward, for every number of limbs](upward-k.md) designs. Those parts are
+kept as the record of what was measured and decided then; where they differ, the new page holds.
+
+**What is decided, and by whom.** The owner's decisions of 2026-12-08, 2026-12-09 and 2026-12-10 are
+what [Decisions](#decisions) lists (16 to 19 are about four limbs, on the questions of
+[the four-limb page](upward-k.md#open-questions); 20 to 24 were taken during the four-limb work).
+Everything else on this page is a proposal, marked *(proposed)* where
 it is made and listed in [Proposals](#proposals) for review.
 
 ## In short
@@ -80,7 +92,8 @@ it is made and listed in [Proposals](#proposals) for review.
   argument so that no existing program changes; the experimental two-limb header is removed when
   the proved type lands (decisions 6 and 7).
 - **The work**: ten steps for two limbs (M0 to M9), then a feasibility probe for four limbs (Q0)
-  and four steps in outline ([Work breakdown](#work-breakdown)).
+  and four steps in outline ([Work breakdown](#work-breakdown)). The four-limb steps are replaced
+  by [the generic plan](upward-k.md#work-breakdown) (decision 14).
 
 ## Decisions
 
@@ -180,6 +193,59 @@ The owner's decision of 2026-12-09 on the arrays' product:
     takes 12% to 13% more time on the M3 and 8% to 14% more on the EPYC
     ([Measured](#the-arrays-product-after-decision-12-step-m7d)).
 
+The owner's decisions of 2026-12-09 after the probe of a generic number of limbs
+(`experiments/upward-k/`):
+
+13. **Rule U4′ is confirmed and kept** ([The rules](#the-rules)). The speed cells over 5% against
+    the removed experimental header ([Measured](#measured-step-m5)) and the 8% to 14% cost of the
+    repaired arrays' product (decision 12) are accepted.
+14. **Four limbs are done by generic theorems**: the networks written and their real-model theorems
+    proved once for every number of limbs $k$, instantiated at $k = 4$; the IEEE layer (special
+    values, overflow, the bridge) per size. The plan is
+    [Four limbs rounded upward, for every number of limbs](upward-k.md); it replaces this page's
+    four-limb outline (Q0 to Q4).
+15. **A round-up ball is wanted at two limbs only**: `Ball<double, 2>` of the round-up family, not at
+    other sizes. Its design is not on this page.
+
+The owner's decisions of 2026-12-09 on the open questions of
+[the four-limb page](upward-k.md#open-questions):
+
+16. **The four-limb fallback renormalizes $k - 2$ times** (two passes at four limbs), then normalizes
+    to two limbs; this replaces the one pass of decision 5.
+17. **No special array-product kernel at four limbs**: the functions on arrays use the operator's
+    product kernel element by element.
+18. **The width bound's proved constants may be the generic proof's**: no sharper constants proved
+    for four limbs only.
+19. **The experimental four-limb headers are removed, with no alias,** in the version that lands the
+    proved `Interval<double, 4>`.
+
+The owner's decisions of 2026-12-09 and 2026-12-10 during the four-limb work (the four-limb page
+says more of each, [Decisions](upward-k.md#decisions)):
+
+20. **The round-up ball is not built now** (2026-12-09).
+21. **The width claim of the four-limb sum is the mixed bound** (2026-12-09): each bound's excess
+    $E \le D\,(u^k\lvert v\rvert + u^{k+1}(\lvert x\rvert + \lvert y\rvert))$, $v$ the exact bound
+    and $\lvert x\rvert$, $\lvert y\rvert$ the operands' magnitudes, since a bound relative to $v$
+    alone is false after a cancellation. Proved in the real model for every $k \ge 3$ with no term
+    in $\eta$ (step W2, $D_4 = 66176$); not yet in the kernels' statements.
+22. **A minimum precision on the four-limb products is accepted** (2026-12-09), only binary32 and
+    binary64 being used: precision 4 for `upward_mul_4` and `upward_sqr_4`, as their proof needs
+    (they are false at precision 1), none for `upward_mul_num_4`.
+23. **The width claim of the four-limb product is $A u^4\lvert v\rvert$ under a condition, with
+    containment only outside it** (2026-12-10), since the claim relative to $v$ is false for some
+    operands; no change to the code. As decided, the condition was a threshold on the size of the
+    result; decision 24 replaces that form.
+24. **The product's condition is stated on the operands' limbs, not as a threshold on the size of
+    the result** (2026-12-10), replacing the form of decision 23 after the proof showed that the
+    threshold announced earlier, near underflow, was wrong: an operand with a limb of the size of
+    $\eta$ can break the bound at results of ordinary size. The condition: the heads' product at least
+    $\eta/\rho^{k+1}$ ($2^{-866}$ and $2^{-814}$ in binary64 at three and four limbs) and, when
+    both second limbs are nonzero with a positive product, the products of a head by a second limb
+    at least $16\eta$ (three limbs), $64\eta$ (four limbs) in sum. Under it, step W3 proved in the
+    real model $0 \le E \le 768u^3\lvert v\rvert$ and $10752u^4\lvert v\rvert$ from precision 7, at
+    every size of the result; not yet in the kernels' statements. The bound is false for the
+    generic product from six limbs; five limbs are neither proved nor refuted.
+
 ## Proposals
 
 Each is made where the page says so; listed here for review.
@@ -207,7 +273,7 @@ Each is made where the page says so; listed here for review.
    ([Generated code and speed](#generated-code-and-speed)).
 10. The rule U4′ ([The rules](#the-rules)): no barrier in a kernel that only moves, compares and
     selects, and none on the outputs of `upward_make_2`; a change made by step M5's printer and
-    checked by the tests of compositions added when it was merged, to be confirmed by the owner.
+    checked by the tests of compositions added when it was merged. Decided: decision 13.
 11. The repair of the arrays' product near $\Omega$: its test `ok` also on the four candidates'
     heads ([open question 7](#open-questions)). Decided: decision 12.
 12. A cheaper form of that repair, if its cost matters
@@ -246,6 +312,7 @@ the value is; $|l| < \mathrm{ulp}(h) \le 2^{1-p}|h|$ for a normal $h$.
 
 ### Four limbs
 
+*(Replaced by [Values](upward-k.md#values) of the generic plan, decision 14; kept as the record.)*
 The interval is two *upper quadruples*, $(u_0, u_1, u_2, u_3)$ of value $b$ and
 $(n_0, n_1, n_2, n_3)$ of value $-a$, in registers $R_i = (u_i, n_i)$, in memory
 $u_0, n_0, u_1, n_1, u_2, n_2, u_3, n_3$. The invariant is the two-limb one on each adjacent pair,
@@ -569,7 +636,9 @@ the header's candidates rounds several terms there, the one-limb product one pro
 
 ### Four limbs
 
-Every public operation of `upward4.hpp` has a two-limb counterpart with the same shape; the
+*(Replaced by [The networks](upward-k.md#the-networks) of the generic plan, decision 14: the
+generic sum and product in place of the header's networks; kept as the record.)* Every public
+operation of `upward4.hpp` has a two-limb counterpart with the same shape; the
 kernels are the same list with `_4`, the conversions `from_upward2`, `to_upward2` (exact moves)
 added, and `to_interval` written as `upward_to_interval_2(upward_to_upward2_4(x))`. At the level of
 detail the code allows:
@@ -596,6 +665,10 @@ forms of `upward4_forms.hpp` (`tested`, `cascade4`, `warm`, `inexact`, `sel2`, `
 `sqr_sel`) stay experiment files.
 
 ## The four-limb fallback
+
+*(Superseded by [The invariant, its test and its fallback](upward-k.md#the-invariant-its-test-and-its-fallback)
+of the generic plan, which carries F-A to every number of limbs and asks whether it renormalizes
+once or twice at four limbs; the measurements below are kept as the record.)*
 
 ### What needs one
 
@@ -817,6 +890,7 @@ with no change to the code. A later client need reopens it.
 
 ### Four limbs: soundness
 
+*(Replaced by [Claims](upward-k.md#claims) of the generic plan, decision 14; kept as the record.)*
 `upward_add_4_spec` and the others: I1, I2, I3 and I5′ in the shape above, with
 `upward_4`, `in_upward_4`, `upward_bounded_4` and the binders of the operations used, and no I4′
 (decision 2). A later width bound takes the shape of I4′ with, for the sums under F-A, the operands'
@@ -837,7 +911,7 @@ changes *(proposed)*:
   is (so its listings and files do not change); the new operations are refused in every other family.
 - **U3′.** "A rounded result" means a result of any of the five operations that round.
 - **U4′. Barriers.** *(A change made by step M5's printer and checked by tests of compositions when
-  it was merged; to be confirmed by the owner.)* U4's barriers ([Barriers](upward.md#barriers)) on
+  it was merged; decided, decision 13.)* U4's barriers ([Barriers](upward.md#barriers)) on
   every input and output of a kernel, but none in a kernel that only moves, compares and selects (no
   arithmetic, no sign change, no call: `upward_empty_2`, `upward_positive_2`, `upward_negative_2`,
   `upward_zero_2`, `upward_neg_2`, which swaps lanes, `upward_to_upward1_2`,
@@ -866,8 +940,8 @@ changes *(proposed)*:
   contraction under `-ffp-contract=fast`, as for one limb. The experimental headers have no such
   barrier; whether a compiler contracts there was not checked for this page.
 
-**The barriers U4′ leaves out**, and which barrier serves each purpose of U4's instead *(proposed,
-with U4′)*:
+**The barriers U4′ leaves out**, and which barrier serves each purpose of U4's instead *(proposed
+with U4′, and decided with it, decision 13)*:
 
 - *No fold at compile time in rounding to nearest, no merge across a change of mode, no move across
   the scope's writes.* What these kernels compute is exact, the same in each mode the environment
@@ -1255,9 +1329,13 @@ would halve it.
   program that includes it moves to `<kairn/upward2.hpp>` and `kairn::upward::Interval<double, 2>`;
   the release notes say so. Four limbs keep the experimental header as it is (with the integer
   cold path) until the four-limb type lands proved; the experiment's forms and studies stay under
-  `experiments/`.
-- **What stays experimental meanwhile**: four limbs, until step Q4; the forms; the two-limb
-  operations not in the plan (none of the type's are left out).
+  `experiments/`. *(Since, version 0.7.0: the four-limb header and its arrays header are removed in
+  the same way, decision 19; the release notes are the entry of 0.7.0 in
+  `include/kairn/version.hpp`.)*
+- **What stays experimental meanwhile**: four limbs, until the proved four-limb type lands
+  ([the generic plan](upward-k.md), which replaced step Q4); the forms; the two-limb
+  operations not in the plan (none of the type's are left out). *(Since 0.7.0 the library has no
+  experimental header; the forms and studies stay under `experiments/`.)*
 
 ### As built (step M8)
 
@@ -1329,13 +1407,14 @@ and the risk.
 | **M8. Library and tests** (done: [As built](#as-built-step-m8); the times are step M9's benchmarks) | M5 | `<kairn/upward2.hpp>`, the template change of the one-limb type, the experimental two-limb header removed, the tests (the experiment's checks as ctest), the CI | every workflow green; the gate's times on the two machines | M5 (and M6, M7 before landing) | 2 | low |
 | **M7. Proofs: products** (done; `upward_mul_sel2_2` after the repair of its listing, decision 12, in step M7d) | M1 to M4, M4b (decision 9), M6's shared lemmas | the theorems of `upward_mul_2`, `upward_mul_special_2` (the one-limb theorem on the first limbs; its first lemma, the model's conversion, is in `IeeeUpward2MulSpecial.v`), `upward_mul_sel2_2`, `upward_mul_num_2`, `upward_sqr_2`, the four callers with [their fast paths](#new-lemmas-by-family) | as M6 | M1–M4, M4b, M6 | 2 | low to medium: the fast-path lemmas |
 | **M9. Documentation and benchmarks** (done: the reference pages in [As built](#as-built-step-m8); the times in [the measurements](../results/bench-upward.md#two-limbs); version 0.6.0) | M8 | the concept and reference pages, the README's milestone list, the decisions log, the version; the benchmarks redone | `mkdocs build --strict`, the reference check | M8 | 1 | low |
-| **Q0. Four-limb feasibility probe** | M1, M3, M6 | in `experiments/upward4/proofs/`: the real-model upward chain of `qadd_accurate` and `qmul`, the "later limbs $\le 0$" lemma, `qmax`'s order lemma, and the IEEE theorem of one four-limb kernel (the sum with F-A) through the bridge; F-A in the experimental header behind a macro with its times on the two machines | the theorem proved and audited; the time to check it; F-A's times; a go or no-go for Q1 to Q4 with the reasons | M6 | 3 | medium: the size of the listings |
+| **Q0. Four-limb feasibility probe** (replaced: the probe of a generic number of limbs, `experiments/upward-k/`, and [the generic plan](upward-k.md#work-breakdown), decision 14) | M1, M3, M6 | in `experiments/upward4/proofs/`: the real-model upward chain of `qadd_accurate` and `qmul`, the "later limbs $\le 0$" lemma, `qmax`'s order lemma, and the IEEE theorem of one four-limb kernel (the sum with F-A) through the bridge; F-A in the experimental header behind a macro with its times on the two machines | the theorem proved and audited; the time to check it; F-A's times; a go or no-go for Q1 to Q4 with the reasons | M6 | 3 | medium: the size of the listings |
 
 Then, in outline, if Q0 says go: **Q1** the four-limb listings and printers (the network kernels and
 F-A, the integer cold path removed); **Q2** the sums' and width's soundness proofs; **Q3** the
 products' and square's; **Q4** the library type, tests, benchmarks and documentation, the experimental
 header removed. The four-limb width bound, and the refinements F-C if clients need them, come
-after.
+after. **This outline is replaced** by [the generic plan's work breakdown](upward-k.md#work-breakdown)
+(decision 14).
 
 **Parallel work.** M1, M2, M3, M4 at once; then M5 beside M6 and M7; then M8, M9. Q0 can start once
 M6 has shown the bridge on real kernels.

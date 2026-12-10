@@ -1,11 +1,24 @@
 # A four-limb interval rounded upward (experiment)
 
-**EXPERIMENTAL, NOT VERIFIED, opt-in. No bound stated here is proved.** Since version 0.5.0 its header
-is in the library's tree, `include/kairn/experimental/upward4.hpp`, shipped without proofs by the
+**This is a record: the header it describes has been removed.** The round-up interval of four limbs
+is now the library's `kairn/upward4.hpp`, `kairn::upward::Interval<double, 4>`, over kernels generated
+from listings (`include/kairn/gen/upward4.hpp`) whose statements of soundness are all proved since
+version 0.7.0, and which claim no width ([the proofs page](../../docs/proofs/index.md); the plan, its
+steps and what the generated kernels gave against this header:
+[the design page](../../docs/developer/design/upward-k.md)).
+There is no alias. What follows describes the experimental header as it was shipped in versions 0.5.0
+and 0.6.0, and its measurements; the header (`include/kairn/experimental/upward4.hpp`,
+`upward4_arrays.hpp`), its forms (`include/kairn/experimental/upward4_forms.hpp` here), its programs
+(`CMakeLists.txt`, `tests/check.cpp`, `tests/sum_study.cpp` here) and the study of fallbacks for its
+exact path (`experiments/upward4-fallback/`) are in the history of the repository. The exact checks
+of the library's type, `tests/api/upward4/check.cpp`, were ported from `tests/check.cpp`.
+
+**EXPERIMENTAL, NOT VERIFIED, opt-in. No bound stated here is proved.** In versions 0.5.0 and 0.6.0
+its header was in the library's tree, `include/kairn/experimental/upward4.hpp`, shipped without proofs by the
 owner's decision recorded on 2026-11-28 so that clients can experiment while the proofs are worked on:
-a file that includes it defines `KAIRN_EXPERIMENTAL_UNVERIFIED` first, nothing else in `include/`
-includes it, its exact checks run as ctest tests (label `experimental`), and
-[the concept page](../../docs/concepts/experimental.md) describes it. It exists
+a file that included it defined `KAIRN_EXPERIMENTAL_UNVERIFIED` first, nothing else in `include/`
+included it, its exact checks ran as ctest tests (label `experimental`), and
+[the concept page](../../docs/concepts/experimental.md) described it. It existed
 so that a client can try a four-limb ("quad double") interval computed under the rounding mode upward,
 and to measure it next to the one-limb and two-limb round-up intervals, before anyone decides whether
 to prove it. No MSVC and no Windows were part of this experiment (GCC and Clang on Linux x86-64, Apple

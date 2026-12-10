@@ -8,7 +8,7 @@ by hand. The parts named here (generator, interpreter, oracle, runner, claims) a
 
 | Tier | What | Where it runs | Time |
 |---|---|---|---|
-| Quick | `ctest --test-dir build`: the library, with the build's compiler and flags: every kernel through every compiled runner on a small sample, every public operation on a small sample, the stored regression cases, the checks of a debug build, the object code of every kernel in five configurations of the compiler's flag matrix ([below](#object-code)), the examples, the negative controls, the consumer checks, the exact checks of the experimental headers, which are not verified ([below](#the-experimental-headers)), and that the generated files and the reference pages are fresh ([below](#the-quick-tier)) | every push and pull request, on every platform of the CI (`build.yml`); and by anyone, with the three commands of [Getting started](../getting-started/index.md#configure-build-and-test) | on 2026-11-22, on the tree with the functions on arrays, the ball vectors, the strict rule for the factors of a fused operation and the exhaustive tier, 1 202 tests with Apple clang, none failing, in 192 seconds on the Mac with `ctest --parallel 4`; on the Linux machine, on that tree before the additions to the interface of the sets and the Concepts pages (1 162 to 1 171 tests), 81 to 96 seconds with GCC 13 and Clang 18, with and without `-mavx2 -mfma` (`--parallel 16`); on the hosted runners of the CI, the same day (`main` at `5f597fb`, 1 198 to 1 202 tests), 228 to 317 seconds on Linux and macOS and 727 to 746 on Windows ([Time](#time) has the measurements, tree by tree; on the hosted runners the tier is over the two minutes the brief asks: [deviation 24](design/phase0/decisions.md#deviations-from-the-brief-flagged)) |
+| Quick | `ctest --test-dir build`: the library, with the build's compiler and flags: every kernel through every compiled runner on a small sample, every public operation on a small sample, the stored regression cases, the checks of a debug build, the object code of every kernel in five configurations of the compiler's flag matrix ([below](#object-code)), the examples, the negative controls, the consumer checks, the exact checks of the round-up interval of four limbs, which is not verified ([below](#four-limbs)), and that the generated files and the reference pages are fresh ([below](#the-quick-tier)) | every push and pull request, on every platform of the CI (`build.yml`); and by anyone, with the three commands of [Getting started](../getting-started/index.md#configure-build-and-test) | on 2026-11-22, on the tree with the functions on arrays, the ball vectors, the strict rule for the factors of a fused operation and the exhaustive tier, 1 202 tests with Apple clang, none failing, in 192 seconds on the Mac with `ctest --parallel 4`; on the Linux machine, on that tree before the additions to the interface of the sets and the Concepts pages (1 162 to 1 171 tests), 81 to 96 seconds with GCC 13 and Clang 18, with and without `-mavx2 -mfma` (`--parallel 16`); on the hosted runners of the CI, the same day (`main` at `5f597fb`, 1 198 to 1 202 tests), 228 to 317 seconds on Linux and macOS and 727 to 746 on Windows ([Time](#time) has the measurements, tree by tree; on the hosted runners the tier is over the two minutes the brief asks: [deviation 24](design/phase0/decisions.md#deviations-from-the-brief-flagged)) |
 | Full | `ctest --test-dir build/tests/full`: everything that left the quick tier, named `full.*`: the same cross-checks on more cases, every public operation built with each [flag set](#flag-sets) of a client, the kernels built at `-O0` and `-O1` (`/Od`, `/O1`), the object code on the compiler's whole flag matrix, the interpreter's enumerations of toy formats, the kernels printed for the emulated limb type in `fp:8:-14:1` ([below](#the-emulated-formats)), and the tools' own tests: the generator's, the oracle's, and those of the cross-checks' guards, of the script of the reference pages and of the brute-force driver ([below](#the-full-tier)) | every push and pull request, in jobs beside the quick tier's (`full.yml`, and `generator.yml` for the generator's part); and by hand | on 2026-11-22, on the same tree, 2 000 tests (Apple clang); on that tree before the additions to the interface of the sets, 2 000 tests with GCC 13 on the Linux machine in 20 minutes (`--parallel 16`, the tools held to one worker) ([Time](#time)); it leaves a build tree of about 0.5 GB ([The size of the summaries](#the-size-of-the-summaries)) |
 | Generator | `python3 gen/kairn-gen test`: the generator's whole suite, C++ included | every push and pull request, with each GCC-style compiler of the CI, and without its C++ tests on Windows | a few minutes per compiler |
 | Proofs | `make -C proofs`: every Rocq proof, then the axiom audit | every push and pull request | a minute or two, with four cores |
@@ -2376,6 +2376,59 @@ the generated kernels were also compared with the experimental two-limb header t
 from (`gen/tests/upward2_compare.py`), which step M8 removed with that header: the comparison's last
 results are in the design page ([Measured (step M5)](design/upward-multi.md#measured-step-m5)).
 
+### Four limbs
+
+The 21 kernels of the round-up interval of four limbs (`upward_*_4`, `include/kairn/gen/upward4.hpp`,
+printed by `gen/kairn_gen/upward4_cpp.py`; the [design page](design/upward-k.md), "C++"), all proved
+since version 0.7.0 (soundness only, the product and the square from a precision of 4 bits: the
+[proofs page](../proofs/index.md)), and the type over them, `kairn::upward::Interval<double, 4>` in
+`kairn/upward4.hpp` (step G6), whose operations need no marker. The generator's cross-checks
+below are part of the generator's suite, so they run wherever it runs (`generator.yml` with every
+GCC-style compiler; the tests without C++ in the full tier's `full.tools.kairn-gen.test`); the
+cross-checks of the compiled kernels and their object code are also CTest tests, as at two limbs
+(`crosscheck.compiled.upward4` and `objcode.upward4` in the quick tier, `full.crosscheck.compiled.upward4`
+and `full.objcode.upward4` in the full tier), and the type's own tests are `tests/api/upward4/`
+(`api.upward4.*`, labels `api` and `upward`: the exact checks of `check.cpp`, ported from the removed
+experimental header's, in the build's form, the two-number form, a checked build and AVX2; the
+self-check with the four-limb checks; a scope in one file and the operations in another; the reports
+of a checked build; what must not compile, among it an operation written without the marker against
+a copy of the headers in which the kernels of `gen/upward4.hpp` are unverified, and every operation
+written without it against a copy in which every kernel but one is proved; and the example of the
+concept page's section "Four limbs", `api.example.concepts_upward4.*`, under each contraction
+setting; `tests/api/upward4/CMakeLists.txt` lists them). They run with GCC- and Clang-style compilers only, in every job of `build.yml` and
+`full.yml` that runs the two-limb tests; with MSVC and clang-cl none is registered, as at two limbs.
+
+- **The generator's cross-checks**, `gen/tests/test_upward4_cxx.py` (`kairn-gen test`), as at two
+  limbs: the runner `gen/tests/upward4_runner.cpp` built with each compiler at `-O2` and `-O3`, under
+  each contraction setting, in the target's form and the two-number form (on x86-64 with and without
+  `-mavx2`), and with Clang without `-frounding-math`; every request one by one and through the array
+  forms of `upward_add_4`, `upward_sub_4` and `upward_mul_4`, the interpreter's lines byte for byte;
+  the stored results of the self-check in every build with the options (`--self-check`). The requests
+  are the random, special, deep and tiny cases of `test_upward4.py` and runs of operands of moderate
+  magnitude with the deep cancellations of the sums among them, so that every guard of the sums and
+  products takes its fallback, alone and inside packs of the array forms whose other elements pass
+  (`Guards`), and the compositions of `gen/tests/upward4_compositions.inc` (U4′ and U8 at four
+  limbs). Three faults planted by hand in the generated header were each caught: a sum of the
+  fallback's NEON form made a difference (every NEON build), and the test of a pack's guard, and of
+  the product's operands containing zero, taken as passed in the NEON array forms (every `--arrays`
+  build).
+- **The object code**, `tests/objcode/objcode.py --upward4`, the object code of
+  `tests/objcode/upward4_unit.cpp`, by the rule of `--upward2` (`gen/objcode_upward4.json`), with
+  the fallback a call by design: never inlined, counted with its caller, and called by exactly the
+  kernels the expectations list as guarded.
+- **The benchmark**, backends `x4` and `x4a` of `kairn-bench-up-LEVEL` (`bench/x4_type.cpp`, with
+  `KAIRN_BENCH_UPWARD2` and `KAIRN_BENCH_UPWARD4` on): the type and its functions on arrays, each
+  function checked first (bit for bit against itself on operands read through volatile objects, and
+  in exact arithmetic). Until the experimental four-limb header was removed (step G6), the backends
+  `x4g` and `x4ga` (`bench/x4_gen.cpp`) timed the generated kernels against it on the same operands:
+  the design page has their first times, and `results/upward4/bench/` the runs of the speed gate.
+
+```sh
+python3 gen/kairn-gen test -k test_upward4_cxx            # the runner in every form, the compositions
+python3 tests/objcode/objcode.py --cxx g++ --flags=-mfma --packed-flags=-mavx2 \
+    --upward4 --tier full --jobs 8 --workdir objcode
+```
+
 ## The round-up interval's environment
 
 `tests/api/upward/` holds the tests of `kairn/upward.hpp`
@@ -2562,52 +2615,16 @@ tests that pin each:
 
 ## The experimental headers
 
-The headers of `kairn/experimental/`, the interval of four limbs rounded upward and its functions on
-arrays, are **EXPERIMENTAL and NOT VERIFIED** ([Four limbs rounded upward](../concepts/experimental.md)):
-they have no kernel, so no cross-check, no oracle and no proof covers them. (The experimental two-limb
-header left with step M8 of the [design page](design/upward-multi.md), for the library's
-`kairn/upward2.hpp`, whose tests are [above](#two-limbs).) Their tests are the exact checks of the
-experiment they came from, which are tests, not proofs, in `tests/experimental/` (label
-`experimental`). They are registered with `KAIRN_EXPERIMENTAL_TESTS` on, the default, and
-only with GCC- and Clang-style compilers: with MSVC and clang-cl none is built, since the headers
-refuse MSVC and Windows was never part of the experiments, and CMake says so when it runs. Every
-program defines `KAIRN_EXPERIMENTAL_UNVERIFIED`, the opt-in, and links `kairn::upward` and
-`kairn::fma`, and is built with the warnings of the tests, `-Wall -Wextra -Wpedantic`, as errors
-where the build asks for them (as the CI does).
-
-| Test | What it checks |
-|---|---|
-| `experimental.upward4.check` | The program of the experiment, `experiments/upward4/tests/check.cpp`, with the build's flags and, where the packed kernels use it, AVX2; on `KAIRN_EXPERIMENTAL_QUICK_CASES` cases (20 000) of each class of operands, seed 1, two threads. Each operation's result must contain the exact range, computed in exact integer arithmetic (`tests/api/upward2/exact.hpp`), and keep the type's invariant, for the type and for the forms of the measurements (`experiments/upward4/include/`); each element of a function on arrays (`upward4_arrays.hpp`) must be the type's operator's result bit for bit; then every pair of a list of special values, against the exact range in the extended reals, through the operators and through the functions on arrays, and their structure (empty, which bounds are infinite) against the round-up interval of two limbs (`kairn/upward2.hpp`); the program also compares its exact path with the best quadruple of exact arithmetic, prints the share of each operation's results that took it, requires the type's sum to give the bits of the form `tested` (the sum until 2026-11-28) wherever that form kept its fast path, and checks the steps of the sum's cascade in exact arithmetic (each exact, the rest below a unit of the last term, and an upper bound with the operands in the wrong order). The program's exit status is the test's |
-| `experimental.headers` | `tests/experimental/headers.cmake` reads the tree: every header of `include/kairn/experimental/` starts with the banner, and its first preprocessor lines are the guard of the opt-in; no other header of `include/kairn/` includes one, and nothing of the library or of its CMake package defines `KAIRN_EXPERIMENTAL_UNVERIFIED`; under `experiments/`, `kairn/experimental/` holds only the forms of the measurements (`*_forms.hpp`), so that a header a client includes cannot stay there without the banner; `gen/claims.json`, `gen/claims_upward2.json` and the reference pages name none of them, nor their namespace (the public `kairn/upward2.hpp` and `kairn/gen/upward2.hpp` are not experimental, and the path of a header that `include/kairn/experimental/` no longer has may be cited: the two-limb kernels cite the experimental header of 0.5.0 their algorithms come from) |
-| `experimental.opt_in.HEADER` | Each of the two headers, included in a file that has not defined the opt-in, stops the build with its message, and the control, which defines it, compiles under `-Wall -Wextra -Wpedantic -Werror`, for AVX2 where the packed kernels are (`opt_in.cpp`, through `tests/api/compile_fail.cmake`) |
-| `experimental.example` | The example of the concept page (`docs/examples/cpp/concepts_experimental.cpp`), which checks its own results against the exact values; what it prints must be the text the page shows |
-| `experimental.consume.add_subdirectory`, `experimental.consume.find_package` | A project (`tests/consume/experimental/`) whose program includes every experimental header through `kairn::upward` and `kairn::fma` in a file that defines the opt-in, compiled with `-Wall -Wextra -Wpedantic -Werror` as a client may, and runs operations of the type and its function on arrays (compared bit for bit with the operator): with Kairn added by `add_subdirectory`, and found by `find_package` after `consume.install` |
-
-**The full tier**: `full.experimental.upward4.VARIANT.LEVEL`, the same checks in each variant of
-the experiment's own project, at `-O2` and at `-O3`, on `KAIRN_EXPERIMENTAL_CASES` cases (100 000)
-of each class, seed 2: `native`, as in the quick tier; `numbers`, the form of plain doubles forced
-(`KAIRN_UPWARD2_FORM_NUMBERS`, the name the four-limb header kept from the two-limb experiment);
-`checked`, with `KAIRN_CHECKS` 1; and, on x86-64, `sse`, FMA without AVX2. That is 6 tests on arm64
-and 8 on x86-64. The experiment's own project, `experiments/upward4/CMakeLists.txt`, builds the same
-programs for longer runs: before the headers came to the library's tree the experiments ran them on 2
-million cases per class with Apple clang 21 and GCC 16 on the Mac and GCC 13 and Clang 18 on the
-Linux machine, at `-O2` and `-O3`, and the four-limb programs of the full tier ran so again, in every
-variant, on the code with the sum's cascade (2026-11-28 to 2026-11-30).
-
-**Time**, on the code of version 0.5.0 (with the two-limb experiment's tests, since removed) with the four-limb sum's cascade and the four-limb checks'
-classes of far magnitudes (21 classes, 8 of them added), each tier run alone with `ctest --parallel 4`:
-on the Mac with Apple clang 21 and GCC 16 (2026-11-30), the ten tests of the quick tier (and the
-installation the consumer tests use) took 17 and 21 seconds of processor time (6 s elapsed), the two
-checks 1.7 s and 4.8 to 5.2 s; the twelve of the full tier 401 and 406 seconds of processor time (104 to
-106 s elapsed), each 8 to 28 s. On the Linux machine (Zen 2) with GCC 13 and Clang 18 (2026-11-28): the
-quick tier's ten 50 and 51 seconds of processor time (14 s elapsed), the two checks 4.8 to 5.0 s and
-12.4 to 13.4 s; the sixteen of the full tier 1291 and 1398 seconds of processor time (333 to 361 s
-elapsed), each 22 to 72 s. The hosted runners of the CI are slower; the full tier's sixteen are spread
-over the two shards of each Linux x86-64 job.
-
-**What they do not test**: a result on operands that no class samples (tests sample; a proof would
-cover every operand); MSVC, clang-cl and Windows; and nothing here measures speed (the benchmark,
-`KAIRN_BENCH_UPWARD4`, is off by default and run by hand).
+The experimental headers of `kairn/experimental/` are gone: the two-limb header left with step M8 of
+the [design page of two and four limbs](design/upward-multi.md), for `kairn/upward2.hpp`
+([Two limbs](#two-limbs)), and the four-limb header and its functions on arrays with step G6 of the
+[four-limb design page](design/upward-k.md), for `kairn/upward4.hpp` ([Four limbs](#four-limbs)).
+Their tests went with them: `tests/experimental/` (label `experimental`: the experiment's exact
+checks, the guard of the opt-in, the check of the tree that kept them apart from the proved code,
+the example of their concept page and a consumer project), the full tier's
+`full.experimental.*`, and the option `KAIRN_EXPERIMENTAL_TESTS`. The exact checks of the four-limb
+experiment, `experiments/upward4/tests/check.cpp`, became the type's, `tests/api/upward4/check.cpp`;
+the experiment's README keeps its record, and the rest is in the history of the repository.
 
 ## The program's names
 
@@ -4193,7 +4210,7 @@ driver:
 |---|---|
 | `build.yml`, "Build and test" | The quick tier: configure, build and `ctest` with Ninja, `Release` and warnings as errors, on Linux x86-64 with GCC and with Clang (packed: AVX2), Linux arm64 with GCC and with Clang (NEON), macOS arm64 with Apple clang (NEON), and Windows x64 with MSVC and with clang-cl (AVX2), the two Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`; and "Windows x64, upward", with MSVC and with clang-cl, which builds the target `kairn-upward-tests` alone and runs the tests labelled `upward` of the quick tier and those of the full tier that depend on the compiler ([The round-up interval](#the-round-up-interval)) |
 | `full.yml`, "Full tier" | The full tier's tests that depend on the compiler, and the tools' own tests but the generator's (`ctest --test-dir build/tests/full` with `-LE` of the labels `python` and `generator`: the compiled runners' cross-checks and the public interface on more cases, the [flag sets](#flag-sets), the object code on the whole flag matrix, the adversarial search, and the tests labelled `tools`), on the same seven platforms and compilers, configured and built as in `build.yml` (the Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`, the round-up interval's being the job "Windows x64, upward" of `build.yml`); and those in exact arithmetic (`-L python`), once, on Linux, configured but not built, in two jobs: the interpreter's enumerations (`-L interp`) and the oracle's (`-L python -LE interp`) |
-| `generator.yml`, "Generator's full suite" | `python gen/kairn-gen test --cxx CXX`, C++ included, on Linux x86-64 and Linux arm64 with GCC and with Clang, and macOS arm64 with Apple clang, each as two jobs of every second test (`--shard 1/2`, `--shard 2/2`: as one job the suite took 58 of its 60 minutes on the hosted macOS runner at the end of Milestone 2 and was cancelled once, and on 2026-11-22 the job of GCC on Linux x86-64 took 33 to 59 minutes from one run to the next and was cancelled in a third), each job printing its 25 slowest tests (`--durations 25`); and `--no-cxx` on Windows x64. It contains the full tier's `full.kairn-gen.test` and `full.tools.kairn-gen.test` (label `generator`), which `full.yml` leaves out |
+| `generator.yml`, "Generator's full suite" | `python gen/kairn-gen test --cxx CXX`, C++ included, on Linux x86-64 and Linux arm64 with GCC and with Clang, and macOS arm64 with Apple clang, each as two jobs of every second test (`--shard 1/2`, `--shard 2/2`: as one job the suite took 58 of its 60 minutes on the hosted macOS runner at the end of Milestone 2 and was cancelled once, and on 2026-11-22 the job of GCC on Linux x86-64 took 33 to 59 minutes from one run to the next and was cancelled in a third), macOS as three jobs of every third test since the tests of four limbs (`--shard 1/3` to `3/3`: its first shard took 51 minutes on 2026-12-09, and they would add about 7), each job printing its 25 slowest tests (`--durations 25`); and `--no-cxx` on Windows x64, as two jobs of every second test (it took 51 and 58 minutes on 2026-12-09, and the tests of four limbs add about 7). It contains the full tier's `full.kairn-gen.test` and `full.tools.kairn-gen.test` (label `generator`), which `full.yml` leaves out |
 | `proofs.yml`, "Proofs" | `make -C proofs` in the Rocq team's image `rocq/rocq-prover:9.0` (Rocq 9.0.1), with Flocq 4.2.2 from opam, cached between runs; what the audit printed is kept as the run's artifact `proof-audit` |
 | `checks.yml`, "Generated files and documentation" | `gen/kairn-gen check`, `docs/tools/reference.py --check` and its tests, `mkdocs build --strict`, Doxygen 1.18.0 on `docs/Doxyfile` with warnings as errors into the site's `api/`, `docs/tools/check_links.py`; the built site is kept as the run's artifact `site`, and on a push to `main` published at <https://danielepanozzo.github.io/kairn/> |
 | `nightly.yml`, "Nightly brute force" | Every night, not on a push: `tests/brute/brute.py` for 100 minutes per job on Linux x86-64 and arm64 (GCC and Clang), macOS arm64 (Apple clang) and Windows x64 (MSVC and clang-cl), every kernel on new random cases (the seed is the number of the run) through every runner of the quick tier (the round-up interval's through the runners of its family alone), and one job that enumerates one fortieth of the toy-format domains of the plan, a different one each night, and runs the same fortieth of the plan's emulated part (it builds `kairn-emulated-runner` alone, [The emulated formats](#the-emulated-formats)); each job fails on a violated claim or a failed guard and keeps its summary as an artifact. A pull request that changes the workflow or the driver runs it for a few minutes on a few kernels |

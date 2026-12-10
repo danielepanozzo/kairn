@@ -441,7 +441,7 @@ def _run_fold(job):
 def interpret_folds(jobs):
     """The interpreter's outputs of fold requests (name, format, order, lanes, arrays), as floats,
     in parallel."""
-    with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+    with ProcessPoolExecutor(max_workers=common.workers()) as ex:
         return list(ex.map(_run_fold, jobs, chunksize=4))
 
 
@@ -546,7 +546,7 @@ class Interp(unittest.TestCase):
         doc = {fd['name']: fd for fd in json.loads(open(os.path.join(common.GEN, 'claims.json')).read())['folds']}
         jobs = [(name, fmt, doc[name]) for name in MAX_FOLDS
                 for fmt in ((1, -6, 3), (2, -6, 3), (3, -8, 4), (4, -10, 4), (5, -12, 5), (6, -12, 5))]
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_judge_max_fold, jobs))
         bad = [r for r in results if r[2]]
         self.assertEqual(bad, [])
@@ -579,7 +579,7 @@ class Interp(unittest.TestCase):
             for p, qmin, qmax in ((3, -8, 4), (4, -10, 4), (5, -12, 5), (6, -12, 5)):
                 if p >= self.ks.folds[name].min_precision:
                     jobs.append((name, (p, qmin, qmax), doc[name]))
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_judge_fold, jobs))
         bad = [r for r in results if r[2]]
         self.assertEqual(bad, [])

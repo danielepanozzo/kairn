@@ -1,0 +1,203 @@
+format p=53 emin=-1074, 300 samples per (k, class), both lanes of the interval product
+E/(u^k|v|) over the samples with |v| >= 2^(emin + p(k+1)): 99th percentile, largest
+| k | network | lane | class | p99 | max | not canonical | violations |
+|---|---|---|---|---|---|---|---|
+| 5 | mul_k | 1 | random | 85.4 | 114 | 0 | 0 |
+| 5 | mul_k | 1 | far | 70 | 107 | 0 | 0 |
+| 5 | mul_k | 1 | cancel_partial | 112 | 145 | 0 | 0 |
+| 5 | mul_k | 1 | cancel_1 | 65.1 | 200 | 0 | 0 |
+| 5 | mul_k | 1 | cancel_deep | 61.3 | 78.7 | 0 | 0 |
+| 5 | mul_k | 1 | tiny | nan | nan | 0 | 0 |
+| 5 | mul_k | 2 | random | 118 | 157 | 0 | 0 |
+| 5 | mul_k | 2 | far | 103 | 143 | 0 | 0 |
+| 5 | mul_k | 2 | cancel_partial | 154 | 204 | 0 | 0 |
+| 5 | mul_k | 2 | cancel_1 | 116 | 161 | 0 | 0 |
+| 5 | mul_k | 2 | cancel_deep | 122 | 236 | 0 | 0 |
+| 5 | mul_k | 2 | tiny | nan | nan | 0 | 0 |
+| 5 | flags 1 | 1 | random | 49.7 | 75.1 | 0 | 0 |
+| 5 | flags 1 | 1 | far | 47.8 | 64.3 | 0 | 0 |
+| 5 | flags 1 | 1 | cancel_partial | 56.4 | 116 | 0 | 0 |
+| 5 | flags 1 | 1 | cancel_1 | 51.7 | 70.8 | 0 | 0 |
+| 5 | flags 1 | 1 | cancel_deep | 29.3 | 48.9 | 0 | 0 |
+| 5 | flags 1 | 1 | tiny | nan | nan | 0 | 0 |
+| 5 | flags 1 | 2 | random | 64.8 | 77.2 | 0 | 0 |
+| 5 | flags 1 | 2 | far | 76 | 126 | 0 | 0 |
+| 5 | flags 1 | 2 | cancel_partial | 71.1 | 103 | 0 | 0 |
+| 5 | flags 1 | 2 | cancel_1 | 85.9 | 106 | 0 | 0 |
+| 5 | flags 1 | 2 | cancel_deep | 59.9 | 89.3 | 0 | 0 |
+| 5 | flags 1 | 2 | tiny | nan | nan | 0 | 0 |
+| 5 | flags 9 | 1 | random | 28 | 48.4 | 0 | 0 |
+| 5 | flags 9 | 1 | far | 26.5 | 28.4 | 0 | 0 |
+| 5 | flags 9 | 1 | cancel_partial | 29.7 | 41.2 | 0 | 0 |
+| 5 | flags 9 | 1 | cancel_1 | 26 | 58.6 | 0 | 0 |
+| 5 | flags 9 | 1 | cancel_deep | 18.5 | 28.5 | 0 | 0 |
+| 5 | flags 9 | 1 | tiny | nan | nan | 0 | 0 |
+| 5 | flags 9 | 2 | random | 46.4 | 58.3 | 0 | 0 |
+| 5 | flags 9 | 2 | far | 46.9 | 54.7 | 0 | 0 |
+| 5 | flags 9 | 2 | cancel_partial | 49.4 | 77.1 | 0 | 0 |
+| 5 | flags 9 | 2 | cancel_1 | 63.1 | 94.8 | 0 | 0 |
+| 5 | flags 9 | 2 | cancel_deep | 50.7 | 59.9 | 0 | 0 |
+| 5 | flags 9 | 2 | tiny | nan | nan | 0 | 0 |
+| 5 | flags 17 | 1 | random | 28 | 48.4 | 0 | 0 |
+| 5 | flags 17 | 1 | far | 26.5 | 28.4 | 0 | 0 |
+| 5 | flags 17 | 1 | cancel_partial | 29.7 | 41.2 | 0 | 0 |
+| 5 | flags 17 | 1 | cancel_1 | 26 | 58.6 | 0 | 0 |
+| 5 | flags 17 | 1 | cancel_deep | 18.5 | 48.9 | 0 | 0 |
+| 5 | flags 17 | 1 | tiny | nan | nan | 0 | 0 |
+| 5 | flags 17 | 2 | random | 41.1 | 54.1 | 0 | 0 |
+| 5 | flags 17 | 2 | far | 46.9 | 76.8 | 0 | 0 |
+| 5 | flags 17 | 2 | cancel_partial | 49.4 | 77.1 | 0 | 0 |
+| 5 | flags 17 | 2 | cancel_1 | 54.5 | 94.8 | 0 | 0 |
+| 5 | flags 17 | 2 | cancel_deep | 48.3 | 50.7 | 0 | 0 |
+| 5 | flags 17 | 2 | tiny | nan | nan | 0 | 0 |
+| 5 | flags 21 | 1 | random | 28 | 48.4 | 0 | 0 |
+| 5 | flags 21 | 1 | far | 27.9 | 46 | 0 | 0 |
+| 5 | flags 21 | 1 | cancel_partial | 29.7 | 41.2 | 0 | 0 |
+| 5 | flags 21 | 1 | cancel_1 | 28 | 58.6 | 0 | 0 |
+| 5 | flags 21 | 1 | cancel_deep | 24.2 | 48.9 | 0 | 0 |
+| 5 | flags 21 | 1 | tiny | nan | nan | 0 | 0 |
+| 5 | flags 21 | 2 | random | 54.1 | 72.4 | 0 | 0 |
+| 5 | flags 21 | 2 | far | 46.9 | 76.8 | 0 | 0 |
+| 5 | flags 21 | 2 | cancel_partial | 54.7 | 103 | 0 | 0 |
+| 5 | flags 21 | 2 | cancel_1 | 54.5 | 94.8 | 0 | 0 |
+| 5 | flags 21 | 2 | cancel_deep | 48.3 | 61.1 | 0 | 0 |
+| 5 | flags 21 | 2 | tiny | nan | nan | 0 | 0 |
+| 6 | mul_k | 1 | random | 320 | 513 | 0 | 0 |
+| 6 | mul_k | 1 | far | 271 | 335 | 0 | 0 |
+| 6 | mul_k | 1 | cancel_partial | 300 | 516 | 0 | 0 |
+| 6 | mul_k | 1 | cancel_1 | 332 | 542 | 0 | 0 |
+| 6 | mul_k | 1 | cancel_deep | 254 | 343 | 0 | 0 |
+| 6 | mul_k | 1 | tiny | nan | nan | 0 | 0 |
+| 6 | mul_k | 2 | random | 324 | 428 | 0 | 0 |
+| 6 | mul_k | 2 | far | 273 | 633 | 0 | 0 |
+| 6 | mul_k | 2 | cancel_partial | 314 | 637 | 0 | 0 |
+| 6 | mul_k | 2 | cancel_1 | 360 | 635 | 0 | 0 |
+| 6 | mul_k | 2 | cancel_deep | 344 | 572 | 0 | 0 |
+| 6 | mul_k | 2 | tiny | nan | nan | 0 | 0 |
+| 6 | flags 1 | 1 | random | 79.8 | 109 | 0 | 0 |
+| 6 | flags 1 | 1 | far | 77 | 99.1 | 0 | 0 |
+| 6 | flags 1 | 1 | cancel_partial | 61.3 | 103 | 0 | 0 |
+| 6 | flags 1 | 1 | cancel_1 | 96.4 | 174 | 0 | 0 |
+| 6 | flags 1 | 1 | cancel_deep | 77.2 | 98.6 | 0 | 0 |
+| 6 | flags 1 | 1 | tiny | nan | nan | 0 | 0 |
+| 6 | flags 1 | 2 | random | 121 | 179 | 0 | 0 |
+| 6 | flags 1 | 2 | far | 98 | 195 | 0 | 0 |
+| 6 | flags 1 | 2 | cancel_partial | 147 | 153 | 0 | 0 |
+| 6 | flags 1 | 2 | cancel_1 | 103 | 186 | 0 | 0 |
+| 6 | flags 1 | 2 | cancel_deep | 115 | 149 | 0 | 0 |
+| 6 | flags 1 | 2 | tiny | nan | nan | 0 | 0 |
+| 6 | flags 9 | 1 | random | 43.5 | 59.3 | 0 | 0 |
+| 6 | flags 9 | 1 | far | 35.5 | 74.3 | 0 | 0 |
+| 6 | flags 9 | 1 | cancel_partial | 54.2 | 61.3 | 0 | 0 |
+| 6 | flags 9 | 1 | cancel_1 | 53.3 | 96.4 | 0 | 0 |
+| 6 | flags 9 | 1 | cancel_deep | 38.7 | 78.3 | 0 | 0 |
+| 6 | flags 9 | 1 | tiny | nan | nan | 0 | 0 |
+| 6 | flags 9 | 2 | random | 84.5 | 113 | 0 | 0 |
+| 6 | flags 9 | 2 | far | 73.7 | 98 | 0 | 0 |
+| 6 | flags 9 | 2 | cancel_partial | 91.1 | 114 | 0 | 0 |
+| 6 | flags 9 | 2 | cancel_1 | 84.7 | 102 | 0 | 0 |
+| 6 | flags 9 | 2 | cancel_deep | 87.1 | 149 | 0 | 0 |
+| 6 | flags 9 | 2 | tiny | nan | nan | 0 | 0 |
+| 6 | flags 17 | 1 | random | 57.5 | 63.6 | 0 | 0 |
+| 6 | flags 17 | 1 | far | 74.3 | 99.1 | 0 | 0 |
+| 6 | flags 17 | 1 | cancel_partial | 59.9 | 61.3 | 0 | 0 |
+| 6 | flags 17 | 1 | cancel_1 | 81 | 118 | 0 | 0 |
+| 6 | flags 17 | 1 | cancel_deep | 55.3 | 78.3 | 0 | 0 |
+| 6 | flags 17 | 1 | tiny | nan | nan | 0 | 0 |
+| 6 | flags 17 | 2 | random | 112 | 121 | 0 | 0 |
+| 6 | flags 17 | 2 | far | 98 | 195 | 0 | 0 |
+| 6 | flags 17 | 2 | cancel_partial | 102 | 147 | 0 | 0 |
+| 6 | flags 17 | 2 | cancel_1 | 99.1 | 141 | 0 | 0 |
+| 6 | flags 17 | 2 | cancel_deep | 87.1 | 97.4 | 0 | 0 |
+| 6 | flags 17 | 2 | tiny | nan | nan | 0 | 0 |
+| 6 | flags 21 | 1 | random | 57.5 | 63.6 | 0 | 0 |
+| 6 | flags 21 | 1 | far | 74.3 | 99.1 | 0 | 0 |
+| 6 | flags 21 | 1 | cancel_partial | 59.9 | 61.3 | 0 | 0 |
+| 6 | flags 21 | 1 | cancel_1 | 81 | 118 | 0 | 0 |
+| 6 | flags 21 | 1 | cancel_deep | 55.3 | 78.3 | 0 | 0 |
+| 6 | flags 21 | 1 | tiny | nan | nan | 0 | 0 |
+| 6 | flags 21 | 2 | random | 112 | 121 | 0 | 0 |
+| 6 | flags 21 | 2 | far | 98 | 195 | 0 | 0 |
+| 6 | flags 21 | 2 | cancel_partial | 102 | 147 | 0 | 0 |
+| 6 | flags 21 | 2 | cancel_1 | 99.1 | 141 | 0 | 0 |
+| 6 | flags 21 | 2 | cancel_deep | 87.1 | 149 | 0 | 0 |
+| 6 | flags 21 | 2 | tiny | nan | nan | 0 | 0 |
+| 8 | mul_k | 1 | random | 4.3e+03 | 6.68e+03 | 0 | 0 |
+| 8 | mul_k | 1 | far | 4.82e+03 | 1.03e+04 | 0 | 0 |
+| 8 | mul_k | 1 | cancel_partial | 4.2e+03 | 7.23e+03 | 0 | 0 |
+| 8 | mul_k | 1 | cancel_1 | 4.7e+03 | 6.65e+03 | 0 | 0 |
+| 8 | mul_k | 1 | cancel_deep | 4.2e+03 | 1.29e+04 | 0 | 0 |
+| 8 | mul_k | 1 | tiny | nan | nan | 0 | 0 |
+| 8 | mul_k | 2 | random | 6.3e+03 | 1.05e+04 | 0 | 0 |
+| 8 | mul_k | 2 | far | 6.05e+03 | 9.59e+03 | 0 | 0 |
+| 8 | mul_k | 2 | cancel_partial | 6.02e+03 | 1.49e+04 | 0 | 0 |
+| 8 | mul_k | 2 | cancel_1 | 8.81e+03 | 1.11e+04 | 0 | 0 |
+| 8 | mul_k | 2 | cancel_deep | 8.59e+03 | 1.73e+04 | 0 | 0 |
+| 8 | mul_k | 2 | tiny | nan | nan | 0 | 0 |
+| 8 | flags 1 | 1 | random | 241 | 352 | 0 | 0 |
+| 8 | flags 1 | 1 | far | 282 | 640 | 0 | 0 |
+| 8 | flags 1 | 1 | cancel_partial | 249 | 630 | 0 | 0 |
+| 8 | flags 1 | 1 | cancel_1 | 180 | 407 | 0 | 0 |
+| 8 | flags 1 | 1 | cancel_deep | 121 | 195 | 0 | 0 |
+| 8 | flags 1 | 1 | tiny | nan | nan | 0 | 0 |
+| 8 | flags 1 | 2 | random | 583 | 871 | 0 | 0 |
+| 8 | flags 1 | 2 | far | 320 | 746 | 0 | 0 |
+| 8 | flags 1 | 2 | cancel_partial | 345 | 405 | 0 | 0 |
+| 8 | flags 1 | 2 | cancel_1 | 391 | 533 | 0 | 0 |
+| 8 | flags 1 | 2 | cancel_deep | 278 | 408 | 0 | 0 |
+| 8 | flags 1 | 2 | tiny | nan | nan | 0 | 0 |
+| 8 | flags 9 | 1 | random | 147 | 331 | 0 | 0 |
+| 8 | flags 9 | 1 | far | 154 | 272 | 0 | 0 |
+| 8 | flags 9 | 1 | cancel_partial | 139 | 272 | 0 | 0 |
+| 8 | flags 9 | 1 | cancel_1 | 106 | 145 | 0 | 0 |
+| 8 | flags 9 | 1 | cancel_deep | 85.9 | 161 | 0 | 0 |
+| 8 | flags 9 | 1 | tiny | nan | nan | 0 | 0 |
+| 8 | flags 9 | 2 | random | 241 | 683 | 0 | 0 |
+| 8 | flags 9 | 2 | far | 225 | 320 | 0 | 0 |
+| 8 | flags 9 | 2 | cancel_partial | 190 | 255 | 0 | 0 |
+| 8 | flags 9 | 2 | cancel_1 | 202 | 533 | 0 | 0 |
+| 8 | flags 9 | 2 | cancel_deep | 173 | 234 | 0 | 0 |
+| 8 | flags 9 | 2 | tiny | nan | nan | 0 | 0 |
+| 8 | flags 17 | 1 | random | 147 | 331 | 0 | 0 |
+| 8 | flags 17 | 1 | far | 154 | 272 | 0 | 0 |
+| 8 | flags 17 | 1 | cancel_partial | 139 | 272 | 0 | 0 |
+| 8 | flags 17 | 1 | cancel_1 | 106 | 145 | 0 | 0 |
+| 8 | flags 17 | 1 | cancel_deep | 83.9 | 161 | 0 | 0 |
+| 8 | flags 17 | 1 | tiny | nan | nan | 0 | 0 |
+| 8 | flags 17 | 2 | random | 241 | 683 | 0 | 0 |
+| 8 | flags 17 | 2 | far | 225 | 320 | 0 | 0 |
+| 8 | flags 17 | 2 | cancel_partial | 168 | 255 | 0 | 0 |
+| 8 | flags 17 | 2 | cancel_1 | 195 | 533 | 0 | 0 |
+| 8 | flags 17 | 2 | cancel_deep | 173 | 234 | 0 | 0 |
+| 8 | flags 17 | 2 | tiny | nan | nan | 0 | 0 |
+| 8 | flags 21 | 1 | random | 147 | 331 | 0 | 0 |
+| 8 | flags 21 | 1 | far | 154 | 272 | 0 | 0 |
+| 8 | flags 21 | 1 | cancel_partial | 139 | 272 | 0 | 0 |
+| 8 | flags 21 | 1 | cancel_1 | 106 | 145 | 0 | 0 |
+| 8 | flags 21 | 1 | cancel_deep | 83.9 | 161 | 0 | 0 |
+| 8 | flags 21 | 1 | tiny | nan | nan | 0 | 0 |
+| 8 | flags 21 | 2 | random | 241 | 683 | 0 | 0 |
+| 8 | flags 21 | 2 | far | 225 | 320 | 0 | 0 |
+| 8 | flags 21 | 2 | cancel_partial | 168 | 255 | 0 | 0 |
+| 8 | flags 21 | 2 | cancel_1 | 195 | 533 | 0 | 0 |
+| 8 | flags 21 | 2 | cancel_deep | 173 | 234 | 0 | 0 |
+| 8 | flags 21 | 2 | tiny | nan | nan | 0 | 0 |
+
+The largest over the classes, per lane:
+| k | network | lane 1 | lane 2 |
+|---|---|---|---|
+| 5 | mul_k | 200 | 236 |
+| 5 | flags 1 | 116 | 126 |
+| 5 | flags 9 | 58.6 | 94.8 |
+| 5 | flags 17 | 58.6 | 94.8 |
+| 5 | flags 21 | 58.6 | 103 |
+| 6 | mul_k | 542 | 637 |
+| 6 | flags 1 | 174 | 195 |
+| 6 | flags 9 | 96.4 | 149 |
+| 6 | flags 17 | 118 | 195 |
+| 6 | flags 21 | 118 | 195 |
+| 8 | mul_k | 1.29e+04 | 1.73e+04 |
+| 8 | flags 1 | 640 | 871 |
+| 8 | flags 9 | 331 | 683 |
+| 8 | flags 17 | 331 | 683 |
+| 8 | flags 21 | 331 | 683 |

@@ -76,7 +76,12 @@ endif()
 #   suite, C++ included, in generator.yml; by hand, python3 gen/kairn-gen test. With the 223
 #   kernels and 44 folds of the joined tree of the ball vectors and stage B2 it took 571 seconds on
 #   the Linux machine (GCC 13, the full tier), near its limit of 600, as full.kairn-gen.test above
-#   had gone past it: its limit is 1800.
+#   had gone past it: its limit is 1800. With the four-limb round-up interval (version 0.7.0) it ran
+#   past 1800 with both compilers, 1853 seconds alone, 882 of them in one test of test_check.py that
+#   ran kairn-gen check once per generated file; with one run for all of them it took 1098 seconds
+#   with GCC 13 and 1434 with Clang 18, among the full tier's first eight tests four at a time on 16
+#   pinned threads of the Linux machine (load average about 24): within 1800, with less margin
+#   than before, so its limit is 2700, about twice the slower of the two.
 # - full.tools.kairn-oracle.selftest: oracle/kairn-oracle selftest --quick without the six tests of
 #   full.kairn-oracle.selftest (--skip). It compiles its own C++ runner with this build's compiler,
 #   in the build tree, and skips the tests that need it, with a SKIP line, if the compiler does not
@@ -101,7 +106,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/gen/kairn-gen")
   add_test(NAME full.tools.kairn-gen.test
     COMMAND "${Python3_EXECUTABLE}" gen/kairn-gen test --no-cxx ${_args}
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-  set_tests_properties(full.tools.kairn-gen.test PROPERTIES TIMEOUT 1800
+  set_tests_properties(full.tools.kairn-gen.test PROPERTIES TIMEOUT 2700
     LABELS "full;tools;generator")
 endif()
 if(EXISTS "${PROJECT_SOURCE_DIR}/oracle/kairn-oracle")
@@ -432,6 +437,14 @@ if(_objcode_command)
     set_tests_properties(full.objcode.upward2 PROPERTIES TIMEOUT 1200 PROCESSORS 4
       LABELS "full;objcode;upward")
   endif()
+  # The same of four limbs (objcode.upward4).
+  if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward4_unit.cpp")
+    add_test(NAME full.objcode.upward4
+      COMMAND ${_objcode_command} --upward4 --tier full --jobs 4
+        --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward4")
+    set_tests_properties(full.objcode.upward4 PROPERTIES TIMEOUT 2400 PROCESSORS 4
+      LABELS "full;objcode;upward")
+  endif()
 endif()
 
 # --- The round-up interval of two limbs ---------------------------------------------------------
@@ -450,6 +463,25 @@ if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
   if(TARGET kairn-api-upward2-check-build)
     add_test(NAME full.api.upward2.check COMMAND kairn-api-upward2-check-build 1000000 20261209 4)
     set_tests_properties(full.api.upward2.check PROPERTIES TIMEOUT 3600 PROCESSORS 4 LABELS "full;api;upward")
+  endif()
+endif()
+
+# --- The round-up interval of four limbs ---------------------------------------------------------
+#
+# crosscheck.compiled.upward4 on the generator's full sizes (3 000 random requests per kernel, 2 000
+# per composition), and the exact checks of the type (api.upward4.check) on 200 000 cases per class
+# (22 classes), each on four processors. Not with MSVC or clang-cl.
+if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
+  if(_upward4_compiled AND Python3_Interpreter_FOUND)
+    add_test(NAME full.crosscheck.compiled.upward4
+      COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/crosscheck_upward4.py" ${_upward4_compiled}
+        --count 3000 --compositions 2000 --jobs 4)
+    set_tests_properties(full.crosscheck.compiled.upward4 PROPERTIES TIMEOUT 3600 PROCESSORS 4
+      LABELS "full;crosscheck;compiled;upward")
+  endif()
+  if(TARGET kairn-api-upward4-check-build)
+    add_test(NAME full.api.upward4.check COMMAND kairn-api-upward4-check-build 200000 20261209 4)
+    set_tests_properties(full.api.upward4.check PROPERTIES TIMEOUT 3600 PROCESSORS 4 LABELS "full;api;upward")
   endif()
 endif()
 
@@ -682,14 +714,4 @@ if(_api_rational_common)
       set_tests_properties(${_name} PROPERTIES TIMEOUT 600 LABELS "full;api;oracle;rational")
     endforeach()
   endforeach()
-endif()
-
-# --- The experimental headers --------------------------------------------------------------------
-#
-# full.experimental.upwardL.VARIANT.LEVEL (label experimental): the exact checks of the experimental
-# intervals rounded upward of two and four limbs (EXPERIMENTAL, NOT VERIFIED, opt-in), in every
-# variant of the experiments' own projects at -O2 and -O3, on more cases than the quick tier's
-# (../experimental/CMakeLists.txt, which defines the function). Not with MSVC or clang-cl.
-if(_experimental_tests)
-  _kairn_experimental_full_tier()
 endif()

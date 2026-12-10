@@ -1,0 +1,6 @@
+mode same p 5 emin -20 heads in [2^-2, 2^2) k 2 m 1: 25537 expansions, 652138369 pairs
+same: 326096770 lane cases; mul_kv(0) != mul_k: 0; hybrid4(0) != qmul: 0; hybrid4(7) != mul_k: 0
+  the candidate repairs against mul_k (pair_mul): mul_kv(9) differs in 0, mul_kv(17) in 0, mul_kv(21) in 0
+real 31.73
+user 1867.60
+sys 0.35

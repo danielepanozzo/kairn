@@ -8,12 +8,17 @@
 # MSVC /fp:strict), which CMakeLists.txt gives to both compilations.
 #
 #   cmake <the variables of ../compile_fail.cmake> -DUPWARD_FIXTURE=DIR [-DUPWARD_ONLY=a|b]
-#         [-DUPWARD_HEADER=upward2.hpp] -P reject_fixture.cmake
+#         [-DUPWARD_HEADER=upward2.hpp|upward4.hpp] [-DUPWARD_PROVE_OTHERS=1] -P reject_fixture.cmake
 #
 # The kernels' statuses are the specializations of kairn::gen::upward::bounds, one line each,
 # `template <> struct K<double> { static constexpr bool proved = true; };` and its float twin. With
 # -DUPWARD_HEADER=upward2.hpp, those of kairn/gen/upward2.hpp, the round-up interval of two limbs
-# (../../upward2/reject.cpp), which has double only.
+# (../../upward2/reject.cpp), which has double only; with -DUPWARD_HEADER=upward4.hpp, those of
+# kairn/gen/upward4.hpp, four limbs (../../upward4/reject.cpp), double only, whose kernels may all be
+# unverified still (stage 1 of docs/developer/design/upward-k.md): marking every kernel unverified
+# then changes nothing, and the copy is the header as generated. With -DUPWARD_PROVE_OTHERS=1 (with
+# UPWARD_ONLY), every kernel of the header is first marked proved, as the landing of its proofs will
+# mark it, so that what the other kernels would let compile once proved is tested before they are.
 cmake_minimum_required(VERSION 3.21)
 
 foreach(_var INCLUDE UPWARD_FIXTURE)
@@ -24,7 +29,7 @@ endforeach()
 if(NOT UPWARD_HEADER)
   set(UPWARD_HEADER upward.hpp)
 endif()
-if(UPWARD_HEADER STREQUAL "upward2.hpp")
+if(UPWARD_HEADER STREQUAL "upward2.hpp" OR UPWARD_HEADER STREQUAL "upward4.hpp")
   set(_formats 1)
 else()
   set(_formats 2)
@@ -37,6 +42,16 @@ file(READ "${_header}" _text)
 # The patterns stop before the semicolon, which would split a match as a CMake list.
 set(_proved "{ static constexpr bool proved = true")
 set(_unverified "{ static constexpr bool proved = false")
+if(UPWARD_PROVE_OTHERS)
+  if(NOT UPWARD_ONLY)
+    message(FATAL_ERROR "reject_fixture.cmake: UPWARD_PROVE_OTHERS needs UPWARD_ONLY")
+  endif()
+  string(REGEX MATCHALL "template <> struct upward_[a-z0-9_]+<(double|float)> ${_unverified}" _was "${_text}")
+  string(REGEX REPLACE "template <> struct (upward_[a-z0-9_]+)<(double|float)> ${_unverified}"
+    "template <> struct \\1<\\2> ${_proved}" _text "${_text}")
+  list(LENGTH _was _n)
+  message(STATUS "marked ${_n} unverified specializations of ${_header} proved")
+endif()
 if(UPWARD_ONLY)
   string(REPLACE "|" ";" _only "${UPWARD_ONLY}")
   foreach(_k IN LISTS _only)
@@ -56,7 +71,15 @@ else()
   string(REGEX MATCHALL "template <> struct upward_[a-z0-9_]+<(double|float)> ${_proved}" _all "${_text}")
   list(LENGTH _all _n)
   if(_n EQUAL 0)
-    message(FATAL_ERROR "found no proved kernel of the round-up interval in ${_header}")
+    # A four-limb header whose kernels are all unverified (as before their proofs landed): the copy
+    # is then the header as generated, which must have the specializations (the pattern still
+    # matches its text).
+    string(REGEX MATCHALL "template <> struct upward_[a-z0-9_]+<(double|float)> ${_unverified}" _none "${_text}")
+    if(NOT UPWARD_HEADER STREQUAL "upward4.hpp" OR NOT _none)
+      message(FATAL_ERROR "found no proved kernel of the round-up interval in ${_header}")
+    endif()
+    list(LENGTH _none _m)
+    message(STATUS "every kernel of ${_header} is unverified (${_m} specializations): the copy is the header")
   endif()
   string(REGEX REPLACE "template <> struct (upward_[a-z0-9_]+)<(double|float)> ${_proved}"
     "template <> struct \\1<\\2> ${_unverified}" _text "${_text}")

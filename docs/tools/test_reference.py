@@ -7,13 +7,18 @@
   operation of include/kairn/*.hpp whose comment names a kernel (`(kernel add_2_2)`,
   `kernels sub_2_1 and sub_1_2`) is one of that kernel's forms, or of its traits entries, and a
   kernel has forms only if the headers name or call it, so that a kernel the headers do not call
-  yet is listed as such; and the same of the table of two limbs, UPWARD2_KERNELS, against
-  gen/claims_upward2.json and the comments of kairn/upward2.hpp.
+  yet is listed as such; and the same of the tables of two and four limbs, UPWARD2_KERNELS and
+  UPWARD4_KERNELS, against gen/claims_upward2.json and gen/claims_upward4.json and the comments of
+  kairn/upward2.hpp and kairn/upward4.hpp.
 - The pages of the round-up interval of two limbs: each kernel's claim, bound, constants, minimum
   precision, what its statement assumes of the operations (its `assumes:` line among them) and its
   status with the theorem and the audit file; an UNVERIFIED kernel marked; and a refusal of what
   the script has no template for (a kind, a field, a requirement, conditions, an `assumes:` property
   the statement does not take, a kernel missing from the table or from the statements).
+- The pages of the round-up interval of four limbs: one per kernel, in the nav; soundness only,
+  with no width bound claimed; the minimum precision of the products and what is measured below it;
+  the index's count; and a refusal of a stale or missing claims file, of a width claim the statement
+  does not state, and of a kernel missing from the table or from the statements.
 - The tool on modified copies of its inputs: it fails, naming what it cannot print, on an unknown
   claim kind, requirement, field, condition, lead or status, on a kind or requirement outside its
   domain, and on a kernel the table does not have; --check fails on a stale, missing or stray page
@@ -120,10 +125,21 @@ def upward_param_type(param, types=UPWARD_TYPES):
 UPWARD2_TYPES = {"Interval<T, 2>": "upward::Interval<double, 2>", "T": "double",
                  "View<T, 2>": "upward::View<double, 2>", "View<const T, 2>": "upward::View<const double, 2>",
                  "Interval<double, 1>": "upward::Interval<double>", "U": "Interval<double, 2>"}
+# kairn/upward4.hpp, the round-up interval of four limbs (double only), as kairn/upward2.hpp: there
+# Interval<T, 4> is kairn::upward::Interval<double, 4>, Interval<double, 2> the round-up interval of
+# two limbs, and U, the operand of from_interval<4>, the default kairn::Interval<double, 2>.
+UPWARD4_TYPES = {"Interval<T, 4>": "upward::Interval<double, 4>", "T": "double",
+                 "View<T, 4>": "upward::View<double, 4>", "View<const T, 4>": "upward::View<const double, 4>",
+                 "Interval<double, 1>": "upward::Interval<double>", "Interval<double, 2>": "upward::Interval<double, 2>",
+                 "U": "Interval<double, 2>"}
 # The headers whose comments the scan reads, against the table KERNELS and gen/claims.json; and the
-# header of two limbs, against UPWARD2_KERNELS and gen/claims_upward2.json.
+# headers of two and four limbs, against UPWARD2_KERNELS and gen/claims_upward2.json, and
+# UPWARD4_KERNELS and gen/claims_upward4.json.
 HEADERS = ("expansion.hpp", "ball.hpp", "interval.hpp", "traits.hpp", "blocks.hpp", "upward.hpp")
 UPWARD2_HEADERS = ("upward2.hpp",)
+UPWARD4_HEADERS = ("upward4.hpp",)
+# The header of each type of several limbs: its class, and how the table writes its types.
+UPWARD_K_HEADERS = {"upward2.hpp": ("Interval<T, 2>", UPWARD2_TYPES), "upward4.hpp": ("Interval<T, 4>", UPWARD4_TYPES)}
 
 
 KERNEL_WORDS = re.compile(r"\b[Kk]ernels?\s+([a-z][a-z0-9_]*(?:(?:\s*,\s*|\s+or\s+|\s+and\s+)[a-z][a-z0-9_]*)*)")
@@ -144,12 +160,18 @@ def header_operations(root, known, headers=HEADERS):
     found = []
     for fname in headers:
         upward = fname == "upward.hpp"
-        upward2 = fname == "upward2.hpp"
+        multi = UPWARD_K_HEADERS.get(fname)            # (its class, its types), for a header of several limbs
         path = os.path.join(root, "include", "kairn", fname)
         lines = reference.read(path).split("\n")
-        context, detail, comment, prefix = None, False, [], ""
+        context, detail, comment, prefix, open_parens = None, False, [], "", 0
         for i, line in enumerate(lines, 1):
             s = line.strip()
+            # The lines after the first of a requires clause, until its parentheses close.
+            if open_parens > 0:
+                open_parens += s.count("(") - s.count(")")
+                continue
+            if s.startswith("requires"):
+                open_parens = s.count("(") - s.count(")")
             if s.startswith("namespace detail {"):
                 detail = True
             elif s.startswith("}  // namespace detail"):
@@ -160,14 +182,16 @@ def header_operations(root, known, headers=HEADERS):
                 prefix = "ieee1788::"                            # kairn::ieee1788::subset(X, Y)
             elif s.startswith("}  // namespace finite") or s.startswith("}  // namespace ieee1788"):
                 prefix = ""
-            m = re.match(r"(?:struct|class) (Expansion<T, [12]>|Ball|Interval|Interval<T, 2>|traits_one_limb|"
+            m = re.match(r"(?:struct|class) (Expansion<T, [12]>|Ball|Interval|Interval<T, [24]>|traits_one_limb|"
                          r"traits<Expansion<T, 2>>) \{", s)
-            if m and (m.group(1) == "Interval<T, 2>") != upward2:
+            # A header of several limbs has only its own class; the others have none of those.
+            if m and (m.group(1) != multi[0] if multi else m.group(1).startswith("Interval<T, ")):
                 m = None
             if m:
                 context = {"Ball": "Ball<T, K>", "Interval": "upward::Interval<T>" if upward else "Interval<T, K>",
-                           "Interval<T, 2>": UPWARD2_TYPES["Interval<T, 2>"],
                            "traits_one_limb": "traits<T>"}.get(m.group(1), m.group(1))
+                if multi:
+                    context = multi[1][m.group(1)]
                 comment = []
                 continue
             if s == "};":
@@ -205,7 +229,7 @@ def header_operations(root, known, headers=HEADERS):
                 name = context                                   # a constructor
             elif not context:
                 name = prefix + name
-            operands = tuple(upward_param_type(p, UPWARD2_TYPES) if upward2 else upward_param_type(p) if upward else
+            operands = tuple(upward_param_type(p, multi[1]) if multi else upward_param_type(p) if upward else
                              param_type(p, context) for p in split_params(f.group(2)))
             found.append((where, ("op", name, operands), names))
     return found
@@ -258,7 +282,9 @@ def form_key(f):
         return ("op", m.group(1), tuple(f["operands"][1:]))
     m = re.fullmatch(r"([\w:]+(?:<[^>]*>)?)\((.*)\)", code)
     if m:
-        return ("op", m.group(1), tuple(f["operands"]))
+        # A function called with its template argument, from_interval<4>(X), is declared as from_interval.
+        name = re.sub(r"^([a-z_]\w*)<\d+>$", r"\1", m.group(1))
+        return ("op", name, tuple(f["operands"]))
     raise AssertionError("cannot read the form %r" % code)
 
 
@@ -478,6 +504,74 @@ class Upward2Table(unittest.TestCase):
         self.assertFalse([k for k, _ in keys if k[1] in ("operator/", "sqrt", "less")])
 
 
+class Upward4Table(unittest.TestCase):
+    """docs/tools/reference_operations.py, UPWARD4_KERNELS, against gen/claims_upward4.json and
+    kairn/upward4.hpp, as Upward2Table does for two limbs."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ops = reference.load_operations(ROOT)
+        with open(os.path.join(ROOT, reference.UPWARD4_CLAIMS), encoding="utf-8") as f:
+            cls.claims = {k["name"]: k for k in json.load(f)["kernels"]}
+        cls.found = header_operations(ROOT, set(cls.claims), UPWARD4_HEADERS)
+
+    def test_the_table_and_the_claims_have_the_same_kernels(self):
+        self.assertEqual(sorted(self.ops.UPWARD4_KERNELS), sorted(self.claims))
+        self.assertEqual(len(self.claims), 21)
+        self.assertFalse(set(self.ops.UPWARD4_KERNELS) & (set(self.ops.KERNELS) | set(self.ops.UPWARD2_KERNELS)))
+
+    def test_every_form_can_be_read(self):
+        for p in self.ops.UPWARD4_KERNELS.values():
+            for f in p["forms"]:
+                form_key(f)
+
+    def test_every_operation_of_the_header_is_in_the_table(self):
+        self.assertGreater(len(self.found), 25, "the scan of kairn/upward4.hpp finds too few operations: it is broken")
+        self.assertEqual(table_problems(self.found, self.ops.UPWARD4_KERNELS, self.claims, reference.UPWARD4_CLAIMS), [])
+
+    def test_a_form_missing_from_the_table_is_caught(self):
+        kernels = json.loads(json.dumps(self.ops.UPWARD4_KERNELS))
+        kernels["upward_from_interval_4"]["forms"] = []
+        problems = table_problems(self.found, kernels, self.claims, reference.UPWARD4_CLAIMS)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("from_interval", problems[0])
+        found = self.found + [("include/kairn/upward4.hpp:1", ("op", "operator/", (self.ops.U4,) * 2), ["upward_div_4"])]
+        self.assertIn("upward_div_4, which gen/claims_upward4.json does not have",
+                      table_problems(found, kernels, self.claims, reference.UPWARD4_CLAIMS)[-1])
+
+    def test_forms_only_for_kernels_the_headers_use(self):
+        named = {k for _, _, names in self.found for k in names}
+        called = set()
+        for fname in ("upward.hpp", "upward2.hpp", "upward4.hpp"):
+            text = reference.read(os.path.join(ROOT, "include", "kairn", fname))
+            called |= set(re.findall(r"\bkernels::(\w+)\(", text)) & set(self.claims)
+        self.assertIn("upward_to_upward1_4", called)
+        unused = [k for k, p in self.ops.UPWARD4_KERNELS.items() if p["forms"] and k not in named | called]
+        self.assertEqual(unused, [], "kernels of four limbs with forms in the table that no header names or calls")
+
+    def test_the_scan_sees_what_it_should(self):
+        keys = {(key, tuple(k)) for _, key, k in self.found}
+        U4, UW4, UR4, D = self.ops.U4, self.ops.UW4, self.ops.UR4, "double"
+        # The constructors of the class Interval<T, 4> from one and two limbs, a member, the operators
+        # with a double on either side, a composition naming two kernels, the product naming its slow
+        # path, the conversion from the default type behind a requires clause of two lines, and a
+        # function on arrays with its views.
+        self.assertIn((("op", U4, (D, D)), ("upward_make_4",)), keys)
+        self.assertIn((("op", U4, ("upward::Interval<double>",)), ("upward_from_upward1_4",)), keys)
+        self.assertIn((("op", U4, ("upward::Interval<double, 2>",)), ("upward_from_upward2_4",)), keys)
+        self.assertIn((("op", "upper", ()), ("upward_bounds_4",)), keys)
+        self.assertIn((("op", "operator-", (D, U4)), ("upward_add_num_4", "upward_neg_4")), keys)
+        self.assertIn((("op", "operator*", (U4, U4)), ("upward_mul_4", "upward_mul_special_4")), keys)
+        self.assertIn((("op", "from_interval", ("Interval<double, 2>",)), ("upward_from_interval_4",)), keys)
+        self.assertIn((("op", "to_interval", (U4,)), ("upward_to_upward2_4",)), keys)
+        self.assertIn((("op", "mul", (UW4, UR4, UR4)), ("upward_mul_4",)), keys)
+        self.assertEqual(form_key({"code": "from_interval<4>(X)", "operands": ["Interval<double, 2>"]}),
+                         ("op", "from_interval", ("Interval<double, 2>",)))
+        # What has no kernel of four limbs is not read as an operation: division, the square root, the
+        # set operations.
+        self.assertFalse([k for k, _ in keys if k[1] in ("operator/", "sqrt", "hull", "contains", "intersection")])
+
+
 # --- The tool on modified copies ---------------------------------------------------------------
 
 COPIED = ["gen/claims.json", "gen/kernels", "include/kairn/gen/bounds.hpp", "include/kairn/gen/prelude.hpp",
@@ -488,6 +582,8 @@ COPIED = ["gen/claims.json", "gen/kernels", "include/kairn/gen/bounds.hpp", "inc
           "proofs/gen/UpwardModel.v", "proofs/gen/UpwardStatements.v", "proofs/gen/UpwardAudit.v",
           "gen/claims_upward2.json", "proofs/gen/Upward2Model.v", "proofs/gen/Upward2Statements.v",
           "proofs/gen/Upward2Audit.v", "include/kairn/gen/upward2.hpp",
+          "gen/claims_upward4.json", "proofs/gen/Upward4Model.v", "proofs/gen/Upward4Statements.v",
+          "proofs/gen/Upward4Audit.v", "include/kairn/gen/upward4.hpp",
           "mkdocs.yml",
           "docs/reference"]
 # Inputs that a tree may not have yet: the C++ of the round-up interval, which its pages say is not
@@ -1080,6 +1176,158 @@ class Tool(unittest.TestCase):
         self.edit_file(reference.UPWARD2_STATEMENTS,
                        lambda t: t.replace("Definition upward_sub_2_spec", "Definition x_spec"))
         self.fails("upward_sub_2", "Upward2Statements.v", "upward_sub_2_spec")
+
+    # The round-up interval of four limbs: its own claims, gen/claims_upward4.json.
+    def change4(self, name, edit):
+        """Apply edit to the claims of one kernel of four limbs in the copy."""
+        path = self.copy.path(reference.UPWARD4_CLAIMS)
+        data = json.loads(reference.read(path))
+        edit(next(k for k in data["kernels"] if k["name"] == name))
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+
+    def test_upward4_pages(self):
+        files = reference.plan(self.copy.root)
+        ops = reference.load_operations(self.copy.root)
+        with open(self.copy.path(reference.UPWARD4_CLAIMS), encoding="utf-8") as f:
+            claims = {k["name"]: k for k in json.load(f)["kernels"]}
+        # A page per kernel, each proved, of the family of four limbs, and in the nav.
+        self.assertEqual(len(claims), 21)
+        nav = files["mkdocs.yml"].split("\n")
+        for name in claims:
+            page = files["docs/reference/%s.md" % name]
+            self.assertIn("Kernel `%s` · proved ·" % name, page)
+            self.assertIn("A kernel of the round-up interval of four limbs ([its kernels](upward.md#four-limbs)), of "
+                          "the opt-in header `kairn/upward4.hpp`", page)
+            self.assertIn("(`Print Assumptions %s_correct`, in [`proofs/gen/Upward4Audit.v`]" % name, page)
+            self.assertIn("```coq\nDefinition %s_spec : Prop :=\n" % name, page)
+            self.assertIn("          - %s: reference/%s.md" % (ops.UPWARD4_KERNELS[name]["title"], name), nav)
+        # A product: soundness only (no I4), from precision 4, and what is known below it; the
+        # statement and the audit of four limbs.
+        page = files["docs/reference/upward_mul_4.md"]
+        self.assertIn("- $X = [-(x_{n0} + x_{n1} + x_{n2} + x_{n3}),\\ x_{u0} + x_{u1} + x_{u2} + x_{u3}]$, the upper "
+                      "expansions $(x_{u0}, x_{u1}, x_{u2}, x_{u3})$ and $(x_{n0}, x_{n1}, x_{n2}, x_{n3})$, is a "
+                      "canonical state of the round-up interval of four limbs", page)
+        self.assertIn("**I3.** $Z$ contains $x \\cdot y$ for every $x \\in X$, $y \\in Y$", page)
+        self.assertIn("**I4.** No distance from the bounds of $Z$ to those of the exact range is claimed", page)
+        self.assertNotIn("The constants:", page)
+        self.assertIn("Proved for every binary format with a precision of at least 4 bits, its sums, products and "
+                      "fused multiply-adds rounded upward", page)
+        self.assertIn("**Below 4 bits.** At precision 1 the statement is false: its result is not always a canonical "
+                      "state. The smallest cases, and why, are in [The minimum precision of the products]"
+                      "(../developer/design/upward-k.md#the-minimum-precision-of-the-products); "
+                      "`gen/tests/test_upward4.py` pins them (class `BelowMinimum`). At precisions 2 and 3 the "
+                      "statement is not proved, and no violation was found in the 8,000,000 cases measured there "
+                      "(4,000,000 at precision 2, 4,000,000 at precision 3); 16,382,044 with those of "
+                      "[`upward_sqr_4`](upward_sqr_4.md), which runs the same network: measured, not claimed.", page)
+        self.assertIn("the statements of the arithmetic of four limbs claim soundness only", page)
+        self.assertIn("It calls [`upward_mul_special_4`](upward_mul_special_4.md).", page)
+        self.assertIn("in [`proofs/theories/IeeeUpward4Mul.v`]", page)
+        self.assertIn("no violation was found in the 8,382,044 cases", files["docs/reference/upward_sqr_4.md"])
+        # Every other kernel holds at every precision, and says nothing below it.
+        for name in claims:
+            if name not in ("upward_mul_4", "upward_sqr_4"):
+                self.assertIn("with a precision of at least 1 bit,", files["docs/reference/%s.md" % name], name)
+                self.assertNotIn("**Below", files["docs/reference/%s.md" % name], name)
+        # The width and the radius: a bound from below only, no width bound claimed anywhere.
+        page = files["docs/reference/upward_width_4.md"]
+        self.assertIn("$W \\le w$. No bound of $w$ from above is claimed.", page)
+        self.assertIn("Any bound of the result from above: it is at least the width", page)
+        self.assertNotIn("\\mathrm{RU}(W + A\\,W + B)", page)
+        self.assertIn("$W/2 \\le r$. No bound of $r$ from above is claimed.", files["docs/reference/upward_radius_4.md"])
+        for name in claims:
+            self.assertNotIn("The constants:", files["docs/reference/%s.md" % name].replace(
+                "The constants: $A = 16u^4$ and $B = 0$", ""), name)
+        # The conversion from the default type: outward, 16u^4 and 0; the experimental header replaced.
+        page = files["docs/reference/upward_from_interval_4.md"]
+        self.assertIn("The constants: $A = 16u^4$ and $B = 0$", page)
+        self.assertIn("so $A = 2^{-208} \\approx 2.4 \\cdot 10^{-63}$ and $B = 0$", page)
+        self.assertIn("| `from_interval<4>(X)` | `Interval<double, 2>` | `upward::Interval<double, 4>` |", page)
+        self.assertIn("The header named, `kairn/experimental/upward4.hpp`, was experimental and unverified: "
+                      "`kairn/upward4.hpp` replaced it in version 0.7.0", page)
+        self.assertEqual(page.count("removed"), 1)
+        # The conversion to two limbs: each bound rounded outward to two limbs; to_interval its composition.
+        page = files["docs/reference/upward_to_upward2_4.md"]
+        self.assertIn("$z_{uh} + z_{ul}$ is the least value of a bound of two limbs", page)
+        self.assertIn("this kernel, then [`upward_to_interval_2`](upward_to_interval_2.md) of two limbs", page)
+        self.assertIn("$Z$ is the whole line, $z_{u0} = z_{n0} = +\\infty$ and every later limb a zero",
+                      files["docs/reference/upward_make_4.md"])
+        # The index: its count, its group, and the nav.
+        index = files["docs/reference/index.md"]
+        self.assertIn("The round-up interval of four limbs has 21 kernels more, with claims of their own "
+                      "(`gen/claims_upward4.json`): all proved.", index)
+        self.assertIn("## The round-up interval of four limbs\n", index)
+        self.assertIn("| `sqr(X)` | `upward::Interval<double, 4>` |", index)
+        self.assertIn("| `width(X)` | `upward::Interval<double, 4>` | at least the width $W$, no bound from above "
+                      "claimed; a NaN for the empty set |", index)
+        self.assertIn("      - The round-up interval of four limbs:", nav)
+
+    def test_upward4_statuses(self):
+        # UNVERIFIED: on the page and in the index, the count of each family its own.
+        self.change4("upward_sqr_4", lambda k: k.update(status="unverified", ieee_status="unverified"))
+        page = self.page("upward_sqr_4")
+        self.assertIn("Kernel `upward_sqr_4` · **UNVERIFIED** ·", page)
+        self.assertIn("Stated for every binary format with a precision of at least 4 bits", page)
+        self.assertNotIn("## Axioms", page)
+        index = self.page("index")
+        self.assertIn("The round-up interval of two limbs has 21 kernels more, with claims of their own "
+                      "(`gen/claims_upward2.json`): all proved.", index)
+        self.assertIn("20 proved and 1 **UNVERIFIED**: [`upward_sqr_4`](upward_sqr_4.md)", index)
+        self.assertIn("| [`upward_sqr_4`](upward_sqr_4.md) **UNVERIFIED** |", index)
+        self.assertIn("need the marker `kairn::unverified` on an operand: those of [`upward_sqr_4`]", index)
+        # A minimum precision above 1 needs what is measured below it, and only there.
+        self.change4("upward_sqr_4", lambda k: k.update(status="proved", ieee_status="proved"))
+        self.change4("upward_add_4", lambda k: k.update(min_precision=3))
+        self.fails("upward_add_4", "UPWARD4_BELOW_MINIMUM")
+        self.change4("upward_add_4", lambda k: k.update(min_precision=1))
+        self.change4("upward_mul_4", lambda k: k.update(min_precision=1))
+        self.fails("upward_mul_4", "UPWARD4_BELOW_MINIMUM")
+        self.change4("upward_mul_4", lambda k: k.update(min_precision=5))
+        self.fails("upward_mul_4", "not at each from 2 to 4")
+
+    def test_upward4_refusals(self):
+        pristine = reference.read(self.copy.path(reference.UPWARD4_CLAIMS))
+        statements = reference.read(self.copy.path(reference.UPWARD4_STATEMENTS))
+
+        def restore():
+            with open(self.copy.path(reference.UPWARD4_CLAIMS), "w", encoding="utf-8") as f:
+                f.write(pristine)
+            with open(self.copy.path(reference.UPWARD4_STATEMENTS), "w", encoding="utf-8") as f:
+                f.write(statements)
+        # A stale claims file: --check finds the pages it changes stale.
+        self.change4("upward_add_4", lambda k: k["source"].update(cite="another source"))
+        problems = reference.check(self.copy.root)
+        self.assertTrue(any("upward_add_4.md" in p for p in problems), problems)
+        restore()
+        self.assertEqual(reference.check(self.copy.root), [])
+        # A width claim with constants needs a statement with its threshold; one without, the bound
+        # from below only.
+        self.change4("upward_width_4", lambda k: k["ensures"][0].update(rel="64*u^4", abs="0"))
+        self.fails("upward_width_4", "threshold")
+        restore()
+        self.change4("upward_width_4", lambda k: k["ensures"][0].update(rel="64*u^4"))
+        self.fails("upward_width_4", "both constants rel and abs, or neither")
+        restore()
+        self.edit_file(reference.UPWARD4_STATEMENTS,
+                       lambda t: t.replace("xle (XFin W) (xval w) = true", "xle (XFin W) (xval w) = false"))
+        self.fails("upward_width_4", "bound from below")
+        restore()
+        # A kernel the table does not have, or a table entry the claims do not have.
+        self.change4("upward_add_4", lambda k: k.update(name="upward_frob_4"))
+        self.fails("upward_frob_4", "UPWARD4_KERNELS")
+        restore()
+        self.assertIn("docs/reference/upward_add_4.md", reference.plan(self.copy.root))
+        # A statement that the generated file does not have.
+        self.edit_file(reference.UPWARD4_STATEMENTS,
+                       lambda t: t.replace("Definition upward_sub_4_spec", "Definition x_spec"))
+        self.fails("upward_sub_4", "Upward4Statements.v", "upward_sub_4_spec")
+        restore()
+        # A missing claims file, and a missing statements file.
+        os.remove(self.copy.path(reference.UPWARD4_CLAIMS))
+        self.fails("gen/claims_upward4.json does not exist")
+        restore()
+        os.remove(self.copy.path(reference.UPWARD4_STATEMENTS))
+        self.fails("proofs/gen/Upward4Statements.v does not exist")
 
     def test_upward_vocabulary_only_in_the_family(self):
         # The requirement upward(), stored pairs, numbers and same_set are read for the kernels that

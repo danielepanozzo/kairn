@@ -1,0 +1,4 @@
+p 11 emin -60 k 4 n 20000 seed 1
+  worst core: E / (rho^4 M)                                        4.631 at |v| 2^-7
+  worst lane above the threshold: E / (u^k |v|)                    67.41 at |v| 2^40
+  largest |v| with E > 1000 u^k |v| (no guard): 2^-3

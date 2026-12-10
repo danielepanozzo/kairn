@@ -330,7 +330,7 @@ class Maps(unittest.TestCase):
             fd = self.ks.folds[name]
             jobs += [(name, p, emax, common.size(120, 1200)) for p, emax in toy_formats(fd.min_precision)]
             jobs += [(name, None, fmt, common.size(60, 600)) for fmt in ('binary64', 'binary32')]
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_judge_maps, jobs))
         self.assertEqual([r[4] for r in results if r[4]], [])
         # The cases include elements written that are not finite, from an operand that is not or
@@ -346,7 +346,7 @@ class Maps(unittest.TestCase):
         self.assertEqual(len(names), 19)
         jobs = [(name, p, p + 3) for name in names for p in range(max(self.ks[name].min_precision or 1, 2), 6)]
         jobs += [(name, None, fmt) for name in names for fmt in ('binary64', 'binary32')]
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_judge_leads, jobs))
         self.assertEqual([r[3] for r in results if r[3]], [])
         for name in names:
@@ -382,7 +382,7 @@ class Convs(unittest.TestCase):
             fd = self.ks.folds[name]
             jobs += [(name, p, emax, common.size(150, 1500)) for p, emax in toy_formats(fd.min_precision)]
             jobs += [(name, None, fmt, common.size(100, 800)) for fmt in ('binary64', 'binary32')]
-        with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+        with ProcessPoolExecutor(max_workers=common.workers()) as ex:
             results = list(ex.map(_judge_convs, jobs))
         self.assertEqual([r[4] for r in results if r[4]], [])
         for name in CONVS:

@@ -31,7 +31,7 @@ import re
 import shutil
 import subprocess
 import unittest
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 
 import common
 from kairn_gen import interp, ir, upward, upward_cpp
@@ -286,17 +286,11 @@ def _complete(job):
     return [interp.complete(m, line, formats) for line in lines]
 
 
-_pool = None
-
-
 def interpret(lines, form):
     """The interpreter's completions of the lines with max_nl in `form`, in parallel."""
-    global _pool
-    if _pool is None:
-        _pool = ProcessPoolExecutor(max_workers=common.JOBS)
     step = max(1, len(lines) // (4 * common.JOBS) + 1)
     parts = [lines[i:i + step] for i in range(0, len(lines), step)]
-    return [x for part in _pool.map(_complete, [(form, p) for p in parts]) for x in part]
+    return [x for part in common.pool().map(_complete, [(form, p) for p in parts]) for x in part]
 
 
 # ---------------------------------------------------------------------------------------------

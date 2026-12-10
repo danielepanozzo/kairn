@@ -475,7 +475,7 @@ def run_all(directory, names, seed):
             if ks[name].min_precision and fmt[0] < ks[name].min_precision:
                 continue
             jobs.append((directory, name, fmt, seed))
-    with ProcessPoolExecutor(max_workers=common.JOBS) as ex:
+    with ProcessPoolExecutor(max_workers=common.workers()) as ex:
         return list(ex.map(judge, jobs))
 
 

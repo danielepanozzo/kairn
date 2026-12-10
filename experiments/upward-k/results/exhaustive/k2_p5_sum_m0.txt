@@ -1,0 +1,8 @@
+mode sum p 5 emin -20 heads in [2^-2, 2^2) k 2 m 0: 25537 expansions, 652138369 pairs
+cases 652138369 violations 0 not-canonical 0 (fallback paths: renorm 0, two-limb 0)
+excess/(u^k|v| + eta) max 4.8; above the proved two-limb bound: 0
+excess/(u^k|v|) max 4.804 [|v| >= 2^(emin+p(k+1))]; excess/(u^k(|x|+|y|)) max 4.08; excess/eta (small v) max 31; after fallback: rel 4.804, relops 4.08
+worst rel: x = -0.96875 -0.000946044921875  y = 2.125 -0.12109375
+real 5.82
+user 356.41
+sys 0.06

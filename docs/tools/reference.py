@@ -22,13 +22,14 @@ Inputs, and nothing else:
   that it has that theorem; for the kernels of the round-up interval (`"rounding": "upward"`),
   proofs/gen/UpwardModel.v and UpwardStatements.v, which kernels have a model and a statement
   there, and include/kairn/gen/upward.hpp, whether the generator has printed their C++ yet;
-- for the round-up interval of two limbs, whose pages are printed apart: gen/claims_upward2.json,
-  its claims, and proofs/gen/Upward2Statements.v, Upward2Model.v and include/kairn/gen/upward2.hpp,
-  as for one limb; its descriptions' `assumes:` lines, the property more of an operation that a
-  statement assumes;
+- for the round-up intervals of two and of four limbs, whose pages are printed apart, family by
+  family: gen/claims_upward2.json and gen/claims_upward4.json, their claims, and
+  proofs/gen/Upward2Statements.v, Upward2Model.v and include/kairn/gen/upward2.hpp, and their
+  four-limb counterparts, as for one limb; the descriptions' `assumes:` lines, the property more of
+  an operation that a statement assumes;
 - proofs/audit/allowed_axioms.txt, the axioms the audit of `make -C proofs` allows, and the audit
   files (proofs/gen/Audit.v, proofs/gen/IeeeAudit.v, proofs/gen/UpwardAudit.v,
-  proofs/gen/Upward2Audit.v, proofs/audit/HandAudit.v), to check that the
+  proofs/gen/Upward2Audit.v, proofs/gen/Upward4Audit.v, proofs/audit/HandAudit.v), to check that the
   audit prints the assumptions of every theorem a page calls proved. Which axioms each theorem
   depends on only Rocq computes: a page names the allowed ones and points to the artifact of the
   Proofs workflow, where the audit's output is kept, and never lists them per theorem;
@@ -217,7 +218,7 @@ IEEE_PROOFS_SENTENCE = ("The [Proofs](../proofs/index.md#what-is-proved-and-in-w
 # and where the CI keeps what the audit printed (.github/workflows/proofs.yml).
 ALLOWED_AXIOMS = "proofs/audit/allowed_axioms.txt"
 AUDIT_FILES = ["proofs/gen/Audit.v", "proofs/gen/IeeeAudit.v", "proofs/gen/UpwardAudit.v", "proofs/gen/Upward2Audit.v",
-               "proofs/audit/HandAudit.v"]
+               "proofs/gen/Upward4Audit.v", "proofs/audit/HandAudit.v"]
 # The generated files of the round-up interval: its formal models and statements (gen/kairn_gen/upward.py),
 # and the header of its C++ (written by the C++ printers; a page says when it is not there yet).
 UPWARD_MODEL = "proofs/gen/UpwardModel.v"
@@ -226,8 +227,9 @@ UPWARD_CPP = "include/kairn/gen/upward.hpp"
 UPWARD_DESIGN = "../developer/design/upward.md"
 UPWARD_CONCEPT = "../concepts/upward.md"
 UPWARD_PAGE = "upward.md"
-# The round-up interval of two limbs (kairn/upward2.hpp; docs/developer/design/upward-multi.md): its
-# claims, models, statements, audit and C++ are files of their own, and Upward2 prints its pages from
+# The round-up interval of two limbs (kairn/upward2.hpp; docs/developer/design/upward-multi.md) and
+# that of four (kairn/upward4.hpp; docs/developer/design/upward-k.md): the claims, models,
+# statements, audit and C++ of each are files of its own, and UpwardK prints the pages of each from
 # them, apart from the other kernels', which they leave as they are.
 UPWARD2_CLAIMS = "gen/claims_upward2.json"
 UPWARD2_MODEL = "proofs/gen/Upward2Model.v"
@@ -236,6 +238,13 @@ UPWARD2_CPP = "include/kairn/gen/upward2.hpp"
 UPWARD2_DESIGN = "../developer/design/upward-multi.md"
 UPWARD2_CONCEPT = "../concepts/upward.md#two-limbs"
 UPWARD2_FAMILY = "upward.md#two-limbs"
+UPWARD4_CLAIMS = "gen/claims_upward4.json"
+UPWARD4_MODEL = "proofs/gen/Upward4Model.v"
+UPWARD4_STATEMENTS = "proofs/gen/Upward4Statements.v"
+UPWARD4_CPP = "include/kairn/gen/upward4.hpp"
+UPWARD4_DESIGN = "../developer/design/upward-k.md"
+UPWARD4_CONCEPT = "../concepts/upward.md#four-limbs"
+UPWARD4_FAMILY = "upward.md#four-limbs"
 PROOFS_WORKFLOW = REPO_URL + "/actions/workflows/proofs.yml"
 AUDIT_ARTIFACT = "proof-audit"
 NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight",
@@ -2023,8 +2032,9 @@ class Site:
                 for callee in k.calls(self.all_names):
                     if not self.kernels[callee].extended:
                         self.full_of.setdefault(callee, []).append(k.name)
-        # The round-up interval of two limbs: its claims, statements and pages are its own.
-        self.upward2 = Upward2(self)
+        # The round-up intervals of two and of four limbs: the claims, statements and pages of each are
+        # its own.
+        self.families = [UpwardK(self, k) for k in sorted(UPWARD_FAMILIES)]
 
     def generated(self):
         return GENERATED
@@ -4065,13 +4075,16 @@ class Site:
                 len(self.kernels), len(proved), len(unverified), ", ".join(self.link(n) for n in unverified)))
         else:
             w("All %d kernels are proved." % len(self.kernels))
-        two = self.upward2.entries
-        open2 = sorted(n for n, e in two.items() if e["ieee_status"] != "proved")
-        w("")
-        w("The round-up interval of two limbs has %d kernels more, with claims of their own "
-          "(`gen/claims_upward2.json`): %s." % (len(two), "all proved" if not open2 else (
-              "%d proved and %d **UNVERIFIED**: %s" % (len(two) - len(open2), len(open2),
-                                                         ", ".join("[`%s`](%s.md)" % (n, n) for n in open2)))))
+        opened = {}
+        for fam in self.families:
+            more = fam.entries
+            opened[fam.k] = sorted(n for n, e in more.items() if e["ieee_status"] != "proved")
+            w("")
+            w("The round-up interval of %s limbs has %d kernels more, with claims of their own (`%s`): %s." % (
+                fam.word, len(more), fam.claims_path, "all proved" if not opened[fam.k] else (
+                    "%d proved and %d **UNVERIFIED**: %s" % (
+                        len(more) - len(opened[fam.k]), len(opened[fam.k]),
+                        ", ".join("[`%s`](%s.md)" % (n, n) for n in opened[fam.k])))))
         both = sorted(n for n, k in self.kernels.items() if k.extended and k.finite_reading)
         if both:
             ieee_open = [n for n in both if not self.kernels[n].ieee_proved]
@@ -4081,7 +4094,7 @@ class Site:
                   "**UNVERIFIED** for all of them" if len(ieee_open) == len(both) else
                   "**UNVERIFIED** for %s" % ", ".join(self.link(n) for n in ieee_open))))
         marked = [self.link(n) for n in sorted(n for n in unverified if self.ops.KERNELS[n]["forms"])] + [
-            "[`%s`](%s.md)" % (n, n) for n in open2 if self.upward2.table[n]["forms"]]
+            "[`%s`](%s.md)" % (n, n) for fam in self.families for n in opened[fam.k] if fam.table[n]["forms"]]
         w("")
         if marked:
             w("The operations that call an UNVERIFIED kernel need the marker `kairn::unverified` on an operand: "
@@ -4120,7 +4133,8 @@ class Site:
                 operands = operand_types(forms[0]) if forms else "-"
                 status = "" if k.proved else " **UNVERIFIED**"
                 rows.append("| %s | %s | %s | %s%s |" % (ops, operands, self.short(k), self.link(name), status))
-            rows += self.upward2.rows(gid)
+            for fam in self.families:
+                rows += fam.rows(gid)
             for x in self.ops.EXACT:
                 if x["group"] != gid:
                     continue
@@ -4142,8 +4156,10 @@ class Site:
     def nav(self):
         lines = [NAV_BEGIN, "  - Reference:", "      - reference/index.md", "      - How to read a page: reference/reading.md",
                  "      - C++ API: %s" % API_PAGE]
+        table = dict(self.ops.KERNELS)
+        for fam in self.families:
+            table.update(fam.table)
         for gid, title, _ in self.groups:
-            table = dict(self.ops.KERNELS, **self.upward2.table)
             names = [n for n, p in table.items() if p["group"] == gid]
             pages = [(t, f) for g, t, f in getattr(self.ops, "PAGES", []) if g == gid]
             if not names and not pages:
@@ -4161,20 +4177,40 @@ class Site:
         out = {OUT_DIR + "/index.md": self.index() + "\n"}
         for name in self.kernels:
             out[OUT_DIR + "/" + name + ".md"] = self.page(name) + "\n"
-        for name in self.upward2.table:
-            out[OUT_DIR + "/" + name + ".md"] = self.upward2.page(name) + "\n"
+        for fam in self.families:
+            for name in fam.table:
+                out[OUT_DIR + "/" + name + ".md"] = fam.page(name) + "\n"
         return out
 
 
-# --- The round-up interval of two limbs ------------------------------------------------------------
+# --- The round-up intervals of two and four limbs ---------------------------------------------------
 
-GENERATED2 = ("<!-- Generated by docs/tools/reference.py from gen/claims_upward2.json, gen/kernels/, "
-              "include/kairn/gen/upward2.hpp, proofs/gen/, proofs/audit/ and docs/tools/reference_operations.py. "
-              "Do not edit: run python3 docs/tools/reference.py. -->")
+# Each family of the round-up interval of several limbs, by its number of limbs k: its files, the
+# table of its pages in docs/tools/reference_operations.py, its header, the sections of the site that
+# its pages link to, and the header that replaced the experimental one its claims may cite.
+UPWARD_FAMILIES = {
+    2: {"claims": UPWARD2_CLAIMS, "model": UPWARD2_MODEL, "statements": UPWARD2_STATEMENTS, "cpp": UPWARD2_CPP,
+        "design": UPWARD2_DESIGN, "concept": UPWARD2_CONCEPT, "family": UPWARD2_FAMILY, "table": "UPWARD2_KERNELS",
+        "header": "kairn/upward2.hpp", "includes": "`kairn/upward.hpp`", "testing": "two-limbs",
+        "replaced_in": "0.6.0"},
+    4: {"claims": UPWARD4_CLAIMS, "model": UPWARD4_MODEL, "statements": UPWARD4_STATEMENTS, "cpp": UPWARD4_CPP,
+        "design": UPWARD4_DESIGN, "concept": UPWARD4_CONCEPT, "family": UPWARD4_FAMILY, "table": "UPWARD4_KERNELS",
+        "header": "kairn/upward4.hpp", "includes": "`kairn/upward2.hpp` and, through it, `kairn/upward.hpp`",
+        "testing": "four-limbs", "replaced_in": "0.7.0"},
+}
 
-# The fields of an entry of gen/claims_upward2.json, and of each kind of claim it has
-# (docs/developer/architecture.md, "The round-up interval of two limbs"; the design page,
-# "Statements"): anything else is an error, never a guess.
+
+def generated_k(k):
+    """The comment of a generated page of the family of k limbs."""
+    return ("<!-- Generated by docs/tools/reference.py from %s, gen/kernels/, %s, proofs/gen/, proofs/audit/ and "
+            "docs/tools/reference_operations.py. Do not edit: run python3 docs/tools/reference.py. -->" % (
+                UPWARD_FAMILIES[k]["claims"], UPWARD_FAMILIES[k]["cpp"]))
+
+
+# The fields of an entry of gen/claims_upward2.json and gen/claims_upward4.json, and of each kind of
+# claim they have (docs/developer/architecture.md, "The round-up interval of two limbs"; the design
+# pages, "Statements" and "Claims"): anything else is an error, never a guess. A claim width without
+# rel and abs claims the bound from below only (four limbs, stage 1).
 UPWARD2_FIELDS = {"name", "domain", "ieee_only", "rounding", "inputs", "outputs", "requires", "ensures",
                   "min_precision", "status", "ieee_status", "theorem", "ieee_theorem", "source", "flops", "instances"}
 UPWARD2_KINDS = {
@@ -4185,7 +4221,7 @@ UPWARD2_KINDS = {
     "makes_interval": {"upper", "nlower", "from"},
     "width": {"of", "set", "intervals", "rel", "abs", "half"},
 }
-# The properties of an operation that a statement of two limbs takes as hypotheses
+# The properties of an operation that a statement of several limbs takes as hypotheses
 # (proofs/theories/IeeeUpwardOperations.v), in words; {op} is the operation.
 UPWARD2_PROPERTIES = {
     "max_nl_ok": "`{op}(a, b)`, the maximum: for a $b$ that is not a NaN, $b$ when $a$ is a NaN, and otherwise "
@@ -4207,28 +4243,40 @@ UPWARD2_ASSUMED_FORMS = {
     "same_refl_ok": "both machine forms of the test have it (`proofs/theories/IeeeUpwardBits.v`: the IEEE "
                     "comparison and the test of equal bits)",
 }
-# The operations of a listing of two limbs that round, by what they compute.
+# The operations of a listing of several limbs that round, by what they compute.
 UPWARD2_ROUNDING = (("add_ru", "sums"), ("sub_ru", "sums"), ("mul_ru", "products"), ("fma_ru", "fused multiply-adds"),
                     ("fms_ru", "fused multiply-adds"))
 UPWARD2_NEAREST_OPS = (("add", "sums"), ("sub", "sums"))
+# What is known of a kernel of four limbs below its minimum precision, measured and not claimed (the
+# design page, "The minimum precision of the products"; gen/tests/test_upward4.py, class
+# BelowMinimum): the cases measured at each precision from 2 to the one below the minimum, where no
+# violation was found. Every kernel of four limbs whose min_precision is above 1 is here, and no
+# other: at precision 1 the statements of these are false. The two run the same network, and their
+# page gives the count of both.
+UPWARD4_BELOW_MINIMUM = {
+    "upward_mul_4": {2: 4000000, 3: 4000000},
+    "upward_sqr_4": {2: 4382044, 3: 4000000},
+}
+UPWARD4_MINIMUM_PAGE = UPWARD4_DESIGN + "#the-minimum-precision-of-the-products"
 
 
 def tex2(name):
-    """The TeX of a name of the claims of two limbs: xuh -> x_{uh}, zl -> z_l, xl0 -> x_{l0}, lo -> \\mathit{lo}."""
+    """The TeX of a name of the claims of several limbs: xuh -> x_{uh}, zl -> z_l, xl0 -> x_{l0},
+    xu0 -> x_{u0}, lo -> \\mathit{lo}."""
     if name in ("lo", "hi"):
         return "\\mathit{%s}" % name
     m = re.fullmatch(r"([a-z])([a-z0-9]*)", name)
     if not m:
-        fail("no TeX form for the name %r of %s" % (name, UPWARD2_CLAIMS))
+        fail("no TeX form for the name %r of the claims of several limbs" % name)
     base, sub = m.groups()
     return base if not sub else "%s_%s" % (base, sub if len(sub) == 1 else "{%s}" % sub)
 
 
 def set_tex2(expr, numbers):
-    """The TeX of the set of a claim of two limbs: x+y, x-t, x*y, -x, x; x*x is x^2, and a number t of
-    `numbers` stands for its member t'."""
+    """The TeX of the set of a claim of several limbs: x+y, x-t, x*y, -x, x; x*x is x^2, and a number t
+    of `numbers` stands for its member t'."""
     if not re.fullmatch(r"-?[a-z](?:[-+*][a-z])?", expr):
-        fail("the set %r of %s has no TeX form here" % (expr, UPWARD2_CLAIMS))
+        fail("the set %r of the claims of several limbs has no TeX form here" % expr)
     if re.fullmatch(r"([a-z])\*\1", expr):
         return "%s^2" % expr[0]
     out = ""
@@ -4243,63 +4291,67 @@ def set_tex2(expr, numbers):
 
 
 def constant2(text):
-    """(TeX, value for double as TeX) of a constant of a claim of two limbs: c*u^2, c*eta or 0."""
+    """(TeX, value for double as TeX) of a constant of a claim of several limbs: c*u^k, c*eta or 0."""
     if text == "0":
         return "0", "0"
-    m = re.fullmatch(r"(\d+)\*(u\^2|eta)", text)
+    m = re.fullmatch(r"(\d+)\*(?:u\^(\d+)|(eta))", text)
     if not m:
-        fail("the constant %r of %s has no TeX form here" % (text, UPWARD2_CLAIMS))
-    c, unit = int(m.group(1)), m.group(2)
-    exp = -106 if unit == "u^2" else -1074
+        fail("the constant %r of the claims of several limbs has no TeX form here" % text)
+    c = int(m.group(1))
+    exp = -53 * int(m.group(2)) if m.group(2) else -1074
     while c % 2 == 0:
         c //= 2
         exp += 1
     value = float(fractions.Fraction(c) * fractions.Fraction(2) ** exp)
     mant, e10 = ("%.1e" % value).split("e")
     exact_tex = "2^{%d}" % exp if c == 1 else "%d \\cdot 2^{%d}" % (c, exp)
-    return ("%s%s" % (m.group(1), "u^2" if unit == "u^2" else "\\eta"),
+    return ("%s%s" % (m.group(1), "u^%s" % m.group(2) if m.group(2) else "\\eta"),
             "%s \\approx %s \\cdot 10^{%d}" % (exact_tex, mant, int(e10)))
 
 
-class Upward2:
-    """The pages of the kernels of the round-up interval of two limbs, from gen/claims_upward2.json,
-    the generated statements of proofs/gen/Upward2Statements.v and the descriptions: each kernel's
-    claim, its bound and its constants, its minimum precision, what its statement assumes of the
-    operations (its description's `assumes:` line among them), and its proof status with the
-    theorem; and the rows of the index and the entries of the nav of the group upward2."""
+class UpwardK:
+    """The pages of the kernels of the round-up interval of k limbs, k = 2 or 4, from
+    gen/claims_upwardK.json, the generated statements of proofs/gen/UpwardKStatements.v and the
+    descriptions: each kernel's claim, its bound and its constants, its minimum precision (and, for
+    four limbs, what is measured below it), what its statement assumes of the operations (its
+    description's `assumes:` line among them), and its proof status with the theorem; and the rows of
+    the index and the entries of the nav of its group."""
 
-    def __init__(self, site):
-        self.site = site
+    def __init__(self, site, k):
+        self.site, self.k = site, k
+        fam = UPWARD_FAMILIES[k]
+        self.fam, self.word = fam, NUMBER_WORDS[k]
+        self.claims_path, self.statements_path = fam["claims"], fam["statements"]
         root = site.root
-        path = in_root(root, UPWARD2_CLAIMS)
+        path = in_root(root, self.claims_path)
         if not os.path.exists(path):
-            fail("%s does not exist; run python3 gen/kairn-gen build" % UPWARD2_CLAIMS)
+            fail("%s does not exist; run python3 gen/kairn-gen build" % self.claims_path)
         data = json.loads(read(path))
         if data.get("schema") != 1 or set(data) != {"schema", "kernels"}:
-            fail("%s: only schema 1, with its list of kernels, is read" % UPWARD2_CLAIMS)
-        self.table = getattr(site.ops, "UPWARD2_KERNELS", {})
+            fail("%s: only schema 1, with its list of kernels, is read" % self.claims_path)
+        self.table = getattr(site.ops, fam["table"], {})
         group_ids = {g for g, _, _ in site.groups}
         self.entries = {}
         for e in data["kernels"]:
             name = e.get("name")
             if name not in self.table:
-                fail("kernel %s of %s is not in docs/tools/reference_operations.py: add its page to UPWARD2_KERNELS "
-                     "(title, the C++ forms that reach it)" % (name, UPWARD2_CLAIMS))
+                fail("kernel %s of %s is not in docs/tools/reference_operations.py: add its page to %s "
+                     "(title, the C++ forms that reach it)" % (name, self.claims_path, fam["table"]))
             self.entries[name] = e
         for name, p in self.table.items():
             if name not in self.entries:
-                fail("docs/tools/reference_operations.py: UPWARD2_KERNELS names the kernel %s, which %s does not have"
-                     % (name, UPWARD2_CLAIMS))
+                fail("docs/tools/reference_operations.py: %s names the kernel %s, which %s does not have"
+                     % (fam["table"], name, self.claims_path))
             if p["group"] not in group_ids:
                 fail("docs/tools/reference_operations.py: %s is in the unknown group %r" % (name, p["group"]))
-        path = in_root(root, UPWARD2_STATEMENTS)
+        path = in_root(root, self.statements_path)
         if not os.path.exists(path):
-            fail("%s does not exist; run python3 gen/kairn-gen build" % UPWARD2_STATEMENTS)
+            fail("%s does not exist; run python3 gen/kairn-gen build" % self.statements_path)
         self.statements = {m.group(1): m.group(0).rstrip("\n") for m in re.finditer(
             r"^Definition (\w+)_spec : Prop :=\n(?:.+\n)*", read(path) + "\n", re.M)}
-        path = in_root(root, UPWARD2_MODEL)
+        path = in_root(root, fam["model"])
         self.model = set(re.findall(r"^Definition (\w+) ", read(path), re.M)) if os.path.exists(path) else set()
-        path = in_root(root, UPWARD2_CPP)
+        path = in_root(root, fam["cpp"])
         self.cpp_text = read(path) if os.path.exists(path) else ""
         self.listings = {name: load_listing(root, name) for name in self.table}
         for name in self.table:
@@ -4310,30 +4362,40 @@ class Upward2:
         e = self.entries[name]
         extra = set(e) - UPWARD2_FIELDS
         if extra:
-            fail("kernel %s (%s): unknown field %s" % (name, UPWARD2_CLAIMS, ", ".join(sorted(extra))))
+            fail("kernel %s (%s): unknown field %s" % (name, self.claims_path, ", ".join(sorted(extra))))
         if e.get("domain") != "extended" or e.get("ieee_only") is not True:
-            fail("kernel %s (%s): a kernel of two limbs is stated in the IEEE model only (domain extended, "
-                 "ieee_only true)" % (name, UPWARD2_CLAIMS))
+            fail("kernel %s (%s): a kernel of %s limbs is stated in the IEEE model only (domain extended, "
+                 "ieee_only true)" % (name, self.claims_path, self.word))
         if e.get("rounding") not in ("upward", "nearest"):
-            fail("kernel %s (%s): the rounding %r is not upward or nearest" % (name, UPWARD2_CLAIMS, e.get("rounding")))
+            fail("kernel %s (%s): the rounding %r is not upward or nearest" % (name, self.claims_path,
+                                                                             e.get("rounding")))
         for field in ("status", "ieee_status"):
             if e.get(field) not in ("proved", "unverified"):
-                fail("kernel %s (%s): unknown %s %r" % (name, UPWARD2_CLAIMS, field, e.get(field)))
+                fail("kernel %s (%s): unknown %s %r" % (name, self.claims_path, field, e.get(field)))
         if e["status"] != e["ieee_status"]:
-            fail("kernel %s (%s): status and ieee_status disagree; a kernel of two limbs has one statement"
-                 % (name, UPWARD2_CLAIMS))
+            fail("kernel %s (%s): status and ieee_status disagree; a kernel of %s limbs has one statement"
+                 % (name, self.claims_path, self.word))
         if name not in self.statements:
-            fail("kernel %s: %s has no %s_spec; run python3 gen/kairn-gen build" % (name, UPWARD2_STATEMENTS, name))
+            fail("kernel %s: %s has no %s_spec; run python3 gen/kairn-gen build" % (name, self.statements_path, name))
         if not isinstance(e.get("min_precision"), int):
-            fail("kernel %s (%s): min_precision %r is not an integer" % (name, UPWARD2_CLAIMS, e.get("min_precision")))
+            fail("kernel %s (%s): min_precision %r is not an integer" % (name, self.claims_path,
+                                                                       e.get("min_precision")))
+        if self.k == 4 and (e["min_precision"] > 1) != (name in UPWARD4_BELOW_MINIMUM):
+            fail("kernel %s (%s): min_precision %d, and UPWARD4_BELOW_MINIMUM %s it: a kernel of four limbs with a "
+                 "minimum precision above 1 has its page say what is measured below it, and only such a kernel" % (
+                     name, self.claims_path, e["min_precision"],
+                     "has" if name in UPWARD4_BELOW_MINIMUM else "does not have"))
         for x in e["ensures"]:
             kind = x.get("kind")
             if kind not in UPWARD2_KINDS:
-                fail("kernel %s: the claim kind %r of %s has no template here" % (name, kind, UPWARD2_CLAIMS))
+                fail("kernel %s: the claim kind %r of %s has no template here" % (name, kind, self.claims_path))
             extra = set(x) - UPWARD2_KINDS[kind] - {"kind"}
             if extra:
                 fail("kernel %s (%s): unknown field %s of a claim %s" % (
-                    name, UPWARD2_CLAIMS, ", ".join(sorted(extra)), kind))
+                    name, self.claims_path, ", ".join(sorted(extra)), kind))
+            if kind == "width" and ("rel" in x) != ("abs" in x):
+                fail("kernel %s (%s): a claim width has both constants rel and abs, or neither" % (
+                    name, self.claims_path))
         for r in e["requires"]:
             self.requirement(name, r)
         self.properties(name)
@@ -4357,7 +4419,7 @@ class Upward2:
         for prop, _ in found:
             if prop not in UPWARD2_PROPERTIES:
                 fail("kernel %s: the property %s of %s has no words here (UPWARD2_PROPERTIES)" % (
-                    name, prop, UPWARD2_STATEMENTS))
+                    name, prop, self.statements_path))
         for prop, _ in self.assumed(name):
             if prop not in UPWARD2_ASSUMED_FORMS:
                 fail("kernel %s: the property %s of its assumes: line has no words here (UPWARD2_ASSUMED_FORMS)"
@@ -4369,20 +4431,22 @@ class Upward2:
 
     # Names and sets.
     def bounds(self, name, spec):
-        """(lower, upper) in TeX of a state of two limbs or of one, or of an interval of the default type."""
+        """(lower, upper) in TeX of a state of several limbs or of one, or of an interval of the default
+        type."""
         if "nlower" in spec:
             u, n = spec["upper"], spec["nlower"]
             if isinstance(u, list):
-                return "-(%s + %s)" % (tex2(n[0]), tex2(n[1])), "%s + %s" % (tex2(u[0]), tex2(u[1]))
+                return "-(%s)" % " + ".join(tex2(v) for v in n), " + ".join(tex2(v) for v in u)
             return "-%s" % tex2(n), tex2(u)
         lo, hi = self.limbs(name, spec["lower"]), self.limbs(name, spec["upper"])
         return " + ".join(tex2(l) for l in lo), " + ".join(tex2(l) for l in hi)
 
     def noun(self, name, spec):
-        """What a state or an interval is: a canonical state of one or two limbs, or an interval."""
+        """What a state or an interval is: a canonical state of one limb or several, or an interval."""
         if "nlower" in spec:
+            u = spec["upper"]
             return "a canonical state of the round-up interval of %s" % (
-                "two limbs" if isinstance(spec["upper"], list) else "one limb")
+                "%s limbs" % NUMBER_WORDS[len(u)] if isinstance(u, list) else "one limb")
         two = len(self.limbs(name, spec["lower"])) == 2
         return "a canonical interval of the default type `Interval<double, %d>`" % (2 if two else 1)
 
@@ -4390,8 +4454,11 @@ class Upward2:
         """How a result is stored and what it is, after its name: ", the upper pairs (..), is a ..."."""
         if "nlower" in spec and isinstance(spec["upper"], list):
             u, n = spec["upper"], spec["nlower"]
-            return ", the upper pairs $(%s, %s)$ and $(%s, %s)$, is %s" % (
-                tex2(u[0]), tex2(u[1]), tex2(n[0]), tex2(n[1]), self.noun(name, spec))
+            if len(u) == 2:
+                return ", the upper pairs $(%s, %s)$ and $(%s, %s)$, is %s" % (
+                    tex2(u[0]), tex2(u[1]), tex2(n[0]), tex2(n[1]), self.noun(name, spec))
+            return ", the upper expansions $(%s)$ and $(%s)$, is %s" % (
+                ", ".join(tex2(v) for v in u), ", ".join(tex2(v) for v in n), self.noun(name, spec))
         if "nlower" in spec:
             return ", stored as $(%s, %s)$, is %s" % (tex2(spec["upper"]), tex2(spec["nlower"]), self.noun(name, spec))
         return " is %s" % self.noun(name, spec)
@@ -4402,13 +4469,29 @@ class Upward2:
         first = spec.get("upper")
         return (first[0] if isinstance(first, list) else first)[0].upper()
 
+    def later_limbs(self):
+        """The limbs after the heads of a state of this family, as the pages name them."""
+        return "both second limbs" if self.k == 2 else "every later limb"
+
     # Requirements.
     def requirement(self, name, r):
         m = re.fullmatch(r"(upward|interval)\(([^)]*)\)", r)
         args = [a.strip() for a in m.group(2).split(",")] if m else []
-        if not m or (m.group(1) == "upward" and len(args) not in (2, 4)) or (m.group(1) == "interval" and len(args) != 2):
-            fail("kernel %s: the requirement %s of %s has no reading here" % (name, r, UPWARD2_CLAIMS))
+        if not m or (m.group(1) == "upward" and len(args) not in (2, 4, 2 * self.k)) or \
+                (m.group(1) == "interval" and len(args) != 2):
+            fail("kernel %s: the requirement %s of %s has no reading here" % (name, r, self.claims_path))
         big = args[0][0].upper()
+        if m.group(1) == "upward" and len(args) > 4:
+            half = len(args) // 2
+            us, ns = [tex2(a) for a in args[:half]], [tex2(a) for a in args[half:]]
+            U, N = " + ".join(us), " + ".join(ns)
+            return ("$%s = [-(%s),\\ %s]$, the upper expansions $(%s)$ and $(%s)$, is a canonical state of the "
+                    "round-up interval of %s limbs: the empty set, both heads NaNs and each later limb a NaN or a "
+                    "zero; or a nonempty interval, each expansion an *upper expansion* (finite limbs, each limb and the "
+                    "next an upper-normalized pair, $z_i = \\mathrm{RU}(z_i + z_{i+1})$ and $z_{i+1} = 0$ where "
+                    "$\\lvert z_i\\rvert = \\Omega$, and every later limb a zero where $\\lvert z_0\\rvert = \\Omega$) or "
+                    "$(+\\infty, %s)$, with $-(%s) \\le %s$; its members are the real numbers between its bounds" % (
+                        big, N, U, ", ".join(us), ", ".join(ns), NUMBER_WORDS[half], ", ".join(["0"] * (half - 1)), N, U))
         if m.group(1) == "upward" and len(args) == 4:
             uh, ul, nh, nl = (tex2(a) for a in args)
             return ("$%s = [-(%s + %s),\\ %s + %s]$, the upper pairs $(%s, %s)$ and $(%s, %s)$, is a canonical state "
@@ -4504,8 +4587,9 @@ class Upward2:
                  "**I2.** $Z$ is empty exactly when %s." % ("an operand is" if len(names) > 1 else "$%s$ is" % names[0].upper()),
                  "**I3.** $Z$ contains $%s$ for every %s, unbounded operands included (their members are real numbers)%s."
                  % (s, each, "".join("; $\\langle %s\\rangle$ is the set of the number $%s$ as "
-                                     "`upward::Interval<double, 2>(%s)` makes it: $\\{%s\\}$ for a finite $%s$, every real "
-                                     "number for an infinite $%s$ or a NaN" % ((t,) * 6) for t in nums))]
+                                     "`upward::Interval<double, %d>(%s)` makes it: $\\{%s\\}$ for a finite $%s$, every "
+                                     "real number for an infinite $%s$ or a NaN" % (t, t, self.k, t, t, t, t)
+                                     for t in nums))]
         consts = None
         if kind == "outward":
             t = x["tight"]
@@ -4515,6 +4599,16 @@ class Upward2:
                          "$Z$ is bounded, $\\ell - (%s) \\le A\\,\\lvert \\ell\\rvert + B$ and $(%s) - h \\le A\\,\\lvert "
                          "h\\rvert + B$, with the constants $A$ and $B$ below: each bound of $Z$ is outside the exact one "
                          "by at most $A\\,\\lvert v\\rvert + B$, $v$ that bound." % (bounded, rng, p, p, zl, zu))
+        elif kind == "rounded" and isinstance(x.get("upper"), list):
+            # A state of two limbs, each bound the least of two limbs above the exact one (ru_bound_2 of
+            # proofs/theories/IeeeUpwardVocabularyK.v).
+            if len(x["upper"]) != 2 or not re.search(r"\bru_bound_2 hi\b", self.statements[name]):
+                fail("kernel %s: a claim encloses_interval rounded to several limbs is read for a result of two "
+                     "limbs, which %s_spec states with ru_bound_2" % (name, name))
+            lines.append("**I4.** For a nonempty %s, where %s, as extended real numbers: $%s$ is the least value of a "
+                         "bound of two limbs (an upper-normalized pair, or $(+\\infty, 0)$) that is at least $h$, and "
+                         "$%s$ the least that is at least $-\\ell$: each bound of the range rounded outward to two "
+                         "limbs." % (ops, rng, zu, " + ".join(tex2(v) for v in x["nlower"])))
         elif kind == "rounded":
             lines.append("**I4.** For a nonempty %s, where %s, as extended real numbers: $%s = \\mathrm{RD}(\\ell)$ and "
                          "$%s = \\mathrm{RU}(h)$, the roundings to the format with overflow (an infinite bound of the range "
@@ -4535,7 +4629,7 @@ class Upward2:
 
     def certain(self, name, x):
         if x.get("exact") is not True or len(x["intervals"]) != 1:
-            fail("kernel %s: a claim certain of two limbs is read only exact, of one interval" % name)
+            fail("kernel %s: a claim certain of several limbs is read only exact, of one interval" % name)
         n = list(x["intervals"])[0]
         big, m = n.upper(), tex2(x["of"])
         rel, args = x["rel"], x["args"]
@@ -4566,31 +4660,45 @@ class Upward2:
     def makes(self, name, x):
         lo, hi = tex2(x["from"]["lower"]), tex2(x["from"]["upper"])
         u, n = x["upper"], x["nlower"]
-        if not isinstance(u, list):
-            fail("kernel %s: a claim makes_interval of two limbs makes a state of two limbs" % name)
+        if not isinstance(u, list) or len(u) != self.k:
+            fail("kernel %s: a claim makes_interval of %s limbs makes a state of %s limbs" % (name, self.word, self.word))
         zl, zu = self.bounds(name, x)
+        later = self.later_limbs()
         return ["The result $Z = [%s,\\ %s]$%s." % (zl, zu, self.what(name, x)),
                 "If a bound is a NaN, whatever the other, or both are the same infinity ($[+\\infty, +\\infty]$, "
-                "$[-\\infty, -\\infty]$): $Z$ is the whole line, $%s = %s = +\\infty$ and both second limbs zeros." % (
-                    tex2(u[0]), tex2(n[0])),
+                "$[-\\infty, -\\infty]$): $Z$ is the whole line, $%s = %s = +\\infty$ and %s %s." % (
+                    tex2(u[0]), tex2(n[0]), later, "zeros" if self.k == 2 else "a zero"),
                 "If the bounds are reversed, $%s < %s$ as extended real numbers ($[+\\infty, -\\infty]$ among them): $Z$ "
                 "is the empty set." % (hi, lo),
                 "If $%s \\le %s$, $%s < +\\infty$ and $%s > -\\infty$: $Z$ is $[%s, %s]$, $%s = %s$ and $%s = %s$ as "
-                "extended real numbers, and both second limbs are zeros." % (lo, hi, lo, hi, lo, hi, zl, lo, zu, hi)]
+                "extended real numbers, and %s %s." % (lo, hi, lo, hi, lo, hi, zl, lo, zu, hi, later,
+                                                       "are zeros" if self.k == 2 else "is a zero")]
 
     def width(self, name, x):
         if len(x["intervals"]) != 1 or x["set"] != list(x["intervals"])[0]:
-            fail("kernel %s: a claim width of two limbs is of one interval" % name)
+            fail("kernel %s: a claim width of several limbs is of one interval" % name)
         spec = x["intervals"][x["set"]]
         if "nlower" not in spec or not isinstance(spec["upper"], list):
-            fail("kernel %s: a claim width of two limbs is of a state of two limbs" % name)
+            fail("kernel %s: a claim width of several limbs is of a state of several limbs" % name)
         big = x["set"].upper()
         u, n = spec["upper"], spec["nlower"]
         w = tex2(x["of"])
         half = x.get("half") is True
-        if "W <= bpow radix2 (emax - 1)" not in self.statements[name]:
+        W = "(%s) + (%s)" % (" + ".join(tex2(v) for v in u), " + ".join(tex2(v) for v in n))
+        spec_text = self.statements[name]
+        if "rel" not in x and "abs" not in x:
+            # The bound from below only (four limbs, stage 1): the statement has no constants and no
+            # threshold.
+            if "xle (XFin %s) (xval %s) = true" % ("(W / 2)" if half else "W", x["of"]) not in spec_text or \
+                    "bpow radix2 (emax - 1)" in spec_text:
+                fail("kernel %s: its claim width has no constants, and %s_spec is not the bound from below that its "
+                     "page states" % (name, name))
+            return (["$%s$ is a NaN when $%s$ is empty." % (w, big),
+                     "$%s = +\\infty$ when $%s$ is nonempty and unbounded." % (w, big),
+                     "When $%s$ is nonempty and bounded, of width $W = %s$: $%s \\le %s$. No bound of $%s$ from above "
+                     "is claimed." % (big, W, "W/2" if half else "W", w, w)], None)
+        if "W <= bpow radix2 (emax - 1)" not in spec_text:
             fail("kernel %s: %s_spec has no threshold W <= 2^(emax-1), which its page states" % (name, name))
-        W = "(%s + %s) + (%s + %s)" % (tex2(u[0]), tex2(u[1]), tex2(n[0]), tex2(n[1]))
         top = "\\mathrm{RU}(W + A\\,W + B)"
         return (["$%s$ is a NaN when $%s$ is empty." % (w, big),
                  "$%s = +\\infty$ when $%s$ is nonempty and unbounded." % (w, big),
@@ -4619,7 +4727,7 @@ class Upward2:
         body = self.listings[name]["body"]
         out = []
         for line in body:
-            for c in re.findall(r"\b(upward_\w+_2)\(", line.split("#")[0]):
+            for c in re.findall(r"\b(upward_\w+_%d)\(" % self.k, line.split("#")[0]):
                 if c in self.table and c not in out:
                     out.append(c)
         return out
@@ -4639,23 +4747,24 @@ class Upward2:
 
     # The page.
     def page(self, name):
-        e, p, site = self.entries[name], self.table[name], self.site
+        e, p, fam = self.entries[name], self.table[name], self.fam
         proved = e["ieee_status"] == "proved"
+        title = self.word[0].upper() + self.word[1:] + " limbs"
         out = []
         w = out.append
         w("# %s" % p["title"])
         w("")
-        w(GENERATED2)
+        w(generated_k(self.k))
         w("")
         w("Kernel `%s` · %s · [all operations](index.md) · [how to read this page](reading.md)" % (
             name, "proved" if proved else "**UNVERIFIED**"))
         w("")
         mode, words = self.rounding(name)
-        family = ("A kernel of the round-up interval of two limbs ([its kernels](%s)), of the opt-in header "
-                  "`kairn/upward2.hpp`, which includes `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, "
+        family = ("A kernel of the round-up interval of %s limbs ([its kernels](%s)), of the opt-in header "
+                  "`%s`, which includes %s, which `kairn/kairn.hpp` does not include, "
                   "and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang "
-                  "`-frounding-math`; MSVC is refused); `double` only ([Two limbs](%s)). " % (UPWARD2_FAMILY,
-                                                                                            UPWARD2_CONCEPT))
+                  "`-frounding-math`; MSVC is refused); `double` only ([%s](%s)). " % (
+                      self.word, fam["family"], fam["header"], fam["includes"], title, fam["concept"]))
         assumed = ("that step is assumed, not machine-checked ([What is not machine-checked]"
                    "(../concepts/correctness.md#what-is-not-machine-checked)).")
         if mode == "upward":
@@ -4680,9 +4789,18 @@ class Upward2:
         w("")
         w(self.computes(name))
         w("")
-        w("A state of the round-up interval of two limbs is two *upper pairs*: its upper bound $u_h + u_l$ and its "
-          "lower bound negated, $n_h + n_l$, each the exact sum of a head and a second limb; in registers the heads "
-          "$(u_h, n_h)$ and the second limbs $(u_l, n_l)$, lane 0 the upper bound ([Two limbs](%s))." % UPWARD2_FAMILY)
+        if self.k == 2:
+            w("A state of the round-up interval of two limbs is two *upper pairs*: its upper bound $u_h + u_l$ and its "
+              "lower bound negated, $n_h + n_l$, each the exact sum of a head and a second limb; in registers the heads "
+              "$(u_h, n_h)$ and the second limbs $(u_l, n_l)$, lane 0 the upper bound ([Two limbs](%s))." % fam["family"])
+        else:
+            us = " + ".join("u_%d" % i for i in range(self.k))
+            ns = " + ".join("n_%d" % i for i in range(self.k))
+            w("A state of the round-up interval of %s limbs is two *upper expansions*: its upper bound $%s$ and its "
+              "lower bound negated, $%s$, each the exact sum of %s limbs, each limb the rounding up of its sum with "
+              "the next, $z_i = \\mathrm{RU}(z_i + z_{i+1})$, so that every limb after the head is at most zero; in "
+              "registers one pair per limb, $(u_i, n_i)$, lane 0 the upper bound ([%s](%s))." % (
+                  self.word, us, ns, self.word, title, fam["family"]))
         w("")
 
         w("## C++")
@@ -4709,6 +4827,10 @@ class Upward2:
             w("")
         w(self.precision(name, proved, mode, words))
         w("")
+        below = self.below_minimum(name)
+        if below:
+            w(below)
+            w("")
 
         w("## Assumed of the operations")
         w("")
@@ -4751,10 +4873,10 @@ class Upward2:
 
         w("## Measured")
         w("")
-        w("No stored brute-force run judges the kernels of two limbs. Their compiled code is compared bit for bit "
+        w("No stored brute-force run judges the kernels of %s limbs. Their compiled code is compared bit for bit "
           "with the generator's interpreter, and the operations of the type are checked exactly, in integer "
           "arithmetic, on random and special operands, by the tests of "
-          "[Two limbs](../developer/testing.md#two-limbs).")
+          "[%s](../developer/testing.md#%s)." % (self.word, title, fam["testing"]))
         w("")
 
         w("## Not claimed")
@@ -4788,9 +4910,15 @@ class Upward2:
                 texts.append("%s with the same members as $%s$, exactly." % (
                     noun[0].upper() + noun[1:], self.operand(x["from"])))
             elif kind == "makes_interval":
-                texts.append("The state of two limbs of the interval $[%s, %s]$, both second limbs zeros; the whole line "
+                texts.append("The state of %s limbs of the interval $[%s, %s]$, %s %s; the whole line "
                              "when a bound is a NaN or both are the same infinity, and the empty set when they are "
-                             "reversed." % (tex2(x["from"]["lower"]), tex2(x["from"]["upper"])))
+                             "reversed." % (self.word, tex2(x["from"]["lower"]), tex2(x["from"]["upper"]),
+                                            self.later_limbs(), "zeros" if self.k == 2 else "a zero"))
+            elif "rel" not in x:
+                texts.append("%s of $%s$ as a `double`: at least the exact %s, with no bound from above claimed, and "
+                             "$+\\infty$ for a nonempty unbounded interval, a NaN for the empty set." % (
+                                 "An upper bound of half the width" if x.get("half") else "An upper bound of the width",
+                                 x["set"].upper(), "half width" if x.get("half") else "width"))
             else:
                 texts.append("%s of $%s$ rounded up to a `double`: %s, and $+\\infty$ for a nonempty unbounded "
                              "interval, a NaN for the empty set." % (
@@ -4806,13 +4934,19 @@ class Upward2:
         rows = ["| Form | Operands | Result | Note |", "|---|---|---|---|"]
         for f in p["forms"]:
             rows.append("| `%s` | %s | `%s` | %s |" % (f["code"], operand_types(f), f["result"], f["note"] or ""))
+        if self.k == 2:
+            names = ("`upward::Interval<double, 2>` is the round-up interval of two limbs "
+                     "`kairn::upward::Interval<double, 2>`, `upward::Interval<double>` the round-up interval of one limb")
+        else:
+            names = ("`upward::Interval<double, %d>` is the round-up interval of %s limbs "
+                     "`kairn::upward::Interval<double, %d>`, `upward::Interval<double, 2>` and `upward::Interval<double>` "
+                     "the round-up intervals of two limbs and of one" % (self.k, self.word, self.k))
         return "\n".join(rows) + "\n\n" + (
-            "`upward::Interval<double, 2>` is the round-up interval of two limbs `kairn::upward::Interval<double, 2>`, "
-            "`upward::Interval<double>` the round-up interval of one limb, `Interval<double, 2>` the default "
-            "`kairn::Interval<double, 2>`, and `upward::View<double, 2>` the view of the functions on arrays. The "
-            "operations are in namespace `kairn::upward`, header `kairn/upward2.hpp`; an operation that rounds upward "
-            "runs only inside an upward scope (a function on arrays holds its own). The operators and functions also "
-            "accept the marker `kairn::unverified` on an operand, which they need while the kernel is UNVERIFIED.")
+            "%s, `Interval<double, 2>` the default `kairn::Interval<double, 2>`, and `upward::View<double, %d>` the view "
+            "of the functions on arrays. The operations are in namespace `kairn::upward`, header `%s`; an operation "
+            "that rounds upward runs only inside an upward scope (a function on arrays holds its own). The operators "
+            "and functions also accept the marker `kairn::unverified` on an operand, which they need while the kernel "
+            "is UNVERIFIED." % (names, self.k, self.fam["header"]))
 
     def precision(self, name, proved, mode, words):
         mp = self.entries[name]["min_precision"]
@@ -4823,7 +4957,34 @@ class Upward2:
                 "zeros, infinities, NaN and overflow. %s" % (
                     "Proved" if proved else "Stated", mp, "" if mp == 1 else "s", rounding,
                     "The type is `double` only, which has 53 bits." if mp <= 53 else
-                    "**Not covered: `double`** (53 bits), the only type of two limbs."))
+                    "**Not covered: `double`** (53 bits), the only type of %s limbs." % self.word))
+
+    def below_minimum(self, name):
+        """What is known below the minimum precision of a kernel of four limbs (UPWARD4_BELOW_MINIMUM), or
+        None."""
+        if self.k != 4 or name not in UPWARD4_BELOW_MINIMUM:
+            return None
+        mp = self.entries[name]["min_precision"]
+        cases = UPWARD4_BELOW_MINIMUM[name]
+        if sorted(cases) != list(range(2, mp)):
+            fail("kernel %s: min_precision %d, and UPWARD4_BELOW_MINIMUM counts the cases measured at precisions %s, "
+                 "not at each from 2 to %d" % (name, mp, sorted(cases), mp - 1))
+        text = ("**Below %d bits.** At precision 1 the statement is false: its result is not always a canonical state. "
+                "The smallest cases, and why, are in [The minimum precision of the products](%s); "
+                "`gen/tests/test_upward4.py` pins them (class `BelowMinimum`)." % (mp, UPWARD4_MINIMUM_PAGE))
+        if cases:
+            others = sorted(n for n in UPWARD4_BELOW_MINIMUM if n != name)
+            total = sum(sum(c.values()) for c in UPWARD4_BELOW_MINIMUM.values())
+            text += (" At precision%s %s the statement is not proved, and no violation was found in the %s cases "
+                     "measured there (%s)%s: measured, not claimed." % (
+                         "" if len(cases) == 1 else "s",
+                         " and ".join(str(p) for p in sorted(cases)) if len(cases) <= 2 else "2 to %d" % (mp - 1),
+                         "{:,}".format(sum(cases.values())),
+                         ", ".join("{:,} at precision {}".format(c, p) for p, c in sorted(cases.items())),
+                         "" if not others else "; %s with those of %s, which run%s the same network" % (
+                             "{:,}".format(total), " and ".join("[`%s`](%s.md)" % (n, n) for n in others),
+                             "s" if len(others) == 1 else "")))
+        return text
 
     def assumptions(self, name):
         spec = self.statements[name]
@@ -4864,7 +5025,7 @@ class Upward2:
     def status(self, name, proved):
         e = self.entries[name]
         where = ("`%s_spec`, the statement the generator prints from these claims into [`%s`](%s/blob/main/%s)" % (
-            name, UPWARD2_STATEMENTS, REPO_URL, UPWARD2_STATEMENTS))
+            name, self.statements_path, REPO_URL, self.statements_path))
         if proved:
             th = e.get("ieee_theorem")
             if not th or not th.get("file") or not th.get("name"):
@@ -4890,10 +5051,18 @@ class Upward2:
             th = e.get("ieee_theorem")
             if th and th.get("file") and th.get("name"):
                 text += " The theorem is to be `%s`, in `%s`." % (th["name"], th["file"])
-        return (text + "\n\nThe statement, as Rocq reads it (`upward_2`, `in_upward_2`, `upward_bounded_2` and the "
-                "rest of the vocabulary of two limbs are defined in `proofs/theories/IeeeUpwardVocabulary2.v`; `prec` "
-                "is the precision, `emax` the exponent of the overflow threshold, and a state of two limbs is written "
-                "upper pair first, `uh ul nh nl`):\n\n```coq\n%s\n```" % self.statements[name])
+        if self.k == 2:
+            words = ("`upward_2`, `in_upward_2`, `upward_bounded_2` and the rest of the vocabulary of two limbs are "
+                     "defined in `proofs/theories/IeeeUpwardVocabulary2.v`; `prec` is the precision, `emax` the exponent "
+                     "of the overflow threshold, and a state of two limbs is written upper pair first, `uh ul nh nl`")
+        else:
+            words = ("`upward_k`, `in_upward_k`, `upward_bounded_k` and the rest of the vocabulary of $k$ limbs are "
+                     "defined over lists of limbs in `proofs/theories/IeeeUpwardVocabularyK.v`, beside that of two limbs "
+                     "in `IeeeUpwardVocabulary2.v`; `prec` is the precision, `emax` the exponent of the overflow "
+                     "threshold, and a state of %s limbs is two lists, the upper expansion first, `[%s] [%s]`" % (
+                         self.word, "; ".join("u%d" % i for i in range(self.k)),
+                         "; ".join("n%d" % i for i in range(self.k))))
+        return text + "\n\nThe statement, as Rocq reads it (%s):\n\n```coq\n%s\n```" % (words, self.statements[name])
 
     def axioms(self, theorem):
         site = self.site
@@ -4911,26 +5080,35 @@ class Upward2:
     def source(self, name):
         src = self.entries[name]["source"]
         text = "**Algorithm:** %s. **License:** %s." % (self.site.cite(src["cite"]), src["license"])
-        # The experimental header the algorithms come from was removed when this type replaced it: a
-        # page says so where its claim cites it (tests/experimental/headers.cmake, check 4).
+        # The networks of four limbs are generic in the number of limbs (the design page, "The networks"
+        # and "The other kernels"): a claim that cites the module says where they are described.
+        if self.k > 2 and src["cite"].startswith("gen/kairn_gen/upward_k.py"):
+            text += (" The networks are written once for every number of limbs in `gen/kairn_gen/upward_k.py`, which "
+                     "traces them at $k = %d$ into the description below ([The networks](%s#the-networks), "
+                     "[The other kernels](%s#the-other-kernels))." % (self.k, self.fam["design"], self.fam["design"]))
+        # The experimental header an algorithm comes from was removed when this type replaced it: a page
+        # says so where its claim cites it (the check of the tree that asked for it,
+        # tests/experimental/headers.cmake, went with the last experimental header), without saying
+        # twice that it was removed where the claim's citation says so.
         gone = sorted({p for p in re.findall(r"kairn/experimental/\w+\.hpp", src["cite"])
                        if not os.path.exists(os.path.join(self.site.root, "include", p))})
         if gone:
-            text += (" The header named, %s, was experimental and unverified; it is no longer in the library: "
-                     "`kairn/upward2.hpp` replaced it in version 0.6.0, and this kernel is the algorithm as the "
-                     "generator prints it from its description, with the statement above." % ", ".join(
-                         "`%s`" % g for g in gone))
+            text += (" The header named, %s, was experimental and unverified%s: `%s` replaced it in version %s, and this "
+                     "kernel is the algorithm as the generator prints it from its description, with the statement "
+                     "above." % (", ".join("`%s`" % g for g in gone),
+                                 "" if re.search(r"\bremoved in\b", src["cite"]) else
+                                 "; it is no longer in the library", self.fam["header"], self.fam["replaced_in"]))
         return text
 
     def listing_text(self, name):
         made = []
         if re.search(r"\b%s\b" % re.escape(name), self.cpp_text):
-            made.append("the C++ (`%s`)" % UPWARD2_CPP)
+            made.append("the C++ (`%s`)" % self.fam["cpp"])
         if name in self.model:
-            made.append("the formal model (`%s`)" % UPWARD2_MODEL)
+            made.append("the formal model (`%s`)" % self.fam["model"])
         if not made:
-            fail("kernel %s: neither %s nor %s has it; run python3 gen/kairn-gen build" % (name, UPWARD2_MODEL,
-                                                                                         UPWARD2_CPP))
+            fail("kernel %s: neither %s nor %s has it; run python3 gen/kairn-gen build" % (name, self.fam["model"],
+                                                                                         self.fam["cpp"]))
         body = self.listings[name]["body"]
         ops = {op for line in body for op in re.findall(r"\b([a-z_0-9]+)\(", line.split("#")[0])}
         means = []
@@ -4965,16 +5143,24 @@ class Upward2:
         kinds = {x["kind"]: x for x in e["ensures"]}
         x = kinds.get("encloses_interval")
         if x is not None and x["tight"]["kind"] == "outward":
-            out.append("That a bound of the result is the tightest pair above the exact one: it is within "
+            out.append("That a bound of the result is the tightest %s above the exact one: it is within "
                        "$A\\,\\lvert v\\rvert + B$ of it. Where a bound of the exact range is beyond $2^{e_{\\max}-1}$ "
                        "in magnitude, only I1 to I3 and I5: such a bound may come out infinite where the exact one is "
-                       "finite.")
+                       "finite." % ("pair" if self.k == 2 else "expansion"))
         if x is not None and x["tight"]["kind"] == "none":
-            out.append("Any distance from the bounds of the result to those of the exact range.")
+            out.append("Any distance from the bounds of the result to those of the exact range." if self.k == 2 else
+                       "Any distance from the bounds of the result to those of the exact range: the statements of the "
+                       "arithmetic of %s limbs claim soundness only (stage 1 of [Claims](%s#claims), on the design "
+                       "page), and no bound of the width is part of them." % (self.word, self.fam["design"]))
         if "width" in kinds:
-            out.append("That the result is the tightest `double` above the %s; and where the width is beyond "
-                       "$2^{e_{\\max}-1}$, anything but that it is at least the %s." % (
-                           ("half width",) * 2 if kinds["width"].get("half") else ("width",) * 2))
+            half = kinds["width"].get("half")
+            if "rel" in kinds["width"]:
+                out.append("That the result is the tightest `double` above the %s; and where the width is beyond "
+                           "$2^{e_{\\max}-1}$, anything but that it is at least the %s." % (
+                               ("half width",) * 2 if half else ("width",) * 2))
+            else:
+                out.append("Any bound of the result from above: it is at least the %s, and the statement does not say "
+                           "how far above it may be." % ("half width" if half else "width"))
         env = ("its %s rounded upward, and no flush to zero of results or operands" % words if mode == "upward" else
                "its %s rounded to nearest, and no flush to zero of results or operands" % words if mode == "nearest"
                else "no flush to zero of results or operands (its result does not depend on the rounding mode)")
@@ -4995,7 +5181,8 @@ class Upward2:
                 s = set_tex2(x["set"], x.get("numbers", []))
                 t = x["tight"]
                 res = {k: x[k] for k in ("upper", "nlower", "lower") if k in x}
-                what = ("state of two limbs" if "nlower" in res and isinstance(res["upper"], list) else
+                what = ("state of %s limbs" % NUMBER_WORDS[len(res["upper"])]
+                        if "nlower" in res and isinstance(res["upper"], list) else
                         "state of one limb" if "nlower" in res else "interval of one limb")
                 if t["kind"] == "outward":
                     b = constant2(t["abs"])[0]
@@ -5013,6 +5200,9 @@ class Upward2:
             elif kind == "makes_interval":
                 parts.append("the state of $[%s, %s]$, canonical; the whole line for a NaN bound and for the same "
                              "infinity twice" % (tex2(x["from"]["lower"]), tex2(x["from"]["upper"])))
+            elif "rel" not in x:
+                parts.append("%s, no bound from above claimed; a NaN for the empty set" % (
+                    "at least half the width $W$" if x.get("half") else "at least the width $W$"))
             else:
                 top = "\\mathrm{RU}(W + %s\\,W + %s)" % (constant2(x["rel"])[0], constant2(x["abs"])[0])
                 parts.append("%s, at most $%s$ for $W \\le 2^{e_{\\max}-1}$; a NaN for the empty set" % (

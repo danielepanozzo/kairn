@@ -37,6 +37,12 @@ jobs:
     # On 2026-11-22, with the entry forms of rule R3, the job of GCC on Linux x86-64 took 33 to 59
     # minutes from one run to the next and was cancelled at 60 in a third: the four Linux jobs
     # are two jobs each too.
+    # On 2026-12-09, with the round-up interval of two limbs, the first macOS shard took 51 minutes
+    # and the Windows job 51 and 58. The tests of four limbs (then UNVERIFIED) add 41 tests, about 3
+    # minutes of one core of an Apple M3 Max, about 8 on the hosted macOS runners (2.7 times
+    # slower on the two-limb tests), which put about 7 more minutes into the first macOS shard,
+    # and about 7 to the Windows job (2.6 times slower): the macOS job is three jobs, each every
+    # third test, and the Windows job two.
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -66,15 +72,21 @@ jobs:
           - name: Linux arm64, Clang (scalar and NEON), 2 of 2
             os: ubuntu-24.04-arm
             tests: --cxx clang++ --shard 2/2
-          - name: macOS arm64, Apple clang (scalar and NEON), 1 of 2
+          - name: macOS arm64, Apple clang (scalar and NEON), 1 of 3
             os: macos-15
-            tests: --cxx c++ --shard 1/2
-          - name: macOS arm64, Apple clang (scalar and NEON), 2 of 2
+            tests: --cxx c++ --shard 1/3
+          - name: macOS arm64, Apple clang (scalar and NEON), 2 of 3
             os: macos-15
-            tests: --cxx c++ --shard 2/2
-          - name: Windows x64 (no C++ tests)
+            tests: --cxx c++ --shard 2/3
+          - name: macOS arm64, Apple clang (scalar and NEON), 3 of 3
+            os: macos-15
+            tests: --cxx c++ --shard 3/3
+          - name: Windows x64 (no C++ tests), 1 of 2
             os: windows-2025
-            tests: --no-cxx
+            tests: --no-cxx --shard 1/2
+          - name: Windows x64 (no C++ tests), 2 of 2
+            os: windows-2025
+            tests: --no-cxx --shard 2/2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

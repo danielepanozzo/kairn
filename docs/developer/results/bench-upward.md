@@ -39,7 +39,9 @@ of the default `Interval<T, 1>`, converted in the loop), `op` (the default type'
 
 The round-up interval of two limbs, `kairn::upward::Interval<double, 2>` of `<kairn/upward2.hpp>`
 (version 0.6.0), is measured in a campaign of its own, on the same machines: [Two
-limbs](#two-limbs), at the end of this page.
+limbs](#two-limbs), near the end of this page; the interval of four limbs of `<kairn/upward4.hpp>`
+(version 0.7.0) by its speed gate against the experimental header it replaced: [Four
+limbs](#four-limbs), at the end.
 
 ## In short
 
@@ -1480,3 +1482,164 @@ runs than their minima (with random signs 2.18 to 2.92 ns, the minima 1.93 to 2.
 | mac-gcc16-O3 | 3 | 3 | none |
 
 <!-- END x2_report attempts -->
+
+## Four limbs
+
+What the round-up interval of four limbs of `<kairn/upward4.hpp>` costs, measured by the speed gate
+of its design page ([the gate](../design/upward-k.md#the-speed-gate-and-the-experimental-header-meanwhile);
+[the concept page](../../concepts/upward.md#four-limbs)): `kairn::upward::Interval<double, 4>` and
+its functions on arrays, next to the experimental four-limb header `kairn/experimental/upward4.hpp`
+that it replaced, on the same operands in the same program. The gate is the type within 5% of the
+header's time on each entry, the misses reported before landing (chosen by the steps of the
+four-limb work as the design page recommended, not decided by the owner). Requires the rounding mode
+upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+-frounding-math): the units of the type are compiled with the option of the target `kairn::upward`,
+and every timed function holds a `Scope` around its loop or chain.
+
+The runs were made at commit `01555f8a`, on 2026-12-10, before the header was removed: version 0.7.0
+has no header to time, and `bench/x4_gen.cpp`, which timed it, went with it. The program is
+`kairn-bench-up-LEVEL` built with `-DKAIRN_BENCH_UPWARD2=ON -DKAIRN_BENCH_UPWARD4=ON`, run with
+`--reps 31 --filter x4/,x4a/,x4g/,x4ga/`, three runs per configuration; the files are in
+[`results/upward4/bench/`](https://github.com/danielepanozzo/kairn/tree/main/results/upward4/bench)
+(`results/README.md` says what each holds). The entries: `tp/OP` a loop of 256 independent
+operations on the two-limb benchmark's operands converted to four limbs (`add`, `sub`; `mul` on the
+benchmark's operands, `mulpos` on positive ones, `mulzero` on intervals that contain zero, `mulrand`
+on random signs; `sqr`, and `sqrrand` on random signs), timed per operation; `sum/add`, `prod/mul`
+and `prod/mulrand` dependent chains of sums and of products, per step; `tp/det3pt` the 3 by 3
+determinant on points, and `tp/horner_pt` and `tp/horner_i` Horner of degree 8 on points and on
+intervals, per evaluation; `arrays/OP` the functions on arrays, per element. Each timed function is
+checked before it is timed, bit for bit against the same kernels on operands read through volatile
+objects, and in exact arithmetic (54 per run; none failed).
+
+### In short, four limbs
+
+- **The type adds nothing measurable to its kernels**: the type's time over the generated kernel's,
+  called directly in the same run, is 0.96 to 1.02 on every entry and configuration. Every miss below
+  is the generated kernel's, so its cause is in the listing that the kernel is printed from.
+- **67 of the 102 cells miss the gate** (14 of the 17 entries on the M3 at each level, 11 and 10 with
+  GCC 13, 9 with Clang 18). **The square takes 1.64 to 2.09 times the removed header's** (1.48 to
+  1.80 on random signs): the listing's square is the product's network, where the header had a square
+  of its own. The products in loops take 1.04 to 1.37 times the header's, the chains of products 1.13
+  to 1.73, Horner 1.09 to 1.36, the determinant 1.01 to 1.22 (a miss on the M3 only), the product on
+  arrays 0.85 to 1.27, and the sums in loops on the M3 1.14.
+- **Faster than the header on the AMD EPYC**: the sums 0.89 to 0.96 of its time, in loops and in
+  chains, the sum and the difference on arrays 0.73 to 0.78, and with Clang 18 the product on arrays
+  0.85 to 0.87. On the M3 the sums on arrays and the chain of sums are within the gate (1.01 to 1.03).
+- **A function on arrays against a loop of the operator** over the same arrays inside one scope: on
+  the AMD EPYC the loop takes 2.6 to 3.4 times the function's time for sums and 2.4 to 2.7 times for
+  products; on the M3 1.26 to 1.31 times for sums and 0.98 for products.
+
+### The gate
+
+The type's time over the header's (above 1: the type is slower; **bold**: above 1.05, a miss of the
+gate), the median over the three runs of the ratio of the medians within a run:
+
+| Entry | M3, Apple clang 21, `-O2` | `-O3` | AMD EPYC, GCC 13, `-O2` | `-O3` | AMD EPYC, Clang 18, `-O2` | `-O3` |
+|---|---|---|---|---|---|---|
+| sum, loop (`tp/add`) | **1.138** | **1.142** | 0.930 | 0.921 | 0.907 | 0.886 |
+| difference, loop (`tp/sub`) | **1.138** | **1.140** | 0.931 | 0.937 | 0.905 | 0.913 |
+| product, loop (`tp/mul`) | **1.182** | **1.190** | **1.171** | **1.163** | **1.079** | **1.091** |
+| product of positive operands (`tp/mulpos`) | **1.193** | **1.197** | **1.169** | **1.177** | 1.042 | 1.048 |
+| product of operands that contain zero (`tp/mulzero`) | **1.317** | **1.316** | **1.369** | **1.358** | **1.132** | **1.135** |
+| product, random signs (`tp/mulrand`) | **1.170** | **1.168** | **1.058** | 1.047 | **1.085** | **1.077** |
+| square (`tp/sqr`) | **2.085** | **2.067** | **1.659** | **1.639** | **1.675** | **1.699** |
+| square, random signs (`tp/sqrrand`) | **1.793** | **1.801** | **1.476** | **1.476** | **1.481** | **1.498** |
+| sum, chain (`sum/add`) | 1.024 | 1.026 | 0.934 | 0.934 | 0.951 | 0.964 |
+| product, chain (`prod/mul`) | **1.725** | **1.727** | **1.241** | **1.235** | **1.231** | **1.238** |
+| product, chain of random signs (`prod/mulrand`) | **1.697** | **1.702** | **1.135** | **1.130** | **1.163** | **1.153** |
+| 3 by 3 determinant on points (`tp/det3pt`) | **1.223** | **1.224** | 1.012 | 1.010 | 1.030 | 1.028 |
+| Horner of degree 8 on points (`tp/horner_pt`) | **1.306** | **1.300** | **1.085** | **1.086** | **1.097** | **1.098** |
+| Horner of degree 8 on intervals (`tp/horner_i`) | **1.359** | **1.363** | **1.086** | **1.087** | **1.097** | **1.096** |
+| sum on arrays (`arrays/add`) | 1.014 | 1.019 | 0.736 | 0.732 | 0.773 | 0.777 |
+| difference on arrays (`arrays/sub`) | 1.024 | 1.021 | 0.734 | 0.734 | 0.771 | 0.778 |
+| product on arrays (`arrays/mul`) | **1.271** | **1.273** | **1.075** | **1.058** | 0.869 | 0.850 |
+
+The times (ns: per operation, step, evaluation or element), the type's and the header's, each the
+median over the three runs of a run's median, the lowest and highest of `-O2` and `-O3`:
+
+| Entry | M3: the type | the header | GCC 13: the type | the header | Clang 18: the type | the header |
+|---|---|---|---|---|---|---|
+| `tp/add` | 14.2 | 12.5 | 26.8-27.1 | 28.9-29.1 | 25.9-26.2 | 28.9-29.2 |
+| `tp/sub` | 14.5-14.6 | 12.8 | 27.5 | 29.3-29.5 | 26.6-26.8 | 29.3-29.4 |
+| `tp/mul` | 14.9-15.0 | 12.6 | 40.6-40.7 | 34.9 | 35.8 | 33.0-33.1 |
+| `tp/mulpos` | 14.6 | 12.2-12.3 | 39.8-40.0 | 34.0-34.1 | 34.4-34.6 | 32.8-33.2 |
+| `tp/mulzero` | 33.6 | 25.5 | 85.9-87.0 | 63.5-63.6 | 75.5-75.6 | 66.3-66.5 |
+| `tp/mulrand` | 15.2-15.6 | 13.1-13.3 | 48.8-49.2 | 46.4-46.5 | 43.6-43.9 | 40.5 |
+| `tp/sqr` | 22.0 | 10.6-10.7 | 44.4-44.8 | 27.1-27.2 | 40.7-40.9 | 24.1-24.3 |
+| `tp/sqrrand` | 22.2-22.3 | 12.4 | 47.8-48.0 | 32.4 | 43.2-43.4 | 29.2 |
+| `sum/add` | 23.3 | 22.8 | 27.2-27.4 | 29.1-29.2 | 26.4-26.6 | 27.6-27.8 |
+| `prod/mul` | 36.2-36.3 | 21.0-21.1 | 42.5-42.7 | 34.4 | 39.1-39.4 | 31.6-31.8 |
+| `prod/mulrand` | 35.7-35.8 | 21.0-21.1 | 46.0-46.3 | 40.7-41.0 | 41.8-41.9 | 36.1-36.3 |
+| `tp/det3pt` | 459 | 375 | 762-764 | 753-754 | 728-729 | 708-709 |
+| `tp/horner_pt` | 438 | 337-338 | 565-566 | 520-521 | 532 | 485 |
+| `tp/horner_i` | 455-458 | 332-334 | 566 | 520-521 | 532 | 485-486 |
+| `arrays/add` | 13.3-13.4 | 13.1 | 10.7 | 14.6 | 11.0 | 14.2 |
+| `arrays/sub` | 13.4-13.5 | 13.1 | 10.7-10.8 | 14.6 | 11.0-11.1 | 14.2 |
+| `arrays/mul` | 17.9 | 14.1 | 17.0-17.1 | 15.8-16.1 | 15.8-16.2 | 18.5-18.6 |
+
+### The cause of each miss
+
+The type's time over the generated kernel's in the same run is 0.96 to 1.02 in every cell, and the
+generated kernel's over the header's is within 0.04 of the type's over the header's: every miss is
+the generated kernel's, which the type runs unchanged. The causes below are read from the listings
+(`gen/kernels/upward_*_4.kernel`, written by `gen/kairn_gen/upward_k.py`) and the removed header's
+source (*argued*); only the times are measured.
+
+- **The square** (`tp/sqr`, `tp/sqrrand`; 1.64 to 2.09, and 1.48 to 1.80 on random signs). The
+  listing's square `upward_sqr_4` runs the product's network `mul_k` on the larger bound by itself,
+  with its 22 products and fused multiply-adds: 7 products, the 6 errors of the products of levels 0
+  to 2, and 9 fused multiply-adds in the chain of level 3 and below. The removed header had a square
+  of its own (`qsqr`), which used $a_i a_j = a_j a_i$: one product of $a_i$ by $2 a_j$ for each pair,
+  14 products and fewer terms per level. The design page proposed the square as the product's
+  network in the first delivery ([proposal 8](../design/upward-k.md#proposals)), one network to prove
+  where two would be; a square of its own is a later, optional step.
+- **The chains of products** (`prod/mul`, `prod/mulrand`; 1.70 to 1.73 on the M3, 1.13 to 1.24 on
+  the AMD EPYC), **Horner** (1.30 to 1.36 on the M3, 1.09 to 1.10 on the AMD EPYC), and in part **the
+  products in loops** (1.04 to 1.37). The listing's product computes the same 22 products and fused
+  multiply-adds as the header's `qmul`, with 3 operations more in all (the design page's count), but
+  its longest dependent path is longer: its terms of level 3 and below are one chain of 9 fused
+  multiply-adds after a product, then that level's terms are added one after another, then the
+  renormalization; the header split the same terms into two chains, of 4 and 6, and added level 3 in
+  a tree. With the latencies of the M3's performance cores as a model (4 cycles for a product or a
+  fused multiply-add, 3 for a sum, 2 for a minimum, a maximum or a select), the path through one
+  product of positive operands is about 127 cycles in the NEON form of the listing and 78 in the
+  header's, 1.6 times (*argued*, not measured): a chain of products waits for each one, and Horner
+  is a chain of products and sums. A loop of independent products overlaps them, so the difference is
+  smaller there.
+- **The products of operands that contain zero** (`tp/mulzero`; 1.13 to 1.37): the row of the case
+  table where both operands contain zero in their interior computes two candidate products and their
+  lexicographic maximum, as the header did, so twice the cost of one product.
+- **The product on arrays** (`arrays/mul`; 1.27 on the M3, 1.06 to 1.08 with GCC 13, and faster with
+  Clang 18, 0.85 to 0.87): it has no product kernel of its own (decision 17), each element the
+  operator's product kernel, so the products' cause; the header's product on arrays was code of its
+  own.
+- **The determinant** (`tp/det3pt`; 1.22 on the M3, within the gate on the AMD EPYC): products and
+  sums, so the products' cause, on the M3, where the products miss the most.
+- **The sums in loops on the M3** (`tp/add`, `tp/sub`; 1.14): the listing's sum is the generic
+  network `add_k` with $m = k - 1 = 3$ levels gathered exactly and the guard's test of two pairs, 9
+  operations more than the header's accurate sum (the design page's count). On the AMD EPYC the same
+  listing is faster than the header (0.89 to 0.94), and on the M3 the chain of sums and the sums on
+  arrays are within the gate (1.01 to 1.03). Why the M3's loops of sums take 14% more is not
+  established here.
+
+The misses are reported and not repaired, as the gate asks. A faster square or product would be a
+new listing with a proof of its own; nothing here measures one.
+
+### How the four-limb runs were made
+
+| Machine | Configurations | Conditions |
+|---|---|---|
+| M3: macOS arm64, Apple M3 Max (16 cores) | Apple clang 21.0; `-O2` and `-O3`; NEON | other applications open; no affinity, the thread in the user-interactive class; a 1-minute load average of 2.4 to 2.8 at the start and the end of the runs; three runs per configuration |
+| AMD EPYC: Linux x86-64, AMD EPYC 7452 (Zen 2), 2 × 32 cores | GCC 13.3, Clang 18.1; `-O2` and `-O3`; `-mfma`, and the units of the type and of the packed code also `-mavx2` | each run pinned to one logical CPU of the first socket whose SMT sibling was idle; the machine shared with other users' jobs, a 1-minute load average of 53 to 88 on its 128 logical CPUs at the start and the end of the runs; three runs per configuration |
+
+- **Commit**: `01555f8a`, recorded in every JSON file. The later commits of version 0.7.0 remove the
+  header and `bench/x4_gen.cpp`, and change neither the four-limb kernels' code nor the type's.
+- **Flags**: `-O2` or `-O3` with `-ffp-contract=off`, and the option of `kairn::upward`,
+  `-frounding-math`; recorded in each file (`flags`, `upward_flags`).
+- **Statistic**: each function's median over 31 samples; each ratio within one run; each cell of the
+  tables the median over the three runs.
+- **Measured**: the times and the checks. **Argued**: the causes, from the listings and the removed
+  header's source, with the latencies of the M3's cores as a model. **Not measured here**: the type
+  against the default `Interval<double, 2>`, `Ball<double, 2>` and the round-up types of one and two
+  limbs (the program has them, the gate's runs did not time them), the products' slow path, the width
+  and the radius, and MSVC, which the header refuses.

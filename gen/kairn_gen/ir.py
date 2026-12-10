@@ -440,6 +440,10 @@ MAX = 'max'
 # default type, which rounds to nearest (`rounding: nearest`, upward_to_interval_2).
 NEAREST = 'nearest'
 UPWARD2_NAME = re.compile(r'upward_[a-z0-9_]+_2\Z')
+# The kernels of four limbs (docs/developer/design/upward-k.md), named upward_*_4, all of the rounding
+# upward: a family of their own (KernelSet.upward4), read and checked as the two-limb one is, with
+# states of four limbs. Their listings are expanded from the generic networks (upward_k.py).
+UPWARD4_NAME = re.compile(r'upward_[a-z0-9_]+_4\Z')
 # The properties (IeeeUpwardOperations.v) that the IEEE-model statement of a two-limb kernel may
 # assume besides those every statement assumes (`assumes:`), each of one operation: a NaN of two
 # NaNs from max_nl, true from same on one operand twice that is not a NaN (upward-multi.md,
@@ -603,6 +607,19 @@ class Kernel:
         the conversion to the default type). Such a kernel is kept apart from the one-limb family
         (KernelSet.upward2), and `upward` is true of it when it rounds upward."""
         return self.rounding in (UPWARD, NEAREST) and bool(UPWARD2_NAME.match(self.name or ''))
+
+    @property
+    def upward4(self):
+        """Whether the kernel is of the four-limb family of the round-up interval (docs/developer/
+        design/upward-k.md): named upward_*_4, with `rounding: upward`. Kept apart from the one-limb
+        and the two-limb families (KernelSet.upward4)."""
+        return self.rounding == UPWARD and bool(UPWARD4_NAME.match(self.name or ''))
+
+    @property
+    def multi(self):
+        """Whether the kernel is of a family of several limbs of the round-up interval (two or four),
+        whose states are named bound-major in its claims."""
+        return self.upward2 or self.upward4
 
     def pair_lines(self):
         """The pair lines of the listing, in order: [(lane-0 statement, lane-1 statement)]."""
@@ -928,16 +945,20 @@ def _stored2_names(k, e):
 def _pairs(words, where, what, keys):
     """NAME=A,B words as {NAME: {keys[0]: A, keys[1]: B}}; and NAME=A,B,C,D, a state of two limbs of
     the round-up interval written bound-major (_stored2_names), as {NAME: {keys[0]: [A, B], keys[1]:
-    [C, D]}}."""
+    [C, D]}}, and likewise eight names for a state of four limbs."""
     out = {}
     for w in words:
-        m = re.fullmatch(r'([a-z][a-z0-9]*)=([a-z][a-z0-9]*),([a-z][a-z0-9]*)(?:,([a-z][a-z0-9]*),([a-z][a-z0-9]*))?', w)
-        if not m or m.group(1) in out:
+        m = re.fullmatch(r'([a-z][a-z0-9]*)=([a-z][a-z0-9]*(?:,[a-z][a-z0-9]*)*)', w)
+        parts = m.group(2).split(',') if m else []
+        if not m or m.group(1) in out or len(parts) not in (2, 4, 8):
             raise DescriptionError(f'{where}: bad or repeated {what} {w!r}: NAME={keys[0].upper()},{keys[1].upper()}')
-        if m.group(4):
-            out[m.group(1)] = {keys[0]: [m.group(2), m.group(3)], keys[1]: [m.group(4), m.group(5)]}
+        if len(parts) > 2:
+            # A state of two or four limbs, bound-major: the upper bound's limbs, then the negated
+            # lower bound's.
+            h = len(parts) // 2
+            out[m.group(1)] = {keys[0]: parts[:h], keys[1]: parts[h:]}
         else:
-            out[m.group(1)] = {keys[0]: m.group(2), keys[1]: m.group(3)}
+            out[m.group(1)] = {keys[0]: parts[0], keys[1]: parts[1]}
     return out
 
 
@@ -1010,10 +1031,12 @@ def _ensures(words, where):
             return {'kind': kind, 'of': {'a': words[1], 'b': words[2]},
                     'from': {'a': [m.group(1), m.group(2)], 'b': [m.group(3), m.group(4)]}}
         return {'kind': kind, 'of': {'a': words[1], 'b': words[2]}, 'from': {'a': m.group(1), 'b': m.group(2)}}
-    if kind == 'width' and len(words) >= 6:
+    if kind == 'width' and len(words) >= 4:
         # width W SET NAME=UH,UL,NH,NL rel=EXPR abs=EXPR [half]: the two-limb kernels of the round-up
         # interval (upward-multi.md, "Statements"): the width of a state rounded up, or with half its
-        # radius; parse_kernel names the set as stored (_stored2_names).
+        # radius; parse_kernel names the set as stored (_stored2_names). The four-limb kernels
+        # (upward-k.md, "Stage 1") write the set's eight limbs and no rel= or abs=: at least the
+        # width, with no bound of its distance to it (parse_kernel checks which family has which).
         entry = {'kind': kind, 'of': words[1], 'set': words[2], 'intervals': _pairs(words[3:4], where, 'interval',
                                                                                        ('lower', 'upper'))}
         for w in words[4:]:
@@ -1024,8 +1047,8 @@ def _ensures(words, where):
                 entry[w] = True
             else:
                 raise DescriptionError(f'{where}: bad or repeated field {w!r} in width entry')
-        if 'rel' not in entry or 'abs' not in entry:
-            raise DescriptionError(f'{where}: a width entry needs rel= and abs=')
+        if ('rel' in entry) != ('abs' in entry):
+            raise DescriptionError(f'{where}: a width entry needs rel= and abs=, or neither')
         if 'half' in entry:
             entry['half'] = entry.pop('half')
         return entry
@@ -1576,9 +1599,10 @@ def parse_kernel(text, path):
         raise DescriptionError(f'{path}: "rounding: {NEAREST}" belongs to a two-limb kernel of the round-up '
                                'interval (upward_*_2) that runs outside a scope; leave the line out otherwise: '
                                'the other kernels round to nearest')
-    if k.assumes and not k.upward2:
-        raise DescriptionError(f'{path}: "assumes:" belongs to a two-limb kernel of the round-up interval '
-                               '(upward_*_2): only its IEEE-model statement binds the operations it names')
+    if k.assumes and not k.multi:
+        raise DescriptionError(f'{path}: "assumes:" belongs to a two-limb or four-limb kernel of the round-up '
+                               'interval (upward_*_2, upward_*_4): only its IEEE-model statement binds the '
+                               'operations it names')
     if k.extended:
         # In the extended domain an encloses entry always says when the ball is finite (an empty
         # list when no condition is proved), as extends does.
@@ -1586,7 +1610,10 @@ def parse_kernel(text, path):
             if e['kind'] == 'encloses':
                 e.setdefault('finite_when', [])
     for i, e in enumerate(k.ensures):
-        if k.upward2:
+        if e['kind'] == 'width' and ('rel' in e) != k.upward2:
+            raise DescriptionError(f'{path}: a width entry of a two-limb kernel needs rel= and abs=; one of a '
+                                   'four-limb kernel has neither (stage 1 claims no bound of the excess)')
+        if k.multi:
             k.ensures[i] = _stored2_names(k, e)
             continue
         if e['kind'] in ('certain', 'trit'):
@@ -1613,13 +1640,18 @@ class KernelSet(dict):
     The two-limb kernels of the round-up interval (Kernel.upward2, docs/developer/design/
     upward-multi.md) are in `upward2`, likewise apart from the items and from `upward`: the files of
     the other kernels and of the one-limb family stay what they were, and the two-limb family has
-    files of its own (upward2.py). A two-limb kernel calls only two-limb kernels."""
+    files of its own (upward2.py). A two-limb kernel calls only two-limb kernels.
 
-    def __init__(self, *args, folds=None, upward=None, upward2=None):
+    The four-limb kernels (Kernel.upward4, docs/developer/design/upward-k.md) are in `upward4`, apart
+    in the same way, with files of their own (upward4.py); a four-limb kernel calls only four-limb
+    kernels."""
+
+    def __init__(self, *args, folds=None, upward=None, upward2=None, upward4=None):
         super().__init__(*args)
         self.folds = dict(folds or {})
         self.upward = dict(upward or {})
         self.upward2 = dict(upward2 or {})
+        self.upward4 = dict(upward4 or {})
 
 
 # The two orders of a fold (proofs/theories/Folds.v): fold_seq and fold_lanes.
@@ -1962,14 +1994,16 @@ def load_kernels(directory):
     # The upward family apart (KernelSet.upward), each part in output order. A call across the two
     # parts is refused by the rules (U1), not here.
     upward2 = {n: k for n, k in kernels.items() if k.upward2}
-    upward = {n: k for n, k in kernels.items() if k.upward and not k.upward2}
-    out = ordered({n: k for n, k in kernels.items() if not k.upward and not k.upward2}, folds)
+    upward4 = {n: k for n, k in kernels.items() if k.upward4}
+    upward = {n: k for n, k in kernels.items() if k.upward and not k.multi}
+    out = ordered({n: k for n, k in kernels.items() if not k.upward and not k.multi}, folds)
     out.upward = dict(ordered(upward))
     out.upward2 = dict(ordered(upward2))
+    out.upward4 = dict(ordered(upward4))
     return out
 
 
-def ordered(kernels, folds=None, upward=None, upward2=None):
+def ordered(kernels, folds=None, upward=None, upward2=None, upward4=None):
     """Callees before callers (Rocq needs it), otherwise by input limb count, then by name. The
     folds are kept: those given, or those of `kernels` if it is a KernelSet; and so are the kernels
     of the upward family (KernelSet.upward) and of its two-limb family (KernelSet.upward2), which
@@ -1980,7 +2014,9 @@ def ordered(kernels, folds=None, upward=None, upward2=None):
         upward = getattr(kernels, 'upward', {})
     if upward2 is None:
         upward2 = getattr(kernels, 'upward2', {})
-    out = KernelSet(folds=folds, upward=upward, upward2=upward2)
+    if upward4 is None:
+        upward4 = getattr(kernels, 'upward4', {})
+    out = KernelSet(folds=folds, upward=upward, upward2=upward2, upward4=upward4)
 
     def visit(name, path):
         if name in out:

@@ -1,0 +1,5 @@
+k 3: E/(u^k|v|) = 6.104e-05, log2(E/|v|) = -173, guard path 0
+k 4: E/(u^k|v|) = 0.0001221, log2(E/|v|) = -225, guard path 0
+k 5: E/(u^k|v|) = 0.0001221, log2(E/|v|) = -278, guard path 0
+k 6: E/(u^k|v|) = 5.498e+11, log2(E/|v|) = -279, guard path 0
+k 7: E/(u^k|v|) = 4.952e+27, log2(E/|v|) = -279, guard path 0

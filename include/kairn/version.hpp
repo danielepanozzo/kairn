@@ -5,7 +5,30 @@
 /// What each version has. Until 1.0 a minor version may change the interface, and a version names
 /// what a tree has, not a release.
 ///
-/// - 0.6.0: kairn/upward2.hpp, opt-in, which includes kairn/upward.hpp and which kairn/kairn.hpp
+/// - 0.7.0: kairn/upward4.hpp, opt-in, which includes kairn/upward2.hpp and which kairn/kairn.hpp
+///   does not include: the round-up interval of four limbs kairn::upward::Interval<double, 4> and
+///   its functions on arrays on views kairn::upward::View<double, 4> (add, sub, mul), over the
+///   generated kernels of kairn/gen/upward4.hpp, for double and GCC and Clang only (MSVC is
+///   refused; on x86 it needs FMA), with the options and scopes of one limb. All 21 of its kernels
+///   are proved in the model of IEEE 754 rounded upward on all values (docs/proofs/index.md): each
+///   result contains the exact range, is a valid state and is empty exactly when an operand is;
+///   the product of two intervals and the square from precision 4 (binary32 and binary64 have 24
+///   and 53). No statement of a sum, a product, the width or the radius claims how wide its result
+///   is: the width bound of the sum is proved in the real model, for every number of limbs, and
+///   that of the product in the real model at three and four limbs under a condition on the
+///   operands' limbs (10752 u^4 |v| at four limbs, at every size of v; false outside the
+///   condition, and for the generic product from six limbs); neither is carried to these
+///   statements yet.
+///   kairn::upward::self_test() checks the four-limb kernels too in a file that includes it.
+///   BREAKING: the experimental four-limb headers kairn/experimental/upward4.hpp and
+///   upward4_arrays.hpp of 0.5.0 (unchanged in 0.6.0) are removed, with the directory
+///   kairn/experimental/ and the macro KAIRN_EXPERIMENTAL_UNVERIFIED, and with no alias: a program
+///   that includes them moves to <kairn/upward4.hpp>, kairn::experimental::upward4::Interval being
+///   kairn::upward::Interval<double, 4> now. The type does not compute what the removed header did:
+///   after a deep cancellation a sum has no exact path, so its result can be wider than the
+///   header's, and a product whose leading products are not finite and below DBL_MAX takes the
+///   one-limb product, as two limbs does (docs/concepts/experimental.md).
+/// - 0.6.0:kairn/upward2.hpp, opt-in, which includes kairn/upward.hpp and which kairn/kairn.hpp
 ///   does not include: the round-up interval of two limbs kairn::upward::Interval<double, 2> and
 ///   its functions on arrays on views kairn::upward::View<double, 2>, over the generated kernels of
 ///   kairn/gen/upward2.hpp, for GCC and Clang only (MSVC is refused; on x86 it needs FMA), with the
@@ -80,12 +103,12 @@
 /// The major version.
 #define KAIRN_VERSION_MAJOR 0
 /// The minor version.
-#define KAIRN_VERSION_MINOR 6
+#define KAIRN_VERSION_MINOR 7
 /// The patch version.
 #define KAIRN_VERSION_PATCH 0
 
 /// "MAJOR.MINOR.PATCH", as a string literal.
-#define KAIRN_VERSION_STRING "0.6.0"
+#define KAIRN_VERSION_STRING "0.7.0"
 
 /// MAJOR * 10000 + MINOR * 100 + PATCH, for comparisons in `#if`.
 #define KAIRN_VERSION (KAIRN_VERSION_MAJOR * 10000 + KAIRN_VERSION_MINOR * 100 + KAIRN_VERSION_PATCH)

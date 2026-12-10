@@ -265,6 +265,42 @@ zu = add_ru(xu, yu) | zn = add_ru(xn, yn)    a pair line: the two lanes of one i
 - Every description of the family says in its first paragraph that it requires the mode upward
   set by `kairn::upward::Scope` and the options of `docs/concepts/upward.md` (`upward.MARK`).
 
+**Four limbs (all proved since 0.7.0).** The 21 kernels of the round-up interval of four limbs
+([design page](../docs/developer/design/upward-k.md), stage 1), `gen/kernels/upward_*_4.kernel`,
+are a family of their own (`ir.KernelSet.upward4`, `Kernel.upward4`), read and checked as the
+two-limb one is, with states of four limbs bound-major (`upward xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3`).
+Their listings are not written by hand: `kairn_gen/upward_k.py` holds the generic networks once, as
+functions of the number of limbs $k$ (the sum `add_k` with three levels, the repaired product
+`mul_kv`, the guard, the clamp, the lexicographic maximum, the specials), transcribed from the
+probe `experiments/upward-k/py/upk.py` and `mulfix.py`, and expands them at $k = 4$; `build` writes
+the listings and `check` compares them like any generated file. The Rocq printer
+`kairn_gen/upward4.py` writes `proofs/gen/Upward4Model.v`, `Upward4Statements.v` (in the
+vocabulary over lists of `proofs/theories/IeeeUpwardVocabularyK.v`) and `Upward4Audit.v`, and
+`claims.claims_upward4` writes `gen/claims_upward4.json`. The model writes each statement as
+`ulet E (fun x => ...)` where the two-limb model writes `let x := E in ...`: `ulet a f` is `f a` by
+definition (`proofs/theories/Ulet.v`; `Upward4Audit.v` checks that it is the `let`, by
+reflexivity), a constant that Rocq's kernel does not unfold when it compares terms, so that the
+chains of several hundred statements are compared as written and not with every value inlined
+(the design page, "Linking each size to the generic definitions"). The kernels whose IEEE-model
+statement is proved are those of `upward_k.IEEE_THEOREMS`, which the listings name as their
+`ieee_theorem` (status and `ieee_status` proved) and `Upward4Audit.v` checks: all 21 since version
+0.7.0, `upward_mul_4` and `upward_sqr_4` from precision 4 (their `min_precision`), and any kernel
+left out of it would be unverified. The sums and products claim stage 1 only: a canonical result, empty exactly when an operand is, containing
+the exact range, and bounded only if the range is within $\Omega$ (`tight=none` with
+`bounded_only_when`); no bound of the width, which is stage 2. No statement has an `assumes:` line:
+the lexicographic maximum compares with `lt` and `eq` and selects, with no `max_nl` or `same`, and
+the tests run the listings with any `min_nl`, `max_nl` and sign tests that have the properties the
+statements bind, not only the machine forms. Their C++, `include/kairn/gen/upward4.hpp`
+(printed by `kairn_gen/upward4_cpp.py` on the two-limb printers of `upward2_cpp.py`),
+has every form the two-limb header has: four registers of two lanes per state (SSE2 with FMA, NEON)
+or eight numbers, and the array forms of `upward_add_4`, `upward_sub_4` and `upward_mul_4` (AVX2,
+NEON, or the loop); the barriers of rule U4′ and U8 with `_4` for `_2`. Each guard of the sums and
+products is a branch, its fast path `[[likely]]`, its other arm a call of the one fallback that every
+guard of the family computes, `upward_fallback_4_cold`, a cold function of its own never inlined;
+`build` also writes the runner's table `gen/tests/upward4_kernels.inc` and the expectations of the
+object-code check, `gen/objcode_upward4.json`. `include/kairn/upward4.hpp`, the type
+`kairn::upward::Interval<double, 4>` (step G6 of the design page), includes the header.
+
 ## A fold description
 
 One file per fold, `gen/kernels/NAME.fold`, beside the kernels; the format is documented at the top
@@ -815,9 +851,47 @@ statement uses too is `Model.v`'s, under one name: the doubling of `ball_from_in
   register and number given and returned, one instruction per pair line in the register form, the
   emulated listing the two-number listing of `double` with the type's operations. With one
   compiler and four jobs it takes some 26 seconds on the Mac.
+- the round-up interval of four limbs (`test_upward4.py`): the family, its statuses (proved
+  exactly the kernels of `upward_k.IEEE_THEOREMS`, with their theorem), its listings fresh and marked, the rules accepting it and refusing a listing that rounds to nearest,
+  a sum without `bounded_only_when` and an I5′ of another set; its
+  claims, Rocq files and no change to any other generated file; every kernel through the
+  interpreter, in every combination of the machine forms of the operations it uses, judged by the
+  oracle's command line in exact arithmetic (stage 1: I1 to I3 and I5′, and the claims of the other
+  kernels): every case of formats of precision 1 (and 2 with `--full`), random samples at
+  precisions 3 to 8 and `binary64`, every pair of the special states (empty, entire, unbounded,
+  ±Ω, signed zeros, near overflow) and of the special numbers, the deep cancellations of the sums
+  and the tiny tails of the products, on purpose; the same with `min_nl`, `max_nl`, `le0` and `lt0`
+  free wherever `min_nl_ok`, `max_nl_ok` and `sign_ok` leave them free (`free_functions`: a NaN
+  second operand, two equal values, a sign test of a NaN or a zero), so that a listing that needs
+  a property more of them fails; the oracle refuses planted faults; the listings
+  are `upward_k.py`'s own evaluation of the networks, and the interpreter is the probe
+  (`experiments/upward-k/py/upk.py`, `mulfix.py`) lane by lane, bit for bit; the last pair of every
+  network's result is upper by construction (what the guard's test of $k - 2$ pairs relies on), and
+  the lexicographic maximum of the products takes candidates already guarded and clamped; and the
+  width's excess beyond the exact range measured, relative to the result and to the operands, and
+  printed, not claimed (the deep cancellations give $7/17$ of the result, the tiny tails some
+  $u^2$ of it: stage 2 must state its bound around both). 22 tests, some two minutes on the Mac;
+  `--full` raises the samples to 200 000 per kernel and format and adds the formats of precision 1
+  and 2 with more exponents;
+- the C++ of four limbs (`test_upward4_cxx.py`): the runner
+  `gen/tests/upward4_runner.cpp` built as the two-limb one (each compiler at `-O2` and `-O3`, under
+  each contraction setting, in the target's form and in the two-number form, on x86-64 with and
+  without `-mavx2`, and with Clang without `-frounding-math`), every request one by one and through
+  the array forms, the interpreter's lines byte for byte; the requests are `test_upward4.py`'s
+  random, special, deep and tiny cases and runs of operands of moderate magnitude with the deep
+  cancellations among them, so that every guard takes its fallback one by one and inside packs that
+  otherwise pass; the stored results of the self-check (`--self-check`); the compositions of
+  `gen/tests/upward4_compositions.inc` (U4′ and U8 at four limbs) against their models; and the
+  printers: the pin and the barriers in the kernels and the fallback, a barrier on every product that
+  feeds a sum, the guard's branch and its one cold fallback, one instruction per pair line. With the
+  two compilers of the Mac, some 85 seconds.
 
 `--full` raises the sizes to a few hundred thousand requests per kernel; `--jobs N` (or
-`$KAIRN_GEN_JOBS`) caps the processes and compilers that run at once, on a shared machine.
+`$KAIRN_GEN_JOBS`) caps the processes and compilers that run at once, on a shared machine (by
+default the processors the suite may run on, as `taskset` leaves them on Linux). The modules share
+one pool of processes, and no pool has more than 32 (`gen/tests/common.py`, `POOL_CAP`): with a pool
+of one process per processor in each module, the suite ran out of file descriptors on a machine of
+128 logical processors.
 `-k TEXT` runs only the tests whose name (`module.Class.test`) contains TEXT, and `--skip TEXT`
 leaves them out; either fails if no test's name contains TEXT. ctest's full tier runs the suite
 without C++ in two tests, with `--skip` for its four longest classes and those four with `-k`

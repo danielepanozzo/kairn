@@ -264,3 +264,14 @@ def claims_upward2(kernels):
     upward2 = getattr(kernels, 'upward2', {})
     doc = {'schema': SCHEMA, 'kernels': [kernel_claims(k, upward2) for k in upward2.values()]}
     return json.dumps(doc, indent=2) + '\n'
+
+
+def claims_upward4(kernels):
+    """gen/claims_upward4.json: the kernels of the four-limb round-up interval (ir.KernelSet.upward4,
+    docs/developer/design/upward-k.md), stage 1, UNVERIFIED except those proved
+    (upward_k.IEEE_THEOREMS), in the document of gen/claims.json, as gen/claims_upward2.json has the
+    two-limb ones. A state of four limbs is named bound-major, {"upper": [U0, U1, U2, U3], "nlower": [N0, N1, N2, N3]},
+    required upward(U0, U1, U2, U3, N0, N1, N2, N3)."""
+    upward4 = getattr(kernels, 'upward4', {})
+    doc = {'schema': SCHEMA, 'kernels': [kernel_claims(k, upward4) for k in upward4.values()]}
+    return json.dumps(doc, indent=2) + '\n'

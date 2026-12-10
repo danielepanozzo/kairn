@@ -1,0 +1,131 @@
+format p=53 emin=-1074, 300 samples per (k, class)
+E: the excess of the result over the exact value (for the ball: the spread w, which bounds it);
+E/(u^k|v|) over the samples with |v| >= 2^(emin + p(k+1)); E/(u^k|v| + eta) over all.
+| k | algorithm | class | E/(u^k|v|) p99 | max | E/(u^k(|x|+|y|)) max | E/(u^k|v| + eta) max | not canonical | to two limbs | violations | after the fallback: E/(u^k|v| + eta) max |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5 | add_k | random | 0.957 | 1.38 | 1.38 | 1.38 | 0 | 0 | 0 | 1.38 |
+| 5 | add_k | far | 1.19 | 1.77 | 1.77 | 1.77 | 0 | 0 | 0 | 1.77 |
+| 5 | add_k | cancel_partial | 0 | 0.774 | 0.197 | 0.774 | 0 | 0 | 0 | 0.774 |
+| 5 | add_k | cancel_1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 5 | add_k | cancel_deep | 0 | 0 | 0 | 0 | 296 | 0 | 0 | 0 |
+| 5 | add_k | tiny | 1.04 | 1.28 | 1.28 | 1.28 | 0 | 0 | 0 | 1.28 |
+| 5 | add_k m=k-2 | random | 4.46 | 10.3 | 10.3 | 10.3 | 0 | 0 | 0 | 10.3 |
+| 5 | add_k m=k-2 | far | 13 | 22.2 | 22.2 | 22.2 | 0 | 0 | 0 | 22.2 |
+| 5 | add_k m=k-2 | cancel_partial | 3.56e+15 | 8.04e+15 | 4.1 | 8.04e+15 | 0 | 0 | 0 | 8.04e+15 |
+| 5 | add_k m=k-2 | cancel_1 | 4.02e+24 | 1.94e+25 | 3.07 | 1.94e+25 | 0 | 0 | 0 | 1.94e+25 |
+| 5 | add_k m=k-2 | cancel_deep | 4.27e+81 | 1.47e+82 | 2.85 | 1.47e+82 | 296 | 0 | 0 | 1.47e+82 |
+| 5 | add_k m=k-2 | tiny | 6.32 | 7.07 | 7.07 | 7.07 | 0 | 0 | 0 | 7.07 |
+| 5 | add_k(x, -y) naive | random | 1.05e+48 | 1.51e+48 | 1.29e+48 | 1.51e+48 | 0 | 0 | 0 | 1.51e+48 |
+| 5 | add_k(x, -y) naive | far | 8.6e+47 | 1.21e+48 | 1.21e+48 | 1.21e+48 | 0 | 0 | 0 | 1.21e+48 |
+| 5 | add_k(x, -y) naive | cancel_partial | 7.92e+47 | 1.05e+48 | 1.05e+48 | 1.05e+48 | 0 | 0 | 0 | 1.05e+48 |
+| 5 | add_k(x, -y) naive | cancel_1 | 5.45e+47 | 8.94e+47 | 8.94e+47 | 8.94e+47 | 0 | 0 | 0 | 8.94e+47 |
+| 5 | add_k(x, -y) naive | cancel_deep | 5e+47 | 5.4e+47 | 5.4e+47 | 5.4e+47 | 0 | 0 | 0 | 5.4e+47 |
+| 5 | add_k(x, -y) naive | tiny | 1.21e+48 | 1.24e+48 | 1.31e+48 | 1.31e+48 | 0 | 0 | 0 | 1.31e+48 |
+| 5 | ball_B naive spread | random | 1.1e+48 | 1.56e+48 | 1.18e+48 | 1.56e+48 | 0 | 0 | 0 | 1.56e+48 |
+| 5 | ball_B naive spread | far | 1.84e+48 | 2.32e+48 | 2.32e+48 | 2.32e+48 | 0 | 0 | 0 | 2.32e+48 |
+| 5 | ball_B naive spread | cancel_partial | 2.25e+63 | 4.62e+63 | 4.82e+47 | 4.62e+63 | 0 | 0 | 0 | 4.62e+63 |
+| 5 | ball_B naive spread | cancel_1 | 1.77e+72 | 4.05e+72 | 5.96e+47 | 4.05e+72 | 0 | 0 | 0 | 4.05e+72 |
+| 5 | ball_B naive spread | cancel_deep | 6.93e+128 | 1.39e+129 | 5.39e+47 | 1.39e+129 | 0 | 0 | 0 | 1.39e+129 |
+| 5 | ball_B naive spread | tiny | 1.27e+48 | 1.34e+48 | 1.34e+48 | 1.53e+48 | 0 | 0 | 0 | 1.53e+48 |
+| 5 | mul_k any signs | random | 1.06e+48 | 1.59e+48 | 1.59e+48 | 1.59e+48 | 0 | 0 | 0 | 1.59e+48 |
+| 5 | mul_k any signs | far | 1.33e+48 | 1.8e+48 | 1.8e+48 | 1.8e+48 | 0 | 0 | 0 | 1.8e+48 |
+| 5 | mul_k any signs | cancel_partial | 1.23e+48 | 1.44e+48 | 1.44e+48 | 1.44e+48 | 0 | 0 | 0 | 1.44e+48 |
+| 5 | mul_k any signs | cancel_1 | 1.4e+48 | 2.3e+48 | 2.3e+48 | 2.3e+48 | 0 | 0 | 0 | 2.3e+48 |
+| 5 | mul_k any signs | cancel_deep | 1.48e+48 | 1.91e+48 | 1.91e+48 | 1.91e+48 | 0 | 0 | 0 | 1.91e+48 |
+| 5 | mul_k any signs | tiny | nan | nan | 5.3e+287 | 25 | 0 | 0 | 0 | 25 |
+| 5 | mul_k lane 1 | random | 92.3 | 130 | 130 | 130 | 0 | 0 | 0 | 130 |
+| 5 | mul_k lane 1 | far | 97.5 | 114 | 114 | 114 | 0 | 0 | 0 | 114 |
+| 5 | mul_k lane 1 | cancel_partial | 104 | 216 | 216 | 216 | 0 | 0 | 0 | 216 |
+| 5 | mul_k lane 1 | cancel_1 | 83.2 | 89.9 | 89.9 | 89.9 | 0 | 0 | 0 | 89.9 |
+| 5 | mul_k lane 1 | cancel_deep | 93.8 | 159 | 159 | 159 | 0 | 0 | 0 | 159 |
+| 5 | mul_k lane 1 | tiny | nan | nan | 5.74e+287 | 17 | 0 | 0 | 0 | 17 |
+| 5 | mul_k lane 2 | random | 141 | 175 | 175 | 175 | 0 | 0 | 0 | 175 |
+| 5 | mul_k lane 2 | far | 116 | 219 | 219 | 219 | 0 | 0 | 0 | 219 |
+| 5 | mul_k lane 2 | cancel_partial | 115 | 193 | 193 | 193 | 0 | 0 | 0 | 193 |
+| 5 | mul_k lane 2 | cancel_1 | 118 | 241 | 241 | 241 | 0 | 0 | 0 | 241 |
+| 5 | mul_k lane 2 | cancel_deep | 116 | 146 | 146 | 146 | 0 | 0 | 0 | 146 |
+| 5 | mul_k lane 2 | tiny | nan | nan | 5.93e+79 | 9.24e-91 | 0 | 0 | 0 | 9.24e-91 |
+| 6 | add_k | random | 0.94 | 1.16 | 1.06 | 1.16 | 0 | 0 | 0 | 1.16 |
+| 6 | add_k | far | 1.01 | 1.36 | 1.36 | 1.36 | 0 | 0 | 0 | 1.36 |
+| 6 | add_k | cancel_partial | 0.255 | 0.39 | 0.0139 | 0.39 | 0 | 0 | 0 | 0.39 |
+| 6 | add_k | cancel_1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 6 | add_k | cancel_deep | 0 | 0 | 0 | 0 | 298 | 0 | 0 | 0 |
+| 6 | add_k | tiny | 0.701 | 0.92 | 0.92 | 0.92 | 0 | 0 | 0 | 0.92 |
+| 6 | add_k m=k-2 | random | 6.64 | 8.92 | 8.42 | 8.92 | 0 | 0 | 0 | 8.92 |
+| 6 | add_k m=k-2 | far | 17 | 20.7 | 20.7 | 20.7 | 0 | 0 | 0 | 20.7 |
+| 6 | add_k m=k-2 | cancel_partial | 4e+15 | 1.81e+17 | 9.26 | 1.81e+17 | 0 | 0 | 0 | 1.81e+17 |
+| 6 | add_k m=k-2 | cancel_1 | 3.31e+24 | 7.22e+24 | 5.95 | 7.22e+24 | 0 | 0 | 0 | 7.22e+24 |
+| 6 | add_k m=k-2 | cancel_deep | 6.62e+97 | 1.35e+98 | 2.57 | 1.35e+98 | 296 | 0 | 0 | 1.35e+98 |
+| 6 | add_k m=k-2 | tiny | 7.73 | 7.91 | 7.91 | 11.8 | 0 | 0 | 0 | 11.8 |
+| 6 | add_k(x, -y) naive | random | 9.09e+63 | 1.16e+64 | 1.16e+64 | 1.16e+64 | 0 | 0 | 0 | 1.16e+64 |
+| 6 | add_k(x, -y) naive | far | 7.12e+63 | 9.48e+63 | 9.48e+63 | 9.48e+63 | 0 | 0 | 0 | 9.48e+63 |
+| 6 | add_k(x, -y) naive | cancel_partial | 8.59e+63 | 1.01e+64 | 1.01e+64 | 1.01e+64 | 0 | 0 | 0 | 1.01e+64 |
+| 6 | add_k(x, -y) naive | cancel_1 | 4.63e+63 | 7.47e+63 | 7.47e+63 | 7.47e+63 | 0 | 0 | 0 | 7.47e+63 |
+| 6 | add_k(x, -y) naive | cancel_deep | 4.32e+63 | 4.87e+63 | 4.87e+63 | 4.87e+63 | 0 | 0 | 0 | 4.87e+63 |
+| 6 | add_k(x, -y) naive | tiny | 1.08e+64 | 1.14e+64 | 1.14e+64 | 1.14e+64 | 0 | 0 | 0 | 1.14e+64 |
+| 6 | ball_B naive spread | random | 1.17e+64 | 2.35e+64 | 1.17e+64 | 2.35e+64 | 0 | 0 | 0 | 2.35e+64 |
+| 6 | ball_B naive spread | far | 1.76e+64 | 2.1e+64 | 2.1e+64 | 2.1e+64 | 0 | 0 | 0 | 2.1e+64 |
+| 6 | ball_B naive spread | cancel_partial | 1.27e+79 | 2.97e+80 | 4.84e+63 | 2.97e+80 | 0 | 0 | 0 | 2.97e+80 |
+| 6 | ball_B naive spread | cancel_1 | 9.79e+87 | 3.59e+88 | 5.44e+63 | 3.59e+88 | 0 | 0 | 0 | 3.59e+88 |
+| 6 | ball_B naive spread | cancel_deep | 2.09e+161 | 6.75e+161 | 5.41e+63 | 6.75e+161 | 0 | 0 | 0 | 6.75e+161 |
+| 6 | ball_B naive spread | tiny | 9.05e+63 | 1.03e+64 | 1.03e+64 | 1.03e+64 | 0 | 0 | 0 | 1.03e+64 |
+| 6 | mul_k any signs | random | 1.18e+64 | 1.62e+64 | 1.62e+64 | 1.62e+64 | 0 | 0 | 0 | 1.62e+64 |
+| 6 | mul_k any signs | far | 1.29e+64 | 1.45e+64 | 1.45e+64 | 1.45e+64 | 0 | 0 | 0 | 1.45e+64 |
+| 6 | mul_k any signs | cancel_partial | 1.04e+64 | 1.2e+64 | 1.2e+64 | 1.2e+64 | 0 | 0 | 0 | 1.2e+64 |
+| 6 | mul_k any signs | cancel_1 | 1.71e+64 | 1.94e+64 | 1.94e+64 | 1.94e+64 | 0 | 0 | 0 | 1.94e+64 |
+| 6 | mul_k any signs | cancel_deep | 1.36e+64 | 2.09e+64 | 2.09e+64 | 2.09e+64 | 0 | 0 | 0 | 2.09e+64 |
+| 6 | mul_k any signs | tiny | nan | nan | 8.49e+274 | 36 | 0 | 0 | 0 | 36 |
+| 6 | mul_k lane 1 | random | 299 | 441 | 441 | 441 | 0 | 0 | 0 | 441 |
+| 6 | mul_k lane 1 | far | 278 | 398 | 398 | 398 | 0 | 0 | 0 | 398 |
+| 6 | mul_k lane 1 | cancel_partial | 259 | 740 | 740 | 740 | 0 | 0 | 0 | 740 |
+| 6 | mul_k lane 1 | cancel_1 | 302 | 496 | 496 | 496 | 0 | 0 | 0 | 496 |
+| 6 | mul_k lane 1 | cancel_deep | 201 | 866 | 866 | 866 | 0 | 0 | 0 | 866 |
+| 6 | mul_k lane 1 | tiny | nan | nan | 8.49e+274 | 26 | 0 | 0 | 0 | 26 |
+| 6 | mul_k lane 2 | random | 478 | 509 | 509 | 509 | 0 | 0 | 0 | 509 |
+| 6 | mul_k lane 2 | far | 362 | 466 | 466 | 466 | 0 | 0 | 0 | 466 |
+| 6 | mul_k lane 2 | cancel_partial | 347 | 382 | 382 | 382 | 0 | 0 | 0 | 382 |
+| 6 | mul_k lane 2 | cancel_1 | 518 | 639 | 639 | 639 | 0 | 0 | 0 | 639 |
+| 6 | mul_k lane 2 | cancel_deep | 315 | 598 | 598 | 598 | 0 | 0 | 0 | 598 |
+| 6 | mul_k lane 2 | tiny | nan | nan | 5.34e+95 | 5.85e-54 | 0 | 0 | 0 | 5.85e-54 |
+| 8 | add_k | random | 0.384 | 1.11 | 1.11 | 1.11 | 0 | 0 | 0 | 1.11 |
+| 8 | add_k | far | 0.436 | 0.736 | 0.736 | 0.736 | 0 | 0 | 0 | 0.736 |
+| 8 | add_k | cancel_partial | 0.00631 | 0.222 | 0.02 | 0.222 | 0 | 0 | 0 | 0.222 |
+| 8 | add_k | cancel_1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 8 | add_k | cancel_deep | 0 | 0 | 0 | 0 | 299 | 0 | 0 | 0 |
+| 8 | add_k | tiny | 0.627 | 0.771 | 0.771 | 0.771 | 0 | 0 | 0 | 0.771 |
+| 8 | add_k m=k-2 | random | 10.1 | 32.5 | 11.6 | 32.5 | 0 | 0 | 0 | 32.5 |
+| 8 | add_k m=k-2 | far | 13 | 28.9 | 28.9 | 28.9 | 0 | 0 | 0 | 28.9 |
+| 8 | add_k m=k-2 | cancel_partial | 8.82e+15 | 2.44e+16 | 3.1 | 2.44e+16 | 0 | 0 | 0 | 2.44e+16 |
+| 8 | add_k m=k-2 | cancel_1 | 1.35e+24 | 7.54e+24 | 3.98 | 7.54e+24 | 0 | 0 | 0 | 7.54e+24 |
+| 8 | add_k m=k-2 | cancel_deep | 1.1e+130 | 4.37e+130 | 2.93 | 4.37e+130 | 299 | 0 | 0 | 4.37e+130 |
+| 8 | add_k m=k-2 | tiny | 4.43 | 5.2 | 5.2 | 5.2 | 0 | 0 | 0 | 5.2 |
+| 8 | add_k(x, -y) naive | random | 8.32e+95 | 9.85e+95 | 9.07e+95 | 9.85e+95 | 0 | 0 | 0 | 9.85e+95 |
+| 8 | add_k(x, -y) naive | far | 5.78e+95 | 8.97e+95 | 8.97e+95 | 8.97e+95 | 0 | 0 | 0 | 8.97e+95 |
+| 8 | add_k(x, -y) naive | cancel_partial | 7.03e+95 | 8.3e+95 | 8.3e+95 | 8.3e+95 | 0 | 0 | 0 | 8.3e+95 |
+| 8 | add_k(x, -y) naive | cancel_1 | 3.79e+95 | 4.58e+95 | 4.58e+95 | 4.58e+95 | 0 | 0 | 0 | 4.58e+95 |
+| 8 | add_k(x, -y) naive | cancel_deep | 3.65e+95 | 4.05e+95 | 4.05e+95 | 4.05e+95 | 0 | 0 | 0 | 4.05e+95 |
+| 8 | add_k(x, -y) naive | tiny | 9.81e+95 | 9.99e+95 | 9.99e+95 | 9.99e+95 | 0 | 0 | 0 | 9.99e+95 |
+| 8 | ball_B naive spread | random | 1.35e+96 | 2.7e+96 | 9.93e+95 | 2.7e+96 | 0 | 0 | 0 | 2.7e+96 |
+| 8 | ball_B naive spread | far | 1.16e+96 | 1.62e+96 | 1.62e+96 | 1.62e+96 | 0 | 0 | 0 | 1.62e+96 |
+| 8 | ball_B naive spread | cancel_partial | 1.75e+111 | 1.01e+112 | 4.59e+95 | 1.01e+112 | 0 | 0 | 0 | 1.01e+112 |
+| 8 | ball_B naive spread | cancel_1 | 1.27e+120 | 4.14e+121 | 4.37e+95 | 4.14e+121 | 0 | 0 | 0 | 4.14e+121 |
+| 8 | ball_B naive spread | cancel_deep | 1.97e+225 | 4.44e+225 | 4.6e+95 | 4.44e+225 | 0 | 0 | 0 | 4.44e+225 |
+| 8 | ball_B naive spread | tiny | 8.54e+95 | 8.93e+95 | 9.29e+95 | 1.11e+96 | 0 | 0 | 0 | 1.11e+96 |
+| 8 | mul_k any signs | random | 1.01e+96 | 1.19e+96 | 1.19e+96 | 1.19e+96 | 0 | 0 | 0 | 1.19e+96 |
+| 8 | mul_k any signs | far | 1.02e+96 | 1.23e+96 | 1.23e+96 | 1.23e+96 | 0 | 0 | 0 | 1.23e+96 |
+| 8 | mul_k any signs | cancel_partial | 7.74e+95 | 1.46e+96 | 1.46e+96 | 1.46e+96 | 0 | 0 | 0 | 1.46e+96 |
+| 8 | mul_k any signs | cancel_1 | 1.08e+96 | 1.74e+96 | 1.74e+96 | 1.74e+96 | 0 | 0 | 0 | 1.74e+96 |
+| 8 | mul_k any signs | cancel_deep | 1.13e+96 | 2.15e+96 | 2.15e+96 | 2.15e+96 | 0 | 0 | 0 | 2.15e+96 |
+| 8 | mul_k any signs | tiny | nan | nan | 4.82e+240 | 64 | 0 | 0 | 0 | 64 |
+| 8 | mul_k lane 1 | random | 4e+03 | 4.64e+03 | 4.64e+03 | 4.64e+03 | 0 | 0 | 0 | 4.64e+03 |
+| 8 | mul_k lane 1 | far | 5.86e+03 | 1.56e+04 | 1.56e+04 | 1.56e+04 | 0 | 0 | 0 | 1.56e+04 |
+| 8 | mul_k lane 1 | cancel_partial | 4.22e+03 | 8.58e+03 | 8.58e+03 | 8.58e+03 | 0 | 0 | 0 | 8.58e+03 |
+| 8 | mul_k lane 1 | cancel_1 | 3.81e+03 | 6.92e+03 | 6.92e+03 | 6.92e+03 | 0 | 0 | 0 | 6.92e+03 |
+| 8 | mul_k lane 1 | cancel_deep | 4.65e+03 | 1.01e+04 | 1.01e+04 | 1.01e+04 | 0 | 0 | 0 | 1.01e+04 |
+| 8 | mul_k lane 1 | tiny | nan | nan | 3.64e+240 | 50 | 0 | 0 | 0 | 50 |
+| 8 | mul_k lane 2 | random | 4.62e+03 | 5.32e+03 | 5.32e+03 | 5.32e+03 | 0 | 0 | 0 | 5.32e+03 |
+| 8 | mul_k lane 2 | far | 4.58e+03 | 7.03e+03 | 7.03e+03 | 7.03e+03 | 0 | 0 | 0 | 7.03e+03 |
+| 8 | mul_k lane 2 | cancel_partial | 5.48e+03 | 1.5e+04 | 1.5e+04 | 1.5e+04 | 0 | 0 | 0 | 1.5e+04 |
+| 8 | mul_k lane 2 | cancel_1 | 5.52e+03 | 6.37e+03 | 6.37e+03 | 6.37e+03 | 0 | 0 | 0 | 6.37e+03 |
+| 8 | mul_k lane 2 | cancel_deep | 7.87e+03 | 1.23e+04 | 1.23e+04 | 1.23e+04 | 0 | 0 | 0 | 1.23e+04 |
+| 8 | mul_k lane 2 | tiny | nan | nan | 4.33e+127 | 0.864 | 0 | 0 | 0 | 0.864 |

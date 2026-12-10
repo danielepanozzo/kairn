@@ -53,7 +53,7 @@ endif()
 
 # The exact checks: 20 000 cases per class (a second or two on two threads; the full tier's
 # full.api.upward2.check runs more), each form, and a checked build.
-foreach(_form IN LISTS _upward2_forms checked)
+foreach(_form IN LISTS _upward2_forms ITEMS checked)
   set(_suffix "")
   if(NOT _form STREQUAL "build")
     set(_suffix ".${_form}")

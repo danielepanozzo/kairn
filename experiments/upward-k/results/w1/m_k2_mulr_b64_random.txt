@@ -1,0 +1,11 @@
+b64_sample: op mulr k 2 gen random p 53 emin -1074: 200000 cases (drawn), far 200000, violations 0
+  guard paths (0 canonical; n after n passes; 2 the two-limb normalization): {0: 200000}
+  far, v = 0: 0 (E > 0: 0); far, E >= |v|/8: 0
+  lane 0: E/(u^k|v|)           11.1964  x = [0x1.1786a014275bdp+0, -0x1.8cdcbbd33601ap-53]  y = [0x1.e13168a5d7143p+0, -0x1.d1022bbdbb0fdp-53]  v = 1688614407478923256101353959211746487154298815178743894499847385*2^-209  network z = [0x1.06b4f2e723ba3p+1, -0x1.1c60a56cd6c90p-54]  guarded = [0x1.06b4f2e723ba3p+1, -0x1.1c60a56cd6c90p-54]  path 0
+  lane 0: E/|v|                1.38007e-31  x = [0x1.1786a014275bdp+0, -0x1.8cdcbbd33601ap-53]  y = [0x1.e13168a5d7143p+0, -0x1.d1022bbdbb0fdp-53]  v = 1688614407478923256101353959211746487154298815178743894499847385*2^-209  network z = [0x1.06b4f2e723ba3p+1, -0x1.1c60a56cd6c90p-54]  guarded = [0x1.06b4f2e723ba3p+1, -0x1.1c60a56cd6c90p-54]  path 0
+  lane 1: E/(u^k|v|)           11.1599  x = [0x1.14e60a896a12bp+0, 0x1.dc29af0a9a394p-53]  y = [-0x1.06484acc1c481p+0, -0x1.f2157a25e503ep-53]  v = -227939223095348232922244104137489841302002833885931643883060155*2^-207  network z = [-0x1.1bb1a062de284p+0, -0x1.d9117111772b4p-53]  guarded = [-0x1.1bb1a062de284p+0, -0x1.d9117111772b4p-53]  path 0
+  lane 1: E/|v|                1.37556e-31  x = [0x1.14e60a896a12bp+0, 0x1.dc29af0a9a394p-53]  y = [-0x1.06484acc1c481p+0, -0x1.f2157a25e503ep-53]  v = -227939223095348232922244104137489841302002833885931643883060155*2^-207  network z = [-0x1.1bb1a062de284p+0, -0x1.d9117111772b4p-53]  guarded = [-0x1.1bb1a062de284p+0, -0x1.d9117111772b4p-53]  path 0
+exit 0
+real 4.31
+user 103.91
+sys 0.37

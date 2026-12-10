@@ -47,8 +47,13 @@
 # the kernel it calls is proved or marked (detail::status::NAME); the entry kernels of the family
 # must be exactly those the header names so, and they count as reached by public forms.
 #
+#
+# The same of the round-up interval of four limbs (UPWARD4_CLAIMS, gen/claims_upward4.json, and
+# UPWARD4_HEADER, <kairn/upward4.hpp>; crosscheck.compiled.upward4 and api.upward4.check).
+#
 #   cmake -DRUNNER=... [-DUPWARD_RUNNER=...] -DCLAIMS=gen/claims.json -DKERNELS=gen/kernels
 #         [-DUPWARD2_CLAIMS=gen/claims_upward2.json -DUPWARD2_HEADER=include/kairn/upward2.hpp]
+#         [-DUPWARD4_CLAIMS=gen/claims_upward4.json -DUPWARD4_HEADER=include/kairn/upward4.hpp]
 #         "-DINTERNAL=a;b" "-DNOT_PUBLIC=c;d" "-DPACKED_ONLY=o;p" "-DNOT_CHECKED=e;f"
 #         "-DFOLDS_NOT_PUBLIC=g;h" "-DFOLDS_NOT_CHECKED=i;j" "-DLOOPS=k;l" "-DLOOP_PARTS=m;n"
 #         [-DPACKED_HEADER=...] -P coverage.cmake
@@ -182,6 +187,45 @@ if(UPWARD2_CLAIMS)
   endif()
 endif()
 
+# The round-up interval of four limbs, the same way (UPWARD4_CLAIMS, UPWARD4_HEADER): its entry kernels
+# are the four-limb kernels whose status <kairn/upward4.hpp> names (it names a two-limb one too, the
+# conversion to the default type through two limbs, which the section above counts).
+set(_upward4_entry "")
+if(UPWARD4_CLAIMS)
+  if(NOT UPWARD4_HEADER)
+    message(FATAL_ERROR "UPWARD4_CLAIMS is given without UPWARD4_HEADER")
+  endif()
+  file(READ "${UPWARD4_CLAIMS}" _json4)
+  string(JSON _count4 LENGTH "${_json4}" kernels)
+  math(EXPR _last4 "${_count4} - 1")
+  foreach(_i RANGE ${_last4})
+    string(JSON _k GET "${_json4}" kernels ${_i} name)
+    if(_k IN_LIST _claims OR _k IN_LIST _runner_list)
+      list(APPEND _problems "${_k}, a kernel of ${UPWARD4_CLAIMS}, is also in ${CLAIMS} or in a runner's --list")
+    endif()
+    if(_k IN_LIST _entry)
+      list(APPEND _upward4_entry ${_k})
+    endif()
+  endforeach()
+  file(READ "${UPWARD4_HEADER}" _text4)
+  string(REGEX MATCHALL "status::[a-z0-9_]+_4" _gates "${_text4}")
+  set(_upward4_named "")
+  foreach(_g IN LISTS _gates)
+    string(REPLACE "status::" "" _k "${_g}")
+    if(NOT _k IN_LIST _upward4_named)
+      list(APPEND _upward4_named ${_k})
+    endif()
+  endforeach()
+  list(SORT _upward4_entry)
+  list(SORT _upward4_named)
+  if(NOT _upward4_entry)
+    list(APPEND _problems "${UPWARD4_CLAIMS} has no entry kernel of ${KERNELS}: the scan is broken")
+  endif()
+  if(NOT _upward4_named STREQUAL _upward4_entry)
+    list(APPEND _problems "the entry kernels of ${UPWARD4_CLAIMS}: ${_upward4_entry}; the kernels whose status ${UPWARD4_HEADER} names: ${_upward4_named}")
+  endif()
+endif()
+
 set(_internal ${INTERNAL})
 set(_not_public ${NOT_PUBLIC})
 set(_packed_only ${PACKED_ONLY})
@@ -305,8 +349,8 @@ foreach(_k IN LISTS _entry)
   if(_k IN_LIST _not_checked)
     continue()          # the steps of the folds over arrays of the program: checked above
   endif()
-  if(_k IN_LIST _upward2_entry)
-    continue()          # the round-up interval of two limbs: checked above
+  if(_k IN_LIST _upward2_entry OR _k IN_LIST _upward4_entry)
+    continue()          # the round-up intervals of two and four limbs: checked above
   endif()
   if(_k IN_LIST _runner_internal)
     list(APPEND _problems "${_k} is an entry kernel, but the runner lists it as a building block")
@@ -447,6 +491,11 @@ if(UPWARD2_CLAIMS)
   list(LENGTH _upward2_entry _u2)
   string(APPEND _upward_message "; the ${_u2} entry kernels of the round-up interval of two limbs named by the "
     "operations of <kairn/upward2.hpp>")
+endif()
+if(UPWARD4_CLAIMS)
+  list(LENGTH _upward4_entry _u4)
+  string(APPEND _upward_message "; the ${_u4} entry kernels of the round-up interval of four limbs named by the "
+    "operations of <kairn/upward4.hpp>")
 endif()
 message(STATUS "${_n} kernels reached by public forms, ${_m} building blocks, ${_p} entry kernels not public yet "
   "(${_e} entry kernels in all), ${_q} kernels in none of the runner's lists (not cross-checked "

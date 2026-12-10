@@ -514,11 +514,14 @@ class Machine:
         self._consts = {}
 
     def kernel(self, name):
-        """The kernel of that name, of the upward family and of its two-limb family too, or None."""
+        """The kernel of that name, of the upward family and of its two-limb and four-limb families
+        too, or None."""
         k = self.kernels.get(name)
         if k is None:
             k = getattr(self.kernels, 'upward', {}).get(name)
-        return k if k is not None else getattr(self.kernels, 'upward2', {}).get(name)
+        if k is None:
+            k = getattr(self.kernels, 'upward2', {}).get(name)
+        return k if k is not None else getattr(self.kernels, 'upward4', {}).get(name)
 
     def _checked(self, name, f, inputs):
         """The kernel `name`, once its inputs are checked: as many as it takes, masks and numbers of
@@ -526,7 +529,7 @@ class Machine:
         k = self.kernel(name)
         if k is None:
             raise InterpError(f'unknown kernel {name!r}')
-        if (k.upward or k.upward2) and self.consteval:
+        if (k.upward or k.multi) and self.consteval:
             raise InterpError(f'{name} is of the round-up interval, which is not evaluated in constant '
                               'evaluation (nothing of it is constexpr)')
         if len(inputs) != len(k.input_limbs):

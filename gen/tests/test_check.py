@@ -42,19 +42,26 @@ class Check(unittest.TestCase):
         r = kairn_gen(root, 'check')
         self.assertEqual(r.returncode, 0, r.stderr)
 
-        # A hand edit of any generated file is caught, and named.
+        # A hand edit of any generated file is caught, and named. Every file is edited at once and
+        # checked by one run, which names each file that differs (check compares each file on its
+        # own): one run per file took most of the full tier's time of this test, 63 runs of several
+        # seconds each since the four-limb files.
+        texts = {}
         for rel in build.outputs(common.kernels()):
             path = os.path.join(root, rel)
             with open(path, encoding='utf-8') as f:
-                text = f.read()
-            edited = text.replace('\n', ' \n', 1)
-            self.assertNotEqual(edited, text)
+                texts[rel] = f.read()
+            edited = texts[rel].replace('\n', ' \n', 1)
+            self.assertNotEqual(edited, texts[rel])
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(edited)
-            r = kairn_gen(root, 'check')
-            self.assertNotEqual(r.returncode, 0, rel)
+        r = kairn_gen(root, 'check')
+        self.assertNotEqual(r.returncode, 0)
+        for rel in texts:
             self.assertIn(f'{rel}: differs', r.stderr)
-            with open(path, 'w', encoding='utf-8') as f:
+        self.assertEqual(r.stderr.count(': differs'), len(texts), r.stderr)
+        for rel, text in texts.items():
+            with open(os.path.join(root, rel), 'w', encoding='utf-8') as f:
                 f.write(text)
         self.assertEqual(kairn_gen(root, 'check').returncode, 0)
 

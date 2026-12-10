@@ -30,6 +30,15 @@ What this module adds to the vocabulary of upward.py:
   under the same threshold, r <= RU(RU(W + rel W + abs) / 2));
 - in certain, the point 0 of member (0 is a member of the set: the header's contains_zero).
 
+The four-limb round-up interval (docs/developer/design/upward-k.md, gen/claims_upward4.json, every
+kernel proved since 0.7.0) is read and judged by the same code: a state of k limbs is {"upper": [U0, ..., U(k-1)],
+"nlower": [N0, ..., N(k-1)]}, required upward(U0, ..., U(k-1), N0, ..., N(k-1)); it is canonical
+when both heads are NaN and every later limb a NaN or a zero (the empty set), or when each bound is
+an upper expansion (finite limbs, every adjacent pair an upper pair, zero later limbs after a head
+of magnitude Omega) or +inf followed by zeros, and a <= b. Its conversion to two limbs claims tight
+rounded of a result state of two limbs: each bound the least value of a bound of two limbs at
+least the range's (round_up2). Its width may claim no bound of the excess (no rel, no abs).
+
 Every value is an integer at scale qmin or one of the strings of fmt.py, as everywhere in the
 oracle: no floating-point operation takes part in a verdict.
 """
@@ -37,6 +46,7 @@ oracle: no floating-point operation takes part in a verdict.
 import re
 from fractions import Fraction
 
+from . import directed as D
 from . import extended as XT
 from . import fmt as F
 from . import intervals as IV
@@ -45,6 +55,9 @@ INF, NINF, NAN = F.POS_INF, F.NEG_INF, F.NAN
 NAME = IV.NAME
 UPWARD2_RE = re.compile(r"\s*upward\(\s*(%s)\s*,\s*(%s)\s*,\s*(%s)\s*,\s*(%s)\s*\)\s*\Z"
                         % (NAME, NAME, NAME, NAME))
+# upward(U0, U1, U2, U3, N0, N1, N2, N3): a state of four limbs.
+UPWARD4_RE = re.compile(r"\s*upward\(\s*%s\s*\)\s*\Z" % r"\s*,\s*".join(["(%s)" % NAME] * 8))
+LIMBS = (2, 4)
 
 KNOWN = {"width": {"kind", "of", "set", "intervals", "rel", "abs", "half"}}
 
@@ -68,74 +81,108 @@ def _error(msg):
 
 class Stored2(tuple):
     """A state of two limbs named bound-major: ((UH, UL), (NH, NL)), the names (or the slices) of
-    the two limbs of its upper bound and of its lower bound negated."""
+    the two limbs of its upper bound and of its lower bound negated; and likewise a state of four
+    limbs, ((U0, U1, U2, U3), (N0, N1, N2, N3))."""
     __slots__ = ()
 
 
 # ---------------------------------------------------------------------------
 # States
 
+def bound_k(fmt, limbs):
+    """The value of one bound of a nonempty state of k limbs: an integer at scale qmin for an upper
+    expansion (every adjacent pair an upper pair: finite, z_i = RU(z_i + z_(i+1)) in the format with
+    no largest number, and z_(i+1) = 0 when |z_i| = Omega), INF for +inf followed by zeros; None for
+    any other list."""
+    h, rest = limbs[0], limbs[1:]
+    if h == INF:
+        return INF if all(v == 0 for v in rest) else None
+    if any(type(v) is not int for v in limbs):
+        return None
+    for a, b in zip(limbs, rest):
+        if F.rdir(fmt, a + b, fmt.qmin, True) != a or (abs(a) == fmt.omega and b != 0):
+            return None
+    return sum(limbs)
+
+
 def bound2(fmt, h, l):
     """The value of one bound (h, l) of a nonempty state: an integer at scale qmin for an upper
     pair, INF for (+inf, 0); None for any other pair."""
-    if h == INF:
-        return INF if l == 0 else None
-    if type(h) is not int or type(l) is not int:
-        return None
-    if F.rdir(fmt, h + l, fmt.qmin, True) != h:
-        return None
-    if abs(h) == fmt.omega and l != 0:
-        return None
-    return h + l
+    return bound_k(fmt, (h, l))
 
 
-def state2(fmt, uh, ul, nh, nl):
-    """("empty", INF, NINF), ("nonempty", lo, hi), or None for a quadruple that is not canonical
-    (upward-multi.md, "Values")."""
-    if uh == NAN and nh == NAN:
-        if ul in (NAN, 0) and nl in (NAN, 0):
+def state_k(fmt, U, N):
+    """("empty", INF, NINF), ("nonempty", lo, hi), or None for bounds of k limbs U and N (lists of
+    values) that are not a canonical state (upward-multi.md, "Values"; upward-k.md)."""
+    if U[0] == NAN and N[0] == NAN:
+        if all(v in (NAN, 0) for v in U[1:] + N[1:]):
             return ("empty", INF, NINF)
         return None
-    U, N = bound2(fmt, uh, ul), bound2(fmt, nh, nl)
-    if U is None or N is None:
+    u, n = bound_k(fmt, U), bound_k(fmt, N)
+    if u is None or n is None:
         return None
-    lo = XT.x_neg(N)
-    if XT.x_cmp(lo, 0, U, 0) > 0:
+    lo = XT.x_neg(n)
+    if XT.x_cmp(lo, 0, u, 0) > 0:
         return None
-    return ("nonempty", lo, U)
+    return ("nonempty", lo, u)
 
 
-def defect2(fmt, uh, ul, nh, nl):
-    """What makes a quadruple not canonical, or None."""
-    if uh == NAN and nh == NAN:
-        return None if ul in (NAN, 0) and nl in (NAN, 0) else "an empty set with a second limb not NaN or 0"
-    if NAN in (uh, nh):
+def state2(fmt, *vals):
+    """The state of the values of a state, bound-major (uh, ul, nh, nl; or the eight of four
+    limbs): state_k."""
+    h = len(vals) // 2
+    return state_k(fmt, list(vals[:h]), list(vals[h:]))
+
+
+def _later(k):
+    return "a second limb" if k == 2 else "a later limb"
+
+
+def defect_k(fmt, U, N):
+    """What makes a state of k limbs not canonical, or None."""
+    k = len(U)
+    if U[0] == NAN and N[0] == NAN:
+        return None if all(v in (NAN, 0) for v in U[1:] + N[1:]) else \
+            "an empty set with %s not NaN or 0" % _later(k)
+    if NAN in (U[0], N[0]):
         return "one NaN head"
-    for name, h, l in (("upper", uh, ul), ("negated lower", nh, nl)):
-        if bound2(fmt, h, l) is None:
+    for name, b in (("upper", U), ("negated lower", N)):
+        if bound_k(fmt, b) is None:
+            h, rest = b[0], b[1:]
             if h == NINF:
                 return "a head -inf"
             if h == INF:
-                return "the %s bound +inf with a second limb not 0" % name
-            if type(l) is not int:
-                return "the %s bound's second limb not finite" % name
-            if abs(h) == fmt.omega and l != 0:
-                return "the %s bound's head +-Omega with a second limb not 0" % name
-            return "the %s bound's pair not upper-normalized (h != RU(h + l))" % name
+                return "the %s bound +inf with %s not 0" % (name, _later(k))
+            if any(type(v) is not int for v in rest):
+                return "the %s bound's %s not finite" % (name, "second limb" if k == 2 else "later limbs")
+            if abs(h) == fmt.omega and any(v != 0 for v in rest):
+                return "the %s bound's head +-Omega with %s not 0" % (name, _later(k))
+            if k == 2:
+                return "the %s bound's pair not upper-normalized (h != RU(h + l))" % name
+            i = next(i for i, (a, c) in enumerate(zip(b, rest))
+                     if F.rdir(fmt, a + c, fmt.qmin, True) != a or (abs(a) == fmt.omega and c != 0))
+            return "the %s bound's limbs %d and %d not upper-normalized (z%d != RU(z%d + z%d))" % (
+                name, i, i + 1, i, i, i + 1)
     return "crossed bounds (lower > upper)"
+
+
+def defect2(fmt, *vals):
+    """What makes a quadruple (or the eight values of four limbs) not canonical, or None."""
+    h = len(vals) // 2
+    return defect_k(fmt, list(vals[:h]), list(vals[h:]))
 
 
 def state_of(fmt, x, s):
     """The state of a Stored2 of slices in the values x."""
-    (uh, ul), (nh, nl) = s
-    return state2(fmt, x[uh[0]], x[ul[0]], x[nh[0]], x[nl[0]])
+    U, N = s
+    return state_k(fmt, [x[v[0]] for v in U], [x[v[0]] for v in N])
 
 
 def defect_text(fmt, es, z, s):
     """Why the Stored2 of slices s is not canonical in the values z, counted, as the end of a
     reason."""
-    (uh, ul), (nh, nl) = s
-    vals = (z[uh[0]], z[ul[0]], z[nh[0]], z[nl[0]])
+    U, N = s
+    vals = tuple(z[v[0]] for v in U) + tuple(z[v[0]] for v in N)
     d = defect2(fmt, *vals)
     if d is None:
         return ""
@@ -145,57 +192,75 @@ def defect_text(fmt, es, z, s):
 
 def slices(sl, s):
     """A Stored2 of names as a Stored2 of slices."""
-    (uh, ul), (nh, nl) = s
-    return Stored2(((sl[uh], sl[ul]), (sl[nh], sl[nl])))
+    U, N = s
+    return Stored2((tuple(sl[v] for v in U), tuple(sl[v] for v in N)))
 
 
 def names(s):
-    """The four names of a Stored2, in the order of the claims (uh, ul, nh, nl)."""
-    (uh, ul), (nh, nl) = s
-    return [uh, ul, nh, nl]
+    """The names of a Stored2, in the order of the claims (uh, ul, nh, nl; u0..u3, n0..n3)."""
+    U, N = s
+    return list(U) + list(N)
 
 
 def text(s):
-    (uh, ul), (nh, nl) = s
-    return "(upper %s+%s, nlower %s+%s)" % (uh, ul, nh, nl)
+    U, N = s
+    return "(upper %s, nlower %s)" % ("+".join(U), "+".join(N))
+
+
+def round_up2(fmt, v, s):
+    """The least value of a bound of two limbs at least v (at scale s), at scale qmin (an integer)
+    or INF: h = RU(v) in the format with overflow; h itself at +-Omega (whose second limb is 0);
+    otherwise h + RU(v - h), the second limb the least number at least the rest (then
+    RU(h + l) = h, since v > pred(h)). An infinity stays."""
+    if type(v) is not int:
+        return v
+    q = fmt.qmin
+    h = D.round_overflow(fmt, v, s, "up")
+    if type(h) is not int or abs(h) == fmt.omega:
+        return h
+    m = min(s, q)
+    rest = (v << (s - m)) - (h << (q - m))
+    return h + F.rdir(fmt, rest, m, True)
 
 
 # ---------------------------------------------------------------------------
 # Reading
 
 def is_spec(spec):
-    """{"upper": [UH, UL], "nlower": [NH, NL]}: the form of a state of two limbs."""
+    """{"upper": [UH, UL], "nlower": [NH, NL]}: the form of a state of two limbs (or of four)."""
     return (isinstance(spec, dict) and set(spec) == {"upper", "nlower"}
             and isinstance(spec["upper"], list) and isinstance(spec["nlower"], list))
 
 
 def _spec_names(spec, where, what):
     u, n = spec["upper"], spec["nlower"]
-    if len(u) != 2 or len(n) != 2 or not all(isinstance(v, str) for v in u + n):
-        raise _error("%s: %s: a state of two limbs is {\"upper\": [UH, UL], \"nlower\": [NH, NL]}"
+    if len(u) not in LIMBS or len(n) != len(u) or not all(isinstance(v, str) for v in u + n):
+        raise _error("%s: %s: a state of two limbs is {\"upper\": [UH, UL], \"nlower\": [NH, NL]}, "
+                     "one of four {\"upper\": [U0, U1, U2, U3], \"nlower\": [N0, N1, N2, N3]}"
                      % (where, what))
-    s = Stored2(((u[0], u[1]), (n[0], n[1])))
-    if len(set(names(s))) != 4:
+    s = Stored2((tuple(u), tuple(n)))
+    if len(set(names(s))) != 2 * len(u):
         raise _error("%s: %s names a limb twice" % (where, what))
     return s
 
 
 def read_requirement(kernel, r, limbs):
     """upward(UH, UL, NH, NL), of the extended domain: appended to kernel.requires as
-    ("upward2", UH, UL, NH, NL) and to kernel.upward2_requires; True when r is one."""
-    m = UPWARD2_RE.match(r)
+    ("upward2", UH, UL, NH, NL) and to kernel.upward2_requires; True when r is one. Likewise
+    upward(U0, U1, U2, U3, N0, N1, N2, N3), a state of four limbs, ("upward2", U0, ..., N3)."""
+    m = UPWARD2_RE.match(r) or UPWARD4_RE.match(r)
     if m is None:
         return False
-    ns = [m.group(i) for i in range(1, 5)]
+    ns = list(m.groups())
     for name in ns:
         if name not in kernel.input_names or name in kernel.masks:
             raise _error("%s: requirement %r: %s is not a limb input" % (kernel.name, r, name))
         if limbs[name] != 1:
-            raise _error("%s: requirement %r: a state of two limbs is four inputs of one limb each"
-                         % (kernel.name, r))
+            raise _error("%s: requirement %r: a state of %s limbs is %d inputs of one limb each"
+                         % (kernel.name, r, "two" if len(ns) == 4 else "four", len(ns)))
     if not kernel.extended:
         raise _error("%s: requirement %r belongs to the extended domain" % (kernel.name, r))
-    if len(set(ns)) != 4:
+    if len(set(ns)) != len(ns):
         raise _error("%s: requirement %r names an input twice" % (kernel.name, r))
     used = {x for t in kernel.upward2_requires for x in t} | {x for t in kernel.upward_requires for x in t}
     if used & set(ns):
@@ -219,7 +284,7 @@ def outputs(kernel, spec, where, what):
     s = _spec_names(spec, where, what)
     for n in names(s):
         if IV._limb_output(kernel, n, where, what) != 1:
-            raise _error("%s: %s: a state of two limbs is four outputs of one limb each" % (where, what))
+            raise _error("%s: %s: a state of k limbs is 2k outputs of one limb each" % (where, what))
     return s
 
 
@@ -228,10 +293,12 @@ def outputs(kernel, spec, where, what):
 
 def read_width(e, kernel, raw, where):
     """width: of (a one-limb output), set (the name of the state), intervals (that state), rel and
-    abs (constants), half (the radius)."""
+    abs (constants; both, or neither for no bound of the excess: the four-limb width of stage 1),
+    half (the radius)."""
     if not kernel.extended:
         raise _error("%s: width belongs to the extended domain" % where)
-    IV._require(raw, ("of", "set", "intervals", "rel", "abs"), where)
+    IV._require(raw, ("of", "set", "intervals") + (("rel", "abs") if "rel" in raw or "abs" in raw else ()),
+                where)
     e.iv = False          # planned by upward.plan_entry (check.Plan), not by intervals.py
     e.up = True
     e.consts = {}
@@ -242,18 +309,20 @@ def read_width(e, kernel, raw, where):
     e.set_name = raw["set"]
     if e.set_name not in e.intervals or not isinstance(e.intervals[e.set_name], Stored2):
         raise _error("%s: set is the name of the state of two limbs of intervals" % where)
-    IV._const_field(e, raw, "rel", where)
-    IV._const_field(e, raw, "abs", where)
+    if "rel" in raw:
+        IV._const_field(e, raw, "rel", where)
+        IV._const_field(e, raw, "abs", where)
     e.half = IV._true_flag(raw, "half", where)
-    e.label = "width(%s) of %s %s, rel %s, abs %s%s" % (
-        e.of[0], e.set_name, text(e.intervals[e.set_name]), e.consts["rel"][1], e.consts["abs"][1],
+    e.label = "width(%s) of %s %s, %s%s" % (
+        e.of[0], e.set_name, text(e.intervals[e.set_name]),
+        ("rel %s, abs %s" % (e.consts["rel"][1], e.consts["abs"][1])) if e.consts else "no bound of the excess",
         ", half (the radius)" if e.half else "")
 
 
 def plan_width(pl, e, claims):
     c = {"state": slices(pl.in_slices, e.intervals[e.set_name]), "out": pl.out_slices[e.of[0]][0],
          "half": e.half}
-    if pl.in_scope:
+    if pl.in_scope and e.consts:
         c["consts"] = IV.constants(e, pl.fmt, claims)
     return c
 

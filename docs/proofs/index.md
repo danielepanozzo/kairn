@@ -210,6 +210,47 @@ lists:
   outputs are finite and have the values of the real model's sum of two intervals
   (`Upward2RealSumKernels.add_2`; a second limb is zero where its head is not below $\Omega$),
   on which the sum's theorem in `IeeeUpward2Sum.v` rests;
+- the round-up interval of four limbs, `kairn::upward::Interval<double, 4>` of `kairn/upward4.hpp`
+  (the plan and its decisions:
+  [Four limbs rounded upward, proved for every number of limbs](../developer/design/upward-k.md)),
+  and its proofs. `proofs/gen/Upward4Model.v` and `proofs/gen/Upward4Statements.v`, generated: its 21
+  kernels as functions of Flocq's binary floating-point numbers, each statement of a listing a named
+  value (`Ulet.v`, which `UletWalk.v` walks one statement at a time), and one statement `K_spec` per
+  kernel, in the vocabulary over lists of limbs of `proofs/theories/IeeeUpwardVocabularyK.v`, written
+  by hand. **All 21 kernels have the theorem of their statement**, in Flocq's model on all values,
+  which `proofs/gen/Upward4Audit.v` checks: the sum, the difference, the sum with a number, the width
+  and the radius (`IeeeUpward4Sum.v`, on `IeeeUpward4SumSteps.v`, `IeeeUpward4SumLane.v` and
+  `IeeeUpward4SumWalk.v`); the negation, the constructor, the conversions from and to the round-up
+  intervals of one and two limbs and the bounds (`IeeeUpward4Exact.v`); the predicates
+  (`IeeeUpward4Predicates.v`); the conversion from the default interval of two limbs
+  (`IeeeUpward4FromInterval.v`); and the four products: their slow path `upward_mul_special_4`, the
+  one-limb product on the heads, each bound padded with three limbs $+0$ (`IeeeUpward4MulSpecial.v`,
+  on `IeeeUpward4MulFacts.v`), the product `upward_mul_4` (`IeeeUpward4Mul.v`, on
+  `IeeeUpward4MulSteps.v`, `IeeeUpward4MulLane.v` and `IeeeUpward4MulWalk.v`), the product by a number
+  `upward_mul_num_4` (`IeeeUpward4MulNum.v`, on `IeeeUpward4MulNumLane.v` and
+  `IeeeUpward4MulNumWalk.v`) and the square `upward_sqr_4` (`IeeeUpward4Sqr.v`, on
+  `IeeeUpward4SqrWalk.v`); all on the facts about states of any number of limbs of
+  `IeeeUpwardKFacts.v`. Over the real numbers, for every number of limbs $k$, in the model of the
+  two-limb files (every operation rounded upward, no overflow): `UpwardKReal.v` (the networks: the
+  building blocks, the sum, the product, the test of the invariant, the fallback and the guarded
+  forms), `UpwardKRealSum.v` and `UpwardKRealMul.v` (the sum and the product upper bounds of the
+  exact ones, for all real inputs), `UpwardKRealInvariant.v` (canonical lists of limbs and their
+  order), `UpwardKRealGuard.v` (the guarded sum and product canonical, for every $k$),
+  `UpwardKRealInstances.v` (at two limbs the generic networks are the two-limb real model),
+  `UpwardKRealUnfold.v` (one step of each definition on named values), `UpwardKRealPasses.v` and
+  `UpwardKRealPassesNet.v` (for $k \ge 3$, from precision 4 and with $2k + 1 \le 2^p$, the guarded
+  sum needs at most $k - 2$ renormalization passes and never its fallback),
+  `UpwardKRealSumExcess.v` (the width bound of the sum, [below](#what-is-proved-and-in-which-model)),
+  and, at three and four limbs only, `UpwardKRealMulExcess.v` (the blocks and renormalizations of the
+  product), `UpwardKRealMulExcess3.v` and `UpwardKRealMulExcess4.v` (the product's networks and its
+  width bound above a threshold on the result) and `UpwardKRealMulExcessLimbs.v` (the same bound under
+  a condition on the operands' limbs, at every size of the result; [below](#what-is-proved-and-in-which-model)).
+  And `IeeeUpward4Glue.v` and `IeeeUpward4MulGlue.v`: one lane of the generated sum, written in the
+  real model statement by statement, computes the generic guarded sum at $k = 4$ (`add4_lane`), and
+  one lane of the generated product the generic guarded product (`mul4_lane`). The kernels' theorems
+  are proved by a direct argument on the listings in Flocq's model rather than through these links,
+  which are kept as audited theorems (chosen by the steps of the four-limb work; the owner was
+  informed on 2026-12-09 and may reverse it);
 - `proofs/third_party/mr22/`, five files of the machine-checked proofs of double-word additions by
   Muller and Rideau ([MR22](../developer/design/phase0/references.md#mr22), MIT license), which the
   proofs of the two additions use
@@ -265,7 +306,10 @@ Then it runs the audit, in six steps, each of which stops the build on a failure
    kernels, those of two limbs included: the real-model files, the operations of its listings,
    the bridge between the two models, the example that joins a generated kernel to it, the
    lemmas the theorems of the two-limb kernels rest on, the machine forms' proofs of the two
-   properties that the square's and the arrays' product's statements add (above).
+   properties that the square's and the arrays' product's statements add (above), and of four
+   limbs the links of a lane of the sum and of the product to the generic networks, the real
+   model's theorems for every number of limbs (the passes and the width bound of the sum), and
+   the width bound of the product at three and four limbs.
 4. **A negative control**: `proofs/audit/Bad.v`, a false theorem closed with `Admitted`, must be
    rejected by both checks.
 5. **The IEEE-model theorem of every kernel that accepts infinite and NaN operands**, from the
@@ -281,15 +325,16 @@ Then it runs the audit, in six steps, each of which stops the build on a failure
    `proofs/gen/UpwardAudit.v`, like step 2: `K_audit : K_spec := K_correct` and
    `Print Assumptions K_correct`, for each of its kernels that the claims mark proved.
 
-Before these steps, it compiles the generated `proofs/gen/Upward2Audit.v`, the same audit for the
-kernels of the round-up interval of two limbs, like step 2: `K_audit : K_spec := K_correct` and
-`Print Assumptions K_correct` for each of its 21 kernels, each of whose descriptions names its
-theorem (`ieee_theorem`).
+Before these steps, it compiles the generated `proofs/gen/Upward2Audit.v` and
+`proofs/gen/Upward4Audit.v`, the same audit for the kernels of the round-up intervals of two and of
+four limbs, like step 2: `K_audit : K_spec := K_correct` and `Print Assumptions K_correct` for each
+of their 21 kernels, each of whose descriptions names its theorem (`ieee_theorem`).
 
 What it prints, after the compilation lines, shortened where it says `...` (a run of this version):
 
 ```text
 == assumptions of the theorem of every two-limb kernel of the round-up interval
+== assumptions of the theorem of every four-limb kernel of the round-up interval
   ok           upward_add_2_correct: 4 axioms
       allowed      ClassicalDedekindReals.sig_forall_dec
       allowed      ClassicalDedekindReals.sig_not_dec
@@ -298,7 +343,7 @@ What it prints, after the compilation lines, shortened where it says `...` (a ru
   ok           upward_add_num_2_correct: 4 axioms
   ...
 == text scan of the proof files
-  157 files: no Admitted, admit, Axiom or Parameter
+  197 files: no Admitted, admit, Axiom or Parameter
 == assumptions of every theorem that establishes a generated statement
   ok           acc_add_1_correct: 4 axioms
       allowed      ClassicalDedekindReals.sig_forall_dec
@@ -521,6 +566,79 @@ operations the listings add are defined and their facts proved on all values, an
 `IeeeBridgeUp.v` carries a run of the real model to Flocq's, in one direction: where no value
 of the real run reaches $2^{e_{\max}}$, the values in Flocq's model are finite and equal to
 those of the real model (`IeeeUpward2Glue.v` does it for the generated model of `upward_add_2`).
+
+**The round-up interval of four limbs: its 21 kernels are proved, for soundness (stage 1), two of
+them from precision 4.** Its kernels have generated models and statements in Flocq's model
+(`proofs/gen/Upward4Model.v`, `Upward4Statements.v`), and each has its theorem, with exactly the
+generated statement as its type, in Flocq's model on all values (finite limbs, zeros of both signs,
+infinities, NaN, overflow), which the audit checks (`proofs/gen/Upward4Audit.v`); no statement
+assumes more of an operation than every statement does. The statements of the arithmetic (the sum,
+the difference, the sum with a number, the products, the product by a number, the square, the width
+and the radius) are the design page's [stage 1](../developer/design/upward-k.md#claims): the result
+is a canonical state (I1), empty exactly when an operand is (I2), containing every value of the
+operation on members of the operands (I3), and bounded only where the exact range is within
+$\Omega$ (I5′); the width and the radius are NaN for the empty set, $+\infty$ for an unbounded
+interval, and at least the exact width (half of it). **No statement of the arithmetic bounds how
+far a result is from the exact one**: the four-limb kernels state no width bound. The conversions'
+statements do: to one and two limbs and the bounds, the narrowest state of fewer limbs around the
+operand; the negation, exact; and from the default interval of two limbs, each bound within
+$16u^4\lvert v\rvert$ of the bound $v$ when both bounds are at most $2^{e_{\max}-1}$ in magnitude.
+**The product `upward_mul_4` and the square `upward_sqr_4` are proved from precision 4**
+(`min_precision`, [decision 22](../developer/design/upward-k.md#decisions)), which binary32 and
+binary64 meet, and the 19 other kernels at every precision: at precision 1 those two statements are
+false (the result of a lane whose leading product passes the test below $\Omega$ can overflow in its
+head, so it is not canonical: the [design page](../developer/design/upward-k.md#the-minimum-precision-of-the-products)
+gives the smallest cases, which `gen/tests/test_upward4.py` pins); at precisions 2 and 3 they are not
+proved, and no violation was found in 16,382,044 cases. The kernels are generated for binary64 only.
+
+**The width bound of the sum is proved in the real model, for every number of limbs, and not carried
+to the IEEE statements.** `UpwardKRealSumExcess.v`, in the real model of the generic networks
+(every operation rounded upward, gradual underflow, no overflow), for canonical operands $x$ and $y$
+of $k \ge 3$ limbs, the guarded sum with $m \ge k - 1$ levels gathered exactly (the shipped $m = 3$ at
+four limbs), from precision 4 and with $2k + 1 \le 2^p$, and with no hypothesis on underflow: the
+excess $E$ of the result over the exact sum $v$ is at least 0 and at most $D_k(u^k\lvert v\rvert +
+u^{k+1}(\lvert x\rvert + \lvert y\rvert))$, $\lvert x\rvert$ and $\lvert y\rvert$ the magnitudes of
+the operands' values, $D_k$ an explicit constant, $D_3 = 4480$ and $D_4 = 66176$
+(`gadd_excess_mixed`, the form the owner chose for the sum's claim,
+[decision 21](../developer/design/upward-k.md#decisions)); with its corollaries, relative to the
+operands alone and, where the operands cancel by less than a whole limb, $\lvert v\rvert \ge
+u(\lvert x\rvert + \lvert y\rvert)$, relative to the result alone; and `gadd_width`, the width of an
+interval sum whose two lanes are such sums. No term in $\eta$: every rounding of the network is of a
+sum of numbers of the format. The constants are not sharp (the probe measured at most 6.53 in place of
+$D_4$). The step that would carry the bound to the IEEE statements of the four-limb sums is not done,
+so their statements claim no width.
+
+**The width bound of the product is proved in the real model at three and four limbs, under a
+condition on the operands' limbs, and not carried to the IEEE statements.**
+`UpwardKRealMulExcessLimbs.v`, in the same real model, for every guard depth and from precision 7:
+for operands $P = (a_0, a_1, \ldots)$ and $Q = (b_0, b_1, \ldots)$ of one lane of the interval
+product (`lane3`, `lane4`: both canonical with values at least zero, or one canonical with value at
+most zero and the other the negation of such a list, in either order) that meet the condition on the
+limbs (`limbs3`, `limbs4`): $\eta \le \rho^{k+1}\lvert a_0b_0\rvert$, $\rho = 2u$ (in binary64 a
+heads' product of at least $2^{-866}$ at three limbs and $2^{-814}$ at four), and $a_1b_1 \le 0$ or
+$\lvert a_0b_1\rvert + \lvert a_1b_0\rvert \ge 16\eta$ at three limbs, $64\eta$ at four, the guarded
+product is canonical (its network needs no pass) and its excess $E$ over the exact product $v$
+satisfies $0 \le E \le 768u^3\lvert v\rvert$ (`mul3_limbs`) and $0 \le E \le 10752u^4\lvert v\rvert$
+(`mul4_limbs`), **at every size of $v$**, with no term in $\eta$; `mul3_limbs_width`,
+`mul4_limbs_width` (the width of an interval product of two such lanes) and `mul3_limbs_zero`,
+`mul4_limbs_zero` (both operands containing zero: the greater of two lanes' results) in the same
+form. This is the form the owner chose for the product's claim
+([decisions 23 and 24](../developer/design/upward-k.md#decisions)). In the two lanes of operands of
+opposite signs $a_1b_1 \le 0$ always (`limbs3_mirror`, `limbs3_oppl`, `limbs4_mirror`,
+`limbs4_oppl`), so the heads' condition is all they need. The theorems of the first form, with a
+threshold on $\lvert v\rvert$ in place of the condition (`mul3_lane`, `mul4_lane`, in
+`UpwardKRealMulExcess3.v` and `UpwardKRealMulExcess4.v`), are kept. **Outside the condition the
+bound is false**, at results of ordinary size: in binary64 $P = Q = (0.875, -2^{-1074}, 0)$ has an
+excess of about $1.3u^2\lvert v\rvert$, $\lvert v\rvert \approx 0.766$, the accuracy of two limbs
+(the same at four limbs with a fourth limb 0, which `gen/tests/test_upward4.py` pins through the
+listings). The constants are not sharp (the probe's searches bound them below by 61 and 127).
+The theorems are about the shapes of a lane's operands; they are not yet linked to the case table of
+the kernels, nor carried to their IEEE statements, so **no kernel's statement claims a width**.
+**Not for every number of limbs**: the bound is false for the generic product from six limbs (its
+level 2 gathers the products by `two_sum3`, which loses a positive product of two tails far below the
+level's largest at about $\rho^3$ times that largest), and five limbs are neither proved nor refuted;
+the proof is on the generic definitions instantiated at three and four limbs
+(`experiments/upward-k/README.md`, section 17).
 
 ## Sums and dot products of arrays
 

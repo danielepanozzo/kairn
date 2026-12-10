@@ -1,0 +1,9 @@
+mode hyb p 3 emin -16 heads in [2^-1, 2^1) k 4 m 3: 77121 expansions, 5947648641 pairs
+cases 2979228290 violations 0 not-canonical 0 (fallback paths: renorm 0, two-limb 0)
+excess/(u^k|v| + eta) max 102.6
+excess/(u^k|v|) max 53.74 [|v| >= 2^(emin+p(k+1))]; excess/(u^k(|x|+|y|)) max 128.3; excess/eta (small v) max 513.4; after fallback: rel 53.74, relops 128.3
+per lane: rel max first lane (tails <= 0) 53.74, mirror lane 45.14; variant 1 stride 1
+worst rel: x = 1.25 -0.21875 -0.01953125 -0.000244140625  y = 1.25 -0.21875 -0.0234375 -0.00146484375
+real 43.90
+user 4206.08
+sys 0.50

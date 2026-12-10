@@ -1,0 +1,30 @@
+{
+ "schema": 1,
+ "forms": ["sse2", "neon", "numbers"],
+ "arrays": ["upward_add_4", "upward_sub_4", "upward_mul_4"],
+ "fallbacks": ["upward_fallback_4_cold"],
+ "guarded": ["upward_add_4", "upward_add_num_4", "upward_mul_4", "upward_mul_num_4", "upward_radius_4", "upward_sqr_4", "upward_sub_4", "upward_width_4"],
+ "kernels": {
+  "upward_add_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_add_num_4": null,
+  "upward_bounds_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_empty_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_from_upward1_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_from_upward2_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_make_4": null,
+  "upward_mul_special_4": {"sse2": {"fused": 0, "mul": 4}, "neon": {"fused": 0, "mul": 4}, "numbers": {"fused": 0, "mul": 8}},
+  "upward_mul_4": null,
+  "upward_mul_num_4": null,
+  "upward_neg_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_negative_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_positive_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_radius_4": {"sse2": {"fused": 0, "mul": 1}, "neon": {"fused": 0, "mul": 1}, "numbers": {"fused": 0, "mul": 1}},
+  "upward_sqr_4": null,
+  "upward_sub_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_to_upward1_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_to_upward2_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_width_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_zero_4": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},
+  "upward_from_interval_4": null
+ }
+}

@@ -198,12 +198,14 @@ is written, and tested, often in exact arithmetic:
   program's responsibility, by the owner's decision of 2026-11-24; the header's self-check and the
   assertions of a checked build are evidence of the rest, not a proof of it
   ([The self-check](upward.md#the-self-check)).
-- **Everything in the experimental headers** of `kairn/experimental/`, the interval of four limbs
-  rounded upward, which is **NOT VERIFIED**: it ships without proofs by the owner's decision recorded
-  on 2026-11-28, has no kernel, claim or statement, and is tested by exact checks only; a file opts in
-  to include it ([Four limbs rounded upward](experimental.md#what-is-machine-checked-so-far)). The
-  round-up interval of two limbs is not among them: its kernels are generated and their statements
-  are on the [proofs page](../proofs/index.md).
+- **How wide a result of the round-up interval of four limbs is.** Its 21 kernels are proved
+  ([proofs page](../proofs/index.md)), but what they state is soundness: each result is a canonical
+  state that contains every exact result on members of the operands, on all values. None of their
+  statements says how close a result is to the exact one: the width bound of the sum is proved in
+  the real model, for every number of limbs, and not yet carried to the kernels' statements, and no
+  width bound of the product is proved ([Four limbs](upward.md#four-limbs)). The experimental
+  headers of `kairn/experimental/`, which shipped without proofs in versions 0.5.0 and 0.6.0, are
+  removed ([the removed experimental headers](experimental.md)).
 
 One more thing is not machine-checked, by design: that what Kairn states of the functions named
 after IEEE 1788 is the standard's meaning. Each statement is proved as it is written; that it is
@@ -232,11 +234,11 @@ have no marked form: each compiles only while its kernels are proved.
 **In this version every kernel of the default types is proved**, so none of their operations needs
 the marker; [the reference](../reference/index.md) gives the status of every kernel, those of the
 opt-in round-up interval of one limb included, and the [proofs page](../proofs/index.md) that of
-each kernel of two limbs, all proved too, so that none of its operations needs the marker either.
-The experimental headers are not kernels and are outside this
-mechanism: no operation of theirs is proved, the marker does not apply to them, and a file opts in
-to them with `KAIRN_EXPERIMENTAL_UNVERIFIED` instead ([Four limbs rounded
-upward](experimental.md)). A program can ask all the same, at compile time:
+each kernel of two and of four limbs, all proved too, so that none of their operations needs the
+marker either. The experimental headers of `kairn/experimental/` of earlier versions, which had no
+kernel and which a file opted in to with `KAIRN_EXPERIMENTAL_UNVERIFIED`, are removed
+([the removed experimental headers](experimental.md)). A program can ask all the same, at compile
+time:
 
 ```cpp
 --8<-- "docs/examples/cpp/concepts_correctness.cpp:has_sum"

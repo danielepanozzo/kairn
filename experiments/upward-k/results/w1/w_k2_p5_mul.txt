@@ -1,0 +1,41 @@
+mode mul p 5 emin -60 k 2 m 1 ylo 0 D 0 tmin -55 stride 1: 13056 x, 13056 y (each lane)
+== product, first lane (P, Q >= 0, tails <= 0), guarded: cases 170459136, violations 0, far 72577376 (far with |v| >= 2^(emin+p(k+1)): 72577376)
+  guard paths (0 canonical; n after n passes; 2 the two-limb normalization), all: 0: 170459136; far: 0: 72577376
+  far, v = 0: 0 cases, with E > 0: 0 (max E/eta 0)
+  far, E >= |v|/8: 0 cases
+  v = 0 with E > 16 eta: 0; with E > 64 eta: 0 (no finite result-relative A)
+least constants (the worst case of each; limbs and v exact, m*2^e):
+  far: E/(u^k|v|)            12.0975  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  far, |v|>=T: E/(u^k|v|)    12.0975  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  far, network: E/(u^k|v|)   12.0975  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  all: (E-16eta)/(u^k|v|)    12.0975  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  all: (E-64eta)/(u^k|v|)    12.0975  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  far: E/(u^k S)             12.0975  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  all: (E-16eta)/(u^k S)     12.0975  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  all: (E-64eta)/(u^k S)     12.0975  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  far: E/(u^k|v|+u^(k+1)S)   11.7309  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  all: (E-16eta)/mix         11.7309  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  all: (E-64eta)/mix         11.7309  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+  far: E/|v|                 0.011814  x = [19*2^-4, -29*2^-9]  y = [27*2^-4, -25*2^-9]  v = 485781*2^-18  network z = [15*2^-3, 0]  guarded = [15*2^-3, 0]  path 0
+== product, mirror lane (P >= 0 with tails >= 0, Q <= 0), guarded: cases 170668032, violations 0, far 72945664 (far with |v| >= 2^(emin+p(k+1)): 72945664)
+  guard paths (0 canonical; n after n passes; 2 the two-limb normalization), all: 0: 170668032; far: 0: 72945664
+  far, v = 0: 0 cases, with E > 0: 0 (max E/eta 0)
+  far, E >= |v|/8: 0 cases
+  v = 0 with E > 16 eta: 0; with E > 64 eta: 0 (no finite result-relative A)
+least constants (the worst case of each; limbs and v exact, m*2^e):
+  far: E/(u^k|v|)            10.3907  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  far, |v|>=T: E/(u^k|v|)    10.3907  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  far, network: E/(u^k|v|)   10.3907  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  all: (E-16eta)/(u^k|v|)    10.3907  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  all: (E-64eta)/(u^k|v|)    10.3907  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  far: E/(u^k S)             10.3907  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  all: (E-16eta)/(u^k S)     10.3907  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  all: (E-64eta)/(u^k S)     10.3907  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  far: E/(u^k|v|+u^(k+1)S)   10.0758  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  all: (E-16eta)/mix         10.0758  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  all: (E-64eta)/mix         10.0758  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+  far: E/|v|                 0.0101471  x = [19*2^-4, 15*2^-8]  y = [-17*2^-4, -15*2^-8]  v = -91553*2^-16  network z = [-11*2^-3, -1*2^-7]  guarded = [-11*2^-3, -1*2^-7]  path 0
+exit 0
+real 5.35
+user 405.05
+sys 0.17

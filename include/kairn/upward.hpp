@@ -553,11 +553,12 @@ KAIRN_GEN_POP_WARNINGS
 KAIRN_GEN_PUSH_WARNINGS
 namespace kairn::upward {
 
-// The round-up intervals of K limbs of T: K = 1 here, for float and double, and K = 2 for double in
-// kairn/upward2.hpp (docs/developer/design/upward-multi.md, "The interface"). The limb count is
-// defaulted, so that Interval<T> and View<T> are the one-limb types. The template below is the
-// one-limb type; Interval<double, 2> and View<double, 2> are specializations of kairn/upward2.hpp,
-// and any other K refuses to compile.
+// The round-up intervals of K limbs of T: K = 1 here, for float and double, K = 2 for double in
+// kairn/upward2.hpp (docs/developer/design/upward-multi.md, "The interface") and K = 4 for double in
+// kairn/upward4.hpp (docs/developer/design/upward-k.md). The limb count is defaulted, so that
+// Interval<T> and View<T> are the one-limb types. The template below is the one-limb type;
+// Interval<double, 2>, View<double, 2>, Interval<double, 4> and View<double, 4> are specializations
+// of those headers, and any other K refuses to compile.
 template <class T, int K = 1>
 class Interval;
 template <class T, int K = 1>
@@ -584,7 +585,8 @@ struct raw_t {
 inline constexpr raw_t raw{};
 
 // The conversion of an interval of K limbs to one limb, for the explicit constructor of
-// Interval<T> below: declared here, defined by the header of K limbs (kairn/upward2.hpp for K = 2),
+// Interval<T> below: declared here, defined by the header of K limbs (kairn/upward2.hpp for K = 2,
+// kairn/upward4.hpp for K = 4),
 // with `proved`, whether its kernel is proved, and run(x), the interval of one limb.
 template <class T, int K>
 struct narrowing;
@@ -928,15 +930,19 @@ KAIRN_FORCEINLINE Interval<T> mul(std::type_identity_t<T> t, const Interval<T>& 
 /// operations.
 ///
 /// The limb count K is defaulted to 1: Interval<T> is Interval<T, 1>. The round-up interval of two
-/// limbs, Interval<double, 2>, is declared by kairn/upward2.hpp (docs/concepts/upward.md); the
-/// conversion from it to this type is the explicit constructor below.
+/// limbs, Interval<double, 2>, is declared by kairn/upward2.hpp (docs/concepts/upward.md), and that of
+/// four limbs, Interval<double, 4>, by kairn/upward4.hpp; the conversion from either to this type is
+/// the explicit constructor below.
 template <class T, int K>
 class Interval {
-    static_assert(K == 1 || (K == 2 && std::is_same_v<T, double>),
-                  "kairn::upward::Interval<T, K>: K is 1 (kairn/upward.hpp), or 2 with T double (include "
-                  "kairn/upward2.hpp, which declares kairn::upward::Interval<double, 2>)");
+    static_assert(K == 1 || ((K == 2 || K == 4) && std::is_same_v<T, double>),
+                  "kairn::upward::Interval<T, K>: K is 1 (kairn/upward.hpp), or 2 or 4 with T double (include "
+                  "kairn/upward2.hpp or kairn/upward4.hpp, which declare kairn::upward::Interval<double, 2> and "
+                  "kairn::upward::Interval<double, 4>)");
     static_assert(K != 2 || !std::is_same_v<T, double>,
                   "kairn::upward::Interval<double, 2> is declared by kairn/upward2.hpp: include it");
+    static_assert(K != 4 || !std::is_same_v<T, double>,
+                  "kairn::upward::Interval<double, 4> is declared by kairn/upward4.hpp: include it");
     static_assert(::kairn::detail::limb<T>, "kairn::upward::Interval<T>: T is float or double");
 
     using pair_type = detail::pair<T>;
@@ -983,10 +989,10 @@ public:
     /// The same with a marked operand.
     explicit Interval(const ::kairn::Unverified<::kairn::Interval<T, 1>>& x) noexcept
         : Interval(detail::from_interval(x.value)) {}
-    /// The round-up interval of two limbs X (kairn/upward2.hpp, Interval<double, 2>) as one limb, by
-    /// the two-limb kernel that header names for it: the heads (uh, nh), the tightest numbers above
-    /// the upper bound and the negated lower bound, so the narrowest one-limb interval that contains
-    /// X. Exact. Explicit: a conversion by name.
+    /// The round-up interval of two limbs X (kairn/upward2.hpp, Interval<double, 2>), or of four
+    /// (kairn/upward4.hpp, Interval<double, 4>), as one limb, by the kernel that header names for it:
+    /// the heads, the tightest numbers above the upper bound and the negated lower bound, so the
+    /// narrowest one-limb interval that contains X. Exact. Explicit: a conversion by name.
     template <class U, int J>
         requires(std::is_same_v<U, T> && J != 1 && detail::narrowing<U, J>::proved)
     explicit Interval(const Interval<U, J>& x) noexcept : Interval(detail::narrowing<U, J>::run(x)) {}
@@ -1129,14 +1135,18 @@ public:
 /// T is float or double for a view written, const float or const double for a view read; a view of
 /// T converts to a view of const T. External linkage. The limb count K is defaulted to 1: View<T> is
 /// View<T, 1>; the views of two limbs, View<double, 2> and View<const double, 2>, are declared by
-/// kairn/upward2.hpp.
+/// kairn/upward2.hpp, and those of four limbs, View<double, 4> and View<const double, 4>, by
+/// kairn/upward4.hpp.
 template <class T, int K>
 struct View {
-    static_assert(K == 1 || (K == 2 && std::is_same_v<std::remove_const_t<T>, double>),
-                  "kairn::upward::View<T, K>: K is 1 (kairn/upward.hpp), or 2 with T double or const double "
-                  "(include kairn/upward2.hpp, which declares kairn::upward::View<double, 2>)");
+    static_assert(K == 1 || ((K == 2 || K == 4) && std::is_same_v<std::remove_const_t<T>, double>),
+                  "kairn::upward::View<T, K>: K is 1 (kairn/upward.hpp), or 2 or 4 with T double or const double "
+                  "(include kairn/upward2.hpp or kairn/upward4.hpp, which declare kairn::upward::View<double, 2> and "
+                  "kairn::upward::View<double, 4>)");
     static_assert(K != 2 || !std::is_same_v<std::remove_const_t<T>, double>,
                   "kairn::upward::View<double, 2> is declared by kairn/upward2.hpp: include it");
+    static_assert(K != 4 || !std::is_same_v<std::remove_const_t<T>, double>,
+                  "kairn::upward::View<double, 4> is declared by kairn/upward4.hpp: include it");
     static_assert(::kairn::detail::limb<std::remove_const_t<T>>, "kairn::upward::View<T>: T is float or double, or const");
     T* upper;             ///< The upper bounds u.
     T* nlower;            ///< The negated lower bounds n.
@@ -2222,9 +2232,9 @@ KAIRN_DETAIL_NOINLINE inline const char* selftest_advice() noexcept {
 }
 
 // The self-check of the round-up interval of K limbs, K > 1, run by self_test() after the one-limb
-// probes: nothing here; the header of K limbs (kairn/upward2.hpp for K = 2) specializes it with its
-// probes, so that self_test() in a file that includes it checks that file's copies of its operations
-// too. In this unnamed namespace, as self_test(), so that each file has its own. Tag delays the
+// probes: nothing here; the header of K limbs (kairn/upward2.hpp for K = 2, kairn/upward4.hpp for
+// K = 4) specializes it with its probes, so that self_test() in a file that includes it checks that
+// file's copies of its operations too. In this unnamed namespace, as self_test(), so that each file has its own. Tag delays the
 // instantiation to self_test()'s, after the headers of the file.
 template <int K, class Tag>
 struct selftest_limbs {
@@ -2261,7 +2271,9 @@ namespace {
 /// interval of two limbs follow: each of its kernels against the generator's interpreter on fixed
 /// operands, read through volatile objects and written as literals, those that round to nearest
 /// outside the upward scope; an operation merged with one before its scope, or moved below its end;
-/// each function on arrays against the operators (kairn/upward2.hpp, "The self-check").
+/// each function on arrays against the operators (kairn/upward2.hpp, "The self-check"). In a file
+/// that includes kairn/upward4.hpp, the same checks of four limbs follow those of two
+/// (kairn/upward4.hpp, "The self-check").
 ///
 /// Its limits: it tests its own copies of the operations, not every place where the program uses
 /// them; a compiler can move code in a program where it did not in the self-check's own shapes; on
@@ -2299,6 +2311,7 @@ inline ::kairn::Status self_test() noexcept {
     if (!detail::selftest_moves<double>(s) || !detail::selftest_moves<float>(s)) return s;
     if (!detail::selftest_arrays<double>(s) || !detail::selftest_arrays<float>(s)) return s;
     if (!detail::selftest_limbs<2, Tag>::run(s)) return s;
+    if (!detail::selftest_limbs<4, Tag>::run(s)) return s;
     return s;
 }
 

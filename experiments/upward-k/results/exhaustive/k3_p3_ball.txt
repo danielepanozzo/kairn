@@ -1,0 +1,8 @@
+mode ball p 3 emin -14 heads in [2^-1, 2^2) k 3 m 2: 13953 expansions, 194686209 pairs
+cases 194686209 violations 0 not-canonical 0 (fallback paths: renorm 0, two-limb 0)
+excess/(u^k|v| + eta) max 21.46
+excess/(u^k|v|) max 5.027; spread w/(u^k|v|) max 159.9; w/(u^k(|x|+|y|)) max 25.13; cheap spread/(u^k|v|) max 159.9; excess/eta (small v) max 56
+worst rel: x = 3.5 -0.15625 -0.00341796875  y = -2.5 -0.4375 -0.0546875
+real 9.90
+user 631.09
+sys 0.05

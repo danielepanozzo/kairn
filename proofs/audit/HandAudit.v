@@ -2264,3 +2264,203 @@ Print Assumptions IeeeUpward2MulSel2.assemble.
 Print Assumptions IeeeUpward2MulSel2.ok_case.
 Print Assumptions IeeeUpward2MulSel2.sel2_main.
 
+(* Round-up expansions of k limbs, for every k, in the real model (theories/UpwardKReal.v and the
+   files below): the sum add_k (UpwardKRealSum.v); the invariant, the signs of the head, the
+   truncation, one list per value and the order of canonical lists, lexmax and its listing's form
+   (UpwardKRealInvariant.v); the repaired product mul_k, with the errors of two_sum3 and the
+   counting of its terms (UpwardKRealMul.v); the test, the fallback, the guarded sum and product,
+   the sign tests of the case table and the greater of two guarded candidates
+   (UpwardKRealGuard.v); the instances at two limbs (add_r, pair_mul, lexmax) and four
+   (UpwardKRealInstances.v). *)
+From Kairn Require UpwardKReal UpwardKRealSum UpwardKRealInvariant UpwardKRealMul.
+From Kairn Require UpwardKRealGuard UpwardKRealInstances.
+Print Assumptions UpwardKRealSum.add_k_upper.
+Print Assumptions UpwardKRealSum.add_k_length.
+Print Assumptions UpwardKRealSum.add_k_format.
+Print Assumptions UpwardKRealSum.add_k_last.
+Print Assumptions UpwardKRealSum.add_k_tail_nonpos.
+Print Assumptions UpwardKRealInvariant.pairs_strong.
+Print Assumptions UpwardKRealInvariant.strong_pairs.
+Print Assumptions UpwardKRealInvariant.canonical_strong.
+Print Assumptions UpwardKRealInvariant.head_round.
+Print Assumptions UpwardKRealInvariant.head_nonpos_iff.
+Print Assumptions UpwardKRealInvariant.head_sign.
+Print Assumptions UpwardKRealInvariant.tail_nonpos.
+Print Assumptions UpwardKRealInvariant.truncate.
+Print Assumptions UpwardKRealInvariant.canonical_unique.
+Print Assumptions UpwardKRealInvariant.lexlt_iff.
+Print Assumptions UpwardKRealInvariant.lexmax_value.
+Print Assumptions UpwardKRealInvariant.lexmax_canonical.
+Print Assumptions UpwardKRealInvariant.lexmax_sel_eq.
+Print Assumptions UpwardKRealInvariant.lexmax_sel_value.
+Print Assumptions UpwardKRealMul.two_sum3_err_nonpos.
+Print Assumptions UpwardKRealMul.levels_chain_perm.
+Print Assumptions UpwardKRealMul.levels_chain_sum.
+Print Assumptions UpwardKRealMul.mul_k_upper.
+Print Assumptions UpwardKRealMul.mul_k_length.
+Print Assumptions UpwardKRealMul.mul_k_format.
+Print Assumptions UpwardKRealMul.mul_k_last.
+Print Assumptions UpwardKRealMul.mul_k_tail_nonpos.
+Print Assumptions UpwardKRealGuard.test_pairs.
+Print Assumptions UpwardKRealGuard.pairs_test.
+Print Assumptions UpwardKRealGuard.fallback_two_correct.
+Print Assumptions UpwardKRealGuard.safe_n_correct.
+Print Assumptions UpwardKRealGuard.safe_correct.
+Print Assumptions UpwardKRealGuard.safe_n_canonical.
+Print Assumptions UpwardKRealGuard.gadd_correct.
+Print Assumptions UpwardKRealGuard.gmul_correct.
+Print Assumptions UpwardKRealGuard.gmul_opp_l.
+Print Assumptions UpwardKRealGuard.le0_canonical.
+Print Assumptions UpwardKRealGuard.lexmax_sel_upper.
+Print Assumptions UpwardKRealGuard.zero_zero_guarded.
+Print Assumptions UpwardKRealInstances.add_k_2_is_add_r.
+Print Assumptions UpwardKRealInstances.mul_k_2_is_pair_mul.
+Print Assumptions UpwardKRealInstances.lexmax_sel_2_is_lexmax.
+Print Assumptions UpwardKRealInstances.gadd_2.
+Print Assumptions UpwardKRealInstances.gmul_2.
+Print Assumptions UpwardKRealInstances.add_r_from_generic.
+Print Assumptions UpwardKRealInstances.pair_mul_from_generic.
+Print Assumptions UpwardKRealInstances.guarded_add_4.
+Print Assumptions UpwardKRealInstances.guarded_mul_4.
+
+(* The link of one lane of the four-limb products to the guarded generic product of the real model
+   (IeeeUpward4MulGlue.v, mul4_lane: the lane's statements, each an equation, compute gmul 2 P Q),
+   block by block with UpwardKRealUnfold.v; stage 2 rests on it (docs/developer/design/upward-k.md,
+   "Linking each size to the generic definitions"). *)
+From Kairn Require IeeeUpward4MulGlue.
+Print Assumptions IeeeUpward4MulGlue.mul4_lane.
+
+(* The four-limb round-up interval in the IEEE model, beside the theorems of its generated
+   statements, which proofs/gen/Upward4Audit.v lists. The link of the listings of the sums to the
+   generic definitions in the real model (theories/IeeeUpward4Glue.v): a lane of upward_add_4,
+   of upward_sub_4 and of upward_add_num_4 is the guarded generic sum gadd 3, the width the head
+   of one, the radius that head times up(1/2); and the steps of the bridge of each operation
+   on finite operands. The blocks of the direct argument of the sums, for any number of limbs
+   where they are lists (IeeeUpward4SumSteps.v), the lanes of the two listings on all values
+   (IeeeUpward4SumLane.v), the kernels' lanes after the walk, the difference's on the lanes of y
+   exchanged (IeeeUpward4SumWalk.v), and up(1/2) for every precision (IeeeUpward4Sum.v). *)
+From Kairn Require IeeeUpward4Glue IeeeUpward4SumSteps IeeeUpward4SumLane IeeeUpward4SumWalk.
+From Kairn Require IeeeUpward4Sum.
+Print Assumptions IeeeUpward4Glue.add4_lane.
+Print Assumptions IeeeUpward4Glue.add_num4_lane.
+Print Assumptions IeeeUpward4Glue.sub4_lane.
+Print Assumptions IeeeUpward4Glue.width4_lane.
+Print Assumptions IeeeUpward4Glue.radius4_lane.
+Print Assumptions IeeeUpward4Glue.g_add.
+Print Assumptions IeeeUpward4Glue.g_sub.
+Print Assumptions IeeeUpward4Glue.g_min.
+Print Assumptions IeeeUpward4Glue.g_max.
+Print Assumptions IeeeUpward4Glue.g_abs.
+Print Assumptions IeeeUpward4Glue.g_le.
+Print Assumptions IeeeUpward4Glue.g_lt.
+Print Assumptions IeeeUpward4Glue.g_eq.
+Print Assumptions IeeeUpward4Glue.g_sel.
+Print Assumptions IeeeUpward4SumSteps.ts_w.
+Print Assumptions IeeeUpward4SumSteps.fts_w.
+Print Assumptions IeeeUpward4SumSteps.addn_block.
+Print Assumptions IeeeUpward4SumSteps.casc_block.
+Print Assumptions IeeeUpward4SumSteps.test_pair.
+Print Assumptions IeeeUpward4SumSteps.test2.
+Print Assumptions IeeeUpward4SumSteps.ru_pairs_upper.
+Print Assumptions IeeeUpward4SumSteps.specials_k.
+Print Assumptions IeeeUpward4SumLane.add4_lane_ieee.
+Print Assumptions IeeeUpward4SumLane.add_num4_lane_ieee.
+Print Assumptions IeeeUpward4SumWalk.upward_add_4_lanes.
+Print Assumptions IeeeUpward4SumWalk.upward_sub_4_lanes.
+Print Assumptions IeeeUpward4SumWalk.upward_add_num_4_lanes.
+Print Assumptions IeeeUpward4Sum.up_half_4.
+
+(* The passes of the guarded sum of k limbs, for every k, in the real model: a pass on a list
+   with the invariant is exact, and is canonical or a shift; with P_hyp, k - 2 passes suffice and
+   the fallback is never reached; aligned lists are renormalized exactly into canonical ones
+   (UpwardKRealPasses.v). The sum's network gives P_hyp for canonical operands, every k >= 3 and
+   every m, under 4 <= prec and 2k + 1 <= 2^prec (UpwardKRealPassesNet.v). *)
+From Kairn Require UpwardKRealPasses UpwardKRealPassesNet.
+Print Assumptions UpwardKRealPasses.carry_chain.
+Print Assumptions UpwardKRealPasses.pass_step.
+Print Assumptions UpwardKRealPasses.passes_suffice.
+Print Assumptions UpwardKRealPasses.safe_from_P.
+Print Assumptions UpwardKRealPasses.gadd_from_P.
+Print Assumptions UpwardKRealPasses.vsum_cr.
+Print Assumptions UpwardKRealPasses.vsum_aligned.
+Print Assumptions UpwardKRealPasses.renorm_aligned.
+Print Assumptions UpwardKRealPasses.renorm_zero_head.
+Print Assumptions UpwardKRealPasses.top_P.
+Print Assumptions UpwardKRealPassesNet.heads_ok.
+Print Assumptions UpwardKRealPassesNet.zipw_ok.
+Print Assumptions UpwardKRealPassesNet.gather_lev.
+Print Assumptions UpwardKRealPassesNet.lev_aligned.
+Print Assumptions UpwardKRealPassesNet.head_mult.
+Print Assumptions UpwardKRealPassesNet.add_k_P.
+Print Assumptions UpwardKRealPassesNet.gadd_k_passes.
+
+(* The excess of the guarded sum of k limbs, for every k >= 3, in the real model: the MIXED bound
+   2^(k+2) u^k |v| + D_k u^(k+1) (|x| + |y|), no term for underflow, for m >= k - 1 and under
+   4 <= prec and 2k + 1 <= 2^prec; its corollaries relative to the operands, to the result, and the
+   width of an interval sum of two lanes (UpwardKRealSumExcess.v). *)
+From Kairn Require UpwardKRealSumExcess.
+Print Assumptions UpwardKRealSumExcess.err_rel.
+Print Assumptions UpwardKRealSumExcess.RU_rel.
+Print Assumptions UpwardKRealSumExcess.canon_geo.
+Print Assumptions UpwardKRealSumExcess.casc_exact.
+Print Assumptions UpwardKRealSumExcess.heads_exact.
+Print Assumptions UpwardKRealSumExcess.gather_main.
+Print Assumptions UpwardKRealSumExcess.renorm_excess.
+Print Assumptions UpwardKRealSumExcess.renorm_top_excess.
+Print Assumptions UpwardKRealSumExcess.excess_algebra.
+Print Assumptions UpwardKRealSumExcess.add_k_excess_rho.
+Print Assumptions UpwardKRealSumExcess.gadd_excess.
+Print Assumptions UpwardKRealSumExcess.gadd_excess_mixed.
+Print Assumptions UpwardKRealSumExcess.gadd_excess_operands.
+Print Assumptions UpwardKRealSumExcess.gadd_excess_result.
+Print Assumptions UpwardKRealSumExcess.gadd_width.
+Print Assumptions UpwardKRealSumExcess.sum_D_3.
+Print Assumptions UpwardKRealSumExcess.sum_D_4.
+
+(* The excess of the guarded product of three and four limbs, in the real model, above a
+   threshold (k >= 6 is false, k = 5 not proved): the blocks and the renormalizations
+   (UpwardKRealMulExcess.v); the result canonical (no pass) and the excess at most 88 rho^3 and
+   640 rho^4 times the heads' product (mul3_core, mul4_core); relative to the value, 768 u^3 |v|
+   and 10752 u^4 |v|, in the three lanes of the case table, and the interval's width
+   (UpwardKRealMulExcess3.v, UpwardKRealMulExcess4.v); the same under a condition on the limbs
+   of the operands instead of a threshold on the result, at every size of the result
+   (UpwardKRealMulExcessLimbs.v). *)
+From Kairn Require UpwardKRealMulExcess UpwardKRealMulExcess3 UpwardKRealMulExcess4.
+From Kairn Require UpwardKRealMulExcessLimbs.
+Print Assumptions UpwardKRealMulExcess.prod_pair.
+Print Assumptions UpwardKRealMulExcess.ts_spec.
+Print Assumptions UpwardKRealMulExcess.tsn_spec.
+Print Assumptions UpwardKRealMulExcess.ts3_spec.
+Print Assumptions UpwardKRealMulExcess.top_exact.
+Print Assumptions UpwardKRealMulExcess.rchain_err.
+Print Assumptions UpwardKRealMulExcess.rsum_err.
+Print Assumptions UpwardKRealMulExcess.renorm3.
+Print Assumptions UpwardKRealMulExcess.renorm4.
+Print Assumptions UpwardKRealMulExcess3.mul3_net.
+Print Assumptions UpwardKRealMulExcess3.mul3_core.
+Print Assumptions UpwardKRealMulExcess3.mul3_gen.
+Print Assumptions UpwardKRealMulExcess3.mul3_width_first.
+Print Assumptions UpwardKRealMulExcess3.mul3_width_mirror.
+Print Assumptions UpwardKRealMulExcess3.mul3_width_oppl.
+Print Assumptions UpwardKRealMulExcess3.mul3_lane.
+Print Assumptions UpwardKRealMulExcess3.mul3_width.
+Print Assumptions UpwardKRealMulExcess3.mul3_width_zero.
+Print Assumptions UpwardKRealMulExcess4.mul4_net.
+Print Assumptions UpwardKRealMulExcess4.mul4_core.
+Print Assumptions UpwardKRealMulExcess4.mul4_gen.
+Print Assumptions UpwardKRealMulExcess4.mul4_width_first.
+Print Assumptions UpwardKRealMulExcess4.mul4_width_mirror.
+Print Assumptions UpwardKRealMulExcess4.mul4_width_oppl.
+Print Assumptions UpwardKRealMulExcess4.mul4_lane.
+Print Assumptions UpwardKRealMulExcess4.mul4_width.
+Print Assumptions UpwardKRealMulExcess4.mul4_width_zero.
+Print Assumptions UpwardKRealMulExcessLimbs.limbs3_mirror.
+Print Assumptions UpwardKRealMulExcessLimbs.limbs3_oppl.
+Print Assumptions UpwardKRealMulExcessLimbs.limbs4_mirror.
+Print Assumptions UpwardKRealMulExcessLimbs.limbs4_oppl.
+Print Assumptions UpwardKRealMulExcessLimbs.mul3_limbs.
+Print Assumptions UpwardKRealMulExcessLimbs.mul3_limbs_width.
+Print Assumptions UpwardKRealMulExcessLimbs.mul3_limbs_zero.
+Print Assumptions UpwardKRealMulExcessLimbs.mul4_limbs.
+Print Assumptions UpwardKRealMulExcessLimbs.mul4_limbs_width.
+Print Assumptions UpwardKRealMulExcessLimbs.mul4_limbs_zero.

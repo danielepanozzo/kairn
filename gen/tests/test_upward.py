@@ -855,13 +855,9 @@ def _run(job):
     return count, failures
 
 
-_pool = None
-
-
 def exhaustive(names, fmts, forms=('sel', 'nm')):
     """Every kernel of `names` on every case of each format, in each form of max_nl that it computes
     (one for a kernel without one): {(kernel, format, form): (cases, failures)}."""
-    global _pool
     ks = common.kernels()
     jobs = []
     for name in names:
@@ -872,10 +868,8 @@ def exhaustive(names, fmts, forms=('sel', 'nm')):
             step = max(1, n // (4 * common.JOBS))
             for form in (forms if has_max else forms[:1]):
                 jobs += [(name, fmt, form, i, min(n, i + step)) for i in range(0, n, step)]
-    if _pool is None:
-        _pool = ProcessPoolExecutor(max_workers=common.JOBS)
     out = {}
-    for job, (count, failures) in zip(jobs, _pool.map(_run, jobs)):
+    for job, (count, failures) in zip(jobs, common.pool().map(_run, jobs)):
         key = job[:3]
         c, fs = out.get(key, (0, []))
         out[key] = (c + count, fs + failures)
@@ -996,7 +990,7 @@ def oracle_run(names, fmts):
     {(kernel, format, form): lines}, and the reports of the pieces the oracle failed."""
     global _oracle_pool
     if _oracle_pool is None:
-        _oracle_pool = ProcessPoolExecutor(max_workers=max(1, common.JOBS // 2))
+        _oracle_pool = ProcessPoolExecutor(max_workers=common.workers(2))
     jobs = oracle_jobs(names, fmts)
     lines, failed = {}, []
     for job, (n, status, report) in zip(jobs, _oracle_pool.map(oracle_piece, jobs)):

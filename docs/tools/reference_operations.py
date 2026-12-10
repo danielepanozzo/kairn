@@ -103,6 +103,16 @@ GROUPS = [
      "own (`gen/claims_upward2.json`), each stated in the IEEE model only; where one limb's bounds are exactly "
      "rounded, the statement bounds how far each bound of the result is from the exact one. "
      "[Two limbs](upward.md#two-limbs) says how to read their pages."),
+    ("upward4", "The round-up interval of four limbs",
+     "`kairn/upward4.hpp`, an opt-in header that includes `kairn/upward2.hpp` and requires the same options (GCC "
+     "and Clang `-frounding-math`; MSVC is refused), `double` only: `kairn::upward::Interval<double, 4>`, one "
+     "interval whose bounds are each the exact sum of four `double`s, stored as its upper bound and its lower bound "
+     "negated, and computed under the rounding mode upward, which the scopes of `kairn/upward.hpp` set "
+     "([Four limbs](../concepts/upward.md#four-limbs)). Its kernels are a family of their own, with claims of their "
+     "own (`gen/claims_upward4.json`), each stated in the IEEE model only; the statements of the arithmetic claim "
+     "soundness only: the result contains the exact range, and no statement says how far a bound of a sum, a "
+     "product, a square, a width or a radius is from the exact one. [Four limbs](upward.md#four-limbs) says how to "
+     "read their pages."),
     ("blocks", "Building blocks on T",
      "Functions of `float` and `double` (`kairn/blocks.hpp`) for a program's own tests of exactness, its own "
      "radius arithmetic, and bounds rounded down or up without changing the rounding mode. Each is one call of "
@@ -1637,6 +1647,154 @@ EXACT += [
     exact("upward2", "`X`, the same bits, after a barrier on its registers: a computation on the result happens after "
           "the most recent boundary of a scope ([Code next to a scope's boundary](../concepts/upward.md#code-next-to-a-scopes-boundary))",
           form("pass(X)", U2, result=U2)),
+]
+
+# The round-up interval of four limbs (kairn/upward4.hpp, kairn::upward::Interval<double, 4>): its
+# kernels have claims of their own (gen/claims_upward4.json) and pages of their own, printed apart from
+# the others', as for two limbs; `double` only. Every form is in namespace kairn::upward. The header
+# names the kernel of each operation (docs/developer/design/upward-k.md, "The other kernels"); the
+# conversion to the default type, to_interval, has no kernel of its own: it is upward_to_upward2_4,
+# then upward_to_interval_2 of two limbs.
+U4 = "upward::Interval<double, 4>"
+UW4 = "upward::View<double, 4>"
+UR4 = "upward::View<const double, 4>"
+UPWARD4_ARRAYS = ("a function on arrays, called by its qualified name (`kairn::upward::add` and the others): element "
+                  "by element on views of eight plain arrays, the four limbs of the upper bounds and of the negated "
+                  "lower bounds, with the kernel's form on arrays; as for one and two limbs, it holds its own scope, so "
+                  "it may be called where the mode is to nearest, the views have the same length, and `z` has, for "
+                  "each view read, the same eight arrays (in place) or none that overlaps them, its own eight not "
+                  "overlapping each other ([Four limbs](" + UPWARD_CONCEPT_PAGE + "#four-limbs)); not `constexpr`")
+
+UPWARD4_KERNELS = {
+    # --- Constructors and conversions -------------------------------------------------------------
+    "upward_make_4": page(
+        "upward4", "A round-up interval of four limbs from two values of double",
+        form("upward::Interval<double, 4>(lo, hi)", D, D, result=U4, note=UPWARD_EXACT),
+        form("upward::Interval<double, 4>(a)", D, result=U4,
+             note="implicit; $\\mathit{lo} = \\mathit{hi} = a$, so the whole line for an infinite $a$ or a NaN, as "
+                  "`Interval<double, 2>(a)`; " + UPWARD_EXACT),
+        form("from_bounds(lo, hi)", D, D, result=U4,
+             note="`upward::Interval<double, 4>::from_bounds(lo, hi)`, the same set as "
+                  "`upward::Interval<double, 4>(lo, hi)`, under the name of the default type; " + UPWARD_EXACT)),
+    "upward_from_upward1_4": page(
+        "upward4", "A round-up interval of one limb as four limbs",
+        form("upward::Interval<double, 4>(X)", U21, result=U4, note="explicit; " + UPWARD_EXACT)),
+    "upward_from_upward2_4": page(
+        "upward4", "A round-up interval of two limbs as four limbs",
+        form("upward::Interval<double, 4>(X)", U2, result=U4, note="explicit; " + UPWARD_EXACT)),
+    "upward_to_upward1_4": page(
+        "upward4", "A round-up interval of four limbs as one limb",
+        form("upward::Interval<double>(X)", U4, result=U21,
+             note="explicit, a constructor of `kairn/upward.hpp`; the heads: the narrowest interval of one limb that "
+                  "contains $X$; " + UPWARD_EXACT)),
+    "upward_to_upward2_4": page(
+        "upward4", "A round-up interval of four limbs as two limbs",
+        form("upward::Interval<double, 2>(X)", U4, result=U2,
+             note="explicit, a constructor of `kairn/upward2.hpp`; the first two limbs of each bound: the narrowest "
+                  "interval of two limbs that contains $X$; " + UPWARD_EXACT),
+        form("to_interval(X)", U4, result=I22,
+             note="`kairn::upward::to_interval(X)`: this kernel, then "
+                  "[`upward_to_interval_2`](upward_to_interval_2.md) of two limbs on its result, a composition of the "
+                  "two not machine-checked as one statement; " + UPWARD2_NEAREST)),
+    "upward_from_interval_4": page(
+        "upward4", "A round-up interval of four limbs from a default interval of two limbs",
+        form("from_interval<4>(X)", I22, result=U4,
+             note="`kairn::upward::from_interval<4>(X)`, the number of limbs given (`from_interval(X)` is the "
+                  "conversion to two limbs); " + UPWARD_ROUNDS)),
+    "upward_bounds_4": page(
+        "upward4", "The bounds of a round-up interval of four limbs, rounded outward",
+        form("X.lower()", U4, result=D, note="$z_l$, the lower bound rounded down; " + UPWARD_EXACT),
+        form("X.upper()", U4, result=D, note="$z_u$, the upper bound rounded up; " + UPWARD_EXACT)),
+    # --- Predicates -----------------------------------------------------------------------------
+    "upward_empty_4": page(
+        "upward4", "Whether a round-up interval of four limbs is empty",
+        form("X.is_empty()", U4, result="bool", note=UPWARD_EXACT)),
+    "upward_positive_4": page(
+        "upward4", "Whether a round-up interval of four limbs is certainly positive",
+        form("X.certainly_positive()", U4, result="bool", note=UPWARD_EXACT)),
+    "upward_negative_4": page(
+        "upward4", "Whether a round-up interval of four limbs is certainly negative",
+        form("X.certainly_negative()", U4, result="bool", note=UPWARD_EXACT)),
+    "upward_zero_4": page(
+        "upward4", "Whether a round-up interval of four limbs contains zero",
+        form("X.contains_zero()", U4, result="bool", note=UPWARD_EXACT)),
+    # --- Arithmetic -----------------------------------------------------------------------------
+    "upward_neg_4": page(
+        "upward4", "The negation of a round-up interval of four limbs",
+        form("-X", U4, result=U4, note=UPWARD_EXACT),
+        form("t - X", D, U4, result=U4,
+             note="$-(X + (-t))$, with `upward_add_num_4`; " + UPWARD_COMPOSED + "; " + UPWARD_ROUNDS)),
+    "upward_add_4": page(
+        "upward4", "The sum of two round-up intervals of four limbs",
+        form("X + Y", U4, U4, result=U4, note=UPWARD_ROUNDS),
+        form("X += Y", U4, U4, result=U4, note=UPWARD_ROUNDS),
+        form("add(z, x, y)", UW4, UR4, UR4, result="void", note=UPWARD4_ARRAYS)),
+    "upward_sub_4": page(
+        "upward4", "The difference of two round-up intervals of four limbs",
+        form("X - Y", U4, U4, result=U4, note=UPWARD_ROUNDS),
+        form("X -= Y", U4, U4, result=U4, note=UPWARD_ROUNDS),
+        form("sub(z, x, y)", UW4, UR4, UR4, result="void", note=UPWARD4_ARRAYS)),
+    "upward_add_num_4": page(
+        "upward4", "A round-up interval of four limbs plus a double",
+        form("X + t", U4, D, result=U4, note=UPWARD_ROUNDS),
+        form("t + X", D, U4, result=U4, note=UPWARD_EXCHANGED + "; " + UPWARD_ROUNDS),
+        form("X += t", U4, D, result=U4, note=UPWARD_ROUNDS),
+        form("X - t", U4, D, result=U4, note="$X + (-t)$, an exact negation of $t$; " + UPWARD_ROUNDS),
+        form("X -= t", U4, D, result=U4, note="$X + (-t)$; " + UPWARD_ROUNDS),
+        form("t - X", D, U4, result=U4,
+             note="$-(X + (-t))$, with `upward_neg_4`; " + UPWARD_COMPOSED + "; " + UPWARD_ROUNDS)),
+    "upward_mul_4": page(
+        "upward4", "The product of two round-up intervals of four limbs",
+        form("X * Y", U4, U4, result=U4,
+             note="where a leading product is not finite and below the largest finite `double` in magnitude, the "
+                  "kernel calls `upward_mul_special_4`; " + UPWARD_ROUNDS),
+        form("X *= Y", U4, U4, result=U4, note=UPWARD_ROUNDS),
+        form("mul(z, x, y)", UW4, UR4, UR4, result="void",
+             note="each element the set the operator gives, the same statement (the bits of the NaNs of an empty set "
+                  "may differ); " + UPWARD4_ARRAYS)),
+    "upward_mul_special_4": page(
+        "upward4", "The product of two round-up intervals of four limbs, its slow path",
+        form("X * Y", U4, U4, result=U4,
+             note="through `upward_mul_4`, which calls this kernel where a leading product is not finite and below "
+                  "the largest finite `double` in magnitude (an operand empty or unbounded, $0 \\cdot \\infty$, an "
+                  "overflow); " + UPWARD_ROUNDS)),
+    "upward_mul_num_4": page(
+        "upward4", "A round-up interval of four limbs times a double",
+        form("X * t", U4, D, result=U4, note=UPWARD_ROUNDS),
+        form("t * X", D, U4, result=U4, note=UPWARD_EXCHANGED + "; " + UPWARD_ROUNDS),
+        form("X *= t", U4, D, result=U4, note=UPWARD_ROUNDS)),
+    "upward_sqr_4": page(
+        "upward4", "The square of a round-up interval of four limbs",
+        form("sqr(X)", U4, result=U4,
+             note="`kairn::upward::sqr(X)`, tighter than `X * X` where $X$ contains zero in its interior; "
+                  + UPWARD_ROUNDS)),
+    "upward_width_4": page(
+        "upward4", "An upper bound of the width of a round-up interval of four limbs",
+        form("width(X)", U4, result=D, note="`kairn::upward::width(X)`; " + UPWARD_ROUNDS)),
+    "upward_radius_4": page(
+        "upward4", "An upper bound of the radius of a round-up interval of four limbs",
+        form("radius(X)", U4, result=D, note="`kairn::upward::radius(X)`; " + UPWARD_ROUNDS)),
+}
+
+# The operations of kairn/upward4.hpp that call no kernel of four limbs.
+EXACT += [
+    exact("upward4", "the point 0: $[0, 0]$, every limb $+0$",
+          form("upward::Interval<double, 4>()", result=U4)),
+    exact("upward4", "the empty set, every limb a NaN, and the whole line, $(+\\infty, 0, 0, 0)$ twice",
+          form("upward::Interval<double, 4>::empty(), upward::Interval<double, 4>::whole()", result=U4)),
+    exact("upward4", "the limbs $(u_0, n_0, u_1, n_1, u_2, n_2, u_3, n_3)$ read from `p[0]` to `p[7]` (a canonical "
+          "state, checked when `KAIRN_CHECKS` is 1) and written there, every bit kept",
+          form("upward::Interval<double, 4>::from_limbs(p), X.to_limbs(p)", "const double*", result=U4)),
+    exact("upward4", "whether both heads are finite, from their bit patterns: a nonempty bounded interval; not "
+          "machine-checked",
+          form("X.is_finite()", U4, result="bool")),
+    exact("upward4", "the eight arrays of a view, the four limbs of the upper bounds and of the negated lower bounds, "
+          "and its length; owns nothing ([Four limbs](../concepts/upward.md#four-limbs))",
+          form("upward::View<double, 4>(u0, u1, u2, u3, n0, n1, n2, n3, n)", "double*", "double*", "double*",
+               "double*", "double*", "double*", "double*", "double*", "std::size_t", result=UW4)),
+    exact("upward4", "`X`, the same bits, after a barrier on its registers: a computation on the result happens after "
+          "the most recent boundary of a scope ([Code next to a scope's boundary](../concepts/upward.md#code-next-to-a-scopes-boundary))",
+          form("pass(X)", U4, result=U4)),
 ]
 
 PAGES = [
