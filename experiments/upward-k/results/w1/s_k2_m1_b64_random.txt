@@ -1,0 +1,14 @@
+b64_sample: op sum k 2 m 1 gen random p 53 emin -1074: 200000 cases (drawn), far 200000, violations 0
+  guard paths (0 canonical; n after n passes; 2 the two-limb normalization): {0: 200000}
+  far, v = 0: 0 (E > 0: 0); far, E >= |v|/8: 0
+  by depth d = floor(log2(S/|v|)/p), far cases: 0: 200000
+  E/(u^k S)                    3.84884  x = [-0x1.021a79dbf9981p+0, -0x1.f86faa1e6ef1dp-78]  y = [0x1.a7c2f07f81626p-72, -0x1.d02da4186408cp-125]  v = -48283977439245625482287219540956752649199715675639843*2^-175  network z = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  guarded = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  path 0
+  E/(u^k|v| + u^(k+1) S)       3.84884  x = [-0x1.021a79dbf9981p+0, -0x1.f86faa1e6ef1dp-78]  y = [0x1.a7c2f07f81626p-72, -0x1.d02da4186408cp-125]  v = -48283977439245625482287219540956752649199715675639843*2^-175  network z = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  guarded = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  path 0
+  E/(u^k|v|)                   3.84884  x = [-0x1.021a79dbf9981p+0, -0x1.f86faa1e6ef1dp-78]  y = [0x1.a7c2f07f81626p-72, -0x1.d02da4186408cp-125]  v = -48283977439245625482287219540956752649199715675639843*2^-175  network z = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  guarded = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  path 0
+  E/|v|                        4.74406e-32  x = [-0x1.021a79dbf9981p+0, -0x1.f86faa1e6ef1dp-78]  y = [0x1.a7c2f07f81626p-72, -0x1.d02da4186408cp-125]  v = -48283977439245625482287219540956752649199715675639843*2^-175  network z = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  guarded = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  path 0
+  depth  0: E/(u^(k+1) S)      3.46672e+16  x = [-0x1.021a79dbf9981p+0, -0x1.f86faa1e6ef1dp-78]  y = [0x1.a7c2f07f81626p-72, -0x1.d02da4186408cp-125]  v = -48283977439245625482287219540956752649199715675639843*2^-175  network z = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  guarded = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  path 0
+  depth  0: E/(u^k|v|)         3.84884  x = [-0x1.021a79dbf9981p+0, -0x1.f86faa1e6ef1dp-78]  y = [0x1.a7c2f07f81626p-72, -0x1.d02da4186408cp-125]  v = -48283977439245625482287219540956752649199715675639843*2^-175  network z = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  guarded = [-0x1.021a79dbf9980p+0, -0x1.ffffcc03d9c50p-53]  path 0
+exit 0
+real 12.89
+user 190.36
+sys 0.21

@@ -5,6 +5,7 @@
 UpkDefs.v
 UpkSum.v
 UpkInvariant.v
+UpkPasses.v
 UpkBall.v
 UpkInstances.v
 UpkUnrolled.v
