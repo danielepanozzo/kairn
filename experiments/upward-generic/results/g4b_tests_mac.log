@@ -1,0 +1,61 @@
+== kairn-gen test -k test_upward_generic, Apple clang 21 and GCC 16, Apple M3 Max
+..............................
+----------------------------------------------------------------------
+Ran 30 tests in 108.821s
+
+OK
+exit 0
+
+==   its builds
+K=2 c++ -O2 -ffp-contract=off -frounding-math: 1.2 s, status 0
+K=2 c++ -O3 -ffp-contract=fast -frounding-math: 1.2 s, status 0
+K=2 g++-16 -O2 -ffp-contract=off -frounding-math: 1.7 s, status 0
+K=2 g++-16 -O3 -ffp-contract=fast -frounding-math: 1.8 s, status 0
+K=3 c++ -O2 -ffp-contract=off -frounding-math: 1.5 s, status 0
+K=3 c++ -O3 -ffp-contract=fast -frounding-math: 1.5 s, status 0
+K=3 g++-16 -O2 -ffp-contract=off -frounding-math: 2.4 s, status 0
+K=3 g++-16 -O3 -ffp-contract=fast -frounding-math: 2.7 s, status 0
+K=4 c++ -O2 -ffp-contract=off -frounding-math: 3.1 s, status 0
+K=4 c++ -O3 -ffp-contract=fast -frounding-math: 3.2 s, status 0
+K=4 g++-16 -O2 -ffp-contract=off -frounding-math: 5.5 s, status 0
+K=4 g++-16 -O3 -ffp-contract=fast -frounding-math: 6.1 s, status 0
+K=5 c++ -O2 -ffp-contract=off -frounding-math: 2.7 s, status 0
+K=5 c++ -O3 -ffp-contract=fast -frounding-math: 2.7 s, status 0
+K=5 g++-16 -O2 -ffp-contract=off -frounding-math: 5.5 s, status 0
+K=5 g++-16 -O3 -ffp-contract=fast -frounding-math: 5.8 s, status 0
+K=6 c++ -O2 -ffp-contract=off -frounding-math: 5.5 s, status 0
+K=6 c++ -O3 -ffp-contract=fast -frounding-math: 5.5 s, status 0
+K=6 g++-16 -O2 -ffp-contract=off -frounding-math: 10.3 s, status 0
+K=6 g++-16 -O3 -ffp-contract=fast -frounding-math: 11.2 s, status 0
+K=7 c++ -O2 -ffp-contract=off -frounding-math: 6.7 s, status 0
+K=7 c++ -O3 -ffp-contract=fast -frounding-math: 6.8 s, status 0
+K=7 g++-16 -O2 -ffp-contract=off -frounding-math: 15.3 s, status 0
+K=7 g++-16 -O3 -ffp-contract=fast -frounding-math: 17.7 s, status 0
+K=8 c++ -O2 -ffp-contract=off -frounding-math: 10.8 s, status 0
+K=8 c++ -O3 -ffp-contract=fast -frounding-math: 10.8 s, status 0
+K=8 g++-16 -O2 -ffp-contract=off -frounding-math: 26.3 s, status 0
+K=8 g++-16 -O3 -ffp-contract=fast -frounding-math: 32.9 s, status 0
+
+== kairn-gen test -k test_upward_generic_cxx, Apple clang 21 with -fsanitize=address,undefined, Apple M3 Max
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 181.819s
+
+OK
+exit 0
+
+==   its builds
+K=2 c++ -fsanitize=address,undefined -O2 -ffp-contract=off -frounding-math: 2.3 s, status 0
+K=2 c++ -fsanitize=address,undefined -O3 -ffp-contract=fast -frounding-math: 2.3 s, status 0
+K=3 c++ -fsanitize=address,undefined -O2 -ffp-contract=off -frounding-math: 3.6 s, status 0
+K=3 c++ -fsanitize=address,undefined -O3 -ffp-contract=fast -frounding-math: 3.6 s, status 0
+K=4 c++ -fsanitize=address,undefined -O2 -ffp-contract=off -frounding-math: 6.5 s, status 0
+K=4 c++ -fsanitize=address,undefined -O3 -ffp-contract=fast -frounding-math: 6.7 s, status 0
+K=5 c++ -fsanitize=address,undefined -O2 -ffp-contract=off -frounding-math: 12.4 s, status 0
+K=5 c++ -fsanitize=address,undefined -O3 -ffp-contract=fast -frounding-math: 12.6 s, status 0
+K=6 c++ -fsanitize=address,undefined -O2 -ffp-contract=off -frounding-math: 25.1 s, status 0
+K=6 c++ -fsanitize=address,undefined -O3 -ffp-contract=fast -frounding-math: 25.4 s, status 0
+K=7 c++ -fsanitize=address,undefined -O2 -ffp-contract=off -frounding-math: 37.9 s, status 0
+K=7 c++ -fsanitize=address,undefined -O3 -ffp-contract=fast -frounding-math: 38.5 s, status 0
+K=8 c++ -fsanitize=address,undefined -O2 -ffp-contract=off -frounding-math: 73.4 s, status 0
+K=8 c++ -fsanitize=address,undefined -O3 -ffp-contract=fast -frounding-math: 73.9 s, status 0

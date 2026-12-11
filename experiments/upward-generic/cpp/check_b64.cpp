@@ -43,7 +43,12 @@
 // -DUG_PRINTED: the kernels judged (and compared with the shipped ones) are those of the template
 // printed from the description (../printed/upward_generic_printed.hpp, step G4; GENERATOR.md), in
 // the same form, each result also compared bit for bit with the prototype's (a NaN equal to every
-// NaN); a difference fails the run.
+// NaN); a difference fails the run. And binary32 in the register form (ugp::RegOpsF, step G4b),
+// which the prototype does not have: compared with the prototype's two-number form of binary32, bit
+// for bit on x86-64 (MINPS, MAXPS are the two-number form's a < b ? a : b, a > b ? a : b), by value
+// on arm64 (FMINNM and FMAXNM choose between +0 and -0 otherwise: the signs of zeros may differ; the
+// tests compare that form bit for bit with the interpreter in the NEON form,
+// gen/tests/test_upward_generic_cxx.py).
 #ifdef UG_PRINTED
 #include "upward_generic_printed.hpp"
 template <class O>
@@ -56,6 +61,17 @@ template <class T>
 struct PrintedOps<ug::NumbersOps<ug::HardArith<T>>> {
     using type = ugp::NumbersOps<ugp::HardArith<T>>;
 };
+struct FloatRegister : ug::NumbersOps<ug::HardArith<float>> {};
+template <>
+struct PrintedOps<FloatRegister> {
+    using type = ugp::RegOpsF;
+};
+template <class O>
+constexpr bool bitwise = true;   // compared with the prototype bit for bit, or by value
+#if defined(__aarch64__)
+template <>
+constexpr bool bitwise<FloatRegister> = false;
+#endif
 static std::atomic<long> proto_cases{0}, proto_diffs{0};
 #endif
 
@@ -484,7 +500,7 @@ static St<T, K> run(int k, const St<T, K>& x, const St<T, K>& y, T t) {
     case SQR: zp = PK::sqr(xp); break;
     default: zp = PK::mul_special(xp, yp); break;
     }
-    auto same = [](T a, T b) { return (a != a && b != b) || std::memcmp(&a, &b, sizeof a) == 0; };
+    auto same = [](T a, T b) { return (a != a && b != b) || (bitwise<O> ? std::memcmp(&a, &b, sizeof a) == 0 : a == b); };
     bool differ = false;
     for (int i = 0; i < K; ++i) {
         const T u = PO::upper(zp[i]), n = PO::nlower(zp[i]);
@@ -969,7 +985,12 @@ static long run_k(const Opts& o) {
         failed += run_all<ug::RegOps, double, K>(o, "register");
         failed += run_all<ug::NumbersOps<ug::HardArith<double>>, double, K>(o, "numbers");
     }
-    if (o.flt) failed += run_all<ug::NumbersOps<ug::HardArith<float>>, float, K>(o, "numbers");
+    if (o.flt) {
+        failed += run_all<ug::NumbersOps<ug::HardArith<float>>, float, K>(o, "numbers");
+#ifdef UG_PRINTED
+        failed += run_all<FloatRegister, float, K>(o, "register");
+#endif
+    }
     return failed;
 }
 

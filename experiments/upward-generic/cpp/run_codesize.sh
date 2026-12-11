@@ -27,7 +27,7 @@ for k in 3 4 5 6 7 8; do
         continue
     fi
     echo "K=$k: compile time $(grep '^real' "$OUT/time$k.txt" | awk '{print $2}') s (the seven kernels and their cold functions)"
-    objdump -d --no-show-raw-insn "$OUT/cs$k.o" > "$OUT/cs$k.s" || status=1
+    objdump -dr --no-show-raw-insn "$OUT/cs$k.o" > "$OUT/cs$k.s" || status=1
     python3 $D/codesize.py < "$OUT/cs$k.s" || status=1
 done
 echo "codesize done: status $status"

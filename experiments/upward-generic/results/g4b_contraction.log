@@ -1,0 +1,709 @@
+== contraction.py --variant every, GCC 13, AMD EPYC 7452
+g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; variant every; options -mavx2 -mfma -fno-tree-vectorize -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,20,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  reg_f: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,20,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  num_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,162,0; mul 48,40,246,0; mul_num 16,16,82,0; sqr 15,15,82,0
+  num_f: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,162,0; mul 48,40,246,0; mul_num 16,16,82,0; sqr 15,15,82,0
+K=3 -O2: 28 functions, on and fast as off
+K=3 -O0: 28 functions, on and fast as off; calls outside the object: _Unwind_Resume, the index lambdas of ugp::seq
+K=3 -O1: 28 functions, on and fast as off
+K=3 -O3: 28 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,29,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  reg_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,29,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  num_d: add 0,0,274,0; sub 0,0,274,0; neg 0,0,0,0; add_num 0,0,312,0; mul 90,58,708,0; mul_num 30,20,236,0; sqr 28,20,236,0
+  num_f: add 0,0,274,0; sub 0,0,274,0; neg 0,0,0,0; add_num 0,0,312,0; mul 90,58,708,0; mul_num 30,20,236,0; sqr 28,20,236,0
+K=4 -O2: 28 functions, on and fast as off
+K=4 -O0: 28 functions, on and fast as off; calls outside the object: _Unwind_Resume, the index lambdas of ugp::seq
+K=4 -O1: 28 functions, on and fast as off
+K=4 -O3: 28 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  reg_f: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  num_d: add 0,0,488,0; sub 0,0,488,0; neg 0,0,0,0; add_num 0,0,538,0; mul 144,82,1578,0; mul_num 48,24,526,0; sqr 44,26,526,0
+  num_f: add 0,0,488,0; sub 0,0,488,0; neg 0,0,0,0; add_num 0,0,538,0; mul 144,74,1578,0; mul_num 48,24,526,0; sqr 44,26,526,0
+K=5 -O2: 28 functions, on and fast as off
+K=5 -O0: 28 functions, on and fast as off; calls outside the object: the index lambdas of ugp::seq
+K=5 -O1: 28 functions, on and fast as off
+K=5 -O3: 28 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  reg_f: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  num_d: add 0,0,796,0; sub 0,0,796,0; neg 0,0,0,0; add_num 0,0,858,0; mul 210,104,2958,0; mul_num 70,28,986,0; sqr 64,34,986,0
+  num_f: add 0,0,796,0; sub 0,0,796,0; neg 0,0,0,0; add_num 0,0,858,0; mul 210,104,2958,0; mul_num 70,28,986,0; sqr 64,34,986,0
+K=6 -O2: 28 functions, on and fast as off
+K=6 -O0: 28 functions, on and fast as off; calls outside the object: the index lambdas of ugp::seq
+K=6 -O1: 28 functions, on and fast as off
+K=6 -O3: 28 functions, on and fast as off
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  reg_f: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  num_d: add 0,0,1216,0; sub 0,0,1216,0; neg 0,0,0,0; add_num 0,0,1290,0; mul 288,140,4956,0; mul_num 96,32,1652,0; sqr 87,43,1652,0
+  num_f: add 0,0,1216,0; sub 0,0,1216,0; neg 0,0,0,0; add_num 0,0,1290,0; mul 288,140,4956,0; mul_num 96,32,1652,0; sqr 87,43,1652,0
+K=7 -O2: 28 functions, on and fast as off
+K=7 -O0: 28 functions, on and fast as off; calls outside the object: the index lambdas of ugp::seq
+K=7 -O1: 28 functions, on and fast as off
+K=7 -O3: 28 functions, on and fast as off
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  reg_f: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  num_d: add 0,0,1766,0; sub 0,0,1766,0; neg 0,0,0,0; add_num 0,0,1852,0; mul 378,182,7680,0; mul_num 126,36,2560,0; sqr 114,54,2560,0
+  num_f: add 0,0,1766,0; sub 0,0,1766,0; neg 0,0,0,0; add_num 0,0,1852,0; mul 378,182,7680,0; mul_num 126,36,2560,0; sqr 114,54,2560,0
+K=8 -O2: 28 functions, on and fast as off
+K=8 -O0: 28 functions, on and fast as off; calls outside the object: the index lambdas of ugp::seq
+K=8 -O1: 28 functions, on and fast as off
+K=8 -O3: 28 functions, on and fast as off
+contraction done: 72 compilations, 0 failed, 0 functions differ from off
+
+== contraction.py --variant none, GCC 13, AMD EPYC 7452
+g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; variant none; options -mavx2 -mfma -fno-tree-vectorize -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,20,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  reg_f: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,20,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  num_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,162,0; mul 48,40,246,0; mul_num 16,17,82,0; sqr 15,16,82,0
+  num_f: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,162,0; mul 48,40,246,0; mul_num 16,16,82,0; sqr 15,15,82,0
+K=3 -O2: 28 functions, on and fast as off
+K=3 -O0: 28 functions, on and fast as off; calls outside the object: _Unwind_Resume, the index lambdas of ugp::seq
+K=3 -O1: 28 functions, on and fast as off
+K=3 -O3: 28 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,29,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  reg_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,29,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  num_d: add 0,0,274,0; sub 0,0,274,0; neg 0,0,0,0; add_num 0,0,312,0; mul 90,58,708,0; mul_num 28,20,236,0; sqr 28,20,236,0
+  num_f: add 0,0,274,0; sub 0,0,274,0; neg 0,0,0,0; add_num 0,0,312,0; mul 90,58,708,0; mul_num 28,20,236,0; sqr 28,20,236,0
+K=4 -O2: 28 functions, 2 differ
+    num_d_sqr under fast: 32,20,231,0, off 28,20,236,0
+    num_f_sqr under fast: 32,20,231,0, off 28,20,236,0
+K=4 -O0: 28 functions, on and fast as off; calls outside the object: _Unwind_Resume, the index lambdas of ugp::seq
+K=4 -O1: 28 functions, on and fast as off
+K=4 -O3: 28 functions, 2 differ
+    num_d_sqr under fast: 32,20,231,0, off 28,20,236,0
+    num_f_sqr under fast: 32,20,231,0, off 28,20,236,0
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  reg_f: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  num_d: add 0,0,488,0; sub 0,0,488,0; neg 0,0,0,0; add_num 0,0,538,0; mul 144,74,1578,0; mul_num 46,24,526,0; sqr 44,26,526,0
+  num_f: add 0,0,488,0; sub 0,0,488,0; neg 0,0,0,0; add_num 0,0,538,0; mul 144,74,1578,0; mul_num 48,24,526,0; sqr 44,26,526,0
+K=5 -O2: 28 functions, 2 differ
+    num_d_sqr under fast: 48,26,521,0, off 44,26,526,0
+    num_f_sqr under fast: 48,26,521,0, off 44,26,526,0
+K=5 -O0: 28 functions, on and fast as off; calls outside the object: the index lambdas of ugp::seq
+K=5 -O1: 28 functions, on and fast as off
+K=5 -O3: 28 functions, 2 differ
+    num_d_sqr under fast: 48,26,521,0, off 44,26,526,0
+    num_f_sqr under fast: 48,26,521,0, off 44,26,526,0
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  reg_f: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  num_d: add 0,0,796,0; sub 0,0,796,0; neg 0,0,0,0; add_num 0,0,858,0; mul 210,104,2958,0; mul_num 64,28,986,0; sqr 64,34,986,0
+  num_f: add 0,0,796,0; sub 0,0,796,0; neg 0,0,0,0; add_num 0,0,858,0; mul 210,104,2958,0; mul_num 70,28,986,0; sqr 64,34,986,0
+K=6 -O2: 28 functions, 2 differ
+    num_d_sqr under fast: 68,34,981,0, off 64,34,986,0
+    num_f_sqr under fast: 68,34,981,0, off 64,34,986,0
+K=6 -O0: 28 functions, on and fast as off; calls outside the object: the index lambdas of ugp::seq
+K=6 -O1: 28 functions, on and fast as off
+K=6 -O3: 28 functions, 2 differ
+    num_d_sqr under fast: 68,34,981,0, off 64,34,986,0
+    num_f_sqr under fast: 68,34,981,0, off 64,34,986,0
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  reg_f: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  num_d: add 0,0,1216,0; sub 0,0,1216,0; neg 0,0,0,0; add_num 0,0,1290,0; mul 288,140,4956,0; mul_num 90,32,1652,0; sqr 87,43,1652,0
+  num_f: add 0,0,1216,0; sub 0,0,1216,0; neg 0,0,0,0; add_num 0,0,1290,0; mul 288,140,4956,0; mul_num 96,32,1652,0; sqr 87,43,1652,0
+K=7 -O2: 28 functions, 2 differ
+    num_d_sqr under fast: 91,43,1647,0, off 87,43,1652,0
+    num_f_sqr under fast: 91,43,1647,0, off 87,43,1652,0
+K=7 -O0: 28 functions, on and fast as off; calls outside the object: the index lambdas of ugp::seq
+K=7 -O1: 28 functions, on and fast as off
+K=7 -O3: 28 functions, 2 differ
+    num_d_sqr under fast: 91,43,1647,0, off 87,43,1652,0
+    num_f_sqr under fast: 91,43,1647,0, off 87,43,1652,0
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  reg_f: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  num_d: add 0,0,1766,0; sub 0,0,1766,0; neg 0,0,0,0; add_num 0,0,1852,0; mul 378,182,7680,0; mul_num 120,36,2560,0; sqr 114,54,2560,0
+  num_f: add 0,0,1766,0; sub 0,0,1766,0; neg 0,0,0,0; add_num 0,0,1852,0; mul 378,182,7680,0; mul_num 126,36,2560,0; sqr 114,54,2560,0
+K=8 -O2: 28 functions, 1 differ
+    num_d_sqr under fast: 118,54,2555,0, off 114,54,2560,0
+K=8 -O0: 28 functions, on and fast as off; calls outside the object: the index lambdas of ugp::seq
+K=8 -O1: 28 functions, on and fast as off
+K=8 -O3: 28 functions, 1 differ
+    num_d_sqr under fast: 118,54,2555,0, off 114,54,2560,0
+contraction done: 72 compilations, 0 failed, 18 functions differ from off
+
+== contraction.py --prototype, GCC 13, AMD EPYC 7452
+g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; the prototype; options -mavx2 -mfma -fno-tree-vectorize -DUG_PROTOTYPE -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,68,0; sub 0,0,68,0; neg 0,0,0,0; add_num 0,0,69,0; mul 24,20,120,0; mul_num 8,8,40,0; sqr 8,8,40,0
+  num_d: add 0,0,134,0; sub 0,0,134,0; neg 0,0,0,0; add_num 0,0,160,0; mul 48,40,240,0; mul_num 16,16,80,0; sqr 16,16,80,0
+  num_f: add 0,0,134,0; sub 0,0,134,0; neg 0,0,0,0; add_num 0,0,160,0; mul 48,40,240,0; mul_num 16,16,80,0; sqr 16,16,80,0
+K=3 -O2: 21 functions, on and fast as off
+K=3 -O0: 21 functions, on and fast as off; calls outside the object: _Unwind_Resume
+K=3 -O1: 21 functions, on and fast as off
+K=3 -O3: 21 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,137,0; mul 45,29,348,0; mul_num 14,10,116,0; sqr 15,11,116,0
+  num_d: add 0,0,270,0; sub 0,0,270,0; neg 0,0,0,0; add_num 0,0,308,0; mul 90,58,696,0; mul_num 28,20,232,0; sqr 30,22,232,0
+  num_f: add 0,0,270,0; sub 0,0,270,0; neg 0,0,0,0; add_num 0,0,308,0; mul 90,58,696,0; mul_num 28,20,232,0; sqr 30,22,232,0
+K=4 -O2: 21 functions, on and fast as off
+K=4 -O0: 21 functions, on and fast as off; calls outside the object: _Unwind_Resume
+K=4 -O1: 21 functions, on and fast as off
+K=4 -O3: 21 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,242,0; sub 0,0,242,0; neg 0,0,0,0; add_num 0,0,243,0; mul 72,41,780,0; mul_num 22,12,260,0; sqr 24,15,260,0
+  num_d: add 0,0,483,0; sub 0,0,483,0; neg 0,0,0,0; add_num 0,0,533,0; mul 144,82,1563,0; mul_num 44,24,521,0; sqr 48,30,521,0
+  num_f: add 0,0,483,0; sub 0,0,483,0; neg 0,0,0,0; add_num 0,0,533,0; mul 144,82,1563,0; mul_num 44,24,521,0; sqr 48,30,521,0
+K=5 -O2: 21 functions, on and fast as off
+K=5 -O0: 21 functions, on and fast as off; calls outside the object: _Unwind_Resume
+K=5 -O1: 21 functions, on and fast as off
+K=5 -O3: 21 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,395,0; sub 0,0,395,0; neg 0,0,0,0; add_num 0,0,396,0; mul 105,56,1467,0; mul_num 32,14,489,0; sqr 35,20,489,0
+  num_d: add 0,0,791,0; sub 0,0,791,0; neg 0,0,0,0; add_num 0,0,853,0; mul 210,112,2943,0; mul_num 64,28,981,0; sqr 70,40,981,0
+  num_f: add 0,0,791,0; sub 0,0,791,0; neg 0,0,0,0; add_num 0,0,853,0; mul 210,112,2943,0; mul_num 64,28,981,0; sqr 70,40,981,0
+K=6 -O2: 21 functions, on and fast as off
+K=6 -O0: 21 functions, on and fast as off; calls outside the object: _Unwind_Resume
+K=6 -O1: 21 functions, on and fast as off
+K=6 -O3: 21 functions, on and fast as off
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,604,0; sub 0,0,604,0; neg 0,0,0,0; add_num 0,0,605,0; mul 144,74,2463,0; mul_num 44,16,821,0; sqr 48,26,821,0
+  num_d: add 0,0,1211,0; sub 0,0,1211,0; neg 0,0,0,0; add_num 0,0,1285,0; mul 288,148,4944,0; mul_num 88,32,1647,0; sqr 96,52,1647,0
+  num_f: add 0,0,1211,0; sub 0,0,1211,0; neg 0,0,0,0; add_num 0,0,1285,0; mul 288,148,4944,0; mul_num 88,32,1647,0; sqr 96,52,1647,0
+K=7 -O2: 21 functions, on and fast as off
+K=7 -O0: 21 functions, on and fast as off; calls outside the object: _Unwind_Resume
+K=7 -O1: 21 functions, on and fast as off
+K=7 -O3: 21 functions, on and fast as off
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,878,0; sub 0,0,878,0; neg 0,0,0,0; add_num 0,0,879,0; mul 189,95,3822,0; mul_num 58,18,1274,0; sqr 63,33,1274,0
+  num_d: add 0,0,1761,0; sub 0,0,1761,0; neg 0,0,0,0; add_num 0,0,1847,0; mul 378,190,7668,0; mul_num 116,36,2555,0; sqr 126,66,2555,0
+  num_f: add 0,0,1761,0; sub 0,0,1761,0; neg 0,0,0,0; add_num 0,0,1847,0; mul 378,190,7668,0; mul_num 116,36,2555,0; sqr 126,66,2555,0
+K=8 -O2: 21 functions, on and fast as off
+K=8 -O0: 21 functions, on and fast as off; calls outside the object: _Unwind_Resume
+K=8 -O1: 21 functions, on and fast as off
+K=8 -O3: 21 functions, on and fast as off
+contraction done: 72 compilations, 0 failed, 0 functions differ from off
+
+== contraction.py --variant every, Clang 18, AMD EPYC 7452
+Ubuntu clang version 18.1.3 (1ubuntu1); variant every; options -mavx2 -mfma -fno-vectorize -fno-slp-vectorize -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  reg_f: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  num_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,140,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 16,16,82,0
+  num_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,140,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 16,16,82,0
+K=3 -O2: 28 functions, on and fast as off
+K=3 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=3 -O1: 28 functions, on and fast as off
+K=3 -O3: 28 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 15,10,118,0; sqr 15,11,118,0
+  reg_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 15,10,118,0; sqr 15,11,118,0
+  num_d: add 0,0,276,0; sub 0,0,276,0; neg 0,0,0,0; add_num 0,0,278,0; mul 90,50,708,0; mul_num 30,20,236,0; sqr 30,22,236,0
+  num_f: add 0,0,276,0; sub 0,0,276,0; neg 0,0,0,0; add_num 0,0,278,0; mul 90,50,708,0; mul_num 30,20,236,0; sqr 30,22,236,0
+K=4 -O2: 28 functions, on and fast as off
+K=4 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=4 -O1: 28 functions, on and fast as off
+K=4 -O3: 28 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 24,12,263,0; sqr 24,15,263,0
+  reg_f: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 24,12,263,0; sqr 24,15,263,0
+  num_d: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1578,0; mul_num 48,24,526,0; sqr 48,30,526,0
+  num_f: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1578,0; mul_num 48,24,526,0; sqr 48,30,526,0
+K=5 -O2: 28 functions, on and fast as off
+K=5 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=5 -O1: 28 functions, on and fast as off
+K=5 -O3: 28 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 35,14,493,0; sqr 35,20,493,0
+  reg_f: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 35,14,493,0; sqr 35,20,493,0
+  num_d: add 0,0,798,0; sub 0,0,798,0; neg 0,0,0,0; add_num 0,0,800,0; mul 210,104,2958,0; mul_num 70,28,986,0; sqr 70,40,986,0
+  num_f: add 0,0,798,0; sub 0,0,798,0; neg 0,0,0,0; add_num 0,0,800,0; mul 210,104,2958,0; mul_num 70,28,986,0; sqr 70,40,986,0
+K=6 -O2: 28 functions, on and fast as off
+K=6 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=6 -O1: 28 functions, on and fast as off
+K=6 -O3: 28 functions, on and fast as off
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 48,16,826,0; sqr 48,26,826,0
+  reg_f: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 48,16,826,0; sqr 48,26,826,0
+  num_d: add 0,0,1218,0; sub 0,0,1218,0; neg 0,0,0,0; add_num 0,0,1220,0; mul 288,140,4956,0; mul_num 96,32,1652,0; sqr 96,52,1652,0
+  num_f: add 0,0,1218,0; sub 0,0,1218,0; neg 0,0,0,0; add_num 0,0,1220,0; mul 288,140,4956,0; mul_num 96,32,1652,0; sqr 96,52,1652,0
+K=7 -O2: 28 functions, on and fast as off
+K=7 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=7 -O1: 28 functions, on and fast as off
+K=7 -O3: 28 functions, on and fast as off
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 63,18,1280,0; sqr 63,33,1280,0
+  reg_f: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 63,18,1280,0; sqr 63,33,1280,0
+  num_d: add 0,0,1768,0; sub 0,0,1768,0; neg 0,0,0,0; add_num 0,0,1770,0; mul 378,182,7680,0; mul_num 126,36,2560,0; sqr 126,66,2560,0
+  num_f: add 0,0,1768,0; sub 0,0,1768,0; neg 0,0,0,0; add_num 0,0,1770,0; mul 378,182,7680,0; mul_num 126,36,2560,0; sqr 126,66,2560,0
+K=8 -O2: 28 functions, on and fast as off
+K=8 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=8 -O1: 28 functions, on and fast as off
+K=8 -O3: 28 functions, on and fast as off
+contraction done: 72 compilations, 0 failed, 0 functions differ from off
+
+== contraction.py --variant none, Clang 18, AMD EPYC 7452
+Ubuntu clang version 18.1.3 (1ubuntu1); variant none; options -mavx2 -mfma -fno-vectorize -fno-slp-vectorize -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  reg_f: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  num_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,140,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 16,15,82,0
+  num_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,140,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 16,15,82,0
+K=3 -O2: 28 functions, on and fast as off
+K=3 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=3 -O1: 28 functions, on and fast as off
+K=3 -O3: 28 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  reg_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  num_d: add 0,0,276,0; sub 0,0,276,0; neg 0,0,0,0; add_num 0,0,278,0; mul 90,50,708,0; mul_num 28,20,236,0; sqr 30,20,236,0
+  num_f: add 0,0,276,0; sub 0,0,276,0; neg 0,0,0,0; add_num 0,0,278,0; mul 90,50,708,0; mul_num 28,20,236,0; sqr 30,20,236,0
+K=4 -O2: 28 functions, on and fast as off
+K=4 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=4 -O1: 28 functions, on and fast as off
+K=4 -O3: 28 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  reg_f: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  num_d: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1578,0; mul_num 42,24,526,0; sqr 48,26,526,0
+  num_f: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1578,0; mul_num 42,24,526,0; sqr 48,26,526,0
+K=5 -O2: 28 functions, on and fast as off
+K=5 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=5 -O1: 28 functions, on and fast as off
+K=5 -O3: 28 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  reg_f: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  num_d: add 0,0,798,0; sub 0,0,798,0; neg 0,0,0,0; add_num 0,0,800,0; mul 210,104,2958,0; mul_num 58,28,980,0; sqr 70,34,986,0
+  num_f: add 0,0,798,0; sub 0,0,798,0; neg 0,0,0,0; add_num 0,0,800,0; mul 210,104,2958,0; mul_num 58,28,980,0; sqr 70,34,986,0
+K=6 -O2: 28 functions, on and fast as off
+K=6 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=6 -O1: 28 functions, on and fast as off
+K=6 -O3: 28 functions, on and fast as off
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  reg_f: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  num_d: add 0,0,1218,0; sub 0,0,1218,0; neg 0,0,0,0; add_num 0,0,1220,0; mul 288,140,4956,0; mul_num 76,32,1634,0; sqr 96,43,1652,0
+  num_f: add 0,0,1218,0; sub 0,0,1218,0; neg 0,0,0,0; add_num 0,0,1220,0; mul 288,140,4956,0; mul_num 76,32,1634,0; sqr 96,43,1652,0
+K=7 -O2: 28 functions, on and fast as off
+K=7 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=7 -O1: 28 functions, on and fast as off
+K=7 -O3: 28 functions, on and fast as off
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  reg_f: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  num_d: add 0,0,1768,0; sub 0,0,1768,0; neg 0,0,0,0; add_num 0,0,1770,0; mul 378,182,7680,0; mul_num 96,36,2524,0; sqr 126,57,2560,0
+  num_f: add 0,0,1768,0; sub 0,0,1768,0; neg 0,0,0,0; add_num 0,0,1770,0; mul 378,182,7680,0; mul_num 96,36,2524,0; sqr 126,57,2560,0
+K=8 -O2: 28 functions, on and fast as off
+K=8 -O0: 28 functions, on and fast as off; calls outside the object: memcpy
+K=8 -O1: 28 functions, on and fast as off
+K=8 -O3: 28 functions, on and fast as off
+contraction done: 72 compilations, 0 failed, 0 functions differ from off
+
+== contraction.py --prototype, Clang 18, AMD EPYC 7452
+Ubuntu clang version 18.1.3 (1ubuntu1); the prototype; options -mavx2 -mfma -fno-vectorize -fno-slp-vectorize -DUG_PROTOTYPE -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,68,0; sub 0,0,68,0; neg 0,0,0,0; add_num 0,0,69,0; mul 24,16,120,0; mul_num 8,8,40,0; sqr 8,8,40,0
+  num_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,138,0; mul 48,32,240,0; mul_num 16,16,80,0; sqr 16,16,80,0
+  num_f: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,138,0; mul 48,32,240,0; mul_num 16,16,80,0; sqr 16,16,80,0
+K=3 -O2: 21 functions, on and fast as off
+K=3 -O0: 21 functions, on and fast as off; calls outside the object: memcpy
+K=3 -O1: 21 functions, on and fast as off
+K=3 -O3: 21 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,137,0; mul 45,25,348,0; mul_num 14,10,116,0; sqr 15,11,116,0
+  num_d: add 0,0,272,0; sub 0,0,272,0; neg 0,0,0,0; add_num 0,0,274,0; mul 90,50,696,0; mul_num 28,20,232,0; sqr 30,22,232,0
+  num_f: add 0,0,272,0; sub 0,0,272,0; neg 0,0,0,0; add_num 0,0,274,0; mul 90,50,696,0; mul_num 28,20,232,0; sqr 30,22,232,0
+K=4 -O2: 21 functions, on and fast as off
+K=4 -O0: 21 functions, on and fast as off; calls outside the object: memcpy
+K=4 -O1: 21 functions, on and fast as off
+K=4 -O3: 21 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,242,0; sub 0,0,242,0; neg 0,0,0,0; add_num 0,0,243,0; mul 72,37,780,0; mul_num 23,14,260,0; sqr 24,15,260,0
+  num_d: add 0,0,484,0; sub 0,0,484,0; neg 0,0,0,0; add_num 0,0,486,0; mul 144,74,1560,0; mul_num 46,28,520,0; sqr 48,30,520,0
+  num_f: add 0,0,484,0; sub 0,0,484,0; neg 0,0,0,0; add_num 0,0,486,0; mul 144,74,1560,0; mul_num 46,28,520,0; sqr 48,30,520,0
+K=5 -O2: 21 functions, on and fast as off
+K=5 -O0: 21 functions, on and fast as off; calls outside the object: memcpy
+K=5 -O1: 21 functions, on and fast as off
+K=5 -O3: 21 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,395,0; sub 0,0,395,0; neg 0,0,0,0; add_num 0,0,396,0; mul 105,52,1467,0; mul_num 34,19,489,0; sqr 35,20,489,0
+  num_d: add 0,0,790,0; sub 0,0,790,0; neg 0,0,0,0; add_num 0,0,792,0; mul 210,104,2934,0; mul_num 68,38,978,0; sqr 70,40,978,0
+  num_f: add 0,0,790,0; sub 0,0,790,0; neg 0,0,0,0; add_num 0,0,792,0; mul 210,104,2934,0; mul_num 68,38,978,0; sqr 70,40,978,0
+K=6 -O2: 21 functions, on and fast as off
+K=6 -O0: 21 functions, on and fast as off; calls outside the object: memcpy
+K=6 -O1: 21 functions, on and fast as off
+K=6 -O3: 21 functions, on and fast as off
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,604,0; sub 0,0,604,0; neg 0,0,0,0; add_num 0,0,605,0; mul 144,70,2463,0; mul_num 47,25,821,0; sqr 48,26,821,0
+  num_d: add 0,0,1208,0; sub 0,0,1208,0; neg 0,0,0,0; add_num 0,0,1210,0; mul 288,140,4926,0; mul_num 94,50,1642,0; sqr 96,52,1642,0
+  num_f: add 0,0,1208,0; sub 0,0,1208,0; neg 0,0,0,0; add_num 0,0,1210,0; mul 288,140,4926,0; mul_num 94,50,1642,0; sqr 96,52,1642,0
+K=7 -O2: 21 functions, on and fast as off
+K=7 -O0: 21 functions, on and fast as off; calls outside the object: memcpy
+K=7 -O1: 21 functions, on and fast as off
+K=7 -O3: 21 functions, on and fast as off
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,878,0; sub 0,0,878,0; neg 0,0,0,0; add_num 0,0,879,0; mul 189,91,3822,0; mul_num 62,32,1274,0; sqr 63,33,1274,0
+  num_d: add 0,0,1756,0; sub 0,0,1756,0; neg 0,0,0,0; add_num 0,0,1758,0; mul 378,182,7644,0; mul_num 124,64,2548,0; sqr 126,66,2548,0
+  num_f: add 0,0,1756,0; sub 0,0,1756,0; neg 0,0,0,0; add_num 0,0,1758,0; mul 378,182,7644,0; mul_num 124,64,2548,0; sqr 126,66,2548,0
+K=8 -O2: 21 functions, on and fast as off
+K=8 -O0: 21 functions, on and fast as off; calls outside the object: memcpy
+K=8 -O1: 21 functions, on and fast as off
+K=8 -O3: 21 functions, on and fast as off
+contraction done: 72 compilations, 0 failed, 0 functions differ from off
+
+== contraction.py --variant every, Apple clang 21, Apple M3 Max
+Apple clang version 21.0.0 (clang-2100.4.1.1); variant every; options -fno-vectorize -fno-slp-vectorize -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  reg_f: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  num_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,140,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 16,16,82,0
+  num_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,140,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 16,16,82,0
+K=3 -O2: 28 functions, on and fast as off
+K=3 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=3 -O1: 28 functions, on and fast as off
+K=3 -O3: 28 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 15,10,118,0; sqr 15,11,118,0
+  reg_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 15,10,118,0; sqr 15,11,118,0
+  num_d: add 0,0,276,0; sub 0,0,276,0; neg 0,0,0,0; add_num 0,0,278,0; mul 90,50,708,0; mul_num 30,20,236,0; sqr 30,22,236,0
+  num_f: add 0,0,276,0; sub 0,0,276,0; neg 0,0,0,0; add_num 0,0,278,0; mul 90,50,708,0; mul_num 30,20,236,0; sqr 30,22,236,0
+K=4 -O2: 28 functions, on and fast as off
+K=4 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=4 -O1: 28 functions, on and fast as off
+K=4 -O3: 28 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 24,12,263,0; sqr 24,15,263,0
+  reg_f: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 24,12,263,0; sqr 24,15,263,0
+  num_d: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1578,0; mul_num 48,24,526,0; sqr 48,30,526,0
+  num_f: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1578,0; mul_num 48,24,526,0; sqr 48,30,526,0
+K=5 -O2: 28 functions, on and fast as off
+K=5 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=5 -O1: 28 functions, on and fast as off
+K=5 -O3: 28 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 35,14,493,0; sqr 35,20,493,0
+  reg_f: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 35,14,493,0; sqr 35,20,493,0
+  num_d: add 0,0,798,0; sub 0,0,798,0; neg 0,0,0,0; add_num 0,0,800,0; mul 210,104,2958,0; mul_num 70,28,986,0; sqr 70,40,986,0
+  num_f: add 0,0,798,0; sub 0,0,798,0; neg 0,0,0,0; add_num 0,0,800,0; mul 210,104,2958,0; mul_num 70,28,986,0; sqr 70,40,986,0
+K=6 -O2: 28 functions, on and fast as off
+K=6 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=6 -O1: 28 functions, on and fast as off
+K=6 -O3: 28 functions, on and fast as off
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 48,16,826,0; sqr 48,26,826,0
+  reg_f: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 48,16,826,0; sqr 48,26,826,0
+  num_d: add 0,0,1218,0; sub 0,0,1218,0; neg 0,0,0,0; add_num 0,0,1220,0; mul 288,140,4956,0; mul_num 96,32,1652,0; sqr 96,52,1652,0
+  num_f: add 0,0,1218,0; sub 0,0,1218,0; neg 0,0,0,0; add_num 0,0,1220,0; mul 288,140,4956,0; mul_num 96,32,1652,0; sqr 96,52,1652,0
+K=7 -O2: 28 functions, on and fast as off
+K=7 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=7 -O1: 28 functions, on and fast as off
+K=7 -O3: 28 functions, on and fast as off
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 63,18,1280,0; sqr 63,33,1280,0
+  reg_f: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 63,18,1280,0; sqr 63,33,1280,0
+  num_d: add 0,0,1768,0; sub 0,0,1768,0; neg 0,0,0,0; add_num 0,0,1770,0; mul 378,182,7680,0; mul_num 126,36,2560,0; sqr 126,66,2560,0
+  num_f: add 0,0,1768,0; sub 0,0,1768,0; neg 0,0,0,0; add_num 0,0,1770,0; mul 378,182,7680,0; mul_num 126,36,2560,0; sqr 126,66,2560,0
+K=8 -O2: 28 functions, on and fast as off
+K=8 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=8 -O1: 28 functions, on and fast as off
+K=8 -O3: 28 functions, on and fast as off
+contraction done: 72 compilations, 0 failed, 0 functions differ from off
+
+== contraction.py --variant none, Apple clang 21, Apple M3 Max
+Apple clang version 21.0.0 (clang-2100.4.1.1); variant none; options -fno-vectorize -fno-slp-vectorize -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  reg_f: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  num_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,140,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 16,16,82,0
+  num_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,140,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 16,16,82,0
+K=3 -O2: 28 functions, on and fast as off
+K=3 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=3 -O1: 28 functions, on and fast as off
+K=3 -O3: 28 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  reg_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  num_d: add 0,0,276,0; sub 0,0,276,0; neg 0,0,0,0; add_num 0,0,278,0; mul 90,50,708,0; mul_num 28,20,236,0; sqr 30,22,236,0
+  num_f: add 0,0,276,0; sub 0,0,276,0; neg 0,0,0,0; add_num 0,0,278,0; mul 90,50,708,0; mul_num 28,20,236,0; sqr 30,22,236,0
+K=4 -O2: 28 functions, on and fast as off
+K=4 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=4 -O1: 28 functions, on and fast as off
+K=4 -O3: 28 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  reg_f: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  num_d: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1578,0; mul_num 42,24,526,0; sqr 48,30,526,0
+  num_f: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1578,0; mul_num 42,24,526,0; sqr 48,30,526,0
+K=5 -O2: 28 functions, on and fast as off
+K=5 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=5 -O1: 28 functions, on and fast as off
+K=5 -O3: 28 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  reg_f: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  num_d: add 0,0,798,0; sub 0,0,798,0; neg 0,0,0,0; add_num 0,0,800,0; mul 210,104,2958,0; mul_num 58,28,980,0; sqr 70,40,986,0
+  num_f: add 0,0,798,0; sub 0,0,798,0; neg 0,0,0,0; add_num 0,0,800,0; mul 210,104,2958,0; mul_num 58,28,980,0; sqr 70,40,986,0
+K=6 -O2: 28 functions, on and fast as off
+K=6 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=6 -O1: 28 functions, on and fast as off
+K=6 -O3: 28 functions, on and fast as off
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  reg_f: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  num_d: add 0,0,1218,0; sub 0,0,1218,0; neg 0,0,0,0; add_num 0,0,1220,0; mul 288,140,4956,0; mul_num 76,32,1634,0; sqr 96,52,1652,0
+  num_f: add 0,0,1218,0; sub 0,0,1218,0; neg 0,0,0,0; add_num 0,0,1220,0; mul 288,140,4956,0; mul_num 76,32,1634,0; sqr 96,52,1652,0
+K=7 -O2: 28 functions, on and fast as off
+K=7 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=7 -O1: 28 functions, on and fast as off
+K=7 -O3: 28 functions, on and fast as off
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  reg_f: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  num_d: add 0,0,1768,0; sub 0,0,1768,0; neg 0,0,0,0; add_num 0,0,1770,0; mul 378,182,7680,0; mul_num 96,36,2524,0; sqr 126,66,2560,0
+  num_f: add 0,0,1768,0; sub 0,0,1768,0; neg 0,0,0,0; add_num 0,0,1770,0; mul 378,182,7680,0; mul_num 96,36,2524,0; sqr 126,66,2560,0
+K=8 -O2: 28 functions, on and fast as off
+K=8 -O0: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=8 -O1: 28 functions, on and fast as off
+K=8 -O3: 28 functions, on and fast as off
+contraction done: 72 compilations, 0 failed, 0 functions differ from off
+
+== contraction.py --prototype, Apple clang 21, Apple M3 Max
+Apple clang version 21.0.0 (clang-2100.4.1.1); the prototype; options -fno-vectorize -fno-slp-vectorize -DUG_PROTOTYPE -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,68,0; sub 0,0,68,0; neg 0,0,0,0; add_num 0,0,69,0; mul 24,16,120,0; mul_num 8,8,40,0; sqr 8,8,40,0
+  num_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,138,0; mul 48,32,240,0; mul_num 16,16,80,0; sqr 16,16,80,0
+  num_f: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,138,0; mul 48,32,240,0; mul_num 16,16,80,0; sqr 16,16,80,0
+K=3 -O2: 21 functions, on and fast as off
+K=3 -O0: 21 functions, on and fast as off; calls outside the object: _memcpy
+K=3 -O1: 21 functions, on and fast as off
+K=3 -O3: 21 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,137,0; mul 45,25,348,0; mul_num 14,10,116,0; sqr 15,11,116,0
+  num_d: add 0,0,272,0; sub 0,0,272,0; neg 0,0,0,0; add_num 0,0,274,0; mul 90,50,696,0; mul_num 28,20,232,0; sqr 30,22,232,0
+  num_f: add 0,0,272,0; sub 0,0,272,0; neg 0,0,0,0; add_num 0,0,274,0; mul 90,50,696,0; mul_num 28,20,232,0; sqr 30,22,232,0
+K=4 -O2: 21 functions, on and fast as off
+K=4 -O0: 21 functions, on and fast as off; calls outside the object: _memcpy
+K=4 -O1: 21 functions, on and fast as off
+K=4 -O3: 21 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,242,0; sub 0,0,242,0; neg 0,0,0,0; add_num 0,0,243,0; mul 72,37,780,0; mul_num 23,14,260,0; sqr 24,15,260,0
+  num_d: add 0,0,484,0; sub 0,0,484,0; neg 0,0,0,0; add_num 0,0,486,0; mul 144,74,1560,0; mul_num 46,28,520,0; sqr 48,30,520,0
+  num_f: add 0,0,484,0; sub 0,0,484,0; neg 0,0,0,0; add_num 0,0,486,0; mul 144,74,1560,0; mul_num 46,28,520,0; sqr 48,30,520,0
+K=5 -O2: 21 functions, on and fast as off
+K=5 -O0: 21 functions, on and fast as off; calls outside the object: _memcpy
+K=5 -O1: 21 functions, on and fast as off
+K=5 -O3: 21 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,395,0; sub 0,0,395,0; neg 0,0,0,0; add_num 0,0,396,0; mul 105,52,1467,0; mul_num 34,19,489,0; sqr 35,20,489,0
+  num_d: add 0,0,790,0; sub 0,0,790,0; neg 0,0,0,0; add_num 0,0,792,0; mul 210,104,2934,0; mul_num 68,38,978,0; sqr 70,40,978,0
+  num_f: add 0,0,790,0; sub 0,0,790,0; neg 0,0,0,0; add_num 0,0,792,0; mul 210,104,2934,0; mul_num 68,38,978,0; sqr 70,40,978,0
+K=6 -O2: 21 functions, on and fast as off
+K=6 -O0: 21 functions, on and fast as off; calls outside the object: _memcpy
+K=6 -O1: 21 functions, on and fast as off
+K=6 -O3: 21 functions, on and fast as off
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,604,0; sub 0,0,604,0; neg 0,0,0,0; add_num 0,0,605,0; mul 144,70,2463,0; mul_num 47,25,821,0; sqr 48,26,821,0
+  num_d: add 0,0,1208,0; sub 0,0,1208,0; neg 0,0,0,0; add_num 0,0,1210,0; mul 288,140,4926,0; mul_num 94,50,1642,0; sqr 96,52,1642,0
+  num_f: add 0,0,1208,0; sub 0,0,1208,0; neg 0,0,0,0; add_num 0,0,1210,0; mul 288,140,4926,0; mul_num 94,50,1642,0; sqr 96,52,1642,0
+K=7 -O2: 21 functions, on and fast as off
+K=7 -O0: 21 functions, on and fast as off; calls outside the object: _memcpy
+K=7 -O1: 21 functions, on and fast as off
+K=7 -O3: 21 functions, on and fast as off
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,878,0; sub 0,0,878,0; neg 0,0,0,0; add_num 0,0,879,0; mul 189,91,3822,0; mul_num 62,32,1274,0; sqr 63,33,1274,0
+  num_d: add 0,0,1756,0; sub 0,0,1756,0; neg 0,0,0,0; add_num 0,0,1758,0; mul 378,182,7644,0; mul_num 124,64,2548,0; sqr 126,66,2548,0
+  num_f: add 0,0,1756,0; sub 0,0,1756,0; neg 0,0,0,0; add_num 0,0,1758,0; mul 378,182,7644,0; mul_num 124,64,2548,0; sqr 126,66,2548,0
+K=8 -O2: 21 functions, on and fast as off
+K=8 -O0: 21 functions, on and fast as off; calls outside the object: _memcpy
+K=8 -O1: 21 functions, on and fast as off
+K=8 -O3: 21 functions, on and fast as off
+contraction done: 72 compilations, 0 failed, 0 functions differ from off
+
+== contraction.py --variant every, GCC 16, Apple M3 Max
+g++-16 (Homebrew GCC 16.2.0) 16.2.0; variant every; options -fno-tree-vectorize -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  reg_f: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  num_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,138,0; mul 48,40,246,0; mul_num 16,16,82,0; sqr 15,15,82,0
+  num_f: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,138,0; mul 48,40,246,0; mul_num 16,16,82,0; sqr 15,15,82,0
+K=3 -O2: 28 functions, on and fast as off
+K=3 -O0: 28 functions, on and fast as off; calls outside the object: __Unwind_Resume, __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=3 -O1: 28 functions, on and fast as off
+K=3 -O3: 28 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  reg_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  num_d: add 0,0,274,0; sub 0,0,274,0; neg 0,0,0,0; add_num 0,0,276,0; mul 90,50,708,0; mul_num 28,20,236,0; sqr 28,20,236,0
+  num_f: add 0,0,274,0; sub 0,0,274,0; neg 0,0,0,0; add_num 0,0,276,0; mul 90,50,708,0; mul_num 28,20,236,0; sqr 28,20,236,0
+K=4 -O2: 28 functions, on and fast as off
+K=4 -O0: 28 functions, on and fast as off; calls outside the object: __Unwind_Resume, __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=4 -O1: 28 functions, on and fast as off
+K=4 -O3: 28 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  reg_f: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  num_d: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1586,0; mul_num 44,24,528,0; sqr 44,26,528,0
+  num_f: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1586,0; mul_num 44,24,528,0; sqr 44,26,528,0
+K=5 -O2: 28 functions, on and fast as off
+K=5 -O0: 28 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=5 -O1: 28 functions, on and fast as off
+K=5 -O3: 28 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  reg_f: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,20,493,0
+  num_d: add 0,0,806,0; sub 0,0,806,0; neg 0,0,0,0; add_num 0,0,808,0; mul 210,104,2991,0; mul_num 64,28,996,0; sqr 64,34,997,0
+  num_f: add 0,0,806,0; sub 0,0,806,0; neg 0,0,0,0; add_num 0,0,808,0; mul 210,104,2991,0; mul_num 64,28,996,0; sqr 64,34,997,0
+K=6 -O2: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=6 -O0: 28 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_, _memcpy, _memset
+K=6 -O1: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=6 -O3: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  reg_f: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  num_d: add 0,0,1246,0; sub 0,0,1246,0; neg 0,0,0,0; add_num 0,0,1248,0; mul 288,140,5048,0; mul_num 88,32,1682,0; sqr 87,43,1682,0
+  num_f: add 0,0,1246,0; sub 0,0,1246,0; neg 0,0,0,0; add_num 0,0,1248,0; mul 288,140,5048,0; mul_num 88,32,1682,0; sqr 87,43,1682,0
+K=7 -O2: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=7 -O0: 28 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_, _memcpy, _memset
+K=7 -O1: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=7 -O3: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  reg_f: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  num_d: add 0,0,1820,0; sub 0,0,1820,0; neg 0,0,0,0; add_num 0,0,1822,0; mul 378,182,7842,0; mul_num 126,36,2614,0; sqr 114,54,2614,0
+  num_f: add 0,0,1820,0; sub 0,0,1820,0; neg 0,0,0,0; add_num 0,0,1822,0; mul 378,182,7843,0; mul_num 126,36,2614,0; sqr 114,54,2615,0
+K=8 -O2: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=8 -O0: 28 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_, _memcpy, _memset
+K=8 -O1: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=8 -O3: 28 functions, on and fast as off; calls outside the object: _memcpy
+contraction done: 72 compilations, 0 failed, 0 functions differ from off
+
+== contraction.py --variant none, GCC 16, Apple M3 Max
+g++-16 (Homebrew GCC 16.2.0) 16.2.0; variant none; options -fno-tree-vectorize -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  reg_f: add 0,0,69,0; sub 0,0,69,0; neg 0,0,0,0; add_num 0,0,70,0; mul 24,16,123,0; mul_num 8,8,41,0; sqr 8,8,41,0
+  num_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,138,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 15,15,82,0
+  num_f: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,138,0; mul 48,32,246,0; mul_num 16,16,82,0; sqr 15,15,82,0
+K=3 -O2: 28 functions, on and fast as off
+K=3 -O0: 28 functions, on and fast as off; calls outside the object: __Unwind_Resume, __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=3 -O1: 28 functions, on and fast as off
+K=3 -O3: 28 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  reg_f: add 0,0,138,0; sub 0,0,138,0; neg 0,0,0,0; add_num 0,0,139,0; mul 45,25,354,0; mul_num 14,10,118,0; sqr 15,11,118,0
+  num_d: add 0,0,274,0; sub 0,0,274,0; neg 0,0,0,0; add_num 0,0,276,0; mul 90,50,708,0; mul_num 28,20,236,0; sqr 28,20,236,0
+  num_f: add 0,0,274,0; sub 0,0,274,0; neg 0,0,0,0; add_num 0,0,276,0; mul 90,50,708,0; mul_num 28,20,236,0; sqr 28,20,236,0
+K=4 -O2: 28 functions, 2 differ
+    num_d_sqr under fast: 32,20,231,0, off 28,20,236,0
+    num_f_sqr under fast: 32,20,231,0, off 28,20,236,0
+K=4 -O0: 28 functions, on and fast as off; calls outside the object: __Unwind_Resume, __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=4 -O1: 28 functions, on and fast as off
+K=4 -O3: 28 functions, 2 differ
+    num_d_sqr under fast: 32,20,231,0, off 28,20,236,0
+    num_f_sqr under fast: 32,20,231,0, off 28,20,236,0
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  reg_f: add 0,0,245,0; sub 0,0,245,0; neg 0,0,0,0; add_num 0,0,246,0; mul 72,37,789,0; mul_num 21,12,263,0; sqr 24,15,263,0
+  num_d: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1586,0; mul_num 44,24,528,0; sqr 44,26,528,0
+  num_f: add 0,0,490,0; sub 0,0,490,0; neg 0,0,0,0; add_num 0,0,492,0; mul 144,74,1586,0; mul_num 44,24,528,0; sqr 44,26,528,0
+K=5 -O2: 28 functions, 2 differ
+    num_d_sqr under fast: 48,26,523,0, off 44,26,528,0
+    num_f_sqr under fast: 48,26,523,0, off 44,26,528,0
+K=5 -O0: 28 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=5 -O1: 28 functions, on and fast as off
+K=5 -O3: 28 functions, 2 differ
+    num_d_sqr under fast: 48,26,521,0, off 44,26,527,0
+    num_f_sqr under fast: 48,26,521,0, off 44,26,527,0
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,22,493,0
+  reg_f: add 0,0,399,0; sub 0,0,399,0; neg 0,0,0,0; add_num 0,0,400,0; mul 105,52,1479,0; mul_num 29,14,490,0; sqr 35,22,493,0
+  num_d: add 0,0,806,0; sub 0,0,806,0; neg 0,0,0,0; add_num 0,0,808,0; mul 210,104,2990,0; mul_num 64,28,996,0; sqr 64,34,997,0
+  num_f: add 0,0,806,0; sub 0,0,806,0; neg 0,0,0,0; add_num 0,0,808,0; mul 210,104,2990,0; mul_num 64,28,996,0; sqr 64,34,997,0
+K=6 -O2: 28 functions, 2 differ; calls outside the object: _memcpy
+    num_d_sqr under fast: 68,34,992,0, off 64,34,997,0
+    num_f_sqr under fast: 68,34,992,0, off 64,34,997,0
+K=6 -O0: 28 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_, _memcpy, _memset
+K=6 -O1: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=6 -O3: 28 functions, 2 differ; calls outside the object: _memcpy
+    num_d_sqr under fast: 68,34,985,0, off 64,34,990,0
+    num_f_sqr under fast: 68,34,989,0, off 64,34,994,0
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  reg_f: add 0,0,609,0; sub 0,0,609,0; neg 0,0,0,0; add_num 0,0,610,0; mul 144,70,2478,0; mul_num 38,16,817,0; sqr 48,26,826,0
+  num_d: add 0,0,1246,0; sub 0,0,1246,0; neg 0,0,0,0; add_num 0,0,1248,0; mul 288,140,5048,0; mul_num 88,32,1682,0; sqr 87,47,1682,0
+  num_f: add 0,0,1246,0; sub 0,0,1246,0; neg 0,0,0,0; add_num 0,0,1248,0; mul 288,140,5048,0; mul_num 88,32,1682,0; sqr 87,47,1682,0
+K=7 -O2: 28 functions, 2 differ; calls outside the object: _memcpy
+    num_d_sqr under fast: 91,47,1677,0, off 87,47,1682,0
+    num_f_sqr under fast: 91,47,1677,0, off 87,47,1682,0
+K=7 -O0: 28 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_, _memcpy, _memset
+K=7 -O1: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=7 -O3: 28 functions, 2 differ; calls outside the object: _memcpy
+    num_d_sqr under fast: 91,48,1653,0, off 87,48,1658,0
+    num_f_sqr under fast: 91,48,1658,0, off 87,48,1663,0
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  reg_f: add 0,0,884,0; sub 0,0,884,0; neg 0,0,0,0; add_num 0,0,885,0; mul 189,91,3840,0; mul_num 48,18,1262,0; sqr 63,33,1280,0
+  num_d: add 0,0,1820,0; sub 0,0,1820,0; neg 0,0,0,0; add_num 0,0,1822,0; mul 378,182,7842,0; mul_num 116,36,2614,0; sqr 114,65,2614,0
+  num_f: add 0,0,1820,0; sub 0,0,1820,0; neg 0,0,0,0; add_num 0,0,1822,0; mul 378,182,7843,0; mul_num 116,36,2614,0; sqr 114,65,2614,0
+K=8 -O2: 28 functions, 2 differ; calls outside the object: _memcpy
+    num_d_sqr under fast: 118,65,2609,0, off 114,65,2614,0
+    num_f_sqr under fast: 118,65,2609,0, off 114,65,2614,0
+K=8 -O0: 28 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_, _memcpy, _memset
+K=8 -O1: 28 functions, on and fast as off; calls outside the object: _memcpy
+K=8 -O3: 28 functions, 2 differ; calls outside the object: _memcpy
+    num_d_sqr under fast: 118,54,2563,0, off 114,54,2568,0
+    num_f_sqr under fast: 118,54,2570,0, off 114,68,2575,0
+contraction done: 72 compilations, 0 failed, 20 functions differ from off
+
+== contraction.py --prototype, GCC 16, Apple M3 Max
+g++-16 (Homebrew GCC 16.2.0) 16.2.0; the prototype; options -fno-tree-vectorize -DUG_PROTOTYPE -frounding-math
+K=3 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,68,0; sub 0,0,68,0; neg 0,0,0,0; add_num 0,0,69,0; mul 24,16,120,0; mul_num 8,8,40,0; sqr 8,8,40,0
+  num_d: add 0,0,134,0; sub 0,0,134,0; neg 0,0,0,0; add_num 0,0,136,0; mul 48,32,240,0; mul_num 16,16,80,0; sqr 16,16,80,0
+  num_f: add 0,0,134,0; sub 0,0,134,0; neg 0,0,0,0; add_num 0,0,136,0; mul 48,32,240,0; mul_num 16,16,80,0; sqr 16,16,80,0
+K=3 -O2: 21 functions, on and fast as off
+K=3 -O0: 21 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=3 -O1: 21 functions, on and fast as off
+K=3 -O3: 21 functions, on and fast as off
+K=4 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,136,0; sub 0,0,136,0; neg 0,0,0,0; add_num 0,0,137,0; mul 45,29,348,0; mul_num 14,10,116,0; sqr 15,11,116,0
+  num_d: add 0,0,270,0; sub 0,0,270,0; neg 0,0,0,0; add_num 0,0,272,0; mul 90,50,696,0; mul_num 28,20,232,0; sqr 30,22,232,0
+  num_f: add 0,0,270,0; sub 0,0,270,0; neg 0,0,0,0; add_num 0,0,272,0; mul 90,50,696,0; mul_num 28,20,232,0; sqr 30,22,232,0
+K=4 -O2: 21 functions, on and fast as off
+K=4 -O0: 21 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=4 -O1: 21 functions, on and fast as off
+K=4 -O3: 21 functions, on and fast as off
+K=5 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,242,0; sub 0,0,242,0; neg 0,0,0,0; add_num 0,0,243,0; mul 72,37,780,0; mul_num 22,12,260,0; sqr 24,15,260,0
+  num_d: add 0,0,485,0; sub 0,0,485,0; neg 0,0,0,0; add_num 0,0,487,0; mul 144,74,1571,0; mul_num 44,24,523,0; sqr 48,30,523,0
+  num_f: add 0,0,485,0; sub 0,0,485,0; neg 0,0,0,0; add_num 0,0,487,0; mul 144,74,1571,0; mul_num 44,24,523,0; sqr 48,30,523,0
+K=5 -O2: 21 functions, on and fast as off
+K=5 -O0: 21 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=5 -O1: 21 functions, on and fast as off
+K=5 -O3: 21 functions, on and fast as off
+K=6 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,395,0; sub 0,0,395,0; neg 0,0,0,0; add_num 0,0,396,0; mul 105,52,1467,0; mul_num 32,14,489,0; sqr 35,20,489,0
+  num_d: add 0,0,797,0; sub 0,0,797,0; neg 0,0,0,0; add_num 0,0,799,0; mul 210,104,2963,0; mul_num 64,28,987,0; sqr 70,40,987,0
+  num_f: add 0,0,797,0; sub 0,0,797,0; neg 0,0,0,0; add_num 0,0,799,0; mul 210,104,2963,0; mul_num 64,28,987,0; sqr 70,40,987,0
+K=6 -O2: 21 functions, on and fast as off
+K=6 -O0: 21 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=6 -O1: 21 functions, on and fast as off
+K=6 -O3: 21 functions, on and fast as off
+K=7 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,604,0; sub 0,0,604,0; neg 0,0,0,0; add_num 0,0,605,0; mul 144,70,2463,0; mul_num 44,16,821,0; sqr 48,26,821,0
+  num_d: add 0,0,1235,0; sub 0,0,1235,0; neg 0,0,0,0; add_num 0,0,1237,0; mul 288,140,5017,0; mul_num 88,32,1671,0; sqr 96,52,1671,0
+  num_f: add 0,0,1235,0; sub 0,0,1235,0; neg 0,0,0,0; add_num 0,0,1237,0; mul 288,140,5017,0; mul_num 88,32,1671,0; sqr 96,52,1671,0
+K=7 -O2: 21 functions, on and fast as off
+K=7 -O0: 21 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=7 -O1: 21 functions, on and fast as off
+K=7 -O3: 21 functions, on and fast as off
+K=8 -O2 off: fused, mul, add/sub, fnmul per function (with its callees)
+  reg_d: add 0,0,878,0; sub 0,0,878,0; neg 0,0,0,0; add_num 0,0,879,0; mul 189,91,3822,0; mul_num 58,18,1274,0; sqr 63,33,1274,0
+  num_d: add 0,0,1805,0; sub 0,0,1805,0; neg 0,0,0,0; add_num 0,0,1807,0; mul 378,182,7801,0; mul_num 116,37,2599,0; sqr 126,66,2599,0
+  num_f: add 0,0,1805,0; sub 0,0,1805,0; neg 0,0,0,0; add_num 0,0,1807,0; mul 378,182,7801,0; mul_num 116,37,2599,0; sqr 126,66,2599,0
+K=8 -O2: 21 functions, on and fast as off
+K=8 -O0: 21 functions, on and fast as off; calls outside the object: __ZSt21__glibcxx_assert_failPKciS0_S0_
+K=8 -O1: 21 functions, on and fast as off
+K=8 -O3: 21 functions, on and fast as off
+contraction done: 72 compilations, 0 failed, 0 functions differ from off

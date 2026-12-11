@@ -28,6 +28,7 @@ K); the questions these runs answer, with their conclusions, are in `../README.m
 | `check_b64.cpp`, `run_b64.sh` | The template in binary64 and binary32 on the hardware (rounding upward) at K = 2..8 against an exact oracle; against the shipped kernels of K = 4 (`kairn/upward4.hpp`) and K = 2 (`kairn/upward2.hpp`). |
 | `opcount.py` | The sizes of the description's networks at K = 2..8 (statements and rounded operations), folded and unfolded add_num and mul_num. |
 | `codesize.cpp`, `codesize.py`, `run_codesize.sh` | Compile time and code size per K, and whether a loop is left in a kernel (cycles of the control-flow graph of the disassembly). |
+| `contraction.cpp`, `contraction.py` | The printed template's kernels (step G4b; or the prototype's, `--prototype`) under the object-code rule of the shipped kernels: no contraction (the same fused multiply-adds, multiplications, additions and subtractions under `-ffp-contract=on` and `fast` as under `off`), at -O0 to -O3. |
 | `bench.cpp` | Throughput and latency of the template at K = 3, 4, 6, 8 against the shipped kernels of four limbs. |
 | `build.sh` | Builds the programs. |
 
@@ -52,7 +53,11 @@ The template printed from the description (step G4, `../GENERATOR.md`): `build.s
 `check_tiny_printed`, `check_b64_printed` and `bench_printed`, the same programs with the printed
 template judged (and timed) in place of the prototype, each result compared with the prototype's
 bit for bit (`run_tiny.sh BIN 32 random check_tiny_printed`; `run_codesize.sh OUT c++ -DUG_PRINTED
--Iexperiments/upward-generic/printed`).
+-Iexperiments/upward-generic/printed`). `check_b64_printed` also runs binary32 in the register form
+(`ugp::RegOpsF`, step G4b), which the prototype does not have. The object-code rule on the printed
+template: `python3 experiments/upward-generic/cpp/contraction.py --cxx c++ --workdir OUT [--variant
+none | --prototype]`; the compile time of one policy: `contraction.cpp` with `-DUG_ONLY=1..4`
+(its head says how).
 
 Single runs: `check_tiny count|exhaustive|random|dump K P EMAX [N] [--threads T] [--seed S]
 [--kernels add,mul,...] [--zeros plus] [--empties some]`; `check_b64 N [--threads T] [--seed S]
@@ -97,10 +102,14 @@ a compile-time constant (a template recursion, the lambdas forced inline), and e
 a constant expression (`add_ncar`, `mul_ncar`, `mul_cap`, `errs_before`). No loop is left to the
 compiler. With Apple clang 21 (`results/codesize_mac_clang.log`) no kernel and no cold function
 has a loop at K = 3..8, and the stack accesses of `mul` at K = 4 are 40 (the shipped `mul`: 52).
-With GCC 13 (`results/codesize_linux_gcc.log`) `mul` and the cold function of `mul_num` keep one
-cycle of their control-flow graph at every K: not a loop over limbs (no counter), a path through
-the tests of the product's case table back to a block of products, as GCC lays out the shipped
-four-limb `mul` too (two cycles there, `shipped_mul_num.cold` two).
+With GCC 13 (`results/codesize_linux_gcc.log`) `mul` and the cold function of `mul_num` showed
+one cycle of their control-flow graph at every K, and the shipped four-limb `mul` two: not loops.
+`codesize.py` read two kinds of instructions wrongly: the call of the stack protector's failure
+(Ubuntu's GCC protects the stack by default), which does not return, taken as falling through into
+the block placed after it, which branches back; and a jump to GCC's cold section (`F.cold`), whose
+target an object file leaves unresolved, taken as a jump to the next instruction. Since step G4b it
+reads both targets from the relocations (`objdump -dr`), and no kernel, the template's (the
+prototype's and the printed one's) or the shipped, has a cycle with GCC 13.
 
 ## Results
 

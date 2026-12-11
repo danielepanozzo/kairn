@@ -3,7 +3,8 @@
 #   sh experiments/upward-generic/cpp/run_b64.sh BIN THREADS N
 # BIN: the directory of check_b64 and check_b64_numbers (build.sh); N random cases per kernel, K,
 # type and form. check_b64: K = 2..8, binary64 (register and two-number forms) and binary32
-# (two-number form), the shipped kernels of K = 4 and K = 2 compared in the register form;
+# (two-number form; check_b64_printed, -DUG_PRINTED: the register form too), the shipped kernels of
+# K = 4 and K = 2 compared in the register form;
 # check_b64_numbers: K = 2 and 4 again, the shipped kernels compared in the two-number form.
 BIN=$1
 T=$2

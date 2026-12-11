@@ -1,0 +1,21 @@
+== the header the runs used (with an unused helper, own, removed before the commit) and the committed one: contraction.cpp and the tests' runner at K = 3 and 8, -O2, disassemblies compared, GCC 13 (g++-13) and Clang 18 (clang), AMD EPYC 7452
+gcc K=3 contraction.cpp: same
+gcc K=3 runner: same
+gcc K=8 contraction.cpp: same
+gcc K=8 runner: same
+clang K=3 contraction.cpp: same
+clang K=3 runner: same
+clang K=8 contraction.cpp: same
+clang K=8 runner: same
+same_obj done: status 0
+
+== the same, Apple clang 21 (c++) and GCC 16 (g++-16), Apple M3 Max
+c++ K=3 contraction.cpp: same
+c++ K=3 runner: same
+c++ K=8 contraction.cpp: same
+c++ K=8 runner: same
+g++-16 K=3 contraction.cpp: same
+g++-16 K=3 runner: same
+g++-16 K=8 contraction.cpp: same
+g++-16 K=8 runner: same
+same_obj done: status 0
