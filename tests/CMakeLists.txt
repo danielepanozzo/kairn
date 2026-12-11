@@ -578,15 +578,17 @@ if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/obj
         --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward4")
     set_tests_properties(objcode.upward4 PROPERTIES TIMEOUT 1800 PROCESSORS 2 LABELS "objcode;upward")
   endif()
-  # objcode.upward_k.K<K>, K = 3, 5, 6 and 8: the generic kernels of K limbs (objcode/upward_k.py on
+  # objcode.upward_k.K<K>, K = 3 and 5: the generic kernels of K limbs (objcode/upward_k.py on
   # objcode/upward_k_unit.cpp), with -frounding-math at -O2, each under the three contraction
   # settings, in the policies of the build's form (the register form of double and float, the
   # two-number form): every kernel's fused multiply-adds, multiplications, additions and negated
   # multiplications under on and fast exactly those under off (no listing per K is written to gen/,
-  # so the comparison is the check); full.objcode.upward_k, K = 3 to 8 at -O0 to -O3. Not with MSVC
-  # or clang-cl.
+  # so the comparison is the check); full.objcode.upward_k, K = 3 to 8 at -O0 to -O3. Six and eight
+  # limbs, the longest (objcode.upward_k.K8 about two minutes on the Linux machine), are in the full
+  # tier only since 0.10.0, for the time of the jobs of build.yml (docs/developer/testing.md, "Any
+  # number of limbs"). Not with MSVC or clang-cl.
   if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward_k.py")
-    foreach(_k IN ITEMS 3 5 6 8)
+    foreach(_k IN ITEMS 3 5)
       add_test(NAME objcode.upward_k.K${_k}
         COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/objcode/upward_k.py" --cxx "${CMAKE_CXX_COMPILER}"
           "--flags=${_objcode_flags}" --ks ${_k} --levels=-O2 --jobs 2

@@ -13,7 +13,7 @@
 //          IEEE 1788, the membership, the hull, contains(), is_whole(), the member to_interval(), the
 //          negation and the operations with a number on arrays
 //   13     Interval<R, 3> with kairn/upward4.hpp alone (the control includes kairn/upward_k.hpp)
-//   14     Interval<R, 17>, above KAIRN_UPWARD_MAX_LIMBS (16 by default; the control is 16)
+//   14     Interval<R, 9>, above KAIRN_UPWARD_MAX_LIMBS (8 by default; the control is 8)
 //   15     Interval<float, 2050> with KAIRN_UPWARD_MAX_LIMBS raised: the product of K limbs is proved
 //          only under 4 (K - 1)^2 <= 2^24 for float (the control is 2049)
 //   16-25  the conversions and the mixed operations: no constructor from the default
@@ -171,9 +171,9 @@ int main() {
     sink = kairn::unverified(z).upper();
 #elif KAIRN_TEST_CASE == 14
 #if defined(KAIRN_TEST_CONTROL)
-    kairn::upward::Interval<R, 16> z;
+    kairn::upward::Interval<R, 8> z;
 #else
-    kairn::upward::Interval<R, 17> z;
+    kairn::upward::Interval<R, 9> z;
 #endif
     sink = kairn::unverified(z).upper();
 #elif KAIRN_TEST_CASE == 15

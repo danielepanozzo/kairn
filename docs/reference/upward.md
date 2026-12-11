@@ -225,7 +225,7 @@ runs as one of its machine forms.
 ## Any number of limbs
 
 `kairn::upward::Interval<T, K>` of `kairn/upward_k.hpp`, for `float` and `double` and every $K$ from 2 to
-`KAIRN_UPWARD_MAX_LIMBS` (16 by default) ([Any number of limbs](../concepts/upward.md#any-number-of-limbs)),
+`KAIRN_UPWARD_MAX_LIMBS` (8 by default) ([Any number of limbs](../concepts/upward.md#any-number-of-limbs)),
 is the type of two limbs at $K = 2$ and that of four at $K = 4$, with their kernels; every other $K$
 runs the 7 generic kernels, `upward_*_k`, of the template `include/kairn/gen/upward_generic.hpp`.
 Their pages are printed from their own claims, `gen/claims_upward_k.json`

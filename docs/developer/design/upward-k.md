@@ -210,6 +210,13 @@ too:
 28. **The first version** (2026-12-10): the sum, the difference, the product and the square of two
     intervals, the operations with a number, the functions on arrays, for `float` and `double`.
 
+The owner's decision of 2026-12-11, in the question dialog, after the work of step G5 (recorded in
+[the two-limb page](upward-multi.md#decisions) too):
+
+29. **The default cap on `K` is 8** (2026-12-11): `KAIRN_UPWARD_MAX_LIMBS` is 8 unless a program
+    defines it larger, the same in every file; a `K` above it is refused at compile time with a
+    message ([The cap on `K`](#the-cap-on-k)). The work had proposed 16.
+
 Chosen by the steps, as this page recommended, **not decided by the owner** (2026-12-09): the
 products' slow path at four limbs is the one-limb product on the first limbs padded with zeros, as
 decision 9 at two limbs (open question 2); step W1 starts beside stage 1 as a probe and lands nothing
@@ -1453,9 +1460,9 @@ without the marker `kairn::unverified` only where that kernel's `proved` is true
 
 **Which `K`.** Two compile-time limits, each a `static_assert` with a message that names it:
 
-- `K <= KAIRN_UPWARD_MAX_LIMBS`, 16 by default, which a program may raise (the same in every file):
-  compile time, memory and code size grow fast with `K` ([below](#the-cap-on-k)), and no use of more
-  than 16 limbs is known;
+- `K <= KAIRN_UPWARD_MAX_LIMBS`, 8 by default (the owner's decision 29 of 2026-12-11), which a
+  program may raise (the same in every file): compile time, memory and code size grow fast with `K`
+  ([below](#the-cap-on-k)), and eight limbs are the most that the tests and the measurements cover;
 - `K <= bounds::max_limbs<T>`, the products' precision condition, $4(K-1)^2 \le 2^p$, which only a
   program that raises the cap past 2049 with `float` meets.
 
@@ -1505,8 +1512,8 @@ is shared (its times rough, to some 30%):
 | 3 | 0.8 s, 0.19 GB, 14 kB | 4.1 s, 0.39 GB, 16 kB | 4.8 s, 0.20 GB, 16 kB |
 | 5 | 1.0 s, 0.20 GB, 28 kB | 5.7 s, 0.40 GB, 31 kB | 8.2 s, 0.23 GB, 35 kB |
 | 8 | 2.0 s, 0.32 GB, 93 kB | 18 s, 0.50 GB, 90 kB | 24 s, 0.65 GB, 112 kB |
-| 12 | 8.4 s, 0.92 GB, 325 kB | 145 s, 1.1 GB, 301 kB | 124 s, 3.8 GB, 347 kB |
-| 16 | 33 s, 3.0 GB, 799 kB | 1577 s, 5.2 GB, 642 kB | 683 s, 17.5 GB, 948 kB |
+| 12, the cap raised | 8.4 s, 0.92 GB, 325 kB | 145 s, 1.1 GB, 301 kB | 124 s, 3.8 GB, 347 kB |
+| 16, the cap raised | 33 s, 3.0 GB, 799 kB | 1577 s, 5.2 GB, 642 kB | 683 s, 17.5 GB, 948 kB |
 | 24, the cap raised | 330 s, 21 GB, 2.9 MB | not measured | refused |
 | 32, the cap raised | refused | refused | refused |
 
@@ -1517,13 +1524,16 @@ fold expression with 275 arguments exceeded expression nesting limit of 256", `-
 GCC 13 from `K = 27` (template instantiation depth 900, `-ftemplate-depth`), Apple clang at
 `K = 32` (depth 1024); GCC compiles `K = 26` under `-fsyntax-only`, Clang 18 `K = 22`.
 
-*Argued*: **the default cap is 16**, where one file with every operation of the type compiles in
-half a minute with Apple clang and in 11 to 26 minutes, with 5 to 17 GB, with GCC 13 and Clang 18
-on the shared Linux machine; $K = 16$ is 848 bits of `double` (some 255 decimal digits) and 384 of
-`float`. A cap above 22 would admit numbers of limbs that Clang 18 refuses anyway. A program that
-needs more defines `KAIRN_UPWARD_MAX_LIMBS` (the same in every file) and, past 22, raises the
-compiler's limits. **The cap of 16 is a choice of the work, not the owner's decision.** A file that
-uses one or two operations at a given `K` compiles only those: the table is the cost of all of them.
+**The default cap is 8, the owner's decision 29 of 2026-12-11** ([Decisions](#decisions)). The work
+had proposed 16, where one file with every operation of the type compiles in half a minute with
+Apple clang and in 11 to 26 minutes, with 5 to 17 GB, with GCC 13 and Clang 18 on the shared Linux
+machine. At 8 the same file compiles in 2 seconds with Apple clang and 18 to 24 with GCC 13 and
+Clang 18, with under 0.7 GB; eight limbs are 424 bits of `double` (some 127 decimal digits) and
+192 of `float`, and the most that the tests and the measurements cover. A program that needs more
+defines `KAIRN_UPWARD_MAX_LIMBS` (the same in every file) and, past 22, raises the compiler's
+limits, which a cap above 22 could not spare it: Clang 18 refuses those numbers of limbs anyway. A
+file that uses one or two operations at a given `K` compiles only those: the table is the cost of
+all of them.
 
 ### Tests
 
@@ -1536,7 +1546,8 @@ eight limbs in the quick tier), so that a CTest test stays within its timeout on
   them, with each build's compiler and options (`crosscheck.compiled.upward_k.K*`).
 - *The object code*: the seven kernels under `-ffp-contract=off`, `on` and `fast`, the counts of
   fused multiply-adds, products, sums and negated products of each function equal
-  (`objcode.upward_k.K*`; three to eight limbs at `-O0` to `-O3` in the full tier). The experiment's
+  (`objcode.upward_k.K3` and `.K5`; three to eight limbs at `-O0` to `-O3` in the full tier, the
+  only one at six and eight limbs since version 0.10.0, for the time of the hosted jobs). The experiment's
   `contraction.py` and its differential tests became these.
 - *Exact checks of the type*: `tests/api/upward_k/check.cpp`, the four-limb checks ported to any
   `K`, every operation, member, conversion and function on arrays, in exact integer arithmetic, on

@@ -25,7 +25,7 @@ A state of $K$ limbs is two *upper expansions*: its upper bound $u_0 + u_1 + \do
 ## Numbers of limbs and precisions
 
 - **The statement:** for every number of limbs $k \ge 2$, and every binary format with a precision of at least 1 bit (`double` has 53, `float` 24).
-- **The type:** `kairn/upward_k.hpp` runs this kernel for $K = 3$ and every $K$ from 5 to `KAIRN_UPWARD_MAX_LIMBS` (16 by default), inside what the statement covers; a $K$ it does not cover is refused at compile time, from the claims the generator prints into the template (`bounds::upward_add_k<T, K>::proved`).
+- **The type:** `kairn/upward_k.hpp` runs this kernel for $K = 3$ and every $K$ from 5 to `KAIRN_UPWARD_MAX_LIMBS` (8 by default), inside what the statement covers; a $K$ it does not cover is refused at compile time, from the claims the generator prints into the template (`bounds::upward_add_k<T, K>::proved`).
 - **The model:** the IEEE model, with signed zeros, infinities, NaN, gradual underflow and overflow, for every exponent range with $p < e_{\max}$; the audit checks the theorem at each format, binary64 and binary32 (`upward_add_k_binary64`, `upward_add_k_binary32`).
 
 ## Status

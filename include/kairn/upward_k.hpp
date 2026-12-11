@@ -38,11 +38,11 @@
 /// (KAIRN_UPWARD_FORM_NUMBERS); MSVC is refused below. float and double; no operation mixes the two
 /// types or two limb counts.
 ///
-/// The limb count is capped at compile time by KAIRN_UPWARD_MAX_LIMBS (16 by default; a program may
-/// define it larger, the same in every file): the kernels are expanded at compile time, the
-/// product's code grows with K^3 and its compile time faster, and under their default limits of
-/// instantiation Clang 18 refuses K >= 23 and GCC 13 K >= 27 (docs/developer/design/upward-k.md,
-/// "Any number of limbs", the table of compile times and sizes).
+/// The limb count is capped at compile time by KAIRN_UPWARD_MAX_LIMBS (8 by default, the owner's
+/// decision of 2026-12-11; a program may define it larger, the same in every file): the kernels are
+/// expanded at compile time, the product's code grows with K^3 and its compile time faster, and
+/// under their default limits of instantiation Clang 18 refuses K >= 23 and GCC 13 K >= 27
+/// (docs/developer/design/upward-k.md, "Any number of limbs", the table of compile times and sizes).
 ///
 /// What is not here, as at four limbs, because no kernel of K limbs computes it: division, square
 /// root, the hull and the intersection, membership and inclusion, is_whole() and certainly_zero(),
@@ -66,13 +66,14 @@
 #include <limits>
 #include <type_traits>
 
-/// The largest limb count K of kairn::upward::Interval<T, K>, at compile time: 16 unless the program
-/// defines it, the same in every file, before it includes kairn/upward_k.hpp. A K above it is refused
-/// with a message: the kernels are expanded at compile time, and the time, memory and code of a file
-/// with every operation grow fast with K (docs/developer/design/upward-k.md, "The cap on K"). Past 22
-/// limbs a compiler's own limits of instantiation may need raising too.
+/// The largest limb count K of kairn::upward::Interval<T, K>, at compile time: 8 unless the program
+/// defines it, the same in every file, before it includes kairn/upward_k.hpp (the owner's decision of
+/// 2026-12-11). A K above it is refused with a message: the kernels are expanded at compile time, and
+/// the time, memory and code of a file with every operation grow fast with K
+/// (docs/developer/design/upward-k.md, "The cap on K"). Past 22 limbs a compiler's own limits of
+/// instantiation may need raising too.
 #ifndef KAIRN_UPWARD_MAX_LIMBS
-#define KAIRN_UPWARD_MAX_LIMBS 16
+#define KAIRN_UPWARD_MAX_LIMBS 8
 #endif
 
 KAIRN_GEN_PUSH_WARNINGS
@@ -416,7 +417,7 @@ template <class T, int K>
     requires(::kairn::detail::limb<T> && detail::generic_k<K>)
 class Interval<T, K> {
     static_assert(K <= KAIRN_UPWARD_MAX_LIMBS,
-                  "kairn::upward::Interval<T, K>: K is above KAIRN_UPWARD_MAX_LIMBS (16 by default): the kernels are "
+                  "kairn::upward::Interval<T, K>: K is above KAIRN_UPWARD_MAX_LIMBS (8 by default): the kernels are "
                   "expanded at compile time and the product's code grows with K^3; define KAIRN_UPWARD_MAX_LIMBS, the "
                   "same in every file, to allow more (docs/developer/design/upward-k.md, \"The cap on K\")");
     static_assert(K <= ::kairn::gen::upward_generic::bounds::max_limbs<T>,

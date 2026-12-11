@@ -788,7 +788,7 @@ below is the same.
 
 **Any number of limbs.** `kairn/upward_k.hpp`, which includes `kairn/upward4.hpp`, holds
 `kairn::upward::Interval<T, K>`, `T` = `float` or `double`, for `K` = 3 and every `K` from 5 to
-`KAIRN_UPWARD_MAX_LIMBS` (16 by default), and its functions on arrays
+`KAIRN_UPWARD_MAX_LIMBS` (8 by default), and its functions on arrays
 ([Any number of limbs](../concepts/upward.md#any-number-of-limbs)); GCC and Clang only; two and four
 limbs are the types above, unchanged. Its kernels are printed for every `K` from one description,
 the one whose Rocq model their statements are about, and each statement is proved once for every

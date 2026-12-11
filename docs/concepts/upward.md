@@ -876,9 +876,10 @@ expansions of `K` limbs, $u_0, n_0, u_1, n_1, \ldots$ in memory, the same canoni
 --8<-- "docs/examples/cpp/concepts_upward_k.cpp:include"
 ```
 
-**Which `K`.** `K` is at most `KAIRN_UPWARD_MAX_LIMBS`, 16 by default: the kernels are expanded at
-compile time, and the product's code grows as $K^3$ (the table below); a program that needs more
-defines the macro before the header, the same in every file. Above it, and above the limb count
+**Which `K`.** `K` is at most `KAIRN_UPWARD_MAX_LIMBS`, 8 by default (the owner's decision of
+2026-12-11): the kernels are expanded at compile time, and the product's code grows as $K^3$
+([the cap](../developer/design/upward-k.md#the-cap-on-k)); a program that needs more defines the
+macro before the header, the same in every file. Above it, and above the limb count
 for which the product is proved for `T` ($4(K-1)^2 \le 2^p$: `K` at most 2049 with `float`,
 47 453 133 with `double`, far above the cap), the type fails to compile with a message that says
 which limit it hit. The names `Interval<T, 3>` and `Interval<T, K>`, `K >= 5`, are declared by
@@ -999,10 +1000,10 @@ five limbs and more, each called as one function rather than inlined, take 1.06 
 18's. `float` takes the time of `double` (0.95 to 1.11; the products at five limbs on the AMD EPYC
 1.14 to 1.26), and the functions on arrays, loops of the scalar kernels with no SIMD form, about the
 time of a loop of the operators: on the AMD EPYC those of three limbs take 1.5 to 4.1 times the
-packed ones of four limbs. To compile: a
-file with every operation of the type at `K` limbs, 0.8 to 2 seconds from three limbs to eight with
-Apple clang on the M3, 4 to 24 seconds with GCC 13 and Clang 18 on the AMD EPYC, and half a minute
-to 26 minutes at sixteen ([the cap](../developer/design/upward-k.md#the-cap-on-k)); a file that
+packed ones of four limbs. To compile: a file with every operation of the type at `K` limbs, 0.8 to
+2 seconds from three limbs to eight, the default cap, with Apple clang on the M3 and 4 to 24 seconds
+with GCC 13 and Clang 18 on the AMD EPYC; with the cap raised, half a minute to 26 minutes at
+sixteen ([the cap](../developer/design/upward-k.md#the-cap-on-k)); a file that
 calls `kairn::upward::self_test()` with `kairn/upward_k.hpp` included takes 6 to 9 seconds more at
 `-O2` on the M3, for the self-check of the generic kernels at three and five limbs.
 
@@ -1014,7 +1015,8 @@ build at three and five limbs; on 200 000 cases per class in the full tier); the
 form; a scope in one file and the operations in another; the reports of a checked build; what must not
 compile; the compiled generic kernels against the generator's interpreter, bit for bit
 (`crosscheck.compiled.upward_k.K3` and the others); the instructions of the compiled kernels, no
-contraction under any setting (`objcode.upward_k.K3` and the others); and a consumer project
+contraction under any setting (`objcode.upward_k.K3` and `.K5`; three to eight limbs in the full
+tier); and a consumer project
 ([Testing](../developer/testing.md#any-number-of-limbs)). The generator's suite compiles the
 template at two to eight limbs with each compiler and compares it with the interpreter, and at four
 limbs with the shipped kernels, bit for bit.

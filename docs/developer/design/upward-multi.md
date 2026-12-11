@@ -261,6 +261,11 @@ page says more of each, [Decisions](upward-k.md#decisions) and
 28. **The first version** (2026-12-10): the sum, the difference, the product and the square, the
     operations with a number, the functions on arrays, for `float` and `double`.
 
+The owner's decision of 2026-12-11, in the question dialog:
+
+29. **The default cap on `K` is 8** (2026-12-11): `KAIRN_UPWARD_MAX_LIMBS` is 8 unless a program
+    defines it larger ([The cap on `K`](upward-k.md#the-cap-on-k)).
+
 ## Proposals
 
 Each is made where the page says so; listed here for review.

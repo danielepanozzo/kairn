@@ -60,7 +60,10 @@ jobs:
           # long as those of two and four limbs together on the Linux machine with GCC 13 and Clang
           # 18 on 2026-12-11 (docs/developer/testing.md, "Any number of limbs"): about 9 minutes
           # more of each job's tests, and some 8, 1.5 and 1 more of the three builds, about 46, 30
-          # and 30 minutes; the arm64 jobs about 18 to 25 of their 30.
+          # and 30 minutes; the arm64 jobs about 18 to 25 of their 30. So since 0.10.0 the object
+          # code of six and eight limbs (objcode.upward_k.K6 and .K8, some 2.5 minutes of the tests
+          # of each Linux job) is checked in the full tier only: about 43 to 46, 28 and 29 minutes,
+          # and 16 to 23 for the arm64 jobs.
           - name: Linux x86-64, GCC
             os: ubuntu-24.04
             cxx: g++

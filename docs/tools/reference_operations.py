@@ -118,7 +118,7 @@ GROUPS = [
     ("upwardk", "The round-up interval of any number of limbs",
      "`kairn/upward_k.hpp`, an opt-in header that includes `kairn/upward4.hpp` and requires the same options (GCC "
      "and Clang `-frounding-math`; MSVC is refused): `kairn::upward::Interval<T, K>` for `float` and `double` and "
-     "every $K \\ge 2$ up to `KAIRN_UPWARD_MAX_LIMBS` (16 by default), whose bounds are each the exact sum of $K$ "
+     "every $K \\ge 2$ up to `KAIRN_UPWARD_MAX_LIMBS` (8 by default), whose bounds are each the exact sum of $K$ "
      "limbs. $K = 2$ and $K = 4$ are the types of two and four limbs above; every other $K$ computes with the "
      "generic kernels of `include/kairn/gen/upward_generic.hpp` ([Any number of limbs](../concepts/upward.md#any-"
      "number-of-limbs)). Each generic kernel has one statement for every number of limbs $k$ from the least it "

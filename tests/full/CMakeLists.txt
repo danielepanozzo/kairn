@@ -445,7 +445,9 @@ if(_objcode_command)
     set_tests_properties(full.objcode.upward4 PROPERTIES TIMEOUT 2400 PROCESSORS 4
       LABELS "full;objcode;upward")
   endif()
-  # objcode.upward_k.K<K> on K = 3 to 8 and -O0 to -O3 (objcode/upward_k.py). Not with MSVC or clang-cl.
+  # objcode.upward_k.K<K> on K = 3 to 8 and -O0 to -O3 (objcode/upward_k.py): the only test of the
+  # object code at four, six, seven and eight limbs, since the quick tier has three and five alone.
+  # Not with MSVC or clang-cl.
   if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward_k.py")
     add_test(NAME full.objcode.upward_k
       COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/objcode/upward_k.py" --cxx "${CMAKE_CXX_COMPILER}"

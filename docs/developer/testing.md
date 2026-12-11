@@ -2471,15 +2471,18 @@ its own, and run with GCC- and Clang-style compilers only, in every job of `buil
   and `.K8` (`tests/crosscheck_upward_k.py`, the runner built by CMake at that `K` with the build's
   compiler and options, on the requests of the generator's test, in every form the target has;
   `full.crosscheck.compiled.upward_k.K*` with more requests).
-- **The object code**, `objcode.upward_k.K3` and the others (`tests/objcode/upward_k.py` on
+- **The object code**, `objcode.upward_k.K3` and `.K5` (`tests/objcode/upward_k.py` on
   `tests/objcode/upward_k_unit.cpp`): the seven kernels in each form compiled under
   `-ffp-contract=off`, `on` and `fast`, the fused multiply-adds, products, sums and negated products
   of each function counted, no difference allowed (at `-O2` in the quick tier; at three to eight
-  limbs and `-O0` to `-O3` in `full.objcode.upward_k`).
+  limbs and `-O0` to `-O3` in `full.objcode.upward_k`). `objcode.upward_k.K6` and `.K8`, in the
+  quick tier until version 0.10.0, are left to the full tier since then, for the time of the jobs
+  of `build.yml` (below).
 - **The type**, `tests/api/upward_k/` (`api.upward_k.*`, labels `api` and `upward`): the exact
   checks of `check.cpp`, the port of four limbs' to any `K`, in exact integer arithmetic on
   twenty-two classes of random operands and every pair of a list of special values, every operation,
-  member, conversion (to and from one, two and four limbs and another `K`) and function on arrays
+  member, conversion (to and from one, two and four limbs and another `K`; at eight limbs the wider
+  one is nine, above the default cap, which that program raises) and function on arrays
   (`api.upward_k.check.K3`, `.K5`, `.K6`, `.K8` and `.float.K*`; at three and five limbs also in the
   two-number form, a checked build and AVX2; 200 000 cases per class in `full.api.upward_k.check.*`);
   the self-check in each form; a scope in one file and the operations in another
@@ -2530,7 +2533,12 @@ comments for the tree before (29 and 20 minutes), the two jobs come to about 45 
 minutes of their 60; the macOS job, whose compiler builds these programs four to five times as fast
 as the Linux machine's (the self-check of `K` limbs 12.9 seconds with Apple clang on the Mac,
 against 72 with Clang 18), about 30 of 60. No test of these is near its timeout: the longest,
-`objcode.upward_k.K8`, would take about 8 of its 15 minutes. In the jobs of `full.yml` the full
+`objcode.upward_k.K8`, would take about 8 of its 15 minutes. Since the GCC job would come within
+some 15 minutes of its 60, and the arm64 jobs within 5 to 12 of their 30, version 0.10.0 leaves
+`objcode.upward_k.K6` and `.K8` (33 and 116 seconds with GCC 13, 39 and 113 with Clang 18 in
+the measurement above) to the full tier, whose `full.objcode.upward_k` already checks three to
+eight limbs: some 2.5 minutes less in each Linux job, about 43 to 46 minutes with GCC, 28 with
+Clang, and 16 to 23 of 30 for the arm64 jobs. In the jobs of `full.yml` the full
 tier's tests of `K` limbs take about as long as those of two and four limbs together (0.98 times
 with GCC 13, 1.04 with Clang 18, 1.0 with Apple clang), which the comments of `full.yml` give as 3
 to 7 minutes of each job's tests before the float forms, 5 to 11 with them: about 5 to 11 minutes

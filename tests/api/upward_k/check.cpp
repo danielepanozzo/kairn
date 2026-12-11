@@ -40,6 +40,14 @@
 // of the double program; the best bounds are taken in binary32.
 //
 // Usage: kairn-api-upward-k-check [N per class (default 200000)] [seed] [threads]
+
+// The wider K of the conversions (KW below) is K + 1: at K = 8, the default of
+// KAIRN_UPWARD_MAX_LIMBS, it is above the cap, so this program, a single file, raises the cap to it.
+#if defined(KAIRN_TEST_K) && !defined(KAIRN_UPWARD_MAX_LIMBS)
+#if KAIRN_TEST_K >= 8
+#define KAIRN_UPWARD_MAX_LIMBS (KAIRN_TEST_K + 1)
+#endif
+#endif
 #include <kairn/kairn.hpp>
 #include <kairn/upward_k.hpp>
 

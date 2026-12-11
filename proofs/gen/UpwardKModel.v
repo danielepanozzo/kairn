@@ -553,7 +553,7 @@ Definition upward_sqr_k (XU XN : list float) : list float * list float :=
 (* x * t (upward_k.py: kernel_mul_num, with actual +0 limbs): the product of P, x with its lanes
    exchanged where t < 0, by Q = (|t|, +0, ..., +0) in both lanes; the slow path with the interval
    of t (t, -t, a -0 made +0; t infinite or a NaN: the whole line) where the candidate is big,
-   which it is also for t infinite or a NaN (proved: GenMulKernel.upward_mul_num_k_correct). *)
+   which it is also for t infinite or a NaN (proved: IeeeUpwardKMul.upward_mul_num_k_correct). *)
 Definition upward_mul_num_k (XU XN : list float) (t : float) : list float * list float :=
   let k := length XU in
   let tneg := flt t pzero in

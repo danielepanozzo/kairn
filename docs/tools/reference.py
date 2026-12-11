@@ -5502,7 +5502,7 @@ class UpwardGeneric:
                    "is sufficient, not necessary ([What is proved](%s#what-is-proved), on the design page)." % (
                        e["min_k"], fmts, UPWARDK_DESIGN)]
         out.append("**The type:** `kairn/upward_k.hpp` runs this kernel for $K = 3$ and every $K$ from 5 to "
-                   "`KAIRN_UPWARD_MAX_LIMBS` (16 by default), inside what the statement covers; a $K$ it does not cover "
+                   "`KAIRN_UPWARD_MAX_LIMBS` (8 by default), inside what the statement covers; a $K$ it does not cover "
                    "is refused at compile time, from the claims the generator prints into the template "
                    "(`bounds::%s<T, K>::proved`)." % name)
         out.append("**The model:** the IEEE model, with signed zeros, infinities, NaN, gradual underflow and overflow, "
