@@ -1,4 +1,4 @@
-# The round-up interval proved for every number of limbs: a feasibility probe (step K1)
+# The round-up interval proved for every number of limbs: a feasibility probe (steps K1, G1 to G3)
 
 **EXPERIMENT. Nothing here is part of the library or of its build** (`make -C proofs` and CMake
 do not see this directory). It asks whether the round-up interval of k limbs
@@ -7,7 +7,10 @@ listings) can be proved sound for
 *every* k by one IEEE-level theorem by induction, with the code for any `K` generated from the same
 description, as the owner decided on 2026-12-10 ("proved for every k, probe first"; "any k at
 compile time"; "containment only for now" for the product's width; first scope: scalar add, sub,
-mul, square, operations with a plain number, array functions, `float` as well as `double`).
+mul, square, operations with a plain number, array functions, `float` as well as `double`). After
+the probe the owner decided, the same day, "Start, proof first": the product for every k proved
+first (steps G1 to G3, here), the generator's printing for any K in parallel (step G4, elsewhere),
+the type, the arrays and the documentation only once the product is proved.
 
 Every claim carries one label: *machine-checked* (a Rocq 9.0.1 + Flocq 4.2.2 theorem in `rocq/`,
 its axioms printed by `rocq/GenAudit.v`), *Admitted* (stated in Rocq, not proved: listed in
@@ -22,21 +25,31 @@ its axioms printed by `rocq/GenAudit.v`), *Admitted* (stated in Rocq, not proved
    when an operand is, and bound the range by Omega when bounded (*machine-checked*:
    `GenSumKernel.upward_add_k_correct`, `upward_sub_k_correct`,
    `GenSumNum.upward_add_num_k_correct`; no `Admitted`; axioms those of
-   `proofs/audit/allowed_axioms.txt`): about 1270 lines of proof over a 520-line model, under 7 s
+   `proofs/audit/allowed_axioms.txt`): about 1270 lines of proof over a 540-line model, under 7 s
    to check on an AMD EPYC 7452. The invariant is the four-limb proof's direct argument made
    explicit ([2](#2-can-it-be-proved-by-induction)).
-2. **The product is stated, not proved.** The generic model of the product and the square is
-   written (`GenDefs.upward_mul_k`, `upward_sqr_k`), their soundness for every k is stated
-   (`GenMul.upward_mul_k_spec`, `upward_sqr_k_spec`), and the lane lemma it needs, with the
-   magnitude lemma under it, is *Admitted* with its exact statement. The only part that depends
-   on k is that magnitude bound, in the lanes whose operands have heads >= 0; it gives a minimum
-   precision of about log2(3 k^3) + 1 bits (9 at k = 4, 12 at k = 8, 15 at k = 16, at most 24 up
-   to k = 140) (*argued*), within the owner's 24-bit limit. Estimate: 4 to 6 agent-days for the
-   lane, 2 to 3 more for the interval product and square.
+2. **The product is proved for every k >= 3, under a precision condition.** The product, the
+   square and the product by a number of the generic model contain the exact range, return a
+   valid state, are empty exactly when an operand is, and bound the range by Omega when bounded,
+   for every k >= 3 and every precision with 4 (k - 1)^2 <= 2^prec, specials and overflow
+   included (*machine-checked*: `GenMulKernel.upward_mul_k_correct`, `upward_sqr_k_correct`,
+   `upward_mul_num_k_correct`, from the lane `GenMul.product_lane_ok`; no `Admitted`; the axioms
+   of `proofs/audit/allowed_axioms.txt`): about 2560 lines of proof, under 20 s to check on an
+   AMD EPYC 7452 ([the product](#the-product)). The condition, `prec_min_mul k = log2_up (4 (k -
+   1)^2) <= prec`, is the only place k enters: 4 bits at k = 3, 6 at k = 4 and 5, 7 at k = 6, 8 at
+   k = 7 and 8, 10 at k = 16, 12 at k = 32; **`float`'s 24 bits allow k up to 2049**, `double`'s 53
+   up to 47 453 133 (the owner's ruling: a minimum precision of at most 24 bits is acceptable,
+   flagged and recorded). It is sufficient, not necessary: the shipped four-limb product needs 4
+   bits where this needs 6, and no test fails at precision 2 up to K = 8 ([4](#4-tests)). k = 2 is
+   outside (the network's last pair comes from a single `fast_two_sum`); the shipped two-limb
+   kernels keep their own proofs. The product by a number computes on +0 limbs, as the sum with a
+   number does, and carries the same condition, through the same lane; the shipped four-limb
+   one needs none.
 3. **The generic model is the shipped one at four limbs.** Evaluated inside Rocq on the same
    operands, the generic model at k = 4 and the shipped `Upward4Model` give the same IEEE numbers
-   for the sum, difference, product and square on every one of 70 000 cases, and for the sum
-   with a number on every state drawn (*measured*, `rocq/GenCheck*.v`). It is not *proved* equal:
+   for the sum, difference, product, square and product by a number on every one of 80 000
+   cases, and for the sum with a number on every state drawn (*measured*, `rocq/GenCheck*.v`).
+   It is not *proved* equal:
    that would take one walk per kernel, and is not needed since the owner keeps the shipped
    kernels at K = 2 and 4. At k = 2 the generic sum is a different (tighter) network than the
    shipped two-limb sum.
@@ -49,7 +62,7 @@ its axioms printed by `rocq/GenAudit.v`), *Admitted* (stated in Rocq, not proved
    passes the exact oracle (validity, emptiness, containment, the bound by Omega) on 70.7 billion
    exhaustive cases of tiny formats at K = 3..5, 4.8 billion random ones at K = 3..8 and 2 million
    per kernel in binary64 and binary32 at K = 2..8. The only failures are products at precision 1
-   from K = 4, far below the stated bound; precision 2 passes at every K tested
+   from K = 4, below the proved condition; precision 2 passes at every K tested
    (*measured*, [4](#4-tests)).
    At K = 2 it is tighter than the shipped two-limb sum on 27% of random binary64 cases and never
    looser; its products equal the shipped two-limb ones bit for bit.
@@ -58,7 +71,8 @@ its axioms printed by `rocq/GenAudit.v`), *Admitted* (stated in Rocq, not proved
    number 1.1 to 2.0, their +0 limbs not folded); the time follows the operation count, about K^2 for the
    sums and K^3 for the products: K = 8 costs 3.4 to 4 times K = 4 for a sum, 8 to 15 times for a
    product (*measured*, [5](#5-speed)).
-6. **Cost.** 16 to 25 agent-days to the owner's first scope. The C++ tests changed the plan
+6. **Cost.** 16 to 25 agent-days to the owner's first scope, 9 to 14 left now that the products
+   are proved (steps G1 to G3). The C++ tests changed the plan
    little: a day more for the array forms (not prototyped), the tests split by K, and three
    requirements for the printer (compile-time expansion, a description generic in K, optionally
    the folded +0 limbs) ([6](#6-cost-the-plan)).
@@ -67,13 +81,16 @@ its axioms printed by `rocq/GenAudit.v`), *Admitted* (stated in Rocq, not proved
 
 | File | What |
 |---|---|
-| `rocq/GenDefs.v` | The generic IEEE model: the blocks, the sum, the guard, the specials, the product lane (`mul_k_lead`), the interval kernels `upward_add_k`, `upward_sub_k`, `upward_neg_k`, `upward_add_num_k`, `upward_mul_k`, `upward_sqr_k`, as functions over lists, operation for operation `gen/kairn_gen/upward_k.py`. |
+| `rocq/GenDefs.v` | The generic IEEE model: the blocks, the sum, the guard, the specials, the product lane (`mul_k_lead`), the interval kernels `upward_add_k`, `upward_sub_k`, `upward_neg_k`, `upward_add_num_k`, `upward_mul_k`, `upward_sqr_k`, `upward_mul_num_k`, as functions over lists, operation for operation `gen/kairn_gen/upward_k.py`. |
 | `rocq/GenSum.v` | The sum's network for every k: the invariant and one lemma per block (cascade, levels, renormalization, guard). |
 | `rocq/GenSumKernel.v` | One lane on all values (`add_lane_ok`); the statements and theorems of the interval sum and difference for every k. |
 | `rocq/GenSumNum.v` | The sum with a number for every k. |
-| `rocq/GenMul.v` | The statements of the product and the square for every k; the product lane and its magnitude lemma, *Admitted*. |
+| `rocq/GenMulSums.v` | Finite sums: the product's levels and chain add up to P Q (the Cauchy product), the count of the positive products. |
+| `rocq/GenMulLane.v` | One lane of the product's network for every k >= 3 (`mul_k_lead_ok`): the levels, the chain of `fma`, the renormalization, the magnitude bound. |
+| `rocq/GenMul.v` | The statements of the product, the square and the product by a number for every k >= 3; the precision condition `prec_min_mul`; the kinds of lanes and the product lane (`product_lane_ok`, `plus_network_magnitude`). |
+| `rocq/GenMulKernel.v` | The theorems of the interval product, square and product by a number for every k >= 3: the case table, `lexmax`, the slow path. |
 | `rocq/GenAudit.v` | `Print Assumptions` of each theorem. |
-| `rocq/GenCheckBase.v`, `GenCheck4.v`, `GenCheckMul.v`, `GenCheckNear.v`, `GenCheckShow.v` | The comparisons of the generic model with the shipped one (question 1). |
+| `rocq/GenCheckBase.v`, `GenCheck4.v`, `GenCheckMul.v`, `GenCheckMulNum.v`, `GenCheckNear.v`, `GenCheckShow.v` | The comparisons of the generic model with the shipped one (question 1). |
 | `rocq/build.sh`, `rocq/_CoqProject` | How to check them (from a copy of `proofs/`; see `build.sh`). |
 | `cpp/` | The prototype template `upward_generic.hpp`, the emulated tiny formats, the checkers (exact oracle on tiny formats and on binary64 and binary32, the description's own evaluation, the shipped kernels), the benchmark, the code-size tools; `cpp/README.md` (questions 3 to 5). |
 | `results/` | The logs of the C++ runs ([Runs](#runs)). |
@@ -93,7 +110,8 @@ specials; for the product `mterm`, `eterm`, `level`, `levels`, `chain`, `renorm_
 `mul_k_lead`, the case table, `lexmax` and the slow path. Departures from the description, each
 said in the file's header: the two lanes of an interval are two applications of one lane
 function; a select whose mask is one boolean for a whole state selects the list; the sum with a
-number computes with actual +0 limbs where the description folds a symbolic zero at trace time.
+number and the product by a number compute with actual +0 limbs where the description folds a
+symbolic zero at trace time.
 
 **The statements** have the shape of the generated four-limb statements
 (`proofs/gen/Upward4Statements.v`) over lists of one length k >= 2, with the lengths of the
@@ -118,8 +136,9 @@ state (NaN heads), or two bounds each an upper expansion (finite limbs, every pa
 zeros after a head of magnitude Omega) or +infinity followed by zeros. So the statement covers the
 special values (empty operands, unbounded operands, the whole line) and overflow (a result above
 Omega is +infinity). The same shape: `upward_sub_k_spec`, `upward_add_num_k_spec` (with
-`in_number_1 t`), `upward_mul_k_spec` and `upward_sqr_k_spec` (with the hypothesis
-`prec_min_mul k <= prec` in place of the four-limb `4 <= prec`).
+`in_number_1 t`), and for k >= 3 `upward_mul_k_spec` and `upward_sqr_k_spec` (with the hypothesis
+`prec_min_mul k <= prec` in place of the four-limb `4 <= prec`) and `upward_mul_num_k_spec` (with
+`in_number_1 t` and the same hypothesis, which the four-limb statement does not have).
 
 **At k = 4.** `upward_add_k_spec` at k = 4 is `upward_add_4_spec` word for word but for the
 model: lists `[xu0; xu1; xu2; xu3]` for the variables, and `GenDefs.upward_add_k` for
@@ -140,13 +159,16 @@ any NaN):
 | sum with a number | **813 of 20 000** | 0 of 5 000 |
 | product | 0 of 5 000 | 0 of 5 000 |
 | square | 0 of 5 000 | 0 of 5 000 |
+| product by a number | 0 of 5 000 | 0 of 5 000 |
 | **two-limb sum, k = 2** | **4 047 of 20 000** | **2 583 of 5 000** |
 
 The near-canonical draw takes the guard's fast path in 4 994 of 5 000 sums; the draw limb by limb
 mostly takes the renormalization passes, so both paths are compared. The sum with a number
 differs only on operands that are not states (the first: a NaN as the second limb of the lower
 bound), where the shipped kernel leaves out the operations on its folded zeros and the generic
-one does not: on states the two agree, as both are proved sound. The owner keeps the shipped
+one does not: on states the two agree, as both are proved sound. The product by a number, which
+also computes on +0 limbs here, agrees with the shipped kernel on every case of both draws, the
+operands drawn limb by limb included. The owner keeps the shipped
 kernels at K = 2 and 4 (decision 26), so the generic theorem need not imply the shipped ones; the
 table says the generic model is a faithful transcription of the description.
 
@@ -159,8 +181,8 @@ exact sum 12.890625 and the shipped one 12.953125.
 
 ## 2. Can it be proved by induction?
 
-**Yes for the sum**, and more simply than at four limbs. The invariant, carried by induction on
-the lists (`rocq/GenSum.v`):
+**Yes, for the sum and for the product**, and more simply than at four limbs. The sum's
+invariant, carried by induction on the lists (`rocq/GenSum.v`):
 
 > a list of floats is a *candidate above S* when every limb is finite, every limb after the head
 > is at most 0, the sum of the limbs is at least S, and its last pair (a, b) is normalized,
@@ -193,52 +215,69 @@ The facts special to four limbs and how they scale:
 - *the precision*: none for the sums, as at four limbs (every theorem holds for every `prec`
   and `emax` with `prec < emax`).
 - *the product's magnitude constant* (`IeeeUpward4MulSteps.plus_products`, from precision 4): the
-  only fact that grows with k ([the product](#the-product)).
+  only fact that grows with k: 4 (k - 1)^2 <= 2^prec ([the product](#the-product)).
 
 ### The product
 
-Not proved. `rocq/GenMul.v` states, over the generic model, the two facts the four-limb proof
-establishes for its listing (`IeeeUpward4MulLane.mul4_lane_full`), *Admitted*:
+Proved for every k >= 3 (*machine-checked*, steps G1 to G3). The lane, the generic
+`IeeeUpward4MulLane.mul4_lane_full` (`rocq/GenMul.v`):
 
 ```coq
+Definition prec_min_mul (k : nat) : Z := Z.log2_up (Z.of_nat (4 * (k - 1) * (k - 1))).
+
 Theorem product_lane_ok : forall P Q : list float,
-  length P = length Q -> (2 <= length P)%nat -> (prec_min_mul (length P) <= prec)%Z ->
+  length P = length Q -> (3 <= length P)%nat -> (prec_min_mul (length P) <= prec)%Z ->
   Forall (fun a => finite a) P -> Forall (fun a => finite a) Q ->
   plus_kind_k P Q \/ minus_kind_k P Q ->
   fst (product_lane P Q) = false ->
-  length (snd (product_lane P Q)) = length P /\
+  length (snd (product_lane P Q)) = length P /\ finite (hd pzero (snd (product_lane P Q))) /\
   upward_bound_k (snd (product_lane P Q)) /\
   xle (XFin (val_k P * val_k Q)) (xval_k (snd (product_lane P Q))) = true.
 
-Lemma plus_network_magnitude : forall P Q : list float, ... plus_kind_k P Q ->
+Lemma plus_network_magnitude : forall P Q : list float,
+  length P = length Q -> (3 <= length P)%nat -> (prec_min_mul (length P) <= prec)%Z ->
+  Forall (fun a => finite a) P -> Forall (fun a => finite a) Q -> plus_kind_k P Q ->
   flt (fabs (mul_ru (nth 0 P pzero) (nth 0 Q pzero))) cmax = true ->
   let z := snd (mul_k_lead P Q) in Forall (fun a => finite a) z /\ val (hd pzero z) <= Om.
 ```
 
-What it needs. The argument is the sum's: every block of the product's network (the products and
-their errors by `fms`, the levels with `two_sum_nonpos`, `two_sum3_any` and `two_sum`, the chain
-of `fma`, `renorm_mul` with `fast_two_sum` at the top) keeps finite values, later values at most
-0, and moves the total up; that part is mechanical at the sum's rate. What is new is finiteness:
-a value rounded upward is finite when its exact value is at most Omega. In a *minus* lane
-(P <= 0, Q >= 0 limb by limb, the lanes where the product is at most 0) every value after the
-leading product is at most 0, so nothing more is needed. In a *plus* lane (heads >= 0, later limbs
-at most 0 and each at most r = 2^(1-p) times the one before, the limbs of upper expansions) the
-products of two later limbs are positive. The four-limb proof bounds each against
-U = 2^(emax - p) from precision 4. For k limbs (*argued*): |p_i| <= r^i p0 and |q_j| <= r^j q0
-with p0 q0 <= T = 2^emax, so the exact positive products add up to at most 2 U r / (1 - r)^2,
-about U / 3 from precision 4; what grows with k is the rounding upward of the M(k) operations
-that carry them, each at most a factor (1 + r) and an absolute 2^emin, so they stay below U when
-(1 + r)^M(k) <= 3, that is p >= log2 M(k) + 1. M(k), the operations of one lane of
-`mul_k_lead`, is 111 at k = 4, 466 at k = 6 and 1197 at k = 8, below 3 k^3. Hence the hypothesis
-`prec_min_mul k = log2(3 k^3) + 1`: 9 at k = 4, 11 at k = 6, 12 at k = 8, 15 at k = 16, 18 at
-k = 32, at most 24 up to k = 140. A sufficient condition: the four-limb proof, which bounds each
-product on its own, needs 4, and a careful proof may lower the formula. **Flagged and recorded:**
-the generic product, as stated, needs a minimum precision growing like 3 log2 k; `float` (24 bits)
-and `double` (53) are above it at every size that matters.
+The kinds: *plus* (heads >= 0, later limbs at most 0 and each at most r = 2^(1-p) times the one
+before, the limbs of upper expansions) and *minus* (P <= 0 and Q >= 0 limb by limb). The argument
+is the sum's: every block of the network (the products and their errors by `fms`, the levels
+1 to k - 2 with `two_sum_nonpos`, `two_sum3_any` and `two_sum`, the chain of `fma` over the
+levels k - 1 to 2 k - 2, `renorm_mul`) keeps finite values and later values at most 0 and moves
+the total up, by induction on the levels, the chain and k (`GenMulLane.levels_ok`, `chain_ok`,
+`renorm_mul_ok`, `mul_k_lead_ok`); that the levels and the chain cover the product exactly is the
+Cauchy product of two finite sums (`GenMulSums.levels_chain_product`). What is new is
+finiteness: a value rounded upward is finite when its exact value is at most Omega. The kinds
+give (`GenMul.kind_bounds`): a product of a head by a later limb is at most 0, a product of two
+later limbs at most r p0 r q0 <= 2 w with w = 2^(1-p) U, U = 2^(emax - p), and the leading
+product, below Omega in the format, at most Omega - U. Every positive value of the network is
+then at most n w for a natural number n that counts the products of two later limbs flowing into
+it, twice: an operation whose exact value is at most n w + n' w rounds up to at most (n + n') w,
+since (n + n') w is a number of the format when 2 (n + n') <= 2^p, so the rounding upward adds
+nothing. All the positive values meet in the head line, at most 2 (k - 1)^2 w, which is at most U
+when 4 (k - 1)^2 <= 2^p; the head line is then at most Omega. This replaces the argued bound of
+the probe (log2(3 k^3) + 1 bits, from (1 + r) per rounding over all the operations of a lane):
+counting multiples of w instead of factors (1 + r) gives the condition `prec_min_mul`, 4 bits at
+k = 3, 6 at k = 4 and 5, 7 at k = 6, 8 at k = 7 and 8, 10 at k = 16, 12 at k = 32; 24 bits up to
+k = 2049, 53 up to k = 47 453 133. A sufficient condition: the four-limb proof, which bounds each
+product on its own (about U / 3 in all), needs 4 bits at k = 4 where this one needs 6. **Flagged
+and recorded:** the generic product needs a minimum precision growing like 2 log2 k; `float`
+(24 bits) is above it up to k = 2049 and `double` (53) at every size that matters.
 
-Then the interval product and square for every k are the four-limb proofs
-(`IeeeUpward4Mul.v`, `IeeeUpward4Sqr.v`, `IeeeUpward4MulSpecial.v`: the case table, `lexmax`, the
-slow path), whose arguments do not depend on k, rewritten over lists.
+The interval kernels for every k (`rocq/GenMulKernel.v`) are the four-limb proofs
+(`IeeeUpward4Mul.v`, `IeeeUpward4Sqr.v`, `IeeeUpward4MulNum.v`, `IeeeUpward4MulSpecial.v`) over
+lists, their lemmas on reals and on single floats used as they are:
+
+| Lemma (`GenMulKernel.v`) | What |
+|---|---|
+| `product2_eq`, `lane_ok` | a candidate of the product is two lanes; a lane whose test passes, on operands of a kind, is an upper expansion above P Q |
+| `row_ok_k` | the case table: on the test ok, the two lanes the sign tests select are of the two kinds, their exact products the greatest corner and minus the least (every row of the four sign tests but both operands across 0, as `IeeeUpward4Mul.row_ok`) |
+| `lex_gt_iff`, `lexmax_ok` | both operands across 0: the lexicographic maximum of two upper expansions of one length is one of them and at least both in value (`UpwardKRealInvariant.lexlt_value`) |
+| `special_ok` | the slow path: the one-limb product of the heads (`IeeeUpwardArith.upward_mul_1_correct`) padded with +0 (`IeeeUpward4MulFacts.uk_pad_1`) |
+| `mul_k_main`, `sqr_k_main`, `num_k_main` | the three kernels: the product's three paths; the square's lanes M M and m (-m); the product by a number, both lanes a bound of x times (abs t, +0, ..., +0), of the first kind where the bound's head is >= 0, of the second otherwise |
+| `upward_mul_k_correct`, `upward_sqr_k_correct`, `upward_mul_num_k_correct` | the statements of `GenMul.v` |
 
 ## 3. Generated code for any K
 
@@ -329,8 +368,8 @@ item of G6.
 (`NumbersOps<HardArith<float>>`); binary32 is checked against the exact oracle at K = 2..8
 ([4](#4-tests)). The register forms here are for `double`; a register form for `float` is one more
 policy, and `float` in the shipped two- and four-limb kernels is step F1, not duplicated here. The
-product's stated precision bound `prec_min_mul K` is at most 24 up to K = 140, so the stated
-theorem covers `float` at every K the library would offer.
+products' precision condition `prec_min_mul K` is at most 24 up to K = 2049, so the theorems
+cover `float` at every K the library would offer.
 
 ## 4. Tests
 
@@ -349,13 +388,13 @@ products), so the oracle itself does no rounding.
 | The template against the description's own evaluation (`upward_k.py` evaluated on `interp.Machine` at the same K), bit for bit | K = 2..8, five formats of 1 to 5 bits, 200 random states per kernel: 56 000 cases | 0 mismatches; add_num and mul_num also against the description's folded kernels: 0 differences in value or state, none in bits |
 | Exact oracle, tiny formats, **exhaustive**: every canonical state (zeros of every sign, every empty state; the largest formats with +0 later limbs), every pair, every number t of the format | K = 3: seven formats up to 3 bits (32.3 billion cases); K = 4: six formats up to 2 bits (33.3 billion); K = 5: four formats up to 2 bits (5.2 billion) | 0 failures but at K = 4 and precision 1 (below) |
 | Exact oracle, tiny formats, **random** in classes: random admissible limbs, the tightest expansions of random values, the specials, deep cancellation, products near overflow | K = 3..8, five formats of 2, 3, 5, 8 and 11 bits, 20 million cases per kernel (960 million per K) | 0 failures in 4.8 billion cases, precision 2 included at every K |
-| Exact oracle, the products below the stated precision | K = 3..8, precision 1 to 6, two maximal exponents each, 10 million cases per kernel | failures only at precision 1: from K = 5 at emax 20, mul and sqr (137 125 to 267 547 and 496 298 to 815 353 of 10 million); none at precision 2 to 6 at any K; none at K = 3 |
+| Exact oracle, the products below the proved precision condition | K = 3..8, precision 1 to 6, two maximal exponents each, 10 million cases per kernel | failures only at precision 1: from K = 5 at emax 20, mul and sqr (137 125 to 267 547 and 496 298 to 815 353 of 10 million); none at precision 2 to 6 at any K; none at K = 3 |
 | Exact oracle, binary64 (register and two-number forms) and binary32 (two-number form), under the rounding mode upward | K = 2..8: 2 million cases per kernel, K, type and form on the AMD EPYC 7452, 200 000 on the Apple M3 Max | 0 failures |
 | The shipped four-limb kernels (`kairn/upward4.hpp`), bit for bit | the same binary64 cases, both forms, both machines | 0 differences in bits for every kernel, add_num and mul_num included |
 | The shipped two-limb kernels (`kairn/upward2.hpp`) | the same, K = 2 | add and sub differ on 27% of the cases (539 253 of 2 million), add_num on 14%: the template always tighter, never looser; neg, mul, mul_num, sqr, mul_special identical in bits |
 
 **The only failures** are the products at precision 1 from four limbs (below), outside the shipped
-theorem's hypothesis (`4 <= prec`) and far below the generic statement's `prec_min_mul 4 = 9`.
+theorem's hypothesis (`4 <= prec`) and below the generic theorem's `prec_min_mul 4 = 6`.
 At four limbs, exhaustively on the format of 1 bit and emax 5 (Omega = 16), `mul` fails on 1 029 939 of
 6.7 billion pairs (I1 and I3; I2 on 10 577) and `sqr` on 225 of 82 144 states. The smallest case:
 the square of x = [-1.125, 0] (N = (2, -1/2, -1/4, -1/8), U = (0, 0, 0, 0)) gives an upper bound
@@ -364,15 +403,16 @@ Omega, the renormalization's RU(4 + 16) overflows to +infinity and infinity minu
 The template is the description bit for bit, so the shipped four-limb listing computes the same at
 that precision. K = 3 passes every pair at precision 1 (up to emax 5).
 
-**The precision the products need, measured.** Below the stated bound nothing fails until
+**The precision the products need, measured.** Below the proved condition nothing fails until
 precision 1: K = 3 passes at precision 1 everywhere (exhaustively up to emax 5, and in 10 million
 random cases at emax 3 and 20), K = 4 to 8 fail at precision 1 (K = 4 exhaustively at emax 5, K = 5
 to 8 in the random draws at emax 20, every failure an upper or lower bound NaN, I1 and I3) and pass
 at precision 2 to 6 (the smallest failing cases of each K are in `results/tiny_precision_linux.log`).
-The smallest precision without a failure found is 1 at K = 3 and 2 at K = 4 to 8, where the generic statement assumes `prec_min_mul K` = 8, 9, 10, 11, 12, 12 and the
-four-limb theorem 4: the stated bound is a sufficient condition with a wide margin, as argued in
-[the product](#the-product) (it bounds each rounding by a worst case), and a careful proof could
-lower it; `float` and `double` are far above both.
+The smallest precision without a failure found is 1 at K = 3 and 2 at K = 4 to 8, where the
+generic theorems assume `prec_min_mul K` = 4, 6, 6, 7, 8, 8 and the four-limb theorem 4: the
+proved condition is sufficient, not necessary (it bounds every positive value of a lane by all
+the products of two later limbs together, [the product](#the-product)); `float` and `double` are
+far above both.
 
 ## 5. Speed
 
@@ -433,14 +473,14 @@ agent-day, mostly the cached context of the proofs read).
 
 | Step | What | Agent-days | Risk |
 |---|---|---|---|
-| G1 | The product lane for every k (`GenMul.product_lane_ok`, `plus_network_magnitude`): the levels, the chain and `renorm_mul` by induction with the four-limb blocks (`IeeeUpward4MulSteps.tsa_block`, `fhead_block`, the sum's), the minus lanes first (every value at most 0, no magnitude), then the plus lanes with the magnitude bound | 4 to 6 | the magnitude bound through the levels is the one new argument; if it costs more than argued, a larger `prec_min_mul` (still far below 24 bits) is the fallback. At k = 2 the description's product ends with `fast_two_sum`, whose pair is normalized only under Fast2Sum's condition: prove from k = 3 (K = 2 keeps its own kernel) |
-| G2 | The interval product and square for every k: the case table, `lexmax`, the slow path (`IeeeUpward4Mul.v`, `IeeeUpward4Sqr.v`, `IeeeUpward4MulSpecial.v` over lists; their arguments do not depend on k) | 2 to 3 | low |
-| G3 | The product by a number: its model (`P` times `(abs t, +0, ...)`, the lanes exchanged for t < 0, as the prototype computes it) and its proof (a minus or plus lane of G1) | 1 to 2 | low. The +0 limbs cost 1.2 (sum) and 1.6 (product) times the folded kernels at K = 4 ([5](#5-speed)); printing the folded networks instead needs a lemma that folding keeps value and state (a zero's sign may change): about half a day more, optional |
+| G1 | **Done** ([the product](#the-product)). The product lane for every k (`GenMul.product_lane_ok`, `plus_network_magnitude`): the levels, the chain and `renorm_mul` by induction with the four-limb blocks (`IeeeUpward4MulSteps.tsa_block`, `fhead_block`, the sum's), the minus lanes first (every value at most 0, no magnitude), then the plus lanes with the magnitude bound | 4 to 6 (estimated) | the magnitude bound came out as 4 (k - 1)^2 <= 2^prec, below the argued one. Proved from k = 3: at k = 2 the description's product ends with `fast_two_sum`, whose pair is normalized only under Fast2Sum's condition (K = 2 keeps its own kernel) |
+| G2 | **Done**. The interval product and square for every k: the case table, `lexmax`, the slow path (`IeeeUpward4Mul.v`, `IeeeUpward4Sqr.v`, `IeeeUpward4MulSpecial.v` over lists; their arguments do not depend on k) | 2 to 3 (estimated) | none left |
+| G3 | **Done**. The product by a number: its model (`P` times `(abs t, +0, ...)`, the lanes exchanged for t < 0, as the prototype computes it) and its proof (a minus or plus lane of G1) | 1 to 2 (estimated) | none left; it carries the product's precision condition. The +0 limbs cost 1.2 (sum) and 1.6 (product) times the folded kernels at K = 4 ([5](#5-speed)); printing the folded networks instead needs a lemma that folding keeps value and state (a zero's sign may change): about half a day more, optional |
 | G4 | One description, two printers ([3](#3-generated-code-for-any-k)): the description's blocks written once with explicit loops and recursion on k, printed to the Rocq model (replacing the hand-written `GenDefs.v`, the proofs unchanged) and to the C++ template; a check that the printed template, traced at K = 2..8, gives the listings of `upward_k.py` | 3 to 5 | the trusted printers grow by loops and indexing; the owner has to accept that. Measured by the prototype: the C++ printer must expand the loops at compile time (`for` loops with an unroll pragma left loops and spills in the products, 1.8 times slower at K = 4), and `upward_k.py` fixes three names at four limbs (`K`, the default of `out_names`, `_special_call`; rebound in memory to evaluate it at other K): to be made generic |
 | G5 | The type `Interval<T, K>` for every K in `include/`, K = 2 and 4 dispatching to the shipped kernels, the other K to the printed template; the operators, the number operations, `float` (after step F1) | 2 to 3 | low: the seven kernels at K = 8 compile in 0.8 s (Apple clang 21), 3 s (Clang 18) and 8 s (GCC 13), `mul` 27 to 34 KB ([3](#3-generated-code-for-any-k)) |
 | G6 | The array functions for every K: a policy of wide registers (the masks per element, the scalar kernel as fallback, as the shipped array forms), not prototyped here | 2 to 3 | medium: not built or measured by this probe |
 | G7 | Tests (the prototype's: the exact oracle on tiny formats and on binary64 and binary32, the description's own evaluation, the shipped kernels), the audit of the new theorems, documentation | 2 to 3 | CI time: the generic proofs check in seconds, unlike the per-size walks; the tests must be split by K (Clang 18 had not finished compiling the tiny-format checker, K = 2..8 in one unit, after 14 minutes on the shared machine and was stopped; GCC 13 compiled it) |
-| | **Total** | **16 to 25** | roughly 150 to 500 million tokens |
+| | **Total** | **16 to 25** (9 to 14 left after G1 to G3) | roughly 150 to 500 million tokens |
 
 What cannot be done, or not this way:
 
@@ -451,25 +491,25 @@ What cannot be done, or not this way:
   (a few hundred lines each): the models agree on every case measured, but computation cannot
   compare them. Not needed while K = 4 keeps its kernels.
 - **A width bound for the generic product**: not attempted (decision 27).
-- **The product at any precision**: the generic statement needs about log2(3 k^3) + 1 bits (the
-  four-limb one needs 4); fine for `float` and `double`, recorded.
+- **The product at any precision**: the generic theorems need 4 (k - 1)^2 <= 2^prec, 6 bits at
+  k = 4 where the four-limb theorem needs 4, and the product by a number carries it where the
+  four-limb one needs none; fine for `float` up to k = 2049 and for `double`, recorded.
+- **k = 2 in the generic product**: the network's last pair comes from one `fast_two_sum`; the
+  theorems start at k = 3, and K = 2 keeps its shipped, proved kernels.
 - **What no proof here covers**, as today: that the compiler keeps the rounding mode, the
   barriers and the operations as printed (the shipped kernels' trusted step).
 
 ## The Admitted
 
-Only in this directory, by design:
+None. The two lemmas of the product that the probe left *Admitted*
+(`GenMul.plus_network_magnitude` and `GenMul.product_lane_ok`) are proved since step G1; no
+`Admitted`, `admit`, `Axiom` or `Parameter` is left in `rocq/`.
 
-| Where | What | Why |
-|---|---|---|
-| `rocq/GenMul.v`, `plus_network_magnitude` | the magnitude of a plus lane of the product (finite values, head at most Omega) under `prec_min_mul k <= prec` | the part of the product that depends on k ([the product](#the-product)) |
-| `rocq/GenMul.v`, `product_lane_ok` | one lane of the product is a bound above P Q | the product's network not yet walked by the induction |
-
-`rocq/GenAudit.v` prints, for `upward_add_k_correct`, `upward_sub_k_correct` and
-`upward_add_num_k_correct`, exactly the four axioms of `proofs/audit/allowed_axioms.txt` that the
-library's theorems use (`ClassicalDedekindReals.sig_not_dec`, `sig_forall_dec`,
-`FunctionalExtensionality.functional_extensionality_dep`, `Classical_Prop.classic`), and for
-`product_lane_ok` itself.
+`rocq/GenAudit.v` prints, for `upward_add_k_correct`, `upward_sub_k_correct`,
+`upward_add_num_k_correct`, `product_lane_ok`, `upward_mul_k_correct`, `upward_sqr_k_correct`
+and `upward_mul_num_k_correct`, exactly the four axioms of `proofs/audit/allowed_axioms.txt` that
+the library's theorems use (`ClassicalDedekindReals.sig_not_dec`, `sig_forall_dec`,
+`FunctionalExtensionality.functional_extensionality_dep`, `Classical_Prop.classic`).
 
 ## Runs
 
@@ -478,9 +518,11 @@ The Rocq files, on an AMD EPYC 7452 (Rocq 9.0.1, Flocq 4.2.2, `sh build.sh` from
 
 | Run | Last line(s) |
 |---|---|
-| `sh build.sh` (GenDefs, GenSum, GenSumKernel, GenSumNum, GenMul, GenAudit) | 1.27 s, 3.63 s, 1.96 s, 2.12 s, 0.85 s, 4.06 s; `GenAudit.v`: the four allowed axioms for each of the three theorems, `GenMul.product_lane_ok` for the product lane |
+| `sh build.sh` (GenDefs, GenSum, GenSumKernel, GenSumNum, GenMulSums, GenMulLane, GenMul, GenMulKernel, GenAudit), from no compiled file of the probe | 1.87 s, 3.00 s, 2.57 s, 2.64 s, 1.73 s, 6.83 s, 2.69 s, 7.11 s, 17.35 s; `GenAudit.v`: the four allowed axioms for each of the seven theorems; last line `17.35 s 645340 KB` |
+| `sh build.sh GenCheckBase.v` | 1.33 s (before every `GenCheck*.v` but itself) |
 | `sh build.sh GenCheck4.v` | `(0, None)`, `(0, None)`, `(813, Some 967050983)`, `(4047, Some 4)`; 697 s |
 | `sh build.sh GenCheckMul.v` | `(0, None)`, `(0, None)`; 131 s |
+| `sh build.sh GenCheckMulNum.v` | `(0, None)` (5 000 operands drawn limb by limb), `(0, None)` (5 000 states near the canonical ones); 81 s |
 | `sh build.sh GenCheckNear.v` | `(4994, Some 11)` (the sums taking the fast path), then `(0, None)` five times, then `(2583, Some 1966956721)`; 324 s |
 | `sh build.sh GenCheckShow.v` | the three first disagreements, printed |
 
@@ -545,10 +587,19 @@ The first version of the template (`for` loops with an unroll pragma) is kept on
   had to rebind, in memory, three names fixed at four limbs: the constant `K`, the default of
   `out_names` (taken at import) and `_special_call`, which calls the four-limb description
   `upward_mul_special_4`.
-- The products need far less precision than stated: nothing fails at precision 2 up to K = 8, and
-  K = 3 passes even at precision 1, where the generic statement assumes 8 to 12 bits for K = 3..8
+- The products need less precision than proved: nothing fails at precision 2 up to K = 8, and
+  K = 3 passes even at precision 1, where the generic theorems assume 4 to 8 bits for K = 3..8
   and the four-limb theorem 4. The failures at precision 1 are all NaN bounds from an error term
   rounded up to Omega and then overflowing.
+- The proof of the product for every k gave a smaller condition than the probe argued
+  (4 (k - 1)^2 <= 2^prec, 8 bits at k = 8, against log2(3 k^3) + 1, 12 bits): counting the
+  positive values of a lane in multiples of w = 2^(1-p) U, a number of the format, makes the
+  rounding upward add nothing, where bounding each rounding by a factor (1 + r) grew with the
+  number of operations.
+- Over lists, the interval product, square and product by a number for every k took about 1130
+  lines (`GenMulKernel.v`, the case table, `lexmax` and the slow path included): the lemmas on
+  reals and on single floats of the four-limb proofs are used as they are, and no listing has to
+  be walked (the four-limb kernels' files, walks and glue included, are about 2560 lines).
 - At K = 4 the template's `mul` is 1.45 times the shipped kernel on the Mac but 0.98 to 1.06 on the
   EPYC with the same operations, so the form the printer gives the case table (selects of the
   operands, or a branch per case with a copy of the network) matters on one machine and not the

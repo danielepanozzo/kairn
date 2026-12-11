@@ -519,5 +519,25 @@ Definition upward_sqr_k (XU XN : list float) : list float * list float :=
   let '(su, sn) := mul_special_k k (hd pzero XU) (hd pzero XN) (hd pzero XU) (hd pzero XN) in
   (if negb fbig then fu else su, if negb fbig then fn else sn).
 
+(* x * t, t a number (upward_k.py: kernel_mul_num): the lanes of x exchanged for t < 0, both lanes
+   multiplied by Q = (|t|, +0, ..., +0) (the description leaves out the operations on the zero
+   limbs; here they are computed on +0); the slow path with the interval of t: (t, -t) when t is
+   finite ((t, +0) when t is a zero), the whole line otherwise. *)
+Definition upward_mul_num_k (XU XN : list float) (t : float) : list float * list float :=
+  let k := length XU in
+  let tneg := flt t pzero in
+  let PU := if tneg then XN else XU in
+  let PN := if tneg then XU else XN in
+  let ta := fabs t in
+  let ft := flt ta pinf in
+  let tz := feq t pzero in
+  let mt := if tz then pzero else fneg t in
+  let tu := if ft then t else pinf in
+  let tn := if ft then mt else pinf in
+  let Q := ta :: repeat pzero (Nat.pred k) in
+  let '(fbig, (fu, fn)) := product2 PU PN Q Q in
+  let '(su, sn) := mul_special_k k (hd pzero XU) (hd pzero XN) tu tn in
+  (if negb fbig then fu else su, if negb fbig then fn else sn).
+
 End GenDefs.
 

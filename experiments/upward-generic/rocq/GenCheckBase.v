@@ -162,6 +162,16 @@ Definition case_sqr4 (l : list float) : bool :=
   | _ => false
   end.
 
+Definition case_mul_num4 (l : list float) : bool :=
+  match l with
+  | [xu0; xu1; xu2; xu3; xn0; xn1; xn2; xn3; t] =>
+    beqp (t8 (Upward4Model.upward_mul_num_4 prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx
+                xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 t))
+         (GenDefs.upward_mul_num_k prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx
+                [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] t)
+  | _ => false
+  end.
+
 (* n cases drawn by gen: the number that disagree, and the first seed that does. *)
 Fixpoint runw (gen : Z -> list float * Z) (case : list float -> bool) (n : nat) (s : Z) (bad : nat)
   (first : option Z) : nat * option Z :=
