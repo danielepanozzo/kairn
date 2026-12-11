@@ -815,11 +815,15 @@ whose result has a finite leading limb, every operand finite:
 
 The constants 8 and 256 are those Zhang and Aiken's automatic search published for these networks
 (their check of the product covers their form of it, not the chain of fused operations Kairn's
-uses), in a model without underflow; the terms in $\eta$ and the square's constant are Kairn's. At
-overflow and for infinities and NaN the operators return what `T` would, as two limbs do; the
-comparisons compare values through the sign of the difference. With `float` limbs, four limbs give
-their full accuracy only for results of at least about $2^{-30}$. The tests, the largest errors they
-saw and the rest are on [Experimental headers](../concepts/experimental.md).
+uses), in a model without underflow; the square has no published bound, and its constant and the
+terms in $\eta$ are Kairn's. They are tested against exact arithmetic: 2.2 million results of the
+type's operations in the quick tier and 21.6 million in each of the full tier's four builds, after
+the probe's $1.2 \cdot 10^{11}$ cases of formats of 2 to 6 bits; the largest errors seen are
+$2.0u^4\lvert x \pm y\rvert$ for the sum, $11.0u^4\lvert xy\rvert$ and $3.50\eta$ for the product,
+$10.1u^4x^2$ and $2.00\eta$ for the square. At overflow and for infinities and NaN the operators
+return what `T` would, as two limbs do; the comparisons compare values through the sign of the
+difference. With `float` limbs, four limbs give their full accuracy only for results of at least
+about $2^{-30}$. The tests and the rest are on [Experimental headers](../concepts/experimental.md).
 
 **Removed.** `kairn/experimental/upward4.hpp`, with its functions on arrays, held an interval of four limbs of
 `double` computed under the rounding mode upward. It was **EXPERIMENTAL and NOT VERIFIED**: the
