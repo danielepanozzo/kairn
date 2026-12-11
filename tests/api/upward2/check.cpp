@@ -138,7 +138,12 @@ DI interval(Rng& g, int kind, int kmin, int kmax, int rel) {
     const P2 c = number(g, kmin, kmax);
     if (kind == 0) {
         const L w = L(std::fabs(double(c.h)) * std::ldexp(0.5 + 0.5 * g.unit(), -rel));
-        return put(renorm(c.h, c.l - w), renorm(c.h, c.l + w));
+        // A bound beyond the overflow threshold is the largest finite number of its sign, as number()
+        // makes it: the center within 2^-rel of MAX would otherwise give a bound -inf + inf (seen
+        // in binary32, whose kRelMin is 10, once in the full tier's million cases of the class
+        // near overflow; never reached in binary64, whose streams are unchanged).
+        const auto finite = [](P2 p) { return std::fabs(p.h) <= L(kMax) ? p : P2{std::copysign(L(kMax), p.h), L(0)}; };
+        return put(finite(renorm(c.h, c.l - w)), finite(renorm(c.h, c.l + w)));
     }
     if (kind == 1) return put(c, number(g, kmin, kmax));
     if (kind == 2) {
