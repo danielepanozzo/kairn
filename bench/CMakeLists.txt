@@ -333,6 +333,18 @@ if(KAIRN_BENCH_UPWARD)
     set_source_files_properties(x4_type.cpp x4_one.cpp xf_type.cpp PROPERTIES COMPILE_OPTIONS "${_upward_option};${_packed_isa}")
     list(APPEND _up_sources x4_type.cpp x4_one.cpp x4_default.cpp x4_floor.cpp x4_check.cpp xf_type.cpp)
   endif()
+  # The round-up interval of K limbs (include/kairn/upward_k.hpp, the generic kernels), K = 3 and 5 to 8,
+  # in float and in double, on the same operands, added when KAIRN_BENCH_UPWARD_K is on (default off;
+  # needs KAIRN_BENCH_UPWARD4, whose xf_type.cpp times the shipped types of two and four limbs beside
+  # them): xk_type.cpp, the types and their functions on arrays, as xf_type.cpp.
+  option(KAIRN_BENCH_UPWARD_K "Add the round-up interval of K limbs (kairn/upward_k.hpp) to kairn-bench-up-LEVEL" OFF)
+  if(KAIRN_BENCH_UPWARD_K)
+    if(NOT KAIRN_BENCH_UPWARD4)
+      message(FATAL_ERROR "KAIRN_BENCH_UPWARD_K needs KAIRN_BENCH_UPWARD4 (the shipped types of two and four limbs)")
+    endif()
+    set_source_files_properties(xk_type.cpp PROPERTIES COMPILE_OPTIONS "${_upward_option};${_packed_isa}")
+    list(APPEND _up_sources xk_type.cpp)
+  endif()
   if(_opt_O2 STREQUAL "/O2")
     set(_up_no_contract "")
   else()

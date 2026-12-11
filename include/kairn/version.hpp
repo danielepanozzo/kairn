@@ -5,6 +5,29 @@
 /// What each version has. Until 1.0 a minor version may change the interface, and a version names
 /// what a tree has, not a release.
 ///
+/// - 0.10.0: kairn/upward_k.hpp, opt-in, which includes kairn/upward4.hpp and which kairn/kairn.hpp
+///   does not include: kairn::upward::Interval<T, K> and its views View<T, K> for T float or double
+///   and any K from 2 to KAIRN_UPWARD_MAX_LIMBS (8 unless the program defines it larger, the same in
+///   every file: the owner's decision of 2026-12-11), K chosen at compile time. K = 2 and K = 4 are
+///   the types of kairn/upward2.hpp and kairn/upward4.hpp, unchanged; K = 3 and every K >= 5 run the
+///   generic kernels of kairn/gen/upward_generic.hpp, one template printed from
+///   gen/kairn_gen/upward_generic.desc, the description the Rocq model of their proofs is printed
+///   from. Its 7 kernels are proved once for every number of limbs in the model of IEEE 754 rounded
+///   upward on all values (docs/proofs/index.md): the sum, the difference, the negation and the sum
+///   with a number for every K >= 2 at every precision, the product of two intervals, the square and
+///   the product by a number for K >= 3 where 4 (K - 1)^2 <= 2^p (K <= 2049 for float); each result
+///   contains the exact range, is a valid state and is empty exactly when an operand is. No
+///   statement claims how wide a result is: the sum's width bound is proved in the real model only,
+///   the product's not at all. The interface, options, scopes, checks and refusals are those of four
+///   limbs, with the operators with a number, explicit conversions between limb counts (to more
+///   limbs exact, to fewer the narrowest enclosure), from_interval<K> and to_interval, and the
+///   functions on arrays add, sub and mul (loops of the scalar kernels, no SIMD form); the
+///   conversions and the members on the heads are argued, not machine-checked. GCC and Clang only
+///   (MSVC is refused). A K above the cap or outside the products' condition is refused at compile
+///   time with a message. kairn::upward::self_test() also checks the generic kernels at three and
+///   five limbs in a file that includes kairn/upward_k.hpp, which makes that file about 6 to 9 s
+///   slower to compile at -O2 with Apple clang on an Apple M3 Max; a file that includes only
+///   kairn/upward4.hpp compiles as before.
 /// - 0.9.0: kairn/experimental/expansion4.hpp, opt-in, EXPERIMENTAL and NOT VERIFIED, which
 ///   kairn/kairn.hpp does not include and which compiles only in a file that defines
 ///   KAIRN_EXPERIMENTAL_UNVERIFIED first (the directory kairn/experimental/ and the macro, removed in
@@ -136,12 +159,12 @@
 /// The major version.
 #define KAIRN_VERSION_MAJOR 0
 /// The minor version.
-#define KAIRN_VERSION_MINOR 9
+#define KAIRN_VERSION_MINOR 10
 /// The patch version.
 #define KAIRN_VERSION_PATCH 0
 
 /// "MAJOR.MINOR.PATCH", as a string literal.
-#define KAIRN_VERSION_STRING "0.9.0"
+#define KAIRN_VERSION_STRING "0.10.0"
 
 /// MAJOR * 10000 + MINOR * 100 + PATCH, for comparisons in `#if`.
 #define KAIRN_VERSION (KAIRN_VERSION_MAJOR * 10000 + KAIRN_VERSION_MINOR * 100 + KAIRN_VERSION_PATCH)

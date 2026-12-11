@@ -1,0 +1,362 @@
+== run_tiny.sh BIN 32 random check_tiny_printed, GCC 13, AMD EPYC 7452
+== check_tiny_printed random 3 2 6 20000000 --seed 301
+K=3 fp:2:-5:4 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=3 fp:2:-5:4 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 3 3 10 20000000 --seed 301
+K=3 fp:3:-10:7 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-10:7 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-10:7 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-10:7 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-10:7 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-10:7 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-10:7 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-10:7 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=3 fp:3:-10:7 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 3 5 16 20000000 --seed 301
+K=3 fp:5:-18:11 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=3 fp:5:-18:11 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 3 8 20 20000000 --seed 301
+K=3 fp:8:-25:12 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:8:-25:12 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:8:-25:12 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:8:-25:12 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:8:-25:12 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:8:-25:12 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:8:-25:12 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:8:-25:12 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=3 fp:8:-25:12 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 3 11 21 20000000 --seed 301
+K=3 fp:11:-29:10 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=3 fp:11:-29:10 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 4 2 6 20000000 --seed 401
+K=4 fp:2:-5:4 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=4 fp:2:-5:4 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 4 3 10 20000000 --seed 401
+K=4 fp:3:-10:7 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:3:-10:7 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:3:-10:7 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:3:-10:7 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:3:-10:7 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:3:-10:7 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:3:-10:7 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:3:-10:7 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=4 fp:3:-10:7 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 4 5 16 20000000 --seed 401
+K=4 fp:5:-18:11 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=4 fp:5:-18:11 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 4 8 20 20000000 --seed 401
+K=4 fp:8:-25:12 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:8:-25:12 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:8:-25:12 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:8:-25:12 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:8:-25:12 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:8:-25:12 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:8:-25:12 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:8:-25:12 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=4 fp:8:-25:12 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 4 11 21 20000000 --seed 401
+K=4 fp:11:-29:10 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=4 fp:11:-29:10 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 5 2 6 20000000 --seed 501
+K=5 fp:2:-5:4 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=5 fp:2:-5:4 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 5 3 10 20000000 --seed 501
+K=5 fp:3:-10:7 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:3:-10:7 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:3:-10:7 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:3:-10:7 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:3:-10:7 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:3:-10:7 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:3:-10:7 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:3:-10:7 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=5 fp:3:-10:7 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 5 5 16 20000000 --seed 501
+K=5 fp:5:-18:11 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=5 fp:5:-18:11 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 5 8 20 20000000 --seed 501
+K=5 fp:8:-25:12 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:8:-25:12 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:8:-25:12 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:8:-25:12 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:8:-25:12 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:8:-25:12 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:8:-25:12 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:8:-25:12 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=5 fp:8:-25:12 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 5 11 21 20000000 --seed 501
+K=5 fp:11:-29:10 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=5 fp:11:-29:10 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 6 2 6 20000000 --seed 601
+K=6 fp:2:-5:4 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=6 fp:2:-5:4 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 6 3 10 20000000 --seed 601
+K=6 fp:3:-10:7 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:3:-10:7 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:3:-10:7 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:3:-10:7 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:3:-10:7 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:3:-10:7 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:3:-10:7 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:3:-10:7 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=6 fp:3:-10:7 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 6 5 16 20000000 --seed 601
+K=6 fp:5:-18:11 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=6 fp:5:-18:11 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 6 8 20 20000000 --seed 601
+K=6 fp:8:-25:12 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:8:-25:12 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:8:-25:12 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:8:-25:12 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:8:-25:12 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:8:-25:12 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:8:-25:12 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:8:-25:12 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=6 fp:8:-25:12 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 6 11 21 20000000 --seed 601
+K=6 fp:11:-29:10 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=6 fp:11:-29:10 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 7 2 6 20000000 --seed 701
+K=7 fp:2:-5:4 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=7 fp:2:-5:4 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 7 3 10 20000000 --seed 701
+K=7 fp:3:-10:7 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:3:-10:7 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:3:-10:7 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:3:-10:7 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:3:-10:7 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:3:-10:7 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:3:-10:7 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:3:-10:7 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=7 fp:3:-10:7 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 7 5 16 20000000 --seed 701
+K=7 fp:5:-18:11 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=7 fp:5:-18:11 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 7 8 20 20000000 --seed 701
+K=7 fp:8:-25:12 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:8:-25:12 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:8:-25:12 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:8:-25:12 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:8:-25:12 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:8:-25:12 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:8:-25:12 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:8:-25:12 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=7 fp:8:-25:12 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 7 11 21 20000000 --seed 701
+K=7 fp:11:-29:10 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=7 fp:11:-29:10 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 8 2 6 20000000 --seed 801
+K=8 fp:2:-5:4 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=8 fp:2:-5:4 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 8 3 10 20000000 --seed 801
+K=8 fp:3:-10:7 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:3:-10:7 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:3:-10:7 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:3:-10:7 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:3:-10:7 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:3:-10:7 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:3:-10:7 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:3:-10:7 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=8 fp:3:-10:7 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 8 5 16 20000000 --seed 801
+K=8 fp:5:-18:11 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=8 fp:5:-18:11 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 8 8 20 20000000 --seed 801
+K=8 fp:8:-25:12 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:8:-25:12 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:8:-25:12 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:8:-25:12 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:8:-25:12 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:8:-25:12 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:8:-25:12 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:8:-25:12 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=8 fp:8:-25:12 random done: 160000000 cases, 0 failed
+== exit status 0
+== check_tiny_printed random 8 11 21 20000000 --seed 801
+K=8 fp:11:-29:10 add             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 sub             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 neg             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 add_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 mul             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 mul_num         20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 sqr             20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 mul_special     20000000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 160000000 cases, 0 differ from the prototype
+K=8 fp:11:-29:10 random done: 160000000 cases, 0 failed
+== exit status 0
+run_tiny random done

@@ -20,6 +20,10 @@
 # then changes nothing, and the copy is the header as generated. With -DUPWARD_PROVE_OTHERS=1 (with
 # UPWARD_ONLY), every kernel of the header is first marked proved, as the landing of its proofs will
 # mark it, so that what the other kernels would let compile once proved is tested before they are.
+# With -DUPWARD_HEADER=upward_generic.hpp, the statuses of the generic kernels of K limbs
+# (../../upward_k/reject.cpp): partial specializations on K, `template <int K> struct
+# upward_add_k<double, K> {` and a line `static constexpr bool proved = CONDITION;`, each condition
+# replaced by false (with UPWARD_ONLY, those of the kernels named).
 cmake_minimum_required(VERSION 3.21)
 
 foreach(_var INCLUDE UPWARD_FIXTURE)
@@ -37,6 +41,24 @@ file(REMOVE_RECURSE "${UPWARD_FIXTURE}")
 file(COPY "${INCLUDE}/kairn" DESTINATION "${UPWARD_FIXTURE}")
 set(_header "${UPWARD_FIXTURE}/kairn/gen/${UPWARD_HEADER}")
 file(READ "${_header}" _text)
+if(UPWARD_HEADER STREQUAL "upward_generic.hpp")
+  set(_names "upward_[a-z0-9_]+")
+  if(UPWARD_ONLY)
+    set(_names "${UPWARD_ONLY}")   # a|b, an alternation of the regular expression
+  endif()
+  set(_status "struct (${_names})<(double|float), K> {\n    static constexpr bool proved = [^;\n]*")
+  string(REGEX MATCHALL "${_status}" _found "${_text}")
+  list(LENGTH _found _n)
+  if(_n EQUAL 0)
+    message(FATAL_ERROR "found no status of a generic kernel (${_names}) in ${_header}")
+  endif()
+  string(REGEX REPLACE "${_status}" "struct \\1<\\2, K> {\n    static constexpr bool proved = false" _text "${_text}")
+  message(STATUS "marked ${_n} statuses of ${_header} unverified")
+  file(WRITE "${_header}" "${_text}")
+  set(INCLUDE "${UPWARD_FIXTURE}")
+  include("${CMAKE_CURRENT_LIST_DIR}/../compile_fail.cmake")
+  return()
+endif()
 # The patterns stop before the semicolon, which would split a match as a CMake list.
 set(_proved "{ static constexpr bool proved = true")
 set(_unverified "{ static constexpr bool proved = false")

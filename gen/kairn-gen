@@ -6,6 +6,10 @@
     python3 gen/kairn-gen test      the generator's own tests (--full for the long sizes)
     python3 gen/kairn-gen interp    the exact interpreter, as a runner: request lines on standard
                                     input, completed lines on standard output
+    python3 gen/kairn-gen generic   the C++ template of the round-up interval for any number of limbs,
+                                    include/kairn/gen/upward_generic.hpp, alone (--check: fail if
+                                    stale); build prints it too, with its Rocq model, statements,
+                                    audit and claims
 """
 import argparse
 import fnmatch
@@ -115,6 +119,38 @@ def _shard(text):
     return k, n
 
 
+def cmd_generic(args):
+    # The C++ template printed from gen/kairn_gen/upward_generic.desc,
+    # include/kairn/gen/upward_generic.hpp (upward_generic_cpp.py), alone: build writes it too, with
+    # the Rocq model, statements, audit and claims of the same description (upward_generic_proofs.py).
+    from kairn_gen import upward_generic
+    try:
+        outs = upward_generic.outputs(ROOT)
+    except Exception as e:   # a description refused by glang.py: its message names the line
+        sys.exit(f'kairn-gen generic: {e}')
+    if args.check:
+        stale = []
+        for rel, text in sorted(outs.items()):
+            path = os.path.join(ROOT, rel)
+            if not os.path.exists(path) or open(path).read() != text:
+                stale.append(rel)
+        for rel in stale:
+            print(f'kairn-gen generic --check: {rel}: stale or missing', file=sys.stderr)
+        if stale:
+            print('kairn-gen generic --check: run python3 gen/kairn-gen generic and commit the result', file=sys.stderr)
+            sys.exit(1)
+        print(f'kairn-gen generic --check: {len(outs)} printed files are fresh')
+        return
+    for rel, text in sorted(outs.items()):
+        path = os.path.join(ROOT, rel)
+        old = open(path).read() if os.path.exists(path) else None
+        if old != text:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w') as f:
+                f.write(text)
+        print(f'{"unchanged" if old == text else "written":9}  {rel}')
+
+
 def cmd_interp(args):
     kernels = _load(args.kernels)
     machine = interp.Machine(kernels, fused=args.muladd == 'fused', consteval=args.ce, max_form=args.max,
@@ -128,6 +164,10 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('build', help='regenerate every generated file').set_defaults(run=cmd_build)
     sub.add_parser('check', help='fail if a generated file is stale').set_defaults(run=cmd_check)
+    g = sub.add_parser('generic', help='print the Rocq model of the round-up interval for any number of '
+                                       'limbs from its description (experiments/upward-generic/printed)')
+    g.add_argument('--check', action='store_true', help='fail if a printed file is stale')
+    g.set_defaults(run=cmd_generic)
     t = sub.add_parser('test', help="the generator's own tests")
     t.add_argument('--full', action='store_true',
                    help='a few hundred thousand cases per kernel instead of a few thousand')

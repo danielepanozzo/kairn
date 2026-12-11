@@ -95,3 +95,21 @@ audit-upward4: build
 	  then $(PYTHON) $(AUDIT) assumptions gen/Upward4Audit.v audit/Upward4Audit.out $(ALLOWED); \
 	  else echo "  none yet"; fi
 .PHONY: audit-upward4
+
+# The round-up interval of k limbs, for every k (docs/developer/design/upward-k.md, "Every number
+# of limbs"): its generated model and statements among the generated files; the audit of the
+# theorems of its statements, at binary64 and binary32 for every k and, for the products, at the
+# tested k and at binary32's largest k; and the negative control of that boundary (the next k must
+# be refused), a prerequisite of audit.
+GENERATED += gen/UpwardKModel.vo gen/UpwardKStatements.vo
+audit: audit-upwardk
+audit-upwardk: build
+	@echo "== assumptions of the theorem of every kernel of the round-up interval of k limbs"
+	@$(ROCQ) compile $(LIBS) gen/UpwardKAudit.v > audit/UpwardKAudit.out
+	@$(PYTHON) $(AUDIT) assumptions gen/UpwardKAudit.v audit/UpwardKAudit.out $(ALLOWED)
+	@echo "== negative control: the products' condition at binary32 holds at k = 2049, not at k = 2050"
+	@# The file compiles only if the instance at 2049 is accepted and the one at 2050, under Fail,
+	@# refused (Rocq stops with "The command has not failed!" otherwise).
+	@$(ROCQ) compile $(LIBS) -Q audit KairnAudit audit/UpwardKBoundary.v > audit/UpwardKBoundary.out
+	@echo "  k = 2049 accepted, k = 2050 refused, as they must be"
+.PHONY: audit-upwardk

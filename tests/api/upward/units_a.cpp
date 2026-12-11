@@ -22,7 +22,9 @@
 // Built with UPWARD_TEST_TWO_LIMBS (api.upward2.units, ../upward2/CMakeLists.txt), the same probes
 // run the operations of the round-up interval of two limbs (../upward2/units_b.cpp), each giving the
 // head of its upper bound, which takes the same values; built with UPWARD_TEST_FOUR_LIMBS
-// (api.upward4.units, ../upward4/CMakeLists.txt), those of four limbs (../upward4/units_b.cpp).
+// (api.upward4.units, ../upward4/CMakeLists.txt), those of four limbs (../upward4/units_b.cpp); built
+// with UPWARD_TEST_K_LIMBS (api.upward_k.units, ../upward_k/CMakeLists.txt), those of K limbs
+// (../upward_k/units_b.cpp, five limbs).
 #include <kairn/upward.hpp>
 
 #include "environment.hpp"
@@ -60,6 +62,8 @@ void probe_sum(const char* what, double got, double want) {
 int main() {
 #if defined(UPWARD_TEST_DLL)
     const char* name = "api.upward.dll";
+#elif defined(UPWARD_TEST_K_LIMBS)
+    const char* name = "api.upward_k.units";
 #elif defined(UPWARD_TEST_FOUR_LIMBS)
     const char* name = "api.upward4.units";
 #elif defined(UPWARD_TEST_TWO_LIMBS)

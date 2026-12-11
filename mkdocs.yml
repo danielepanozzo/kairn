@@ -339,6 +339,14 @@ nav:
           - The square of a round-up interval of four limbs: reference/upward_sqr_4.md
           - An upper bound of the width of a round-up interval of four limbs: reference/upward_width_4.md
           - An upper bound of the radius of a round-up interval of four limbs: reference/upward_radius_4.md
+      - The round-up interval of any number of limbs:
+          - The negation of a round-up interval of K limbs: reference/upward_neg_k.md
+          - The sum of two round-up intervals of K limbs: reference/upward_add_k.md
+          - The difference of two round-up intervals of K limbs: reference/upward_sub_k.md
+          - A round-up interval of K limbs plus a number: reference/upward_add_num_k.md
+          - The product of two round-up intervals of K limbs: reference/upward_mul_k.md
+          - A round-up interval of K limbs times a number: reference/upward_mul_num_k.md
+          - The square of a round-up interval of K limbs: reference/upward_sqr_k.md
       - Building blocks on T:
           - TwoSum on values of the program: reference/two_sum_entry.md
           - Fast2Sum on values of the program: reference/fast_two_sum_entry.md

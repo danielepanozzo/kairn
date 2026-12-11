@@ -16,9 +16,11 @@
 # kairn/upward2.hpp, the round-up interval of two limbs (api.upward2.*, crosscheck.compiled.upward2,
 # objcode.upward2, consume_upward2; docs/developer/testing.md, "Two limbs"), and those of
 # kairn/upward4.hpp, the round-up interval of four limbs (api.upward4.*, crosscheck.compiled.upward4,
-# objcode.upward4, consume_upward4; its kernels proved since 0.7.0), are among them in the Linux and
-# macOS jobs; with MSVC and clang-cl they are not registered, since the headers refuse MSVC and have
-# never been tested with clang-cl, so no Windows job runs them.
+# objcode.upward4, consume_upward4; its kernels proved since 0.7.0), and those of kairn/upward_k.hpp,
+# the round-up interval of K limbs over the generic kernels (api.upward_k.*,
+# crosscheck.compiled.upward_k.K*, objcode.upward_k.K*, consume_upward_k), are among them in the
+# Linux and macOS jobs; with MSVC and clang-cl they are not registered, since the headers refuse MSVC
+# and have never been tested with clang-cl, so no Windows job runs them.
 name: Build and test
 
 on:
@@ -53,7 +55,15 @@ jobs:
           # times as long, counted as if ctest ran them one at a time, and the build growing again
           # as much as when kairn/upward4.hpp came in (3.8, 0.7 and 0.4 minutes from 2026-12-09 to
           # 2026-12-10), they come to about 29, 20 and 21 minutes. The arm64 jobs (12 and 13
-          # minutes; about 13 and 16 with the float forms) keep 30.
+          # minutes; about 13 and 16 with the float forms) keep 30. The tests of kairn/upward_k.hpp
+          # (every test whose name contains upward_k or upward_generic) took 0.9 and 1.1 times as
+          # long as those of two and four limbs together on the Linux machine with GCC 13 and Clang
+          # 18 on 2026-12-11 (docs/developer/testing.md, "Any number of limbs"): about 9 minutes
+          # more of each job's tests, and some 8, 1.5 and 1 more of the three builds, about 46, 30
+          # and 30 minutes; the arm64 jobs about 18 to 25 of their 30. So since 0.10.0 the object
+          # code of six and eight limbs (objcode.upward_k.K6 and .K8, some 2.5 minutes of the tests
+          # of each Linux job) is checked in the full tier only: about 43 to 46, 28 and 29 minutes,
+          # and 16 to 23 for the arm64 jobs.
           - name: Linux x86-64, GCC
             os: ubuntu-24.04
             cxx: g++

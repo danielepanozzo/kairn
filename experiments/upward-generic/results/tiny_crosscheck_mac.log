@@ -1,0 +1,5 @@
+fp:1:-3:4: 21231 operations checked (add 441, eq 441, fma 9261, fms 9261, le 441, lt 441, member 21, mul 441, pred 21, sub 441, succ 21), 0 mismatches
+fp:2:-3:2: 65441 operations checked (add 961, eq 961, fma 29791, fms 29791, le 961, lt 961, member 31, mul 961, pred 31, sub 961, succ 31), 0 mismatches
+fp:3:-6:3: 1557101 operations checked (add 8281, eq 8281, fma 753571, fms 753571, le 8281, lt 8281, member 91, mul 8281, pred 91, sub 8281, succ 91), 0 mismatches
+fp:4:-8:3: 267759 operations checked (add 44521, eq 44521, le 44521, lt 44521, member 211, mul 44521, pred 211, sub 44521, succ 211), 0 mismatches
+fp:1:-1:2: 5447 operations checked (add 169, eq 169, fma 2197, fms 2197, le 169, lt 169, member 13, mul 169, pred 13, sub 169, succ 13), 0 mismatches

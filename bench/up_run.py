@@ -9,6 +9,9 @@
         (a program built with -DKAIRN_BENCH_UPWARD2=ON: the round-up interval of two limbs)
     python3 bench/up_run.py runs --program build/bench/kairn-bench-up-O2 --item float ...
         (built with -DKAIRN_BENCH_UPWARD2=ON -DKAIRN_BENCH_UPWARD4=ON: float against double)
+    python3 bench/up_run.py runs --program build/bench/kairn-bench-up-O2 --item k ...
+        (built with -DKAIRN_BENCH_UPWARD2=ON -DKAIRN_BENCH_UPWARD4=ON -DKAIRN_BENCH_UPWARD_K=ON: the
+        round-up interval of K limbs, K = 2 to 8, in float and in double)
 
 `runs` makes RUNS kept runs of one program with the filter of ITEM (FILTERS below), each written as
 ITEM-NAME-rN.json (main-NAME-rN.json for the item main). `pairs` makes RUNS pairs, the program and
@@ -81,6 +84,11 @@ FILTERS = {
     # functions on arrays (bench/xf_type.cpp; a program built with KAIRN_BENCH_UPWARD2 and
     # KAIRN_BENCH_UPWARD4): what float costs, version 0.8.0.
     'float': 'xf2/,xd2/,xf4/,xd4/,xf2a/,xd2a/,xf4a/,xd4a/',
+    # The round-up interval of K limbs, K = 3 and 5 to 8, in float and in double (bench/xk_type.cpp; a
+    # program built with KAIRN_BENCH_UPWARD_K as well), beside the shipped types of two and four limbs
+    # (bench/xf_type.cpp) in the same run: what a limb count costs (step G5).
+    'k': ('xd2/,xd3/,xd4/,xd5/,xd6/,xd7/,xd8/,xf2/,xf3/,xf4/,xf5/,xf6/,xf7/,xf8/,'
+          'xd2a/,xd3a/,xd4a/,xd5a/,xd6a/,xd7a/,xd8a/,xf2a/,xf3a/,xf4a/,xf5a/,xf6a/,xf7a/,xf8a/'),
 }
 
 

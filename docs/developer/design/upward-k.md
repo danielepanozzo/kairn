@@ -28,12 +28,22 @@ the sum's relative to the result, and the product's relative to the result, whic
 near underflow but at results of ordinary size, and for the generic product from six limbs on
 ([Stage 2](#stage-2-the-width-bound)). The probe's README has the measurements behind this page
 (sections 13 to 17). This page was written before the work; where a later step changed or refuted
-it, the section says so, dated.
+it, the section says so, dated. *(Step G7a, 2026-12-11.)* Seven kernels of $k$ limbs, printed from
+one description for every $k$, are proved in the IEEE model for every $k$ (the products under a
+condition on the precision), and audited with the library's proofs
+([Every number of limbs](#every-number-of-limbs)).
 
-**What is decided, and by whom.** The owner's decisions are those numbered 1 to 24 in
+**Since 2026-12-10: any number of limbs.** By the owner's decisions 25 to 28, the round-up interval
+is built for any number of limbs: `kairn::upward::Interval<T, K>` in `kairn/upward_k.hpp`, for every
+`K >= 2` at compile time, over those kernels of $k$ limbs, printed in C++ from the description their
+Rocq model is printed from (step G5, [Any number of limbs](#any-number-of-limbs)). Two and four
+limbs keep the types and kernels above.
+
+**What is decided, and by whom.** The owner's decisions are those numbered 1 to 28 in
 [Decisions](upward-multi.md#decisions) of the two-limb page; the three of 2026-12-09 that shape this
-page, the four of the same date that answer its open questions (16 to 19), and the five of 2026-12-09
-and 2026-12-10 taken during the work (20 to 24) are repeated [below](#decisions). The page's three
+page, the four of the same date that answer its open questions (16 to 19), the five of 2026-12-09
+and 2026-12-10 taken during the work (20 to 24), and the four of 2026-12-10 on any number of limbs
+(25 to 28) are repeated [below](#decisions). The page's three
 other open questions were not put to the owner: the steps settled them as the page recommended
 ([below](#decisions)), and the steps chose the route of the stage-1 proofs, which the owner was told
 of and may reverse ([below](#decisions)). Everything else here is a proposal, marked
@@ -179,6 +189,33 @@ The owner's decisions of 2026-12-09 and 2026-12-10 taken during the work, record
     proved under it, in the real model, $0 \le E \le 768u^3\lvert v\rvert$ and
     $10752u^4\lvert v\rvert$ from precision 7, at every size of the result
     (`mul3_limbs`, `mul4_limbs`); it is not carried to the IEEE statements yet.
+
+The owner's decisions of 2026-12-10 on the round-up interval of any number of limbs
+([Any number of limbs](#any-number-of-limbs)), recorded in [the two-limb page](upward-multi.md#decisions)
+too:
+
+25. **Proved for every $k$, the code generated from the same description, nothing unproved
+    shipped** (2026-12-10): the kernels of $k$ limbs are printed, as C++ and as the Rocq model the
+    proofs are about, from one description written once for every $k$
+    (`gen/kairn_gen/upward_generic.desc`), and their theorems are proved once for every $k$; no
+    operation of the type compiles without the marker `kairn::unverified` unless its kernel is proved
+    at that $k$ and precision.
+26. **`Interval<T, K>` for any $K \ge 2$, chosen at compile time** (2026-12-10): `K = 2` and `K = 4`
+    keep their proved kernels and their types unchanged (`kairn/upward2.hpp`, `kairn/upward4.hpp`);
+    every other $K \ge 3$ runs the generic code.
+27. **Containment only for the generic product, no width claim** (2026-12-10): the product of two
+    intervals, the product by a number and the square of the generic kernels claim a canonical
+    result that contains the exact range, and nothing of its width (the generic product has no bound
+    of the form of decision 23 from six limbs on: [Stage 2](#stage-2-the-width-bound)).
+28. **The first version** (2026-12-10): the sum, the difference, the product and the square of two
+    intervals, the operations with a number, the functions on arrays, for `float` and `double`.
+
+The owner's decision of 2026-12-11, in the question dialog, after the work of step G5 (recorded in
+[the two-limb page](upward-multi.md#decisions) too):
+
+29. **The default cap on `K` is 8** (2026-12-11): `KAIRN_UPWARD_MAX_LIMBS` is 8 unless a program
+    defines it larger, the same in every file; a `K` above it is refused at compile time with a
+    message ([The cap on `K`](#the-cap-on-k)). The work had proposed 16.
 
 Chosen by the steps, as this page recommended, **not decided by the owner** (2026-12-09): the
 products' slow path at four limbs is the one-limb product on the first limbs padded with zeros, as
@@ -959,6 +996,117 @@ predicates' (`IeeeUpward2Predicates.v`); the case table's proof (`mul_table_by_e
 analysis is on the heads' signs and does not depend on $k$; the lane lemmas' shape. What is new per
 size is the glue of each listing and the lanes' proofs on all values, with four limbs.
 
+## Every number of limbs
+
+*(Steps G1 to G4b and G7a, 2026-12-10 and 2026-12-11.)* The kernels above are proved one size at a
+time, on listings. The kernels of this section are proved **once for every number of limbs $k$**,
+in the IEEE model on all values, as one theorem each about a list of limbs of any length.
+
+**One description, printed twice.** `gen/kairn_gen/upward_generic.desc` writes the networks and the
+interval kernels once, with their loops over the limbs kept, in a small subset of Rocq's language
+(`gen/kairn_gen/glang.py`). The generator prints it as the Rocq model `proofs/gen/UpwardKModel.v`
+(functions recursive in the number of limbs, on lists of limbs) and as a C++ template of the kernels
+for any number of limbs $K \ge 2$, every loop unfolded by the compiler. From the same description
+it prints the statements (`proofs/gen/UpwardKStatements.v`), the audit
+(`proofs/gen/UpwardKAudit.v`) and the claims (`gen/claims_upward_k.json`;
+`gen/kairn_gen/upward_generic_proofs.py`), so the theorem a kernel carries comes from the same text
+as its code. `kairn-gen build` writes the Rocq files and the claims, and `kairn-gen check` compares
+them. The template is `include/kairn/gen/upward_generic.hpp`, which `kairn-gen build` writes too
+(`gen/kairn_gen/upward_generic_cpp.py`) and `kairn/upward_k.hpp` ships
+([Any number of limbs](#any-number-of-limbs)); the experiment that wrote it records how
+(`experiments/upward-generic/`, its `GENERATOR.md`).
+
+### What is proved
+
+| Kernel | Statement | Theorem | Proved for |
+|---|---|---|---|
+| sum `upward_add_k` | `upward_add_k_spec` | `IeeeUpwardKSum.upward_add_k_correct` | $k \ge 2$, every precision |
+| difference `upward_sub_k` | `upward_sub_k_spec` | `IeeeUpwardKSum.upward_sub_k_correct` | $k \ge 2$, every precision |
+| negation `upward_neg_k` | `upward_neg_k_spec` | `IeeeUpwardKExact.upward_neg_k_correct` | $k \ge 2$, every precision |
+| sum with a number `upward_add_num_k` | `upward_add_num_k_spec` | `IeeeUpwardKSumNum.upward_add_num_k_correct` | $k \ge 2$, every precision |
+| product `upward_mul_k` | `upward_mul_k_spec` | `IeeeUpwardKMul.upward_mul_k_correct` | $k \ge 3$ and $4(k-1)^2 \le 2^p$ |
+| square `upward_sqr_k` | `upward_sqr_k_spec` | `IeeeUpwardKMul.upward_sqr_k_correct` | $k \ge 3$ and $4(k-1)^2 \le 2^p$ |
+| product by a number `upward_mul_num_k` | `upward_mul_num_k_spec` | `IeeeUpwardKMul.upward_mul_num_k_correct` | $k \ge 3$ and $4(k-1)^2 \le 2^p$ |
+
+Each statement is the four-limb statement of the same operation (stage 1 of
+[Claims](#claims)) over two lists of one length $k$, with the lengths of the
+result added: for canonical operands, the result has $k$ limbs in each bound, is canonical (I1),
+empty exactly when an operand is (I2), contains every result on members (I3), and is bounded only
+where the exact range is within $\Omega$ (I5′); the negation is exact. They are soundness claims
+only, like the four-limb ones.
+
+The products' condition, $4(k-1)^2 \le 2^p$ (`prec_min_mul` in `IeeeUpwardKMulLane.v`), lets the
+proof bound the error of a lane's whole network at once; it holds in binary32 up to $k = 2049$ and
+in binary64 up to $k = 47\,453\,133$. It is sufficient, not necessary: at $k = 4$ it asks for
+precision 6, where the four-limb proof, which bounds each product on its own, asks for 4. A
+minimum precision of at most 24 bits is acceptable to the owner: "i only plan to use float and
+double". `upward_generic_proofs.proved(kernel, k, p)` and `max_k(kernel, p)` give the claims for a
+size and a precision, the numbers `gen/claims_upward_k.json` records per format.
+
+The audit (`proofs/gen/UpwardKAudit.v`) checks each theorem against its generated statement and
+prints its assumptions (the four allowed axioms); it then applies each theorem to binary64 and
+binary32 with $k$ left free, and each product's theorem at the numbers of limbs of the tests ($k$ =
+3, 5, 6 and 8) at both formats and at $k = 2049$ at binary32, where Rocq computes the conditions
+on $k$. The statement for every $k$ is the claim; the instances at fixed $k$ show that the
+condition holds at the sizes the tests run and that the largest size the claims give for binary32
+is the theorem's. The negative control `proofs/audit/UpwardKBoundary.v` writes the same term at
+$k = 2050$, which Rocq must refuse.
+
+### What is new to trust
+
+The kernels of one size (one, two and four limbs) are listings: each statement of a listing is
+printed once as a line of the Rocq model and once as a line of C++. The kernels of every size are
+printed from a description with loops, as Rocq functions that recurse on the list of limbs and as a
+C++ template whose recursions the compiler unfolds at a fixed $K$. The theorems are about the Rocq
+functions. That the C++ at a given $K$ computes what they compute rests on three things, each checked
+once for every kernel and every $K$, not once per kernel (the design note `GENERATOR.md`, section 2):
+
+- **The constructs of the description language.** About twenty: definitions and recursion on a list
+  or a number, sections with list variables, `let`, `match`, `if`, functions, tuples, the list
+  functions (`map`, `fold_left`, `nth`, ...), the operations of the model. Each has one meaning in
+  Rocq and one in C++, listed in one table: a recursion on a list is a chain of C++ functions at
+  decreasing lengths, fixed by the types; an `if` on a comparison of floats computes both values
+  and picks one per lane; a list function is a fixed expansion over the indices; each operation of
+  the model is one function of the C++ policy, as for the per-size kernels.
+- **The lane projection.** A kernel of the description computes on the two bounds of an interval at
+  once (the upper bound's limbs and the negated lower bound's). In Rocq it is printed bound by
+  bound, each operation on a pair once per bound; in C++ both bounds share a register and each
+  operation computes both. They agree because every operation of the C++ policy treats its two lanes
+  separately, the one fact about the policies the projection uses.
+- **The lazy lowering.** In C++ a value of a kernel is computed where it is first used, on the
+  path that uses it, so the slow paths (the guard's fallback, the products' special cases) run only
+  when taken, as functions kept out of line (`@cold`) behind barriers. Rocq computes every value.
+  The values have no side effects, so computing one later, or not at all where it is not used,
+  changes no result.
+
+And the fixed C++ part printed before the networks (the prelude): the policies of the operations,
+the list helpers and the barriers, on every product and every sign change (rules U4′ and U8, as for
+the per-size kernels). The generator's tests check the printed template against the generator's
+listings run by its interpreter, bit for bit, at $K$ = 2 to 8, and at $K = 4$ against the shipped
+four-limb kernels; they cover the sizes they run, and the table above covers every size.
+
+### What is not proved
+
+- **That the generic model at $k = 4$ computes what the shipped four-limb model computes.** Measured
+  only: both models run inside Rocq on pseudo-random operands of a format of 4 bits agree on every
+  state drawn (the sum with a number differs on 813 of 20 000 operands that are not states, where
+  the four-limb listing leaves out the operations on its zero limbs), and the C++ template gives the
+  shipped kernels' results bit for bit on the binary64 cases run. A proof would walk each listing as
+  the four-limb proofs do; it is not planned, and the shipped kernels of two and four limbs keep
+  their own proofs.
+- **Any width bound for the generic product**, and for the generic sum in the IEEE model: the
+  statements claim soundness only. The real-model bounds of [Stage 2](#stage-2-the-width-bound) are
+  about the sum for every $k$ and the product at three and four limbs, and the latter is false for
+  the generic product from six limbs.
+- **The products at $k = 2$**: at two limbs the network ends with one fast two-sum, not the chain
+  that makes the last pair normalized, and the proof does not cover it. The two-limb kernels have
+  their own proofs.
+- **`mul_special_k`, the product's slow path**, has no statement of its own: it is proved only as
+  part of the product (`upward_mul_k_correct`).
+- **The products below the precision condition.** No case failed at precision 2 up to $k = 8$ in the
+  experiment's tests; at precision 1 the product and the square fail at $k = 4$, as the four-limb
+  ones do.
+
 ## C++
 
 ### Forms and registers
@@ -1235,6 +1383,205 @@ recommended ([Decisions](#decisions)).
    *(Since, 2026-12-10: the product has no generic constant, its bound being false for the generic
    product from $k = 6$; step W3 proved $A_3 = 768$ and $A_4 = 10752$ at $k = 3$ and 4, about 85
    times the lower bound 127 at four limbs ([Stage 2](#stage-2-the-width-bound)).)*
+
+## Any number of limbs
+
+The owner's decisions 25 to 28 of 2026-12-10 ([Decisions](#decisions)) extend the round-up interval
+to any number of limbs: proved for every $k$, the code generated from the same description as the
+proofs' model, nothing unproved shipped (25); `Interval<T, K>` for any $K \ge 2$ at compile time,
+two and four limbs unchanged and every other `K` over the generic code (26); containment only for
+the generic product (27); a first version of the sums, products and squares, the operations with a
+number and the functions on arrays, in `float` and `double` (28). The kernels, their description,
+their proofs and what is new to trust are in [Every number of limbs](#every-number-of-limbs); the
+experiment that wrote the printers, `experiments/upward-generic/`, records their checks and
+measurements in its
+[GENERATOR.md](https://github.com/danielepanozzo/kairn/blob/main/experiments/upward-generic/GENERATOR.md).
+This section is the library's C++ and type built on them (step G5). Labels as above:
+*machine-checked*, *measured*, *argued*.
+
+### The C++ template
+
+`include/kairn/gen/upward_generic.hpp` is printed from `gen/kairn_gen/upward_generic.desc` by
+`gen/kairn_gen/upward_generic_cpp.py` (with `glang_cpp.py`), written by `kairn-gen build` and
+compared by `kairn-gen check` as the per-size generated headers are: the fixed prelude
+(`gen/kairn_gen/upward_generic_prelude.hpp`: the policies of operations, the compile-time lists,
+the barriers), then the networks and `Kernels<Ops, K>`, every loop of the description expanded at
+compile time, no `for`, no unroll pragma, and no kernel with a loop at any `K` in the object code.
+Everything that computes is in an unnamed namespace, of internal linkage, as in the other generated
+headers. What it asks to trust beyond the per-size headers, the constructs of the description
+language, the lane projection, the lazy lowering and the prelude, is listed in
+[What is new to trust](#what-is-new-to-trust), and GENERATOR.md, section 2, has the tables of
+constructs and operations.
+
+Its namespace `bounds` says, for each kernel with a statement, `T` and `K`, whether the statement is
+proved there: `bounds::upward_add_k<T, K>::proved` and the others, printed from
+`upward_generic_proofs.proved` and `max_k` (the claims of `gen/claims_upward_k.json`), and
+`bounds::max_limbs<T>`, the largest `K` of the products' condition ($K \le 2049$ for `float`,
+$K \le 47\,453\,133$ for `double`). `mul_special`, the product's slow path, is an entry of the
+template with no statement of its own and no status: no operation of the type calls it but through
+the product.
+
+**The product barrier.** The printed C++ puts an opaque barrier on every product, so that no
+product is contracted into a sum (rule U8 asks it of the products that feed a sum other than
+through a fused operation; every product is a superset that the printer can keep without knowing
+where a product goes). The object-code check confirms it under every contraction setting, at three
+to eight limbs and `-O0` to `-O3`, with four compilers; without the barrier GCC contracts the
+square's products in the form of two numbers. A narrower set would gain at most 10% to 20% on the
+product at six limbs and more with Apple clang, nothing measurable with GCC: one rule is kept on
+every compiler. **This is a choice of the work, not the owner's decision** (GENERATOR.md, "The
+product barrier").
+
+**Compile time.** Each function of the networks is a template whose recursive calls are other
+instantiations, so a kernel at `K` is a tree of small functions that must all be inlined into it.
+GCC expands each intermediate instantiation on its own; the template therefore prints the networks
+twice, forced inline (`always_inline`) and plain (`inline`), and its kernels from
+`KAIRN_UPWARD_FLATTEN_FROM` limbs on are the plain copy's, each flattened into one function (5 with
+GCC, never with Clang, which compiles the forced copy at every `K` in seconds); every argument and
+every name of a value is bound by reference, and the rest of a list in a `match` is a view of it,
+not a copy. The values are the same either way, and the tests run both copies.
+
+### The type
+
+`kairn/upward_k.hpp`, opt-in, includes `kairn/upward4.hpp` and declares `Interval<T, K>` and
+`View<T, K>` for `T` `float` or `double` and `K` = 3 or `K >= 5`, partial specializations of the
+templates of `kairn/upward.hpp` whose primary template refuses every `K` but 1, 2 and 4 with a
+message that names the header to include. **`K = 2` and `K = 4` are the classes of
+`kairn/upward2.hpp` and `kairn/upward4.hpp`, unchanged**: the header adds no code to them and
+`kairn/upward.hpp` changes by comments, a message and one call of its self-check to a check that does
+nothing unless `kairn/upward_k.hpp` is included.
+
+The type is that of four limbs at `K` limbs: the same storage (two upper expansions of `K` limbs,
+interleaved), the same canonical states, constructors, members, operators, scopes, options, checks
+in a checked build, refusals and `self_test()` conventions ([concept](../../concepts/upward.md#any-number-of-limbs)).
+Each operation that rounds calls one generic kernel, `Kernels<O, K>` with `O` the form that
+`KAIRN_UPWARD_FORM` chooses (`RegOps` for `double` and `RegOpsF` for `float` in a register of two
+lanes, on x86-64 with FMA and on AArch64, or `NumbersOps`, two numbers, elsewhere), and compiles
+without the marker `kairn::unverified` only where that kernel's `proved` is true at `T` and `K`.
+
+**Which `K`.** Two compile-time limits, each a `static_assert` with a message that names it:
+
+- `K <= KAIRN_UPWARD_MAX_LIMBS`, 8 by default (the owner's decision 29 of 2026-12-11), which a
+  program may raise (the same in every file): compile time, memory and code size grow fast with `K`
+  ([below](#the-cap-on-k)), and eight limbs are the most that the tests and the measurements cover;
+- `K <= bounds::max_limbs<T>`, the products' precision condition, $4(K-1)^2 \le 2^p$, which only a
+  program that raises the cap past 2049 with `float` meets.
+
+**What is not a kernel, argued.** The members and conversions compute only exact operations, and
+are argued here, not machine-checked; the exact checks test each of them on every class of
+operands:
+
+- *The heads.* In a canonical state each lane's first limb is the rounding upward of the lane's
+  bound: the later limbs of a canonical state are each at most half an ulp of the limb before and at
+  most zero in sum, so the first limb is the least number of the format at or above the bound (the
+  chain argument of four limbs). The pair of heads is therefore the one-limb interval that rounds
+  the bounds outward, and `lower()`, `upper()`, `is_empty()`, `is_finite()`,
+  `certainly_positive()`, `certainly_negative()` and `contains_zero()` are the one-limb kernels on
+  it, as at four limbs.
+- *To more limbs*, `Interval<T, K>(y)` of `J < K` limbs: each lane's `J` limbs followed by `K - J`
+  zeros, the same values, and a canonical state of `K` limbs (the conditions on limbs after the last
+  nonzero one are those that zero limbs meet). Exact.
+- *To fewer limbs*, `Interval<T, J>(x)`: each lane's first `J` limbs. The later limbs of a canonical
+  state are at most zero in sum, so dropping them can only raise each lane's value: the result
+  encloses the operand. And since each limb is the rounding upward of what the limbs before it
+  leave of the bound, the first `J` limbs are the `J`-limb expansion of the bound rounded upward
+  limb by limb, the tightest interval of `J` limbs around the operand, which is what the checks
+  compare with.
+- *The default type*: `from_interval<K>(d)` is the four-limb conversion followed by a move to `K`
+  limbs; `to_interval(x)` the two-limb conversion of the first two limbs.
+
+**Functions on arrays** (decision 28). `kairn::upward::add`, `sub` and `mul` on views
+`View<T, K>(u, n, count)` run the operator's kernel element by element, in a loop of their own
+inside their own scope, each element's result the operator's bit for bit; no SIMD form. A SIMD form
+later, as two and four limbs have, needs a policy whose value is a register of upper limbs and one
+of negated lower limbs of several elements, and a second lowering of a kernel's branches: the fast
+path computed for every element and the scalar kernel run per element when an element's guard
+fails (GENERATOR.md, section 7); nothing new in Rocq (a map of the scalar kernel). *Argued*: a few
+days of work for the printer and its tests, for about the gain of four limbs' arrays over its
+operators, which [Measured](#measured) gives: a function on arrays of four limbs takes 0.17 to 0.41
+of a loop of its operators on the AMD EPYC and 0.49 to 1.0 on the M3.
+
+### The cap on `K`
+
+*Measured*: one file with the type's seven operations and its product on arrays, each in a function
+never inlined, for `double` (`float` within a few percent), compiled at `-O2 -frounding-math`
+(`-mfma` on x86-64); the time, the compiler's peak memory and the object's code. The AMD EPYC 7452
+is shared (its times rough, to some 30%):
+
+| `K` | Apple clang 21, Apple M3 Max | GCC 13, AMD EPYC 7452 | Clang 18, AMD EPYC 7452 |
+|---|---|---|---|
+| 3 | 0.8 s, 0.19 GB, 14 kB | 4.1 s, 0.39 GB, 16 kB | 4.8 s, 0.20 GB, 16 kB |
+| 5 | 1.0 s, 0.20 GB, 28 kB | 5.7 s, 0.40 GB, 31 kB | 8.2 s, 0.23 GB, 35 kB |
+| 8 | 2.0 s, 0.32 GB, 93 kB | 18 s, 0.50 GB, 90 kB | 24 s, 0.65 GB, 112 kB |
+| 12, the cap raised | 8.4 s, 0.92 GB, 325 kB | 145 s, 1.1 GB, 301 kB | 124 s, 3.8 GB, 347 kB |
+| 16, the cap raised | 33 s, 3.0 GB, 799 kB | 1577 s, 5.2 GB, 642 kB | 683 s, 17.5 GB, 948 kB |
+| 24, the cap raised | 330 s, 21 GB, 2.9 MB | not measured | refused |
+| 32, the cap raised | refused | refused | refused |
+
+The code grows as about $K^3$ (from 8 to 16 limbs 7 times with GCC, 8 to 9 with the two Clangs),
+the compile time and the memory faster. Under their default limits of
+instantiation the compilers refuse some `K` whatever the cap: Clang 18 from `K = 23` ("instantiating
+fold expression with 275 arguments exceeded expression nesting limit of 256", `-fbracket-depth`),
+GCC 13 from `K = 27` (template instantiation depth 900, `-ftemplate-depth`), Apple clang at
+`K = 32` (depth 1024); GCC compiles `K = 26` under `-fsyntax-only`, Clang 18 `K = 22`.
+
+**The default cap is 8, the owner's decision 29 of 2026-12-11** ([Decisions](#decisions)). The work
+had proposed 16, where one file with every operation of the type compiles in half a minute with
+Apple clang and in 11 to 26 minutes, with 5 to 17 GB, with GCC 13 and Clang 18 on the shared Linux
+machine. At 8 the same file compiles in 2 seconds with Apple clang and 18 to 24 with GCC 13 and
+Clang 18, with under 0.7 GB; eight limbs are 424 bits of `double` (some 127 decimal digits) and
+192 of `float`, and the most that the tests and the measurements cover. A program that needs more
+defines `KAIRN_UPWARD_MAX_LIMBS` (the same in every file) and, past 22, raises the compiler's
+limits, which a cap above 22 could not spare it: Clang 18 refuses those numbers of limbs anyway. A
+file that uses one or two operations at a given `K` compiles only those: the table is the cost of
+all of them.
+
+### Tests
+
+[Testing](../testing.md#any-number-of-limbs) lists them; each is split by `K` (three, five, six and
+eight limbs in the quick tier), so that a CTest test stays within its timeout on a hosted runner:
+
+- *Machine-checked against the interpreter*: the template compiled at two to eight limbs in the four
+  forms of the hardware and over emulated small formats, bit for bit against the interpreter's run
+  of the networks traced at that `K` (the generator's tests), and the kernels as the type compiles
+  them, with each build's compiler and options (`crosscheck.compiled.upward_k.K*`).
+- *The object code*: the seven kernels under `-ffp-contract=off`, `on` and `fast`, the counts of
+  fused multiply-adds, products, sums and negated products of each function equal
+  (`objcode.upward_k.K3` and `.K5`; three to eight limbs at `-O0` to `-O3` in the full tier, the
+  only one at six and eight limbs since version 0.10.0, for the time of the hosted jobs). The experiment's
+  `contraction.py` and its differential tests became these.
+- *Exact checks of the type*: `tests/api/upward_k/check.cpp`, the four-limb checks ported to any
+  `K`, every operation, member, conversion and function on arrays, in exact integer arithmetic, on
+  twenty-two classes of random operands and every pair of a list of special values, `double` and
+  `float`, also in the two-number form, a checked build and AVX2 at three and five limbs; what must
+  not compile (`api.upward_k.reject.*`); the self-check; the example; the consumer, through
+  `add_subdirectory` and `find_package`.
+
+### Measured
+
+*Measured* on 2026-12-11, `Interval<T, K>` at two to eight limbs in `float` and `double`, on an
+Apple M3 Max (Apple clang 21) and an AMD EPYC 7452 (GCC 13, Clang 18), `-O2`, three runs each
+([the results page](../results/bench-upward.md#any-number-of-limbs), files in
+`results/upward-k/bench/`):
+
+- three limbs over the generic kernels take 0.23 to 0.75 of the time of the shipped four limbs
+  (the products 0.23 to 0.61, the sums 0.57 to 0.75): a program for which three limbs are enough
+  gains from them;
+- from five limbs on the time grows fast: at five limbs 1.3 to 2.1 times four limbs' for a sum and
+  1.6 to 3.1 for a product, at eight limbs 2.4 to 4.0 and 6.5 to 17; a sum about linear in `K`, a
+  product about as $K^3$ or faster;
+- with GCC the kernels flattened from five limbs on (for its compile time, [The type](#the-type))
+  cost 1.15 to 1.59 times Clang 18's inlined ones for the sums and 1.06 to 1.38 for the products on
+  the same machine: the price of the compile time, measured, not offset;
+- `float` the time of `double`, but for the products at five limbs on the AMD EPYC (1.14 to 1.26
+  times, not studied);
+- the functions on arrays, loops of the scalar kernels, take about the time of a loop of the
+  operators, while those of four limbs, packed, take 0.17 to 0.41 of it on the AMD EPYC (0.49 to 1.0
+  on the M3). The SIMD form argued above would gain about that much; it is left for a later step,
+  the functions on arrays of this one being the per-element form.
+
+Not measured: the generic kernels at two and four limbs against the shipped ones (the type never
+uses them there; the generator's suite compares their values, not their times), more than eight
+limbs, `-O3`, a checked build.
 
 ## References
 

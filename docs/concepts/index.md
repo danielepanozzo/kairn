@@ -35,12 +35,12 @@ Read them in this order:
    accumulator, how the error of a sum or a dot product grows with its length, and the order of
    summation.
 8. [The round-up interval](upward.md), for a program that needs it: the opt-in headers
-   `kairn/upward.hpp`, `kairn/upward2.hpp` and `kairn/upward4.hpp`, which **require compiler options
-   and scopes**: intervals of one, two and four limbs computed under the rounding mode upward, for
-   speed; what the program must guarantee, how they differ from the default intervals, what two and
-   four limbs have and lack and where they compile, what is proved of four limbs (that each result
-   contains the exact one; no bound of its width yet), the checks and their limits, and MSVC's weaker
-   assurance (one limb only).
+   `kairn/upward.hpp`, `kairn/upward2.hpp`, `kairn/upward4.hpp` and `kairn/upward_k.hpp`, which
+   **require compiler options and scopes**: intervals of one, two, four and any number of limbs
+   computed under the rounding mode upward, for speed; what the program must guarantee, how they
+   differ from the default intervals, what they have and lack and where they compile, what is proved
+   of four and of any number of limbs (that each result contains the exact one; no bound of its
+   width), the checks and their limits, and MSVC's weaker assurance (one limb only).
 9. [Experimental headers](experimental.md): `Expansion<T, 4>` of `kairn/experimental/expansion4.hpp`,
    a number of four limbs under rounding to nearest, opt-in and **NOT VERIFIED** (its bounds tested,
    not proved): how to use it, what it has, what it states, what is tested and how fast it is; and

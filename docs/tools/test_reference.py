@@ -581,6 +581,62 @@ class Upward4Table(unittest.TestCase):
         self.assertFalse([k for k, _ in keys if k[1] in ("operator/", "sqrt", "hull", "contains", "intersection")])
 
 
+class UpwardKTable(unittest.TestCase):
+    """docs/tools/reference_operations.py, UPWARDK_KERNELS and the rows of the group upwardk, against
+    gen/claims_upward_k.json and kairn/upward_k.hpp: a page for each generic kernel with a statement,
+    each kernel the header calls with forms, and every other operation of the header in the rows."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ops = reference.load_operations(ROOT)
+        with open(os.path.join(ROOT, reference.UPWARDK_CLAIMS), encoding="utf-8") as f:
+            data = json.load(f)
+        cls.claims = {k["name"]: k for k in data["kernels"]}
+        cls.without = {w["name"] for w in data["without_statement"]}
+        cls.header = reference.read(os.path.join(ROOT, "include", "kairn", "upward_k.hpp"))
+
+    def test_the_table_and_the_claims_have_the_same_kernels(self):
+        self.assertEqual(sorted(self.ops.UPWARDK_KERNELS), sorted(self.claims))
+        self.assertEqual(len(self.claims), 7)
+        self.assertEqual(self.without, {"mul_special_k"})
+        others = set(self.ops.KERNELS) | set(self.ops.UPWARD2_KERNELS) | set(self.ops.UPWARD4_KERNELS)
+        self.assertFalse(set(self.ops.UPWARDK_KERNELS) & others)
+
+    def test_every_form_can_be_read(self):
+        for p in self.ops.UPWARDK_KERNELS.values():
+            self.assertTrue(p["forms"])
+            for f in p["forms"]:
+                form_key(f)
+
+    def test_every_kernel_the_header_calls_has_its_page(self):
+        # The header calls the generic kernels as kernels_k<T, K>::ENTRY, the binary ones through a
+        # macro, KAIRN_DETAIL_UPWARD_K_ROUNDED(NAME, ENTRY); each entry's kernel is upward_ENTRY_k, and
+        # only the slow path has no page.
+        called = set(re.findall(r"\bkernels_k<T, K>::(\w+)\(", self.header)) - {"KERNEL"}
+        called |= set(re.findall(r"^KAIRN_DETAIL_UPWARD_K_ROUNDED\(\w+, (\w+)\)$", self.header, re.M))
+        self.assertEqual(called, {"add", "sub", "mul", "neg", "add_num", "mul_num", "sqr"})
+        entries = {k["entry"]: n for n, k in self.claims.items()}
+        for entry in called:
+            self.assertIn(entries[entry], self.ops.UPWARDK_KERNELS, entry)
+
+    def test_every_public_operation_of_the_header_is_listed(self):
+        # The operators, the functions and the members of the header, each in a form of the table or of
+        # the rows of the group: the operations a program calls, not the refusals.
+        codes = " ".join(f["code"] for p in self.ops.UPWARDK_KERNELS.values() for f in p["forms"])
+        codes += " " + " ".join(f["code"] for x in self.ops.EXACT if x["group"] == "upwardk" for f in x["forms"])
+        for op in ("X + Y", "X - Y", "X * Y", "X += Y", "X -= Y", "X *= Y", "X + t", "t + X", "X - t",
+                   "t - X", "X * t", "t * X", "X += t", "X -= t", "X *= t", "-X", "sqr(X)", "width(X)",
+                   "radius(X)", "add(z, x, y)", "sub(z, x, y)", "mul(z, x, y)", "from_interval<K>(X)",
+                   "to_interval(X)", "pass(X)", "X.lower()", "X.upper()", "X.is_empty()", "X.is_finite()",
+                   "X.certainly_positive()", "X.certainly_negative()", "X.contains_zero()", "from_limbs(p)",
+                   "X.to_limbs(p)", "from_bounds(lo, hi)", "empty()", "whole()"):
+            self.assertIn(op, codes)
+        for name in ("width", "radius", "sqr", "from_interval", "to_interval", "pass", "from_bounds", "empty",
+                     "whole", "from_limbs", "to_limbs", "lower", "upper", "is_empty", "is_finite",
+                     "certainly_positive", "certainly_negative", "contains_zero"):
+            self.assertRegex(self.header, r"\b%s\(" % name)
+
+
 # --- The tool on modified copies ---------------------------------------------------------------
 
 COPIED = ["gen/claims.json", "gen/kernels", "include/kairn/gen/bounds.hpp", "include/kairn/gen/prelude.hpp",
@@ -593,6 +649,8 @@ COPIED = ["gen/claims.json", "gen/kernels", "include/kairn/gen/bounds.hpp", "inc
           "proofs/gen/Upward2Audit.v", "include/kairn/gen/upward2.hpp",
           "gen/claims_upward4.json", "proofs/gen/Upward4Model.v", "proofs/gen/Upward4Statements.v",
           "proofs/gen/Upward4Audit.v", "include/kairn/gen/upward4.hpp",
+          "gen/claims_upward_k.json", "gen/kairn_gen/upward_generic.desc", "proofs/gen/UpwardKStatements.v",
+          "proofs/gen/UpwardKAudit.v",
           "mkdocs.yml",
           "docs/reference"]
 # Inputs that a tree may not have yet: the C++ of the round-up interval, which its pages say is not
@@ -1337,6 +1395,119 @@ class Tool(unittest.TestCase):
         restore()
         os.remove(self.copy.path(reference.UPWARD4_STATEMENTS))
         self.fails("proofs/gen/Upward4Statements.v does not exist")
+
+    # The generic kernels of any number of limbs: their own claims, gen/claims_upward_k.json.
+    def change_k(self, name, edit):
+        """Apply edit to the claims of one generic kernel in the copy."""
+        path = self.copy.path(reference.UPWARDK_CLAIMS)
+        data = json.loads(reference.read(path))
+        edit(next(k for k in data["kernels"] if k["name"] == name))
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+
+    def test_upward_k_pages(self):
+        files = reference.plan(self.copy.root)
+        ops = reference.load_operations(self.copy.root)
+        with open(self.copy.path(reference.UPWARDK_CLAIMS), encoding="utf-8") as f:
+            claims = {k["name"]: k for k in json.load(f)["kernels"]}
+        self.assertEqual(len(claims), 7)
+        nav = files["mkdocs.yml"].split("\n")
+        for name, e in claims.items():
+            page = files["docs/reference/%s.md" % name]
+            self.assertIn("Kernel `%s` · proved ·" % name, page)
+            self.assertIn("A generic kernel of the round-up interval of any number of limbs ([its kernels](upward.md#any-"
+                          "number-of-limbs)), one statement for every number of limbs $k$", page)
+            module = os.path.splitext(os.path.basename(e["ieee_theorem"]["file"]))[0]
+            self.assertIn("(`Print Assumptions %s.%s_correct`, in [`proofs/gen/UpwardKAudit.v`]" % (module, name), page)
+            self.assertIn("```coq\nDefinition %s_spec : Prop :=\n" % name, page)
+            self.assertIn("```coq\nKernel %s (" % name, page)
+            self.assertIn("## Axioms", page)
+            self.assertIn("          - %s: reference/%s.md" % (ops.UPWARDK_KERNELS[name]["title"], name), nav)
+        # The sums: every k from 2, every precision; the products: from 3, under the condition, with
+        # the largest k of each format; the slow path named where it is called.
+        page = files["docs/reference/upward_add_k.md"]
+        self.assertIn("for every number of limbs $k \\ge 2$, and every binary format with a precision of at least 1 "
+                      "bit", page)
+        self.assertIn("no distance from its bounds to those of the exact range is claimed", page)
+        self.assertNotIn("mul_special_k", page)
+        page = files["docs/reference/upward_mul_k.md"]
+        self.assertIn("for every number of limbs $k \\ge 3$ with $4(k-1)^2 \\le 2^p$, $p$ the precision: up to "
+                      "$k = 47\\,453\\,133$ for `double` ($p = 53$), up to $k = 2\\,049$ for `float` ($p = 24$)", page)
+        self.assertIn("It calls `mul_special_k`, its slow path, which has no statement of its own", page)
+        self.assertIn("(`bounds::upward_mul_k<T, K>::proved`)", page)
+        self.assertIn("It calls `mul_special_k`", files["docs/reference/upward_sqr_k.md"])
+        # The negation: exact, nothing rounds.
+        page = files["docs/reference/upward_neg_k.md"]
+        self.assertIn("No operation of it rounds", page)
+        self.assertNotIn("Any distance from the bounds", page)
+        # No page for the slow path; the index: its count, its group, the compositions.
+        self.assertNotIn("docs/reference/mul_special_k.md", files)
+        index = files["docs/reference/index.md"]
+        self.assertIn("The round-up interval of any number of limbs has 7 kernels more, with claims of their own "
+                      "(`gen/claims_upward_k.json`): all proved.", index)
+        self.assertIn("## The round-up interval of any number of limbs\n", index)
+        self.assertIn("| `sqr(X)` | `upward::Interval<T, K>` |", index)
+        self.assertIn("| [`upward_sub_k`](upward_sub_k.md) on $(X, X)$, then its head |", index)
+        self.assertIn("      - The round-up interval of any number of limbs:", nav)
+
+    def test_upward_k_refusals(self):
+        pristine = reference.read(self.copy.path(reference.UPWARDK_CLAIMS))
+        statements = reference.read(self.copy.path(reference.UPWARDK_STATEMENTS))
+
+        def restore():
+            with open(self.copy.path(reference.UPWARDK_CLAIMS), "w", encoding="utf-8") as f:
+                f.write(pristine)
+            with open(self.copy.path(reference.UPWARDK_STATEMENTS), "w", encoding="utf-8") as f:
+                f.write(statements)
+        # UNVERIFIED: on the page and in the index.
+        self.change_k("upward_sqr_k", lambda k: k.update(ieee_status="unverified"))
+        page = self.page("upward_sqr_k")
+        self.assertIn("Kernel `upward_sqr_k` · **UNVERIFIED** ·", page)
+        self.assertNotIn("## Axioms", page)
+        self.assertIn("6 proved and 1 **UNVERIFIED**: [`upward_sqr_k`](upward_sqr_k.md)", self.page("index"))
+        restore()
+        self.assertEqual(reference.check(self.copy.root), [])
+        # The numbers of limbs and the precision: each as the statement has it.
+        self.change_k("upward_add_k", lambda k: k.update(min_k=3))
+        self.fails("upward_add_k", "k >= 3")
+        restore()
+        self.change_k("upward_add_k", lambda k: k.update(precision=reference.UPWARDK_PRECISION))
+        self.fails("upward_add_k", "condition on the precision")
+        restore()
+        self.change_k("upward_mul_k", lambda k: k.update(precision="k <= 2^prec"))
+        self.fails("upward_mul_k", "no words here")
+        restore()
+        self.change_k("upward_mul_k", lambda k: k["formats"]["binary32"].update(max_k=2050))
+        self.fails("upward_mul_k", "max_k 2050", "2049")
+        restore()
+        self.change_k("upward_add_k", lambda k: k.update(frob=1))
+        self.fails("upward_add_k", "unknown field frob")
+        restore()
+        # The words of a page are about the statement's conclusion.
+        self.edit_file(reference.UPWARDK_STATEMENTS, lambda t: t.replace("in_upward_k ZU ZN (x * x)",
+                                                                         "in_upward_k ZU ZN (x * x * 1)"))
+        self.fails("upward_sqr_k", "in_upward_k ZU ZN (x * x)")
+        restore()
+        # A kernel the table does not have, a statement or a description the files do not have.
+        self.change_k("upward_add_k", lambda k: k.update(name="upward_frob_k"))
+        self.fails("upward_frob_k", "UPWARDK_KERNELS")
+        restore()
+        self.edit_file(reference.UPWARDK_STATEMENTS,
+                       lambda t: t.replace("Definition upward_sub_k_spec", "Definition x_spec"))
+        self.fails("upward_sub_k", "UpwardKStatements.v", "upward_sub_k_spec")
+        restore()
+        desc = reference.read(self.copy.path(reference.UPWARDK_DESCRIPTION))
+        self.edit_file(reference.UPWARDK_DESCRIPTION, lambda t: t.replace("Kernel upward_neg_k ", "Kernel frob "))
+        self.fails("upward_neg_k", "upward_generic.desc")
+        with open(self.copy.path(reference.UPWARDK_DESCRIPTION), "w", encoding="utf-8") as f:
+            f.write(desc)
+        # A theorem the audit does not print.
+        self.edit_file(reference.UPWARDK_AUDIT,
+                       lambda t: t.replace("Print Assumptions IeeeUpwardKMul.upward_mul_k_correct.", ""))
+        self.fails("upward_mul_k", "no audit file prints")
+        # A missing claims file.
+        os.remove(self.copy.path(reference.UPWARDK_CLAIMS))
+        self.fails("gen/claims_upward_k.json does not exist")
 
     def test_upward_vocabulary_only_in_the_family(self):
         # The requirement upward(), stored pairs, numbers and same_set are read for the kernels that

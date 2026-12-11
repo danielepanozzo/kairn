@@ -251,6 +251,20 @@ lists:
   are proved by a direct argument on the listings in Flocq's model rather than through these links,
   which are kept as audited theorems (chosen by the steps of the four-limb work; the owner was
   informed on 2026-12-09 and may reverse it);
+- the round-up interval of $k$ limbs, for every number of limbs $k$ (the design page's
+  [Every number of limbs](../developer/design/upward-k.md#every-number-of-limbs)), and its proofs.
+  `proofs/gen/UpwardKModel.v`, generated from one description, `gen/kairn_gen/upward_generic.desc`,
+  from which the generator also prints the C++ template of the kernels: the networks and the
+  kernels as Rocq functions recursive in the number of limbs, on lists of limbs; and
+  `proofs/gen/UpwardKStatements.v`, generated: one statement per kernel, the four-limb statement of
+  the same operation over lists of one length $k$. **Seven kernels have the theorem of their
+  statement**, which `proofs/gen/UpwardKAudit.v` checks: the sum and the difference
+  (`IeeeUpwardKSum.v`, on `IeeeUpwardKSumNet.v`, the sum's network for every $k$ by induction on
+  its blocks), the sum with a number (`IeeeUpwardKSumNum.v`), the negation (`IeeeUpwardKExact.v`),
+  and the product, the square and the product by a number (`IeeeUpwardKMul.v`, on
+  `UpwardKMulSums.v`, finite sums of the product's levels, `IeeeUpwardKMulNet.v`, the network of
+  one lane, and `IeeeUpwardKMulLane.v`, the product lane `product_lane_ok` and the precision
+  condition);
 - `proofs/third_party/mr22/`, five files of the machine-checked proofs of double-word additions by
   Muller and Rideau ([MR22](../developer/design/phase0/references.md#mr22), MIT license), which the
   proofs of the two additions use
@@ -309,7 +323,9 @@ Then it runs the audit, in six steps, each of which stops the build on a failure
    properties that the square's and the arrays' product's statements add (above), and of four
    limbs the links of a lane of the sum and of the product to the generic networks, the real
    model's theorems for every number of limbs (the passes and the width bound of the sum), and
-   the width bound of the product at three and four limbs.
+   the width bound of the product at three and four limbs; and, for every number of limbs, the
+   lemmas the theorems of the seven generic kernels rest on, the product lane `product_lane_ok`
+   among them.
 4. **A negative control**: `proofs/audit/Bad.v`, a false theorem closed with `Admitted`, must be
    rejected by both checks.
 5. **The IEEE-model theorem of every kernel that accepts infinite and NaN operands**, from the
@@ -335,11 +351,20 @@ emax = 1024) and `K_binary32` at binary32 (`float`: prec = 24, emax = 128), disc
 conditions on the format (0 < prec < emax, and the minimum precision where the statement has one)
 by computation, and prints their assumptions too.
 
+It also compiles, before these steps, the generated `proofs/gen/UpwardKAudit.v`, the same audit for
+the seven kernels of the round-up interval of $k$ limbs (`gen/claims_upward_k.json` names their
+theorems), each theorem also applied to binary64 and binary32 for every $k$, and the three products'
+at both formats at the numbers of limbs of the tests ($k$ = 3, 5, 6 and 8) and at binary32 at
+$k = 2049$, the largest its precision condition allows, the conditions on $k$ computed by Rocq; then
+a second negative control, `proofs/audit/UpwardKBoundary.v`: the same term at $k = 2050$ must be
+refused.
+
 What it prints, after the compilation lines, shortened where it says `...` (a run of this version):
 
 ```text
 == assumptions of the theorem of every two-limb kernel of the round-up interval
 == assumptions of the theorem of every four-limb kernel of the round-up interval
+== assumptions of the theorem of every kernel of the round-up interval of k limbs
   ok           upward_add_2_correct: 4 axioms
       allowed      ClassicalDedekindReals.sig_forall_dec
       allowed      ClassicalDedekindReals.sig_not_dec
@@ -351,8 +376,10 @@ What it prints, after the compilation lines, shortened where it says `...` (a ru
   ...
   ok           upward_add_num_2_correct: 4 axioms
   ...
+== negative control: the products' condition at binary32 holds at k = 2049, not at k = 2050
+  k = 2049 accepted, k = 2050 refused, as they must be
 == text scan of the proof files
-  197 files: no Admitted, admit, Axiom or Parameter
+  207 files: no Admitted, admit, Axiom or Parameter
 == assumptions of every theorem that establishes a generated statement
   ok           acc_add_1_correct: 4 axioms
       allowed      ClassicalDedekindReals.sig_forall_dec
@@ -652,6 +679,25 @@ level 2 gathers the products by `two_sum3`, which loses a positive product of tw
 level's largest at about $\rho^3$ times that largest), and five limbs are neither proved nor refuted;
 the proof is on the generic definitions instantiated at three and four limbs
 (`experiments/upward-k/README.md`, section 17).
+
+**The round-up interval of $k$ limbs: seven kernels proved once for every number of limbs, the
+products under a condition on the precision.** Its statements (`proofs/gen/UpwardKStatements.v`)
+are the four-limb statements of the same operations over two lists of one length $k$, with the
+lengths of the result added: the result is canonical, empty exactly when an operand is, contains
+every value of the operation on members of the operands, and is bounded only where the exact range
+is within $\Omega$; the negation is exact. Each has its theorem, in Flocq's model on all values,
+which the audit checks (`proofs/gen/UpwardKAudit.v`). The sum, the difference, the sum with a number
+and the negation are proved for every $k \ge 2$ at every precision. The product, the square and the
+product by a number are proved for every $k \ge 3$ with $4(k-1)^2 \le 2^p$: in binary32 up to
+$k = 2049$, in binary64 up to $k = 47\,453\,133$. The condition is sufficient, not necessary (at
+$k = 4$ it asks for precision 6, the four-limb proof for 4); a minimum precision of at most 24 bits
+is acceptable to the owner: "i only plan to use float and double". **Not proved**: that the generic
+model at $k = 4$ computes what the shipped four-limb model computes (measured only: the two agree on
+every state drawn; the shipped kernels of two and four limbs keep their own theorems); any width
+bound for these kernels, the product's in particular; the products at $k = 2$ (the two-limb kernels
+have their own); and the product's slow path `mul_special_k` on its own, which is proved only as part
+of the product. The design page's
+[Every number of limbs](../developer/design/upward-k.md#every-number-of-limbs) gives the details.
 
 ## Sums and dot products of arrays
 
@@ -1087,3 +1133,17 @@ It does not cover the generator, which prints the Rocq model and the C++ from on
 must print both faithfully, nor the compiler, the hardware and the floating-point environment. The
 tests are aimed at those
 ([Testing](../developer/testing.md), [Trusted base](../developer/design/phase0/verification.md#trusted-base)).
+
+The kernels of $k$ limbs for every $k$ add to what must be trusted. The kernels of one size are
+listings, printed line for line into Rocq and into C++. The kernels of every size are printed from a
+description with loops: into Rocq as functions that recurse on the list of limbs, which the proofs
+are about, and into C++ as a template whose recursions the compiler unfolds at a fixed size. That
+the C++ computes what the Rocq functions compute rests on three things, each checked once for all
+kernels and all sizes rather than per kernel: the twenty or so constructs of the description
+language, each with one meaning in Rocq and one in C++; the lane projection, which prints a kernel
+written on both bounds of an interval once per bound in Rocq, while the C++ computes both bounds in
+one register (they agree because every C++ operation treats its two lanes separately); and the lazy
+lowering, which in C++ computes a value only on the path that uses it, so that the slow paths run only
+when taken (the values have no side effects, so this changes no result). The tests compare the C++
+with the generator's listings bit for bit at 2 to 8 limbs
+([Every number of limbs](../developer/design/upward-k.md#what-is-new-to-trust)).

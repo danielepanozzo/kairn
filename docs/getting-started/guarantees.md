@@ -59,7 +59,8 @@ arrays call loops all of whose kernels are proved ([below](#sums-dot-products-an
 a function on arrays has no marked form, and compiles only while the kernels of its loop are.
 The kernels of the round-up intervals of two and of four limbs are all proved too
 ([proofs page](../proofs/index.md)), so none of their operations, their functions on arrays
-included, needs the marker ([below](#the-round-up-interval)). It is how the
+included, needs the marker ([below](#the-round-up-interval)), and so are those of any number of
+limbs at every number of limbs that their type allows. It is how the
 operations still to come (three and four limbs, division, square root) will ship before their
 proofs. The experimental header `kairn/experimental/expansion4.hpp` is the one place where UNVERIFIED
 kernels are called today, through an opt-in of its own instead of the marker
@@ -784,6 +785,27 @@ magnitudes; and outside its condition a product's bound can be about $u^2|v|$ be
 $v$ at results of ordinary size, the accuracy of two limbs
 ([Four limbs](../concepts/upward.md#four-limbs)). The assumption
 below is the same.
+
+**Any number of limbs.** `kairn/upward_k.hpp`, which includes `kairn/upward4.hpp`, holds
+`kairn::upward::Interval<T, K>`, `T` = `float` or `double`, for `K` = 3 and every `K` from 5 to
+`KAIRN_UPWARD_MAX_LIMBS` (8 by default), and its functions on arrays
+([Any number of limbs](../concepts/upward.md#any-number-of-limbs)); GCC and Clang only; two and four
+limbs are the types above, unchanged. Its kernels are printed for every `K` from one description,
+the one whose Rocq model their statements are about, and each statement is proved once for every
+number of limbs $k$ ([proofs page](../proofs/index.md)): the sum, the difference, the negation and
+the sum with a number for every $k \ge 2$ at every precision, the product of two intervals, the
+square and the product by a number for every $k \ge 3$ with $4(k-1)^2 \le 2^p$ (binary32: $k \le
+2049$), so at every `K` the type allows. Each operation compiles without the marker exactly where its
+kernel is proved for `T` and `K`. What they state is soundness, as at four limbs. **No statement
+says how close a result is to the exact one, and none is planned for the generic product** (the
+owner's decision 27 of 2026-12-10: the product's width bound under the condition of four limbs is
+false for the generic product from six limbs); the sum's width bound is that of four limbs, proved
+in the real model for every $k \ge 3$ and not carried to the statements. The members other than the
+arithmetic, the conversions between limb counts and the conversions to and from the default type
+move limbs or run the one-limb kernels on the first limbs: what they give is argued on the
+[design page](../developer/design/upward-k.md#any-number-of-limbs), not machine-checked; the
+functions on arrays run the operators' kernels element by element. The assumption below is the
+same.
 
 **A new assumption.** The statements are about IEEE 754's operations rounded upward; that each
 operation of the header that rounds runs as such is assumed, not proved, and is the program's to

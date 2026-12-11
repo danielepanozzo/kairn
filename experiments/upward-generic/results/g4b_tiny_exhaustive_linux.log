@@ -1,0 +1,225 @@
+== run_tiny.sh BIN 32 exhaustive check_tiny_printed, GCC 13, AMD EPYC 7452
+== check_tiny_printed exhaustive 3 1 2
+K=3 fp:1:0:1 exhaustive: 641 states (zeros all signs, empties all), 9 numbers t
+K=3 fp:1:0:1 add               410881 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:0:1 sub               410881 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:0:1 neg                  641 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:0:1 add_num             5769 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:0:1 mul               410881 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:0:1 mul_num             5769 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:0:1 sqr                  641 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:0:1 mul_special       410881 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1656344 cases, 0 differ from the prototype
+K=3 fp:1:0:1 exhaustive done: 1656344 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 3 1 3
+K=3 fp:1:-1:2 exhaustive: 1597 states (zeros all signs, empties all), 13 numbers t
+K=3 fp:1:-1:2 add              2550409 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-1:2 sub              2550409 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-1:2 neg                 1597 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-1:2 add_num            20761 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-1:2 mul              2550409 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-1:2 mul_num            20761 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-1:2 sqr                 1597 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-1:2 mul_special      2550409 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 10246352 cases, 0 differ from the prototype
+K=3 fp:1:-1:2 exhaustive done: 10246352 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 3 1 4
+K=3 fp:1:-2:3 exhaustive: 5097 states (zeros all signs, empties all), 17 numbers t
+K=3 fp:1:-2:3 add             25979409 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-2:3 sub             25979409 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-2:3 neg                 5097 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-2:3 add_num            86649 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-2:3 mul             25979409 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-2:3 mul_num            86649 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-2:3 sqr                 5097 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-2:3 mul_special     25979409 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 104101128 cases, 0 differ from the prototype
+K=3 fp:1:-2:3 exhaustive done: 104101128 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 3 1 5
+K=3 fp:1:-3:4 exhaustive: 17399 states (zeros all signs, empties all), 21 numbers t
+K=3 fp:1:-3:4 add            302725201 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-3:4 sub            302725201 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-3:4 neg                17399 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-3:4 add_num           365379 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-3:4 mul            302725201 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-3:4 mul_num           365379 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-3:4 sqr                17399 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:1:-3:4 mul_special    302725201 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1211666360 cases, 0 differ from the prototype
+K=3 fp:1:-3:4 exhaustive done: 1211666360 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 3 2 3
+K=3 fp:2:-2:1 exhaustive: 7665 states (zeros all signs, empties all), 23 numbers t
+K=3 fp:2:-2:1 add             58752225 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-2:1 sub             58752225 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-2:1 neg                 7665 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-2:1 add_num           176295 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-2:1 mul             58752225 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-2:1 mul_num           176295 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-2:1 sqr                 7665 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-2:1 mul_special     58752225 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 235376820 cases, 0 differ from the prototype
+K=3 fp:2:-2:1 exhaustive done: 235376820 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 3 2 4
+K=3 fp:2:-3:2 exhaustive: 42777 states (zeros all signs, empties all), 31 numbers t
+K=3 fp:2:-3:2 add           1829871729 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-3:2 sub           1829871729 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-3:2 neg                42777 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-3:2 add_num          1326087 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-3:2 mul           1829871729 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-3:2 mul_num          1326087 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-3:2 sqr                42777 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-3:2 mul_special   1829871729 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 7322224644 cases, 0 differ from the prototype
+K=3 fp:2:-3:2 exhaustive done: 7322224644 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 3 3 4 --zeros plus
+K=3 fp:3:-4:1 exhaustive: 76449 states (zeros +0 later limbs, empties all), 59 numbers t
+K=3 fp:3:-4:1 add           5844449601 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-4:1 sub           5844449601 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-4:1 neg                76449 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-4:1 add_num          4510491 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-4:1 mul           5844449601 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-4:1 mul_num          4510491 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-4:1 sqr                76449 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:3:-4:1 mul_special   5844449601 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 23386972284 cases, 0 differ from the prototype
+K=3 fp:3:-4:1 exhaustive done: 23386972284 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 4 1 2
+K=4 fp:1:0:1 exhaustive: 2969 states (zeros all signs, empties all), 9 numbers t
+K=4 fp:1:0:1 add              8814961 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:0:1 sub              8814961 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:0:1 neg                 2969 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:0:1 add_num            26721 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:0:1 mul              8814961 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:0:1 mul_num            26721 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:0:1 sqr                 2969 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:0:1 mul_special      8814961 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 35319224 cases, 0 differ from the prototype
+K=4 fp:1:0:1 exhaustive done: 35319224 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 4 1 3
+K=4 fp:1:-1:2 exhaustive: 6793 states (zeros all signs, empties all), 13 numbers t
+K=4 fp:1:-1:2 add             46144849 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-1:2 sub             46144849 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-1:2 neg                 6793 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-1:2 add_num            88309 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-1:2 mul             46144849 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-1:2 mul_num            88309 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-1:2 sqr                 6793 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-1:2 mul_special     46144849 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 184769600 cases, 0 differ from the prototype
+K=4 fp:1:-1:2 exhaustive done: 184769600 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 4 1 4
+K=4 fp:1:-2:3 exhaustive: 21286 states (zeros all signs, empties all), 17 numbers t
+K=4 fp:1:-2:3 add            453093796 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-2:3 sub            453093796 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-2:3 neg                21286 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-2:3 add_num           361862 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-2:3 mul            453093796 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-2:3 mul_num           361862 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-2:3 sqr                21286 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-2:3 mul_special    453093796 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1813141480 cases, 0 differ from the prototype
+K=4 fp:1:-2:3 exhaustive done: 1813141480 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 4 1 5
+K=4 fp:1:-3:4 exhaustive: 82144 states (zeros all signs, empties all), 21 numbers t
+K=4 fp:1:-3:4 add           6747636736 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-3:4 sub           6747636736 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-3:4 neg                82144 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-3:4 add_num          1725024 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-3:4 mul           6747636736 cases: 1029939 failed (I1 910392, I2 10577, I3 1029939, I5' 0)
+    smallest: [I1,I3] x = U (0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0) N (0x1p+2, -0x1p+0, -0x1p-1, -0x1p-2); y = U (0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0) N (0x1p+1, -0x1p-1, -0x1p-2, -0x1p-3) -> z = U (nan, 0x0p+0, 0x0p+0, 0x0p+0) N (0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0)
+K=4 fp:1:-3:4 mul_num          1725024 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:1:-3:4 sqr                82144 cases: 225 failed (I1 225, I2 0, I3 225, I5' 0)
+    smallest: [I1,I3] x = U (0x1p+1, -0x1p-1, -0x1p-2, -0x1p-3) N (0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0) -> z = U (nan, 0x0p+0, 0x0p+0, 0x0p+0) N (0x0p+0, 0x0p+0, 0x0p+0, 0x0p+0)
+K=4 fp:1:-3:4 mul_special   6747636736 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 26994161280 cases, 0 differ from the prototype
+K=4 fp:1:-3:4 exhaustive done: 26994161280 cases, 1030164 failed
+== exit status 1
+== check_tiny_printed exhaustive 4 2 3
+K=4 fp:2:-2:1 exhaustive: 31065 states (zeros all signs, empties all), 23 numbers t
+K=4 fp:2:-2:1 add            965034225 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-2:1 sub            965034225 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-2:1 neg                31065 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-2:1 add_num           714495 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-2:1 mul            965034225 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-2:1 mul_num           714495 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-2:1 sqr                31065 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-2:1 mul_special    965034225 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 3861628020 cases, 0 differ from the prototype
+K=4 fp:2:-2:1 exhaustive done: 3861628020 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 4 2 4 --zeros plus
+K=4 fp:2:-3:2 exhaustive: 9897 states (zeros +0 later limbs, empties all), 31 numbers t
+K=4 fp:2:-3:2 add             97950609 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-3:2 sub             97950609 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-3:2 neg                 9897 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-3:2 add_num           306807 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-3:2 mul             97950609 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-3:2 mul_num           306807 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-3:2 sqr                 9897 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-3:2 mul_special     97950609 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 392435844 cases, 0 differ from the prototype
+K=4 fp:2:-3:2 exhaustive done: 392435844 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 5 1 2
+K=5 fp:1:0:1 exhaustive: 15521 states (zeros all signs, empties all), 9 numbers t
+K=5 fp:1:0:1 add            240901441 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:0:1 sub            240901441 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:0:1 neg                15521 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:0:1 add_num           139689 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:0:1 mul            240901441 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:0:1 mul_num           139689 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:0:1 sqr                15521 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:0:1 mul_special    240901441 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 963916184 cases, 0 differ from the prototype
+K=5 fp:1:0:1 exhaustive done: 963916184 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 5 1 3
+K=5 fp:1:-1:2 exhaustive: 30817 states (zeros all signs, empties all), 13 numbers t
+K=5 fp:1:-1:2 add            949687489 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-1:2 sub            949687489 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-1:2 neg                30817 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-1:2 add_num           400621 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-1:2 mul            949687489 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-1:2 mul_num           400621 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-1:2 sqr                30817 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-1:2 mul_special    949687489 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 3799612832 cases, 0 differ from the prototype
+K=5 fp:1:-1:2 exhaustive done: 3799612832 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 5 1 4 --zeros plus
+K=5 fp:1:-2:3 exhaustive: 7361 states (zeros +0 later limbs, empties all), 17 numbers t
+K=5 fp:1:-2:3 add             54184321 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-2:3 sub             54184321 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-2:3 neg                 7361 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-2:3 add_num           125137 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-2:3 mul             54184321 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-2:3 mul_num           125137 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-2:3 sqr                 7361 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:1:-2:3 mul_special     54184321 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 217002280 cases, 0 differ from the prototype
+K=5 fp:1:-2:3 exhaustive done: 217002280 cases, 0 failed
+== exit status 0
+== check_tiny_printed exhaustive 5 2 3 --zeros plus
+K=5 fp:2:-2:1 exhaustive: 7329 states (zeros +0 later limbs, empties all), 23 numbers t
+K=5 fp:2:-2:1 add             53714241 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-2:1 sub             53714241 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-2:1 neg                 7329 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-2:1 add_num           168567 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-2:1 mul             53714241 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-2:1 mul_num           168567 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-2:1 sqr                 7329 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-2:1 mul_special     53714241 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 215208756 cases, 0 differ from the prototype
+K=5 fp:2:-2:1 exhaustive done: 215208756 cases, 0 failed
+== exit status 0
+run_tiny exhaustive done

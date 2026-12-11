@@ -2449,6 +2449,106 @@ python3 tests/objcode/objcode.py --cxx g++ --flags=-mfma --packed-flags=-mavx2 \
     --upward4 --tier full --jobs 8 --workdir objcode
 ```
 
+### Any number of limbs
+
+The generic kernels of the round-up interval (`include/kairn/gen/upward_generic.hpp`, printed by
+`gen/kairn_gen/upward_generic_cpp.py` from `gen/kairn_gen/upward_generic.desc`; the
+[design page](design/upward-k.md#any-number-of-limbs)), and the type over them,
+`kairn::upward::Interval<T, K>` for `K` = 3 and `K >= 5` in `kairn/upward_k.hpp`. The tests are
+split by `K`, three, five, six and eight limbs in the quick tier, so that each is one CTest test of
+its own, and run with GCC- and Clang-style compilers only, in every job of `build.yml` and
+`full.yml` that runs the two-limb tests:
+
+- **The generator's tests**, `gen/tests/test_upward_generic.py` (the language, the printed model
+  against the hand-written one, both printed files fresh, the structure of the C++: no loop, the
+  barriers, the cold functions, the two copies of the networks) and
+  `gen/tests/test_upward_generic_cxx.py`: the template compiled at two to eight limbs
+  (`gen/tests/upward_generic_runner.cpp`, one test class per `K`) in the four forms of the hardware
+  and over the emulated formats of `gen/tests/upward_generic_tiny.hpp`, its results against the
+  interpreter's run of `upward_k.py`'s listings traced at that `K`, bit for bit, and at four limbs
+  against the shipped kernels.
+- **The compiled kernels against the interpreter**, `crosscheck.compiled.upward_k.K3`, `.K5`, `.K6`
+  and `.K8` (`tests/crosscheck_upward_k.py`, the runner built by CMake at that `K` with the build's
+  compiler and options, on the requests of the generator's test, in every form the target has;
+  `full.crosscheck.compiled.upward_k.K*` with more requests).
+- **The object code**, `objcode.upward_k.K3` and `.K5` (`tests/objcode/upward_k.py` on
+  `tests/objcode/upward_k_unit.cpp`): the seven kernels in each form compiled under
+  `-ffp-contract=off`, `on` and `fast`, the fused multiply-adds, products, sums and negated products
+  of each function counted, no difference allowed (at `-O2` in the quick tier; at three to eight
+  limbs and `-O0` to `-O3` in `full.objcode.upward_k`). `objcode.upward_k.K6` and `.K8`, in the
+  quick tier until version 0.10.0, are left to the full tier since then, for the time of the jobs
+  of `build.yml` (below).
+- **The type**, `tests/api/upward_k/` (`api.upward_k.*`, labels `api` and `upward`): the exact
+  checks of `check.cpp`, the port of four limbs' to any `K`, in exact integer arithmetic on
+  twenty-two classes of random operands and every pair of a list of special values, every operation,
+  member, conversion (to and from one, two and four limbs and another `K`; at eight limbs the wider
+  one is nine, above the default cap, which that program raises) and function on arrays
+  (`api.upward_k.check.K3`, `.K5`, `.K6`, `.K8` and `.float.K*`; at three and five limbs also in the
+  two-number form, a checked build and AVX2; 200 000 cases per class in `full.api.upward_k.check.*`);
+  the self-check in each form; a scope in one file and the operations in another
+  (`api.upward_k.units`); the reports of a checked build (`api.upward_k.checks`); what must not
+  compile (`api.upward_k.reject.*`: the missing operations, a `K` above the cap and above the
+  products' condition, the implicit conversions, the mixes, and each operation written without
+  the marker against a copy of the generated header in which its kernel is unverified); and the
+  example of the concept page's section, `api.example.concepts_upward_k.*`, under each contraction
+  setting.
+- **The consumer**, `tests/consume/consume_upward_k.cpp`, through `add_subdirectory` and through
+  `find_package`.
+- **The benchmark**, backends `xd3`, `xd5` to `xd8`, `xf3`, `xf5` to `xf8` and their functions on
+  arrays (`xd3a` ...) of `kairn-bench-up-LEVEL` (`bench/xk_type.cpp`, with `KAIRN_BENCH_UPWARD_K`
+  on), checked first as the other backends are.
+
+**Their time**, measured on 2026-12-11 on the Linux machine (AMD EPYC 7452, shared with other jobs,
+a load average of 50 to 110 on its 128 logical CPUs). *The build*: the 35 targets of these tests
+with GCC 13 and 36 with Clang 18 (the program of the self-check without the options is Clang's
+alone), each built alone with `ninja -j 1`, take 1 445 and 1 339 seconds of one core; the
+self-check in the form of two numbers 348 and 157 of them, the other four or five self-checks 70
+to 106 each (the self-check of one, two and four limbs, which each also compiles, is most of it),
+the runner of eight limbs 111 and 51, each exact check 11 to 52. *The quick tier* (`--parallel 16`):
+1 689 tests with each compiler, all passing, in 289 and 372 seconds; the 106 and 107 tests of `K`
+limbs (`upward_k` or `upward_generic` in the name) take 773 and 1 188 seconds of the tier's 3 353
+and 4 546 of test time, against 604 and 763 for those of four limbs and 240 and 341 for those of
+two: the object code 179 and 187 (`objcode.upward_k.K8` 116 and 113), the cross-checks 49 and 67,
+the 67 refusals 309 and 640 (each a compiler run, of about 5 seconds with GCC and 10 with Clang),
+the exact checks 232 and 289 (`api.upward_k.check.K8` 19 and 25). With Apple clang on the Mac (an
+Apple M3 Max, `--parallel 8`, other jobs running): 1 673 tests, all passing, in 263 seconds, the 102
+of `K` limbs 277 seconds of its 1 699 of test time, against 142 for four limbs and 74 for two.
+*The full tier*: with GCC 13 on the Linux machine, 2 297 tests, all passing, in 2 504 seconds
+(`--parallel 16`); its 13 tests of `K` limbs take 1 638 seconds of its 22 936 of test time
+(`full.objcode.upward_k` 393, the four `full.crosscheck.compiled.upward_k.K*` 585, the longest at
+eight limbs 292, the eight `full.api.upward_k.check.*` 660, the longest at eight limbs 130), against
+1 069 for those of four limbs and 605 for those of two; with Clang 18, 2 300 tests, all passing, in
+2 530 seconds, those of `K` limbs 1 525 seconds of 23 811 (`full.objcode.upward_k` 497), against
+899 and 569; with Apple clang on the Mac, 2 299 tests but the generator's suite, all passing, in
+2 008 seconds (`--parallel 8`), those of `K` limbs 507 seconds of 12 545, against 305 and 199. The
+generator's tests of the template at two to eight limbs are inside `full.tools.kairn-gen.test`,
+1 984 seconds with GCC's tree.
+
+*On the hosted runners*, by the rule of four of [Time](#time) (four times as long, four at a time),
+the tests of `K` limbs add about 13 minutes to the job of `build.yml` with GCC on Linux x86-64 and
+20 with Clang, and their build some 6 (at the speed of one core of the Linux machine per core of the
+runner); measured against the tests of two and four limbs, which the comments of `build.yml` give
+in minutes of those jobs, the tests add about 9 minutes to each. With the estimates of those
+comments for the tree before (29 and 20 minutes), the two jobs come to about 45 to 48 and 30 to 46
+minutes of their 60; the macOS job, whose compiler builds these programs four to five times as fast
+as the Linux machine's (the self-check of `K` limbs 12.9 seconds with Apple clang on the Mac,
+against 72 with Clang 18), about 30 of 60. No test of these is near its timeout: the longest,
+`objcode.upward_k.K8`, would take about 8 of its 15 minutes. Since the GCC job would come within
+some 15 minutes of its 60, and the arm64 jobs within 5 to 12 of their 30, version 0.10.0 leaves
+`objcode.upward_k.K6` and `.K8` (33 and 116 seconds with GCC 13, 39 and 113 with Clang 18 in
+the measurement above) to the full tier, whose `full.objcode.upward_k` already checks three to
+eight limbs: some 2.5 minutes less in each Linux job, about 43 to 46 minutes with GCC, 28 with
+Clang, and 16 to 23 of 30 for the arm64 jobs. In the jobs of `full.yml` the full
+tier's tests of `K` limbs take about as long as those of two and four limbs together (0.98 times
+with GCC 13, 1.04 with Clang 18, 1.0 with Apple clang), which the comments of `full.yml` give as 3
+to 7 minutes of each job's tests before the float forms, 5 to 11 with them: about 5 to 11 minutes
+more of each job's 120; the longest, `full.objcode.upward_k`, would take about 26 to 33 of its 60.
+
+```sh
+python3 gen/kairn-gen test -k test_upward_generic        # the generator's tests, every K
+ctest --test-dir build -R 'upward_k' -j 8                # the type, the crosschecks, the object code
+```
+
 ## The round-up interval's environment
 
 `tests/api/upward/` holds the tests of `kairn/upward.hpp`
@@ -4280,9 +4380,9 @@ system and processor, in `generator.yml`, which ran it already inside the whole 
 of the reference script also run in `checks.yml`, beside the pages they test, as before: they take
 seconds there, and that job is the one that reports on the documentation.
 
-**Failures that a rerun did not repeat.** Six, all in the generator's suite on the hosted macOS
+**Failures that a rerun did not repeat.** Seven, all in the generator's suite on the hosted macOS
 runner, all in an x86-64 build of a test's runner run under Rosetta; those of 2026-11-22 at 05:18
-UTC and of 2026-12-10 are at the end of this paragraph. Of the other four, the first three were in
+UTC, of 2026-12-10 and of 2026-12-11 are at the end of this paragraph. Of the other four, the first three were in
 the runner's own conversions between `float` and `double`, not in a kernel, the fourth not known. On
 2026-11-20, in the build `c++ -arch x86_64 -mavx2 -mfma -O0 -ffp-contract=off`, the scalar runner
 printed `nan` for one
@@ -4340,4 +4440,10 @@ packed builds), and one at `-O2 -ffp-contract=fast`; four in `test_bv`; and wher
 known (four of the six), it is a conversion between `float` and `double` in the runner's own code,
 never a kernel's result. They ran on three images of the runner (20261104.0514.1,
 20261118.0550.1 four times, 20261207.0585.1). Not reproduced and not explained; the tests are
-unchanged.
+unchanged. On 2026-12-11, in pull request 58, the second of the three macOS jobs ("macOS arm64,
+Apple clang (scalar and NEON), 2 of 3") failed in `test_maps.Cxx.test_every_build`, in the build
+`c++ -arch x86_64 -mfma -O0 -ffp-contract=off` under Rosetta: one case of its requests
+(`scale_2_entry`, `binary64`, `lanes:2`) differed from the interpreter. The job, run again on the
+same commit, passed. It too was in the scalar runner of `gen/tests/runner.cpp`, in its build at
+`-O0 -ffp-contract=off` (the sixth of the seven there, the second in `test_maps`); where its fault
+lies is not known. The tests are unchanged.

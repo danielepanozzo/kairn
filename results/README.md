@@ -74,6 +74,16 @@ is an input of the library, of the generator, or of the proofs.
   `kairn-bench-e4-LEVEL` (`bench/e4.cpp`), as the program prints it, named by the machine, the
   compiler, the optimization level and the run; `docs/developer/results/bench-expansion4.md` gives
   their tables.
+- `upward-k/bench/`: the round-up interval of any number of limbs (`<kairn/upward_k.hpp>`) against
+  the types of two and four limbs: one JSON file per run of `kairn-bench-up-LEVEL` built with
+  `KAIRN_BENCH_UPWARD2`, `KAIRN_BENCH_UPWARD4` and `KAIRN_BENCH_UPWARD_K`, made by `bench/up_run.py`
+  with the item `k` (`k-`, named by the machine, the compiler, the optimization level and the run),
+  three runs per configuration, and the record of every attempt (`attempts-*-k.json`). Each file has,
+  on the same operands, `Interval<double, K>` and `Interval<float, K>` for `K` = 2 to 8 (`xd2` to
+  `xd8`, `xf2` to `xf8`; 2 and 4 the shipped types of `bench/xf_type.cpp`, the others the generic
+  kernels of `bench/xk_type.cpp`) and their functions on arrays (`xd2a` ...); `bench/xk_report.py`
+  prints the tables of the section "Any number of limbs" of `docs/developer/results/bench-upward.md`
+  from them.
 - `brute-code.json`: for every commit that a summary under `*/brute/` names as the code of its
   runs, the SHA-256 of the code and of the claims of every kernel and loop at that commit, written
   from the repository's history by `docs/tools/brute_code.py`. A kernel's reference page shows the

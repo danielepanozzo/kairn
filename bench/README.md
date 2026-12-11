@@ -508,6 +508,24 @@ python3 bench/up_run.py runs --program build-bench/bench/kairn-bench-up-O2 --ite
 python3 bench/xf_report.py results/upward-float/bench --fill docs/developer/results/bench-upward.md
 ```
 
+**Any number of limbs.** `-DKAIRN_BENCH_UPWARD_K=ON` (needs `KAIRN_BENCH_UPWARD4`) adds
+`xk_type.cpp`, the round-up interval of `<kairn/upward_k.hpp>` at three and five to eight limbs in
+`float` and in `double` (`xd3`, `xd5` ... `xd8`, `xf3`, `xf5` ... `xf8`) and their functions on
+arrays (`xd3a` ... `xf8a`), on the operands of `x4_data.hpp`, beside the shipped types of two and four
+limbs of `xf_type.cpp`. A result is read as four limbs, at five limbs and more the narrowest interval
+of four limbs around it, so that `x4_check.cpp` checks it. The item `k` of `up_run.py` selects
+`xd2` to `xf8` and their functions on arrays; `xk_report.py` writes the tables of the results page's
+section "Any number of limbs" from the runs in `results/upward-k/bench/`:
+
+```sh
+cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DKAIRN_BUILD_TESTS=OFF -DKAIRN_BUILD_BENCHMARKS=ON \
+      -DKAIRN_BENCH_UPWARD2=ON -DKAIRN_BENCH_UPWARD4=ON -DKAIRN_BENCH_UPWARD_K=ON [-DCMAKE_CXX_COMPILER=g++]
+cmake --build build-bench --target kairn-bench-up-O2
+python3 bench/up_run.py runs --program build-bench/bench/kairn-bench-up-O2 --item k --name linux-gcc-O2 \
+    --runs 3 --cpus 0-63 --machine "..." --commit "$(git rev-parse --short HEAD)" --out results/upward-k/bench
+python3 bench/xk_report.py results/upward-k/bench --fill docs/developer/results/bench-upward.md
+```
+
 ## The experimental four-limb number
 
 `e4.cpp`, built as `kairn-bench-e4-O2` and `kairn-bench-e4-O3` (`kairn-bench-e4-O2` with MSVC), times
