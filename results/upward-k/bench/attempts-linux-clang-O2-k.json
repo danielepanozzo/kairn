@@ -1,0 +1,41 @@
+[
+ {
+  "cpu": 39,
+  "sibling": 103,
+  "samples": 8,
+  "spread": 1.0101,
+  "sibling_busy_max": 0.206,
+  "sibling_busy_mean": 0.181,
+  "cpu_busy_mean": 0.987,
+  "reason": "kept",
+  "file": "k-linux-clang-O2-r1.json",
+  "attempt": 1,
+  "time": "2026-12-11 05:21:20"
+ },
+ {
+  "cpu": 37,
+  "sibling": 101,
+  "samples": 8,
+  "spread": 1.0107,
+  "sibling_busy_max": 0.284,
+  "sibling_busy_mean": 0.131,
+  "cpu_busy_mean": 0.999,
+  "reason": "kept",
+  "file": "k-linux-clang-O2-r2.json",
+  "attempt": 1,
+  "time": "2026-12-11 05:22:03"
+ },
+ {
+  "cpu": 42,
+  "sibling": 106,
+  "samples": 8,
+  "spread": 1.0116,
+  "sibling_busy_max": 0.176,
+  "sibling_busy_mean": 0.084,
+  "cpu_busy_mean": 0.999,
+  "reason": "kept",
+  "file": "k-linux-clang-O2-r3.json",
+  "attempt": 1,
+  "time": "2026-12-11 05:22:47"
+ }
+]

@@ -88,8 +88,10 @@ def times_table(runs, fmt):
 
 
 def runs_table(runs, records, directory):
-    print('| Configuration | Kept runs | Attempts | Load average at the start (1, 5, 15 min) | Functions checked, failed |')
-    print('|---|---|---|---|---|')
+    print('| Configuration | Kept runs | Attempts | Load average at the start (1, 5, 15 min) '
+          '| Kept runs: spread at the median function; the SMT sibling\'s busiest sample '
+          '| Functions checked, failed |')
+    print('|---|---|---|---|---|---|')
     for c in CONFIGS:
         key = c[:3]
         if key not in records:
@@ -101,9 +103,17 @@ def runs_table(runs, records, directory):
             with open(path) as f:
                 attempts = len(json.load(f))
         loads = ['(%s)' % ', '.join('%.0f' % v for v in d['load_average']['start']) for d in records[key]]
+        conditions = []
+        for d in records[key]:
+            rc = d.get('run_conditions', {})
+            cell = '%.3f' % rc['spread'] if 'spread' in rc else '-'
+            if rc.get('sibling_busy_max') is not None:
+                cell += '; %.0f%%' % (100 * rc['sibling_busy_max'])
+            conditions.append(cell)
         checked = sorted({(d['checks']['compared'], d['checks']['failed']) for d in records[key]})
-        print('| %s | %d | %d | %s | %s |' % (name, len(records[key]), attempts, ' '.join(loads),
-                                             '; '.join('%d, %d' % x for x in checked)))
+        print('| %s | %d | %d | %s | %s | %s |' % (name, len(records[key]), attempts, ' '.join(loads),
+                                                  ', '.join(conditions),
+                                                  '; '.join('%d, %d' % x for x in checked)))
 
 
 SECTIONS = {

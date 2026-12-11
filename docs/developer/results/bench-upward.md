@@ -1854,3 +1854,237 @@ Four limbs:
   why the functions on arrays gain and why the four-limb products are slower on the AMD EPYC.
   **Not measured here**: MSVC, which the headers refuse; a checked build (`KAIRN_CHECKS` 1); the
   default `Interval<float, 2>` and `Ball<float, 2>` against the round-up types.
+
+## Any number of limbs
+
+What the round-up interval of any number of limbs of `<kairn/upward_k.hpp>` costs (step G5;
+[Any number of limbs](../../concepts/upward.md#any-number-of-limbs),
+[the design page](../design/upward-k.md#any-number-of-limbs)): `kairn::upward::Interval<double, K>`
+and `Interval<float, K>` at three and five to eight limbs, over the generic kernels, and their
+functions on arrays, next to the shipped types of two and four limbs, all timed by one template
+(`bench/xk_type.cpp` and `bench/xf_type.cpp`) on the same operands, those of [Four limbs](#four-limbs):
+a type of $K \ge 4$ limbs converts them exactly, a type of two or three limbs rounds them outward, outside
+the timed functions. Requires the rounding mode upward set by kairn::upward::Scope and the options of
+docs/concepts/upward.md (GCC and Clang -frounding-math): the units of the types are compiled with the
+option of the target `kairn::upward`, and every timed function holds a `Scope` around its loop or
+chain.
+
+The runs were made at commit `dac4b6de`, on 2026-12-11, the program `kairn-bench-up-O2` built with
+`-DKAIRN_BENCH_UPWARD2=ON -DKAIRN_BENCH_UPWARD4=ON -DKAIRN_BENCH_UPWARD_K=ON` and run by
+`bench/up_run.py runs --item k` (`--reps 31`, the filter `xd2/` to `xd8/`, `xf2/` to `xf8/` and
+their functions on arrays), three runs per configuration, at `-O2` only; the files are in
+[`results/upward-k/bench/`](https://github.com/danielepanozzo/kairn/tree/main/results/upward-k/bench)
+(`results/README.md` says what each holds), and `bench/xk_report.py` writes the tables below from
+them. The entries are those of [Four limbs](#four-limbs): `tp/OP` a loop of 256 independent
+operations, timed per operation (`add`, `sub`; `mul` on the benchmark's operands, `mulzero` on
+intervals that contain zero, `mulrand` on random signs; `sqr`); `sum/add` and `prod/mul` dependent
+chains, per step; `tp/det3pt` the 3 by 3 determinant on points and `tp/horner_i` Horner of degree 8
+on intervals, per evaluation; `arrays/OP` the functions on arrays, per element, and
+`arrays/OP/loop` a loop of the operator over the same arrays inside one scope. The files also hold
+`tp/mulpos`, `tp/sqrrand`, `prod/mulrand`, `tp/horner_pt` and the differences on arrays, which the
+tables leave out. Each timed function is checked before it is timed, bit for bit against the same
+kernels on operands read through volatile objects, and in exact arithmetic on the result read as
+four limbs, at five limbs and more the narrowest interval of four limbs around it (280 per run; none
+failed).
+
+### In short, any number of limbs
+
+Over the three configurations, `double` and `float`, each ratio the median over the runs of the
+ratio within one run:
+
+- **Three limbs take about half the time of the shipped four limbs**: on the generic kernels a sum
+  0.57 to 0.75 of four limbs' time, a product or a square 0.23 to 0.61, the determinant 0.54 to 0.59
+  and Horner 0.56 to 0.65; and 1.8 to 5.2 times the time of two limbs.
+- **From five limbs on the time grows fast with `K`**: at five limbs 1.3 to 2.1 times four limbs'
+  time for a sum and 1.6 to 3.1 for a product, at eight limbs 2.4 to 4.0 and 6.5 to 17 (the
+  determinant 6.7 to 7.0, Horner 5.3 to 7.7). A sum grows about linearly with `K` (in `double`
+  from five limbs to eight, 23 to 59 ns on the M3 and 38 to 91 with Clang 18 on the AMD EPYC), a
+  product about as $K^3$ or faster (46 to 261 ns and 81 to 385, 4.0 to 5.7 times, where
+  $(8/5)^3 = 4.1$).
+- **With GCC the kernels of five limbs and more are called, not inlined** (each flattened into one
+  function of its own, `KAIRN_UPWARD_FLATTEN_FROM`, for GCC's compile time): from five to eight
+  limbs its sums take 1.15 to 1.59 times Clang 18's on the same machine and its products 1.06 to
+  1.38, where at three limbs, inlined by both, the two are within 10% (0.94 to 1.10).
+- **`float` takes the time of `double`** on the generic kernels (0.95 to 1.11), but for the products
+  at five limbs on the AMD EPYC, 1.14 to 1.26 times (the product on arrays 1.18): measured, not
+  studied (the products of four limbs in `float` are slower on that processor too,
+  [Float limbs](#float-limbs)). Their functions on arrays gain nothing in `float` (0.97 to 1.06),
+  where the packed ones of two and four limbs take about half `double`'s time (0.48 to 0.66).
+- **The functions on arrays are loops of the scalar kernels**: per element 1.0 to 1.7 times an
+  operation in the loops of independent operations (`tp/`), the limbs read from and written to the
+  arrays, and about the time of a loop of the operators over the same arrays (0.92 to 1.07), but
+  with GCC from five limbs on, where the loop takes 1.04 to 1.47 times, and at five limbs in
+  `double` on the M3, where it takes 2.3 and 1.6 times (measured, not studied). On the AMD EPYC the
+  functions on arrays of three limbs therefore take 1.5 to 4.1 times the packed ones of four limbs,
+  which take 0.17 to 0.41 of a loop of the four-limb operators; on the M3 0.48 to 1.17 times. That
+  is what a SIMD form of the generic kernels could gain (the [design page](../design/upward-k.md#the-type)
+  says what it would cost).
+
+### The times, double
+
+The median over the runs of each function's median time, in nanoseconds per operation (per element
+for the functions on arrays); $K = 2$ and $K = 4$ the shipped types, the others the generic kernels;
+the last column the time of three limbs over the shipped four limbs':
+
+<!-- BEGIN xk_report double -->
+
+Apple M3 Max, Apple clang 21, `-O2`:
+
+| Entry | K = 2 (shipped) | K = 3 | K = 4 (shipped) | K = 5 | K = 6 | K = 7 | K = 8 | K = 3 over K = 4 |
+|---|---|---|---|---|---|---|---|---|
+| `tp/add` | 2.25 | 8.39 | 14.6 | 22.6 | 32.0 | 46.6 | 58.5 | 0.58 |
+| `tp/sub` | 2.41 | 8.66 | 14.8 | 23.0 | 33.5 | 47.2 | 59.4 | 0.58 |
+| `tp/mul` | 2.03 | 6.87 | 15.3 | 45.8 | 99.3 | 159 | 261 | 0.45 |
+| `tp/mulzero` | 3.10 | 14.3 | 34.1 | 92.9 | 189 | 314 | 516 | 0.42 |
+| `tp/mulrand` | 2.81 | 8.03 | 16.4 | 47.1 | 99.2 | 161 | 265 | 0.49 |
+| `tp/sqr` | 2.09 | 10.2 | 22.3 | 50.6 | 102 | 166 | 275 | 0.46 |
+| `sum/add` | 9.41 | 18.8 | 25.4 | 33.0 | 41.2 | 50.2 | 60.9 | 0.74 |
+| `prod/mul` | 6.32 | 18.1 | 37.0 | 63.7 | 98.9 | 159 | 262 | 0.49 |
+| `tp/det3pt` | 56.4 | 253 | 467 | 881 | 1440 | 2172 | 3270 | 0.54 |
+| `tp/horner_i` | 85.2 | 270 | 478 | 765 | 1125 | 1683 | 2585 | 0.56 |
+| `arrays/add` | 2.29 | 10.1 | 13.7 | 26.8 | 38.4 | 54.3 | 68.0 | 0.74 |
+| `arrays/mul` | 3.83 | 8.64 | 18.1 | 50.4 | 102 | 166 | 268 | 0.48 |
+| `arrays/add/loop` | 3.06 | 10.2 | 17.4 | 62.0 | 38.3 | 54.2 | 67.7 | 0.59 |
+| `arrays/mul/loop` | 2.83 | 9.19 | 18.1 | 80.9 | 103 | 164 | 265 | 0.51 |
+
+AMD EPYC 7452, GCC 13, `-O2`:
+
+| Entry | K = 2 (shipped) | K = 3 | K = 4 (shipped) | K = 5 | K = 6 | K = 7 | K = 8 | K = 3 over K = 4 |
+|---|---|---|---|---|---|---|---|---|
+| `tp/add` | 5.40 | 17.1 | 27.8 | 50.5 | 66.8 | 91.6 | 110 | 0.62 |
+| `tp/sub` | 5.62 | 17.9 | 28.3 | 49.2 | 68.9 | 89.7 | 112 | 0.63 |
+| `tp/mul` | 3.29 | 15.7 | 42.2 | 102 | 174 | 278 | 410 | 0.37 |
+| `tp/mulzero` | 6.25 | 28.9 | 89.8 | 189 | 324 | 513 | 770 | 0.32 |
+| `tp/mulrand` | 12.3 | 25.2 | 51.0 | 114 | 186 | 288 | 436 | 0.49 |
+| `tp/sqr` | 4.46 | 16.6 | 46.1 | 105 | 167 | 270 | 405 | 0.36 |
+| `sum/add` | 10.4 | 18.9 | 28.1 | 59.7 | 75.1 | 96.0 | 112 | 0.67 |
+| `prod/mul` | 7.96 | 24.5 | 44.0 | 109 | 177 | 281 | 409 | 0.56 |
+| `tp/det3pt` | 136 | 463 | 802 | 1703 | 2603 | 3838 | 5384 | 0.58 |
+| `tp/horner_i` | 148 | 345 | 585 | 1327 | 1986 | 3034 | 4235 | 0.59 |
+| `arrays/add` | 2.48 | 23.0 | 11.1 | 63.2 | 80.5 | 100 | 124 | 2.07 |
+| `arrays/mul` | 4.18 | 26.4 | 17.8 | 119 | 194 | 294 | 438 | 1.49 |
+| `arrays/add/loop` | 9.36 | 23.0 | 32.7 | 92.7 | 109 | 130 | 150 | 0.70 |
+| `arrays/mul/loop` | 6.35 | 24.6 | 48.8 | 147 | 220 | 322 | 457 | 0.50 |
+
+AMD EPYC 7452, Clang 18, `-O2`:
+
+| Entry | K = 2 (shipped) | K = 3 | K = 4 (shipped) | K = 5 | K = 6 | K = 7 | K = 8 | K = 3 over K = 4 |
+|---|---|---|---|---|---|---|---|---|
+| `tp/add` | 5.40 | 16.4 | 26.5 | 38.3 | 53.1 | 70.4 | 91.4 | 0.62 |
+| `tp/sub` | 5.57 | 17.1 | 27.2 | 39.1 | 53.7 | 71.6 | 92.4 | 0.63 |
+| `tp/mul` | 3.60 | 16.7 | 36.9 | 81.2 | 144 | 242 | 385 | 0.45 |
+| `tp/mulzero` | 6.25 | 27.7 | 77.3 | 146 | 272 | 449 | 702 | 0.36 |
+| `tp/mulrand` | 12.7 | 25.1 | 45.5 | 91.3 | 154 | 252 | 402 | 0.55 |
+| `tp/sqr` | 4.32 | 15.1 | 41.8 | 76.9 | 141 | 237 | 367 | 0.36 |
+| `sum/add` | 10.7 | 18.8 | 27.1 | 37.6 | 52.9 | 70.0 | 91.8 | 0.69 |
+| `prod/mul` | 8.13 | 24.6 | 40.1 | 79.4 | 144 | 242 | 370 | 0.61 |
+| `tp/det3pt` | 147 | 443 | 751 | 1319 | 2236 | 3486 | 5219 | 0.59 |
+| `tp/horner_i` | 148 | 347 | 546 | 927 | 1592 | 2547 | 3929 | 0.63 |
+| `arrays/add` | 2.40 | 19.0 | 11.3 | 41.9 | 56.9 | 76.9 | 101 | 1.68 |
+| `arrays/mul` | 4.55 | 24.3 | 16.4 | 83.7 | 149 | 250 | 401 | 1.48 |
+| `arrays/add/loop` | 7.10 | 19.5 | 29.2 | 42.3 | 57.2 | 76.4 | 100 | 0.67 |
+| `arrays/mul/loop` | 4.88 | 24.1 | 39.9 | 83.7 | 147 | 252 | 401 | 0.60 |
+
+<!-- END xk_report double -->
+
+### The times, float
+
+<!-- BEGIN xk_report float -->
+
+Apple M3 Max, Apple clang 21, `-O2`:
+
+| Entry | K = 2 (shipped) | K = 3 | K = 4 (shipped) | K = 5 | K = 6 | K = 7 | K = 8 | K = 3 over K = 4 |
+|---|---|---|---|---|---|---|---|---|
+| `tp/add` | 2.36 | 8.54 | 14.9 | 23.3 | 33.2 | 47.3 | 59.5 | 0.57 |
+| `tp/sub` | 2.46 | 8.78 | 15.1 | 23.6 | 34.2 | 48.4 | 60.2 | 0.58 |
+| `tp/mul` | 2.30 | 7.01 | 15.3 | 47.7 | 100 | 158 | 255 | 0.46 |
+| `tp/mulzero` | 3.11 | 14.2 | 34.9 | 97.2 | 191 | 313 | 510 | 0.41 |
+| `tp/mulrand` | 2.18 | 7.95 | 15.8 | 48.9 | 101 | 160 | 259 | 0.50 |
+| `tp/sqr` | 2.15 | 10.2 | 22.3 | 53.9 | 107 | 172 | 268 | 0.46 |
+| `sum/add` | 9.41 | 19.3 | 25.8 | 33.2 | 41.3 | 50.7 | 61.4 | 0.75 |
+| `prod/mul` | 6.10 | 17.9 | 36.8 | 64.3 | 100 | 160 | 255 | 0.49 |
+| `tp/det3pt` | 58.0 | 253 | 472 | 887 | 1449 | 2187 | 3272 | 0.54 |
+| `tp/horner_i` | 86.3 | 271 | 480 | 756 | 1139 | 1665 | 2537 | 0.56 |
+| `arrays/add` | 1.21 | 10.0 | 8.55 | 26.5 | 38.0 | 53.4 | 66.8 | 1.17 |
+| `arrays/mul` | 1.89 | 8.67 | 11.0 | 50.6 | 103 | 163 | 261 | 0.79 |
+| `arrays/add/loop` | 3.12 | 10.2 | 17.4 | 27.1 | 38.0 | 53.8 | 66.8 | 0.59 |
+| `arrays/mul/loop` | 2.68 | 9.15 | 17.9 | 50.7 | 104 | 164 | 260 | 0.51 |
+
+AMD EPYC 7452, GCC 13, `-O2`:
+
+| Entry | K = 2 (shipped) | K = 3 | K = 4 (shipped) | K = 5 | K = 6 | K = 7 | K = 8 | K = 3 over K = 4 |
+|---|---|---|---|---|---|---|---|---|
+| `tp/add` | 5.43 | 17.2 | 28.1 | 48.8 | 66.8 | 88.1 | 108 | 0.61 |
+| `tp/sub` | 5.59 | 17.7 | 28.6 | 48.9 | 67.3 | 87.4 | 107 | 0.62 |
+| `tp/mul` | 3.22 | 16.4 | 61.0 | 125 | 178 | 292 | 450 | 0.27 |
+| `tp/mulzero` | 6.25 | 29.6 | 129 | 232 | 322 | 541 | 850 | 0.23 |
+| `tp/mulrand` | 12.2 | 25.6 | 68.9 | 135 | 186 | 302 | 457 | 0.37 |
+| `tp/sqr` | 4.45 | 16.6 | 61.0 | 120 | 169 | 282 | 433 | 0.27 |
+| `sum/add` | 10.4 | 18.8 | 28.4 | 59.7 | 74.9 | 95.0 | 110 | 0.66 |
+| `prod/mul` | 7.98 | 24.8 | 60.3 | 129 | 188 | 311 | 453 | 0.41 |
+| `tp/det3pt` | 138 | 461 | 798 | 1713 | 2623 | 3861 | 5465 | 0.58 |
+| `tp/horner_i` | 148 | 345 | 586 | 1334 | 2015 | 3176 | 4485 | 0.59 |
+| `arrays/add` | 1.29 | 23.2 | 5.65 | 63.8 | 78.5 | 102 | 124 | 4.10 |
+| `arrays/mul` | 2.11 | 26.3 | 11.6 | 139 | 196 | 312 | 464 | 2.28 |
+| `arrays/add/loop` | 7.17 | 24.1 | 33.4 | 91.1 | 106 | 131 | 156 | 0.72 |
+| `arrays/mul/loop` | 4.80 | 25.6 | 66.0 | 168 | 218 | 330 | 504 | 0.39 |
+
+AMD EPYC 7452, Clang 18, `-O2`:
+
+| Entry | K = 2 (shipped) | K = 3 | K = 4 (shipped) | K = 5 | K = 6 | K = 7 | K = 8 | K = 3 over K = 4 |
+|---|---|---|---|---|---|---|---|---|
+| `tp/add` | 5.49 | 16.0 | 26.5 | 38.0 | 53.0 | 70.2 | 91.6 | 0.61 |
+| `tp/sub` | 5.56 | 16.5 | 27.5 | 39.6 | 53.5 | 71.1 | 92.5 | 0.60 |
+| `tp/mul` | 3.38 | 16.6 | 56.2 | 95.3 | 144 | 252 | 395 | 0.29 |
+| `tp/mulzero` | 6.24 | 28.0 | 115 | 184 | 269 | 467 | 753 | 0.24 |
+| `tp/mulrand` | 11.8 | 24.8 | 57.5 | 105 | 154 | 264 | 407 | 0.43 |
+| `tp/sqr` | 4.38 | 15.1 | 56.1 | 93.8 | 141 | 248 | 393 | 0.27 |
+| `sum/add` | 10.7 | 18.8 | 27.6 | 37.6 | 52.4 | 70.1 | 91.7 | 0.68 |
+| `prod/mul` | 7.90 | 24.9 | 56.4 | 93.2 | 153 | 261 | 394 | 0.44 |
+| `tp/det3pt` | 147 | 438 | 746 | 1382 | 2186 | 3496 | 5114 | 0.59 |
+| `tp/horner_i` | 149 | 349 | 541 | 932 | 1606 | 2588 | 3922 | 0.65 |
+| `arrays/add` | 1.41 | 18.7 | 5.85 | 41.6 | 56.4 | 74.7 | 98.9 | 3.19 |
+| `arrays/mul` | 2.49 | 25.0 | 10.7 | 98.8 | 149 | 259 | 400 | 2.34 |
+| `arrays/add/loop` | 6.46 | 19.1 | 27.7 | 41.8 | 57.2 | 75.2 | 99.8 | 0.69 |
+| `arrays/mul/loop` | 5.56 | 24.6 | 59.3 | 98.0 | 147 | 256 | 401 | 0.41 |
+
+<!-- END xk_report float -->
+
+### How the runs of any number of limbs were made
+
+| Machine | Configurations | Conditions |
+|---|---|---|
+| M3: macOS arm64, Apple M3 Max (16 cores) | Apple clang 21.0; `-O2`; NEON | other jobs running; no affinity, the thread in the user-interactive class; each attempt started under a 1-minute load average of 6; three runs |
+| AMD EPYC: Linux x86-64, AMD EPYC 7452 (Zen 2), 2 × 32 cores | GCC 13.3, Clang 18.1; `-O2`; `-mfma`, and the units of the types and of the packed code also `-mavx2` | each run pinned to one logical CPU, its SMT sibling *not* required idle (below); the machine shared with other users' jobs, a 1-minute load average of 68 to 85 on its 128 logical CPUs at the start of the runs; three runs per configuration |
+
+On the AMD EPYC the runs of the earlier campaigns set a run aside when its CPU's SMT sibling was
+busy above 10% in one sample of 5 s. Under that rule, 14 attempts of the first run with GCC 13 on
+2026-12-11, at a load average of 71 to 87 at their start, were all set aside (the sibling's busiest
+sample 40 to 100%; 11 of them also had a spread above 1.05), and their files were not kept. The kept runs were made with `--busy 1.0`, the sibling's use
+recorded and not judged, and the spread at the median function still required under 1.05: every
+run was kept at its first attempt, the sibling's busiest sample 18 to 52% and its mean 8 to 26%,
+recorded in each file (`run_conditions`). A busy sibling slows the run's CPU; the ratios of the text
+are taken within one run, between functions timed a few seconds apart.
+
+<!-- BEGIN xk_report runs -->
+
+| Configuration | Kept runs | Attempts | Load average at the start (1, 5, 15 min) | Kept runs: spread at the median function; the SMT sibling's busiest sample | Functions checked, failed |
+|---|---|---|---|---|---|
+| mac-appleclang-O2 | 3 | 3 | (6, 11, 12) (5, 10, 11) (5, 9, 11) | 1.003, 1.003, 1.010 | 280, 0 |
+| linux-gcc-O2 | 3 | 3 | (85, 91, 100) (77, 88, 98) (77, 86, 97) | 1.014; 28%, 1.016; 52%, 1.015; 25% | 280, 0 |
+| linux-clang-O2 | 3 | 3 | (71, 84, 96) (74, 83, 95) (68, 81, 94) | 1.010; 21%, 1.011; 28%, 1.012; 18% | 280, 0 |
+
+<!-- END xk_report runs -->
+
+- **Commit**: `dac4b6de`, recorded in every JSON file.
+- **Flags**: `-Wall -Wextra -Werror`, `-O2` with `-ffp-contract=off`, and the option of
+  `kairn::upward`, `-frounding-math`; recorded in each file (`flags`, `upward_flags`). The
+  generic kernels are compiled as the type compiles them: inlined into the caller with Clang and
+  Apple clang, and from five limbs on each one flattened function with GCC
+  (`KAIRN_UPWARD_FLATTEN_FROM`).
+- **Statistic**: each function's median over 31 samples; each cell of the tables the median over the
+  three runs; each ratio of the text the median over the runs of the ratio within one run.
+- **Measured**: the times and the checks. **Not measured here**: `-O3`; MSVC, which the headers
+  refuse; a checked build (`KAIRN_CHECKS` 1); the generic kernels at two and four limbs, where the
+  type uses the shipped ones; more than eight limbs (the compile times of [the cap](../design/upward-k.md#the-cap-on-k)
+  are measured, the run times not); the products' slow path, the width and the radius.

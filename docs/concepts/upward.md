@@ -989,7 +989,22 @@ element.
 --8<-- "docs/examples/cpp/concepts_upward_k.cpp:self_test"
 ```
 
-**What it costs.** UPWARD_K_COSTS
+**What it costs**, measured on 2026-12-11 on an Apple M3 Max and an AMD EPYC 7452 against the types
+of two and four limbs in the same runs ([the measurements](../developer/results/bench-upward.md#any-number-of-limbs)):
+three limbs take 0.57 to 0.75 of the four-limb type's time for a sum and 0.23 to 0.61 for a
+product; five limbs 1.3 to 2.1 times its time for a sum and 1.6 to 3.1 for a product, eight limbs
+2.4 to 4.0 and 6.5 to 17. A sum grows about linearly with `K` (8 to 59 ns from three limbs to eight
+on the M3, in loops of `double`), a product about as $K^3$ (7 to 261 ns). With GCC the kernels of
+five limbs and more, each called as one function rather than inlined, take 1.06 to 1.59 times Clang
+18's. `float` takes the time of `double` (0.95 to 1.11; the products at five limbs on the AMD EPYC
+1.14 to 1.26), and the functions on arrays, loops of the scalar kernels with no SIMD form, about the
+time of a loop of the operators: on the AMD EPYC those of three limbs take 1.5 to 4.1 times the
+packed ones of four limbs. To compile: a
+file with every operation of the type at `K` limbs, 0.8 to 2 seconds from three limbs to eight with
+Apple clang on the M3, 4 to 24 seconds with GCC 13 and Clang 18 on the AMD EPYC, and half a minute
+to 26 minutes at sixteen ([the cap](../developer/design/upward-k.md#the-cap-on-k)); a file that
+calls `kairn::upward::self_test()` with `kairn/upward_k.hpp` included takes 6 to 9 seconds more at
+`-O2` on the M3, for the self-check of the generic kernels at three and five limbs.
 
 **What is tested**, in the quick tier with the label `upward`: the exact checks of every operation,
 member, conversion and function on arrays at three, five, six and eight limbs, `double` and `float`,

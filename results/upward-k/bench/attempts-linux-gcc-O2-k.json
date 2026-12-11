@@ -1,0 +1,41 @@
+[
+ {
+  "cpu": 43,
+  "sibling": 107,
+  "samples": 8,
+  "spread": 1.0141,
+  "sibling_busy_max": 0.275,
+  "sibling_busy_mean": 0.253,
+  "cpu_busy_mean": 1.0,
+  "reason": "kept",
+  "file": "k-linux-gcc-O2-r1.json",
+  "attempt": 1,
+  "time": "2026-12-11 05:18:54"
+ },
+ {
+  "cpu": 42,
+  "sibling": 106,
+  "samples": 8,
+  "spread": 1.0156,
+  "sibling_busy_max": 0.515,
+  "sibling_busy_mean": 0.257,
+  "cpu_busy_mean": 1.0,
+  "reason": "kept",
+  "file": "k-linux-gcc-O2-r2.json",
+  "attempt": 1,
+  "time": "2026-12-11 05:19:40"
+ },
+ {
+  "cpu": 37,
+  "sibling": 101,
+  "samples": 8,
+  "spread": 1.0147,
+  "sibling_busy_max": 0.248,
+  "sibling_busy_mean": 0.226,
+  "cpu_busy_mean": 1.0,
+  "reason": "kept",
+  "file": "k-linux-gcc-O2-r3.json",
+  "attempt": 1,
+  "time": "2026-12-11 05:20:36"
+ }
+]

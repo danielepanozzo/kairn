@@ -1490,7 +1490,8 @@ of negated lower limbs of several elements, and a second lowering of a kernel's 
 path computed for every element and the scalar kernel run per element when an element's guard
 fails (GENERATOR.md, section 7); nothing new in Rocq (a map of the scalar kernel). *Argued*: a few
 days of work for the printer and its tests, for about the gain of four limbs' arrays over its
-operators, some twice on the sums.
+operators, which [Measured](#measured) gives: a function on arrays of four limbs takes 0.17 to 0.41
+of a loop of its operators on the AMD EPYC and 0.49 to 1.0 on the M3.
 
 ### The cap on `K`
 
@@ -1546,7 +1547,30 @@ eight limbs in the quick tier), so that a CTest test stays within its timeout on
 
 ### Measured
 
-UPWARD_K_BENCH
+*Measured* on 2026-12-11, `Interval<T, K>` at two to eight limbs in `float` and `double`, on an
+Apple M3 Max (Apple clang 21) and an AMD EPYC 7452 (GCC 13, Clang 18), `-O2`, three runs each
+([the results page](../results/bench-upward.md#any-number-of-limbs), files in
+`results/upward-k/bench/`):
+
+- three limbs over the generic kernels take 0.23 to 0.75 of the time of the shipped four limbs
+  (the products 0.23 to 0.61, the sums 0.57 to 0.75): a program for which three limbs are enough
+  gains from them;
+- from five limbs on the time grows fast: at five limbs 1.3 to 2.1 times four limbs' for a sum and
+  1.6 to 3.1 for a product, at eight limbs 2.4 to 4.0 and 6.5 to 17; a sum about linear in `K`, a
+  product about as $K^3$ or faster;
+- with GCC the kernels flattened from five limbs on (for its compile time, [The type](#the-type))
+  cost 1.15 to 1.59 times Clang 18's inlined ones for the sums and 1.06 to 1.38 for the products on
+  the same machine: the price of the compile time, measured, not offset;
+- `float` the time of `double`, but for the products at five limbs on the AMD EPYC (1.14 to 1.26
+  times, not studied);
+- the functions on arrays, loops of the scalar kernels, take about the time of a loop of the
+  operators, while those of four limbs, packed, take 0.17 to 0.41 of it on the AMD EPYC (0.49 to 1.0
+  on the M3). The SIMD form argued above would gain about that much; it is left for a later step,
+  the functions on arrays of this one being the per-element form.
+
+Not measured: the generic kernels at two and four limbs against the shipped ones (the type never
+uses them there; the generator's suite compares their values, not their times), more than eight
+limbs, `-O3`, a checked build.
 
 ## References
 

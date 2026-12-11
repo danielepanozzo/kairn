@@ -1,0 +1,32 @@
+[
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.0029,
+  "reason": "kept",
+  "file": "k-mac-appleclang-O2-r1.json",
+  "attempt": 1,
+  "time": "2026-12-11 03:52:10"
+ },
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.003,
+  "reason": "kept",
+  "file": "k-mac-appleclang-O2-r2.json",
+  "attempt": 1,
+  "time": "2026-12-11 03:52:49"
+ },
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.0103,
+  "reason": "kept",
+  "file": "k-mac-appleclang-O2-r3.json",
+  "attempt": 1,
+  "time": "2026-12-11 03:53:28"
+ }
+]

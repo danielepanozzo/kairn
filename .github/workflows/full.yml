@@ -69,6 +69,11 @@ jobs:
     # 49 (Linux arm64, GCC and Clang) and 55 and 43 (macOS). These jobs have 120 minutes (the key
     # minutes of their entries), about twice their estimates and 1.8 times the longest: a third
     # shard of Linux x86-64 GCC would build the whole tree a third time, 10 to 15 minutes there.
+    # The full tier's tests of kairn/upward_k.hpp (full.objcode.upward_k,
+    # full.crosscheck.compiled.upward_k.K*, full.api.upward_k.check.*) took 0.98 to 1.04 times as
+    # long as those of two and four limbs together with GCC 13 and Clang 18 on the Linux machine and
+    # Apple clang on the Mac on 2026-12-11 (docs/developer/testing.md, "Any number of limbs"):
+    # about 5 to 11 minutes more of each job's tests, and the build's few, still well within 120.
     # The Windows jobs, which do not run those tests, keep 60.
     timeout-minutes: ${{ matrix.minutes || 60 }}
     strategy:

@@ -2495,7 +2495,46 @@ its own, and run with GCC- and Clang-style compilers only, in every job of `buil
   arrays (`xd3a` ...) of `kairn-bench-up-LEVEL` (`bench/xk_type.cpp`, with `KAIRN_BENCH_UPWARD_K`
   on), checked first as the other backends are.
 
-UPWARD_K_TEST_TIMES
+**Their time**, measured on 2026-12-11 on the Linux machine (AMD EPYC 7452, shared with other jobs,
+a load average of 50 to 110 on its 128 logical CPUs). *The build*: the 35 targets of these tests
+with GCC 13 and 36 with Clang 18 (the program of the self-check without the options is Clang's
+alone), each built alone with `ninja -j 1`, take 1 445 and 1 339 seconds of one core; the
+self-check in the form of two numbers 348 and 157 of them, the other four or five self-checks 70
+to 106 each (the self-check of one, two and four limbs, which each also compiles, is most of it),
+the runner of eight limbs 111 and 51, each exact check 11 to 52. *The quick tier* (`--parallel 16`):
+1 689 tests with each compiler, all passing, in 289 and 372 seconds; the 106 and 107 tests of `K`
+limbs (`upward_k` or `upward_generic` in the name) take 773 and 1 188 seconds of the tier's 3 353
+and 4 546 of test time, against 604 and 763 for those of four limbs and 240 and 341 for those of
+two: the object code 179 and 187 (`objcode.upward_k.K8` 116 and 113), the cross-checks 49 and 67,
+the 67 refusals 309 and 640 (each a compiler run, of about 5 seconds with GCC and 10 with Clang),
+the exact checks 232 and 289 (`api.upward_k.check.K8` 19 and 25). With Apple clang on the Mac (an
+Apple M3 Max, `--parallel 8`, other jobs running): 1 673 tests, all passing, in 263 seconds, the 102
+of `K` limbs 277 seconds of its 1 699 of test time, against 142 for four limbs and 74 for two.
+*The full tier*: with GCC 13 on the Linux machine, 2 297 tests, all passing, in 2 504 seconds
+(`--parallel 16`); its 13 tests of `K` limbs take 1 638 seconds of its 22 936 of test time
+(`full.objcode.upward_k` 393, the four `full.crosscheck.compiled.upward_k.K*` 585, the longest at
+eight limbs 292, the eight `full.api.upward_k.check.*` 660, the longest at eight limbs 130), against
+1 069 for those of four limbs and 605 for those of two; with Clang 18, 2 300 tests, all passing, in
+2 530 seconds, those of `K` limbs 1 525 seconds of 23 811 (`full.objcode.upward_k` 497), against
+899 and 569; with Apple clang on the Mac, 2 299 tests but the generator's suite, all passing, in
+2 008 seconds (`--parallel 8`), those of `K` limbs 507 seconds of 12 545, against 305 and 199. The
+generator's tests of the template at two to eight limbs are inside `full.tools.kairn-gen.test`,
+1 984 seconds with GCC's tree.
+
+*On the hosted runners*, by the rule of four of [Time](#time) (four times as long, four at a time),
+the tests of `K` limbs add about 13 minutes to the job of `build.yml` with GCC on Linux x86-64 and
+20 with Clang, and their build some 6 (at the speed of one core of the Linux machine per core of the
+runner); measured against the tests of two and four limbs, which the comments of `build.yml` give
+in minutes of those jobs, the tests add about 9 minutes to each. With the estimates of those
+comments for the tree before (29 and 20 minutes), the two jobs come to about 45 to 48 and 30 to 46
+minutes of their 60; the macOS job, whose compiler builds these programs four to five times as fast
+as the Linux machine's (the self-check of `K` limbs 12.9 seconds with Apple clang on the Mac,
+against 72 with Clang 18), about 30 of 60. No test of these is near its timeout: the longest,
+`objcode.upward_k.K8`, would take about 8 of its 15 minutes. In the jobs of `full.yml` the full
+tier's tests of `K` limbs take about as long as those of two and four limbs together (0.98 times
+with GCC 13, 1.04 with Clang 18, 1.0 with Apple clang), which the comments of `full.yml` give as 3
+to 7 minutes of each job's tests before the float forms, 5 to 11 with them: about 5 to 11 minutes
+more of each job's 120; the longest, `full.objcode.upward_k`, would take about 26 to 33 of its 60.
 
 ```sh
 python3 gen/kairn-gen test -k test_upward_generic        # the generator's tests, every K
