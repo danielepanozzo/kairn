@@ -48,6 +48,12 @@ python3 experiments/upward-generic/cpp/opcount.py
 BIN/bench
 ```
 
+The template printed from the description (step G4, `../GENERATOR.md`): `build.sh` also builds
+`check_tiny_printed`, `check_b64_printed` and `bench_printed`, the same programs with the printed
+template judged (and timed) in place of the prototype, each result compared with the prototype's
+bit for bit (`run_tiny.sh BIN 32 random check_tiny_printed`; `run_codesize.sh OUT c++ -DUG_PRINTED
+-Iexperiments/upward-generic/printed`).
+
 Single runs: `check_tiny count|exhaustive|random|dump K P EMAX [N] [--threads T] [--seed S]
 [--kernels add,mul,...] [--zeros plus] [--empties some]`; `check_b64 N [--threads T] [--seed S]
 [--k 2345678] [--type double|float|both]`.

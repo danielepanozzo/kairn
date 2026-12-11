@@ -48,8 +48,10 @@ INCLUDES = ['-I', os.path.join(common.ROOT, 'include'), '-I', os.path.join(EXPER
             '-I', os.path.join(EXPERIMENT, 'printed')]
 BUILDS = [['-O2', '-ffp-contract=off', '-frounding-math'], ['-O3', '-ffp-contract=fast', '-frounding-math']]
 # The largest K of the quick runs: the classes of larger K run with --full only. GCC 13 compiles the
-# runner (four policies, eight kernels) in about 2.5 minutes at K = 5 and over 13 at K = 8 on an AMD
-# EPYC 7452 under load (Clang 18: 20 s at K = 5), too long for every run of the suite.
+# runner (four policies, eight kernels) in about 100 s at K = 5, 290 s at K = 6, 17 minutes at
+# K = 7 and over 55 at K = 8 on an AMD EPYC 7452 shared with other work (Clang 18: 15 s, 33 s,
+# 55 s, 110 s), too long for every run of the suite (experiments/upward-generic/GENERATOR.md, "GCC's
+# compile time").
 QUICK_K = 5
 N = common.size(40, 1000)        # random cases per kernel, format and form
 EXTRA = common.size(12, 200)     # edge and deep cases per kernel and format, where they apply

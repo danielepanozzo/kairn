@@ -13,7 +13,14 @@
 #define UG_K 4
 #endif
 
+// -DUG_PRINTED (and -Iexperiments/upward-generic/printed): the functions ug_* are those of the
+// template printed from the description (step G4, GENERATOR.md) in place of the prototype's.
+#ifdef UG_PRINTED
+#include "upward_generic_printed.hpp"
+using KK = ugp::Kernels<ugp::RegOps, UG_K>;
+#else
 using KK = ug::Kernels<ug::RegOps, UG_K>;
+#endif
 using St = KK::St;
 
 extern "C" {

@@ -40,6 +40,14 @@
 #include "tiny.hpp"
 #include "upward_generic.hpp"
 
+// -DUG_PRINTED: the kernels judged (and dumped) are those of the template printed from the
+// description (../printed/upward_generic_printed.hpp, step G4; GENERATOR.md), each result also
+// compared bit for bit with the prototype's (a NaN equal to every NaN); a difference fails the run.
+#ifdef UG_PRINTED
+#include "upward_generic_printed.hpp"
+static std::atomic<long> proto_cases{0}, proto_diffs{0};
+#endif
+
 using O = ug::NumbersOps<tiny::Arith>;
 using V = O::V;
 using i128 = __int128;
@@ -169,7 +177,49 @@ static St<K> run(int k, const St<K>& x, const St<K>& y, double t) {
         r.u[i] = z[i].u;
         r.n[i] = z[i].n;
     }
+#ifdef UG_PRINTED
+    using PO = ugp::NumbersOps<tiny::Arith>;
+    using PK = ugp::Kernels<PO, K>;
+    std::array<PO::V, K> xp, yp, zp;
+    for (int i = 0; i < K; ++i) {
+        xp[i] = {x.u[i], x.n[i]};
+        yp[i] = {y.u[i], y.n[i]};
+    }
+    switch (k) {
+    case ADD: zp = PK::add(xp, yp); break;
+    case SUB: zp = PK::sub(xp, yp); break;
+    case NEG: zp = PK::neg(xp); break;
+    case ADD_NUM: zp = PK::add_num(xp, t); break;
+    case MUL: zp = PK::mul(xp, yp); break;
+    case MUL_NUM: zp = PK::mul_num(xp, t); break;
+    case SQR: zp = PK::sqr(xp); break;
+    default: zp = PK::mul_special(xp, yp); break;
+    }
+    auto same = [](double a, double b) { return (a != a && b != b) || std::memcmp(&a, &b, sizeof a) == 0; };
+    bool differ = false;
+    for (int i = 0; i < K; ++i) {
+        differ = differ || !same(r.u[i], zp[i].u) || !same(r.n[i], zp[i].n);
+        r.u[i] = zp[i].u;
+        r.n[i] = zp[i].n;
+    }
+    ++proto_cases;
+    if (differ && proto_diffs++ < 5) {
+        std::fprintf(stderr, "printed differs from the prototype: %s K=%d\n", KNAME[k], K);
+        for (int i = 0; i < K; ++i)
+            std::fprintf(stderr, "  x %a %a  y %a %a  printed %a %a\n", x.u[i], x.n[i], y.u[i], y.n[i], r.u[i], r.n[i]);
+        std::fprintf(stderr, "  t %a\n", t);
+    }
+#endif
     return r;
+}
+
+// The line that ends a run of the printed template: its comparison with the prototype.
+static int printed_summary(int status) {
+#ifdef UG_PRINTED
+    std::fprintf(stderr, "printed template: %ld cases, %ld differ from the prototype\n", proto_cases.load(), proto_diffs.load());
+    if (proto_diffs.load()) return 1;
+#endif
+    return status;
 }
 
 // The exact range of kernel k on nonempty operands: [lo, hi] in units eta^s.
@@ -848,13 +898,13 @@ int main(int argc, char** argv) {
     if (o.kernels.empty())
         for (int k = 0; k < NKERN; ++k) o.kernels.push_back(k);
     switch (K) {
-    case 2: return dispatch<2>(mode, p, emax, n, o);
-    case 3: return dispatch<3>(mode, p, emax, n, o);
-    case 4: return dispatch<4>(mode, p, emax, n, o);
-    case 5: return dispatch<5>(mode, p, emax, n, o);
-    case 6: return dispatch<6>(mode, p, emax, n, o);
-    case 7: return dispatch<7>(mode, p, emax, n, o);
-    case 8: return dispatch<8>(mode, p, emax, n, o);
+    case 2: return printed_summary(dispatch<2>(mode, p, emax, n, o));
+    case 3: return printed_summary(dispatch<3>(mode, p, emax, n, o));
+    case 4: return printed_summary(dispatch<4>(mode, p, emax, n, o));
+    case 5: return printed_summary(dispatch<5>(mode, p, emax, n, o));
+    case 6: return printed_summary(dispatch<6>(mode, p, emax, n, o));
+    case 7: return printed_summary(dispatch<7>(mode, p, emax, n, o));
+    case 8: return printed_summary(dispatch<8>(mode, p, emax, n, o));
     }
     std::fprintf(stderr, "K is 2 to 8\n");
     return 2;

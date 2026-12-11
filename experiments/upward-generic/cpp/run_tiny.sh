@@ -1,7 +1,8 @@
 #!/bin/sh
 # The runs of check_tiny behind README.md, from the repository root:
-#   sh experiments/upward-generic/cpp/run_tiny.sh BIN THREADS PART
-# BIN: the directory of check_tiny (build.sh); PART:
+#   sh experiments/upward-generic/cpp/run_tiny.sh BIN THREADS PART [PROGRAM]
+# BIN: the directory of check_tiny (build.sh); PROGRAM: check_tiny (the default) or
+# check_tiny_printed (the printed template, step G4); PART:
 #   exhaustive  every canonical state (pairs for x op y), the smallest formats at K = 3, 4, 5;
 #   random      20 million random cases per kernel at K = 3..8 on five formats from p = 2 to 11
 #               (reaching overflow, underflow and deep cancellation);
@@ -14,10 +15,11 @@
 BIN=$1
 T=$2
 PART=$3
-[ -n "$BIN" ] && [ -n "$T" ] && [ -n "$PART" ] || { echo "usage: run_tiny.sh BIN THREADS exhaustive|random|precision" >&2; exit 2; }
-C="$BIN/check_tiny"
+[ -n "$BIN" ] && [ -n "$T" ] && [ -n "$PART" ] || { echo "usage: run_tiny.sh BIN THREADS exhaustive|random|precision [PROGRAM]" >&2; exit 2; }
+PROG=${4:-check_tiny}
+C="$BIN/$PROG"
 run() {
-    echo "== check_tiny $*"
+    echo "== $PROG $*"
     "$C" "$@" --threads "$T"
     echo "== exit status $?"
 }

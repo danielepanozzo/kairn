@@ -40,6 +40,25 @@
 #include "kairn/upward4.hpp"
 #include "upward_generic.hpp"
 
+// -DUG_PRINTED: the kernels judged (and compared with the shipped ones) are those of the template
+// printed from the description (../printed/upward_generic_printed.hpp, step G4; GENERATOR.md), in
+// the same form, each result also compared bit for bit with the prototype's (a NaN equal to every
+// NaN); a difference fails the run.
+#ifdef UG_PRINTED
+#include "upward_generic_printed.hpp"
+template <class O>
+struct PrintedOps;
+template <>
+struct PrintedOps<ug::RegOps> {
+    using type = ugp::RegOps;
+};
+template <class T>
+struct PrintedOps<ug::NumbersOps<ug::HardArith<T>>> {
+    using type = ugp::NumbersOps<ugp::HardArith<T>>;
+};
+static std::atomic<long> proto_cases{0}, proto_diffs{0};
+#endif
+
 #pragma STDC FENV_ACCESS ON
 
 namespace sh = kairn::gen::upward;
@@ -447,6 +466,41 @@ static St<T, K> run(int k, const St<T, K>& x, const St<T, K>& y, T t) {
         r.u[i] = O::upper(z[i]);
         r.n[i] = O::nlower(z[i]);
     }
+#ifdef UG_PRINTED
+    using PO = typename PrintedOps<O>::type;
+    using PK = ugp::Kernels<PO, K>;
+    std::array<typename PO::V, K> xp, yp, zp;
+    for (int i = 0; i < K; ++i) {
+        xp[i] = PO::make(x.u[i], x.n[i]);
+        yp[i] = PO::make(y.u[i], y.n[i]);
+    }
+    switch (k) {
+    case ADD: zp = PK::add(xp, yp); break;
+    case SUB: zp = PK::sub(xp, yp); break;
+    case NEG: zp = PK::neg(xp); break;
+    case ADD_NUM: zp = PK::add_num(xp, t); break;
+    case MUL: zp = PK::mul(xp, yp); break;
+    case MUL_NUM: zp = PK::mul_num(xp, t); break;
+    case SQR: zp = PK::sqr(xp); break;
+    default: zp = PK::mul_special(xp, yp); break;
+    }
+    auto same = [](T a, T b) { return (a != a && b != b) || std::memcmp(&a, &b, sizeof a) == 0; };
+    bool differ = false;
+    for (int i = 0; i < K; ++i) {
+        const T u = PO::upper(zp[i]), n = PO::nlower(zp[i]);
+        differ = differ || !same(r.u[i], u) || !same(r.n[i], n);
+        r.u[i] = u;
+        r.n[i] = n;
+    }
+    ++proto_cases;
+    if (differ && proto_diffs++ < 5) {
+        std::fprintf(stderr, "printed differs from the prototype: %s K=%d %s\n", KNAME[k], K, FP<T>::name());
+        for (int i = 0; i < K; ++i)
+            std::fprintf(stderr, "  x %a %a  y %a %a  printed %a %a\n", double(x.u[i]), double(x.n[i]), double(y.u[i]), double(y.n[i]),
+                         double(r.u[i]), double(r.n[i]));
+        std::fprintf(stderr, "  t %a\n", double(t));
+    }
+#endif
     return r;
 }
 
@@ -953,6 +1007,10 @@ int main(int argc, char** argv) {
         case 8: failed += run_k<8>(o); break;
         }
     }
+#ifdef UG_PRINTED
+    std::printf("printed template: %ld cases, %ld differ from the prototype\n", proto_cases.load(), proto_diffs.load());
+    failed += proto_diffs.load();
+#endif
     std::printf("check_b64 done: %ld failed\n", failed);
     return failed ? 1 : 0;
 }

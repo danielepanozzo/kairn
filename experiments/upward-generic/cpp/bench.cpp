@@ -31,6 +31,12 @@
 
 #include "kairn/upward4.hpp"
 #include "upward_generic.hpp"
+// -DUG_PRINTED (and -Iexperiments/upward-generic/printed): the template printed from the description
+// (step G4, GENERATOR.md) too, its rows beside the prototype's, and its K = 4 kernels checked against
+// the shipped ones as the prototype's are.
+#ifdef UG_PRINTED
+#include "upward_generic_printed.hpp"
+#endif
 
 #pragma STDC FENV_ACCESS ON
 
@@ -113,6 +119,21 @@ struct Gen {
         }
     }
 };
+#ifdef UG_PRINTED
+template <int K>
+struct Printed {
+    using KK = ugp::Kernels<ugp::RegOps, K>;
+    static UG_INLINE std::array<V, K> op(Op o, const std::array<V, K>& x, const std::array<V, K>& y, double t) {
+        switch (o) {
+        case ADD: return KK::add(x, y);
+        case MUL: return KK::mul(x, y);
+        case SQR: return KK::sqr(x);
+        case ADD_NUM: return KK::add_num(x, t);
+        default: return KK::mul_num(x, t);
+        }
+    }
+};
+#endif
 struct Shipped {
     static UG_INLINE std::array<V, 4> op(Op o, const std::array<V, 4>& x, const std::array<V, 4>& y, double t) {
         std::array<V, 4> z;
@@ -215,11 +236,21 @@ int main() {
             for (int i = 0; i < N; ++i) {
                 const auto a = Gen<4>::op(static_cast<Op>(o), d.x[i], d.y[i], d.t[i]);
                 const auto b = Shipped::op(static_cast<Op>(o), d.x[i], d.y[i], d.t[i]);
+#ifdef UG_PRINTED
+                const auto p = Printed<4>::op(static_cast<Op>(o), d.x[i], d.y[i], d.t[i]);
+#endif
                 bool eq = true;
-                if (o == ADD_NUM || o == MUL_NUM)
+                if (o == ADD_NUM || o == MUL_NUM) {
                     eq = value(a, true) == value(b, true) && value(a, false) == value(b, false);
-                else
+#ifdef UG_PRINTED
+                    eq = eq && value(p, true) == value(b, true) && value(p, false) == value(b, false);
+#endif
+                } else {
                     for (int l = 0; l < 4; ++l) eq = eq && same(a[l], b[l]);
+#ifdef UG_PRINTED
+                    for (int l = 0; l < 4; ++l) eq = eq && same(p[l], b[l]);
+#endif
+                }
                 if (!eq) ++diff;
             }
         if (diff) {
@@ -227,8 +258,20 @@ int main() {
             return 1;
         }
     }
-    Row rows[5];
-    const char* names[5] = {"shipped upward4", "template K=3", "template K=4", "template K=6", "template K=8"};
+#ifdef UG_PRINTED
+    constexpr int NR = 9;
+    Row rows[NR];
+    const char* names[NR] = {"shipped upward4", "template K=3", "template K=4", "template K=6", "template K=8",
+                             "printed K=3",     "printed K=4",  "printed K=6",  "printed K=8"};
+    rows[5] = row<Printed<3>, 3>();
+    rows[6] = row<Printed<4>, 4>();
+    rows[7] = row<Printed<6>, 6>();
+    rows[8] = row<Printed<8>, 8>();
+#else
+    constexpr int NR = 5;
+    Row rows[NR];
+    const char* names[NR] = {"shipped upward4", "template K=3", "template K=4", "template K=6", "template K=8"};
+#endif
     rows[0] = row<Shipped, 4>();
     rows[1] = row<Gen<3>, 3>();
     rows[2] = row<Gen<4>, 4>();
@@ -239,7 +282,7 @@ int main() {
         std::printf("%-18s", "");
         for (int o = 0; o < NOP; ++o) std::printf(" %16s", ONAME[o]);
         std::printf("\n");
-        for (int r = 0; r < 5; ++r) {
+        for (int r = 0; r < NR; ++r) {
             std::printf("%-18s", names[r]);
             for (int o = 0; o < NOP; ++o) {
                 const double v = m == 0 ? rows[r].tp[o] : rows[r].lat[o];

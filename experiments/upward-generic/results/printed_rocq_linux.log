@@ -1,0 +1,99 @@
+check-exit 0
+== GenDefsSame.v: 47 definitions of the printed model are the hand-written ones
+== GenDefs.v (567 lines)
+   1.53 s 478908 KB
+== GenSum.v (662 lines)
+   3.54 s 526612 KB
+== GenSumKernel.v (424 lines)
+   2.40 s 540212 KB
+== GenSumNum.v (182 lines)
+   2.97 s 526412 KB
+== GenMul.v (171 lines)
+   1.08 s 407408 KB
+== GenAudit.v (10 lines)
+Axioms:
+ClassicalDedekindReals.sig_not_dec : forall P : Prop, {~ ~ P} + {~ P}
+ClassicalDedekindReals.sig_forall_dec :
+  forall P : nat -> Prop,
+  (forall n : nat, {P n} + {~ P n}) ->
+  {n : nat | ~ P n} + {forall n : nat, P n}
+FunctionalExtensionality.functional_extensionality_dep :
+  forall (A : Type) (B : A -> Type) (f g : forall x : A, B x),
+  (forall x : A, f x = g x) -> f = g
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+Axioms:
+ClassicalDedekindReals.sig_not_dec : forall P : Prop, {~ ~ P} + {~ P}
+ClassicalDedekindReals.sig_forall_dec :
+  forall P : nat -> Prop,
+  (forall n : nat, {P n} + {~ P n}) ->
+  {n : nat | ~ P n} + {forall n : nat, P n}
+FunctionalExtensionality.functional_extensionality_dep :
+  forall (A : Type) (B : A -> Type) (f g : forall x : A, B x),
+  (forall x : A, f x = g x) -> f = g
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+Axioms:
+ClassicalDedekindReals.sig_not_dec : forall P : Prop, {~ ~ P} + {~ P}
+ClassicalDedekindReals.sig_forall_dec :
+  forall P : nat -> Prop,
+  (forall n : nat, {P n} + {~ P n}) ->
+  {n : nat | ~ P n} + {forall n : nat, P n}
+FunctionalExtensionality.functional_extensionality_dep :
+  forall (A : Type) (B : A -> Type) (f g : forall x : A, B x),
+  (forall x : A, f x = g x) -> f = g
+Classical_Prop.classic : forall P : Prop, P \/ ~ P
+Axioms:
+GenMul.product_lane_ok :
+  forall (prec emax : BinNums.Z) (prec_gt_0_ : FLX.Prec_gt_0 prec)
+    (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+    (nan_plus nan_minus
+     nan_mult : Binary.binary_float prec emax ->
+                Binary.binary_float prec emax ->
+                {x : Binary.binary_float prec emax
+                | Binary.is_nan prec emax x = true})
+    (nan_fma : Binary.binary_float prec emax ->
+               Binary.binary_float prec emax ->
+               Binary.binary_float prec emax ->
+               {x : Binary.binary_float prec emax
+               | Binary.is_nan prec emax x = true})
+    (nan_opp
+     nan_abs : Binary.binary_float prec emax ->
+               {x : Binary.binary_float prec emax
+               | Binary.is_nan prec emax x = true})
+    (min_nl
+     max_nl : Binary.binary_float prec emax ->
+              Binary.binary_float prec emax -> Binary.binary_float prec emax),
+  IeeeUpwardOperations.min_nl_ok prec emax min_nl ->
+  IeeeUpwardOperations.max_nl_ok prec emax max_nl ->
+  forall P Q : list (Binary.binary_float prec emax),
+  length P = length Q ->
+  2 <= length P ->
+  BinInt.Z.le (GenMul.prec_min_mul (length P)) prec ->
+  ListDef.Forall
+    (fun a : Binary.binary_float prec emax => IeeeVocabulary.finite a) P ->
+  ListDef.Forall
+    (fun a : Binary.binary_float prec emax => IeeeVocabulary.finite a) Q ->
+  GenMul.plus_kind_k prec emax P Q \/ GenMul.minus_kind_k prec emax P Q ->
+  fst
+    (GenDefs.product_lane prec emax nan_plus nan_minus nan_mult nan_fma
+       nan_opp nan_abs min_nl max_nl P Q) =
+  false ->
+  length
+    (snd
+       (GenDefs.product_lane prec emax nan_plus nan_minus nan_mult nan_fma
+          nan_opp nan_abs min_nl max_nl P Q)) =
+  length P /\
+  IeeeUpwardVocabularyK.upward_bound_k
+    (snd
+       (GenDefs.product_lane prec emax nan_plus nan_minus nan_mult nan_fma
+          nan_opp nan_abs min_nl max_nl P Q)) /\
+  IeeeVocabulary.xle
+    (IeeeVocabulary.XFin
+       (Rdefinitions.RbaseSymbolsImpl.Rmult (IeeeUpwardVocabularyK.val_k P)
+          (IeeeUpwardVocabularyK.val_k Q)))
+    (IeeeUpwardVocabularyK.xval_k
+       (snd
+          (GenDefs.product_lane prec emax nan_plus nan_minus nan_mult nan_fma
+             nan_opp nan_abs min_nl max_nl P Q))) =
+  true
+   6.93 s 588876 KB
+check_rocq done

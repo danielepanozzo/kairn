@@ -1,0 +1,63 @@
+== python3 gen/kairn-gen test -k test_upward_generic (KAIRN_GEN_CXX: Clang 18 and GCC 13; K = 2..5)
+.....................sss
+----------------------------------------------------------------------
+Ran 21 tests in 190.763s
+
+OK (skipped=3)
+== the build times (KAIRN_GEN_TIMES)
+K=2 clang++-18 -O2 -ffp-contract=off -frounding-math: 4.2 s, status 0
+K=2 clang++-18 -O3 -ffp-contract=fast -frounding-math: 4.0 s, status 0
+K=2 g++-13 -O2 -ffp-contract=off -frounding-math: 4.4 s, status 0
+K=2 g++-13 -O3 -ffp-contract=fast -frounding-math: 4.4 s, status 0
+K=3 clang++-18 -O2 -ffp-contract=off -frounding-math: 5.2 s, status 0
+K=3 clang++-18 -O3 -ffp-contract=fast -frounding-math: 5.3 s, status 0
+K=3 g++-13 -O2 -ffp-contract=off -frounding-math: 9.4 s, status 0
+K=3 g++-13 -O3 -ffp-contract=fast -frounding-math: 9.0 s, status 0
+K=4 clang++-18 -O2 -ffp-contract=off -frounding-math: 9.2 s, status 0
+K=4 clang++-18 -O3 -ffp-contract=fast -frounding-math: 9.4 s, status 0
+K=4 g++-13 -O2 -ffp-contract=off -frounding-math: 29.8 s, status 0
+K=4 g++-13 -O3 -ffp-contract=fast -frounding-math: 28.9 s, status 0
+K=5 clang++-18 -O2 -ffp-contract=off -frounding-math: 14.2 s, status 0
+K=5 clang++-18 -O3 -ffp-contract=fast -frounding-math: 14.8 s, status 0
+K=5 g++-13 -O2 -ffp-contract=off -frounding-math: 98.0 s, status 0
+K=5 g++-13 -O3 -ffp-contract=fast -frounding-math: 117.3 s, status 0
+== python3 gen/kairn-gen test --full -k TemplateK7 -k TemplateK8 (KAIRN_GEN_CXX: Clang 18)
+....
+----------------------------------------------------------------------
+Ran 4 tests in 352.200s
+
+OK
+== the build times
+K=7 clang++-18 -O2 -ffp-contract=off -frounding-math: 63.8 s, status 0
+K=7 clang++-18 -O3 -ffp-contract=fast -frounding-math: 58.3 s, status 0
+K=8 clang++-18 -O2 -ffp-contract=off -frounding-math: 113.9 s, status 0
+K=8 clang++-18 -O3 -ffp-contract=fast -frounding-math: 108.5 s, status 0
+== python3 gen/kairn-gen test --full -k test_upward_generic (KAIRN_GEN_CXX: Clang 18 and GCC 13)
+.........................
+(stopped while GCC 13 compiled the runner at K = 8, after 25 tests passed, one dot each: the 12
+ of test_upward_generic.py and K = 2..7 with both compilers; K = 8 ran with Clang 18 above)
+== the build times
+K=2 clang++-18 -O2 -ffp-contract=off -frounding-math: 3.9 s, status 0
+K=2 clang++-18 -O3 -ffp-contract=fast -frounding-math: 3.7 s, status 0
+K=2 g++-13 -O2 -ffp-contract=off -frounding-math: 4.2 s, status 0
+K=2 g++-13 -O3 -ffp-contract=fast -frounding-math: 4.1 s, status 0
+K=3 clang++-18 -O2 -ffp-contract=off -frounding-math: 5.7 s, status 0
+K=3 clang++-18 -O3 -ffp-contract=fast -frounding-math: 5.8 s, status 0
+K=3 g++-13 -O2 -ffp-contract=off -frounding-math: 9.6 s, status 0
+K=3 g++-13 -O3 -ffp-contract=fast -frounding-math: 9.6 s, status 0
+K=4 clang++-18 -O2 -ffp-contract=off -frounding-math: 9.5 s, status 0
+K=4 clang++-18 -O3 -ffp-contract=fast -frounding-math: 9.6 s, status 0
+K=4 g++-13 -O2 -ffp-contract=off -frounding-math: 28.1 s, status 0
+K=4 g++-13 -O3 -ffp-contract=fast -frounding-math: 27.2 s, status 0
+K=5 clang++-18 -O2 -ffp-contract=off -frounding-math: 14.8 s, status 0
+K=5 clang++-18 -O3 -ffp-contract=fast -frounding-math: 15.1 s, status 0
+K=5 g++-13 -O2 -ffp-contract=off -frounding-math: 96.3 s, status 0
+K=5 g++-13 -O3 -ffp-contract=fast -frounding-math: 120.0 s, status 0
+K=6 clang++-18 -O2 -ffp-contract=off -frounding-math: 32.7 s, status 0
+K=6 clang++-18 -O3 -ffp-contract=fast -frounding-math: 32.6 s, status 0
+K=6 g++-13 -O2 -ffp-contract=off -frounding-math: 283.1 s, status 0
+K=6 g++-13 -O3 -ffp-contract=fast -frounding-math: 289.5 s, status 0
+K=7 clang++-18 -O2 -ffp-contract=off -frounding-math: 55.5 s, status 0
+K=7 clang++-18 -O3 -ffp-contract=fast -frounding-math: 55.1 s, status 0
+K=7 g++-13 -O2 -ffp-contract=off -frounding-math: 975.4 s, status 0
+K=7 g++-13 -O3 -ffp-contract=fast -frounding-math: 1057.0 s, status 0

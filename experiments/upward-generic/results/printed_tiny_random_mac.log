@@ -1,0 +1,180 @@
+K=3 fp:2:-5:4 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:2:-5:4 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=3 fp:2:-5:4 random done: 1600000 cases, 0 failed
+K=3 fp:5:-18:11 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:5:-18:11 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=3 fp:5:-18:11 random done: 1600000 cases, 0 failed
+K=3 fp:11:-29:10 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=3 fp:11:-29:10 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=3 fp:11:-29:10 random done: 1600000 cases, 0 failed
+K=4 fp:2:-5:4 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:2:-5:4 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=4 fp:2:-5:4 random done: 1600000 cases, 0 failed
+K=4 fp:5:-18:11 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:5:-18:11 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=4 fp:5:-18:11 random done: 1600000 cases, 0 failed
+K=4 fp:11:-29:10 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=4 fp:11:-29:10 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=4 fp:11:-29:10 random done: 1600000 cases, 0 failed
+K=5 fp:2:-5:4 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:2:-5:4 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=5 fp:2:-5:4 random done: 1600000 cases, 0 failed
+K=5 fp:5:-18:11 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:5:-18:11 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=5 fp:5:-18:11 random done: 1600000 cases, 0 failed
+K=5 fp:11:-29:10 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=5 fp:11:-29:10 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=5 fp:11:-29:10 random done: 1600000 cases, 0 failed
+K=6 fp:2:-5:4 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:2:-5:4 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=6 fp:2:-5:4 random done: 1600000 cases, 0 failed
+K=6 fp:5:-18:11 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:5:-18:11 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=6 fp:5:-18:11 random done: 1600000 cases, 0 failed
+K=6 fp:11:-29:10 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=6 fp:11:-29:10 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=6 fp:11:-29:10 random done: 1600000 cases, 0 failed
+K=7 fp:2:-5:4 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:2:-5:4 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=7 fp:2:-5:4 random done: 1600000 cases, 0 failed
+K=7 fp:5:-18:11 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:5:-18:11 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=7 fp:5:-18:11 random done: 1600000 cases, 0 failed
+K=7 fp:11:-29:10 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=7 fp:11:-29:10 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=7 fp:11:-29:10 random done: 1600000 cases, 0 failed
+K=8 fp:2:-5:4 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:2:-5:4 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=8 fp:2:-5:4 random done: 1600000 cases, 0 failed
+K=8 fp:5:-18:11 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:5:-18:11 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=8 fp:5:-18:11 random done: 1600000 cases, 0 failed
+K=8 fp:11:-29:10 add               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 sub               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 neg               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 add_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 mul               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 mul_num           200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 sqr               200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+K=8 fp:11:-29:10 mul_special       200000 cases: 0 failed (I1 0, I2 0, I3 0, I5' 0)
+printed template: 1600000 cases, 0 differ from the prototype
+K=8 fp:11:-29:10 random done: 1600000 cases, 0 failed

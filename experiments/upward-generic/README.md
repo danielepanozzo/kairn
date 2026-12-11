@@ -77,6 +77,7 @@ its axioms printed by `rocq/GenAudit.v`), *Admitted* (stated in Rocq, not proved
 | `rocq/build.sh`, `rocq/_CoqProject` | How to check them (from a copy of `proofs/`; see `build.sh`). |
 | `cpp/` | The prototype template `upward_generic.hpp`, the emulated tiny formats, the checkers (exact oracle on tiny formats and on binary64 and binary32, the description's own evaluation, the shipped kernels), the benchmark, the code-size tools; `cpp/README.md` (questions 3 to 5). |
 | `results/` | The logs of the C++ runs ([Runs](#runs)). |
+| `GENERATOR.md`, `printed/` | Step G4: the description `gen/kairn_gen/upward_generic.desc` printed by `python3 gen/kairn-gen generic` as the Rocq model (`printed/GenDefs.v`, equal to `rocq/GenDefs.v` by conversion, the proofs compiled on it unchanged) and as the C++ template for any K (`printed/upward_generic_printed.hpp`, the prototype's results bit for bit); what must be trusted, the checks, the measurements, the proposed placement. |
 
 ## 1. A generic IEEE statement
 
@@ -499,6 +500,22 @@ SSE2 with FMA; at most 32 threads):
 | `bench` | Mac; EPYC with GCC, Clang 18, GCC again | `bench done` (`bench_*.log`) |
 | `run_codesize.sh` | Mac; EPYC with GCC and Clang 18 | `codesize done: status 0` (`codesize_*.log`) |
 | `opcount.py` | | the table of `opcount.log` |
+
+The template printed from the description (step G4, [GENERATOR.md](GENERATOR.md)), each result
+also compared bit for bit with the prototype's (logs `printed_*`):
+
+| Run | Machine | Last line(s) |
+|---|---|---|
+| `printed/check_rocq.sh` (Rocq 9.0.1) | EPYC | `check_rocq done`; `47 definitions of the printed model are the hand-written ones`; the proofs on the printed model as above (`printed_rocq_linux.log`) |
+| `check_b64_printed 100000` | Mac | `printed template: 16800000 cases, 0 differ from the prototype`, `check_b64 done: 0 failed` |
+| `check_tiny_printed random K P EMAX 200000`, K = 3..8, three formats | Mac | 18 runs of `1600000 cases, 0 failed`; `28800000 cases, 0 differ from the prototype` |
+| `bench_printed`, `run_codesize.sh ... -DUG_PRINTED` | Mac | `bench done`, `codesize done: status 0` |
+| `kairn-gen test -k test_upward_generic` (Clang 18 and GCC 13, K = 2..5) | EPYC | `Ran 21 tests in 190.763s`, `OK (skipped=3)` (`printed_tests_linux.log`) |
+| `kairn-gen test --full -k TemplateK7 -k TemplateK8` (Clang 18) | EPYC | `Ran 4 tests in 352.200s`, `OK` |
+| `kairn-gen test --full -k test_upward_generic` (Clang 18 and GCC 13) | EPYC | 25 tests passed (the 12 of `test_upward_generic.py`, K = 2..7 with both compilers), then stopped while GCC compiled K = 8 |
+| `check_b64_printed 500000` (Clang 18) | EPYC | `printed template: 84000000 cases, 0 differ from the prototype`, `check_b64 done: 0 failed` |
+| `run_codesize.sh ... -DUG_PRINTED`, and the prototype's again (Clang 18, GCC 13) | EPYC | `codesize done: status 0` four times (`printed_codesize_linux_*.log`) |
+| `bench_printed` (Clang 18, the machine shared) | EPYC | `bench done` |
 
 The first version of the template (`for` loops with an unroll pragma) is kept only in its logs,
 `bench_mac_first_version.log` and `codesize_mac_first_version.log`.
