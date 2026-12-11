@@ -2,7 +2,7 @@
 
 **Kairn is in development, and nothing in it should be relied on yet.** Milestone 1 is complete
 ([report](../developer/results/milestone1.md)), and Milestone 2 is complete and was reviewed by the
-owner on 2026-11-23 ([report](../developer/results/milestone2.md#the-owners-review)); version 0.4.0 of the development line adds the opt-in round-up interval, version 0.6.0 its interval of two limbs, version 0.7.0 its interval of four limbs, version 0.8.0 the `float` forms of both, and version 0.9.0 the experimental, unverified number of four limbs `Expansion<T, 4>` ([Experimental headers](../concepts/experimental.md)). In the public headers of this version: numbers of one and two limbs of
+owner on 2026-11-23 ([report](../developer/results/milestone2.md#the-owners-review)); version 0.4.0 of the development line adds the opt-in round-up interval, version 0.6.0 its interval of two limbs, version 0.7.0 its interval of four limbs, version 0.8.0 the `float` forms of both, version 0.9.0 the experimental, unverified number of four limbs `Expansion<T, 4>` ([Experimental headers](../concepts/experimental.md)), and version 0.10.0 the round-up interval of any number of limbs `Interval<T, K>` ([Any number of limbs](../concepts/upward.md#any-number-of-limbs)). In the public headers of this version: numbers of one and two limbs of
 type `float` or `double`, balls and intervals around them with the
 [interface the two share](#intervals-and-balls), the [building blocks](#building-blocks) on `T`,
 [constants](#constants-from-fractions) built at compile time from an integer or a fraction, and the
@@ -421,7 +421,7 @@ defines, can also be compared directly (`#if KAIRN_VERSION >= 200`). The buildin
 whole enclosure interface are in 0.3.0 (`KAIRN_VERSION_AT_LEAST(0, 3, 0)`); the operators of
 `Packed<T, 1>` and the guards of the constructors of two limbs are in 0.3.1,
 `Status::limitation` in 0.3.2, the round-up interval, `kairn/upward.hpp`, in 0.4.0
-(`KAIRN_VERSION_AT_LEAST(0, 4, 0)`), its interval of two limbs, `kairn/upward2.hpp`, in 0.6.0, and its interval of four limbs, `kairn/upward4.hpp`, in 0.7.0, which removes the experimental headers of `kairn/experimental/`, the `float` forms of both, `Interval<float, 2>` and `Interval<float, 4>`, in 0.8.0 (`KAIRN_VERSION_AT_LEAST(0, 8, 0)`), and the experimental `Expansion<T, 4>` of `kairn/experimental/expansion4.hpp`, NOT VERIFIED, in 0.9.0 (`KAIRN_VERSION_AT_LEAST(0, 9, 0)`); `version.hpp` lists what each version has.
+(`KAIRN_VERSION_AT_LEAST(0, 4, 0)`), its interval of two limbs, `kairn/upward2.hpp`, in 0.6.0, and its interval of four limbs, `kairn/upward4.hpp`, in 0.7.0, which removes the experimental headers of `kairn/experimental/`, the `float` forms of both, `Interval<float, 2>` and `Interval<float, 4>`, in 0.8.0 (`KAIRN_VERSION_AT_LEAST(0, 8, 0)`), the experimental `Expansion<T, 4>` of `kairn/experimental/expansion4.hpp`, NOT VERIFIED, in 0.9.0 (`KAIRN_VERSION_AT_LEAST(0, 9, 0)`), and the round-up interval of any number of limbs, `Interval<T, K>` of `kairn/upward_k.hpp`, in 0.10.0 (`KAIRN_VERSION_AT_LEAST(0, 10, 0)`); `version.hpp` lists what each version has.
 
 ## What you need
 

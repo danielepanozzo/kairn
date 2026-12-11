@@ -858,8 +858,8 @@ consumer project, through `add_subdirectory` and through `find_package`
 
 ## Any number of limbs
 
-`kairn/upward_k.hpp`, which includes `kairn/upward4.hpp` (and through it the headers of one and two
-limbs), and which no other header includes, adds the round-up interval of any number of limbs,
+`kairn/upward_k.hpp` (since version 0.10.0), which includes `kairn/upward4.hpp` (and through it the
+headers of one and two limbs), and which no other header includes, adds the round-up interval of any number of limbs,
 `kairn::upward::Interval<T, K>` with `T` `float` or `double` and `K` a number of limbs chosen at
 compile time, and its functions on arrays on views `kairn::upward::View<T, K>`. `K = 2` and `K = 4`
 are the types above, unchanged (the same classes, the same kernels: including the header changes

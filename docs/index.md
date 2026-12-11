@@ -157,7 +157,7 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   proved once for every number of limbs: each result is a canonical state that contains the exact
   one; no statement bounds the width of a result, and none will for the generic product (the
   owner's decisions 25 to 28 of 2026-12-10). `K` is at most `KAIRN_UPWARD_MAX_LIMBS`, 8 unless a
-  program defines it larger (the owner's decision 29 of 2026-12-11).
+  program defines it larger (the owner's decision 29 of 2026-12-11). Version 0.10.0.
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on
