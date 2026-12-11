@@ -204,8 +204,12 @@ is written, and tested, often in exact arithmetic:
   statements says how close a result is to the exact one: the width bound of the sum is proved in
   the real model, for every number of limbs, and not yet carried to the kernels' statements, and no
   width bound of the product is proved ([Four limbs](upward.md#four-limbs)). The experimental
-  headers of `kairn/experimental/`, which shipped without proofs in versions 0.5.0 and 0.6.0, are
-  removed ([the removed experimental headers](experimental.md)).
+  headers of `kairn/experimental/` that shipped without proofs in versions 0.5.0 and 0.6.0 are
+  removed ([the removed experimental headers](experimental.md#the-removed-experimental-headers)).
+- **The experimental `Expansion<T, 4>`** (`kairn/experimental/expansion4.hpp`), opt-in and **NOT
+  VERIFIED**: its four kernels are generated and stated like every kernel, but none is proved; its
+  bounds are tested, by exact checks and by the oracle, and their constants come from the
+  literature's automatic search or from Kairn ([Experimental headers](experimental.md)).
 
 One more thing is not machine-checked, by design: that what Kairn states of the functions named
 after IEEE 1788 is the standard's meaning. Each statement is proved as it is written; that it is
@@ -236,8 +240,10 @@ the marker; [the reference](../reference/index.md) gives the status of every ker
 opt-in round-up interval of one limb included, and the [proofs page](../proofs/index.md) that of
 each kernel of two and of four limbs, all proved too, so that none of their operations needs the
 marker either. The experimental headers of `kairn/experimental/` of earlier versions, which had no
-kernel and which a file opted in to with `KAIRN_EXPERIMENTAL_UNVERIFIED`, are removed
-([the removed experimental headers](experimental.md)). A program can ask all the same, at compile
+kernel, are removed ([the removed experimental headers](experimental.md#the-removed-experimental-headers)).
+The one header there now, `kairn/experimental/expansion4.hpp`, calls four kernels that are
+UNVERIFIED: a file opts in to all of it with `KAIRN_EXPERIMENTAL_UNVERIFIED`, which stands for the
+marker ([Experimental headers](experimental.md)). A program can ask all the same, at compile
 time:
 
 ```cpp

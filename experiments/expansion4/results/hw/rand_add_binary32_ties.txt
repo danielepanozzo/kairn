@@ -1,0 +1,9 @@
+op add_4_4 format binary32 stratum ties seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(8 u^4|v|) 0; max |z - v|/(u^4|v|) = 1 (|v| >= 2^(4p+4) times the smallest normal)
+  1  add_4_4 binary32 -0x1p-4 -0x1p-28 -0x1p-52 -0x1p-76 0x1.fffffcp-28 -0x1p-52 -0x1p-76 -0x1p-100 #ties:992791
+  1  add_4_4 binary32 -0x1p+18 -0x1p-6 -0x1p-30 -0x1p-54 0x1.0c1ddp-54 -0x1p-78 -0x1p-102 -0x1p-126 #ties:706323
+  1  add_4_4 binary32 -0x1p-4 -0x1p-28 -0x1p-52 -0x1p-76 0x1.fffffcp-76 -0x1p-100 -0x1p-124 -0x1p-148 #ties:784407
+  1  add_4_4 binary32 -0x1p+9 -0x1p-15 -0x1p-39 -0x1p-63 0x1.004p-63 -0x1p-87 -0x1p-111 -0x1p-135 #ties:1039061
+  1  add_4_4 binary32 0x1p+18 0x1p-6 0x1p-30 0x1p-54 0x1.fffffep-35 0x1p-78 0x1p-102 0x1p-126 #ties:915395
+real 5.01
+user 4.99
+sys 0.00

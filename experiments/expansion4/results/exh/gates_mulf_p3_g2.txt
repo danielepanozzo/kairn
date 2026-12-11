@@ -1,0 +1,28 @@
+mode gates op mulf p 3 G 2 lo -1 (emin -61)
+expansions: 17204 first operands, 17204 second operands
+cases 295977616
+Fast2Sum gates, in the order of the network: calls, |b| > |a| with a != 0, also e_b > e_a, not exact
+  fs1   295977616 0 0 0
+  fs2   295977616 0 0 0
+  fs3   295977616 0 0 0
+  fs4   295977616 0 0 0
+  fs5   295977616 0 0 0
+  fs6   295977616 0 0 0
+  fs7   295977616 0 0 0
+  fs8   295977616 0 0 0
+  fs9   295977616 0 0 0
+  fs10  295977616 0 0 0
+sums whose error is dropped: max |a + b - RN(a + b)|/(u^4 |v|), max |a + b|/|v|
+  pl1   0.529238 0.0021048
+  pl2   0.739518 0.00216917
+  pl3   0.62451 0.00235326
+  pl4   2.14161 0.00598949
+  pl5   1.12489 0.00279484
+  pl6   0 0.00277962
+  pl7   3.18088 0.00775297
+  pl8   2.19612 0.00565042
+  pl9   3.10219 0.00775297
+  sum of the maxima 13.639
+real 13.45
+user 638.56
+sys 0.09

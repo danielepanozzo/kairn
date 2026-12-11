@@ -508,6 +508,32 @@ python3 bench/up_run.py runs --program build-bench/bench/kairn-bench-up-O2 --ite
 python3 bench/xf_report.py results/upward-float/bench --fill docs/developer/results/bench-upward.md
 ```
 
+## The experimental four-limb number
+
+`e4.cpp`, built as `kairn-bench-e4-O2` and `kairn-bench-e4-O3` (`kairn-bench-e4-O2` with MSVC), times
+the experimental `Expansion<T, 4>` of `kairn/experimental/expansion4.hpp` (EXPERIMENTAL, NOT
+VERIFIED; [Experimental headers](../docs/concepts/experimental.md)) for `double` and `float`, next to
+`Expansion<T, 2>` and to the prototype of the probe that chose its networks
+(`experiments/expansion4/cpp/rn4.hpp`, the same networks and fix-up written by hand and inlined by
+force), on the probe's loops: each operation in a loop over arrays (throughput) and as a chain of
+dependent operations (latency), a Horner evaluation of degree 8 and a 3x3 determinant. It prints,
+per loop and type, the minimum and the median over its samples of the time per operation, and the
+ratios of the minima: four limbs over the prototype, four limbs over two. The flags are those of
+the other harnesses: `kairn::fma`, `-ffp-contract=off`, `NDEBUG`; the program records them and the
+load average before and after. It is the only file of `bench/` that defines
+`KAIRN_EXPERIMENTAL_UNVERIFIED`.
+
+```sh
+cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DKAIRN_BUILD_TESTS=OFF -DKAIRN_BUILD_BENCHMARKS=ON \
+      [-DCMAKE_CXX_COMPILER=g++]
+cmake --build build-bench --target kairn-bench-e4-O2 kairn-bench-e4-O3
+taskset -c 5 build-bench/bench/kairn-bench-e4-O2 300 512 > results/expansion4/bench/linux-gcc-O2-r1.txt
+```
+
+The runs, their outputs as printed, are in `results/expansion4/bench/`;
+[Benchmarks, the experimental four-limb number](../docs/developer/results/bench-expansion4.md) gives
+their tables.
+
 ## Other costs
 
 The tools behind [Compile times and other costs, Milestone

@@ -1,0 +1,9 @@
+op mulf_4_4 format binary32 stratum cancel seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(256 u^4|v|) 0; max |z - v|/(u^4|v|) = 5.2212 (|v| >= 2^(4p+4) times the smallest normal)
+  5.2212  mulf_4_4 binary32 -0x1.02de2cp+20 -0x1.fffffep-5 0x1.fffffep-31 0x1.fffffep-74 0x1.000002p+20 0x1.fffffep-5 0x1.fffffep-31 -0x1.e96798p-57 #cancel:1422977
+  4.9509  mulf_4_4 binary32 0x1.002p+2 0x1p-22 0x1p-46 0x1.d2abfap-71 -0x1.acb46cp+2 -0x1p-22 -0x1.000002p-47 0x1.fffffcp-112 #cancel:535396
+  4.7365  mulf_4_4 binary32 -0x1.02p+1 -0x1p-23 -0x1.2p-49 0x1p-102 -0x1.000008p+1 -0x1p-23 -0x1p-47 -0x1.0004p-72 #cancel:1306315
+  4.6296  mulf_4_4 binary32 0x1p-7 0x1p-31 0x1.fffffep-56 -0x1.26fc1cp-82 0x1.000002p-7 0x1.78969cp-32 0x1p-56 0x1.0959d2p-81 #cancel:739101
+  4.3041  mulf_4_4 binary32 -0x1.01p-5 -0x1p-29 -0x1.fffffep-54 -0x1.feeb94p-97 0x1.05eb3cp-5 0x1.8p-30 0x1p-54 0x1.fffffep-90 #cancel:511813
+real 5.46
+user 5.44
+sys 0.01

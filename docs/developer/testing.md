@@ -8,7 +8,7 @@ by hand. The parts named here (generator, interpreter, oracle, runner, claims) a
 
 | Tier | What | Where it runs | Time |
 |---|---|---|---|
-| Quick | `ctest --test-dir build`: the library, with the build's compiler and flags: every kernel through every compiled runner on a small sample, every public operation on a small sample, the stored regression cases, the checks of a debug build, the object code of every kernel in five configurations of the compiler's flag matrix ([below](#object-code)), the examples, the negative controls, the consumer checks, the exact checks of the round-up interval of four limbs, which is not verified ([below](#four-limbs)), and that the generated files and the reference pages are fresh ([below](#the-quick-tier)) | every push and pull request, on every platform of the CI (`build.yml`); and by anyone, with the three commands of [Getting started](../getting-started/index.md#configure-build-and-test) | on 2026-11-22, on the tree with the functions on arrays, the ball vectors, the strict rule for the factors of a fused operation and the exhaustive tier, 1 202 tests with Apple clang, none failing, in 192 seconds on the Mac with `ctest --parallel 4`; on the Linux machine, on that tree before the additions to the interface of the sets and the Concepts pages (1 162 to 1 171 tests), 81 to 96 seconds with GCC 13 and Clang 18, with and without `-mavx2 -mfma` (`--parallel 16`); on the hosted runners of the CI, the same day (`main` at `5f597fb`, 1 198 to 1 202 tests), 228 to 317 seconds on Linux and macOS and 727 to 746 on Windows ([Time](#time) has the measurements, tree by tree; on the hosted runners the tier is over the two minutes the brief asks: [deviation 24](design/phase0/decisions.md#deviations-from-the-brief-flagged)) |
+| Quick | `ctest --test-dir build`: the library, with the build's compiler and flags: every kernel through every compiled runner on a small sample, every public operation on a small sample, the stored regression cases, the checks of a debug build, the object code of every kernel in five configurations of the compiler's flag matrix ([below](#object-code)), the examples, the negative controls, the consumer checks, the exact checks of the round-up interval of four limbs, which is not verified ([below](#four-limbs)), the exact checks of the experimental number of four limbs ([below](#the-experimental-header)), and that the generated files and the reference pages are fresh ([below](#the-quick-tier)) | every push and pull request, on every platform of the CI (`build.yml`); and by anyone, with the three commands of [Getting started](../getting-started/index.md#configure-build-and-test) | on 2026-11-22, on the tree with the functions on arrays, the ball vectors, the strict rule for the factors of a fused operation and the exhaustive tier, 1 202 tests with Apple clang, none failing, in 192 seconds on the Mac with `ctest --parallel 4`; on the Linux machine, on that tree before the additions to the interface of the sets and the Concepts pages (1 162 to 1 171 tests), 81 to 96 seconds with GCC 13 and Clang 18, with and without `-mavx2 -mfma` (`--parallel 16`); on the hosted runners of the CI, the same day (`main` at `5f597fb`, 1 198 to 1 202 tests), 228 to 317 seconds on Linux and macOS and 727 to 746 on Windows ([Time](#time) has the measurements, tree by tree; on the hosted runners the tier is over the two minutes the brief asks: [deviation 24](design/phase0/decisions.md#deviations-from-the-brief-flagged)) |
 | Full | `ctest --test-dir build/tests/full`: everything that left the quick tier, named `full.*`: the same cross-checks on more cases, every public operation built with each [flag set](#flag-sets) of a client, the kernels built at `-O0` and `-O1` (`/Od`, `/O1`), the object code on the compiler's whole flag matrix, the interpreter's enumerations of toy formats, the kernels printed for the emulated limb type in `fp:8:-14:1` ([below](#the-emulated-formats)), and the tools' own tests: the generator's, the oracle's, and those of the cross-checks' guards, of the script of the reference pages and of the brute-force driver ([below](#the-full-tier)) | every push and pull request, in jobs beside the quick tier's (`full.yml`, and `generator.yml` for the generator's part); and by hand | on 2026-11-22, on the same tree, 2 000 tests (Apple clang); on that tree before the additions to the interface of the sets, 2 000 tests with GCC 13 on the Linux machine in 20 minutes (`--parallel 16`, the tools held to one worker) ([Time](#time)); it leaves a build tree of about 0.5 GB ([The size of the summaries](#the-size-of-the-summaries)) |
 | Generator | `python3 gen/kairn-gen test`: the generator's whole suite, C++ included | every push and pull request, with each GCC-style compiler of the CI, and without its C++ tests on Windows | a few minutes per compiler |
 | Proofs | `make -C proofs`: every Rocq proof, then the axiom audit | every push and pull request | a minute or two, with four cores |
@@ -52,6 +52,7 @@ The tests that `ctest` runs in the build directory, by name:
 | `objcode.upward2` | The kernels and compositions of two limbs (`tests/objcode/upward2_unit.cpp`, `objcode.py --upward2 --tier quick`), with the options of `kairn::upward` ([Two limbs](#two-limbs)): the counts of each listing's operations, no contraction, no negated multiplication but the program's own, no call but the products' cold functions. Not with MSVC or clang-cl. |
 | `objcode.upward` | The kernels of the round-up interval (`tests/objcode/upward_unit.cpp`, `objcode.py --upward`), with the options of `kairn::upward`, in the quick tier's configurations of their matrix ([below](#object-code), [The round-up interval](#the-round-up-interval)): no fused multiply-add, no negated multiplication, the multiplications and the maxima asked for, an `fmax` only for each NaN test of two operands on arm64 (`unord`, since 0.4.1) and none for a `max_nl`, no call. |
 | `regression.cases` | The stored cases of `tests/regression/cases.txt` (the cases that found a problem, and those that came closest to a claim, [below](#the-regression-cases)) through every compiled runner of the build, the generator's interpreter, and both runners of the public interface with every form of each public kernel, judged by the oracle (`tests/regression/run.py`). |
+| `experimental.*` | The experimental `Expansion<T, 4>` (label `experimental`, option `KAIRN_EXPERIMENTAL_TESTS`, [below](#the-experimental-header)): its exact checks, the guard of its opt-in, the rules of the tree that keep it apart from the proved code, and the example of its concept page. |
 | `consume.*` | A CMake project that uses Kairn through `add_subdirectory`, and one through `find_package` after `cmake --install`, build and run a kernel. The first (`tests/consume/subproject.cmake`) also checks that Kairn as a subproject prints no line of its own when configured and that `cmake --install` installs nothing of Kairn's; and that both checks can fail: its notice about `kairn::fma`, made necessary by giving the results of its two compile checks on the command line, appears with `--log-level=VERBOSE`, and with `-DKAIRN_INSTALL=ON` the headers are installed. |
 
 The tools' own tests, which test the generator, the oracle and the other tools rather than the
@@ -1810,7 +1811,9 @@ on x86-64, the packing alone fails `F_seq` and `F_packed` of `axpy_2` and `axpy_
 stage B2 of the intervals that make the bounds of a ball of two limbs by the directed sums
 (`ball_to_interval_2`, `ball_hull_2`, `ball_intersection_2`), the midpoint and radius of two limbs
 (`interval_mid_rad_2`, `interval_to_ball_2`) and the split of a ball (`ball_split_1`,
-`ball_split_2`), for `double` and `float`; with Apple clang 21 on AArch64, the scalar functions of
+`ball_split_2`), for `double` and `float`, and the experimental four-limb product `mul_4_4` for
+`double` only (two independent FMAs in one `vfmadd231pd`, measured on 2026-12-10 when the kernel
+was added); with Apple clang 21 on AArch64, the scalar functions of
 `interval_add_2`, `interval_sub_2`, `ball_to_interval_2`, `ball_hull_2`, `ball_intersection_2`,
 `interval_mid_rad_2` and `interval_to_ball_2` for `double` and `float`, in the form of the fix-ups
 that is a call; with GCC 13 on x86-64 and GCC 16 on AArch64, nothing. Their vectorized loops hold
@@ -2630,16 +2633,50 @@ tests that pin each:
 | Clang and Apple clang without `-frounding-math` | builds; the header's results right; `self_test().limitation` set; a checked build's scope reports | the runner `without-options` of every `api.oracle.upward_K.F`, `api.upward.differential.without_options`, `api.upward.moves.without_options` (group 1); `api.upward.self_test.without_options`; `api.upward.checks.unhonored` |
 | x86-64 under Rosetta, and emulators | reported, not gated | `api.upward.rosetta.self_test` and `.moves` (Apple clang on arm64 macOS, built for x86-64 with AVX2 and FMA): on 2026-11-26 both passed under Rosetta on the Mac, and no probe of `moves.cpp` moved. No other emulator was at hand |
 
-## The experimental headers
+## The experimental header
 
-The experimental headers of `kairn/experimental/` are gone: the two-limb header left with step M8 of
+`kairn/experimental/expansion4.hpp`, the experimental `Expansion<T, 4>`, is opt-in and NOT VERIFIED
+([Experimental headers](../concepts/experimental.md)): its four kernels are generated, with claims
+of the status UNVERIFIED, and its tests are all the assurance it has. They have the label
+`experimental` and the option `KAIRN_EXPERIMENTAL_TESTS` (on by default), and they are registered
+with every compiler, MSVC and clang-cl included: on 2026-12-10 they passed, with the four-limb
+kernels' cross-checks and the oracle on the operators, with Apple clang 21 on the Mac, GCC 13 and
+Clang 18 on the Linux machine and MSVC 19.52 on the Windows machine (both tiers; clang-cl was not
+run).
+
+| Test | Checks |
+|---|---|
+| `experimental.expansion4.check` | `tests/experimental/check.cpp` with the build's flags: for `float` and `double` limbs, every operator and function of the type (`+`, `-`, `*` of two four-limb numbers, a four-limb number and a `T` on either side, a four-limb and a two-limb number; `square`) on `KAIRN_EXPERIMENTAL_QUICK_CASES` (20 000) random cases of each of six classes of operands (uniform exponents; close; cancelling one, two or three limbs; ties in the tails; near underflow; near overflow), each result against the exact one, computed in integer arithmetic of 4 608 bits: canonical; when its leading limb is finite, normalized and within the claim of its kernel, whose bound the test computes exactly; when an operand is finite and the claim promises a finite result, finite; after an overflow, the canonical infinity of the right sign. Then every pair of a list of special values against the operation of `T` on the leading limbs; the six comparisons against the exact sign of the difference, on pairs of the classes, on pairs of equal values written in two normalized forms and on those moved by $\pm\eta$; the conversions and their round trips. It prints the largest ratio of each operation to its claim and the largest excess in units of $\eta$. |
+| `experimental.opt_in.expansion4` | A file that includes the header without defining `KAIRN_EXPERIMENTAL_UNVERIFIED` does not compile, with the header's message (`tests/experimental/opt_in.cpp`, through `tests/compile_fail.cmake`); the control defines it and compiles. |
+| `experimental.headers` | `tests/experimental/headers.cmake` reads the tree: each header of `kairn/experimental/` has the banner and the guard; no other header of the library includes one or defines the opt-in, and the CMake package does not name it; every kernel that only the experimental headers call has the status UNVERIFIED in `gen/claims.json`, and its reference page says so and names the header and the opt-in. |
+| `experimental.example` | `docs/examples/cpp/concepts_experimental.cpp`, the example of the concept page, prints the text the page shows. |
+| `consume.*` | The consumer projects build `consume_expansion4` too, a program that opts in and includes the header through `kairn::kairn` and `kairn::fma`, with the warnings as errors. |
+| `full.experimental.expansion4.V.L` | The same check on `KAIRN_EXPERIMENTAL_CASES` (200 000) cases per class, operation and type, with another seed, built at `-O2` and `-O3` (with MSVC, at the build's level), as the build's flags give it (`native`) and with `KAIRN_CHECKS` on (`checked`). |
+
+The kernels go through the oracle as every kernel does, which the tests of the kernels describe:
+`crosscheck.compiled.K.F` for `add_4_4`, `sub_4_4`, `mul_4_4` and `sqr_4`, the interpreter's
+enumerations and samples of the toy formats `_toy_4_4_*` and `_toy_4` of `tests/CMakeLists.txt`
+(which say why their domains are restricted), the emulated format, and `api.oracle.K.F`, whose
+forms (`tests/api/runner.cpp`) are the operators as a client writes them. With the four-limb
+networks the oracle's `normalized(x)` is the chain $x_i = \mathrm{RN}(x_i + x_{i+1})$, and the
+interpreter's toy formats need the chained tails of `gen/kairn_gen/library.py`. The generator's
+own check of its statements (`gen/tests/test_statements.py`) judges them in exact arithmetic on
+normalized quadruples of its small formats, and the brute-force driver plans their enumerations
+(`tests/brute/brute.py`, the shapes `4`, `4_4_sum` and `4_4_product`); no brute-force campaign has
+run them yet. The oracle's adversarial search (`full.search.compiled`) leaves them out: its strata
+are of one and two limbs.
+
+What the tests do not cover: operands that none of them tried. The probe
+(`experiments/expansion4/README.md`) ran the same networks, bit for bit, on $1.2 \cdot 10^{11}$ cases
+of small formats, exhaustive in windows; that is not a proof either.
+
+**The removed headers.** The experimental headers of `kairn/experimental/` of versions 0.5.0 and
+0.6.0 are gone: the two-limb header left with step M8 of
 the [design page of two and four limbs](design/upward-multi.md), for `kairn/upward2.hpp`
 ([Two limbs](#two-limbs)), and the four-limb header and its functions on arrays with step G6 of the
 [four-limb design page](design/upward-k.md), for `kairn/upward4.hpp` ([Four limbs](#four-limbs)).
-Their tests went with them: `tests/experimental/` (label `experimental`: the experiment's exact
-checks, the guard of the opt-in, the check of the tree that kept them apart from the proved code,
-the example of their concept page and a consumer project), the full tier's
-`full.experimental.*`, and the option `KAIRN_EXPERIMENTAL_TESTS`. The exact checks of the four-limb
+Their tests went with them, and those above are new, in the same places and with the same names
+where they do the same thing. The exact checks of the four-limb
 experiment, `experiments/upward4/tests/check.cpp`, became the type's, `tests/api/upward4/check.cpp`;
 the experiment's README keeps its record, and the rest is in the history of the repository.
 

@@ -1,0 +1,4 @@
+op add_4_4 format binary64 stratum under seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(8 u^4|v|) 0; max |z - v|/(u^4|v|) = 0 (|v| >= 2^(4p+4) times the smallest normal)
+real 3.92
+user 3.90
+sys 0.00

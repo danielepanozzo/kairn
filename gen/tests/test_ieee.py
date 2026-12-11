@@ -698,8 +698,10 @@ class CheckedFiles(unittest.TestCase):
     # added, nothing else changed. Then ball_make_2_entry and interval_make_2_entry (rule R3: the
     # constructors of a ball and of an interval on the limbs of two-limb numbers the program gives,
     # each guarded; the owner's decision of 2026-11-23 for the ball): their models and statements
-    # added, nothing else changed.
-    DIGESTS = {'proofs/gen/IeeeModel.v': 'c98b89e3d6c4e1895ebc7e7f4f393225e89bf369318d5fdb277fc05c54cd905b',
+    # added, nothing else changed. Then the experimental kernels of four limbs, add_4_4, sub_4_4,
+    # mul_4_4 and sqr_4 (UNVERIFIED, with no IEEE-model statement): their models added, nothing else
+    # changed; make -C proofs passed on these files.
+    DIGESTS = {'proofs/gen/IeeeModel.v': '3c3894a1ea04e6480157515551777e86a68c042e20b435df22f2486a163c3f4e',
                'proofs/gen/IeeeStatements.v': 'cc71c4dca419259c698563bebecc8f21fb19f308b63e7fa91387d1b7006137b1'}
 
 

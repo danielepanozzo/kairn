@@ -259,6 +259,18 @@ foreach(_level IN LISTS _levels)
   target_compile_definitions(kairn-bench-m2-accuracy-${_level} PRIVATE "KAIRN_BENCH_FLAGS=\"${_flags}\"")
 endforeach()
 
+# kairn-bench-e4-LEVEL (bench/e4.cpp): the experimental Expansion<T, 4> (EXPERIMENTAL, NOT VERIFIED)
+# against Expansion<T, 2> and the probe's prototype (experiments/expansion4/cpp/rn4.hpp), timed;
+# results/expansion4/.
+foreach(_level IN LISTS _levels)
+  add_executable(kairn-bench-e4-${_level} e4.cpp)
+  target_link_libraries(kairn-bench-e4-${_level} PRIVATE kairn::kairn kairn::fma)
+  target_compile_options(kairn-bench-e4-${_level} PRIVATE ${_opt_${_level}} ${_no_contract})
+  string(STRIP "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} ${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_config}} ${_opt_${_level}} ${_no_contract} ${_fma}" _flags)
+  string(REGEX REPLACE " +" " " _flags "${_flags}")
+  target_compile_definitions(kairn-bench-e4-${_level} PRIVATE "KAIRN_BENCH_FLAGS=\"${_flags}\"")
+endforeach()
+
 # kairn-bench-m2-modes-LEVEL (bench/m2_modes.cpp): a loop of additions and one of products timed under
 # each rounding mode, compiled as plain code; no Kairn header.
 foreach(_level IN LISTS _levels)

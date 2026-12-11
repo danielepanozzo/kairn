@@ -1029,10 +1029,14 @@ class Search:
 
 def searched_kernels(claims):
     """The kernels with a quantity to search: an error, upper or encloses entry, or an extends
-    entry (whose core has error entries)."""
+    entry (whose core has error entries). Not those with an input of more than two limbs (the
+    experimental kernels of four limbs, UNVERIFIED), which the strata of the search do not
+    describe: Problem refuses them when they are named."""
     out = []
     for name, k in claims.kernels.items():
         kinds = {e.kind for e in k.ensures}
+        if any(l > 2 for _n, l in k.inputs):
+            continue
         if kinds & set(SEARCHED) or "extends" in kinds:
             out.append(name)
     return sorted(out)

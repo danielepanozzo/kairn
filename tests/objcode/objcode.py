@@ -831,7 +831,10 @@ def control_counts(tools, workdir, expected, limb_types, folds=None):
 # call it) and in the midpoint and radius of two limbs (two add_ball_2_2 of independent
 # differences: interval_mid_rad_2 and interval_to_ball_2); Clang on x86-64 also in the split of a
 # ball, whose two ball sums are independent (ball_split_1, ball_split_2; measured with Clang 18 and
-# Apple clang 21, GCC 13 and GCC 16 packing none). An entry
+# Apple clang 21, GCC 13 and GCC 16 packing none). Clang 18 on x86-64 also packs two independent
+# FMAs of the experimental four-limb product mul_4_4 into one vfmadd231pd, for double only
+# (VECTORIZED_SCALAR_DOUBLE; measured when the kernel was added, Apple clang 21 and GCC 13 packing
+# none). An entry
 # that stops holding, a compiler that stops packing or another that starts, fails the control: the
 # table is what we know, not what we expect. It is what we know of the VERSIONS measured: of
 # another version, or of a compiler never measured (clang-cl, Clang on AArch64), the control
@@ -845,6 +848,7 @@ VECTORIZED_SCALAR = {'clang x86-64': ('acc_mul_1', 'acc_mul_entry_1', 'ball_from
                                       'ball_split_2'),
                      'apple clang aarch64': ('interval_add_2', 'interval_sub_2', 'ball_to_interval_2', 'ball_hull_2',
                                              'ball_intersection_2', 'interval_mid_rad_2', 'interval_to_ball_2')}
+VECTORIZED_SCALAR_DOUBLE = {'clang x86-64': ('mul_4_4',)}
 
 
 def vectorized_failures(tools, packed):
@@ -864,7 +868,8 @@ def vectorized_failures(tools, packed):
         return sorted([f'fold {fold} {form} double' for fold in ('axpy_2', 'axpy_2_entry') for form in forms]
                       + ['fold axpy_2_entry lanes double']
                       + [f'scalar {t} {k} (scalar)' for k in VECTORIZED_SCALAR['clang x86-64']
-                         for t in ('double', 'float')])
+                         for t in ('double', 'float')]
+                      + [f'scalar double {k} (scalar)' for k in VECTORIZED_SCALAR_DOUBLE['clang x86-64']])
     if tools.apple and machine in ('arm64', 'aarch64'):
         if tools.major not in RECORDED_VERSIONS['apple clang aarch64']:
             return None

@@ -1,0 +1,13 @@
+mode win op add p 3 G 2 lo -19 (emin -122)
+expansions: 17204 first operands, 688161 second operands
+cases 11617731344 not-normalized 0 above-published(8 u^4|v|) 0 v=0,z!=0 0 rounded-below-normal 0
+max |z - v|/(u^4 |v|) = 1.46233
+ratio histogram: >0.5 1865242, >1 19408, >2 0, >4 0, >8 0, >16 0, >64 0, >256 0
+worst case:
+  x = 1 0.125 0.015625 0.001953125
+  y = -0.4375 -0.0234375 0.001953125 0.000244140625
+  z = 0.75 -0.0625 -0.00390625 0
+  normalized(z) = 1, |z - v|/(u^4 |v|) = 1.46233
+real 346.56
+user 16587.22
+sys 1.50

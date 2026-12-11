@@ -2761,6 +2761,129 @@ Definition to_nearest_2 (x0 x1 : float) : float :=
   let t := x0 in
   t.
 
+(* add_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound). *)
+Definition add_4_4 (x0 x1 x2 x3 y0 y1 y2 y3 : float) : float * float * float * float :=
+  let '(a, b) := two_sum x0 y0 in
+  let '(c, d) := two_sum x1 y1 in
+  let '(e, f) := two_sum x2 y2 in
+  let '(g, h) := two_sum x3 y3 in
+  let '(av1, cv1) := fast_two_sum a c in
+  let bv1 := add b h in
+  let '(dv1, ev1) := two_sum d e in
+  let '(fv1, gv1) := two_sum f g in
+  let '(bv2, gv2) := two_sum bv1 gv1 in
+  let '(cv2, dv2) := fast_two_sum cv1 dv1 in
+  let '(ev2, fv2) := two_sum ev1 fv1 in
+  let '(av2, cv3) := fast_two_sum av1 cv2 in
+  let '(dv3, ev3) := fast_two_sum dv2 ev2 in
+  let '(bv3, dv4) := two_sum bv2 dv3 in
+  let '(cv4, gv3) := fast_two_sum cv3 gv2 in
+  let ev4 := add ev3 fv2 in
+  let '(bv4, cv5) := two_sum bv3 cv4 in
+  let '(dv5, ev5) := two_sum dv4 ev4 in
+  let '(av3, bv5) := fast_two_sum av2 bv4 in
+  let '(cv6, dv6) := two_sum cv5 dv5 in
+  let ev6 := add ev5 gv3 in
+  let '(bv6, cv7) := fast_two_sum bv5 cv6 in
+  let '(dv7, ev7) := two_sum dv6 ev6 in
+  let '(av4, bv7) := fast_two_sum av3 bv6 in
+  let '(cv8, dv8) := fast_two_sum cv7 dv7 in
+  let '(bv8, cv9) := fast_two_sum bv7 cv8 in
+  let dv9 := add dv8 ev7 in
+  let '(z0, bv9) := fast_two_sum av4 bv8 in
+  let '(cv10, dv10) := fast_two_sum cv9 dv9 in
+  let '(z1, cv11) := fast_two_sum bv9 cv10 in
+  let '(z2, z3) := fast_two_sum cv11 dv10 in
+  (z0, z1, z2, z3).
+
+(* mul_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfmul; FPANVerifier mul444, its bound); level 3 as one FMA chain (Kairn). *)
+Definition mul_4_4 (x0 x1 x2 x3 y0 y1 y2 y3 : float) : float * float * float * float :=
+  let '(p00, e00) := two_prod x0 y0 in
+  let '(p01, e01) := two_prod x0 y1 in
+  let '(p10, e10) := two_prod x1 y0 in
+  let '(p02, e02) := two_prod x0 y2 in
+  let '(p11, e11) := two_prod x1 y1 in
+  let '(p20, e20) := two_prod x2 y0 in
+  let q1 := prod x2 y1 in
+  let q2 := fma x1 y2 q1 in
+  let q3 := fma x3 y0 q2 in
+  let p03 := fma x0 y3 q3 in
+  let '(p01v1, p10v1) := two_sum p01 p10 in
+  let '(e01v1, e10v1) := two_sum e01 e10 in
+  let '(p02v1, p20v1) := two_sum p02 p20 in
+  let e02v1 := add e02 e20 in
+  let '(e00v1, p01v2) := two_sum e00 p01v1 in
+  let '(e01v2, p11v1) := two_sum e01v1 p11 in
+  let e10v2 := add e10v1 e02v1 in
+  let p20v2 := add p20v1 e11 in
+  let '(p00v1, e00v2) := fast_two_sum p00 e00v1 in
+  let '(p01v3, p10v2) := fast_two_sum p01v2 p10v1 in
+  let '(e01v3, p02v2) := two_sum e01v2 p02v1 in
+  let e10v3 := add e10v2 p03 in
+  let p11v2 := add p11v1 p20v2 in
+  let '(p01v4, e01v4) := two_sum p01v3 e01v3 in
+  let p10v3 := add p10v2 p11v2 in
+  let e10v4 := add e10v3 p02v2 in
+  let p10v4 := add p10v3 e01v4 in
+  let '(p01v5, p10v5) := two_sum p01v4 p10v4 in
+  let '(e00v3, p01v6) := two_sum e00v2 p01v5 in
+  let p10v6 := add p10v5 e10v4 in
+  let '(p00v2, e00v4) := fast_two_sum p00v1 e00v3 in
+  let '(p01v7, p10v7) := two_sum p01v6 p10v6 in
+  let '(e00v5, p01v8) := two_sum e00v4 p01v7 in
+  let '(p00v3, e00v6) := fast_two_sum p00v2 e00v5 in
+  let '(p01v9, p10v8) := fast_two_sum p01v8 p10v7 in
+  let '(e00v7, p01v10) := fast_two_sum e00v6 p01v9 in
+  let '(z0, e00v8) := fast_two_sum p00v3 e00v7 in
+  let '(p01v11, p10v9) := fast_two_sum p01v10 p10v8 in
+  let '(z1, p01v12) := fast_two_sum e00v8 p01v11 in
+  let '(z2, z3) := fast_two_sum p01v12 p10v9 in
+  (z0, z1, z2, z3).
+
+(* sqr_4: MultiFloats.jl mfsqr (no published bound; the product's constant claimed). *)
+Definition sqr_4 (x0 x1 x2 x3 : float) : float * float * float * float :=
+  let d1 := prod x1 up_bound_dot_1_2 in
+  let d2 := prod x2 up_bound_dot_1_2 in
+  let d3 := prod x3 up_bound_dot_1_2 in
+  let '(p00, e00) := two_prod x0 x0 in
+  let '(p01, e01) := two_prod x0 d1 in
+  let '(p02, e02) := two_prod x0 d2 in
+  let '(p11, e11) := two_prod x1 x1 in
+  let '(e00v1, p01v1) := two_sum e00 p01 in
+  let '(e01v1, p11v1) := two_sum e01 p11 in
+  let '(p00v1, e00v2) := fast_two_sum p00 e00v1 in
+  let '(e01v2, p02v1) := two_sum e01v1 p02 in
+  let p11v2 := add p11v1 e11 in
+  let '(p01v2, e01v3) := two_sum p01v1 e01v2 in
+  let t1 := add p11v2 e01v3 in
+  let '(p01v3, p10) := two_sum p01v2 t1 in
+  let '(e00v3, p01v4) := two_sum e00v2 p01v3 in
+  let m1 := prod x1 d2 in
+  let l3 := fma x0 d3 m1 in
+  let t2 := add e02 l3 in
+  let t3 := add t2 p02v1 in
+  let p10v1 := add p10 t3 in
+  let '(p00v2, e00v4) := fast_two_sum p00v1 e00v3 in
+  let '(p01v5, p10v2) := two_sum p01v4 p10v1 in
+  let '(e00v5, p01v6) := two_sum e00v4 p01v5 in
+  let '(p00v3, e00v6) := fast_two_sum p00v2 e00v5 in
+  let '(p01v7, p10v3) := fast_two_sum p01v6 p10v2 in
+  let '(e00v7, p01v8) := fast_two_sum e00v6 p01v7 in
+  let '(z0, e00v8) := fast_two_sum p00v3 e00v7 in
+  let '(p01v9, p10v4) := fast_two_sum p01v8 p10v3 in
+  let '(z1, p01v10) := fast_two_sum e00v8 p01v9 in
+  let '(z2, z3) := fast_two_sum p01v10 p10v4 in
+  (z0, z1, z2, z3).
+
+(* sub_4_4: add_4_4 on -y. *)
+Definition sub_4_4 (x0 x1 x2 x3 y0 y1 y2 y3 : float) : float * float * float * float :=
+  let n0 := neg y0 in
+  let n1 := neg y1 in
+  let n2 := neg y2 in
+  let n3 := neg y3 in
+  let '(z0, z1, z2, z3) := add_4_4 x0 x1 x2 x3 n0 n1 n2 n3 in
+  (z0, z1, z2, z3).
+
 End IeeeKernels.
 
 (** * The kernels that are straight-line programs *)

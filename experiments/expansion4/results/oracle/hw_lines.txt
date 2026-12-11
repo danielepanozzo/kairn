@@ -1,0 +1,213 @@
+kairn-oracle check: FAIL
+  claims: experiments/expansion4/claims/expansion4.json
+  4800 cases: 4192 passed, 481 failed, 0 invalid, 127 non-finite (0 of them in a lower limb only, 0 with an exact result beyond Omega), 0 suspicious, 0 out of scope (precision below min_precision)
+
+== add_4_4 binary32
+  tag               cases     judged   failed  invalid nonfinite   susp    oos
+  cancel              100        100        0        0         0      0      0
+  close               100        100        0        0         0      0      0
+  over                100         91        0        0         9      0      0
+  ties                100        100        0        0         0      0      0
+  under               100        100        0        0         0      0      0
+  uniform             100        100        0        0         0      0      0
+  (all)               600        591        0        0         9      0      0
+  normalized(z): 591 applicable, 0 failures
+  error(z) form R, c=8, k=4, t=0 [bound evaluated from c and t (format not in instances)]: 591 applicable, 0 failures
+    largest error/allowed: 0.015625 = 9903520314283042199192993792/633825205666783917455481765887 at
+      add_4_4 binary32 0x1.fffffcp+3 -0x1p-21 -0x1p-45 -0x1p-69 0x1.fffffcp-73 0x0p+0 0x0p+0 0x0p+0 #ties:309 -> 0x1.fffffcp+3 -0x1p-21 -0x1p-45 -0x1.cp-70
+    (a) largest |err|/(u^k rho) where u^k rho >= 2^24 eta: 0.125 = 79228162514264337593543950336/633825205666783917455481765887
+      add_4_4 binary32 0x1.fffffcp+3 -0x1p-21 -0x1p-45 -0x1p-69 0x1.fffffcp-73 0x0p+0 0x0p+0 0x0p+0 #ties:309 -> 0x1.fffffcp+3 -0x1p-21 -0x1p-45 -0x1.cp-70
+    (b) largest (|err| - c u^k rho)/eta: 0 = 0 at
+      add_4_4 binary32 0x1.fffffep-5 -0x1p-32 -0x1.000002p-65 -0x1p-91 -0x1.fffffep-5 0x1p-32 0x1.000002p-65 0x1p-91 #cancel:44 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+
+== add_4_4 binary64
+  tag               cases     judged   failed  invalid nonfinite   susp    oos
+  cancel              100        100        0        0         0      0      0
+  close               100        100        0        0         0      0      0
+  over                100         95        0        0         5      0      0
+  ties                100        100        0        0         0      0      0
+  under               100        100        0        0         0      0      0
+  uniform             100        100        0        0         0      0      0
+  (all)               600        595        0        0         5      0      0
+  normalized(z): 595 applicable, 0 failures
+  error(z) form R, c=8, k=4, t=0 [bound evaluated from c and t (format not in instances)]: 595 applicable, 0 failures
+    largest error/allowed: 0.0622559 = 1916410747543447964188959341311174179437...1434952194751745430145456751800152489985 at
+      add_4_4 binary64 0x1p+4 0x1p-49 0x1p-102 -0x1.fffffffffffffp-158 0x1.fffffffffffffp-156 0x1.02p-210 -0x1.e19eb0381577p-265 0x1.0000000000001p-321 #uniform:504 -> 0x1p+4 0x1p-49 0x1p-102 0x1.8p-156
+    (a) largest |err|/(u^k rho) where u^k rho >= 2^53 eta: 0.498047 = 1533128598034758371351167473048939343550...1434952194751745430145456751800152489985
+      add_4_4 binary64 0x1p+4 0x1p-49 0x1p-102 -0x1.fffffffffffffp-158 0x1.fffffffffffffp-156 0x1.02p-210 -0x1.e19eb0381577p-265 0x1.0000000000001p-321 #uniform:504 -> 0x1p+4 0x1p-49 0x1p-102 0x1.8p-156
+    (b) largest (|err| - c u^k rho)/eta: 0 = 0 at
+      add_4_4 binary64 0x1.0000000000001p-20 -0x1.ffffffffffffep-76 -0x1.fffffffffffffp-131 -0x1.9f2bd698ab246p-185 -0x1.0000000000001p-20 0x1.ffffffffffffep-76 0x1.fffffffffffffp-131 0x1.9f2bd698ab246p-185 #cancel:344 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+
+== mul_4_4 binary32
+  tag               cases     judged   failed  invalid nonfinite   susp    oos
+  cancel              100        100        0        0         0      0      0
+  close               100        100        0        0         0      0      0
+  over                100         90        0        0        10      0      0
+  ties                100        100        0        0         0      0      0
+  under               100        100       76        0         0      0      0
+  uniform             100        100        4        0         0      0      0
+  (all)               600        590       80        0        10      0      0
+          80  error above bound (error(z) form R, c=256, k=4, t=0)
+  normalized(z): 590 applicable, 0 failures
+  error(z) form R, c=256, k=4, t=0 [bound evaluated from c and t (format not in instances)]: 590 applicable, 80 failures
+    largest error/allowed: 3.09485e+26 = 309485009821345068724781056 at
+      mul_4_4 binary32 -0x1.fffffep-54 0x1.fffffep-88 0x1.2p-114 0x1p-138 0x1.fffffep-98 0x1.000004p-123 0x1p-148 0x0p+0 #under:4 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+    (a) largest |err|/(u^k rho) where u^k rho >= 2^24 eta: 1.24982 = 2993082641673969168000059504579864469327...1922989960021900198302652834390346825745
+      mul_4_4 binary32 -0x1.00001p+13 -0x1.fffffcp-12 -0x1.000002p-37 0x1.fffffcp-63 0x1.0008p+13 -0x1.000002p-12 -0x1.fffffcp-37 0x1p-63 #cancel:350 -> -0x1.00081p+26 -0x1.010fe8p+1 -0x1.ff8f46p-25 -0x1.00316p-50
+    (b) largest (|err| - c u^k rho)/eta: 1.26408 = 9459001620767289792095994550170307891953...3422294120286634350736906063837462003712 at
+      mul_4_4 binary32 0x1.000002p-10 0x1.444ae4p-37 0x1.cb848p-64 0x0p+0 -0x1.000002p-57 0x1.fffffcp-82 -0x1p-108 -0x1.fffep-134 #under:322 -> -0x1.000004p-67 0x1.aeed3ep-92 0x1.824466p-118 0x1.3p-143
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary32 0x1.fffffep-33 -0x1.fffffep-59 0x1.d21edcp-106 0x1.ffffcp-131 0x1.000002p-37 -0x1.fffffcp-64 -0x1.a4b40cp-105 0x1p-129 #uniform:84 -> 0x1p-69 0x1.fffffap-95 0x1.fffccp-122 -0x1.8p-147
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary32 -0x1.000002p-34 0x1.000002p-91 0x1.9465aap-116 0x1p-141 0x1.ee2efep-37 0x0p+0 0x0p+0 0x0p+0 #uniform:156 -> -0x1.ee2f02p-71 0x1.1d102p-98 0x1.ee2fp-128 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary32 0x1.de24d6p-27 -0x1.000002p-58 0x1.fffffep-85 -0x1p-111 -0x1.000002p-40 0x1.fffffep-67 0x1p-139 0x0p+0 #uniform:222 -> -0x1.de24dap-67 0x1.7a7f12p-92 0x1.eed95p-120 0x1.cp-145
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary32 0x1.000002p-29 -0x1.8d41fep-56 0x1.fffffep-81 -0x1.6b98p-136 0x1.f61e4ep-35 0x1.000002p-62 -0x1.7c61acp-107 -0x1p-131 #uniform:390 -> 0x1.f61e52p-64 -0x1.54a4c4p-90 -0x1.15696p-115 0x1.1ep-142
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary32 -0x1.fffffep-54 0x1.fffffep-88 0x1.2p-114 0x1p-138 0x1.fffffep-98 0x1.000004p-123 0x1p-148 0x0p+0 #under:4 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+
+== mul_4_4 binary64
+  tag               cases     judged   failed  invalid nonfinite   susp    oos
+  cancel              100        100        0        0         0      0      0
+  close               100        100        0        0         0      0      0
+  over                100         87        0        0        13      0      0
+  ties                100        100        0        0         0      0      0
+  under               100        100       81        0         0      0      0
+  uniform             100        100        0        0         0      0      0
+  (all)               600        587       81        0        13      0      0
+          81  error above bound (error(z) form R, c=256, k=4, t=0)
+  normalized(z): 587 applicable, 0 failures
+  error(z) form R, c=256, k=4, t=0 [bound evaluated from c and t (format not in instances)]: 587 applicable, 81 failures
+    largest error/allowed: 2.5711e+61 = 25711008708143844408671393477458601640355247900524685364822016 at
+      mul_4_4 binary64 0x1.fffffffffffffp-530 0x0p+0 0x0p+0 0x0p+0 0x1.0000000000008p-579 0x1p-632 0x1.0000000008p-788 0x1.88be54a2e30ep-843 #under:16 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+    (a) largest |err|/(u^k rho) where u^k rho >= 2^53 eta: 1.33568 = 7197084694990809436925103910905416229428...7807128975327289735220468497586174534317
+      mul_4_4 binary64 -0x1.e109dd51a1942p+509 0x1p+456 0x1.fffffffffffffp+402 0x1.000004p+347 0x1.001p+514 0x1.ffffffffffffep+460 -0x1.2ab8b0c8fd156p+404 -0x1p+351 #over:485 -> -0x1.e127edef76ae4p+1023 -0x1.273baa34327e2p+965 0x1.4e30c472fac66p+911 -0x1.d4dd42757dep+857
+    (b) largest (|err| - c u^k rho)/eta: 0.894976 = 5642213140547977495368146150649593342856...5369782628260078158650252906047844909056 at
+      mul_4_4 binary64 -0x1.62d6c9acdd716p-434 0x1p-487 0x1p-540 0x1p-596 -0x1.0000000000001p-480 -0x1.fffffffffffffp-540 -0x1.0000000000001p-607 -0x1p-662 #under:40 -> 0x1.62d6c9acdd717p-914 -0x1.a6388bfc8d3c9p-970 -0x1.98b500ffd286cp-1024 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary64 -0x1.fffffffffffffp-547 0x1.fffffffffffffp-697 0x1.008p-751 0x1.04p-805 -0x1.7e985cddb2dadp-469 0x1.0000000000008p-539 0x1.fffffffffffffp-611 0x0p+0 #under:4 -> 0x1.7e985cddb2dacp-1015 0x1p-1069 0x0p+0 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary64 0x1.fffffffffffffp-530 0x0p+0 0x0p+0 0x0p+0 0x1.0000000000008p-579 0x1p-632 0x1.0000000008p-788 0x1.88be54a2e30ep-843 #under:16 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary64 0x1.80c7cddc2b3e9p-423 -0x1p-566 -0x1.7919f38e0cd0cp-621 0x1.ffffffffffffep-675 0x1.7dce397edfbefp-470 0x1.0000000000001p-525 0x1.ffffffffffffep-580 0x1.ffffffffffffep-635 #under:22 -> 0x1.1eefaa49c180ap-892 0x1.a011511318009p-946 -0x1.1f063eace1cebp-1000 -0x1.36aa5p-1054
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary64 -0x1.62d6c9acdd716p-434 0x1p-487 0x1p-540 0x1p-596 -0x1.0000000000001p-480 -0x1.fffffffffffffp-540 -0x1.0000000000001p-607 -0x1p-662 #under:40 -> 0x1.62d6c9acdd717p-914 -0x1.a6388bfc8d3c9p-970 -0x1.98b500ffd286cp-1024 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mul_4_4 binary64 -0x1.0000000000004p-536 0x1.fffffffffffffp-590 -0x1.ffffffffffffep-657 0x1.000000000001p-712 0x1.0000000000001p-441 0x1.ffffffffffffep-497 0x1p-550 -0x1.ffffffffffffep-606 #under:46 -> -0x1.0000000000005p-977 0x1.8p-1031 0x0p+0 0x0p+0
+
+== mulf_4_4 binary32
+  tag               cases     judged   failed  invalid nonfinite   susp    oos
+  cancel              100        100        0        0         0      0      0
+  close               100        100        0        0         0      0      0
+  over                100         90        0        0        10      0      0
+  ties                100        100        0        0         0      0      0
+  under               100        100       76        0         0      0      0
+  uniform             100        100        4        0         0      0      0
+  (all)               600        590       80        0        10      0      0
+          80  error above bound (error(z) form R, c=256, k=4, t=0)
+  normalized(z): 590 applicable, 0 failures
+  error(z) form R, c=256, k=4, t=0 [bound evaluated from c and t (format not in instances)]: 590 applicable, 80 failures
+    largest error/allowed: 3.09485e+26 = 309485009821345068724781056 at
+      mulf_4_4 binary32 -0x1.fffffep-54 0x1.fffffep-88 0x1.2p-114 0x1p-138 0x1.fffffep-98 0x1.000004p-123 0x1p-148 0x0p+0 #under:4 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+    (a) largest |err|/(u^k rho) where u^k rho >= 2^24 eta: 1.24956 = 3509172686031531692710007970108683898260...8922930139063197188412328143698571646293
+      mulf_4_4 binary32 -0x1.fffffcp-9 -0x1.fe737ap-34 0x1.de5908p-59 0x1.fffffcp-84 -0x1.000002p-9 0x1.fffffcp-34 0x1p-60 0x1.000004p-108 #close:481 -> 0x1.fffffep-18 0x1.fe737ap-43 0x1.1e8dd2p-68 0x1.37afe8p-93
+    (b) largest (|err| - c u^k rho)/eta: 1.26408 = 9459001620767289792095994550170307891953...3422294120286634350736906063837462003712 at
+      mulf_4_4 binary32 0x1.000002p-10 0x1.444ae4p-37 0x1.cb848p-64 0x0p+0 -0x1.000002p-57 0x1.fffffcp-82 -0x1p-108 -0x1.fffep-134 #under:322 -> -0x1.000004p-67 0x1.aeed3ep-92 0x1.824466p-118 0x1.3p-143
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary32 0x1.fffffep-33 -0x1.fffffep-59 0x1.d21edcp-106 0x1.ffffcp-131 0x1.000002p-37 -0x1.fffffcp-64 -0x1.a4b40cp-105 0x1p-129 #uniform:84 -> 0x1p-69 0x1.fffffap-95 0x1.fffccp-122 -0x1.8p-147
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary32 -0x1.000002p-34 0x1.000002p-91 0x1.9465aap-116 0x1p-141 0x1.ee2efep-37 0x0p+0 0x0p+0 0x0p+0 #uniform:156 -> -0x1.ee2f02p-71 0x1.1d102p-98 0x1.ee2fp-128 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary32 0x1.de24d6p-27 -0x1.000002p-58 0x1.fffffep-85 -0x1p-111 -0x1.000002p-40 0x1.fffffep-67 0x1p-139 0x0p+0 #uniform:222 -> -0x1.de24dap-67 0x1.7a7f12p-92 0x1.eed95p-120 0x1.cp-145
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary32 0x1.000002p-29 -0x1.8d41fep-56 0x1.fffffep-81 -0x1.6b98p-136 0x1.f61e4ep-35 0x1.000002p-62 -0x1.7c61acp-107 -0x1p-131 #uniform:390 -> 0x1.f61e52p-64 -0x1.54a4c4p-90 -0x1.15696p-115 0x1.1ep-142
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary32 -0x1.fffffep-54 0x1.fffffep-88 0x1.2p-114 0x1p-138 0x1.fffffep-98 0x1.000004p-123 0x1p-148 0x0p+0 #under:4 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+
+== mulf_4_4 binary64
+  tag               cases     judged   failed  invalid nonfinite   susp    oos
+  cancel              100        100        0        0         0      0      0
+  close               100        100        0        0         0      0      0
+  over                100         87        0        0        13      0      0
+  ties                100        100        0        0         0      0      0
+  under               100        100       81        0         0      0      0
+  uniform             100        100        0        0         0      0      0
+  (all)               600        587       81        0        13      0      0
+          81  error above bound (error(z) form R, c=256, k=4, t=0)
+  normalized(z): 587 applicable, 0 failures
+  error(z) form R, c=256, k=4, t=0 [bound evaluated from c and t (format not in instances)]: 587 applicable, 81 failures
+    largest error/allowed: 2.5711e+61 = 25711008708143844408671393477458601640355247900524685364822016 at
+      mulf_4_4 binary64 0x1.fffffffffffffp-530 0x0p+0 0x0p+0 0x0p+0 0x1.0000000000008p-579 0x1p-632 0x1.0000000008p-788 0x1.88be54a2e30ep-843 #under:16 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+    (a) largest |err|/(u^k rho) where u^k rho >= 2^53 eta: 1.69074 = 8868418205263950152233826275520236325317...6460719470981299502167699714404410870447
+      mulf_4_4 binary64 -0x1.000000000002p+512 -0x1.ffffffffffffep+458 -0x1p+405 -0x1.1eea02b2b93ap+350 -0x1.e44c28911362fp+510 -0x1p+456 -0x1p+403 -0x1.a5b05ce3af4bbp+341 #over:209 -> 0x1.e44c28911366dp+1022 -0x1.1153665427c04p+968 0x1.4c6e19331764cp+913 0x1.1099461d1a8p+857
+    (b) largest (|err| - c u^k rho)/eta: 0.894976 = 5642213140547977495368146150649593342856...5369782628260078158650252906047844909056 at
+      mulf_4_4 binary64 -0x1.62d6c9acdd716p-434 0x1p-487 0x1p-540 0x1p-596 -0x1.0000000000001p-480 -0x1.fffffffffffffp-540 -0x1.0000000000001p-607 -0x1p-662 #under:40 -> 0x1.62d6c9acdd717p-914 -0x1.a6388bfc8d3c9p-970 -0x1.98b500ffd286cp-1024 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary64 -0x1.fffffffffffffp-547 0x1.fffffffffffffp-697 0x1.008p-751 0x1.04p-805 -0x1.7e985cddb2dadp-469 0x1.0000000000008p-539 0x1.fffffffffffffp-611 0x0p+0 #under:4 -> 0x1.7e985cddb2dacp-1015 0x1p-1069 0x0p+0 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary64 0x1.fffffffffffffp-530 0x0p+0 0x0p+0 0x0p+0 0x1.0000000000008p-579 0x1p-632 0x1.0000000008p-788 0x1.88be54a2e30ep-843 #under:16 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary64 0x1.80c7cddc2b3e9p-423 -0x1p-566 -0x1.7919f38e0cd0cp-621 0x1.ffffffffffffep-675 0x1.7dce397edfbefp-470 0x1.0000000000001p-525 0x1.ffffffffffffep-580 0x1.ffffffffffffep-635 #under:22 -> 0x1.1eefaa49c180ap-892 0x1.a011511318009p-946 -0x1.1f063eace1cebp-1000 -0x1.36aa5p-1054
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary64 -0x1.62d6c9acdd716p-434 0x1p-487 0x1p-540 0x1p-596 -0x1.0000000000001p-480 -0x1.fffffffffffffp-540 -0x1.0000000000001p-607 -0x1p-662 #under:40 -> 0x1.62d6c9acdd717p-914 -0x1.a6388bfc8d3c9p-970 -0x1.98b500ffd286cp-1024 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    mulf_4_4 binary64 -0x1.0000000000004p-536 0x1.fffffffffffffp-590 -0x1.ffffffffffffep-657 0x1.000000000001p-712 0x1.0000000000001p-441 0x1.ffffffffffffep-497 0x1p-550 -0x1.ffffffffffffep-606 #under:46 -> -0x1.0000000000005p-977 0x1.8p-1031 0x0p+0 0x0p+0
+
+== sqr_4 binary32
+  tag               cases     judged   failed  invalid nonfinite   susp    oos
+  cancel              100        100        0        0         0      0      0
+  close               100        100        0        0         0      0      0
+  over                100         71        0        0        29      0      0
+  ties                100        100        0        0         0      0      0
+  under               100        100       69        0         0      0      0
+  uniform             100        100       11        0         0      0      0
+  (all)               600        571       80        0        29      0      0
+          80  error above bound (error(z) form R, c=256, k=4, t=0)
+  normalized(z): 571 applicable, 0 failures
+  error(z) form R, c=256, k=4, t=0 [bound evaluated from c and t (format not in instances)]: 571 applicable, 80 failures
+    largest error/allowed: 3.09485e+26 = 309485009821345068724781056 at
+      sqr_4 binary32 0x1p-87 0x0p+0 0x0p+0 0x0p+0 #under:16 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+    (a) largest |err|/(u^k rho) where u^k rho >= 2^24 eta: 1.63216 = 4098091916398391706345984265697639453285...7983394588956979022238492112871572149089
+      sqr_4 binary32 0x1p+15 0x1p-9 0x1p-33 -0x1.78ab3cp-60 #close:145 -> 0x1.000002p+30 0x1.8p-17 0x1.a1d53p-42 0x0p+0
+    (b) largest (|err| - c u^k rho)/eta: 0.970491 = 4647726677604329855011477591912050715498...9026823698344598447161988085597568237568 at
+      sqr_4 binary32 0x1.fffffcp-42 0x1.976e52p-69 0x1.e8643cp-94 0x1p-118 #under:196 -> 0x1.fffff8p-83 0x1.976e7p-109 -0x1.334p-136 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary32 -0x1.a80ea2p-39 0x1.33c5fap-65 0x1.fffffcp-90 0x1p-114 #uniform:18 -> 0x1.5f383cp-77 0x1.dcd712p-104 -0x1.06124p-130 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary32 -0x1p-40 -0x1p-64 -0x1p-88 0x1p-114 #uniform:66 -> 0x1.000002p-80 0x1.8p-127 0x0p+0 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary32 -0x1.000002p-34 -0x1.2p-63 -0x1.fffffep-89 -0x1.ea68ecp-114 #uniform:114 -> 0x1.000004p-68 0x1.200042p-96 0x1.8a2002p-121 -0x1.cp-147
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary32 -0x1.04p-36 -0x1.281cacp-62 0x1.fffffcp-113 0x1p-137 #uniform:234 -> 0x1.081p-72 0x1.2cbd1ep-97 0x1.b5a094p-122 -0x1p-148
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary32 0x1.7077fp-37 -0x1p-61 0x1.a9a03cp-87 0x1.fffffcp-114 #uniform:330 -> 0x1.092c84p-73 -0x1.5fddbcp-99 0x1.9276f4p-125 0x1p-149
+
+== sqr_4 binary64
+  tag               cases     judged   failed  invalid nonfinite   susp    oos
+  cancel              100        100        0        0         0      0      0
+  close               100        100        0        0         0      0      0
+  over                100         62        0        0        38      0      0
+  ties                100        100        0        0         0      0      0
+  under               100        100       79        0         0      0      0
+  uniform             100        100        0        0         0      0      0
+  (all)               600        562       79        0        38      0      0
+          79  error above bound (error(z) form R, c=256, k=4, t=0)
+  normalized(z): 562 applicable, 0 failures
+  error(z) form R, c=256, k=4, t=0 [bound evaluated from c and t (format not in instances)]: 562 applicable, 79 failures
+    largest error/allowed: 2.5711e+61 = 25711008708143844408671393477458601640355247900524685364822016 at
+      sqr_4 binary64 -0x1.ab8fcc7b8b11cp-544 0x0p+0 0x0p+0 0x0p+0 #under:10 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+    (a) largest |err|/(u^k rho) where u^k rho >= 2^53 eta: 1.48919 = 1198792505467059623255178495917120238322...0694083509925780335630776756056503873369
+      sqr_4 binary64 -0x1.5cf61a60fa198p+13 0x1p-40 0x1p-93 0x1.afcf7e0bceedbp-147 #uniform:96 -> 0x1.dbae044e5d0dcp+26 -0x1.43ac303f17587p-30 0x1.84f2cf82f33f6p-86 0x1.b169631671f8p-140
+    (b) largest (|err| - c u^k rho)/eta: 0.673998 = 9475813966861296564479564929565900542817...0025831423419686528151609940203637047296 at
+      sqr_4 binary64 -0x1.963c64d175c5dp-484 0x1.0000000000001p-539 -0x1.0000008p-594 -0x1.0000000000001p-649 #under:160 -> 0x1.4251cf03e5b97p-967 0x1.b093831864562p-1021 0x1p-1074 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary64 -0x1.ffffffffffffep-510 -0x1.fffffffffffffp-564 0x1.ffffffffffffep-619 -0x1.ffffffffffffep-684 #under:4 -> 0x1.ffffffffffffdp-1019 0x0p+0 0x0p+0 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary64 -0x1.ab8fcc7b8b11cp-544 0x0p+0 0x0p+0 0x0p+0 #under:10 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary64 0x1p-556 0x1p-696 0x1.fffffffffffffp-752 -0x1p-902 #under:16 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary64 -0x1.ffffffffffffep-547 0x1p-600 -0x1.6776e3d47d2d9p-655 -0x1.00000000008p-711 #under:22 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+  FAILURE: error above bound (error(z) form R, c=256, k=4, t=0)
+    sqr_4 binary64 -0x1p-549 0x1.0000000008p-705 0x1.88be54a2e30ep-760 -0x1.0000000000001p-816 #under:28 -> 0x0p+0 0x0p+0 0x0p+0 0x0p+0

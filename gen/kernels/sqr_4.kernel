@@ -1,0 +1,50 @@
+# The four-limb square: MultiFloats.jl's mfsqr (MIT), its doublings written prod(x, const up(2)) and
+# its plain product of level 3 prod(x1, 2 x2), the FMA kept; 93 operations. UNVERIFIED, and with NO
+# PUBLISHED BOUND: the constant 256 is the product's, claimed by Kairn from the tests (at most
+# 10.1 u^4 x^2 seen away from underflow); the term 3 eta counts its six roundings of a product (the
+# four TwoProds' error terms, prod(x1, d2) and the FMA; the doublings are exact) at eta/2 each, as for
+# mul_4_4 (a search of the tests found 2.00 eta beyond 256u^4 x^2).
+kernel:        sqr_4
+input:         x = x0 x1 x2 x3
+output:        z = z0 z1 z2 z3
+value:         x*x
+requires:      normalized x
+ensures:       normalized z
+ensures:       error z R c=256 k=4 t=3
+min_precision: 3
+source:        MultiFloats.jl mfsqr (no published bound; the product's constant claimed)
+license:       algorithm: MIT (MultiFloats.jl); no proof
+status:        unverified
+cone_exempt:   the networks end in Fast2Sums of later limbs, so some values reach only z1 to z3 and a non-finite one need not show in z0; UNVERIFIED: the full kernel tests z0, and the tests of experiments/expansion4 (Part B) found every limb of its result finite whenever the operands and the result are at most the largest finite number
+
+d1             = prod(x1, const up(2))
+d2             = prod(x2, const up(2))
+d3             = prod(x3, const up(2))
+(p00, e00)     = two_prod(x0, x0)
+(p01, e01)     = two_prod(x0, d1)
+(p02, e02)     = two_prod(x0, d2)
+(p11, e11)     = two_prod(x1, x1)
+(e00v1, p01v1) = two_sum(e00, p01)
+(e01v1, p11v1) = two_sum(e01, p11)
+(p00v1, e00v2) = fast_two_sum(p00, e00v1)
+(e01v2, p02v1) = two_sum(e01v1, p02)
+p11v2          = add(p11v1, e11)
+(p01v2, e01v3) = two_sum(p01v1, e01v2)
+t1             = add(p11v2, e01v3)
+(p01v3, p10)   = two_sum(p01v2, t1)
+(e00v3, p01v4) = two_sum(e00v2, p01v3)
+m1             = prod(x1, d2)
+l3             = fma(x0, d3, m1)
+t2             = add(e02, l3)
+t3             = add(t2, p02v1)
+p10v1          = add(p10, t3)
+(p00v2, e00v4) = fast_two_sum(p00v1, e00v3)
+(p01v5, p10v2) = two_sum(p01v4, p10v1)
+(e00v5, p01v6) = two_sum(e00v4, p01v5)
+(p00v3, e00v6) = fast_two_sum(p00v2, e00v5)
+(p01v7, p10v3) = fast_two_sum(p01v6, p10v2)
+(e00v7, p01v8) = fast_two_sum(e00v6, p01v7)
+(z0, e00v8)    = fast_two_sum(p00v3, e00v7)
+(p01v9, p10v4) = fast_two_sum(p01v8, p10v3)
+(z1, p01v10)   = fast_two_sum(e00v8, p01v9)
+(z2, z3)       = fast_two_sum(p01v10, p10v4)

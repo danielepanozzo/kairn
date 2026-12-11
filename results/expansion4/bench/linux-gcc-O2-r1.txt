@@ -1,0 +1,29 @@
+Expansion<T, 4> (EXPERIMENTAL, NOT VERIFIED), the probe's rn4.hpp and Expansion<T, 2>
+compiler and flags: GNU 13.3.0 -O3 -DNDEBUG -O2 -ffp-contract=off -mfma
+load average (1 min) before: 67.04
+
+binary64: ns per operation (Horner: per evaluation, det: per determinant); min / median of 300 samples of 512
+                           Expansion<T, 4>   probe (rn4.hpp)   Expansion<T, 2>  4 / probe      4 / 2
+add  throughput             31.76 /  31.82    30.53 /  30.78     4.65 /   4.65       1.04       6.83
+mul  throughput             31.52 /  31.84    30.29 /  30.57     2.44 /   2.44       1.04      12.92
+sqr  throughput             28.20 /  28.52    28.12 /  28.15     2.50 /   2.52       1.00      11.28
+add  latency                49.43 /  49.85    47.03 /  47.05    10.76 /  10.96       1.05       4.59
+mul  latency                52.31 /  52.70    46.66 /  47.03     8.75 /   8.77       1.12       5.98
+sqr  latency                50.55 /  50.96    44.77 /  44.79     9.28 /   9.28       1.13       5.45
+Horner deg 8 (16 ops)      772.76 / 778.91   649.57 / 664.01   144.95 / 144.96       1.19       5.33
+det 3x3 (14 ops)           523.71 / 538.26   530.84 / 539.71    56.17 /  56.94       0.99       9.32
+(checksum -4164.5)
+
+binary32: ns per operation (Horner: per evaluation, det: per determinant); min / median of 300 samples of 512
+                           Expansion<T, 4>   probe (rn4.hpp)   Expansion<T, 2>  4 / probe      4 / 2
+add  throughput             33.48 /  33.69    31.09 /  31.25     4.74 /   4.77       1.08       7.06
+mul  throughput             32.62 /  32.68    29.71 /  29.98     2.27 /   2.27       1.10      14.40
+sqr  throughput             28.24 /  28.34    27.11 /  27.13     2.24 /   2.25       1.04      12.58
+add  latency                45.90 /  45.92    46.74 /  46.76    11.11 /  11.13       0.98       4.13
+mul  latency                47.81 /  47.83    44.98 /  45.35     8.85 /   8.93       1.06       5.40
+sqr  latency                45.59 /  45.61    43.54 /  43.87     8.91 /   9.00       1.05       5.12
+Horner deg 8 (16 ops)      684.03 / 690.63   650.71 / 666.12   143.83 / 148.15       1.05       4.76
+det 3x3 (14 ops)           477.69 / 485.53   502.42 / 521.05    54.34 /  54.34       0.95       8.79
+(checksum -4164.5)
+
+load average (1 min) after: 64.63

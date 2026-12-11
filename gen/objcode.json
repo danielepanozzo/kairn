@@ -1198,6 +1198,26 @@
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "add_4_4": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "mul_4_4": {
+   "scalar": {"double": [16, 16, 0, 0, 0, 0], "float": [16, 16, 0, 0, 0, 0]},
+   "scalar_call": {"double": [16, 16, 0, 0, 0, 0], "float": [16, 16, 0, 0, 0, 0]},
+   "packed": {"double": [16, 16, 0, 0, 0, 0], "float": [16, 16, 0, 0, 0, 0]}
+  },
+  "sqr_4": {
+   "scalar": {"double": [13, 13, 0, 0, 0, 0], "float": [13, 13, 0, 0, 0, 0]},
+   "scalar_call": {"double": [13, 13, 0, 0, 0, 0], "float": [13, 13, 0, 0, 0, 0]},
+   "packed": {"double": [13, 13, 0, 0, 0, 0], "float": [13, 13, 0, 0, 0, 0]}
+  },
+  "sub_4_4": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   }
  },
  "fold_forms": ["seq", "lanes", "packed"],

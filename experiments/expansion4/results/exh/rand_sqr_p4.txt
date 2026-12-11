@@ -1,0 +1,11 @@
+mode rand op sqr p 4 G 4 lo -1 count 100000000 seed 4 (emin -61)
+cases 100000000 not-normalized 0 above-published(256 u^4|v|) 0 v=0,z!=0 0 rounded-below-normal 0
+max |z - v|/(u^4 |v|) = 5.92245
+ratio histogram: >0.5 5898732, >1 1892891, >2 515153, >4 2902, >8 0, >16 0, >64 0, >256 0
+worst case:
+  x = 1.125 -0.05078125 0.00146484375 -3.814697265625e-06
+  z = 1.125 0.03125 0.000732421875 0
+  normalized(z) = 1, |z - v|/(u^4 |v|) = 5.92245
+real 5.49
+user 258.31
+sys 0.12

@@ -5,6 +5,24 @@
 /// What each version has. Until 1.0 a minor version may change the interface, and a version names
 /// what a tree has, not a release.
 ///
+/// - 0.9.0: kairn/experimental/expansion4.hpp, opt-in, EXPERIMENTAL and NOT VERIFIED, which
+///   kairn/kairn.hpp does not include and which compiles only in a file that defines
+///   KAIRN_EXPERIMENTAL_UNVERIFIED first (the directory kairn/experimental/ and the macro, removed in
+///   0.7.0, return for it; the macro stands for the marker kairn::unverified): kairn::Expansion<T, 4>,
+///   a number of four limbs of float or double rounded to nearest, with +, - and * (a four-limb
+///   number, a T, one or two limbs on either side), +=, -=, *=, unary -, kairn::square, kairn::abs,
+///   the six comparisons (through the sign of the difference: a value has more than one normalized
+///   form), the conversions from T and from one and two limbs (exact) and to two limbs and one
+///   (explicit, rounding), and the special values and overflow of two limbs. Its four generated
+///   kernels, add_4_4, sub_4_4, mul_4_4 and sqr_4, have the status unverified: no bound of it is
+///   proved. 8u^4 |x +- y| (sum) and 256u^4 |x y| (product, published for another form of the
+///   network) are the constants of Zhang and Aiken's automatic search; the square's 256u^4 x^2 and
+///   the terms 5 eta (product) and 3 eta (square) are Kairn's; all are tested against exact
+///   arithmetic (the largest errors seen 2.0u^4; 11.0u^4 and 3.50 eta; 10.1u^4 and 2.00 eta). With
+///   float limbs the full accuracy holds only for results of at least about 2^-30. A finite result is
+///   claimed for sums of operands up to 2^(emax-2) and products up to 2^(emax-1): above, a sum whose
+///   operand is the largest finite number can overflow. No Ball, Interval, arrays, Packed, division
+///   or square root of four limbs yet (docs/concepts/experimental.md).
 /// - 0.8.0: float in kairn/upward2.hpp and kairn/upward4.hpp: kairn::upward::Interval<float, 2> and
 ///   Interval<float, 4>, their views View<float, 2> and View<float, 4> and their functions on arrays,
 ///   with exactly the interface, options, scopes, checks and refusals of the double types, over the
@@ -36,7 +54,8 @@
 ///   kairn::upward::self_test() checks the four-limb kernels too in a file that includes it.
 ///   BREAKING: the experimental four-limb headers kairn/experimental/upward4.hpp and
 ///   upward4_arrays.hpp of 0.5.0 (unchanged in 0.6.0) are removed, with the directory
-///   kairn/experimental/ and the macro KAIRN_EXPERIMENTAL_UNVERIFIED, and with no alias: a program
+///   kairn/experimental/ and the macro KAIRN_EXPERIMENTAL_UNVERIFIED (both return in 0.9.0, for
+///   another header), and with no alias: a program
 ///   that includes them moves to <kairn/upward4.hpp>, kairn::experimental::upward4::Interval being
 ///   kairn::upward::Interval<double, 4> now. The type does not compute what the removed header did:
 ///   after a deep cancellation a sum has no exact path, so its result can be wider than the
@@ -117,12 +136,12 @@
 /// The major version.
 #define KAIRN_VERSION_MAJOR 0
 /// The minor version.
-#define KAIRN_VERSION_MINOR 8
+#define KAIRN_VERSION_MINOR 9
 /// The patch version.
 #define KAIRN_VERSION_PATCH 0
 
 /// "MAJOR.MINOR.PATCH", as a string literal.
-#define KAIRN_VERSION_STRING "0.8.0"
+#define KAIRN_VERSION_STRING "0.9.0"
 
 /// MAJOR * 10000 + MINOR * 100 + PATCH, for comparisons in `#if`.
 #define KAIRN_VERSION (KAIRN_VERSION_MAJOR * 10000 + KAIRN_VERSION_MINOR * 100 + KAIRN_VERSION_PATCH)

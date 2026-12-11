@@ -7715,6 +7715,142 @@ inline const char* to_nearest_2_float() noexcept {
     return !same(o0, 0x1.2e9d64p+2f) ? "to_nearest_2 (float)" : nullptr;
 }
 
+// add_4_4 (double)
+inline const char* add_4_4_double() noexcept {
+    volatile double i0 = -0x1.eafe20708c63ap+0;
+    volatile double i1 = -0x1.4812f998a0bcap-54;
+    volatile double i2 = 0x1.058dd09b021dbp-108;
+    volatile double i3 = 0x1.eeae077d93995p-162;
+    volatile double i4 = 0x1.b1520e3296cccp+1;
+    volatile double i5 = 0x1.e1dd52daf3f4cp-54;
+    volatile double i6 = 0x1.7a8b59a85a5b3p-108;
+    volatile double i7 = -0x1.2dc8c34d581fcp-165;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    add_4_4(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, 0x1.77a5fbf4a135ep+0) || !same(o1, 0x1.3394b284a6705p-55) || !same(o2, 0x1.00325486b8f1dp-109) || !same(o3, -0x1.b8588760bb554p-165) ? "add_4_4 (double)" : nullptr;
+}
+
+// add_4_4 (float)
+inline const char* add_4_4_float() noexcept {
+    volatile float i0 = 0x1.c06e74p+3f;
+    volatile float i1 = 0x1.d79bbep-22f;
+    volatile float i2 = 0x1.e8c104p-48f;
+    volatile float i3 = -0x1.0775acp-74f;
+    volatile float i4 = 0x1.b07c5cp+3f;
+    volatile float i5 = 0x1.b14b74p-22f;
+    volatile float i6 = -0x1.cb35f2p-49f;
+    volatile float i7 = -0x1.094b76p-75f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    add_4_4(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, 0x1.b87568p+4f) || !same(o1, 0x1.c4739ap-21f) || !same(o2, -0x1.bf367ep-46f) || !same(o3, 0x1.4e7c94p-71f) ? "add_4_4 (float)" : nullptr;
+}
+
+// mul_4_4 (double)
+inline const char* mul_4_4_double() noexcept {
+    volatile double i0 = -0x1.fffe4ed466bdcp+3;
+    volatile double i1 = 0x1.4601de3d1cb21p-53;
+    volatile double i2 = -0x1.d948268f48efp-109;
+    volatile double i3 = 0x1.08de0605640bbp-163;
+    volatile double i4 = 0x1.c31eaf2d6b256p+2;
+    volatile double i5 = -0x1.9a6bd8bf34e2bp-56;
+    volatile double i6 = 0x1.3216bdc5a34b1p-112;
+    volatile double i7 = 0x1.3a757f7eee668p-169;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    mul_4_4(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, -0x1.c31d31838de2bp+6) || !same(o1, -0x1.16c3a63f4b5d2p-48) || !same(o2, 0x1.dca1753ec6d8cp-102) || !same(o3, -0x1.f375f1017c1f3p-157) ? "mul_4_4 (double)" : nullptr;
+}
+
+// mul_4_4 (float)
+inline const char* mul_4_4_float() noexcept {
+    volatile float i0 = 0x1.e0c20ap-3f;
+    volatile float i1 = -0x1.de562ap-28f;
+    volatile float i2 = 0x1.6789c6p-53f;
+    volatile float i3 = -0x1.6991b6p-78f;
+    volatile float i4 = 0x1.86443ep-2f;
+    volatile float i5 = -0x1.bfe77ap-28f;
+    volatile float i6 = 0x1.13e02p-53f;
+    volatile float i7 = 0x1.b1efaep-82f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    mul_4_4(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, 0x1.6e73ep-4f) || !same(o1, 0x1.ed8352p-30f) || !same(o2, -0x1.3fc0fp-57f) || !same(o3, -0x1.dep-92f) ? "mul_4_4 (float)" : nullptr;
+}
+
+// sqr_4 (double)
+inline const char* sqr_4_double() noexcept {
+    volatile double i0 = 0x1.2c340afc96614p+1;
+    volatile double i1 = -0x1.3eb67571536a4p-54;
+    volatile double i2 = 0x1.48caca09a1ca9p-108;
+    volatile double i3 = 0x1.85ea982a435ecp-163;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    sqr_4(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0x1.600a04547789bp+2) || !same(o1, 0x1.28c196a8bc349p-52) || !same(o2, -0x1.72bb861e3dbbcp-108) || !same(o3, 0x1.c593b3ff2c28p-166) ? "sqr_4 (double)" : nullptr;
+}
+
+// sqr_4 (float)
+inline const char* sqr_4_float() noexcept {
+    volatile float i0 = 0x1.325616p+3f;
+    volatile float i1 = -0x1.b4869ap-22f;
+    volatile float i2 = 0x1.6b247ep-47f;
+    volatile float i3 = 0x1.5aeb5ep-74f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    sqr_4(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0x1.6e91e8p+6f) || !same(o1, -0x1.fe4724p-20f) || !same(o2, -0x1.df856ep-45f) || !same(o3, 0x1.e446cp-70f) ? "sqr_4 (float)" : nullptr;
+}
+
+// sub_4_4 (double)
+inline const char* sub_4_4_double() noexcept {
+    volatile double i0 = -0x1.a8b43b8a3bc92p+3;
+    volatile double i1 = 0x1.ae82d5ddfd95p-51;
+    volatile double i2 = -0x1.0082b0927cfa9p-106;
+    volatile double i3 = -0x1.37dce2d11e4c6p-163;
+    volatile double i4 = 0x1.85a812622a677p+2;
+    volatile double i5 = -0x1.5be265c2e0399p-54;
+    volatile double i6 = -0x1.450fb635f17e1p-108;
+    volatile double i7 = 0x1.e6ab415b983d9p-162;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    sub_4_4(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, -0x1.35c4225da87e7p+4) || !same(o1, 0x1.ecff914b2cce2p-50) || !same(o2, -0x1.ebcfb0c14026cp-104) || !same(o3, -0x1.d053365884ec8p-159) ? "sub_4_4 (double)" : nullptr;
+}
+
+// sub_4_4 (float)
+inline const char* sub_4_4_float() noexcept {
+    volatile float i0 = -0x1.1dbff2p-1f;
+    volatile float i1 = -0x1.e2d19p-27f;
+    volatile float i2 = -0x1.ffe096p-52f;
+    volatile float i3 = -0x1.2bf918p-78f;
+    volatile float i4 = 0x1.fb42ep-2f;
+    volatile float i5 = -0x1.037a76p-27f;
+    volatile float i6 = 0x1.92923ap-52f;
+    volatile float i7 = 0x1.4babd2p-77f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    sub_4_4(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, -0x1.0db0b2p+0f) || !same(o1, 0x1.c82a3ap-25f) || !same(o2, -0x1.e49cb4p-50f) || !same(o3, -0x1.e1a85ep-77f) ? "sub_4_4 (float)" : nullptr;
+}
+
 // Each check in turn: the name of the first kernel whose result differs, or nullptr. The
 // checks are called through pointers so that each stays a function of its own, which keeps
 // the compile time of a translation unit that calls run() small.
@@ -8421,6 +8557,14 @@ inline const char* run() noexcept {
         sum_fast_entry_step_2_float,
         to_nearest_2_double,
         to_nearest_2_float,
+        add_4_4_double,
+        add_4_4_float,
+        mul_4_4_double,
+        mul_4_4_float,
+        sqr_4_double,
+        sqr_4_float,
+        sub_4_4_double,
+        sub_4_4_float,
     };
     for (check c : checks)
         if (const char* failed = c()) return failed;

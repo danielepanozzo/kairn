@@ -1,0 +1,12 @@
+mode rand op add p 6 G 12 lo -34 count 200000000 seed 6 (emin -122)
+cases 200000000 not-normalized 0 above-published(8 u^4|v|) 0 v=0,z!=0 0 rounded-below-normal 0
+max |z - v|/(u^4 |v|) = 1.6216
+ratio histogram: >0.5 12238, >1 20, >2 0, >4 0, >8 0, >16 0, >64 0, >256 0
+worst case:
+  x = 1.125 -0.015625 -0.000244140625 -3.814697265625e-06
+  y = -0.4921875 -0.0002593994140625 -3.814697265625e-06 -5.9604644775390625e-08
+  z = 0.609375 0.00732421875 -2.288818359375e-05 0
+  normalized(z) = 1, |z - v|/(u^4 |v|) = 1.6216
+real 12.36
+user 587.30
+sys 0.05

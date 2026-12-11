@@ -24,7 +24,7 @@ The intervals of two and four limbs of `float` or `double` computed the same way
 `kairn/upward2.hpp` and `kairn/upward4.hpp`, with these scopes and options ([Two limbs](#two-limbs),
 [Four limbs](#four-limbs)); the rest of this page is about one limb but where those sections say
 otherwise. The four-limb type replaced the experimental four-limb header of versions 0.5.0 and 0.6.0,
-removed in 0.7.0 ([The removed experimental headers](experimental.md)).
+removed in 0.7.0 ([The removed experimental headers](experimental.md#the-removed-experimental-headers)).
 
 ## What it is for
 
@@ -650,8 +650,8 @@ the library is: every operation runs one kernel of `include/kairn/gen/upward4.hp
 listings `gen/kernels/upward_*_4.kernel`, which `gen/kairn_gen/upward_k.py` writes from networks
 defined once for every number of limbs ([the design page](../developer/design/upward-k.md)); no
 arithmetic is written by hand. It replaces the experimental four-limb header of versions 0.5.0 and
-0.6.0, removed in 0.7.0 with no alias ([The removed experimental headers](experimental.md) says how a
-program moves).
+0.6.0, removed in 0.7.0 with no alias ([The removed experimental headers](experimental.md#the-removed-experimental-headers)
+says how a program moves).
 
 ```cpp
 --8<-- "docs/examples/cpp/concepts_upward4.cpp:include"

@@ -185,26 +185,32 @@ SCHEDULE = ("close", "uniform", "cancel", "underflow", "close", "pow2", "extreme
 
 class Shape:
     """What the generator needs to know about a kernel: its operands (two, in the order of
-    the value expression, or one when the value is the input itself), their limb counts,
-    the operation and the requirements."""
+    the value expression, or one when the value is the input itself or its square x*x), their
+    limb counts, the operation and the requirements."""
 
     def __init__(self, kernel):
         self.kernel = kernel
         self.names = [n for n, _ in kernel.inputs]
         self.limbs = dict(kernel.inputs)
         op, a, b = kernel.value
-        if op == "=" and self.names == [a]:
+        # The square (sqr_4): one operand, twice in the value; its leading limb is drawn as the
+        # product's two are, then made one (make_case).
+        self.square = op == "*" and a == b and self.names == [a]
+        if (op == "=" and self.names == [a]) or self.square:
             b = None
         elif len(self.names) != 2 or {a, b} != set(self.names):
             raise GenError("%s: the generator handles kernels of two operands that both appear "
-                           "in the value, or of one operand that is the value" % kernel.name)
+                           "in the value, of one operand that is the value, or of the square of "
+                           "one" % kernel.name)
         self.op = op
         self.a, self.b = a, b
         for n, l in kernel.inputs:
-            if l > 2:
-                raise GenError("%s: inputs of more than two limbs are not generated yet" % kernel.name)
-            if l == 2 and ("normalized", n) not in kernel.requires:
-                raise GenError("%s: a 2-limb input without normalized() is not generated" % kernel.name)
+            # Four limbs: the experimental Expansion<T, 4> (gen/kernels/*_4_4.kernel, sqr_4).
+            if l not in (1, 2, 4):
+                raise GenError("%s: inputs of %d limbs are not generated yet" % (kernel.name, l))
+            if l >= 2 and ("normalized", n) not in kernel.requires:
+                raise GenError("%s: a %d-limb input without normalized() is not generated"
+                               % (kernel.name, l))
         self.abs_ge = [(r[1], r[2]) for r in kernel.requires if r[0] == "abs_ge"]
         self.maxlimbs = max(self.limbs.values())
 
@@ -339,16 +345,60 @@ def leads(fmt, sh, rng, stratum):
     raise GenError("unknown stratum %r" % stratum)
 
 
+def _square_lead(fmt, rng, a0, b0):
+    """The square's operand: a number of the binade halfway between those of the product's two
+    leading limbs a0 and b0 (so that its square lies where their product would), of a0's sign;
+    a0 when either is zero."""
+    if a0 == 0 or b0 == 0:
+        return a0
+    e = (binade_of(fmt, a0) + binade_of(fmt, b0)) // 2
+    e = max(fmt.qmin, min(fmt.emax, e))
+    return (1 if a0 > 0 else -1) * in_binade(fmt, rng, e, "short" if rng.chance(1, 4) else "uniform")
+
+
+# The modes of the limbs after the second of a four-limb operand: mostly a full continuation, some
+# anywhere below, some zero, some extreme (each is a tail of the limb before it, as tail_for makes).
+_LATER_MODES = ("near", "near", "near", "near", "any", "zero", "half+", "half-", "max", "tiny")
+
+
+def _later_tails(fmt, rng, limbs, n):
+    """Limbs appended to LIMBS until it has N, each a tail of the one before (so that the whole is
+    normalized: the invariant holds pair by pair)."""
+    while len(limbs) < n:
+        limbs.append(tail_for(fmt, rng, limbs[-1], _LATER_MODES[rng.below(len(_LATER_MODES))]))
+    return limbs
+
+
+def _cancel_deeper(fmt, rng, op, a, b):
+    """Four limbs: the second operand's limbs after the second also nearly cancel the first's, to
+    a depth drawn from 1 to 3 limbs (b[1] is already set, by the caller's cancel mode), so that the
+    sum loses one to three whole limbs; the rest are tails. b holds b[0] and b[1]."""
+    depth = 1 + rng.below(3)
+    for i in range(2, len(a)):
+        if i <= depth and a[i] != 0:
+            t = -a[i] if op == "+" else a[i]
+            for _ in range(rng.below(3)):
+                nt = F.succ(fmt, t) if rng.bits(1) else F.pred(fmt, t)
+                t = nt if type(nt) is int else t
+            if type(t) is int and F.normalized_limbs(fmt, [b[-1], t]):
+                b.append(t)
+                continue
+        b.append(tail_for(fmt, rng, b[-1], "near"))
+    return b
+
+
 def make_case(fmt, sh, rng, stratum):
     """Operand limbs {name: [fixed, ...]} and the set of (name, limb) that are -0."""
     a0, b0, (ta, tb) = leads(fmt, sh, rng, stratum)
+    if sh.square:
+        a0 = _square_lead(fmt, rng, a0, b0)
     vals = {sh.a: [a0]}
     if sh.b is not None:
         vals[sh.b] = [b0]
-    if sh.limbs[sh.a] == 2:
+    if sh.limbs[sh.a] >= 2:
         vals[sh.a].append(tail_for(fmt, rng, a0, ta if ta in _TAIL_MODES else "near"))
-    if sh.b is not None and sh.limbs[sh.b] == 2:
-        if tb == "cancel" and sh.limbs[sh.a] == 2 and vals[sh.a][1] != 0:
+    if sh.b is not None and sh.limbs[sh.b] >= 2:
+        if tb == "cancel" and sh.limbs[sh.a] >= 2 and vals[sh.a][1] != 0:
             # The second limbs nearly cancel as well.
             t = -vals[sh.a][1] if sh.op == "+" else vals[sh.a][1]
             for _ in range(rng.below(3)):
@@ -356,20 +406,31 @@ def make_case(fmt, sh, rng, stratum):
                 t = nt if type(nt) is int else t
             vals[sh.b].append(t if type(t) is int and F.normalized_limbs(fmt, [b0, t])
                               else tail_for(fmt, rng, b0, "near"))
-        elif tb == "cross" and sh.limbs[sh.a] == 2 and a0 != 0 and b0 != 0:
+        elif tb == "cross" and sh.limbs[sh.a] >= 2 and a0 != 0 and b0 != 0:
             # b1 chosen so that a0*b1 nearly cancels a1*b0.
             t = F.rn_fixed(fmt, -(vals[sh.a][1] * b0) // a0)
             vals[sh.b].append(t if type(t) is int and t != 0 and F.normalized_limbs(fmt, [b0, t])
                               else tail_for(fmt, rng, b0, "near"))
         else:
             vals[sh.b].append(tail_for(fmt, rng, b0, tb if tb in _TAIL_MODES else "near"))
+    # Four limbs: the limbs after the second, each a tail of the one before; in the stratum
+    # cancel of a sum or difference, the first operand's own, and the second's nearly cancelling
+    # them to a depth of one to three limbs.
+    if sh.limbs[sh.a] > 2:
+        _later_tails(fmt, rng, vals[sh.a], sh.limbs[sh.a])
+    if sh.b is not None and sh.limbs[sh.b] > 2:
+        if tb == "cancel" and sh.limbs[sh.a] == sh.limbs[sh.b]:
+            _cancel_deeper(fmt, rng, sh.op, vals[sh.a], vals[sh.b])
+        else:
+            _later_tails(fmt, rng, vals[sh.b], sh.limbs[sh.b])
     if stratum == "extreme":
         # A tie toward x0 in the tail is allowed only when x0's significand is even.
         for n, mode in ((sh.a, ta), (sh.b, tb)):
-            if n is not None and len(vals[n]) == 2 and vals[n][1] == 0 and vals[n][0] != 0 and mode == "half+":
+            if n is not None and len(vals[n]) >= 2 and vals[n][1] == 0 and vals[n][0] != 0 and mode == "half+":
                 x0 = even_lead(fmt, vals[n][0])
                 if type(x0) is int:
-                    vals[n] = [x0, tail_for(fmt, rng, x0, "half+")]
+                    vals[n] = _later_tails(fmt, rng, [x0, tail_for(fmt, rng, x0, "half+")],
+                                           len(vals[n]))
     negz = set()
     if stratum == "zero":
         for n in vals:
@@ -635,16 +696,34 @@ def normalized_pairs(fmt):
     return out
 
 
+def normalized_quadruples(fmt):
+    """Every normalized four-limb number of the format: chains of normalized pairs, since the
+    invariant holds pair by pair."""
+    key = (fmt.triple, "quadruples")
+    d = _DOMAIN_CACHE.get(key)
+    if d is not None:
+        return d
+    tails = {}
+    for x0, x1 in normalized_pairs(fmt):
+        tails.setdefault(x0, []).append(x1)
+    out = [(x0, x1, x2, x3) for x0, x1 in normalized_pairs(fmt)
+           for x2 in tails.get(x1, ()) for x3 in tails.get(x2, ())]
+    _DOMAIN_CACHE[key] = out
+    return out
+
+
 def domain(fmt, limbs, restrictions, requires=(), mask=False):
     """Every operand of one input: all numbers of the format for one limb, every normalized
-    pair for two, (0,) and (1,) for a mask; requirements on that input alone (nonneg,
-    power_of_two) and restrictions remove operands."""
+    pair for two, every normalized quadruple for four, (0,) and (1,) for a mask; requirements on
+    that input alone (nonneg, power_of_two) and restrictions remove operands."""
     if mask:
         return [(0,), (1,)]
     if limbs == 1:
         base = [(v,) for v in F.all_values(fmt)]
     elif limbs == 2:
         base = normalized_pairs(fmt)
+    elif limbs == 4:
+        base = normalized_quadruples(fmt)
     else:
         raise GenError("exhaustive enumeration of %d-limb operands is not supported" % limbs)
     if "nonneg" in requires:
@@ -683,8 +762,9 @@ class ExhaustiveGen:
         self.doms = []
         self.texts = []
         for n, l in kernel.inputs:
-            if l == 2 and ("normalized", n) not in kernel.requires:
-                raise GenError("%s: exhaustive mode needs normalized() on 2-limb inputs" % kernel.name)
+            if l >= 2 and ("normalized", n) not in kernel.requires:
+                raise GenError("%s: exhaustive mode needs normalized() on inputs of more than one "
+                               "limb" % kernel.name)
             mask = n in kernel.masks
             d = domain(fmt, l, [r for r in self.restrictions if r.name == n],
                        [r[0] for r in kernel.requires if len(r) == 2 and r[1] == n], mask)

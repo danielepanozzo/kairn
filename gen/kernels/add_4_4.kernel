@@ -1,0 +1,50 @@
+# The four-limb sum: Zhang and Aiken's network (SC'25; MultiFloats.jl, MIT), 13 TwoSum, 14 Fast2Sum
+# and 4 sums. UNVERIFIED: the constant 8 is the one their automatic search published (FPANVerifier,
+# add444: 8u^4 + O(u^5)); no proof of Kairn's covers it. The exact tests of experiments/expansion4
+# found at most 2.0 u^4 |x + y|, and no error term at underflow (none is claimed).
+kernel:        add_4_4
+input:         x = x0 x1 x2 x3
+input:         y = y0 y1 y2 y3
+output:        z = z0 z1 z2 z3
+value:         x+y
+requires:      normalized x
+requires:      normalized y
+ensures:       normalized z
+ensures:       error z R c=8 k=4 t=0
+min_precision: 3
+source:        Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound)
+license:       algorithm: MIT (MultiFloats.jl); no proof
+status:        unverified
+cone_exempt:   the networks end in Fast2Sums of later limbs, so some values reach only z1 to z3 and a non-finite one need not show in z0; UNVERIFIED: the full kernel tests z0, and the tests of experiments/expansion4 (Part B) found every limb of its result finite whenever the operands and the result are at most the largest finite number; the exact tests of the library (tests/experimental/check.cpp) then found results infinite where the exact sum is finite (as small as half the largest finite number), each time with a leading limb of an operand equal to the largest finite number: the header claims a finite result only for operands at most 2^(emax-2) in magnitude
+
+(a, b)       = two_sum(x0, y0)
+(c, d)       = two_sum(x1, y1)
+(e, f)       = two_sum(x2, y2)
+(g, h)       = two_sum(x3, y3)
+(av1, cv1)   = fast_two_sum(a, c)
+bv1          = add(b, h)
+(dv1, ev1)   = two_sum(d, e)
+(fv1, gv1)   = two_sum(f, g)
+(bv2, gv2)   = two_sum(bv1, gv1)
+(cv2, dv2)   = fast_two_sum(cv1, dv1)
+(ev2, fv2)   = two_sum(ev1, fv1)
+(av2, cv3)   = fast_two_sum(av1, cv2)
+(dv3, ev3)   = fast_two_sum(dv2, ev2)
+(bv3, dv4)   = two_sum(bv2, dv3)
+(cv4, gv3)   = fast_two_sum(cv3, gv2)
+ev4          = add(ev3, fv2)
+(bv4, cv5)   = two_sum(bv3, cv4)
+(dv5, ev5)   = two_sum(dv4, ev4)
+(av3, bv5)   = fast_two_sum(av2, bv4)
+(cv6, dv6)   = two_sum(cv5, dv5)
+ev6          = add(ev5, gv3)
+(bv6, cv7)   = fast_two_sum(bv5, cv6)
+(dv7, ev7)   = two_sum(dv6, ev6)
+(av4, bv7)   = fast_two_sum(av3, bv6)
+(cv8, dv8)   = fast_two_sum(cv7, dv7)
+(bv8, cv9)   = fast_two_sum(bv7, cv8)
+dv9          = add(dv8, ev7)
+(z0, bv9)    = fast_two_sum(av4, bv8)
+(cv10, dv10) = fast_two_sum(cv9, dv9)
+(z1, cv11)   = fast_two_sum(bv9, cv10)
+(z2, z3)     = fast_two_sum(cv11, dv10)

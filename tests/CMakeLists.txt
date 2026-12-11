@@ -37,6 +37,10 @@ include(CMakePushCheckState)
 # The tests of <kairn/upward.hpp>, the round-up interval (api/upward/, label upward): on by default;
 # a job that runs them on its own turns them off in the others.
 option(KAIRN_UPWARD_TESTS "Register the tests of kairn/upward.hpp, the round-up interval (label upward)" ON)
+# The tests of the experimental header kairn/experimental/expansion4.hpp (EXPERIMENTAL, NOT VERIFIED,
+# opt-in; experimental/, label experimental): on by default.
+option(KAIRN_EXPERIMENTAL_TESTS
+  "Register the tests of the experimental header kairn/experimental/expansion4.hpp (NOT VERIFIED; label experimental)" ON)
 
 # MSVC and clang-cl take MSVC-style options; everything else here takes GCC-style ones.
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC" OR
@@ -658,6 +662,26 @@ set(_radii "0x0p+0/0x1p-3/0x1p-1/0x1.4p+1")
 set(_toy_2_r_2_r_sum fp:3:-3:2 "rx.in=${_radii},ry.in=${_radii},cx.lead=-1:0")
 set(_radii "0x0p+0/0x1p-5/0x1.8p+0")
 set(_toy_2_r_2_r_product fp:4:-5:1 "rx.in=${_radii},ry.in=${_radii},cx.lead=0:0,cy.lead=-3:0")
+
+# The kernels of four limbs of the experimental Expansion<T, 4> (EXPERIMENTAL, NOT VERIFIED:
+# include/kairn/experimental/expansion4.hpp), 4 a normalized quadruple of limbs. Every quadruple of a
+# toy format is a chain of three normalized pairs, so the domains grow fast: fp:3:-8:0 has 4 003
+# quadruples, 16 million pairs of them. The sums and products enumerate x in [1/2, 1) and y in
+# [1/8, 1); at that size the third and fourth limbs are mostly subnormal or zero, so the sampled runs
+# (_toy_sampled_..., random cases of the oracle's strata) are in a format of 64 binades, where every
+# limb can be normal; the four-limb networks' own exhaustive runs, without underflow and on more
+# bits, are the probe's (experiments/expansion4/README.md).
+#
+#   4 4      add_4_4, sub_4_4: x in [1/2, 1),         fp:3:-8:0      106 272 of 16 million
+#            y in [1/8, 1)
+#   4 4      mul_4_4: the same domain                 fp:3:-8:0      106 272 of 16 million
+#   4        sqr_4                                    fp:5:-12:-1    130 013
+set(_toy_4_4_sum fp:3:-8:0 "x.lead=-1:-1,y.lead=-3:-1")
+set(_toy_4_4_product fp:3:-8:0 "x.lead=-1:-1,y.lead=-3:-1")
+set(_toy_4 fp:5:-12:-1)
+set(_toy_sampled_4_4_sum fp:5:-60:4)
+set(_toy_sampled_4_4_product fp:5:-60:4)
+set(_toy_sampled_4 fp:5:-60:4)
 
 # The kernels of the extended domain (the non-finite layer, "domain": "extended") have toy formats
 # of their own, by the same roles read in that domain: 1 any value of the format, infinities and
@@ -1663,6 +1687,17 @@ if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/regression/
 endif()
 # --- The regression cases (end) -----------------------------------------------------------------
 
+# --- The experimental header -------------------------------------------------------------------
+#
+# The four-limb number of kairn/experimental/ (EXPERIMENTAL, NOT VERIFIED, opt-in:
+# docs/concepts/experimental.md): its exact checks, the checks of the tree that keep it apart, the
+# guard of the opt-in and the example of its page, in experimental/ (label experimental), which also
+# defines the full tier's (full/, full.experimental.*). Its kernels are cross-checked above as every
+# kernel of gen/claims.json is, and its operators in api/ (api.oracle.KERNEL.FORMAT).
+if(KAIRN_EXPERIMENTAL_TESTS)
+  add_subdirectory(experimental)
+endif()
+
 # --- The two tiers ------------------------------------------------------------------------------
 #
 # Every test of this directory and of api/ is in the quick tier, with the label quick; the full
@@ -1686,6 +1721,10 @@ if(KAIRN_UPWARD_TESTS)
     get_property(_upward4_tests DIRECTORY api/upward4 PROPERTY TESTS)
     list(APPEND _quick_tests ${_upward4_tests})
   endif()
+endif()
+if(KAIRN_EXPERIMENTAL_TESTS)
+  get_property(_experimental_tests DIRECTORY experimental PROPERTY TESTS)
+  list(APPEND _quick_tests ${_experimental_tests})
 endif()
 list(LENGTH _quick_tests _n_quick)
 

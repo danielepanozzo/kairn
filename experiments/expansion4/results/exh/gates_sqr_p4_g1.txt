@@ -1,0 +1,23 @@
+mode gates op sqr p 4 G 1 lo -1 (emin -61)
+expansions: 33320 first operands, 0 second operands
+cases 33320
+Fast2Sum gates, in the order of the network: calls, |b| > |a| with a != 0, also e_b > e_a, not exact
+  fs1   33320 0 0 0
+  fs2   33320 0 0 0
+  fs3   33320 0 0 0
+  fs4   33320 0 0 0
+  fs5   33320 0 0 0
+  fs6   33320 0 0 0
+  fs7   33320 0 0 0
+  fs8   33320 0 0 0
+  fs9   33320 0 0 0
+sums whose error is dropped: max |a + b - RN(a + b)|/(u^4 |v|), max |a + b|/|v|
+  pl1   0.869646 0.000360592
+  pl2   0.725073 0.000429341
+  pl3   2.30882 0.000858358
+  pl4   3.52172 0.000967229
+  pl5   3.45732 0.00110785
+  sum of the maxima 10.8826
+real 0.01
+user 0.07
+sys 0.02

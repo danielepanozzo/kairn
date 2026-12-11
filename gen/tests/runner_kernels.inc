@@ -240,6 +240,10 @@ KAIRN_RUNNER_KERNEL(sub_entry_step_2, "llll", "ll", kairn::gen::sub_entry_step_2
 KAIRN_RUNNER_KERNEL(sum_entry_step_2, "llll", "ll", kairn::gen::sum_entry_step_2(in[0], in[1], in[2], in[3], out[0], out[1]))
 KAIRN_RUNNER_KERNEL(sum_fast_entry_step_2, "llll", "ll", kairn::gen::sum_fast_entry_step_2(in[0], in[1], in[2], in[3], out[0], out[1]))
 KAIRN_RUNNER_KERNEL(to_nearest_2, "ll", "l", kairn::gen::to_nearest_2(in[0], in[1], out[0]))
+KAIRN_RUNNER_KERNEL(add_4_4, "llllllll", "llll", kairn::gen::add_4_4(in[0], in[1], in[2], in[3], in[4], in[5], in[6], in[7], out[0], out[1], out[2], out[3]))
+KAIRN_RUNNER_KERNEL(mul_4_4, "llllllll", "llll", kairn::gen::mul_4_4(in[0], in[1], in[2], in[3], in[4], in[5], in[6], in[7], out[0], out[1], out[2], out[3]))
+KAIRN_RUNNER_KERNEL(sqr_4, "llll", "llll", kairn::gen::sqr_4(in[0], in[1], in[2], in[3], out[0], out[1], out[2], out[3]))
+KAIRN_RUNNER_KERNEL(sub_4_4, "llllllll", "llll", kairn::gen::sub_4_4(in[0], in[1], in[2], in[3], in[4], in[5], in[6], in[7], out[0], out[1], out[2], out[3]))
 // The folds, for a runner that defines KAIRN_RUNNER_FOLD: name, the limbs of each array, the
 // output kinds, the calls of the sequential order, of the lane order with `lanes` lanes, and of
 // its packed form (avx2.hpp or neon.hpp). in[i] is limb array i (const T*), n the length,

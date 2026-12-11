@@ -107,7 +107,7 @@ nav:
       - Values, threads and constant expressions: concepts/values.md
       - Arrays: concepts/arrays.md
       - The round-up interval: concepts/upward.md
-      - The removed experimental headers: concepts/experimental.md
+      - Experimental headers: concepts/experimental.md
   - Tutorials:
       - Accurate sums and dot products: tutorials/accurate-sums.md
       - The range of a polynomial: tutorials/intervals.md
@@ -430,6 +430,11 @@ nav:
           - "a x + y of two limbs, a, x and y of the program, every limb guarded": reference/axpy_entry_step_2.md
           - "a x + y of two limbs, a of T, a, x and y stored": reference/axpy_step_2_1.md
           - "a x + y of two limbs, a of T, a, x and y of the program, guarded": reference/axpy_entry_step_2_1.md
+      - "Experimental: numbers of four limbs":
+          - Sum of two four-limb numbers (experimental): reference/add_4_4.md
+          - Difference of two four-limb numbers (experimental): reference/sub_4_4.md
+          - Product of two four-limb numbers (experimental): reference/mul_4_4.md
+          - Square of a four-limb number (experimental): reference/sqr_4.md
       - "Ball vectors: N centers and one radius":
           - The radius of the sum or the difference of two BallVectors of one limb: reference/bv_add_radius_1.md
           - The radius of the sum or the difference of two BallVectors of two limbs: reference/bv_add_radius_2.md
@@ -466,6 +471,7 @@ nav:
           - Benchmarks, Milestone 2: developer/results/bench-milestone2.md
           - Compile times and other costs, Milestone 2: developer/results/costs-milestone2.md
           - Benchmarks, the round-up interval: developer/results/bench-upward.md
+          - Benchmarks, the experimental four-limb number: developer/results/bench-expansion4.md
       - Design notes:
           - Phase 0 report:
               - developer/design/phase0/index.md

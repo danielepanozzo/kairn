@@ -1,0 +1,13 @@
+mode win op mulf p 5 G 1 lo -24 (emin -61)
+expansions: 526416 first operands (every stride-th), 526416 second operands
+cases 4330298016 not-normalized 0 above-published(256 u^4|v|) 0 v=0,z!=0 0 rounded-below-normal 0
+max |z - v|/(u^4 |v|) = 10.3834
+ratio histogram: >0.5 653458324, >1 121736140, >2 7387338, >4 100066, >8 192, >16 0, >64 0, >256 0
+worst case:
+  x = 1.4375 -0.0302734375 0.0003204345703125 -6.67572021484375e-06
+  y = 1.4375 -0.0224609375 0.0004730224609375 0
+  z = 2 -0.007568359375 -6.103515625e-05 0
+  normalized(z) = 1, |z - v|/(u^4 |v|) = 10.3834
+real 141.77
+user 6767.12
+sys 1.33

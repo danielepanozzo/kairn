@@ -2710,6 +2710,26 @@ template <> struct to_nearest_2<float> {
     static constexpr bool proved = true;
 };
 
+// add_4_4: UNVERIFIED. Claims: normalized; error, form R, c = 8, k = 4, t = 0.
+template <class T> struct add_4_4;
+template <> struct add_4_4<double> { static constexpr bool proved = false; };
+template <> struct add_4_4<float> { static constexpr bool proved = false; };
+
+// mul_4_4: UNVERIFIED. Claims: normalized; error, form R, c = 256, k = 4, t = 5.
+template <class T> struct mul_4_4;
+template <> struct mul_4_4<double> { static constexpr bool proved = false; };
+template <> struct mul_4_4<float> { static constexpr bool proved = false; };
+
+// sqr_4: UNVERIFIED. Claims: normalized; error, form R, c = 256, k = 4, t = 3.
+template <class T> struct sqr_4;
+template <> struct sqr_4<double> { static constexpr bool proved = false; };
+template <> struct sqr_4<float> { static constexpr bool proved = false; };
+
+// sub_4_4: UNVERIFIED. Claims: normalized; error, form R, c = 8, k = 4, t = 0.
+template <class T> struct sub_4_4;
+template <> struct sub_4_4<double> { static constexpr bool proved = false; };
+template <> struct sub_4_4<float> { static constexpr bool proved = false; };
+
 // The loops: the folds, maps, folds of maxima, convolutions and ball vectors of
 // gen/kernels/*.fold (docs/developer/architecture.md, "Folds"). Per loop F and limb type T,
 // kairn::gen::bounds::loops::F<T>::proved is true exactly when gen/claims.json gives F the

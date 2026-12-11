@@ -12,7 +12,7 @@ $$p + e \approx a b.$$
 
 ## C++
 
-No public operation computes this kernel on its own. It is part of [`mul_dir_1`](mul_dir_1.md), [`mul_down_1`](mul_down_1.md), [`mul_up_1`](mul_up_1.md), [`two_prod_entry`](two_prod_entry.md), [`mul_2_2`](mul_2_2.md), [`mul_2_1`](mul_2_1.md).
+No public operation computes this kernel on its own. It is part of [`mul_dir_1`](mul_dir_1.md), [`mul_down_1`](mul_down_1.md), [`mul_up_1`](mul_up_1.md), [`two_prod_entry`](two_prod_entry.md), [`mul_2_2`](mul_2_2.md), [`mul_2_1`](mul_2_1.md), [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md).
 
 ## Requires
 
