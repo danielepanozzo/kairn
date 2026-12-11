@@ -155,11 +155,14 @@ inline std::string text(double x) {
 // The scalar arithmetic of ug::NumbersOps on this format.
 struct Arith {
     using S = double;
-    static double add(double a, double b) { return add_ru(a, b); }
-    static double sub(double a, double b) { return sub_ru(a, b); }
-    static double mul(double a, double b) { return mul_ru(a, b); }
-    static double fma(double a, double b, double c) { return fma_ru(a, b, c); }
-    static double fms(double a, double b, double c) { return fms_ru(a, b, c); }
+    // Never inlined: a kernel that flattens its calls (the printed template's, with GCC from
+    // K = UGP_FLATTEN_FROM) would otherwise inline the emulation at each of its thousands of
+    // operations (GCC 16: the tests' runner at K = 8 in minutes).
+    __attribute__((noinline)) static double add(double a, double b) { return add_ru(a, b); }
+    __attribute__((noinline)) static double sub(double a, double b) { return sub_ru(a, b); }
+    __attribute__((noinline)) static double mul(double a, double b) { return mul_ru(a, b); }
+    __attribute__((noinline)) static double fma(double a, double b, double c) { return fma_ru(a, b, c); }
+    __attribute__((noinline)) static double fms(double a, double b, double c) { return fms_ru(a, b, c); }
     static double omega() { return F.omega; }
     static void barrier(double&) {}
 };

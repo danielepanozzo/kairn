@@ -466,18 +466,18 @@ Kernel upward_sqr_k (X{XU,XN} : state) : state :=
 (* x * t (upward_k.py: kernel_mul_num, with actual +0 limbs): the product of P, x with its lanes
    exchanged where t < 0, by Q = (|t|, +0, ..., +0) in both lanes; the slow path with the interval
    of t (t, -t, a -0 made +0; t infinite or a NaN: the whole line) where the candidate is big,
-   which it is also for t infinite or a NaN. Not in the hand-written model of the probe. *)
+   which it is also for t infinite or a NaN (proved: GenMulKernel.upward_mul_num_k_correct). *)
 Kernel upward_mul_num_k (X{XU,XN} : state) (t : float) : state :=
   let k := length XU in
   let tneg := flt t pzero in
   let P{PU,PN} := if tneg then swap X else X in
   let ta := fabs t in
-  let Q := ta :: repeat pzero (Nat.pred k) in
-  let '(fbig, f{fu,fn}) := product2 P Q in
   let ft := flt ta pinf in
   let tz := feq t pzero in
   let mt := if tz then pzero else fneg t in
   let tu := if ft then t else pinf in
   let tn := if ft then mt else pinf in
+  let Q := ta :: repeat pzero (Nat.pred k) in
+  let '(fbig, f{fu,fn}) := product2 P Q in
   let s{su,sn} := mul_special_k k (hd pzero X) (mk tu tn) in
   if negb fbig then f else s.

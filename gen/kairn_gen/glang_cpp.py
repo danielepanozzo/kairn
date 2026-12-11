@@ -5,13 +5,17 @@ or a list built is a pack expansion), with no loop left to the compiler.
 
 Each construct has one translation (the design note experiments/upward-generic/GENERATOR.md lists
 them, to be audited with the prelude):
-- a definition is a static member function of Net<Ops>, every parameter `auto` (a template); a
-  section's variables that it uses are its first parameters, as in Rocq;
+- a definition is a static member function of Net<Ops>, every parameter `const auto&` (a template;
+  a cold function's by value, pinned); a section's variables that it uses are its first
+  parameters, as in Rocq;
 - float is Ops::V (the two lanes of a pair: both lanes run each lane function); list float is
   std::array<V, N>, N fixed by the types; nat, the static booleans and the lists and tuples of nats
   are empty objects whose type is their value (ugp::nat, sbool, slist);
 - let is a local; let '(...) a local and its fields; match on a list, a nat or a static list is an
-  `if constexpr` chain on the lengths and values (the clauses in order, the first that matches);
+  `if constexpr` chain on the lengths and values (the clauses in order, the first that matches); a
+  name bound to a part of a value (a field, an element, a parameter) is a const reference to it,
+  never a copy (no value is ever modified: the same values; GCC copies arrays through memory
+  otherwise, GENERATOR.md, "Compile time");
 - if on a static boolean is `if constexpr`; on a mask (a comparison of floats), a select of the two
   values, both computed (ugp::sel); on a Kernel's scalar, a branch, only the branch taken computed;
 - fun is a lambda; a function name as a value is a lambda that calls it;
@@ -22,6 +26,8 @@ them, to be audited with the prelude):
   needs a value not yet computed is two branches (the second operand computed only where needed);
 - @cold: never inlined, a barrier on its inputs and its outputs.
 """
+import re
+
 from . import glang
 from .glang import (App, Fun, If, Infix, Let, ListLit, Match, Num, PAs, PCons, PCtor, PList, PPair, PTuple,
                     PVar, PWild, Scope, Tuple, Var, GlangError, BK, BM, BS, NAT, FLOAT)
@@ -217,7 +223,7 @@ class Printer:
         o = Out()
         cold = 'cold' in d.annots
         head = f'static {"UGP_COLD" if cold else "UGP_INLINE"} auto {cname(d.name)}(' + \
-            ', '.join(f'auto {p}' for p in params) + ') {'
+            ', '.join(f'auto {p}' if cold else f'const auto& {p}' for p in params) + ') {'
         lines = [' ' * 4 + head]
         o.ind = 2
         if cold:
@@ -246,7 +252,7 @@ class Printer:
         """Declares the names of an irrefutable pattern (a name, a tuple) on the value cexpr."""
         if isinstance(p, (PVar, PPair)):
             c = self.bind(p.name, t)
-            o(f'auto {c} = {cexpr};')
+            o(f'{decl_of(cexpr)} {c} = {cexpr};')
             self.bind_lanes(p)
         elif isinstance(p, PWild):
             pass
@@ -475,7 +481,7 @@ class Printer:
             o.ind += 1
             st = self.fork()
             for n, t, cx in binds:
-                o(f'[[maybe_unused]] auto {self.bind(n, t)} = {cx};')
+                o(f'[[maybe_unused]] {decl_of(cx)} {self.bind(n, t)} = {cx};')
             self.tail(body, o)
             self.restore(st)
             o.ind -= 1
@@ -559,6 +565,7 @@ class KernelBody:
         self.binds = []            # (pattern, value)
         self.owner = {}            # name -> index of its binding
         self.avail = [set()]       # the bindings computed, per scope
+        self.known = [{}]          # the scalars the branches taken fix, per scope: name -> bool
 
     def pat_names(self, p):
         if isinstance(p, PVar):
@@ -656,26 +663,89 @@ class KernelBody:
     def cexpr(self, e):
         return self.p.expr(e)
 
-    def scope(self, f):
+    def scope(self, f, fact=None):
+        """f() in a scope of its own; fact (c, v): the scalar c has the value v there."""
         self.avail.append(set(self.avail[-1]))
+        self.known.append(dict(self.known[-1]))
         st = self.p.fork()
+        if fact is not None:
+            self.assume(*fact)
         f()
         self.p.restore(st)
+        self.known.pop()
         self.avail.pop()
 
+    def inline_step(self, e):
+        """A scalar named by a let not yet computed, of a connective or a name: its definition."""
+        if not isinstance(e, Var):
+            return e
+        i = self.owner.get(e.name)
+        if i is None or i in self.avail[-1]:
+            return e
+        pat, val = self.binds[i]
+        if not isinstance(pat, PVar) or self.p.ty(val) != BK:
+            return e
+        if not (isinstance(val, App) and val.fn.name in ('andb', 'orb', 'negb')) and not isinstance(val, Var):
+            return e
+        return val
+
     def inline(self, e):
-        """A scalar named by a let not yet computed, of a connective: its definition."""
-        while isinstance(e, Var):
-            i = self.owner.get(e.name)
-            if i is None or i in self.avail[-1]:
+        while True:
+            d = self.inline_step(e)
+            if d is e:
                 return e
-            pat, val = self.binds[i]
-            if not isinstance(pat, PVar) or self.p.ty(val) != BK:
-                return e
-            if not (isinstance(val, App) and val.fn.name in ('andb', 'orb', 'negb')) and not isinstance(val, Var):
-                return e
-            e = val
-        return e
+            e = d
+
+    # The path facts: in the branch where the scalar c is v, so are the names it implies (c a name,
+    # its negation, a conjunction that holds, a disjunction that does not); a later branch on a
+    # scalar they fix is no branch (its other side is dead code on this path, which the C++ compiler
+    # would only find after inlining both sides).
+
+    def assume(self, c, v):
+        while isinstance(c, Var):
+            self.known[-1][c.name] = v
+            d = self.inline_step(c)
+            if d is c:
+                return
+            c = d
+        if isinstance(c, App) and c.fn.name == 'negb':
+            self.assume(c.args[0], not v)
+        elif isinstance(c, App) and c.fn.name == ('andb' if v else 'orb'):
+            for a in c.args:
+                self.assume(a, v)
+
+    def known_value(self, c):
+        """c's value where the path facts fix it, else None."""
+        while isinstance(c, Var):
+            if c.name in self.known[-1]:
+                return self.known[-1][c.name]
+            d = self.inline_step(c)
+            if d is c:
+                return None
+            c = d
+        if isinstance(c, App) and c.fn.name == 'negb':
+            v = self.known_value(c.args[0])
+            return None if v is None else not v
+        if isinstance(c, App) and c.fn.name in ('andb', 'orb'):
+            unit = c.fn.name == 'andb'           # andb: true its unit, false absorbs
+            vs = [self.known_value(a) for a in c.args]
+            if (not unit) in vs:
+                return not unit
+            if all(v == unit for v in vs):
+                return unit
+        return None
+
+    def simplify(self, c):
+        """c with the operands of its connective that the path facts fix to the unit left out."""
+        c = self.inline(c)
+        if isinstance(c, App) and c.fn.name in ('andb', 'orb'):
+            unit = c.fn.name == 'andb'
+            a, b = c.args
+            if self.known_value(a) == unit:
+                return self.simplify(b)
+            if self.known_value(b) == unit:
+                return self.simplify(a)
+        return c
 
     def jumps(self, c):
         c = self.inline(c)
@@ -687,8 +757,12 @@ class KernelBody:
 
     def branch(self, c, then, els):
         """if c then (then()) else (els()), c a scalar; a conjunction or a disjunction whose second
-        operand needs a value not computed is two branches."""
-        c = self.inline(c)
+        operand needs a value not computed is two branches; a scalar the path facts fix, no branch."""
+        v = self.known_value(c)
+        if v is not None:
+            (then if v else els)()
+            return
+        c = self.simplify(c)
         o = self.o
         if isinstance(c, App) and c.fn.name == 'negb' and self.jumps(c.args[0]):
             return self.branch(c.args[0], els, then)
@@ -698,27 +772,27 @@ class KernelBody:
             o(f'if ({unparen(self.cexpr(a))}) {{')
             o.ind += 1
             if c.fn.name == 'andb':
-                self.scope(lambda: self.branch(b, then, els))
+                self.scope(lambda: self.branch(b, then, els), (a, True))
             else:
-                self.scope(then)
+                self.scope(then, (a, True))
             o.ind -= 1
             o('} else {')
             o.ind += 1
             if c.fn.name == 'andb':
-                self.scope(els)
+                self.scope(els, (a, False))
             else:
-                self.scope(lambda: self.branch(b, then, els))
+                self.scope(lambda: self.branch(b, then, els), (a, False))
             o.ind -= 1
             o('}')
             return
         self.ensure(c)
         o(f'if ({unparen(self.cexpr(c))}) {{')
         o.ind += 1
-        self.scope(then)
+        self.scope(then, (c, True))
         o.ind -= 1
         o('} else {')
         o.ind += 1
-        self.scope(els)
+        self.scope(els, (c, False))
         o.ind -= 1
         o('}')
 
@@ -740,6 +814,16 @@ class KernelBody:
             return
         self.ensure(e)
         self.o(f'return {self.cexpr(e)};')
+
+
+LVALUE = re.compile(r'[A-Za-z_]\w*(\[\d+\]|\._\d+)*')
+
+
+def decl_of(cexpr):
+    """The declaration of a local bound to cexpr: a reference where cexpr names a part of a value
+    that outlives it (a parameter, a local, a field of a tuple, an element of a list), so that no
+    array is copied; a value otherwise (a new value, constructed in place)."""
+    return 'const auto&' if LVALUE.fullmatch(cexpr) else 'auto'
 
 
 def unparen(s):

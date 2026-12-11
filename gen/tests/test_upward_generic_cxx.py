@@ -6,13 +6,14 @@ limbs run by the interpreter (upward_k.listing_at): an experiment, nothing here 
 One class per K (TemplateK2 .. TemplateK8), each with builds of its own (the runner,
 gen/tests/upward_generic_runner.cpp, compiled with -DUG_K=K by each compiler of $KAIRN_GEN_CXX, at -O2
 with -ffp-contract=off and at -O3 with -ffp-contract=fast, both with -frounding-math), so that the
-compile time of the large K is spread (--shard) and each K reports alone; K = 6..8 with --full only
-(QUICK_K: their compile time). Every build runs, for every
+compile time of the large K is spread (--shard) and each K reports alone (QUICK_K: the largest K of the
+quick tier). Every build runs, for every
 kernel (add, sub, neg, add_num, mul, mul_num, sqr, mul_special), random canonical operands of
 test_upward4.Gen at K limbs (states of every kind, numbers and their specials), the products' operands
 near overflow and the sums' deep cancellations (from K = 4, precision 8), in:
-- binary64, the register form (ugp::RegOps: SSE2 with FMA, or NEON) and the two-number form
-  (ugp::NumbersOps), under the rounding mode upward; binary32, the two-number form;
+- binary64 and binary32, the register form (ugp::RegOps, ugp::RegOpsF: SSE2 with FMA, or NEON;
+  binary32 in lanes 0 and 1 of an SSE register, or a NEON register of two floats) and the two-number
+  form (ugp::NumbersOps), under the rounding mode upward;
 - the small formats of experiments/upward-generic/cpp/tiny.hpp (emulated, rounding upward in software),
   the two-number form;
 each line bit for bit the interpreter's on the listing at K in the machine forms of the policy (the
@@ -47,12 +48,9 @@ EXPERIMENT = os.path.join(common.ROOT, 'experiments', 'upward-generic')
 INCLUDES = ['-I', os.path.join(common.ROOT, 'include'), '-I', os.path.join(EXPERIMENT, 'cpp'),
             '-I', os.path.join(EXPERIMENT, 'printed')]
 BUILDS = [['-O2', '-ffp-contract=off', '-frounding-math'], ['-O3', '-ffp-contract=fast', '-frounding-math']]
-# The largest K of the quick runs: the classes of larger K run with --full only. GCC 13 compiles the
-# runner (four policies, eight kernels) in about 100 s at K = 5, 290 s at K = 6, 17 minutes at
-# K = 7 and over 55 at K = 8 on an AMD EPYC 7452 shared with other work (Clang 18: 15 s, 33 s,
-# 55 s, 110 s), too long for every run of the suite (experiments/upward-generic/GENERATOR.md, "GCC's
-# compile time").
-QUICK_K = 5
+# The largest K of the quick runs: the classes of larger K run with --full only. Every K is quick
+# since the compile-time fix of step G4b (experiments/upward-generic/GENERATOR.md, "Compile time").
+QUICK_K = 8
 N = common.size(40, 1000)        # random cases per kernel, format and form
 EXTRA = common.size(12, 200)     # edge and deep cases per kernel and format, where they apply
 OPS = ('add', 'sub', 'neg', 'add_num', 'mul', 'mul_num', 'sqr', 'mul_special')
@@ -72,7 +70,7 @@ def tiny_format(p, emax):
 
 def runs():
     """(format, form) of every run."""
-    out = [('binary64', 'register'), ('binary64', 'numbers'), ('binary32', 'numbers')]
+    out = [('binary64', 'register'), ('binary64', 'numbers'), ('binary32', 'register'), ('binary32', 'numbers')]
     return out + [(tiny_format(p, e), 'numbers') for p, e in TINY]
 
 
@@ -281,7 +279,7 @@ class _Template:
         if not COMPILERS:
             raise unittest.SkipTest('no C++ compiler (set KAIRN_GEN_CXX)')
         if cls.K > QUICK_K and not common.FULL:
-            raise unittest.SkipTest(f'K = {cls.K}: with --full only (GCC 13 compiles the runner in minutes)')
+            raise unittest.SkipTest(f'K = {cls.K}: with --full only (QUICK_K)')
         k = cls.K
         d = common.scratch(f'upward-generic-k{k}')
         cls.builds = []

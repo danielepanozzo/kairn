@@ -98,3 +98,5 @@ Lemma same_upward_mul_k : @UGP.GenDefs.upward_mul_k = @UG.GenDefs.upward_mul_k.
 Proof. reflexivity. Qed.
 Lemma same_upward_sqr_k : @UGP.GenDefs.upward_sqr_k = @UG.GenDefs.upward_sqr_k.
 Proof. reflexivity. Qed.
+Lemma same_upward_mul_num_k : @UGP.GenDefs.upward_mul_num_k = @UG.GenDefs.upward_mul_num_k.
+Proof. reflexivity. Qed.

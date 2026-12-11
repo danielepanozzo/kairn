@@ -8,9 +8,10 @@
    The operations are those of the generated models (IeeeUpwardOperations.v, IeeeOperations.v):
    add_ru, sub_ru, mul_ru, fma_ru, fms_ru (rounded upward, overflow included), min_nl and max_nl
    (variables with the properties min_nl_ok and max_nl_ok in the proofs), abs, neg, lt, le, eq,
-   the constants +0, +inf and Omega (cmax), and selects (if b then x else y). Every definition but
-   upward_mul_num_k is that of the hand-written model of the probe, experiments/upward-generic/rocq/
-   GenDefs.v (the tests compare the two). *)
+   the constants +0, +inf and Omega (cmax), and selects (if b then x else y). Every definition is
+   that of the hand-written model of the probe, experiments/upward-generic/rocq/GenDefs.v (the
+   tests compare the two; check_rocq.sh checks them equal by conversion and compiles the proofs on
+   this model). *)
 From Stdlib Require Import Reals ZArith List Bool.
 From Flocq Require Import Core Binary.
 From Kairn Require Import IeeeVocabulary.
@@ -547,20 +548,20 @@ Definition upward_sqr_k (XU XN : list float) : list float * list float :=
 (* x * t (upward_k.py: kernel_mul_num, with actual +0 limbs): the product of P, x with its lanes
    exchanged where t < 0, by Q = (|t|, +0, ..., +0) in both lanes; the slow path with the interval
    of t (t, -t, a -0 made +0; t infinite or a NaN: the whole line) where the candidate is big,
-   which it is also for t infinite or a NaN. Not in the hand-written model of the probe. *)
+   which it is also for t infinite or a NaN (proved: GenMulKernel.upward_mul_num_k_correct). *)
 Definition upward_mul_num_k (XU XN : list float) (t : float) : list float * list float :=
   let k := length XU in
   let tneg := flt t pzero in
   let PU := if tneg then XN else XU in
   let PN := if tneg then XU else XN in
   let ta := fabs t in
-  let Q := ta :: repeat pzero (Nat.pred k) in
-  let '(fbig, (fu, fn)) := product2 PU PN Q Q in
   let ft := flt ta pinf in
   let tz := feq t pzero in
   let mt := if tz then pzero else fneg t in
   let tu := if ft then t else pinf in
   let tn := if ft then mt else pinf in
+  let Q := ta :: repeat pzero (Nat.pred k) in
+  let '(fbig, (fu, fn)) := product2 PU PN Q Q in
   let '(su, sn) := mul_special_k k (hd pzero XU) (hd pzero XN) tu tn in
   (if negb fbig then fu else su, if negb fbig then fn else sn).
 

@@ -7,8 +7,8 @@
 //
 // KERNEL: add, sub, neg, add_num, mul, mul_num, sqr, mul_special (ugp::Kernels' functions).
 // FORMAT: binary64, binary32, or fp:P:QMIN:QMAX, the emulated format of tiny.hpp of precision P and
-// maximal exponent QMAX + P (Flocq's emax). FORM: register (ugp::RegOps, binary64) or numbers
-// (ugp::NumbersOps of the hardware arithmetic, or of tiny::Arith). The kernels of the hardware formats
+// maximal exponent QMAX + P (Flocq's emax). FORM: register (ugp::RegOps, binary64; ugp::RegOpsF,
+// binary32) or numbers (ugp::NumbersOps of the hardware arithmetic, or of tiny::Arith). The kernels of the hardware formats
 // run under the rounding mode upward, a kairn::upward::Scope around each; the emulated arithmetic
 // under rounding to nearest, its rule.
 #include <cmath>
@@ -127,6 +127,8 @@ int main() {
         } else if (fmt == "binary64" && form == "shipped") {
             ok = shipped(kern, in, out);
 #endif
+        } else if (fmt == "binary32" && form == "register") {
+            ok = run<ugp::RegOpsF, true>(kern, in, out);
         } else if (fmt == "binary32" && form == "numbers") {
             ok = run<ugp::NumbersOps<ugp::HardArith<float>>, true>(kern, in, out);
         } else if (fmt.rfind("fp:", 0) == 0 && form == "numbers") {

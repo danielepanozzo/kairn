@@ -35,9 +35,10 @@ ROCQ_HEADER = """\
    The operations are those of the generated models (IeeeUpwardOperations.v, IeeeOperations.v):
    add_ru, sub_ru, mul_ru, fma_ru, fms_ru (rounded upward, overflow included), min_nl and max_nl
    (variables with the properties min_nl_ok and max_nl_ok in the proofs), abs, neg, lt, le, eq,
-   the constants +0, +inf and Omega (cmax), and selects (if b then x else y). Every definition but
-   upward_mul_num_k is that of the hand-written model of the probe, experiments/upward-generic/rocq/
-   GenDefs.v (the tests compare the two). *)
+   the constants +0, +inf and Omega (cmax), and selects (if b then x else y). Every definition is
+   that of the hand-written model of the probe, experiments/upward-generic/rocq/GenDefs.v (the
+   tests compare the two; check_rocq.sh checks them equal by conversion and compiles the proofs on
+   this model). *)
 From Stdlib Require Import Reals ZArith List Bool.
 From Flocq Require Import Core Binary.
 From Kairn Require Import IeeeVocabulary.
@@ -111,9 +112,9 @@ def rocq_model(items=None, checker=None):
     return ROCQ_HEADER + '\n'.join(lines) + '\n\n' + ROCQ_FOOTER
 
 
-def entry(name, kernel, args, rounds):
+def entry(name, kernel, args, rounds, head='UGP_INLINE'):
     params = {'xy': 'St x, St y', 'x': 'St x', 'xt': 'St x, S t'}[args]
-    lines = [f'    static UGP_INLINE St {name}({params}) {{']
+    lines = [f'    static {head} St {name}({params}) {{']
     if rounds:
         lines.append('        ugp::bar<Ops>(x);   // the pin of the inputs')
         if 'y' in args:
@@ -132,6 +133,19 @@ def entry(name, kernel, args, rounds):
     return lines
 
 
+def flattened(members):
+    """The second copy of the networks (NetF): the same bodies, the functions plain inline and the
+    cold functions flattening (the prelude's UGP_NET_F and UGP_COLD_F)."""
+    out = []
+    for line in members:
+        if line.startswith('    static UGP_INLINE auto '):
+            line = line.replace('static UGP_INLINE auto ', 'static UGP_NET_F auto ', 1)
+        elif line.startswith('    static UGP_COLD auto '):
+            line = line.replace('static UGP_COLD auto ', 'static UGP_COLD_F auto ', 1)
+        out.append(line)
+    return out
+
+
 def cxx_template(items=None, checker=None):
     if items is None:
         items, checker = load()
@@ -148,20 +162,34 @@ def cxx_template(items=None, checker=None):
         '// ugp::Kernels<Ops, K>: the kernels on states of K pairs of Ops (ugp::RegOps, one register of',
         '// two doubles; ugp::NumbersOps<A>, two numbers of the arithmetic A), each run under the rounding',
         '// mode upward. ugp::Net<Ops>: every definition of the description that they use, printed by',
-        '// glang_cpp.py, every loop expanded at compile time.',
+        '// glang_cpp.py, every loop expanded at compile time; ugp::NetF<Ops> the same, flattened from',
+        '// K = UGP_FLATTEN_FROM with GCC (the prelude, "Inlining").',
         '',
     ]
     out.append(prelude.rstrip('\n'))
-    out += ['', 'namespace ugp {', '', 'template <class Ops>', 'struct Net {',
-            '    using V_ = typename Ops::V;', '    using M_ = typename Ops::M;', '']
-    out += members
-    out += ['};', '', 'template <class Ops, int K>', 'struct Kernels {',
-            '    static_assert(K >= 2, "K >= 2");', '    using N = Net<Ops>;', '    using V = typename Ops::V;',
+    head = ['    using V_ = typename Ops::V;', '    using M_ = typename Ops::M;', '']
+    out += ['', 'namespace ugp {', '', 'template <class Ops>', 'struct Net {'] + head + members
+    out += ['};', '', '// The same networks, plain inline: flattened into the kernels of KernelsF.',
+            'template <class Ops>', 'struct NetF {'] + head + flattened(members)
+    out += ['};', '', '// The kernels, every call forced inline.',
+            'template <class Ops, int K>', 'struct KernelsI {',
+            '    using N = Net<Ops>;', '    using V = typename Ops::V;',
             '    using S = typename Ops::S;', '    using St = std::array<V, K>;', '']
     for e in ENTRIES:
         out += entry(*e)
         out.append('')
-    out += ['};', '', '}  // namespace ugp', '',
+    out += ['};', '', '// The kernels that round, each flattening NetF in a function of its own; neg is KernelsI\'s.',
+            'template <class Ops, int K>', 'struct KernelsF : KernelsI<Ops, K> {',
+            '    using N = NetF<Ops>;', '    using V = typename Ops::V;',
+            '    using S = typename Ops::S;', '    using St = std::array<V, K>;', '']
+    for e in ENTRIES:
+        if e[3]:
+            out += entry(*e, head='UGP_ENTRY_F')
+            out.append('')
+    out += ['};', '', 'template <class Ops, int K>',
+            'struct Kernels : std::conditional_t<(K < UGP_FLATTEN_FROM), KernelsI<Ops, K>, KernelsF<Ops, K>> {',
+            '    static_assert(K >= 2, "K >= 2");', '};', '',
+            '}  // namespace ugp', '',
             '#if defined(__GNUC__) && !defined(__clang__)',
             '#pragma GCC diagnostic pop  // the prelude\'s push', '#endif', '']
     return '\n'.join(out)

@@ -28,9 +28,36 @@
 #pragma GCC diagnostic ignored "-Wignored-attributes"
 #endif
 
+// Inlining: every call in a kernel (Kernels<Ops, K>) and in a cold function is inlined into it,
+// recursively; the cold functions are never inlined. The networks are printed twice, the same
+// bodies: Net, every function and lambda forced inline (UGP_INLINE, UGP_LAMBDA), the kernels too;
+// NetF, the functions plain inline (UGP_NET_F) and the kernels that round (KernelsF) and the cold
+// functions flattening every call in them (UGP_ENTRY_F, UGP_COLD_F). Kernels<Ops, K> takes the
+// second from K = UGP_FLATTEN_FROM. Forced inline, GCC 13 expands and optimizes each intermediate
+// instantiation of the recursions bottom up: minutes at K = 8 (GENERATOR.md, "Compile time"), where
+// flatten expands each kernel once; but at K <= 4 its flattened code is slower. A function cannot
+// both flatten and be forced inline (GCC skips the flattening of an always_inline function): with
+// the second copy a kernel that rounds is a call. Clang's flatten does not reach the calls of what
+// it inlines, and Clang compiles the forced copy at every K in seconds: it never takes the second.
+// The same operations in the same order either way.
 #define UGP_INLINE inline __attribute__((always_inline))
-#define UGP_COLD __attribute__((noinline, cold))
 #define UGP_LAMBDA __attribute__((always_inline))
+#define UGP_COLD __attribute__((noinline, cold))
+#if defined(__clang__)
+#define UGP_NET_F UGP_INLINE
+#define UGP_ENTRY_F UGP_INLINE
+#define UGP_COLD_F UGP_COLD
+#ifndef UGP_FLATTEN_FROM
+#define UGP_FLATTEN_FROM 1000
+#endif
+#else
+#define UGP_NET_F inline
+#define UGP_ENTRY_F inline __attribute__((flatten))
+#define UGP_COLD_F __attribute__((noinline, cold, flatten))
+#ifndef UGP_FLATTEN_FROM
+#define UGP_FLATTEN_FROM 5
+#endif
+#endif
 // The value of a static (a nat, a static boolean): its type's, so that no object is read.
 #define UGP_V(x) (std::remove_cvref_t<decltype(x)>::value)
 // The length of a list (an array of values or a static list), from its type.
@@ -231,6 +258,78 @@ struct RegOps {
     static UGP_INLINE S upper(V v) { return _mm_cvtsd_f64(v); }
     static UGP_INLINE S nlower(V v) { return _mm_cvtsd_f64(_mm_unpackhi_pd(v, v)); }
 };
+
+// One SSE register of floats, with FMA: the pair in lanes 0 and 1, as include/kairn/gen/upward4.hpp
+// prints its float form SSE2 (MINPS, MAXPS, CMPLEPS with zero). Lanes 2 and 3 are +0 in every
+// value: the constants, make and splat set them so, the operations keep them (+0 op +0 is +0 in the
+// mode upward, the sign masks touch lanes 0 and 1 only, the shuffles keep lanes 2 and 3) and a
+// select of two values that have them +0 has them +0 whatever its mask. A mask may have them set (a
+// comparison of their zeros): only lanes 0 and 1 of a mask are read (lane0, all, any), and every
+// select is a blend, never the OR of a mask's bits with a NaN (which would put NaNs there: the
+// finding of the float kernels of two and four limbs, upward2_cpp.py, or_selects).
+struct RegOpsF {
+    using S = float;
+    using V = __m128;
+    using M = __m128;
+    static UGP_INLINE V add(V a, V b) { return _mm_add_ps(a, b); }
+    static UGP_INLINE V sub(V a, V b) { return _mm_sub_ps(a, b); }
+    static UGP_INLINE V mulo(V a, V b) {
+        V r = _mm_mul_ps(a, b);
+        UGP_OPAQUE(r);
+        return r;
+    }
+    static UGP_INLINE V fma(V a, V b, V c) { return _mm_fmadd_ps(a, b, c); }
+    static UGP_INLINE V fms(V a, V b, V c) { return _mm_fmsub_ps(a, b, c); }
+    static UGP_INLINE V min(V a, V b) { return _mm_min_ps(a, b); }
+    static UGP_INLINE V max(V a, V b) { return _mm_max_ps(a, b); }
+    static UGP_INLINE V sign01() { return _mm_set_ps(0.0f, 0.0f, -0.0f, -0.0f); }
+    static UGP_INLINE V abs(V a) { return _mm_andnot_ps(sign01(), a); }
+    static UGP_INLINE V abs_bar(V a) {
+        V r = abs(a);
+        UGP_BARRIER(r);
+        return r;
+    }
+    static UGP_INLINE V neg(V a) {
+        V r = _mm_xor_ps(a, sign01());
+        UGP_BARRIER(r);
+        return r;
+    }
+    static UGP_INLINE M lt(V a, V b) { return _mm_cmplt_ps(a, b); }
+    static UGP_INLINE M le(V a, V b) { return _mm_cmple_ps(a, b); }
+    static UGP_INLINE M eq(V a, V b) { return _mm_cmpeq_ps(a, b); }
+    static UGP_INLINE M le0(V a) { return _mm_cmple_ps(a, _mm_setzero_ps()); }
+    static UGP_INLINE M unord(V a, V b) { return _mm_cmpunord_ps(a, b); }
+    static UGP_INLINE M and_(M a, M b) { return _mm_and_ps(a, b); }
+    static UGP_INLINE M or_(M a, M b) { return _mm_or_ps(a, b); }
+    static UGP_INLINE M not_(M a) { return _mm_xor_ps(a, _mm_castsi128_ps(_mm_set1_epi32(-1))); }
+    static UGP_INLINE M mtrue() { return _mm_castsi128_ps(_mm_set1_epi32(-1)); }
+    static UGP_INLINE M mfalse() { return _mm_setzero_ps(); }
+    static UGP_INLINE V sel(M m, V a, V b) {
+#if defined(__SSE4_1__) || defined(__AVX__)
+        return _mm_blendv_ps(b, a, m);
+#else
+        return _mm_or_ps(_mm_and_ps(m, a), _mm_andnot_ps(m, b));
+#endif
+    }
+    static UGP_INLINE V swap(V a) { return _mm_shuffle_ps(a, a, _MM_SHUFFLE(3, 2, 0, 1)); }
+    static UGP_INLINE V bcast0(V a) { return _mm_shuffle_ps(a, a, _MM_SHUFFLE(3, 2, 0, 0)); }
+    static UGP_INLINE V bcast1(V a) { return _mm_shuffle_ps(a, a, _MM_SHUFFLE(3, 2, 1, 1)); }
+    static UGP_INLINE V lanes01(V a, V b) { return _mm_move_ss(b, a); }
+    static UGP_INLINE bool lane0(M m) { return (_mm_movemask_ps(m) & 1) != 0; }
+    static UGP_INLINE bool all(M m) { return (_mm_movemask_ps(m) & 3) == 3; }
+    static UGP_INLINE bool any(M m) { return (_mm_movemask_ps(m) & 3) != 0; }
+    static UGP_INLINE V pair(S s) { return _mm_set_ps(0.0f, 0.0f, s, s); }
+    static UGP_INLINE V zero() { return _mm_setzero_ps(); }
+    static UGP_INLINE V inf() { return pair(std::numeric_limits<float>::infinity()); }
+    static UGP_INLINE V cmax() { return pair(std::numeric_limits<float>::max()); }
+    static UGP_INLINE V nan() { return pair(std::numeric_limits<float>::quiet_NaN()); }
+    static UGP_INLINE V make(S u, S n) { return _mm_set_ps(0.0f, 0.0f, n, u); }
+    static UGP_INLINE V splat(S s) { return pair(s); }
+    static UGP_INLINE void barrier(V& v) { UGP_BARRIER(v); }
+    static UGP_INLINE void barrier_s(S& v) { UGP_BARRIER(v); }
+    static UGP_INLINE S upper(V v) { return _mm_cvtss_f32(v); }
+    static UGP_INLINE S nlower(V v) { return _mm_cvtss_f32(_mm_shuffle_ps(v, v, _MM_SHUFFLE(1, 1, 1, 1))); }
+};
 #elif defined(__aarch64__)
 // One NEON register of two doubles: each operation as include/kairn/gen/upward4.hpp prints it in its
 // form NEON (min_nl FMINNM, max_nl FMAXNM, le0 a test of the bits as a signed integer).
@@ -293,6 +392,67 @@ struct RegOps {
     static UGP_INLINE S upper(V v) { return vgetq_lane_f64(v, 0); }
     static UGP_INLINE S nlower(V v) { return vgetq_lane_f64(v, 1); }
 };
+
+// One NEON register of two floats (a D register): each operation as include/kairn/gen/upward4.hpp
+// prints its float form NEON (min_nl FMINNM, max_nl FMAXNM, le0 a test of the bits as a signed
+// integer). Every lane is the pair's: no lane to keep.
+struct RegOpsF {
+    using S = float;
+    using V = float32x2_t;
+    using M = uint32x2_t;
+    static UGP_INLINE uint32x2_t bits(V a) { return vreinterpret_u32_f32(a); }
+    static UGP_INLINE V add(V a, V b) { return vadd_f32(a, b); }
+    static UGP_INLINE V sub(V a, V b) { return vsub_f32(a, b); }
+    static UGP_INLINE V mulo(V a, V b) {
+        V r = vmul_f32(a, b);
+        UGP_OPAQUE(r);
+        return r;
+    }
+    static UGP_INLINE V fma(V a, V b, V c) { return vfma_f32(c, a, b); }
+    static UGP_INLINE V fms(V a, V b, V c) { return vfma_f32(vneg_f32(c), a, b); }
+    static UGP_INLINE V min(V a, V b) { return vminnm_f32(a, b); }
+    static UGP_INLINE V max(V a, V b) { return vmaxnm_f32(a, b); }
+    static UGP_INLINE V abs(V a) { return vabs_f32(a); }
+    static UGP_INLINE V abs_bar(V a) {
+        V r = abs(a);
+        UGP_BARRIER(r);
+        return r;
+    }
+    static UGP_INLINE V neg(V a) {
+        V r = vneg_f32(a);
+        UGP_BARRIER(r);
+        return r;
+    }
+    static UGP_INLINE M lt(V a, V b) { return vclt_f32(a, b); }
+    static UGP_INLINE M le(V a, V b) { return vcle_f32(a, b); }
+    static UGP_INLINE M eq(V a, V b) { return vceq_f32(a, b); }
+    static UGP_INLINE M le0(V a) { return vclez_s32(vreinterpret_s32_f32(a)); }
+    static UGP_INLINE M is_nan(V a) { return vcgt_u32(vand_u32(bits(a), vdup_n_u32(0x7fffffffu)), vdup_n_u32(0x7f800000u)); }
+    static UGP_INLINE M unord(V a, V b) { return is_nan(vmax_f32(a, b)); }
+    static UGP_INLINE M and_(M a, M b) { return vand_u32(a, b); }
+    static UGP_INLINE M or_(M a, M b) { return vorr_u32(a, b); }
+    static UGP_INLINE M not_(M a) { return vmvn_u32(a); }
+    static UGP_INLINE M mtrue() { return vdup_n_u32(~0u); }
+    static UGP_INLINE M mfalse() { return vdup_n_u32(0); }
+    static UGP_INLINE V sel(M m, V a, V b) { return vbsl_f32(m, a, b); }
+    static UGP_INLINE V swap(V a) { return vrev64_f32(a); }
+    static UGP_INLINE V bcast0(V a) { return vdup_lane_f32(a, 0); }
+    static UGP_INLINE V bcast1(V a) { return vdup_lane_f32(a, 1); }
+    static UGP_INLINE V lanes01(V a, V b) { return vcopy_lane_f32(a, 1, b, 1); }
+    static UGP_INLINE bool lane0(M m) { return vget_lane_u32(m, 0) != 0; }
+    static UGP_INLINE bool all(M m) { return vminv_u32(m) != 0; }
+    static UGP_INLINE bool any(M m) { return vmaxv_u32(m) != 0; }
+    static UGP_INLINE V zero() { return vdup_n_f32(0.0f); }
+    static UGP_INLINE V inf() { return vdup_n_f32(std::numeric_limits<float>::infinity()); }
+    static UGP_INLINE V cmax() { return vdup_n_f32(std::numeric_limits<float>::max()); }
+    static UGP_INLINE V nan() { return vdup_n_f32(std::numeric_limits<float>::quiet_NaN()); }
+    static UGP_INLINE V make(S u, S n) { return vset_lane_f32(n, vdup_n_f32(u), 1); }
+    static UGP_INLINE V splat(S s) { return vdup_n_f32(s); }
+    static UGP_INLINE void barrier(V& v) { UGP_BARRIER(v); }
+    static UGP_INLINE void barrier_s(S& v) { UGP_BARRIER(v); }
+    static UGP_INLINE S upper(V v) { return vget_lane_f32(v, 0); }
+    static UGP_INLINE S nlower(V v) { return vget_lane_f32(v, 1); }
+};
 #endif
 
 // --------------------------------------------------------------------------------------------
@@ -311,13 +471,49 @@ struct sbool {
 template <class... E>
 struct slist {};
 
+// The rest of a list in a match (drop): a view of the elements off.. of a list that outlives it,
+// so that no array is copied (with a copy of each rest, GCC's scalar replacement of the arrays
+// gives up on the chains of copies and keeps them in memory: step G4b). A view is never copied, so
+// that it never outlives its list: it cannot be returned, passed by value or stored (a tuple and tl
+// make it an array), and a view of a temporary array does not compile.
+template <class X, std::size_t N>
+struct view {
+    using value_type = X;
+    const X* p;
+    UGP_INLINE explicit view(const X* q) : p(q) {}
+    view(const view&) = delete;
+    view& operator=(const view&) = delete;
+    UGP_INLINE const X& operator[](std::size_t i) const { return p[i]; }
+    UGP_INLINE const X* data() const { return p; }
+    UGP_INLINE operator std::array<X, N>() const {
+        return [&]<std::size_t... I>(std::index_sequence<I...>) UGP_LAMBDA { return std::array<X, N>{p[I]...}; }(
+            std::make_index_sequence<N>{});
+    }
+};
+template <class A>
+struct own_of {
+    using type = A;
+};
+template <class X, std::size_t N>
+struct own_of<view<X, N>> {
+    using type = std::array<X, N>;
+};
+template <class A>
+using own_t = typename own_of<A>::type;
+template <class L>
+inline constexpr bool is_list = false;
+template <class X, std::size_t N>
+inline constexpr bool is_list<std::array<X, N>> = true;
+template <class X, std::size_t N>
+inline constexpr bool is_list<view<X, N>> = true;
+
 template <class A, class B>
 struct T2 {
     A _0;
     B _1;
 };
 template <class A, class B>
-T2(A, B) -> T2<A, B>;
+T2(A, B) -> T2<own_t<A>, own_t<B>>;
 template <class A, class B, class C>
 struct T3 {
     A _0;
@@ -325,12 +521,16 @@ struct T3 {
     C _2;
 };
 template <class A, class B, class C>
-T3(A, B, C) -> T3<A, B, C>;
+T3(A, B, C) -> T3<own_t<A>, own_t<B>, own_t<C>>;
 
 template <class L>
 struct len_of;
 template <class X, std::size_t N>
 struct len_of<std::array<X, N>> {
+    static constexpr int value = int(N);
+};
+template <class X, std::size_t N>
+struct len_of<view<X, N>> {
     static constexpr int value = int(N);
 };
 template <class... E>
@@ -367,43 +567,56 @@ template <class L>
 UGP_INLINE constexpr auto len(const L&) { return nat<len_v<L>>{}; }
 
 // --------------------------------------------------------------------------------------------
-// Lists of values: std::array, every function a pack expansion over the indices (no loop is left
-// to the compiler).
+// Lists of values: std::array, or a view of one (a match's rest); every function a pack expansion
+// over the indices (no loop is left to the compiler).
 
-template <class X, std::size_t N>
-UGP_INLINE std::array<X, N + 1> cons(const X& h, const std::array<X, N>& t) {
+template <class L>
+    requires is_list<L>
+UGP_INLINE auto cons(const typename L::value_type& h, const L& t) {
+    using X = typename L::value_type;
+    constexpr std::size_t N = len_v<L>;
     return [&]<std::size_t... I>(std::index_sequence<I...>) UGP_LAMBDA { return std::array<X, N + 1>{h, t[I]...}; }(
         std::make_index_sequence<N>{});
 }
-template <class X, std::size_t N, std::size_t M>
-UGP_INLINE std::array<X, N + M> cat(const std::array<X, N>& a, const std::array<X, M>& b) {
+template <class A, class B>
+    requires is_list<A> && is_list<B>
+UGP_INLINE auto cat(const A& a, const B& b) {
+    using X = typename A::value_type;
+    static_assert(std::is_same_v<X, typename B::value_type>);
+    constexpr std::size_t N = len_v<A>, M = len_v<B>;
     return [&]<std::size_t... I, std::size_t... J>(std::index_sequence<I...>, std::index_sequence<J...>) UGP_LAMBDA {
         return std::array<X, N + M>{a[I]..., b[J]...};
     }(std::make_index_sequence<N>{}, std::make_index_sequence<M>{});
 }
+template <std::size_t off, class L>
+    requires is_list<L>
+UGP_INLINE auto drop(const L& a) {
+    static_assert(off <= std::size_t(len_v<L>));
+    return view<typename L::value_type, len_v<L> - off>(a.data() + off);
+}
 template <std::size_t off, class X, std::size_t N>
-UGP_INLINE std::array<X, N - off> drop(const std::array<X, N>& a) {
-    static_assert(off <= N);
-    return [&]<std::size_t... I>(std::index_sequence<I...>) UGP_LAMBDA { return std::array<X, N - off>{a[off + I]...}; }(
-        std::make_index_sequence<N - off>{});
-}
-template <class X, std::size_t N>
-UGP_INLINE auto tl(const std::array<X, N>& a) {
-    if constexpr (N == 0)
-        return a;
+void drop(const std::array<X, N>&&) = delete;   // a view of a temporary would outlive it
+template <class L>
+    requires is_list<L>
+UGP_INLINE auto tl(const L& a) {
+    using X = typename L::value_type;
+    if constexpr (len_v<L> == 0)
+        return std::array<X, 0>{};
     else
-        return drop<1>(a);
+        return std::array<X, len_v<L> - 1>(drop<1>(a));
 }
-template <class X, std::size_t N>
-UGP_INLINE X hd(const X& d, const std::array<X, N>& a) {
-    if constexpr (N == 0)
+template <class L>
+    requires is_list<L>
+UGP_INLINE typename L::value_type hd(const typename L::value_type& d, const L& a) {
+    if constexpr (len_v<L> == 0)
         return d;
     else
         return a[0];
 }
-template <int i, class X, std::size_t N>
-UGP_INLINE X nth(nat<i>, const std::array<X, N>& a, const X& d) {
-    if constexpr (i < int(N))
+template <int i, class L>
+    requires is_list<L>
+UGP_INLINE typename L::value_type nth(nat<i>, const L& a, const typename L::value_type& d) {
+    if constexpr (i < len_v<L>)
         return a[i];
     else
         return d;
@@ -414,20 +627,25 @@ UGP_INLINE std::array<X, n> repeat(const X& x, nat<n>) {
         return std::array<X, n>{((void)I, x)...};
     }(std::make_index_sequence<n>{});
 }
-template <class R, class F, class X, std::size_t N>
-UGP_INLINE std::array<R, N> map(F&& f, const std::array<X, N>& a) {
-    return [&]<std::size_t... I>(std::index_sequence<I...>) UGP_LAMBDA { return std::array<R, N>{f(a[I])...}; }(
-        std::make_index_sequence<N>{});
+template <class R, class F, class L>
+    requires is_list<L>
+UGP_INLINE std::array<R, len_v<L>> map(F&& f, const L& a) {
+    return [&]<std::size_t... I>(std::index_sequence<I...>) UGP_LAMBDA { return std::array<R, len_v<L>>{f(a[I])...}; }(
+        std::make_index_sequence<len_v<L>>{});
 }
-template <class F, class X, std::size_t N, class A>
-UGP_INLINE A fold(F&& f, const std::array<X, N>& a, A acc) {
+template <class F, class L, class A>
+    requires is_list<L>
+UGP_INLINE A fold(F&& f, const L& a, A acc) {
     [&]<std::size_t... I>(std::index_sequence<I...>) UGP_LAMBDA { ((acc = f(acc, a[I])), ...); }(
-        std::make_index_sequence<N>{});
+        std::make_index_sequence<len_v<L>>{});
     return acc;
 }
-template <class X, std::size_t N, class Y, std::size_t M>
-UGP_INLINE auto combine(const std::array<X, N>& a, const std::array<Y, M>& b) {
-    constexpr std::size_t L = N < M ? N : M;
+template <class LA, class LB>
+    requires is_list<LA> && is_list<LB>
+UGP_INLINE auto combine(const LA& a, const LB& b) {
+    using X = typename LA::value_type;
+    using Y = typename LB::value_type;
+    constexpr std::size_t L = len_v<LA> < len_v<LB> ? len_v<LA> : len_v<LB>;
     return [&]<std::size_t... I>(std::index_sequence<I...>) UGP_LAMBDA {
         return std::array<T2<X, Y>, L>{T2<X, Y>{a[I], b[I]}...};
     }(std::make_index_sequence<L>{});

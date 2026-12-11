@@ -28,7 +28,6 @@ from kairn_gen import glang, interp, ir, upward_generic, upward_k
 
 HAND = os.path.join(common.ROOT, 'experiments', 'upward-generic', 'rocq', 'GenDefs.v')
 OPS = ('add', 'sub', 'neg', 'add_num', 'mul', 'mul_num', 'sqr', 'mul_special')
-NEW = {'upward_mul_num_k'}    # the definitions the description adds to the hand-written model
 
 
 def read(path):
@@ -116,8 +115,8 @@ class RocqModel(unittest.TestCase):
         cls.printed = upward_generic.rocq_model(cls.items, cls.checker)
 
     def test_the_hand_written_model(self):
-        """The printed model, definition for definition, is the hand-written one of the probe, in
-        the same sections and order; it adds upward_mul_num_k."""
+        """The printed model, definition for definition, is the hand-written one of the probe (G1's,
+        upward_mul_num_k included), in the same sections and order."""
         def defs(text, path):
             out = []
             for sec, d in glang.definitions(glang.parse(text, path, lenient=True)):
@@ -125,9 +124,8 @@ class RocqModel(unittest.TestCase):
             return out
         printed = defs(self.printed, 'printed GenDefs.v')
         hand = defs(read(HAND), HAND)
-        self.assertEqual([x for x in printed if x[1] not in NEW], hand)
-        self.assertEqual({x[1] for x in printed} - {x[1] for x in hand}, NEW)
-        self.assertGreaterEqual(len(hand), 45)
+        self.assertEqual(printed, hand)
+        self.assertGreaterEqual(len(hand), 46)
 
     def test_print_then_parse(self):
         """The printed Rocq parsed again: the same trees (the printer's parentheses and layout; an
@@ -152,7 +150,9 @@ class CxxTemplate(unittest.TestCase):
     def setUpClass(cls):
         cls.text = upward_generic.cxx_template()
         start = cls.text.index('template <class Ops>\nstruct Net {')
-        cls.net = cls.text[start:]
+        second = cls.text.index('template <class Ops>\nstruct NetF {')
+        cls.net = cls.text[start:second]
+        cls.netf = cls.text[second:cls.text.index('struct KernelsI {')]
 
     def member(self, name):
         m = re.search(rf'^    static \w+ auto {name}\(.*?^    }}$', self.net, re.S | re.M)
@@ -179,33 +179,76 @@ class CxxTemplate(unittest.TestCase):
         for name in cold:
             body = self.member(name)
             self.assertIn('ugp::bar<Ops>(ug_r);', body)
-        kernels = self.text[self.text.index('struct Kernels {'):]
+        kernels_i = self.text[self.text.index('struct KernelsI {'):self.text.index('struct KernelsF ')]
+        kernels_f = self.text[self.text.index('struct KernelsF '):]
         for name, _, args, rounds in upward_generic.ENTRIES:
-            m = re.search(rf'static UGP_INLINE St {name}\(.*?\n    }}', kernels, re.S)
-            body = m.group(0)
-            with self.subTest(entry=name):
-                if rounds:
-                    self.assertIn('ugp::bar<Ops>(x);', body)
-                    self.assertIn('ugp::bar<Ops>(z);', body)
-                    self.assertLess(body.index('ugp::bar<Ops>(x);'), body.index('St z ='))
-                else:
-                    self.assertNotIn('ugp::bar', body)
+            for kernels, head in ((kernels_i, 'UGP_INLINE'), (kernels_f, 'UGP_ENTRY_F')):
+                m = re.search(rf'static {head} St {name}\(.*?\n    }}', kernels, re.S)
+                with self.subTest(entry=name, head=head):
+                    if head == 'UGP_ENTRY_F' and not rounds:
+                        self.assertIsNone(m)     # KernelsI's, forced inline
+                        continue
+                    body = m.group(0)
+                    if rounds:
+                        self.assertIn('ugp::bar<Ops>(x);', body)
+                        self.assertIn('ugp::bar<Ops>(z);', body)
+                        self.assertLess(body.index('ugp::bar<Ops>(x);'), body.index('St z ='))
+                    else:
+                        self.assertNotIn('ugp::bar', body)
         for line in self.text.splitlines():
             if 'static UGP_INLINE V neg(V a)' in line:
                 break
         else:
             self.fail('no neg in the policies')
-        # The sign changes (rule U4'): every policy's neg and abs_bar behind a barrier; an absolute
-        # value without one only as the operand of a comparison; the one that reaches a rounded
-        # operation, |t| of the product with a number, the pinned one.
+        # The sign changes (rule U4'): every policy's neg and abs_bar behind a barrier (the five
+        # policies: the two-number form, and the register form of double and of float on x86-64 and
+        # on arm64); an absolute value without one only as the operand of a comparison; the one that
+        # reaches a rounded operation, |t| of the product with a number, the pinned one.
         for op in ('neg', 'abs_bar'):
             bodies = re.findall(rf'static UGP_INLINE V {op}\(V a\) \{{(.*?)\n    \}}', self.text, re.S)
-            self.assertEqual(len(bodies), 3, op)
+            self.assertEqual(len(bodies), 5, op)
             for b in bodies:
                 self.assertRegex(b, r'UGP_BARRIER\(r\)|barrier\(r\)')
         for m in re.finditer(r'Ops::abs\(', self.net):
             self.assertRegex(self.net[m.start() - 9:m.start()], r'Ops::l[et]\($|, $', self.net[m.start() - 60:m.end()])
         self.assertIn('auto ta = Ops::abs_bar(t);', self.member('upward_mul_num_k'))
+
+    def test_two_copies(self):
+        """NetF is Net line for line but for the heads of its functions (plain inline, the cold ones
+        flattening); Kernels<Ops, K> is KernelsI below UGP_FLATTEN_FROM, KernelsF from it."""
+        def body(text):
+            lines = text.splitlines()
+            return lines[2:lines.index('};')]
+        a, b = body(self.net), body(self.netf)
+        self.assertEqual(len(a), len(b))
+        heads = 0
+        for x, y in zip(a, b):
+            if x != y:
+                heads += 1
+                self.assertEqual(y.replace('UGP_NET_F', 'UGP_INLINE').replace('UGP_COLD_F', 'UGP_COLD'), x)
+        self.assertEqual(heads, len(re.findall(r'^    static UGP_(?:INLINE|COLD) auto ', self.net, re.M)))
+        self.assertIn('struct Kernels : std::conditional_t<(K < UGP_FLATTEN_FROM), KernelsI<Ops, K>, '
+                      'KernelsF<Ops, K>>', self.text)
+        self.assertIn('#define UGP_FLATTEN_FROM 5', self.text)
+        self.assertIn('#define UGP_FLATTEN_FROM 1000', self.text)
+
+    def test_path_facts(self):
+        """A branch on a scalar that the branches around it fix is no branch: the product computes
+        the candidate f once and the two candidates k and h once (three products of expansions), not
+        again on the path where zz is known false."""
+        mul = self.member('upward_mul_k')
+        self.assertEqual(mul.count('product2('), 3)
+        self.assertEqual(mul.count('if (zz)'), 0)
+
+    def test_references(self):
+        """The parameters of the networks by const reference (the cold functions' by value, pinned),
+        the fields of tuples and the elements of lists bound by reference: no array copied."""
+        for m in re.finditer(r'^    static UGP_(INLINE|COLD) auto \w+\(([^)]*)\)', self.net, re.M):
+            for prm in m.group(2).split(', '):
+                self.assertTrue(prm.startswith('auto ' if m.group(1) == 'COLD' else 'const auto& '), m.group(0))
+        self.assertRegex(self.net, r'const auto& \w+ = ug_t\d+\._1;')
+        self.assertRegex(self.net, r'\[\[maybe_unused\]\] const auto& \w+ = \w+\[0\];')
+        self.assertNotRegex(self.net, r'\bauto \w+ = ug_t\d+\._\d;')
 
     def test_slow_path_only_where_taken(self):
         """The product computes the candidate f only where an operand does not contain zero inside,
