@@ -622,7 +622,10 @@ element by element.
 `Interval<double, 2>`; a 3 by 3 determinant on points 0.10 to 0.14 of its time, about the time of
 `Ball<double, 2>`; 3.8 to 9.4 times the one-limb type's time for a sum, under twice for a product.
 The product on arrays, which does not branch on signs, takes 1.2 to 2.2 times a loop of the
-operator's product on operands whose signs repeat.
+operator's product on operands whose signs repeat. With `float` (version 0.8.0,
+[the measurements](../developer/results/bench-upward.md#float-limbs)) an operation takes about the
+time it takes with `double` (0.73 to 1.10; a chain of products whose values fall in binary32's
+subnormal range 1.21 to 1.25 on the AMD EPYC), and the functions on arrays about half (0.48 to 0.54).
 
 **What is tested**, in the quick tier with the label `upward`: the exact checks of every operation
 and function on arrays on random operands of eleven classes and on every pair of a list of special
@@ -833,7 +836,13 @@ time on the AMD EPYC and 1.14 times on the M3; the products 1.04 to 1.37 times, 
 products 1.13 to 1.73 times, and the square 1.64 to 2.09 times (its listing is the product's network,
 where the header had a square of its own). A loop of the operators over the arrays takes 2.4 to 3.4
 times the functions on arrays on the AMD EPYC, and 0.98 to 1.31 times on the M3. Not measured: the
-type against the default types and the round-up types of one and two limbs.
+type against the default types and the round-up types of one and two limbs. With `float` (version
+0.8.0, [the measurements](../developer/results/bench-upward.md#float-limbs)): the functions on
+arrays take 0.51 to 0.65 of `double`'s time; an operation the time of `double` on the M3 (0.93 to
+1.02), and on the AMD EPYC too for the sums, the determinant and Horner, but 1.27 to 1.59 times for
+the products and squares, whose lowest partial products on operands of magnitude $2^{-8}$ fall in
+binary32's subnormal range, a slow path of that processor (on the same operands scaled by $2^{50}$
+the product takes `double`'s time).
 
 **What is tested**, in the quick tier with the label `upward`: the exact checks of every operation
 and function on arrays on random operands of twenty-two classes and on every pair of a list of

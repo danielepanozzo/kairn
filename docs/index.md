@@ -143,7 +143,8 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   `kairn::upward::Interval<float, 2>` and `Interval<float, 4>`, with the interface and the
   statements of the `double` types, over the `float` forms of the same generated kernels; the
   statements are for every binary format from the kernel's minimum precision on (at most 7 bits),
-  so no new proof was needed. Version 0.8.0.
+  so no new proof was needed. Version 0.8.0
+  ([measurements](developer/results/bench-upward.md#float-limbs)).
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on

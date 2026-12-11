@@ -1643,3 +1643,214 @@ new listing with a proof of its own; nothing here measures one.
   against the default `Interval<double, 2>`, `Ball<double, 2>` and the round-up types of one and two
   limbs (the program has them, the gate's runs did not time them), the products' slow path, the width
   and the radius, and MSVC, which the header refuses.
+
+## Float limbs
+
+What `float` costs against `double` in the round-up intervals of two and four limbs (version 0.8.0;
+[Two limbs](../../concepts/upward.md#two-limbs), [Four limbs](../../concepts/upward.md#four-limbs)):
+`kairn::upward::Interval<float, 2>` and `Interval<float, 4>` and their functions on arrays against
+`Interval<double, 2>` and `Interval<double, 4>`, timed by one template (`bench/xf_type.cpp`, backends
+`xf2`, `xd2`, `xf4`, `xd4` and `xf2a`, `xd2a`, `xf4a`, `xd4a`) so that only the format differs. The
+operands are the two-limb benchmark's, those of [Four limbs](#four-limbs): a `double` type converts
+them exactly; a `float` type rounds them outward, outside the timed functions (each bound, a sum of
+two `double`s, split exactly into six `float`s whose sum the type computes under a `Scope`), so that
+the results of both formats are checked against the same exact values. Requires the rounding mode
+upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+-frounding-math): the unit is compiled with the option of the target `kairn::upward`, and every timed
+function holds a `Scope` around its loop or chain.
+
+The runs were made at commit `b4e93a18`, on 2026-12-11 (UTC). The program is
+`kairn-bench-up-LEVEL` built with `-DKAIRN_BENCH_UPWARD2=ON -DKAIRN_BENCH_UPWARD4=ON`, run by
+`bench/up_run.py` with the item `float` (`--reps 31 --filter xf2/,xd2/,xf4/,xd4/,xf2a/,xd2a/,xf4a/,xd4a/`),
+three runs per configuration; the files are in
+[`results/upward-float/bench/`](https://github.com/danielepanozzo/kairn/tree/main/results/upward-float/bench),
+and `bench/xf_report.py` writes the tables below from them. The entries are those of
+[Four limbs](#four-limbs), at two limbs too; `arrays/OP/loop` is the loop of the type's operator over
+the same arrays inside one scope. Each timed function is checked before it is timed, bit for bit
+against the same kernels on operands read through volatile objects, and in exact arithmetic (80 per
+run; none failed).
+
+### In short, float limbs
+
+- **The functions on arrays take about half of `double`'s time**: 0.48 to 0.54 at two limbs, 0.60
+  to 0.64 on the M3 and 0.51 to 0.65 on the AMD EPYC at four limbs. A vector register holds twice as
+  many `float`s (8 lanes in AVX2, 4 in NEON); *argued*, from the kernels' forms.
+- **One operation at a time, `float` takes about `double`'s time**: at two limbs 0.73 to 1.05 on the
+  M3 and 0.90 to 1.10 on the AMD EPYC, and at four limbs on the M3 0.93 to 1.02 (loops, chains, the
+  determinant and Horner): both formats run the same instructions, one interval per register.
+- **But not the four-limb products on the AMD EPYC**: the products and squares in loops, the chains
+  of products and the loop of the product over arrays take 1.27 to 1.59 times `double`'s time, while
+  the sums, the determinant and Horner take the same time (0.99 to 1.01). *Measured*: the same
+  operands scaled by $2^{50}$ take `double`'s time (below). *Argued*: on operands of magnitude
+  $2^{-8}$ the lowest partial products of four limbs fall below binary32's smallest normal number,
+  $2^{-126}$, where the AMD EPYC takes a slow path and the M3 does not; the product on arrays, eight
+  lanes per instruction, is not slowed (0.63 to 0.65).
+- **The chain of products of random signs leaves `float`'s range** (`prod/mulrand`, 16384 factors
+  between $2^{-1/4}$ and $2^{1/4}$): in `double` its bounds go down to about $2^{-154}$ (*measured*, by
+  a trace of the chain), so in `float` they cross the subnormal numbers and end at zero. Its ratio,
+  1.21 to 1.33 on the AMD EPYC and 0.99 to 1.00 on the M3, measures that, not the format.
+
+The four-limb product on its own, a loop of 256 products on operands of magnitude $2^k$ with $k$ from
+$-8$ to $8$ (four limbs each), and on the same operands scaled by $2^{50}$, so that every partial
+product is a normal number: ns per product, the minimum of 15 samples, from a one-off program (not
+kept in the repository) built with `-O2 -ffp-contract=off -frounding-math` (and `-mavx2 -mfma` on
+x86-64), pinned to one logical CPU on the AMD EPYC:
+
+| | `float` | `float`, scaled by $2^{50}$ | `double` |
+|---|---|---|---|
+| AMD EPYC, GCC 13 | 58.7 | 40.4 | 40.5 |
+| AMD EPYC, Clang 18 | 55.0 | 35.0 | 35.6 |
+| M3, Apple clang 21 | 15.2 | 15.2 | 15.2 |
+
+### The ratios, two limbs
+
+`float`'s time over `double`'s (below 1: `float` is faster), the median over the three runs of the
+ratio of the medians within a run:
+
+<!-- BEGIN xf_report ratios2 -->
+
+| Entry | M3, Apple clang 21, `-O2` | `-O3` | AMD EPYC, GCC 13, `-O2` | `-O3` | AMD EPYC, Clang 18, `-O2` | `-O3` |
+|---|---|---|---|---|---|---|
+| sum, loop (`tp/add`) | 1.004 | 1.007 | 1.004 | 1.001 | 1.022 | 0.996 |
+| difference, loop (`tp/sub`) | 0.970 | 0.971 | 0.996 | 0.996 | 0.998 | 0.999 |
+| product, loop (`tp/mul`) | 1.049 | 0.878 | 1.004 | 0.999 | 0.896 | 1.071 |
+| product of positive operands (`tp/mulpos`) | 1.028 | 1.033 | 0.971 | 0.971 | 0.903 | 0.914 |
+| product of operands that contain zero (`tp/mulzero`) | 1.001 | 1.002 | 0.999 | 1.103 | 0.997 | 0.981 |
+| product, random signs (`tp/mulrand`) | 0.731 | 0.768 | 1.006 | 1.007 | 0.948 | 0.937 |
+| square (`tp/sqr`) | 1.031 | 1.029 | 0.999 | 0.966 | 1.017 | 1.018 |
+| square, random signs (`tp/sqrrand`) | 1.007 | 1.001 | 0.978 | 0.965 | 0.935 | 0.925 |
+| sum, chain (`sum/add`) | 1.001 | 1.000 | 1.000 | 0.984 | 1.000 | 1.003 |
+| product, chain (`prod/mul`) | 0.966 | 0.962 | 1.002 | 0.999 | 1.060 | 1.003 |
+| product, chain of random signs (`prod/mulrand`) | 0.986 | 0.987 | 1.246 | 1.246 | 1.206 | 1.217 |
+| 3 by 3 determinant on points (`tp/det3pt`) | 0.961 | 0.966 | 1.008 | 1.009 | 1.006 | 1.006 |
+| Horner of degree 8 on points (`tp/horner_pt`) | 1.013 | 1.011 | 0.995 | 1.001 | 1.005 | 1.004 |
+| Horner of degree 8 on intervals (`tp/horner_i`) | 1.010 | 1.009 | 0.999 | 0.999 | 1.003 | 1.007 |
+| sum on arrays (`arrays/add`) | 0.529 | 0.529 | 0.514 | 0.513 | 0.517 | 0.517 |
+| difference on arrays (`arrays/sub`) | 0.530 | 0.529 | 0.484 | 0.512 | 0.514 | 0.514 |
+| product on arrays (`arrays/mul`) | 0.495 | 0.493 | 0.509 | 0.510 | 0.545 | 0.543 |
+| sum, loop of the operator over the arrays (`arrays/add/loop`) | 1.006 | 0.974 | 0.767 | 0.768 | 1.001 | 0.995 |
+| difference, loop of the operator (`arrays/sub/loop`) | 1.006 | 1.006 | 0.774 | 0.759 | 0.916 | 0.915 |
+| product, loop of the operator (`arrays/mul/loop`) | 0.945 | 0.909 | 0.755 | 0.753 | 1.155 | 1.157 |
+
+<!-- END xf_report ratios2 -->
+
+### The ratios, four limbs
+
+<!-- BEGIN xf_report ratios4 -->
+
+| Entry | M3, Apple clang 21, `-O2` | `-O3` | AMD EPYC, GCC 13, `-O2` | `-O3` | AMD EPYC, Clang 18, `-O2` | `-O3` |
+|---|---|---|---|---|---|---|
+| sum, loop (`tp/add`) | 1.021 | 1.021 | 1.009 | 1.002 | 0.994 | 0.995 |
+| difference, loop (`tp/sub`) | 1.019 | 1.023 | 0.995 | 1.007 | 0.992 | 1.011 |
+| product, loop (`tp/mul`) | 0.996 | 0.989 | 1.428 | 1.452 | 1.523 | 1.524 |
+| product of positive operands (`tp/mulpos`) | 0.935 | 0.958 | 1.492 | 1.489 | 1.573 | 1.591 |
+| product of operands that contain zero (`tp/mulzero`) | 0.993 | 0.993 | 1.452 | 1.460 | 1.486 | 1.477 |
+| product, random signs (`tp/mulrand`) | 0.931 | 0.935 | 1.314 | 1.314 | 1.283 | 1.268 |
+| square (`tp/sqr`) | 0.997 | 0.997 | 1.325 | 1.329 | 1.344 | 1.341 |
+| square, random signs (`tp/sqrrand`) | 0.994 | 0.997 | 1.300 | 1.296 | 1.319 | 1.317 |
+| sum, chain (`sum/add`) | 1.014 | 1.015 | 1.001 | 0.999 | 1.011 | 1.001 |
+| product, chain (`prod/mul`) | 0.987 | 0.990 | 1.373 | 1.372 | 1.410 | 1.392 |
+| product, chain of random signs (`prod/mulrand`) | 0.999 | 1.000 | 1.326 | 1.327 | 1.307 | 1.312 |
+| 3 by 3 determinant on points (`tp/det3pt`) | 1.008 | 1.011 | 1.000 | 1.002 | 0.992 | 0.993 |
+| Horner of degree 8 on points (`tp/horner_pt`) | 1.001 | 1.002 | 1.000 | 1.001 | 0.991 | 0.992 |
+| Horner of degree 8 on intervals (`tp/horner_i`) | 1.001 | 1.000 | 1.001 | 1.000 | 0.991 | 0.989 |
+| sum on arrays (`arrays/add`) | 0.621 | 0.628 | 0.507 | 0.508 | 0.514 | 0.518 |
+| difference on arrays (`arrays/sub`) | 0.638 | 0.630 | 0.509 | 0.507 | 0.522 | 0.513 |
+| product on arrays (`arrays/mul`) | 0.599 | 0.596 | 0.648 | 0.648 | 0.632 | 0.650 |
+| sum, loop of the operator over the arrays (`arrays/add/loop`) | 0.992 | 0.999 | 1.053 | 0.880 | 0.951 | 0.945 |
+| difference, loop of the operator (`arrays/sub/loop`) | 0.982 | 0.978 | 1.048 | 0.848 | 0.919 | 0.920 |
+| product, loop of the operator (`arrays/mul/loop`) | 0.933 | 0.928 | 1.355 | 1.308 | 1.486 | 1.485 |
+
+<!-- END xf_report ratios4 -->
+
+### The times
+
+The times (ns: per operation, step, evaluation or element), each the median over the three runs of a
+run's median, the lowest and highest of `-O2` and `-O3`. Two limbs:
+
+<!-- BEGIN xf_report times2 -->
+
+| Entry | M3, Apple clang 21: `float` | `double` | AMD EPYC, GCC 13: `float` | `double` | AMD EPYC, Clang 18: `float` | `double` |
+|---|---|---|---|---|---|---|
+| `tp/add` | 2.16 | 2.14-2.15 | 5.20-5.37 | 5.18-5.20 | 5.21-5.33 | 5.22-5.23 |
+| `tp/sub` | 2.30 | 2.37 | 5.39 | 5.41-5.42 | 5.39 | 5.40 |
+| `tp/mul` | 1.74-2.08 | 1.98-1.99 | 2.95-2.97 | 2.95-2.96 | 3.39-3.59 | 3.37-3.77 |
+| `tp/mulpos` | 1.58-1.59 | 1.54 | 2.56 | 2.64-2.73 | 2.65-3.22 | 2.93-3.53 |
+| `tp/mulzero` | 3.05 | 3.04 | 6.02-6.64 | 6.00-6.02 | 6.03-6.04 | 6.05-6.16 |
+| `tp/mulrand` | 2.13-2.14 | 2.78-2.83 | 11.2-11.3 | 11.1-11.2 | 11.4-11.5 | 12.1-12.2 |
+| `tp/sqr` | 2.11 | 2.05 | 4.28-4.29 | 4.30-4.43 | 4.25 | 4.18 |
+| `tp/sqrrand` | 2.00-2.02 | 2.00 | 8.41-8.56 | 8.69-8.71 | 8.12-8.15 | 8.72-8.78 |
+| `sum/add` | 8.61 | 8.59-8.60 | 9.88-10.5 | 10.0-10.2 | 10.3 | 10.3-10.4 |
+| `prod/mul` | 5.58-5.62 | 5.80-5.83 | 7.66-7.68 | 7.67 | 7.70-8.13 | 7.67-7.68 |
+| `prod/mulrand` | 5.88-5.89 | 5.96-5.97 | 10.6-10.7 | 8.53-8.55 | 10.4 | 8.54-8.61 |
+| `tp/det3pt` | 52.7-52.8 | 54.6-54.9 | 132 | 131 | 142 | 141 |
+| `tp/horner_pt` | 78.8-79.0 | 78.0 | 142-143 | 142-143 | 144 | 144 |
+| `tp/horner_i` | 78.8-78.9 | 78.1-78.2 | 142-143 | 143 | 144-145 | 144 |
+| `arrays/add` | 1.19 | 2.25 | 1.22-1.23 | 2.38-2.39 | 1.20 | 2.32-2.33 |
+| `arrays/sub` | 1.19 | 2.25 | 1.22-1.23 | 2.39-2.54 | 1.20 | 2.33 |
+| `arrays/mul` | 1.85-1.86 | 3.76 | 2.03-2.04 | 3.99-4.00 | 2.37 | 4.34-4.35 |
+| `arrays/add/loop` | 2.92-3.02 | 3.00 | 6.92-6.93 | 9.00-9.01 | 6.53-6.59 | 6.57 |
+| `arrays/sub/loop` | 3.10 | 3.08 | 7.31 | 9.45-9.63 | 6.46-6.47 | 7.06 |
+| `arrays/mul/loop` | 2.59-2.63 | 2.78-2.86 | 4.61-4.62 | 6.10-6.12 | 5.40-5.42 | 4.65-4.72 |
+
+<!-- END xf_report times2 -->
+
+Four limbs:
+
+<!-- BEGIN xf_report times4 -->
+
+| Entry | M3, Apple clang 21: `float` | `double` | AMD EPYC, GCC 13: `float` | `double` | AMD EPYC, Clang 18: `float` | `double` |
+|---|---|---|---|---|---|---|
+| `tp/add` | 13.6 | 13.3 | 26.7-27.0 | 26.6 | 25.6 | 25.8 |
+| `tp/sub` | 13.8 | 13.5-13.6 | 27.9-28.0 | 27.8-28.0 | 26.6-26.9 | 26.5-26.8 |
+| `tp/mul` | 13.9-14.0 | 14.0-14.1 | 58.7 | 40.4-41.1 | 54.3 | 35.6-35.8 |
+| `tp/mulpos` | 13.6 | 14.2-14.5 | 58.9-59.0 | 39.6 | 54.1-54.2 | 34.0-34.4 |
+| `tp/mulzero` | 31.8 | 32.0-32.1 | 124-125 | 85.3-85.8 | 111 | 74.7-75.2 |
+| `tp/mulrand` | 14.2-14.3 | 15.2-15.4 | 64.4-64.5 | 49.0-49.1 | 55.5-55.6 | 43.4-43.6 |
+| `tp/sqr` | 20.4 | 20.4-20.5 | 58.6 | 44.1 | 54.3-54.5 | 40.5 |
+| `tp/sqrrand` | 20.4-20.5 | 20.5-20.6 | 61.9-62.0 | 47.6-47.7 | 56.6-56.9 | 43.0-43.1 |
+| `sum/add` | 23.6 | 23.2 | 27.1 | 27.1-27.4 | 26.3-26.7 | 26.3 |
+| `prod/mul` | 34.0 | 34.3-34.5 | 57.9-58.0 | 42.2-42.3 | 54.7 | 38.8-39.3 |
+| `prod/mulrand` | 34.0 | 34.0 | 60.8-61.2 | 45.8-46.2 | 54.5 | 41.6-41.7 |
+| `tp/det3pt` | 430-431 | 426 | 761-763 | 759-761 | 720 | 726 |
+| `tp/horner_pt` | 437-438 | 437 | 563 | 562-563 | 525 | 530 |
+| `tp/horner_i` | 437 | 437 | 562-563 | 562 | 525 | 530 |
+| `arrays/add` | 7.84-8.05 | 12.5-13.0 | 5.40 | 10.6-10.7 | 5.60-5.70 | 10.9-11.2 |
+| `arrays/sub` | 7.85-8.09 | 12.5-12.7 | 5.41-5.42 | 10.7 | 5.56-5.88 | 10.9-11.3 |
+| `arrays/mul` | 10.7 | 17.8-17.9 | 11.0 | 16.9 | 10.1-10.3 | 15.6-16.4 |
+| `arrays/add/loop` | 15.8-15.9 | 15.9 | 31.0-32.1 | 30.6-35.3 | 26.8-26.9 | 28.3 |
+| `arrays/sub/loop` | 16.1-16.2 | 16.5 | 31.0-32.8 | 31.3-36.5 | 27.1-27.2 | 29.6-29.7 |
+| `arrays/mul/loop` | 16.5-16.6 | 17.7 | 60.1-63.5 | 46.0-46.8 | 57.5 | 38.7 |
+
+<!-- END xf_report times4 -->
+
+### How the float runs were made
+
+| Machine | Configurations | Conditions |
+|---|---|---|
+| M3: macOS arm64, Apple M3 Max (16 cores) | Apple clang 21.0; `-O2` and `-O3`; NEON | other applications open; no affinity, the thread in the user-interactive class; a 1-minute load average of 2.1 to 3.3 at the start and the end of the runs; three runs per configuration |
+| AMD EPYC: Linux x86-64, AMD EPYC 7452 (Zen 2), 2 × 32 cores | GCC 13.3, Clang 18.1; `-O2` and `-O3`; `-mfma`, and the units of the types and of the packed code also `-mavx2` | each run pinned to one logical CPU whose SMT sibling was idle, set aside and made again otherwise; the machine shared with other users' jobs, a 1-minute load average of 43 to 70 on its 128 logical CPUs at the start and the end of the runs; three runs per configuration |
+
+<!-- BEGIN xf_report runs -->
+
+| Configuration | Kept runs | Attempts | Load average at the start (1, 5, 15 min) | Spread at the median function | Functions checked, failed |
+|---|---|---|---|---|---|
+| mac-appleclang-O2 | 3 | 3 | (3, 3, 3) (3, 3, 3) (3, 3, 3) | 1.00 | 80, 0 |
+| mac-appleclang-O3 | 3 | 3 | (3, 3, 3) (3, 3, 3) (2, 3, 3) | 1.00-1.01 | 80, 0 |
+| linux-gcc-O2 | 3 | 3 | (63, 97, 108) (58, 94, 107) (55, 93, 106) | 1.00-1.01 | 80, 0 |
+| linux-gcc-O3 | 3 | 3 | (49, 89, 105) (46, 87, 104) (46, 85, 102) | 1.00 | 80, 0 |
+| linux-clang-O2 | 3 | 9 | (43, 83, 102) (70, 81, 99) (62, 78, 98) | 1.00-1.01 | 80, 0 |
+| linux-clang-O3 | 3 | 13 | (64, 76, 96) (53, 72, 94) (67, 72, 92) | 1.00 | 80, 0 |
+
+<!-- END xf_report runs -->
+
+- **Commit**: `b4e93a18`, recorded in every JSON file; the runs measured its tree (its code was
+  built before the commit was made, unchanged since).
+- **Flags**: `-Wall -Wextra -Werror`, `-O2` or `-O3` with `-ffp-contract=off`, and the option of
+  `kairn::upward`, `-frounding-math`; recorded in each file (`flags`, `upward_flags`).
+- **Statistic**: each function's median over 31 samples; each ratio within one run; each cell of the
+  ratio tables the median over the three runs.
+- **Measured**: the times, the checks, the scaled products and the trace of the chain. **Argued**:
+  why the functions on arrays gain and why the four-limb products are slower on the AMD EPYC.
+  **Not measured here**: MSVC, which the headers refuse; a checked build (`KAIRN_CHECKS` 1); the
+  default `Interval<float, 2>` and `Ball<float, 2>` against the round-up types.

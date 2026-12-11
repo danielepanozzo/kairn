@@ -1,0 +1,32 @@
+[
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.0046,
+  "reason": "kept",
+  "file": "float-mac-appleclang-O2-r1.json",
+  "attempt": 1,
+  "time": "2026-12-10 19:41:41"
+ },
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.005,
+  "reason": "kept",
+  "file": "float-mac-appleclang-O2-r2.json",
+  "attempt": 1,
+  "time": "2026-12-10 19:41:53"
+ },
+ {
+  "cpu": null,
+  "sibling": null,
+  "samples": 0,
+  "spread": 1.0038,
+  "reason": "kept",
+  "file": "float-mac-appleclang-O2-r3.json",
+  "attempt": 1,
+  "time": "2026-12-10 19:42:04"
+ }
+]

@@ -1,0 +1,41 @@
+[
+ {
+  "cpu": 11,
+  "sibling": 75,
+  "samples": 2,
+  "spread": 1.0041,
+  "sibling_busy_max": 0.076,
+  "sibling_busy_mean": 0.038,
+  "cpu_busy_mean": 0.989,
+  "reason": "kept",
+  "file": "float-linux-gcc-O3-r1.json",
+  "attempt": 1,
+  "time": "2026-12-10 19:44:33"
+ },
+ {
+  "cpu": 2,
+  "sibling": 66,
+  "samples": 2,
+  "spread": 1.0044,
+  "sibling_busy_max": 0.002,
+  "sibling_busy_mean": 0.001,
+  "cpu_busy_mean": 0.999,
+  "reason": "kept",
+  "file": "float-linux-gcc-O3-r2.json",
+  "attempt": 1,
+  "time": "2026-12-10 19:44:46"
+ },
+ {
+  "cpu": 2,
+  "sibling": 66,
+  "samples": 2,
+  "spread": 1.0037,
+  "sibling_busy_max": 0.034,
+  "sibling_busy_mean": 0.021,
+  "cpu_busy_mean": 0.996,
+  "reason": "kept",
+  "file": "float-linux-gcc-O3-r3.json",
+  "attempt": 1,
+  "time": "2026-12-10 19:45:00"
+ }
+]
