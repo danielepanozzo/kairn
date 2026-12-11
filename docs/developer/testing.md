@@ -1811,7 +1811,9 @@ on x86-64, the packing alone fails `F_seq` and `F_packed` of `axpy_2` and `axpy_
 stage B2 of the intervals that make the bounds of a ball of two limbs by the directed sums
 (`ball_to_interval_2`, `ball_hull_2`, `ball_intersection_2`), the midpoint and radius of two limbs
 (`interval_mid_rad_2`, `interval_to_ball_2`) and the split of a ball (`ball_split_1`,
-`ball_split_2`), for `double` and `float`; with Apple clang 21 on AArch64, the scalar functions of
+`ball_split_2`), for `double` and `float`, and the experimental four-limb product `mul_4_4` for
+`double` only (two independent FMAs in one `vfmadd231pd`, measured on 2026-12-10 when the kernel
+was added); with Apple clang 21 on AArch64, the scalar functions of
 `interval_add_2`, `interval_sub_2`, `ball_to_interval_2`, `ball_hull_2`, `ball_intersection_2`,
 `interval_mid_rad_2` and `interval_to_ball_2` for `double` and `float`, in the form of the fix-ups
 that is a call; with GCC 13 on x86-64 and GCC 16 on AArch64, nothing. Their vectorized loops hold
