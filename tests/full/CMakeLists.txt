@@ -725,3 +725,12 @@ if(_api_rational_common)
     endforeach()
   endforeach()
 endif()
+
+# --- The experimental header ---------------------------------------------------------------------
+#
+# full.experimental.expansion4.VARIANT.LEVEL: the exact checks of the experimental four-limb number
+# (EXPERIMENTAL, NOT VERIFIED; ../experimental/CMakeLists.txt says what they check) on more cases,
+# at -O2 and -O3, as built and with KAIRN_CHECKS 1.
+if(KAIRN_EXPERIMENTAL_TESTS)
+  _kairn_experimental_full_tier()
+endif()

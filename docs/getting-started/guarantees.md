@@ -4,9 +4,9 @@ Kairn's public headers cover `Expansion<T, 1>`, `Expansion<T, 2>`, `Ball<T, 1>`,
 `Interval<T, 1>`, `Interval<T, 2>` for `T` = `float` and `double`, `Packed` and the arrays of
 numbers, the functions on arrays and the accumulator, and the opt-in round-up intervals
 `kairn::upward::Interval<T>`, `kairn::upward::Interval<T, 2>` and
-`kairn::upward::Interval<T, 4>`, `T` = `float` and `double` ([below](#the-round-up-interval)); the experimental headers of
-`kairn/experimental/`, which were not verified, are removed
-([below](#the-experimental-headers-removed)). This page says, for each
+`kairn::upward::Interval<T, 4>`, `T` = `float` and `double` ([below](#the-round-up-interval)); and,
+opt-in and **NOT VERIFIED**, the experimental `Expansion<T, 4>` of
+`kairn/experimental/expansion4.hpp` ([below](#the-experimental-header)). This page says, for each
 operation, what is proved, what the
 library returns at overflow and for infinite and NaN values, and what is not proved yet. It
 describes the repository as `gen/claims.json` stands in this version; the compiler enforces the
@@ -61,8 +61,10 @@ The kernels of the round-up intervals of two and of four limbs are all proved to
 ([proofs page](../proofs/index.md)), so none of their operations, their functions on arrays
 included, needs the marker ([below](#the-round-up-interval)). It is how the
 operations still to come (three and four limbs, division, square root) will ship before their
-proofs. The experimental headers of earlier versions were outside this mechanism, with no kernel
-and an opt-in of their own; they are removed ([below](#the-experimental-headers-removed)).
+proofs. The experimental header `kairn/experimental/expansion4.hpp` is the one place where UNVERIFIED
+kernels are called today, through an opt-in of its own instead of the marker
+([below](#the-experimental-header)); the experimental headers of earlier versions, which had no
+kernel at all, are removed.
 
 ## The operations
 
@@ -793,9 +795,33 @@ compile-time guard, the assertions of a build with `KAIRN_CHECKS` and `kairn::up
 are evidence of it, not a proof ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
 On MSVC the assurance is weaker ([MSVC](../concepts/upward.md#msvc)).
 
-## The experimental headers, removed
+## The experimental header
 
-`kairn/experimental/upward4.hpp`, with its functions on arrays, held an interval of four limbs of
+`kairn/experimental/expansion4.hpp` holds `Expansion<T, 4>`, a number of four limbs of `float` or
+`double` under rounding to nearest. It is **EXPERIMENTAL and NOT VERIFIED**: by the owner's decision
+recorded on 2026-12-11, a stated exception to the rule that every bound Kairn ships is
+machine-checked, so that programs can use four limbs while the proofs are worked on. A file
+includes it only after it defines `KAIRN_EXPERIMENTAL_UNVERIFIED`, which stands for the marker
+`kairn::unverified`; `kairn/kairn.hpp` does not include it and `kairn::traits` exports nothing for
+it. Its four kernels are generated and stated like every other, in `gen/claims.json` with the status
+UNVERIFIED, and none is proved. What each claims, **tested and not proved**, for canonical operands
+whose result has a finite leading limb, every operand finite:
+
+| Operation | Kernel | Claim (UNVERIFIED) |
+|---|---|---|
+| `x + y`, `x - y` | [`add_4_4`](../reference/add_4_4.md), [`sub_4_4`](../reference/sub_4_4.md) | normalized; $\lvert w - (x \pm y)\rvert \le 8u^4\lvert x \pm y\rvert$ |
+| `x * y` | [`mul_4_4`](../reference/mul_4_4.md) | normalized; $\lvert w - xy\rvert \le 256u^4\lvert xy\rvert + 5\eta$ |
+| `square(x)` | [`sqr_4`](../reference/sqr_4.md) | normalized; $\lvert w - x^2\rvert \le 256u^4x^2 + 3\eta$ |
+
+The constants 8 and 256 are those Zhang and Aiken's automatic search published for these networks
+(their check of the product covers their form of it, not the chain of fused operations Kairn's
+uses), in a model without underflow; the terms in $\eta$ and the square's constant are Kairn's. At
+overflow and for infinities and NaN the operators return what `T` would, as two limbs do; the
+comparisons compare values through the sign of the difference. With `float` limbs, four limbs give
+their full accuracy only for results of at least about $2^{-30}$. The tests, the largest errors they
+saw and the rest are on [Experimental headers](../concepts/experimental.md).
+
+**Removed.** `kairn/experimental/upward4.hpp`, with its functions on arrays, held an interval of four limbs of
 `double` computed under the rounding mode upward. It was **EXPERIMENTAL and NOT VERIFIED**: the
 stated exception, by the owner's decision recorded on 2026-11-28, to the rule that every bound
 Kairn ships is machine-checked, so that clients could experiment while the proofs were worked on;
@@ -804,7 +830,7 @@ no bound of it was proved, and a file included it only after it defined
 with no alias, for the library's `kairn/upward4.hpp` ([above](#the-round-up-interval)), as the
 experimental two-limb header was removed in 0.6.0 for `kairn/upward2.hpp`. How a program that
 included it moves to the library's header is in [the removed experimental
-headers](../concepts/experimental.md).
+headers](../concepts/experimental.md#the-removed-experimental-headers).
 
 ## The environment
 

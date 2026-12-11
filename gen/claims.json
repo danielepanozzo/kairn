@@ -15442,6 +15442,245 @@
       }
     },
     {
+      "name": "add_4_4",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 4
+        },
+        {
+          "name": "y",
+          "limbs": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 4
+        }
+      ],
+      "value": "x+y",
+      "requires": [
+        "normalized(x)",
+        "normalized(y)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "8",
+          "k": 4,
+          "t": "0",
+          "when": null
+        }
+      ],
+      "min_precision": 3,
+      "status": "unverified",
+      "theorem": null,
+      "source": {
+        "cite": "Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound)",
+        "license": "algorithm: MIT (MultiFloats.jl); no proof"
+      },
+      "flops": 124,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "1/822752278660603021077484591278675252491367932816789931674304512",
+            "abs": "0"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "1/9903520314283042199192993792",
+            "abs": "0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mul_4_4",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 4
+        },
+        {
+          "name": "y",
+          "limbs": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 4
+        }
+      ],
+      "value": "x*y",
+      "requires": [
+        "normalized(x)",
+        "normalized(y)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "256",
+          "k": 4,
+          "t": "5",
+          "when": null
+        }
+      ],
+      "min_precision": 3,
+      "status": "unverified",
+      "theorem": null,
+      "source": {
+        "cite": "Zhang and Aiken, SC'25 (MultiFloats.jl mfmul; FPANVerifier mul444, its bound); level 3 as one FMA chain (Kairn)",
+        "license": "algorithm: MIT (MultiFloats.jl); no proof"
+      },
+      "flops": 121,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "1/25711008708143844408671393477458601640355247900524685364822016",
+            "abs": "5/202402253307310618352495346718917307049556649764142118356901358027430339567995346891960383701437124495187077864316811911389808737385793476867013399940738509921517424276566361364466907742093216341239767678472745068562007483424692698618103355649159556340810056512358769552333414615230502532186327508646006263307707741093494784"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "1/309485009821345068724781056",
+            "abs": "5/713623846352979940529142984724747568191373312"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sqr_4",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 4
+        }
+      ],
+      "value": "x*x",
+      "requires": [
+        "normalized(x)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "256",
+          "k": 4,
+          "t": "3",
+          "when": null
+        }
+      ],
+      "min_precision": 3,
+      "status": "unverified",
+      "theorem": null,
+      "source": {
+        "cite": "MultiFloats.jl mfsqr (no published bound; the product's constant claimed)",
+        "license": "algorithm: MIT (MultiFloats.jl); no proof"
+      },
+      "flops": 93,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "1/25711008708143844408671393477458601640355247900524685364822016",
+            "abs": "3/202402253307310618352495346718917307049556649764142118356901358027430339567995346891960383701437124495187077864316811911389808737385793476867013399940738509921517424276566361364466907742093216341239767678472745068562007483424692698618103355649159556340810056512358769552333414615230502532186327508646006263307707741093494784"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "1/309485009821345068724781056",
+            "abs": "3/713623846352979940529142984724747568191373312"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sub_4_4",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 4
+        },
+        {
+          "name": "y",
+          "limbs": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 4
+        }
+      ],
+      "value": "x-y",
+      "requires": [
+        "normalized(x)",
+        "normalized(y)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "8",
+          "k": 4,
+          "t": "0",
+          "when": null
+        }
+      ],
+      "min_precision": 3,
+      "status": "unverified",
+      "theorem": null,
+      "source": {
+        "cite": "add_4_4 on -y",
+        "license": "algorithm: MIT (MultiFloats.jl); no proof"
+      },
+      "flops": 124,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "1/822752278660603021077484591278675252491367932816789931674304512",
+            "abs": "0"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "1/9903520314283042199192993792",
+            "abs": "0"
+          }
+        ]
+      }
+    },
+    {
       "name": "upward_add_1",
       "domain": "extended",
       "ieee_only": true,

@@ -41,10 +41,11 @@ Read them in this order:
    four limbs have and lack and where they compile, what is proved of four limbs (that each result
    contains the exact one; no bound of its width yet), the checks and their limits, and MSVC's weaker
    assurance (one limb only).
-9. [The removed experimental headers](experimental.md): the headers of `kairn/experimental/` of
-   versions 0.5.0 and 0.6.0, intervals of two and four limbs rounded upward shipped without proofs,
-   removed with no alias (four limbs in 0.7.0), and how a program that used them moves to
-   `kairn/upward4.hpp`.
+9. [Experimental headers](experimental.md): `Expansion<T, 4>` of `kairn/experimental/expansion4.hpp`,
+   a number of four limbs under rounding to nearest, opt-in and **NOT VERIFIED** (its bounds tested,
+   not proved): how to use it, what it has, what it states, what is tested and how fast it is; and
+   the removed headers of versions 0.5.0 and 0.6.0, intervals of two and four limbs rounded upward
+   shipped without proofs, and how a program that used them moves to `kairn/upward4.hpp`.
 
 ## What the library does not have yet
 

@@ -40,8 +40,10 @@ x_{i+1})$ (the round-up interval's lanes). $v$ is the exact result, $\rho$ its m
    hardware cases of binary32 and binary64. The largest errors seen: sum $2.0u^4\rho$ (bound
    $8u^4\rho$), product $11u^4\rho$ (form 1 $10.2$, form 2 $11.0$; bound $256u^4\rho$), square
    $10.1u^4\rho$ (no published bound; $256$ used). The sum needs no underflow term; the products
-   do, about $1.3\eta$ (the published bounds assume no underflow). With the two-limb full kernels'
-   fix-up, no result is infinite or NaN while $\rho \le \Omega$. Binary32 caveat: full four-limb
+   do, about $1.3\eta$ (the published bounds assume no underflow; step E1's climbs later found
+   $3.50\eta$ for the product and $2.00\eta$ for the square, see Section 3). With the two-limb full
+   kernels' fix-up, no result is infinite or NaN while $\rho \le \Omega$ (step E1 later found
+   sums of operands above $2^{e_{\max}-2}$ that overflow, see Section 3). Binary32 caveat: full four-limb
    accuracy needs $\rho \ge 2^{-126 + 96} = 2^{-30}$; below that the products' underflow term
    dominates (errors to $6 \cdot 10^7 u^4 \rho$ seen at $\rho \approx 2^{-80}$).
    [Section 3](#3-the-checks-part-a2).
@@ -203,7 +205,14 @@ $2^{-80}$, where the products of later limbs fall below $\eta$; in absolute term
 are small ($0.67\eta$ for the square's, $0.46\eta$ for form 2's, recomputed exactly by
 `py/nets4.py`). **For binary32 that region is large**: full four-limb accuracy needs $\rho \ge 2^{e_{\min} + 4p} = 2^{-30}$ (binary64:
 $2^{-810}$). A statement for the products must carry a term $c\,\eta$ ($c = 2$ would cover what
-was seen), as the two-limb product's does. The sum has no underflow term (*argued*: every rounding
+was seen), as the two-limb product's does. *Later* (step E1, `tests/experimental/check.cpp`): a hill
+climb on the excess beyond $256u^4\rho$ found $3.50\eta$ for the product (form 2) and $2.00\eta$
+for the square, so $c = 2$ is too small; the library claims $5\eta$ and $3\eta$, $\eta/2$ for each
+rounding of a product (ten in form 2, six in the square), the count that gives the two-limb
+product its proved $\frac{3}{2}\eta$. The same step found differences whose exact result is
+finite, as small as $0.50\Omega$, and whose network overflows at an intermediate step, giving an
+infinite result: the library claims a finite sum or difference only for operands up to
+$2^{e_{\max}-2}$ in magnitude. The sum has no underflow term (*argued*: every rounding
 of the sum network rounds a sum of two numbers of the format, exact when subnormal, the argument of
 the two-limb sum's `Transfer.v`; *measured*: no error above the bound near underflow).
 

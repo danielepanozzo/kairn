@@ -31,7 +31,8 @@ KAIRN_GEN_PUSH_WARNINGS
 namespace kairn {
 
 /// A k-number: the value limb[0] + ... + limb[K - 1], exactly, with limbs of type T (float or
-/// double), most significant first. Defined for K = 1 and K = 2.
+/// double), most significant first. Defined for K = 1 and K = 2; K = 4 is the experimental,
+/// unproved specialization of kairn/experimental/expansion4.hpp, which this header does not include.
 ///
 /// A one-limb number is any value of T. A two-limb number is *canonical* when it is finite and
 /// normalized (each limb equal to the sum of itself and the next one rounded to nearest:

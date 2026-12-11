@@ -278,10 +278,10 @@ def selftest_case(k, kernels, f):
             # The smaller operand of an abs_ge requirement sits well below the larger one.
             inputs.append(_number(f, rng, -12, -8) if g.name in smaller else _number(f, rng, -3, 3))
         else:
-            x0 = _number(f, rng, -3, 3)
-            inputs += [x0] + [_tail(f, rng, x0)] * (len(g.limbs) - 1)
-            if len(g.limbs) > 2:
-                raise LibraryError(f'{k.name}: no operands chosen for groups of more than two limbs')
+            limbs = [_number(f, rng, -3, 3)]
+            for _ in range(len(g.limbs) - 1):   # each limb a tail of the one before (normalized)
+                limbs.append(_tail(f, rng, limbs[-1]))
+            inputs += limbs
     at, i = {}, 0
     for g in k.inputs:
         at[g.name] = slice(i, i + len(g.limbs))

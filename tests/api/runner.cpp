@@ -78,6 +78,10 @@
 #include <kairn/packed.hpp>
 #include <kairn/soa.hpp>
 #include <kairn/ball_vector.hpp>
+// The experimental Expansion<T, 4> (EXPERIMENTAL, NOT VERIFIED): its operators are the public forms
+// of the kernels of four limbs, as a client who opted in calls them (docs/concepts/experimental.md).
+#define KAIRN_EXPERIMENTAL_UNVERIFIED
+#include <kairn/experimental/expansion4.hpp>
 #if defined(KAIRN_TEST_CHECKS) && KAIRN_CHECKS != 1
 #error "built with KAIRN_TEST_CHECKS, the runner must have KAIRN_CHECKS 1: build it without NDEBUG"
 #endif
@@ -961,6 +965,61 @@ FORM(ball_contains_point_2_contains_limb, const B2<T> x = ball2(in);
      mo[0] = x.contains(in[3]); mo[1] = kairn::member(in[3], x) == kairn::Trit::no)
 // --- The end of the enclosure interface of stage B2 ------------------------------------------------
 
+// --- Four limbs (the experimental Expansion<T, 4>) -----------------------------------------------
+//
+// The operators of kairn/experimental/expansion4.hpp (EXPERIMENTAL, NOT VERIFIED), each the core of
+// its kernel followed by the fix-up; the oracle sends finite normalized quadruples, on which what
+// reaches it is the core's result, or a non-finite one after an overflow (counted, not judged). No
+// form takes the marker: kairn::unverified does not apply to four limbs, the opt-in stands for it.
+// The forms with a limb, a one-limb or a two-limb operand compute the lines whose operand is such a
+// number (its later limbs zero), and the plain operation on the others.
+template <class T>
+using E4 = kairn::Expansion<T, 4>;
+template <class T>
+E4<T> four(const T* in) {
+    return E4<T>::from_limbs(in);
+}
+template <class T>
+void put(T* out, const E4<T>& z) {
+    for (int i = 0; i < 4; ++i) out[i] = z.limb[i];
+}
+// Whether the quadruple is a limb (its later limbs zero), or a two-limb number (the last two).
+template <class T>
+bool limb4(const T* y) {
+    return y[1] == 0 && y[2] == 0 && y[3] == 0;
+}
+template <class T>
+bool two4(const T* y) {
+    return y[2] == 0 && y[3] == 0;
+}
+FORM(add_4_4_plus, put(out, four(in) + four(in + 4)))
+FORM(add_4_4_plus_assign, E4<T> x = four(in); x += four(in + 4); put(out, x))
+FORM(add_4_4_plus_limb, if (!limb4(in + 4)) { put(out, four(in) + four(in + 4)); return; } ++reached;
+     put(out, four(in) + in[4]))
+FORM(add_4_4_limb_plus, if (!limb4(in)) { put(out, four(in) + four(in + 4)); return; } ++reached;
+     put(out, in[0] + four(in + 4)))
+FORM(add_4_4_plus_two, if (!two4(in + 4)) { put(out, four(in) + four(in + 4)); return; } ++reached;
+     put(out, four(in) + E2<T>::from_limbs(in + 4)))
+FORM(add_4_4_plus_one, if (!limb4(in + 4)) { put(out, four(in) + four(in + 4)); return; } ++reached;
+     put(out, four(in) + one(in + 4)))
+FORM(sub_4_4_minus, put(out, four(in) - four(in + 4)))
+FORM(sub_4_4_minus_assign, E4<T> x = four(in); x -= four(in + 4); put(out, x))
+FORM(sub_4_4_minus_limb, if (!limb4(in + 4)) { put(out, four(in) - four(in + 4)); return; } ++reached;
+     put(out, four(in) - in[4]))
+FORM(sub_4_4_limb_minus, if (!limb4(in)) { put(out, four(in) - four(in + 4)); return; } ++reached;
+     put(out, in[0] - four(in + 4)))
+FORM(sub_4_4_two_minus, if (!two4(in)) { put(out, four(in) - four(in + 4)); return; } ++reached;
+     put(out, E2<T>::from_limbs(in) - four(in + 4)))
+FORM(mul_4_4_times, put(out, four(in) * four(in + 4)))
+FORM(mul_4_4_times_assign, E4<T> x = four(in); x *= four(in + 4); put(out, x))
+FORM(mul_4_4_times_limb, if (!limb4(in + 4)) { put(out, four(in) * four(in + 4)); return; } ++reached;
+     put(out, four(in) * in[4]))
+FORM(mul_4_4_limb_times, if (!limb4(in)) { put(out, four(in) * four(in + 4)); return; } ++reached;
+     put(out, in[0] * four(in + 4)))
+FORM(mul_4_4_times_two, if (!two4(in + 4)) { put(out, four(in) * four(in + 4)); return; } ++reached;
+     put(out, four(in) * E2<T>::from_limbs(in + 4)))
+FORM(sqr_4_square, put(out, kairn::square(four(in))))
+
 // --- The packed forms ---------------------------------------------------------------------------
 //
 // The operations of Packed<T, k> (kairn/packed.hpp) and the reads of kairn/soa.hpp, one lane per
@@ -1597,6 +1656,24 @@ const Form forms[] = {
     ROW(ball_contains_point_2, contains_marked, "lllll", "mm")
     SOME(ball_contains_point_2, member_limb, "lllll", "mm")
     SOME(ball_contains_point_2, contains_limb, "lllll", "mm")
+    // Four limbs (the experimental Expansion<T, 4>).
+    ROW(add_4_4, plus, "llllllll", "llll")
+    ROW(add_4_4, plus_assign, "llllllll", "llll")
+    SOME(add_4_4, plus_limb, "llllllll", "llll")
+    SOME(add_4_4, limb_plus, "llllllll", "llll")
+    SOME(add_4_4, plus_two, "llllllll", "llll")
+    SOME(add_4_4, plus_one, "llllllll", "llll")
+    ROW(sub_4_4, minus, "llllllll", "llll")
+    ROW(sub_4_4, minus_assign, "llllllll", "llll")
+    SOME(sub_4_4, minus_limb, "llllllll", "llll")
+    SOME(sub_4_4, limb_minus, "llllllll", "llll")
+    SOME(sub_4_4, two_minus, "llllllll", "llll")
+    ROW(mul_4_4, times, "llllllll", "llll")
+    ROW(mul_4_4, times_assign, "llllllll", "llll")
+    SOME(mul_4_4, times_limb, "llllllll", "llll")
+    SOME(mul_4_4, limb_times, "llllllll", "llll")
+    SOME(mul_4_4, times_two, "llllllll", "llll")
+    ROW(sqr_4, square, "llll", "llll")
 };
 
 // The packed forms: each kernel's after its scalar ones, so that a kernel's first form stays the

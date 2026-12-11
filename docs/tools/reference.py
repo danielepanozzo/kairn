@@ -208,6 +208,15 @@ IEEE_ONLY_KINDS = {"extends", "makes_ball", "finite_or_nan", "makes_interval", "
                    "interval_set", "ball_of_interval", "interval_of_ball", "splits", "certain", "trit", "ball_set",
                    "ball_splits", "same_set"}
 
+# The group of the kernels of the experimental header kairn/experimental/expansion4.hpp (EXPERIMENTAL,
+# NOT VERIFIED; docs/tools/reference_operations.py), and what their pages say in place of the marker.
+EXPERIMENTAL_GROUP = "experimental"
+EXPERIMENTAL_CALLS = ("The operations that call it are those of the experimental header "
+                      "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, NOT VERIFIED), which compiles only in a file "
+                      "that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` first: that opt-in stands for the marker "
+                      "`kairn::unverified`, which does not apply to four limbs, and `kairn::traits` exports no "
+                      "constants for it ([Experimental headers](../concepts/experimental.md))")
+
 # The one sentence every page with an UNVERIFIED statement about infinite and NaN operands carries,
 # word for word: gen/claims.json is the only source of a status here.
 IEEE_PROOFS_SENTENCE = ("The [Proofs](../proofs/index.md#what-is-proved-and-in-which-model) page says "
@@ -1047,9 +1056,15 @@ class Kernel:
             fail("kernel %s: %s on %d limbs has no template" % (self.name, what, len(self.limbs(name))))
 
     def normalized_text(self, x, pair=None):
-        self.is_two_limbs(x, "normalized(%s)" % x)
-        l0, l1 = (name_tex(l) for l in self.limbs(x))
-        return "$%s$ is normalized: $%s = \\mathrm{RN}(%s + %s)$" % (pair or name_tex(x), l0, l0, l1)
+        # Two limbs, or four (the kernels of the experimental Expansion<T, 4>): each limb is the sum
+        # with the next rounded to nearest.
+        if len(self.limbs(x)) != 4:
+            self.is_two_limbs(x, "normalized(%s)" % x)
+        limbs = [name_tex(l) for l in self.limbs(x)]
+        eqs = ["$%s = \\mathrm{RN}(%s + %s)$" % (a, a, b) for a, b in zip(limbs, limbs[1:])]
+        if len(eqs) == 1:
+            return "$%s$ is normalized: %s" % (pair or name_tex(x), eqs[0])
+        return "$%s$ is normalized: %s, %s and %s" % (pair or name_tex(x), eqs[0], eqs[1], eqs[2])
 
     def canonical_text(self, x):
         self.is_two_limbs(x, "canonical(%s)" % x)
@@ -1357,9 +1372,10 @@ class Kernel:
         kind = e["kind"]
         if kind == "normalized":
             of = e["of"]
-            self.is_two_limbs(of, "normalized(%s)" % of)
+            if len(self.limbs(of)) != 4:
+                self.is_two_limbs(of, "normalized(%s)" % of)
             limbs = self.limbs(of)
-            pair = "(%s, %s)" % (name_tex(limbs[0]), name_tex(limbs[1])) if self.expanded(of) else name_tex(of)
+            pair = "(%s)" % ", ".join(name_tex(l) for l in limbs) if self.expanded(of) else name_tex(of)
             if short:
                 return "$%s$ normalized" % pair
             return self.normalized_text(of, pair)
@@ -2092,6 +2108,8 @@ class Site:
             calls = ("An operation that calls this kernel compiles only with the marker `kairn::unverified` on "
                      "an operand, and `kairn::traits` exports no constants for it"
                      if p["forms"] else "No public operation calls it yet")
+            if p["group"] == EXPERIMENTAL_GROUP:
+                calls = EXPERIMENTAL_CALLS
             if k.extended:
                 tested = "Rocq has not checked a proof of it"
             elif name in self.not_judged:
@@ -2336,6 +2354,15 @@ class Site:
                     "`kairn/accumulator.hpp`, which `kairn/kairn.hpp` includes. They take no marker: an "
                     "operation of an accumulator compiles only while its kernels are proved "
                     "([The accumulator](accumulator.md)).")
+            elif p["group"] == EXPERIMENTAL_GROUP:
+                # The experimental four-limb number: a header of its own, the opt-in, no marker.
+                text = "\n".join(rows) + "\n\n" + (
+                    "`T` is `float` or `double`%s. The operations are in namespace `kairn`, header "
+                    "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, NOT VERIFIED), which `kairn/kairn.hpp` does "
+                    "not include and which compiles only in a file that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` "
+                    "first. They take no marker: the opt-in stands for `kairn::unverified` ([Experimental "
+                    "headers](../concepts/experimental.md))." % (
+                        "; `y2` is an `Expansion<T, 2>`" if any("y2" in f["code"] for f in p["forms"]) else ""))
             elif any(t.startswith("upward::") for f in p["forms"] for t in f["operands"] + [f["result"]]):
                 # The round-up interval (kairn/upward.hpp): a namespace and a header of their own, the
                 # options, and the scope of the operations that round.
@@ -3717,8 +3744,9 @@ class Site:
         if spec is None:
             return text
         return (text + "\n\nThe statement, as Rocq reads it (the vocabulary, `fmt`, `RN`, `u`, `eta` and "
-                "`normalized_2`, is defined at the top of the same file; `emin` is the exponent of $\\eta$ "
-                "and `prec` the precision):\n\n```coq\n%s\n```" % spec)
+                "`%s`, is defined at the top of the same file; `emin` is the exponent of $\\eta$ "
+                "and `prec` the precision):\n\n```coq\n%s\n```" % (
+                    "normalized_4" if "normalized_4" in spec else "normalized_2", spec))
 
     def ieee_status(self, k):
         if k.ieee_proved:
@@ -4093,7 +4121,10 @@ class Site:
               "is %s." % (len(both), "proved for all of them" if not ieee_open else (
                   "**UNVERIFIED** for all of them" if len(ieee_open) == len(both) else
                   "**UNVERIFIED** for %s" % ", ".join(self.link(n) for n in ieee_open))))
-        marked = [self.link(n) for n in sorted(n for n in unverified if self.ops.KERNELS[n]["forms"])] + [
+        experimental = [self.link(n) for n in sorted(n for n in unverified
+                                                     if self.ops.KERNELS[n]["group"] == EXPERIMENTAL_GROUP)]
+        marked = [self.link(n) for n in sorted(n for n in unverified if self.ops.KERNELS[n]["forms"] and
+                                               self.ops.KERNELS[n]["group"] != EXPERIMENTAL_GROUP)] + [
             "[`%s`](%s.md)" % (n, n) for fam in self.families for n in opened[fam.k] if fam.table[n]["forms"]]
         w("")
         if marked:
@@ -4101,6 +4132,11 @@ class Site:
               "those of %s." % ", ".join(marked))
         else:
             w("No public operation calls an UNVERIFIED kernel, so none needs the marker `kairn::unverified`.")
+        if experimental:
+            w("")
+            w("The kernels of the experimental header `kairn/experimental/expansion4.hpp`, %s, are UNVERIFIED; its "
+              "operations need the header's opt-in, `KAIRN_EXPERIMENTAL_UNVERIFIED`, in place of the marker "
+              "([Experimental headers](../concepts/experimental.md))." % ", ".join(experimental))
         w("")
         w("Notation: $u = 2^{-p}$ is the unit roundoff of the limb type `T` ($2^{-53}$ for `double`, "
           "$2^{-24}$ for `float`), $\\eta$ its smallest positive number, $\\mathrm{RN}$ rounding to nearest "

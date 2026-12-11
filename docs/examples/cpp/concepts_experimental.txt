@@ -1,0 +1,5 @@
+x^3 - (1 + 3 2^-52 + 3 2^-104), four limbs: 0x1p-156
+x^3 - (1 + 3 2^-52 + 3 2^-104), two limbs:  0
+two forms of 1 + 2^-53 + 2^-106: equal yes, both normalized yes, less than the second plus 2^-1074 yes
+x^3 as two limbs: 0x1.0000000000003p+0 + 0x1.8p-103; as one: 0x1.0000000000003p+0; back to four: 0x1.0000000000003p+0 + 0x1.8p-103 + 0 + 0
+2^1023 + 2^1023: inf 0 0 0; inf - inf: nan nan nan nan

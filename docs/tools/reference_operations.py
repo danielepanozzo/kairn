@@ -40,6 +40,8 @@ results, and the reference pages print them from there.
 
 E1 = "Expansion<T, 1>"
 E2 = "Expansion<T, 2>"
+# The experimental four-limb number (kairn/experimental/expansion4.hpp: EXPERIMENTAL, NOT VERIFIED).
+E4 = "Expansion<T, 4>"
 B1 = "Ball<T, 1>"
 B2 = "Ball<T, 2>"
 I1 = "Interval<T, 1>"
@@ -144,6 +146,13 @@ GROUPS = [
      "stored arrays have no caller there. The operations of a ball vector call the difference of one limb and "
      "the steps of the scaling, and `+`, `-` and `*` of `Packed<T, 1>` call the steps of one limb of the sum, the "
      "difference and the scaling on their own."),
+    ("experimental", "Experimental: numbers of four limbs",
+     "`Expansion<T, 4>` of `kairn/experimental/expansion4.hpp` (**EXPERIMENTAL, NOT VERIFIED**): an opt-in header "
+     "that `kairn/kairn.hpp` does not include and that compiles only in a file that defines "
+     "`KAIRN_EXPERIMENTAL_UNVERIFIED` first ([Experimental headers](../concepts/experimental.md)). Its kernels are "
+     "UNVERIFIED: no proof is checked, their constants are those of the literature's automatic search (the sum's "
+     "and the product's) or Kairn's (the square's, and the terms in $\\eta$), and the oracle tests them. The opt-in "
+     "stands for the marker `kairn::unverified`, which does not apply to four limbs."),
     ("ball-vectors", "Ball vectors: N centers and one radius",
      "`BallVector<T, k, N>` and `BallVectorView<T, k>` (`kairn/ball_vector.hpp`, "
      "[Ball vectors](ball_vector.md)): each operation is one generated loop over the arrays of the centers, "
@@ -190,6 +199,15 @@ def page(group, title, *forms, traits=(), note=None):
 
 
 ONE = "the limb of the `Expansion<T, 1>` operand is the limb $a$"
+# The experimental four-limb number (kairn/experimental/expansion4.hpp).
+E4_OP = ("EXPERIMENTAL, NOT VERIFIED: the core, then the fix-up of the two-limb full kernels (infinities and NaN "
+         "canonical); needs the opt-in `KAIRN_EXPERIMENTAL_UNVERIFIED` ([Experimental headers]"
+         "(../concepts/experimental.md))")
+E4_CONVERTED = ("EXPERIMENTAL, NOT VERIFIED: the operand of `T` (or of two limbs) converts exactly to "
+                "`Expansion<T, 4>`, its later limbs zero, and the four-limb operation follows")
+E4_COMPARE = ("EXPERIMENTAL, NOT VERIFIED: the sign of the leading limb of the difference, exact where the "
+              "difference's claims hold; `>`, `<=`, `>=` and `!=` the same; on infinities and NaN, the comparison "
+              "of `T` on the leading limbs")
 # The functions on arrays reach the step of their loop for every element: the page of the step says
 # what each step claims; the function's claims, those of its loop, are on [Functions on
 # arrays](batch.md).
@@ -1361,6 +1379,34 @@ KERNELS = {
     "upward_rel_equal_1": page(
         "upward", "The relation equal of IEEE 1788, round-up intervals",
         form("ieee1788::equal(X, Y)", U, U, result="bool", note=UPWARD_EXACT)),
+    # The experimental four-limb number (kairn/experimental/expansion4.hpp): each operator is the core
+    # of its kernel followed by the fix-up of the two-limb full kernels, written in the header.
+    "add_4_4": page(
+        "experimental", "Sum of two four-limb numbers (experimental)",
+        form("x + y", E4, E4, result=E4, note=E4_OP),
+        form("x + a", E4, T, result=E4, note=E4_CONVERTED),
+        form("a + x", T, E4, result=E4, note=E4_CONVERTED),
+        form("x + y2", E4, E2, result=E4, note=E4_CONVERTED),
+        form("x += y", E4, E4, result=E4, note=E4_OP)),
+    "sub_4_4": page(
+        "experimental", "Difference of two four-limb numbers (experimental)",
+        form("x - y", E4, E4, result=E4, note=E4_OP),
+        form("x - a", E4, T, result=E4, note=E4_CONVERTED),
+        form("a - x", T, E4, result=E4, note=E4_CONVERTED),
+        form("x -= y", E4, E4, result=E4, note=E4_OP),
+        form("x < y", E4, E4, result="bool", note=E4_COMPARE),
+        form("x == y", E4, E4, result="bool", note=E4_COMPARE)),
+    "mul_4_4": page(
+        "experimental", "Product of two four-limb numbers (experimental)",
+        form("x * y", E4, E4, result=E4, note=E4_OP + "; not `constexpr`"),
+        form("x * a", E4, T, result=E4, note=E4_CONVERTED + "; not `constexpr`"),
+        form("a * x", T, E4, result=E4, note=E4_CONVERTED + "; not `constexpr`"),
+        form("x * y2", E4, E2, result=E4, note=E4_CONVERTED + "; not `constexpr`"),
+        form("x *= y", E4, E4, result=E4, note=E4_OP + "; not `constexpr`")),
+    "sqr_4": page(
+        "experimental", "Square of a four-limb number (experimental)",
+        form("square(x)", E4, result=E4, note=E4_OP + "; not `constexpr`; no published bound: the constant is "
+             "the product's, claimed by Kairn")),
     "upward_rel_interior_1": page(
         "upward", "The relation interior of IEEE 1788, round-up intervals",
         form("ieee1788::interior(X, Y)", U, U, result="bool", note=UPWARD_EXACT)),

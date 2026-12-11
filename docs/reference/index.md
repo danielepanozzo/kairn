@@ -6,7 +6,7 @@ Every public operation of Kairn, grouped by what it does, with the kernel that c
 
 The [C++ API](../api/index.md), which Doxygen generates from the comments of the public headers, lists every class, function and macro of `include/kairn/*.hpp` with its declaration and its comment; the comment of an operation names the kernel it calls.
 
-All 263 kernels are proved.
+Of the 267 kernels, 263 are proved and 4 are **UNVERIFIED**: [`add_4_4`](add_4_4.md), [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md), [`sub_4_4`](sub_4_4.md).
 
 The round-up interval of two limbs has 21 kernels more, with claims of their own (`gen/claims_upward2.json`): all proved.
 
@@ -15,6 +15,8 @@ The round-up interval of four limbs has 21 kernels more, with claims of their ow
 36 kernels have a statement on finite operands and one on infinite and NaN operands; the second is proved for all of them.
 
 No public operation calls an UNVERIFIED kernel, so none needs the marker `kairn::unverified`.
+
+The kernels of the experimental header `kairn/experimental/expansion4.hpp`, [`add_4_4`](add_4_4.md), [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md), [`sub_4_4`](sub_4_4.md), are UNVERIFIED; its operations need the header's opt-in, `KAIRN_EXPERIMENTAL_UNVERIFIED`, in place of the marker ([Experimental headers](../concepts/experimental.md)).
 
 Notation: $u = 2^{-p}$ is the unit roundoff of the limb type `T` ($2^{-53}$ for `double`, $2^{-24}$ for `float`), $\eta$ its smallest positive number, $\mathrm{RN}$ rounding to nearest with ties to even, and a two-limb number $x = x_0 + x_1$ is *normalized* when $x_0 = \mathrm{RN}(x_0 + x_1)$ ([Numbers](../developer/design/phase0/numbers.md#notation)). An operand of type `Expansion<T, 1>` next to an `Expansion<T, 2>` is its limb: the form with a limb of type `T` applies.
 
@@ -487,6 +489,17 @@ The steps of the maps of Milestone 2 (z = x + y, x - y, a x + y, x a, x c entry 
 | `axpy(a, x, y, z)` | `Expansion<T, 2>`, `SoAView<const T, 2>`, `SoAView<const T, 2>`, `SoAView<T, 2>` | $\lvert z - (a x + y)\rvert \le \left(\frac{3(1 + 4u u)}{1 - 4u} + 4\right) u^2\,(\lvert a x\rvert + \lvert y\rvert) + 2\,\eta$, normalized | [`axpy_entry_step_2`](axpy_entry_step_2.md) |
 | none (internal) | - | $\lvert z - (a x + y)\rvert \le \left(\frac{3(1 + 2u u)}{1 - 4u} + 2\right) u^2\,(\lvert a x\rvert + \lvert y\rvert) + \tfrac{5}{4}\,\eta$, normalized | [`axpy_step_2_1`](axpy_step_2_1.md) |
 | `axpy(a, x, y, z)` | `T`, `SoAView<const T, 2>`, `SoAView<const T, 2>`, `SoAView<T, 2>` | $\lvert z - (a x + y)\rvert \le \left(\frac{3(1 + 2u u)}{1 - 4u} + 2\right) u^2\,(\lvert a x\rvert + \lvert y\rvert) + \tfrac{5}{4}\,\eta$, normalized | [`axpy_entry_step_2_1`](axpy_entry_step_2_1.md) |
+
+## Experimental: numbers of four limbs
+
+`Expansion<T, 4>` of `kairn/experimental/expansion4.hpp` (**EXPERIMENTAL, NOT VERIFIED**): an opt-in header that `kairn/kairn.hpp` does not include and that compiles only in a file that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` first ([Experimental headers](../concepts/experimental.md)). Its kernels are UNVERIFIED: no proof is checked, their constants are those of the literature's automatic search (the sum's and the product's) or Kairn's (the square's, and the terms in $\eta$), and the oracle tests them. The opt-in stands for the marker `kairn::unverified`, which does not apply to four limbs.
+
+| C++ | Operands | What it gives | Kernel |
+|---|---|---|---|
+| `x + y`, `x + a`, `a + x`, `x + y2`, `x += y` | `Expansion<T, 4>`, `Expansion<T, 4>` | $\lvert z - (x + y)\rvert \le 8\,u^4\,\lvert x + y\rvert$, normalized | [`add_4_4`](add_4_4.md) **UNVERIFIED** |
+| `x - y`, `x - a`, `a - x`, `x -= y`, `x < y`, `x == y` | `Expansion<T, 4>`, `Expansion<T, 4>` | $\lvert z - (x - y)\rvert \le 8\,u^4\,\lvert x - y\rvert$, normalized | [`sub_4_4`](sub_4_4.md) **UNVERIFIED** |
+| `x * y`, `x * a`, `a * x`, `x * y2`, `x *= y` | `Expansion<T, 4>`, `Expansion<T, 4>` | $\lvert z - x y\rvert \le 256\,u^4\,\lvert x y\rvert + 5\,\eta$, normalized | [`mul_4_4`](mul_4_4.md) **UNVERIFIED** |
+| `square(x)` | `Expansion<T, 4>` | $\lvert z - x x\rvert \le 256\,u^4\,\lvert x x\rvert + 3\,\eta$, normalized | [`sqr_4`](sqr_4.md) **UNVERIFIED** |
 
 ## Ball vectors: N centers and one radius
 

@@ -36,6 +36,11 @@ Definition RU (x : R) : R := round radix2 (FLT_exp emin prec) Zceil x.
 Definition normalized_2 (x0 x1 : R) : Prop :=
   fmt x0 /\ fmt x1 /\ x0 = RN (x0 + x1).
 
+(* A 4-limb number is normalized: its limbs are numbers of the format, and each
+   limb is the rounding of itself plus the next one. *)
+Definition normalized_4 (x0 x1 x2 x3 : R) : Prop :=
+  fmt x0 /\ fmt x1 /\ fmt x2 /\ fmt x3 /\ x0 = RN (x0 + x1) /\ x1 = RN (x1 + x2) /\ x2 = RN (x2 + x3).
+
 End Vocabulary.
 
 (* acc_add_1: add_1_1 on a guarded element, and the sum of the magnitudes (milestone2.md). Status: proved. *)
@@ -1538,3 +1543,42 @@ Definition to_nearest_2_spec : Prop :=
   let t := to_nearest_2 x0 x1 in
   fmt emin prec t /\
   t = RN emin prec (x0 + x1).
+
+(* add_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound). Status: unverified. *)
+Definition add_4_4_spec : Prop :=
+  forall emin prec : Z, (3 <= prec)%Z ->
+  forall x0 x1 x2 x3 y0 y1 y2 y3 : R,
+  normalized_4 emin prec x0 x1 x2 x3 ->
+  normalized_4 emin prec y0 y1 y2 y3 ->
+  let '(z0, z1, z2, z3) := add_4_4 emin prec tie_even x0 x1 x2 x3 y0 y1 y2 y3 in
+  normalized_4 emin prec z0 z1 z2 z3 /\
+  Rabs ((z0 + z1 + z2 + z3) - ((x0 + x1 + x2 + x3) + (y0 + y1 + y2 + y3))) <= 8 * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) + (y0 + y1 + y2 + y3)).
+
+(* mul_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfmul; FPANVerifier mul444, its bound); level 3 as one FMA chain (Kairn). Status: unverified. *)
+Definition mul_4_4_spec : Prop :=
+  forall emin prec : Z, (3 <= prec)%Z ->
+  forall x0 x1 x2 x3 y0 y1 y2 y3 : R,
+  normalized_4 emin prec x0 x1 x2 x3 ->
+  normalized_4 emin prec y0 y1 y2 y3 ->
+  let '(z0, z1, z2, z3) := mul_4_4 emin prec tie_even x0 x1 x2 x3 y0 y1 y2 y3 in
+  normalized_4 emin prec z0 z1 z2 z3 /\
+  Rabs ((z0 + z1 + z2 + z3) - ((x0 + x1 + x2 + x3) * (y0 + y1 + y2 + y3))) <= 256 * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) * (y0 + y1 + y2 + y3)) + 5 * eta emin.
+
+(* sqr_4: MultiFloats.jl mfsqr (no published bound; the product's constant claimed). Status: unverified. *)
+Definition sqr_4_spec : Prop :=
+  forall emin prec : Z, (3 <= prec)%Z ->
+  forall x0 x1 x2 x3 : R,
+  normalized_4 emin prec x0 x1 x2 x3 ->
+  let '(z0, z1, z2, z3) := sqr_4 emin prec tie_even x0 x1 x2 x3 in
+  normalized_4 emin prec z0 z1 z2 z3 /\
+  Rabs ((z0 + z1 + z2 + z3) - ((x0 + x1 + x2 + x3) * (x0 + x1 + x2 + x3))) <= 256 * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) * (x0 + x1 + x2 + x3)) + 3 * eta emin.
+
+(* sub_4_4: add_4_4 on -y. Status: unverified. *)
+Definition sub_4_4_spec : Prop :=
+  forall emin prec : Z, (3 <= prec)%Z ->
+  forall x0 x1 x2 x3 y0 y1 y2 y3 : R,
+  normalized_4 emin prec x0 x1 x2 x3 ->
+  normalized_4 emin prec y0 y1 y2 y3 ->
+  let '(z0, z1, z2, z3) := sub_4_4 emin prec tie_even x0 x1 x2 x3 y0 y1 y2 y3 in
+  normalized_4 emin prec z0 z1 z2 z3 /\
+  Rabs ((z0 + z1 + z2 + z3) - ((x0 + x1 + x2 + x3) - (y0 + y1 + y2 + y3))) <= 8 * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) - (y0 + y1 + y2 + y3)).

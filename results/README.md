@@ -69,6 +69,11 @@ is an input of the library, of the generator, or of the proofs.
   of `bench/xf_type.cpp` (`xf2`, `xd2`, `xf4`, `xd4`, and their functions on arrays `xf2a`, `xd2a`,
   `xf4a`, `xd4a`); `bench/xf_report.py` prints the tables of the section "Float limbs" of
   `docs/developer/results/bench-upward.md` from them.
+- `expansion4/bench/`: benchmark measurements of the experimental `Expansion<T, 4>`
+  (`kairn/experimental/expansion4.hpp`, EXPERIMENTAL, NOT VERIFIED), one text file per run of
+  `kairn-bench-e4-LEVEL` (`bench/e4.cpp`), as the program prints it, named by the machine, the
+  compiler, the optimization level and the run; `docs/developer/results/bench-expansion4.md` gives
+  their tables.
 - `brute-code.json`: for every commit that a summary under `*/brute/` names as the code of its
   runs, the SHA-256 of the code and of the claims of every kernel and loop at that commit, written
   from the repository's history by `docs/tools/brute_code.py`. A kernel's reference page shows the

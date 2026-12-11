@@ -1,0 +1,22 @@
+# x - y for four-limb numbers: the four-limb sum with the negation of y, whose claims it inherits.
+# UNVERIFIED, as add_4_4 is.
+kernel:        sub_4_4
+input:         x = x0 x1 x2 x3
+input:         y = y0 y1 y2 y3
+output:        z = z0 z1 z2 z3
+value:         x-y
+requires:      normalized x
+requires:      normalized y
+ensures:       normalized z
+ensures:       error z R c=8 k=4 t=0
+min_precision: 3
+source:        add_4_4 on -y
+license:       algorithm: MIT (MultiFloats.jl); no proof
+status:        unverified
+cone_exempt:   the networks end in Fast2Sums of later limbs, so some values reach only z1 to z3 and a non-finite one need not show in z0; UNVERIFIED: the full kernel tests z0, and the tests of experiments/expansion4 (Part B) found every limb of its result finite whenever the operands and the result are at most the largest finite number; the exact tests of the library (tests/experimental/check.cpp) then found results infinite where the exact sum is finite (as small as half the largest finite number), each time with a leading limb of an operand equal to the largest finite number: the header claims a finite result only for operands at most 2^(emax-2) in magnitude
+
+n0                   = neg(y0)
+n1                   = neg(y1)
+n2                   = neg(y2)
+n3                   = neg(y3)
+(z0, z1, z2, z3)     = add_4_4(x0, x1, x2, x3, n0, n1, n2, n3)

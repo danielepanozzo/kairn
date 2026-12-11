@@ -1,0 +1,12 @@
+linux-gcc-O2-r1 cpu 6 usage 0.146 sibling 0.066 load 67.04
+linux-gcc-O3-r1 cpu 6 usage 0.388 sibling 0.408 load 64.63
+linux-clang-O2-r1 cpu 5 usage 0.635 sibling 0.612 load 64.90
+linux-clang-O3-r1 cpu 23 usage 0.583 sibling 0.594 load 74.84
+linux-gcc-O2-r2 cpu 13 usage 0.598 sibling 0.628 load 84.46
+linux-gcc-O3-r2 cpu 23 usage 0.126 sibling 0.076 load 84.46
+linux-clang-O2-r2 cpu 6 usage 0.283 sibling 0.166 load 82.50
+linux-clang-O3-r2 cpu 7 usage 0.144 sibling 0.025 load 80.62
+linux-gcc-O2-r3 cpu 30 usage 0.619 sibling 0.584 load 78.89
+linux-gcc-O3-r3 cpu 7 usage 0.136 sibling 0.030 load 76.02
+linux-clang-O2-r3 cpu 5 usage 0.246 sibling 0.005 load 76.02
+linux-clang-O3-r3 cpu 7 usage 0.254 sibling 0.060 load 74.09

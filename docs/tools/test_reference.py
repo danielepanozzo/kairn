@@ -139,7 +139,8 @@ UPWARD4_TYPES = {"Interval<T, 4>": "upward::Interval<double, 4>", "T": "double",
 # The headers whose comments the scan reads, against the table KERNELS and gen/claims.json; and the
 # headers of two and four limbs, against UPWARD2_KERNELS and gen/claims_upward2.json, and
 # UPWARD4_KERNELS and gen/claims_upward4.json.
-HEADERS = ("expansion.hpp", "ball.hpp", "interval.hpp", "traits.hpp", "blocks.hpp", "upward.hpp")
+HEADERS = ("expansion.hpp", "ball.hpp", "interval.hpp", "traits.hpp", "blocks.hpp", "upward.hpp",
+           "experimental/expansion4.hpp")
 UPWARD2_HEADERS = ("upward2.hpp",)
 UPWARD4_HEADERS = ("upward4.hpp",)
 # The header of each type of several limbs: its class, and how the table writes its types.
@@ -186,7 +187,7 @@ def header_operations(root, known, headers=HEADERS):
                 prefix = "ieee1788::"                            # kairn::ieee1788::subset(X, Y)
             elif s.startswith("}  // namespace finite") or s.startswith("}  // namespace ieee1788"):
                 prefix = ""
-            m = re.match(r"(?:struct|class) (Expansion<T, [12]>|Ball|Interval|Interval<T, [24]>|traits_one_limb|"
+            m = re.match(r"(?:struct|class) (Expansion<T, [124]>|Ball|Interval|Interval<T, [24]>|traits_one_limb|"
                          r"traits<Expansion<T, 2>>) \{", s)
             # A header of several limbs has only its own class; the others have none of those.
             if m and (m.group(1) != multi[0] if multi else m.group(1).startswith("Interval<T, ")):
@@ -258,9 +259,13 @@ def header_kernel_uses(root, known):
         return out | (loop_kernels(fd["coefficients"]) if fd.get("coefficients") in folds else set())
 
     d = os.path.join(root, "include", "kairn")
-    for fname in os.listdir(d):
-        if fname.endswith(".hpp"):
-            text = reference.read(os.path.join(d, fname))
+    # The public headers, and the experimental ones (kairn/experimental/: EXPERIMENTAL, NOT VERIFIED).
+    exp = os.path.join(d, "experimental")
+    paths = [os.path.join(d, f) for f in os.listdir(d)] + (
+        [os.path.join(exp, f) for f in os.listdir(exp)] if os.path.isdir(exp) else [])
+    for path in paths:
+        if path.endswith(".hpp"):
+            text = reference.read(path)
             called |= set(re.findall(r"\bgen::(\w+)\(", text)) & known
             called |= set(re.findall(r"\bgen::bounds::(\w+)<", text)) & known
             loops = {m for m in re.findall(r"\bgen::(\w+)_(?:seq|lanes|packed)\(", text) if m in folds}
