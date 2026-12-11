@@ -67,12 +67,16 @@ KAIRN_GEN_PUSH_WARNINGS
 namespace kairn::upward {
 
 // The four-limb types, partial specializations for float and double (a view read of const T).
+// Hidden from Doxygen, which reads these declarations as undocumented variables; the definitions
+// below carry the documentation.
+/// @cond
 template <class T>
     requires ::kairn::detail::limb<T>
 class Interval<T, 4>;
 template <class T>
     requires ::kairn::detail::limb<std::remove_const_t<T>>
 struct View<T, 4>;
+/// @endcond
 
 namespace detail {
 
