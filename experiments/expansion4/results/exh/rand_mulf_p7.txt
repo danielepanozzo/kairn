@@ -1,0 +1,12 @@
+mode rand op mulf p 7 G 5 lo -1 count 100000000 seed 7 (emin -61)
+cases 100000000 not-normalized 0 above-published(256 u^4|v|) 0 v=0,z!=0 0 rounded-below-normal 0
+max |z - v|/(u^4 |v|) = 9.29414
+ratio histogram: >0.5 2313999, >1 397255, >2 30057, >4 739, >8 6, >16 0, >64 0, >256 0
+worst case:
+  x = 1 0.0078125 6.103515625e-05 4.76837158203125e-07
+  y = 1 0.0078125 4.291534423828125e-05 -8.3819031715393066406e-09
+  z = 1.015625 0.0001659393310546875 2.98023223876953125e-07 0
+  normalized(z) = 1, |z - v|/(u^4 |v|) = 9.29414
+real 7.65
+user 362.23
+sys 0.19

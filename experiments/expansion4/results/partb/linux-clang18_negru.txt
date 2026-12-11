@@ -1,0 +1,16 @@
+negru win p 3 G 4: 34952 expansions
+cases 34952 below-exact 0 not-upper 0 max (z+x)/(u^4|x|) = 1.908
+worst x = -5.1922968585348276e+33 -1.6225927682921336e+32 -2.5353012004564588e+30 -3.9614081257132169e+28 (x2^-120)
+negru win p 4 G 5: 1050256 expansions
+cases 1050256 below-exact 0 not-upper 0 max (z+x)/(u^4|x|) = 1.977
+worst x = -5.1922968585348276e+33 -4.0564819207303341e+31 -1.5845632502852868e+29 -6.1897001964269014e+26 (x2^-120)
+negru win p 5 G 2: 1082400 expansions
+cases 1082400 below-exact 0 not-upper 0 max (z+x)/(u^4|x|) = 1.723
+worst x = -5.1922968585348276e+33 -8.1129638414606682e+31 -1.2676506002282294e+30 -2.1044980667851465e+28 (x2^-120)
+negru win p 6 G 2: 17043520 expansions
+cases 17043520 below-exact 0 not-upper 0 max (z+x)/(u^4|x|) = 1.736
+worst x = -5.1922968585348276e+33 -4.0564819207303341e+31 -3.1691265005705735e+29 -2.5532513310260968e+27 (x2^-120)
+negru hw binary64: cases 20000000 below-exact 0 not-upper 0 max (z+x)/(u^4|x0|) = 2
+worst x = -0x1.00001afbf0c76p+0 -0x1.2bf8efcc54c41p-69 -0x1.4253370ba31ccp-271 -0x1.3c7aaabdda2f8p-330
+negru hw binary32: cases 20000000 below-exact 0 not-upper 0 max (z+x)/(u^4|x0|) = 2
+worst x = -0x1.000008p+0 -0x1.7e7cdap-57 -0x1.8p-147 -0x0p+0

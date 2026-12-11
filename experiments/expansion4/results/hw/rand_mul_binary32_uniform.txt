@@ -1,0 +1,9 @@
+op mul_4_4 format binary32 stratum uniform seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(256 u^4|v|) 0; max |z - v|/(u^4|v|) = 5.6752 (|v| >= 2^(4p+4) times the smallest normal)
+  5.6752  mul_4_4 binary32 -0x1.21bb0cp+9 -0x1.fffffep-16 -0x1.fffffep-41 -0x1.000002p-112 -0x1.000002p-1 -0x1.fffffcp-26 0x1p-60 -0x1p-87 #uniform:1803646
+  4.9679  mul_4_4 binary32 -0x1.008p+36 0x1p+12 0x1.fffffep-13 -0x1.fffffcp-82 -0x1.000002p+16 -0x1.fffffcp-9 -0x1p-33 -0x1.b40b96p-58 #uniform:996141
+  4.9444  mul_4_4 binary32 0x1p-8 0x1p-32 0x1.ce3a96p-59 -0x1p-85 0x1.00002p+29 -0x1p+5 -0x1p-19 -0x1p-43 #uniform:166367
+  4.4673  mul_4_4 binary32 -0x1.00002p+26 -0x1.0d3486p+1 -0x1.fffffep-24 -0x1.fffffep-49 -0x1p-31 -0x1.fffffcp-56 -0x1.000002p-82 0x1.5e42fap-109 #uniform:1366268
+  4.4527  mul_4_4 binary32 -0x1.9d206cp-4 -0x1p-28 -0x1p-52 -0x1.fffffep-77 -0x1.10ded6p-12 -0x1.fffffep-37 0x1.0008p-88 -0x1p-112 #uniform:1507536
+real 5.89
+user 5.87
+sys 0.00

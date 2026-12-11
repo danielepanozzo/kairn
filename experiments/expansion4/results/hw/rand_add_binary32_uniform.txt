@@ -1,0 +1,9 @@
+op add_4_4 format binary32 stratum uniform seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(8 u^4|v|) 0; max |z - v|/(u^4|v|) = 1 (|v| >= 2^(4p+4) times the smallest normal)
+  1  add_4_4 binary32 -0x1p+13 -0x1p-11 -0x1p-35 -0x1p-59 -0x1.fffffcp-84 0x1.fffffep-110 0x1p-137 0x0p+0 #uniform:996008
+  1  add_4_4 binary32 -0x1.000004p+30 0x1p+6 0x1p-18 0x1.fffffep-43 -0x1.fffffcp-41 0x1.fffffcp-66 -0x1.000002p-125 0x0p+0 #uniform:339727
+  1  add_4_4 binary32 -0x1.00002p-7 0x1p-31 0x1p-55 0x1p-79 0x1.fffffcp-104 0x0p+0 0x0p+0 0x0p+0 #uniform:747371
+  0.99999  add_4_4 binary32 0x1.00008p+37 -0x1p+13 -0x1p-11 -0x1p-35 -0x1.fffffep-60 0x1.fffffep-86 0x1.c1596cp-112 0x1p-136 #uniform:557107
+  0.99992  add_4_4 binary32 0x1.0004p+7 -0x1p-17 -0x1p-41 -0x1p-65 0x1.00002p-9 -0x1.fffffep-36 -0x1.000002p-63 -0x1.000002p-89 #uniform:1432008
+real 4.07
+user 4.05
+sys 0.00

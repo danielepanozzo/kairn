@@ -1,0 +1,9 @@
+op mul_4_4 format binary32 stratum close seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(256 u^4|v|) 0; max |z - v|/(u^4|v|) = 6.2927 (|v| >= 2^(4p+4) times the smallest normal)
+  6.2927  mul_4_4 binary32 -0x1p-13 -0x1p-37 -0x1p-61 -0x1p-85 -0x1.1cc654p-13 -0x1p-37 -0x1p-61 -0x1p-85 #close:1471267
+  5.316  mul_4_4 binary32 0x1p-7 0x1.d2f45ap-32 0x1.fffffcp-57 0x1p-81 0x1.00004p-7 0x1p-31 0x1.fffffcp-57 0x1p-81 #close:366129
+  4.6119  mul_4_4 binary32 0x1p+12 0x1p-12 0x1.b059a2p-37 -0x1p-100 0x1.00008p+12 -0x1p-12 -0x1p-36 -0x1.88f064p-61 #close:1418926
+  4.5609  mul_4_4 binary32 0x1p+18 0x1.fffffcp-7 0x1p-31 0x1.fffffcp-57 0x1.a7a3bp+16 0x1.fffffcp-9 -0x1p-33 0x1.000002p-59 #close:756849
+  4.3301  mul_4_4 binary32 -0x1.6f361p-4 -0x1.fffffep-29 -0x1.9483a2p-55 -0x1p-81 -0x1.000002p-5 -0x1.2a0554p-30 -0x1p-54 -0x1.000002p-81 #close:1335024
+real 6.19
+user 6.18
+sys 0.00

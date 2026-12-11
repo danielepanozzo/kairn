@@ -1,0 +1,35 @@
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Model name: AMD EPYC 7452 32-Core Processor
+pinned to one core; /proc/loadavg before: 86.02 90.06 95.65 82/7327 927371
+load average (1 min) before: 86.02
+
+binary64: ns per operation (Horner: per evaluation, det: per determinant); min / median of 300 samples of 512
+                                   nearest round-up (1 scope) round-up (Scope/op) round-up (reg/op)    ru/rn
+add  throughput             29.81 /  33.42    26.78 /  30.18    69.16 / 109.14    34.61 /  57.21     0.90
+mul  throughput             29.63 /  55.98    56.29 /  77.01   100.82 / 140.26    83.01 / 105.49     1.90
+mul  throughput, x,y > 0    29.63 /  46.60    46.80 /  54.38    69.71 / 121.02    43.12 /  65.59     1.58
+sqr  throughput             35.53 /  40.02    55.71 /  65.02   108.99 / 130.88    79.28 /  96.13     1.57
+neg  throughput              2.66 /   3.18    29.84 /  35.14    89.48 / 107.50    36.10 /  39.81    11.24
+add  latency                47.46 /  52.99    38.05 /  46.27    83.77 /  86.33    39.57 /  61.41     0.80
+mul  latency                47.31 /  54.57    50.25 /  59.08    99.01 / 121.96    67.03 /  84.32     1.06
+sqr  latency                48.73 /  54.92    50.39 /  62.21    87.07 / 102.52    45.62 /  45.71     1.03
+Horner deg 8 (16 ops)      637.33 / 781.59  1216.12 / 1503.39  1452.06 / 2217.11  1202.39 / 1523.77     1.91
+det 3x3 (14 ops)           505.88 / 767.68  1211.21 / 1560.92  1903.94 / 2500.68  1564.94 / 1901.96     2.39
+(checksum 111.295)
+
+binary32: ns per operation (Horner: per evaluation, det: per determinant); min / median of 300 samples of 512
+                                   nearest round-up (1 scope) round-up (Scope/op) round-up (reg/op)    ru/rn
+add  throughput             37.15 /  43.63    33.91 /  49.26   119.71 / 145.30    57.21 /  70.33     0.91
+mul  throughput             41.17 /  53.34    76.23 / 100.51   216.30 / 223.07    94.87 / 111.78     1.85
+mul  throughput, x,y > 0    30.66 /  31.70    55.94 /  56.29   184.89 / 201.35    76.74 /  88.54     1.82
+sqr  throughput             33.99 /  39.92    78.44 /  96.33   129.28 / 156.65    85.34 / 101.39     2.31
+neg  throughput              3.22 /   3.38    14.34 /  22.11    81.17 /  81.41    27.40 /  27.42     4.45
+add  latency                44.81 /  44.96    36.91 /  44.71    65.88 /  93.48    36.35 /  36.37     0.82
+mul  latency                43.54 /  43.54    47.29 /  47.31   176.51 / 192.92    62.11 /  76.06     1.09
+sqr  latency                41.58 /  44.80    44.63 /  44.65   112.52 / 114.32    51.97 /  65.39     1.07
+Horner deg 8 (16 ops)      632.54 / 697.13  1247.12 / 1494.96  2908.74 / 3057.14  1276.65 / 1580.96     1.97
+det 3x3 (14 ops)           491.54 / 712.99  1282.84 / 1544.35  3129.96 / 3760.23  1669.73 / 2131.91     2.61
+(checksum 111.294)
+
+load average (1 min) after: 86.09
+/proc/loadavg after: 86.09 90.01 95.60 90/7328 927435

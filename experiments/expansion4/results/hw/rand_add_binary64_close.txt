@@ -1,0 +1,9 @@
+op add_4_4 format binary64 stratum close seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(8 u^4|v|) 0; max |z - v|/(u^4|v|) = 1.1125 (|v| >= 2^(4p+4) times the smallest normal)
+  1.1125  add_4_4 binary64 -0x1p+7 -0x1p-46 -0x1p-99 -0x1p-152 0x1.fffffffffffffp+5 0x1.ffffffffffffep-50 -0x1.4p-118 -0x1.2dc66ca1cf284p-199 #close:832273
+  1  add_4_4 binary64 -0x1.8p+1 0x1p-52 0x1p-105 0x1.fffffffffffffp-159 0x1.ffffffffffffep-1 -0x1.0001p-56 0x1.fffffffffffffp-111 0x1p-165 #close:860742
+  0.98437  add_4_4 binary64 -0x1.0000000000001p+13 0x1.ffffffffffffep-41 -0x1p-94 -0x1.fffffffffffffp-148 0x1.fffffffffffffp+11 -0x1p-43 -0x1.0000000000001p-98 -0x1.0000000000001p-154 #close:1505313
+  0.97515  add_4_4 binary64 -0x1.d31d9603c9bcp-8 -0x1p-61 -0x1p-114 -0x1.fffffffffffffp-168 0x1.99b292eee2b03p-9 0x1.0e618a6206d6p-64 0x1.0000000000001p-123 -0x1.0000000000001p-178 #close:93389
+  0.96875  add_4_4 binary64 -0x1.0000000000001p-10 0x1.ffffffffffffep-64 0x1p-117 0x1p-170 0x1.fffffffffffffp-12 0x1.bf9e5ecb9bb6bp-67 -0x1.fffffffffffffp-122 0x1.f8dbd6d54ec42p-177 #close:32631
+real 4.35
+user 4.33
+sys 0.00

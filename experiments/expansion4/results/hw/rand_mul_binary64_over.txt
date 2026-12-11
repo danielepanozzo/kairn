@@ -1,0 +1,9 @@
+op mul_4_4 format binary64 stratum over seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 235158 above-published(256 u^4|v|) 0; max |z - v|/(u^4|v|) = 6.356 (|v| >= 2^(4p+4) times the smallest normal)
+  6.356  mul_4_4 binary64 0x1.0000000000001p+508 0x1.ae92713e70206p+454 0x0p+0 0x0p+0 -0x1.fffffffffffffp+512 -0x1.fffffffffffffp+458 -0x1.00000004p+404 -0x1p+351 #over:1752686
+  4.9549  mul_4_4 binary64 0x1p+511 0x1p+458 0x1p+405 0x1.fffffffffffffp+350 0x1.0000000000001p+510 0x1.d1cf923034e79p+456 0x1.0000000000001p+351 0x0p+0 #over:1676225
+  4.7805  mul_4_4 binary64 0x1p+510 0x1p+457 0x1.0000000000001p+403 0x1.f96ceddf1912dp+347 -0x1.004p+512 -0x1p+459 -0x1p+406 -0x1p+353 #over:506771
+  4.6189  mul_4_4 binary64 -0x1.0000000000001p+513 -0x1.fffffffffffffp+459 0x1.f175cca8badfp+341 0x1.fffffffffffffp+287 0x1.00000002p+510 0x1p+457 0x1p+404 0x1.36d9970fa8505p+349 #over:1798798
+  4.468  mul_4_4 binary64 -0x1p+511 -0x1p+458 -0x1.b130f8e436d05p+404 -0x1.3237b04e3c53dp+348 -0x1.000000002p+509 -0x1p+456 -0x1p+403 -0x1p+350 #over:261947
+real 4.13
+user 4.11
+sys 0.00

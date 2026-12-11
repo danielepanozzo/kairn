@@ -1,0 +1,12 @@
+mode rand op add p 7 G 12 lo -39 count 200000000 seed 7 (emin -122)
+cases 200000000 not-normalized 0 above-published(8 u^4|v|) 0 v=0,z!=0 0 rounded-below-normal 0
+max |z - v|/(u^4 |v|) = 1.95422
+ratio histogram: >0.5 10711, >1 22, >2 0, >4 0, >8 0, >16 0, >64 0, >256 0
+worst case:
+  x = 1 0.0078125 6.103515625e-05 4.76837158203125e-07
+  y = -0.49609375 -6.67572021484375e-05 4.76837158203125e-07 3.7252902984619140625e-09
+  z = 0.515625 -0.00390625 -4.76837158203125e-06 0
+  normalized(z) = 1, |z - v|/(u^4 |v|) = 1.95422
+real 12.28
+user 587.66
+sys 0.05

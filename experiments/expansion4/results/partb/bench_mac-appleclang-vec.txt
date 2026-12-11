@@ -1,0 +1,33 @@
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Apple M3 Max
+load average (1 min) before: 3.06
+
+binary64: ns per operation (Horner: per evaluation, det: per determinant); min / median of 300 samples of 512
+                                   nearest round-up (1 scope) round-up (Scope/op) round-up (reg/op)    ru/rn
+add  throughput             10.50 /  10.66    11.23 /  11.39    47.69 /  47.85    47.69 /  47.93     1.07
+mul  throughput              9.93 /  10.01    31.17 /  31.49    86.34 /  86.59    86.34 /  86.51     3.14
+mul  throughput, x,y > 0     9.93 /  10.01    11.07 /  11.15    51.43 /  51.68    51.35 /  51.68     1.11
+sqr  throughput              8.30 /   8.46    23.03 /  23.19    73.73 /  73.89    73.73 /  73.97     2.77
+neg  throughput              0.32 /   0.33    12.78 /  12.94    58.35 /  58.51    57.94 /  58.11    39.40
+add  latency                33.12 /  33.29    28.73 /  28.97    46.71 /  46.79    46.71 /  46.79     0.87
+mul  latency                32.55 /  32.71    36.29 /  36.38    51.19 /  51.27    51.19 /  51.27     1.12
+sqr  latency                29.05 /  29.21    36.78 /  36.95    52.41 /  52.57    52.41 /  52.57     1.27
+Horner deg 8 (16 ops)      463.05 / 463.54   651.53 / 657.88  1039.06 / 1040.69  1039.31 / 1041.67     1.41
+det 3x3 (14 ops)           209.06 / 209.55   594.56 / 600.99  1150.72 / 1153.32  1150.47 / 1152.91     2.84
+(checksum 111.295)
+
+binary32: ns per operation (Horner: per evaluation, det: per determinant); min / median of 300 samples of 512
+                                   nearest round-up (1 scope) round-up (Scope/op) round-up (reg/op)    ru/rn
+add  throughput             10.25 /  10.42    11.31 /  11.39    46.55 /  46.88    46.55 /  46.88     1.10
+mul  throughput              9.68 /   9.77    31.74 /  31.90    87.08 /  87.24    86.99 /  87.16     3.28
+mul  throughput, x,y > 0     9.93 /  10.01    10.58 /  10.74    53.96 /  54.04    53.96 /  54.04     1.07
+sqr  throughput              8.30 /   8.38    23.03 /  23.28    72.67 /  72.84    72.83 /  72.92     2.77
+neg  throughput              0.24 /   0.24    12.78 /  12.94    57.94 /  58.11    57.94 /  58.11    52.33
+add  latency                32.88 /  33.12    28.89 /  29.30    46.47 /  46.63    46.47 /  46.63     0.88
+mul  latency                32.39 /  32.55    35.16 /  35.32    51.19 /  51.35    51.19 /  51.35     1.09
+sqr  latency                28.97 /  29.13    36.62 /  36.87    51.19 /  51.35    51.19 /  51.35     1.26
+Horner deg 8 (16 ops)      462.56 / 462.97   642.17 / 643.47  1038.98 / 1040.20  1037.52 / 1040.53     1.39
+det 3x3 (14 ops)           208.33 / 209.39   593.75 / 601.64  1148.28 / 1152.91  1148.68 / 1152.75     2.85
+(checksum 111.294)
+
+load average (1 min) after: 2.89

@@ -1,0 +1,9 @@
+op mulf_4_4 format binary64 stratum close seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(256 u^4|v|) 0; max |z - v|/(u^4|v|) = 6.3742 (|v| >= 2^(4p+4) times the smallest normal)
+  6.3742  mulf_4_4 binary64 -0x1p-17 -0x1p-70 -0x1p-123 -0x1p-176 -0x1.0000000000001p-17 -0x1.ffffffffffffep-71 -0x1.dd6994c37ce03p-125 0x1.78c6bb22c3de4p-180 #close:445392
+  5.9815  mulf_4_4 binary64 0x1p-16 0x1p-69 0x1p-122 0x1.1f88cf64610b4p-177 -0x1.000000002p-17 -0x1p-70 -0x1.c7feb40bd12c2p-124 -0x1.001p-202 #close:1635878
+  5.3445  mulf_4_4 binary64 -0x1.0000000000001p-20 -0x1.b29296cb5350ap-74 0x1p-130 0x1p-183 -0x1.0000000000008p-21 0x1p-74 0x1.fffffffffffffp-128 0x1.859a742b5454p-190 #close:1232611
+  5.0741  mulf_4_4 binary64 -0x1.ffffffffffffep-1 -0x1p-54 -0x1p-107 -0x1.c1836a13ef0a4p-162 -0x1.2f913cd68009cp-2 -0x1p-55 -0x1p-108 -0x1p-161 #close:242656
+  4.6179  mulf_4_4 binary64 -0x1p-13 -0x1p-66 -0x1p-119 -0x1p-172 0x1p-14 0x1.005faea0b4419p-68 0x1p-122 -0x1.fd3a24445c521p-182 #close:650559
+real 5.74
+user 5.72
+sys 0.01

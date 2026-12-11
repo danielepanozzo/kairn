@@ -1,0 +1,9 @@
+op sqr_4 format binary32 stratum over seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 777986 above-published(256 u^4|v|) 0; max |z - v|/(u^4|v|) = 7.9874 (|v| >= 2^(4p+4) times the smallest normal)
+  7.9874  sqr_4 binary32 0x1.000002p+63 0x1.798a64p+38 0x1p+14 0x1.fffffep-11 #over:1721841
+  7  sqr_4 binary32 -0x1.000004p+59 -0x1p+35 -0x1p+11 -0x1.fffffcp-14 #over:1106444
+  7  sqr_4 binary32 0x1.000004p+62 0x1p+38 0x1p+14 0x1.fffffcp-11 #over:1758142
+  7  sqr_4 binary32 -0x1.000004p+61 -0x1p+37 -0x1p+13 -0x1.fffffcp-12 #over:1994136
+  6.9996  sqr_4 binary32 -0x1.0002p+59 -0x1p+35 -0x1.fffffep+10 -0x1.fffffep-21 #over:520457
+real 3.58
+user 3.56
+sys 0.00

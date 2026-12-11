@@ -1,0 +1,12 @@
+mode win op sqr p 6 G 1 lo -28 (emin -61)
+expansions: 8396960 first operands, 0 second operands
+cases 8396960 not-normalized 0 above-published(256 u^4|v|) 0 v=0,z!=0 0 rounded-below-normal 0
+max |z - v|/(u^4 |v|) = 8.22292
+ratio histogram: >0.5 1891878, >1 474876, >2 47015, >4 1298, >8 1, >16 0, >64 0, >256 0
+worst case:
+  x = 1.0625 0.01318359375 8.392333984375e-05 8.94069671630859375e-07
+  z = 1.15625 0.00103759765625 -1.049041748046875e-05 0
+  normalized(z) = 1, |z - v|/(u^4 |v|) = 8.22292
+real 2.32
+user 29.04
+sys 1.30

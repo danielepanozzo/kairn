@@ -1,0 +1,9 @@
+op mul_4_4 format binary64 stratum ties seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(256 u^4|v|) 0; max |z - v|/(u^4|v|) = 6.5752 (|v| >= 2^(4p+4) times the smallest normal)
+  6.5752  mul_4_4 binary64 0x1.0000000000001p+17 0x1.fffffffffffffp-37 0x1p-92 0x1.dd2e2fac65a95p-147 -0x1.08c8d48314187p-2 -0x1.fffffffffffffp-56 -0x1.ffffffffffffep-112 -0x1.60f5ba34f50e4p-166 #ties:527320
+  6.5059  mul_4_4 binary64 -0x1.08p+15 -0x1p-38 -0x1.fffffffffffffp-92 -0x1.51c4a9560ba73p-164 -0x1.2d73d5bae376ep-13 -0x1p-66 -0x1p-119 -0x1p-172 #ties:1066048
+  5.0669  mul_4_4 binary64 0x1p+3 0x1.fffffffffffffp-51 0x1.8159061ed395bp-106 0x1.1f21818cf6694p-162 -0x1.08p+18 -0x1p-35 -0x1p-88 -0x1p-141 #ties:210627
+  5.0207  mul_4_4 binary64 -0x1.0000000000001p-10 -0x1.9b97ae281b47ap-64 0x1.ffffffffffffep-176 0x1.91923c0530ad7p-289 0x1.229217fe9f9c4p-11 0x1p-64 0x1p-117 0x1.fffffffffffffp-171 #ties:208194
+  4.6465  mul_4_4 binary64 0x1.0002p-20 0x1p-73 0x1p-126 0x1p-179 -0x1.08p+11 -0x1.fffffffffffffp-43 -0x1.ffffffffffffep-99 -0x1.f48bc4ce2d974p-155 #ties:2814
+real 4.99
+user 4.98
+sys 0.00

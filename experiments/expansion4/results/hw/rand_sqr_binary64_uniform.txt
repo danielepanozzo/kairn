@@ -1,0 +1,9 @@
+op sqr_4 format binary64 stratum uniform seed 17: cases 2000000 (invalid inputs skipped 0) not-normalized 0 non-finite 0 above-published(256 u^4|v|) 0; max |z - v|/(u^4|v|) = 7.6823 (|v| >= 2^(4p+4) times the smallest normal)
+  7.6823  sqr_4 binary64 0x1.02p-39 0x1.f6cb78d34deaep-93 0x1.fffffffffffffp-147 0x1.4ca1270a6f0d2p-203 #uniform:454501
+  7.1578  sqr_4 binary64 -0x1.00002p+20 -0x1p-33 -0x1.fffffffffffffp-87 -0x1.fb4edad295612p-141 #uniform:500423
+  7.149  sqr_4 binary64 -0x1.019518b50a9f4p+26 -0x1p-27 -0x1.0008p-81 -0x1.ffffffffffffep-135 #uniform:874943
+  7.1393  sqr_4 binary64 -0x1.0000000000001p+14 -0x1.fffffffffffffp-40 -0x1.0000000000001p-94 0x1.9728fc3447de1p-150 #uniform:210130
+  7  sqr_4 binary64 0x1.0000000000004p+16 0x1p-37 0x1.fffffffffffffp-91 0x1.fffffffffffffp-145 #uniform:1331548
+real 4.86
+user 4.85
+sys 0.00

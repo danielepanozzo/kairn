@@ -1,0 +1,27 @@
+checkb rn binary64: 400000 rounds
+op   stratum       cases  nonfinite      below    notnorm    special   max u^4|v| max u^4(|x|+|y|) inf from |v|/Omega
+add  uniform      400000          0          0          0          0       0.2254         0.2254          inf
+add  cancel       400000          0          0          0          0       0.1247      3.927e-18          inf
+add  under        400000          0          0          0          0            0              0          inf
+add  over         400000          0          0          0          0       0.1847         0.1688          inf
+add  special      400000          0          0          0          0            0              0          inf
+sub  uniform      400000          0          0          0          0       0.1815         0.1815          inf
+sub  cancel       400000          0          0          0          0        0.127      3.783e-18          inf
+sub  under        400000          0          0          0          0            0              0          inf
+sub  over         400000          0          0          0          0       0.1765         0.1765          inf
+sub  special      400000          0          0          0          0            0              0          inf
+mul  uniform      400000          0          0          0          0        3.207          3.207          inf
+mul  cancel       400000          0          0          0          0        2.881          2.881          inf
+mul  under        400000          0          0          0          0            0              0          inf
+mul  over         400000          0          0          0          0        2.331          2.331          inf
+mul  special      400000          0          0          0          0            0              0          inf
+sqr  uniform      400000          0          0          0          0        4.551          4.551          inf
+sqr  cancel       400000          0          0          0          0        5.236          5.236          inf
+sqr  under        400000          0          0          0          0            0              0          inf
+sqr  over         400000          0          0          0          0        4.506          4.506          inf
+sqr  special      400000          0          0          0          0            0              0          inf
+neg  uniform      400000          0          0          0          0            0              0          inf
+neg  cancel       400000          0          0          0          0            0              0          inf
+neg  under        400000          0          0          0          0            0              0          inf
+neg  over         400000          0          0          0          0            0              0          inf
+neg  special      400000          0          0          0          0            0              0          inf
