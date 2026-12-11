@@ -161,6 +161,7 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   to nearest, over four generated kernels whose claims are UNVERIFIED (the constants of the
   literature's automatic search for the sum and the product, Kairn's for the square and the terms
   in $\eta$), tested by exact checks and by the oracle in both tiers. The proofs are the next step.
+  Version 0.9.0.
 - The later milestones are in the [Plan](developer/design/phase0/plan.md#milestones).
 
 ## Where to go next

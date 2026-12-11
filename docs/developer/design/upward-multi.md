@@ -38,7 +38,10 @@ M8 has put the generated header behind the library's `<kairn/upward2.hpp>`,
 2026-12-10: the four-limb type `kairn::upward::Interval<double, 4>` is built by
 [the generic plan](upward-k.md) and its 21 kernels are proved (stage 1: soundness, no width claim);
 the experimental four-limb header and its arrays header are removed, decision 19. No experimental
-header is left.)*
+header is left.)* *(Since, version 0.9.0, 2026-12-11: `kairn/experimental/` holds a header again,
+`expansion4.hpp`, the experimental and unverified number of four limbs under rounding to nearest,
+`kairn::Expansion<T, 4>`, the first step of Milestone 4: not an interval and not of this page
+([Experimental headers](../../concepts/experimental.md)).)*
 
 **Four limbs: replaced.** The four-limb parts of this page (the sections titled "Four limbs", the
 four-limb fallback, step Q0 and the outline Q1 to Q4) are the plan as it stood before decision 14:

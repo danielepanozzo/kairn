@@ -15,7 +15,7 @@
     include it, `kairn::traits` exports nothing for it, and `kairn::unverified` does not apply to it:
     the opt-in stands for the marker.
 
-`kairn/experimental/expansion4.hpp` holds `kairn::Expansion<T, 4>`, a number of four limbs of
+`kairn/experimental/expansion4.hpp` (since version 0.9.0) holds `kairn::Expansion<T, 4>`, a number of four limbs of
 `float` or `double` under rounding to nearest: the value is the exact sum of the four limbs, each at
 most half a unit in the last place of the one before, about 212 bits with `double` limbs and 96 bits
 with `float` limbs. It is the first type of [Milestone 4](../developer/design/phase0/plan.md#milestones)'s
