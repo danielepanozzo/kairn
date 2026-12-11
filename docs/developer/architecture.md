@@ -1842,7 +1842,7 @@ section holds of the family too (the cone, R1, R2, rule 5, the names).
 ### The round-up interval of two limbs
 
 The round-up interval of two limbs (the plan is [Two and four limbs rounded
-upward](design/upward-multi.md), the design page's title), `kairn::upward::Interval<double, 2>` of `kairn/upward2.hpp`
+upward](design/upward-multi.md), the design page's title), `kairn::upward::Interval<T, 2>` of `kairn/upward2.hpp` (`T` `float` or `double`)
 ([Two limbs](../concepts/upward.md#two-limbs)), has statements in the IEEE model only, as one limb's:
 a proved kernel has `ieee_status: proved` and the `ieee_theorem` that `proofs/gen/Upward2Audit.v`
 checks (and `status: proved`, as the one-limb kernels), and any other is UNVERIFIED in its

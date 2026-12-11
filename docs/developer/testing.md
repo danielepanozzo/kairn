@@ -2288,7 +2288,7 @@ its operands exchanged (the one that returns the NaN) fails the cross-checks of 
 The 21 kernels of the round-up interval of two limbs (`upward_*_2`, `include/kairn/gen/upward2.hpp`,
 printed by `gen/kairn_gen/upward2_cpp.py`; the [design page](design/upward-multi.md), "Generated code
 and speed"; whether each is proved: the [proofs page](../proofs/index.md)) and the type that calls
-them, `kairn::upward::Interval<double, 2>` of `kairn/upward2.hpp`
+them, `kairn::upward::Interval<T, 2>` of `kairn/upward2.hpp`, `T` `float` or `double`
 ([Two limbs](../concepts/upward.md#two-limbs)). Their tests have the label `upward`, are registered
 with `KAIRN_UPWARD_TESTS` on, and only with GCC- and Clang-style compilers: the header refuses MSVC,
 and clang-cl, which it does not refuse, has never been tested with it; CMake says so when it runs.
@@ -2336,7 +2336,7 @@ The CI runs them in its Linux and macOS jobs; its Windows jobs have none.
   on arrays, on random operands of eleven classes (20 000 per class in the quick tier, 1 000 000 in
   `full.api.upward2.check`) and on every pair of a list of special values, must give a canonical
   result that contains the exact range, and, where the operands are bounded and the range within
-  $2^{1022}$, a result within the bound of its statement; the sum and the difference on arrays must
+  $2^{1022}$ ($2^{126}$ in `float`), a result within the bound of its statement; the sum and the difference on arrays must
   give the operators' results, and the product on arrays, whose kernel is its own
   (`upward_mul_sel2_2`), is counted where it differs from the operator's and must give the
   operator's result wherever a head is $\pm\Omega$ (its listing hands such elements to the
@@ -2347,22 +2347,29 @@ The CI runs them in its Linux and macOS jobs; its Windows jobs have none.
   the predicates, the width and the radius, the conversions to and from one limb and the default
   type) against their definitions. In each form: the build's flags, the two-number form
   (`.numbers`), AVX2 (`.avx2`, on x86-64 where the build's flags do not give it), and a checked build
-  (`.checked`, which must report nothing). `api.upward2.self_test.*`: `kairn::upward::self_test()`
+  (`.checked`, which must report nothing). The same program for `Interval<float, 2>` (since
+  version 0.8.0; `check.cpp` built with `KAIRN_TEST_FLOAT`): `api.upward2.check.float` and its
+  `.numbers`, `.checked` and `.avx2`, with the constants of binary32 ($u = 2^{-24}$,
+  $\eta = 2^{-149}$, the factors of $2^{23} - 1$ near $\Omega$), 20 000 cases per class (1 000 000
+  in `full.api.upward2.check.float`). `api.upward2.self_test.*`: `kairn::upward::self_test()`
   with the checks of two limbs, in each form and, with Clang, without the options. `api.upward2.units`:
   a scope in one file and the operations in another (`tests/api/upward/units_a.cpp` with
   `units_b.cpp`). `api.upward2.checks`, `.checks.off`: each report of a checked build, through a
-  `KAIRN_ENVIRONMENT_FAILURE` of the program's own, and none without. `api.upward2.reject.*`: what
+  `KAIRN_ENVIRONMENT_FAILURE` of the program's own, and none without, for `double` and then
+  `float`. `api.upward2.reject.*`: what
   must not compile (`reject.cpp`): each operation that no kernel of two limbs computes, with the
-  message that says so; `Interval<float, 2>`; the type without `kairn/upward2.hpp`; the constructor
+  message that says so; `Interval<double, 3>`; the type without `kairn/upward2.hpp`; the constructor
   from the default type; the implicit conversions and the operations that mix one and two limbs or
-  the default type; and, against a copy of the headers in which the kernels of
+  the default type; since version 0.8.0 the operations, conversions and functions on arrays that mix
+  `float` and `double` (`.mixed_formats`, `.convert_formats`, `.arrays_formats`), and each case that
+  depends on the limb type again for `float` (`api.upward2.reject.float.*`); and, against a copy of the headers in which the kernels of
   `include/kairn/gen/upward2.hpp` are unverified (`tests/api/upward/reject_fixture.cmake` with
   `UPWARD_HEADER=upward2.hpp`), each kind of operation written without the marker, and `x + t` with
   only `upward_add_num_2` unverified. `api.example.concepts_upward2.*`: the example of the concept
   page under each contraction setting.
 - **The consumers**: `consume.add_subdirectory` and `consume.find_package` also build
   `tests/consume/consume_upward2.cpp`, which includes `kairn/upward2.hpp` through `kairn::upward`
-  and `kairn::fma` (not with MSVC or clang-cl).
+  and `kairn::fma` (not with MSVC or clang-cl), and uses the type in `double` and in `float`.
 
 ```sh
 ctest --test-dir build -L upward -R upward2 --output-on-failure        # the quick tier's
@@ -2383,7 +2390,7 @@ results are in the design page ([Measured (step M5)](design/upward-multi.md#meas
 The 21 kernels of the round-up interval of four limbs (`upward_*_4`, `include/kairn/gen/upward4.hpp`,
 printed by `gen/kairn_gen/upward4_cpp.py`; the [design page](design/upward-k.md), "C++"), all proved
 since version 0.7.0 (soundness only, the product and the square from a precision of 4 bits: the
-[proofs page](../proofs/index.md)), and the type over them, `kairn::upward::Interval<double, 4>` in
+[proofs page](../proofs/index.md)), and the type over them, `kairn::upward::Interval<T, 4>` in
 `kairn/upward4.hpp` (step G6), whose operations need no marker. The generator's cross-checks
 below are part of the generator's suite, so they run wherever it runs (`generator.yml` with every
 GCC-style compiler; the tests without C++ in the full tier's `full.tools.kairn-gen.test`); the
@@ -2397,7 +2404,11 @@ of a checked build; what must not compile, among it an operation written without
 a copy of the headers in which the kernels of `gen/upward4.hpp` are unverified, and every operation
 written without it against a copy in which every kernel but one is proved; and the example of the
 concept page's section "Four limbs", `api.example.concepts_upward4.*`, under each contraction
-setting; `tests/api/upward4/CMakeLists.txt` lists them). They run with GCC- and Clang-style compilers only, in every job of `build.yml` and
+setting; `tests/api/upward4/CMakeLists.txt` lists them). Since version 0.8.0 the same for
+`Interval<float, 4>`: `api.upward4.check.float` and its `.numbers`, `.checked` and `.avx2`
+(200 000 cases per class in `full.api.upward4.check.float`), the reports of a checked build in both
+formats, the refusals of every case that depends on the limb type again for `float`
+(`api.upward4.reject.float.*`) and those of a mix of the two formats. They run with GCC- and Clang-style compilers only, in every job of `build.yml` and
 `full.yml` that runs the two-limb tests; with MSVC and clang-cl none is registered, as at two limbs.
 
 - **The generator's cross-checks**, `gen/tests/test_upward4_cxx.py` (`kairn-gen test`), as at two
@@ -2425,6 +2436,9 @@ setting; `tests/api/upward4/CMakeLists.txt` lists them). They run with GCC- and 
   in exact arithmetic). Until the experimental four-limb header was removed (step G6), the backends
   `x4g` and `x4ga` (`bench/x4_gen.cpp`) timed the generated kernels against it on the same operands:
   the design page has their first times, and `results/upward4/bench/` the runs of the speed gate.
+  Since version 0.8.0 the backends `xf2`, `xd2`, `xf4`, `xd4` and their functions on arrays
+  (`bench/xf_type.cpp`) time the types of two and four limbs in `float` and in `double` by one
+  template, on the same operands, checked the same way (`results/upward-float/bench/`).
 
 ```sh
 python3 gen/kairn-gen test -k test_upward4_cxx            # the runner in every form, the compositions
@@ -4211,9 +4225,9 @@ driver:
 
 | Workflow | Jobs |
 |---|---|
-| `build.yml`, "Build and test" | The quick tier: configure, build and `ctest` with Ninja, `Release` and warnings as errors, on Linux x86-64 with GCC and with Clang (packed: AVX2), Linux arm64 with GCC and with Clang (NEON), macOS arm64 with Apple clang (NEON), and Windows x64 with MSVC and with clang-cl (AVX2), the two Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`; and "Windows x64, upward", with MSVC and with clang-cl, which builds the target `kairn-upward-tests` alone and runs the tests labelled `upward` of the quick tier and those of the full tier that depend on the compiler ([The round-up interval](#the-round-up-interval)) |
-| `full.yml`, "Full tier" | The full tier's tests that depend on the compiler, and the tools' own tests but the generator's (`ctest --test-dir build/tests/full` with `-LE` of the labels `python` and `generator`: the compiled runners' cross-checks and the public interface on more cases, the [flag sets](#flag-sets), the object code on the whole flag matrix, the adversarial search, and the tests labelled `tools`), on the same seven platforms and compilers, configured and built as in `build.yml` (the Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`, the round-up interval's being the job "Windows x64, upward" of `build.yml`); and those in exact arithmetic (`-L python`), once, on Linux, configured but not built, in two jobs: the interpreter's enumerations (`-L interp`) and the oracle's (`-L python -LE interp`) |
-| `generator.yml`, "Generator's full suite" | `python gen/kairn-gen test --cxx CXX`, C++ included, on Linux x86-64 and Linux arm64 with GCC and with Clang, and macOS arm64 with Apple clang, each as two jobs of every second test (`--shard 1/2`, `--shard 2/2`: as one job the suite took 58 of its 60 minutes on the hosted macOS runner at the end of Milestone 2 and was cancelled once, and on 2026-11-22 the job of GCC on Linux x86-64 took 33 to 59 minutes from one run to the next and was cancelled in a third), macOS as three jobs of every third test since the tests of four limbs (`--shard 1/3` to `3/3`: its first shard took 51 minutes on 2026-12-09, and they would add about 7), each job printing its 25 slowest tests (`--durations 25`); and `--no-cxx` on Windows x64, as two jobs of every second test (it took 51 and 58 minutes on 2026-12-09, and the tests of four limbs add about 7). It contains the full tier's `full.kairn-gen.test` and `full.tools.kairn-gen.test` (label `generator`), which `full.yml` leaves out |
+| `build.yml`, "Build and test" | The quick tier: configure, build and `ctest` with Ninja, `Release` and warnings as errors, on Linux x86-64 with GCC and with Clang (packed: AVX2), Linux arm64 with GCC and with Clang (NEON), macOS arm64 with Apple clang (NEON), and Windows x64 with MSVC and with clang-cl (AVX2), the two Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`; and "Windows x64, upward", with MSVC and with clang-cl, which builds the target `kairn-upward-tests` alone and runs the tests labelled `upward` of the quick tier and those of the full tier that depend on the compiler ([The round-up interval](#the-round-up-interval)). Each job has 30 minutes, the job "Windows x64, MSVC" 45, and those of Linux x86-64 and macOS 60 since the `float` forms of the kernels of two and four limbs (about 29 minutes for the longest, Linux x86-64 with GCC, which took 21 on 2026-12-10; the workflow's comments give the times) |
+| `full.yml`, "Full tier" | The full tier's tests that depend on the compiler, and the tools' own tests but the generator's (`ctest --test-dir build/tests/full` with `-LE` of the labels `python` and `generator`: the compiled runners' cross-checks and the public interface on more cases, the [flag sets](#flag-sets), the object code on the whole flag matrix, the adversarial search, and the tests labelled `tools`), on the same seven platforms and compilers, configured and built as in `build.yml` (the Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`, the round-up interval's being the job "Windows x64, upward" of `build.yml`); and those in exact arithmetic (`-L python`), once, on Linux, configured but not built, in two jobs: the interpreter's enumerations (`-L interp`) and the oracle's (`-L python -LE interp`). The jobs of Linux and macOS have 120 minutes since the `float` forms of the kernels of two and four limbs (they took 26 to 59 minutes on 2026-12-10, and those forms bring the longest to about 68), the Windows jobs 60 |
+| `generator.yml`, "Generator's full suite" | `python gen/kairn-gen test --cxx CXX`, C++ included, on Linux x86-64 and Linux arm64 with GCC and with Clang, and macOS arm64 with Apple clang, each as two jobs of every second test (`--shard 1/2`, `--shard 2/2`: as one job the suite took 58 of its 60 minutes on the hosted macOS runner at the end of Milestone 2 and was cancelled once, and on 2026-11-22 the job of GCC on Linux x86-64 took 33 to 59 minutes from one run to the next and was cancelled in a third), macOS as three jobs of every third test since the tests of four limbs (`--shard 1/3` to `3/3`: its first shard took 51 minutes on 2026-12-09, and they would add about 7), each job printing its 25 slowest tests (`--durations 25`); and `--no-cxx` on Windows x64, as two jobs of every second test (it took 51 and 58 minutes on 2026-12-09, and the tests of four limbs add about 7). Each job has 120 minutes since the `float` forms of the kernels of two and four limbs: on 2026-12-10 the longest jobs took 49 minutes (Linux x86-64), 41 (Linux arm64), 46 (macOS) and 50 (Windows), and those forms make the tests of the round-up intervals about 1.6 times as long, which comes to about 56, 49, 52 and 59 minutes; the shards stay as they are (the workflow's comment says why). It contains the full tier's `full.kairn-gen.test` and `full.tools.kairn-gen.test` (label `generator`), which `full.yml` leaves out |
 | `proofs.yml`, "Proofs" | `make -C proofs` in the Rocq team's image `rocq/rocq-prover:9.0` (Rocq 9.0.1), with Flocq 4.2.2 from opam, cached between runs; what the audit printed is kept as the run's artifact `proof-audit` |
 | `checks.yml`, "Generated files and documentation" | `gen/kairn-gen check`, `docs/tools/reference.py --check` and its tests, `mkdocs build --strict`, Doxygen 1.18.0 on `docs/Doxyfile` with warnings as errors into the site's `api/`, `docs/tools/check_links.py`; the built site is kept as the run's artifact `site`, and on a push to `main` published at <https://danielepanozzo.github.io/kairn/> |
 | `nightly.yml`, "Nightly brute force" | Every night, not on a push: `tests/brute/brute.py` for 100 minutes per job on Linux x86-64 and arm64 (GCC and Clang), macOS arm64 (Apple clang) and Windows x64 (MSVC and clang-cl), every kernel on new random cases (the seed is the number of the run) through every runner of the quick tier (the round-up interval's through the runners of its family alone), and one job that enumerates one fortieth of the toy-format domains of the plan, a different one each night, and runs the same fortieth of the plan's emulated part (it builds `kairn-emulated-runner` alone, [The emulated formats](#the-emulated-formats)); each job fails on a violated claim or a failed guard and keeps its summary as an artifact. A pull request that changes the workflow or the driver runs it for a few minutes on a few kernels |
@@ -4229,9 +4243,10 @@ system and processor, in `generator.yml`, which ran it already inside the whole 
 of the reference script also run in `checks.yml`, beside the pages they test, as before: they take
 seconds there, and that job is the one that reports on the documentation.
 
-**Failures that a rerun did not repeat.** Four, all in the generator's suite on the hosted macOS
-runner, all in an x86-64 build of a test's runner run under Rosetta; the first three in the
-runner's own conversions between `float` and `double`, not in a kernel, the fourth not known. On
+**Failures that a rerun did not repeat.** Six, all in the generator's suite on the hosted macOS
+runner, all in an x86-64 build of a test's runner run under Rosetta; those of 2026-11-22 at 05:18
+UTC and of 2026-12-10 are at the end of this paragraph. Of the other four, the first three were in
+the runner's own conversions between `float` and `double`, not in a kernel, the fourth not known. On
 2026-11-20, in the build `c++ -arch x86_64 -mavx2 -mfma -O0 -ffp-contract=off`, the scalar runner
 printed `nan` for one
 output of one line of 299 450 (`two_sum`, `binary32`), while the other output of the same line,
@@ -4263,4 +4278,29 @@ start under Rosetta, its process waiting in the kernel with no time on the proce
 x86-64 program started there in the next 47 minutes did the same (a program of one line built to see
 it among them), until all of them ran or ended at once; no other process of the machine was waiting
 so. The run was stopped, and the whole suite passed on the next commit (`07d511aa`, 476 tests), its
-builds under Rosetta included. Not reproduced and not explained.
+builds under Rosetta included. Not reproduced and not explained. On 2026-12-10, in pull request 56
+(at `432eb3d7`, run 48627390505), the second of the three macOS jobs failed in
+`test_bv.Packed.test_lane_by_lane`, in the build
+`c++ -arch x86_64 -mavx2 -mfma -O0 -ffp-contract=off`, that of 2026-11-20: its scalar runner refused one of its inputs, `-0x1p-7`, which is a number of
+`binary32` (a power of two), on line 1 645 of its 1 752 requests (`bv_scale_2_entry` in `binary32`,
+a vector of 1 052 elements), in the conversion of the parsed `double` to `float` and back, as for
+the inputs refused on 2026-11-22 (in `test_maps`) and on 2026-11-23, before any kernel ran; the
+packed runner of the same build had read the same lines without error. The job, run again by hand,
+passed in 30 minutes on another image of the runner (`macos-15-arm64` 20261130.0572.1; the failing
+job's was 20261207.0585.1), and the same job passed on `main` after the merge (`018ee179`). On the
+Mac, 400 runs of that build's scalar runner on the same 1 752 lines all passed, with the same
+output. Looking for a pattern, the failed jobs of all the workflow's runs since 2026-11-01 (164
+runs) were read on 2026-12-10: six, one of them not recorded before. In pull request 42 (at
+`49c46f88`), in a run that started at 05:18 UTC on 2026-11-22, the build
+`c++ -arch x86_64 -mfma -O0 -ffp-contract=off` of `test_bv.Cxx.test_every_build` printed a line
+that differed from the interpreter, and the report failed on the flag of a ball vector, as on the
+evening of 2026-11-23; the pull request's next commit changed nothing under `gen/` or `include/`,
+and its run passed. All six were in the program of `gen/tests/runner.cpp`, the scalar runner, built
+for x86-64 and run under Rosetta, none in a packed runner; five in its build at
+`-O0 -ffp-contract=off`, one of the three builds under Rosetta of each test (three times without
+`-mavx2`, each in `test_bv.Cxx.test_every_build`, and twice with it, as the scalar runner of the
+packed builds), and one at `-O2 -ffp-contract=fast`; four in `test_bv`; and where the fault is
+known (four of the six), it is a conversion between `float` and `double` in the runner's own code,
+never a kernel's result. They ran on three images of the runner (20261104.0514.1,
+20261118.0550.1 four times, 20261207.0585.1). Not reproduced and not explained; the tests are
+unchanged.

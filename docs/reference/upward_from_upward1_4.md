@@ -4,7 +4,7 @@
 
 Kernel `upward_from_upward1_4` · proved · [all operations](index.md) · [how to read this page](reading.md)
 
-A kernel of the round-up interval of four limbs ([its kernels](upward.md#four-limbs)), of the opt-in header `kairn/upward4.hpp`, which includes `kairn/upward2.hpp` and, through it, `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `double` only ([Four limbs](../concepts/upward.md#four-limbs)). No operation of it rounds: it gives the same result in every rounding mode.
+A kernel of the round-up interval of four limbs ([its kernels](upward.md#four-limbs)), of the opt-in header `kairn/upward4.hpp`, which includes `kairn/upward2.hpp` and, through it, `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `float` and `double`, the same statement for both ([Four limbs](../concepts/upward.md#four-limbs)). No operation of it rounds: it gives the same result in every rounding mode.
 
 ## What it computes
 

@@ -55,7 +55,22 @@ jobs:
     # arrays, the ball vectors and the exhaustive tier (2 000 tests) the others grew too: on
     # 2026-11-22 Linux x86-64 took 40 minutes with Clang and was cancelled at 60 with GCC, and macOS
     # took 55. Those three run in two shards each; Linux arm64, 29 to 31 minutes, in one job.
-    timeout-minutes: 60
+    # On 2026-12-10 (main at 018ee179, and pull request 56 the same day) the jobs of Linux and
+    # macOS, which run the full tier's tests of the round-up intervals of two and four limbs, took
+    # 26 to 59 minutes of their 60: Linux x86-64 GCC 37 and 59 (first shard) and 52 and 49
+    # (second), Clang 34 and 39, and 41 and 26, Linux arm64 45 and 46 (GCC) and 42 and 41 (Clang),
+    # macOS 45 and 49, and 40 and 37. The float forms of those kernels double their headers and the
+    # requests of their cross-checks: with full.crosscheck.compiled.upward2 and .upward4,
+    # full.objcode.upward2 and .upward4, full.api.upward2.check and .upward4.check (3 to 7 minutes
+    # of each job's tests) 1.6 times as long, counted as if ctest ran them one at a time, and the
+    # build growing again as much as when kairn/upward4.hpp came in (1 to 6 minutes from 2026-12-09
+    # to 2026-12-10), they come to about 68 and 62 minutes (Linux x86-64 GCC; the first on a runner
+    # as slow as that of pull request 56, the same shard took 37 on main), 44 and 48 (Clang), 55 and
+    # 49 (Linux arm64, GCC and Clang) and 55 and 43 (macOS). These jobs have 120 minutes (the key
+    # minutes of their entries), about twice their estimates and 1.8 times the longest: a third
+    # shard of Linux x86-64 GCC would build the whole tree a third time, 10 to 15 minutes there.
+    # The Windows jobs, which do not run those tests, keep 60.
+    timeout-minutes: ${{ matrix.minutes || 60 }}
     strategy:
       fail-fast: false
       matrix:
@@ -64,32 +79,40 @@ jobs:
             os: ubuntu-24.04
             cxx: g++
             shard: '-I "1,,2"'
+            minutes: 120
           - name: Linux x86-64, GCC, 2 of 2
             os: ubuntu-24.04
             cxx: g++
             shard: '-I "2,,2"'
+            minutes: 120
           - name: Linux x86-64, Clang, 1 of 2
             os: ubuntu-24.04
             cxx: clang++
             shard: '-I "1,,2"'
+            minutes: 120
           - name: Linux x86-64, Clang, 2 of 2
             os: ubuntu-24.04
             cxx: clang++
             shard: '-I "2,,2"'
+            minutes: 120
           - name: Linux arm64, GCC
             os: ubuntu-24.04-arm
             cxx: g++
+            minutes: 120
           - name: Linux arm64, Clang
             os: ubuntu-24.04-arm
             cxx: clang++
+            minutes: 120
           - name: macOS arm64, Apple clang, 1 of 2
             os: macos-15
             cxx: clang++
             shard: '-I "1,,2"'
+            minutes: 120
           - name: macOS arm64, Apple clang, 2 of 2
             os: macos-15
             cxx: clang++
             shard: '-I "2,,2"'
+            minutes: 120
           - name: Windows x64, MSVC, 1 of 3
             os: windows-2025
             cxx: cl

@@ -30,6 +30,13 @@
 // Omega, on operands of the shape of its old fault (run_near_omega). Exit status 0 when nothing
 // failed.
 //
+// Built with KAIRN_TEST_FLOAT (api.upward2.check.float and its variants), the same checks of
+// kairn::upward::Interval<float, 2> against kairn::Interval<float, 2>: the constants of binary32
+// (u = 2^-24, so u^2 = 2^-48, eta = 2^-149, the hypothesis of I4' 2^127), operand classes and special
+// values scaled to its range and precision, and near Omega the factorizations of pred(MAX) in
+// binary32 (no operands of the old fault there: it was found in binary64). Every float is a double,
+// so the exact arithmetic and the bounds read are those of the double program.
+//
 // Usage: kairn-api-upward2-check [N per class (default 2000000)] [seed] [threads]
 #include <kairn/kairn.hpp>
 #include <kairn/upward2.hpp>
@@ -54,17 +61,34 @@
 namespace {
 
 using x2test::Exact;
-using U2 = kairn::upward::Interval<double, 2>;
-using U1 = kairn::upward::Interval<double>;
-using I2 = kairn::Interval<double, 2>;
+// The limbs of the type under test; the checker's own numbers are doubles (every float is one).
+#if defined(KAIRN_TEST_FLOAT)
+using L = float;
+#else
+using L = double;
+#endif
+using U2 = kairn::upward::Interval<L, 2>;
+using U1 = kairn::upward::Interval<L>;
+using I2 = kairn::Interval<L, 2>;
 using kairn::unverified;
 
+constexpr bool kFloat = sizeof(L) == 4;
+const char* const kFormat = kFloat ? "float" : "double";
 constexpr double kInf = std::numeric_limits<double>::infinity();
-constexpr double kMax = std::numeric_limits<double>::max();
-constexpr double kU2 = 0x1p-106;
-constexpr double kEta = 0x1p-1074;
+constexpr double kMax = std::numeric_limits<L>::max();
+constexpr double kU = kFloat ? 0x1p-24 : 0x1p-53;
+constexpr double kU2 = kFloat ? 0x1p-48 : 0x1p-106;
+constexpr double kEta = kFloat ? 0x1p-149 : 0x1p-1074;
 // The hypothesis of I4': every member of the exact range at most 2^(emax - 1) in magnitude.
-constexpr double kHalfOverflow = 0x1p1023;
+constexpr double kHalfOverflow = kFloat ? 0x1p127 : 0x1p1023;
+// The operands' scale: the exponents of the chained operands and the relative half-widths of the
+// narrow ones (2^-20 to 2^-100 in binary64, 2^-10 to 2^-50 in binary32: a pair of limbs holds 106 or
+// 48 bits).
+constexpr int kChain = kFloat ? 15 : 30;
+constexpr int kRelMin = kFloat ? 10 : 20;
+constexpr int kRelMax = kFloat ? 50 : 100;
+// The next number of the format after v (a number of the format) toward `to`.
+double next_l(double v, double to) { return double(std::nextafter(L(v), L(to))); }
 
 struct Rng {
     std::uint64_t s;
@@ -81,39 +105,39 @@ struct Rng {
 // --- Operands: the default form, (l0, l1, h0, h1), each bound normalized to nearest ------------------
 
 struct P2 {
-    double h, l;
+    L h, l;
 };
-P2 renorm(double a, double b) {   // |a| >= |b|, rounding to nearest
-    const double s = a + b;
+P2 renorm(L a, L b) {   // |a| >= |b|, rounding to nearest
+    const L s = a + b;
     return {s, b - (s - a)};
 }
 bool lt(P2 a, P2 b) { return a.h < b.h || (a.h == b.h && a.l < b.l); }
 P2 number(Rng& g, int kmin, int kmax) {
-    const double sign = (g.next() & 1) ? 1.0 : -1.0;
-    const double m = 1.0 + g.unit();
+    const L sign = (g.next() & 1) ? L(1) : L(-1);
+    const L m = L(1) + L(g.unit());
     const int k = g.range(kmin, kmax);
-    const double h = sign * std::ldexp(m, k);
+    const L h = sign * std::ldexp(m, k);
     const int kind = g.range(0, 7);
-    double l = h * (g.unit() - 0.5) * 0x1p-53;
+    L l = L(double(h) * (g.unit() - 0.5) * kU);
     if (kind == 0) l = 0;
-    if (kind == 1) l = std::ldexp(l, -g.range(1, 40));
+    if (kind == 1) l = std::ldexp(l, -g.range(1, kFloat ? 20 : 40));
     P2 p = renorm(h, l);
-    if (!(std::fabs(p.h) <= kMax)) p = {std::copysign(kMax, h), 0.0};
-    return {p.h, p.l + 0.0};
+    if (!(std::fabs(p.h) <= L(kMax))) p = {std::copysign(L(kMax), h), L(0)};
+    return {p.h, p.l + L(0)};
 }
 struct DI {
-    double l0, l1, h0, h1;
+    L l0, l1, h0, h1;
 };
 DI put(P2 lo, P2 hi) {
     if (lt(hi, lo)) std::swap(lo, hi);
-    return {lo.h + 0.0, lo.l + 0.0, hi.h + 0.0, hi.l + 0.0};
+    return {lo.h + L(0), lo.l + L(0), hi.h + L(0), hi.l + L(0)};
 }
 // Kinds: 0 narrow (half-width 2^-rel of the center), 1 two unrelated bounds, 2 around zero, 3 a
 // point, 4 one bound zero, 5 [0, 0].
 DI interval(Rng& g, int kind, int kmin, int kmax, int rel) {
     const P2 c = number(g, kmin, kmax);
     if (kind == 0) {
-        const double w = std::fabs(c.h) * std::ldexp(0.5 + 0.5 * g.unit(), -rel);
+        const L w = L(std::fabs(double(c.h)) * std::ldexp(0.5 + 0.5 * g.unit(), -rel));
         return put(renorm(c.h, c.l - w), renorm(c.h, c.l + w));
     }
     if (kind == 1) return put(c, number(g, kmin, kmax));
@@ -142,10 +166,10 @@ XV xv(double h, double l) {
 struct Res {
     bool empty;
     XV lo, hi;
-    double uh, nh, ul, nl;
+    L uh, nh, ul, nl;
 };
 Res res_of(const U2& z) {
-    double p[4];
+    L p[4];
     z.to_limbs(p);
     Res r{};
     r.uh = p[0];
@@ -159,7 +183,7 @@ Res res_of(const U2& z) {
 }
 Res res_of(const I2& z) {
     Res r{};
-    const double l0 = z.lower().limb[0], l1 = z.lower().limb[1], h0 = z.upper().limb[0], h1 = z.upper().limb[1];
+    const L l0 = z.lower().limb[0], l1 = z.lower().limb[1], h0 = z.upper().limb[0], h1 = z.upper().limb[1];
     r.empty = l0 == kInf && h0 == -kInf;
     r.lo = xv(l0, l1);
     r.hi = xv(h0, h1);
@@ -240,11 +264,11 @@ void constants(Op op, double& a, double& b) {
 // The functions on arrays on n pairs of operands: z[k] = x[k] op y[k].
 void apply_arrays(Op op, const std::vector<U2>& x, const std::vector<U2>& y, std::vector<U2>& z) {
     const std::size_t n = x.size();
-    std::vector<double> a(12 * n);
-    double* uh[3];
-    double* ul[3];
-    double* nh[3];
-    double* nl[3];
+    std::vector<L> a(12 * n);
+    L* uh[3];
+    L* ul[3];
+    L* nh[3];
+    L* nl[3];
     for (int k = 0; k < 3; ++k) {
         uh[k] = &a[(4 * k) * n];
         ul[k] = &a[(4 * k + 1) * n];
@@ -252,20 +276,20 @@ void apply_arrays(Op op, const std::vector<U2>& x, const std::vector<U2>& y, std
         nl[k] = &a[(4 * k + 3) * n];
     }
     for (std::size_t i = 0; i < n; ++i) {
-        double p[4], q[4];
+        L p[4], q[4];
         x[i].to_limbs(p);   // uh, nh, ul, nl
         y[i].to_limbs(q);
         uh[0][i] = p[0], nh[0][i] = p[1], ul[0][i] = p[2], nl[0][i] = p[3];
         uh[1][i] = q[0], nh[1][i] = q[1], ul[1][i] = q[2], nl[1][i] = q[3];
     }
-    const kairn::upward::View<const double, 2> cx(uh[0], ul[0], nh[0], nl[0], n), cy(uh[1], ul[1], nh[1], nl[1], n);
-    const kairn::upward::View<double, 2> vz(uh[2], ul[2], nh[2], nl[2], n);
+    const kairn::upward::View<const L, 2> cx(uh[0], ul[0], nh[0], nl[0], n), cy(uh[1], ul[1], nh[1], nl[1], n);
+    const kairn::upward::View<L, 2> vz(uh[2], ul[2], nh[2], nl[2], n);
     if (op == ARR_ADD) kairn::upward::add(vz, cx, cy);
     else if (op == ARR_SUB) kairn::upward::sub(vz, cx, cy);
     else kairn::upward::mul(vz, unverified(cx), cy);
     z.resize(n);
     for (std::size_t i = 0; i < n; ++i) {
-        const double r[4] = {uh[2][i], nh[2][i], ul[2][i], nl[2][i]};
+        const L r[4] = {uh[2][i], nh[2][i], ul[2][i], nl[2][i]};
         z[i] = U2::from_limbs(r);
     }
 }
@@ -286,16 +310,24 @@ bool normalized_pair(double h, double l) {
     if (h != h || l != l || h == -kInf) return false;
     if (h == kInf || std::fabs(h) == kMax || h == 0) return l == 0;
     if (l > 0) return false;
-    const double gap = h - std::nextafter(h, -kInf);   // exact
+    const double gap = h - next_l(h, -kInf);   // exact
     return -l < gap;
 }
-// A canonical state (the class comment of kairn::upward::Interval<double, 2>), written here from the
+// A canonical state (the class comment of kairn::upward::Interval<T, 2>), written here from the
 // definition: the empty set, quiet NaN heads and second limbs NaN or zero; otherwise two
 // upper-normalized pairs, (+inf, 0) for an unbounded side, and lo <= hi, in exact arithmetic.
-bool quiet(double v) {
-    std::uint64_t b;
-    std::memcpy(&b, &v, 8);
-    return v != v && (b & 0x0008000000000000u) != 0;
+bool quiet(L v) {
+    if (v == v) return false;
+    // The leading bit of the fraction: bit 51 of a double, bit 22 of a float.
+    if constexpr (kFloat) {
+        std::uint32_t b;
+        std::memcpy(&b, &v, 4);
+        return (b & 0x00400000u) != 0;
+    } else {
+        std::uint64_t b;
+        std::memcpy(&b, &v, 8);
+        return (b & 0x0008000000000000u) != 0;
+    }
 }
 bool canonical(const Res& z, Exact& e) {
     if (z.uh != z.uh || z.nh != z.nh)
@@ -491,9 +523,9 @@ Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, bool ty
     }
     }
     // I4': for bounded operands (and a finite number) whose exact range is within 2^1023 in
-    // magnitude, a bounded result, each bound within A |v| + B of the exact one. Tested where the
-    // magnitude of the exact range, estimated on the heads to nearest, is at most 2^1022 (half the
-    // hypothesis, so that the estimate cannot cross it). The exact bounds are those measured above
+    // magnitude (2^127 in binary32), a bounded result, each bound within A |v| + B of the exact one.
+    // Tested where the magnitude of the exact range, estimated on the heads, is at most 2^1022
+    // (2^126; half the hypothesis, so that the estimate cannot cross it). The exact bounds are those measured above
     // (a sum, a product of bounds, 0 for the square across zero); the excess, computed exactly and
     // rounded to nearest, is compared with a margin of 2^-40 for that rounding.
     if (type_result) {
@@ -517,7 +549,7 @@ Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, bool ty
         if (bounded && mag <= kHalfOverflow / 2) {
             if (z.lo.inf || z.hi.inf || !v.measured[0] || !v.measured[1]) {
                 v.tight = false;
-                v.why += "bounded operands, an exact range within 2^1022, an unbounded result; ";
+                v.why += "bounded operands, an exact range within half the hypothesis, an unbounded result; ";
             } else {
                 double a = 0, b = 0;
                 constants(op, a, b);
@@ -537,7 +569,7 @@ Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, bool ty
 
 // --- The operations under test -------------------------------------------------------------------------
 
-U2 apply(Op op, const U2& x, const U2& y, double t) {
+U2 apply(Op op, const U2& x, const U2& y, L t) {
     kairn::upward::Scope scope;
     switch (op) {
     case ADD: return x + y;
@@ -552,7 +584,7 @@ U2 apply(Op op, const U2& x, const U2& y, double t) {
     default: return x;
     }
 }
-I2 apply_default(Op op, const I2& x, const I2& y, double t) {
+I2 apply_default(Op op, const I2& x, const I2& y, L t) {
     switch (judged(op)) {
     case ADD: return x + y;
     case SUB: return x - y;
@@ -578,7 +610,7 @@ std::atomic<long> conversion_failures{0};
 I2 to_default(const U2& z) {
     const I2 r = kairn::upward::to_interval(z);
     if (!kairn::detail::canonical_interval(r.lower(), r.upper())) {
-        double p[4];
+        L p[4];
         z.to_limbs(p);
         if (conversion_failures++ < 5)
             std::printf("  CONVERSION not canonical: (%a %a | %a %a) gives [%a %a, %a %a]\n", p[0], p[1], p[2], p[3],
@@ -628,7 +660,7 @@ std::string check_members(const U2& x, const Res& rx, Exact& e) {
     if (rx.empty) {
         if (x.certainly_positive() || x.certainly_negative() || x.contains_zero()) why += "a predicate true of the empty set; ";
         if (!(x.lower() == kInf && x.upper() == -kInf)) why += "the bounds of the empty set; ";
-        double w, r;
+        L w, r;
         {
             kairn::upward::Scope scope;
             w = kairn::upward::width(x);
@@ -637,12 +669,12 @@ std::string check_members(const U2& x, const Res& rx, Exact& e) {
         if (!(w != w && r != r)) why += "the width or the radius of the empty set is not NaN; ";
         return why;
     }
-    auto tight = [&](double b, const XV& bound, bool upper) {
+    auto tight = [&](L b, const XV& bound, bool upper) {
         if (bound.inf) return b == (bound.inf > 0 ? kInf : -kInf);
         const XV bv{0, b, 0.0};
         const int s = cmp_xv(bound, bv, e);   // bound - b
         if (upper ? s > 0 : s < 0) return false;
-        const XV nb{0, std::nextafter(b, upper ? -kInf : kInf), 0.0};
+        const XV nb{0, next_l(b, upper ? -kInf : kInf), 0.0};
         const int s2 = cmp_xv(bound, nb, e);
         return upper ? s2 > 0 : s2 < 0;
     };
@@ -654,7 +686,7 @@ std::string check_members(const U2& x, const Res& rx, Exact& e) {
     if (x.certainly_negative() != (sh < 0)) why += "certainly_negative; ";
     if (x.contains_zero() != (sl <= 0 && sh >= 0)) why += "contains_zero; ";
     if (x.is_finite() != (!rx.lo.inf && !rx.hi.inf)) why += "is_finite; ";
-    double w, r;
+    L w, r;
     {
         kairn::upward::Scope scope;
         w = kairn::upward::width(x);
@@ -671,27 +703,27 @@ std::string check_members(const U2& x, const Res& rx, Exact& e) {
         const double wv = e.value();
         Exact half = e;
         half.mul(0.5);
-        const double ruw = x2test::ru(e), rur = x2test::ru(half);
+        const L ruw = x2test::ru_in<L>(e), rur = x2test::ru_in<L>(half);
         if (!(w >= ruw)) why += "width below the exact width; ";
         if (!(r >= rur)) why += "radius below the exact radius; ";
-        if (w > std::nextafter(ruw, kInf)) why += "width more than one number above RU(width); ";
-        // The statement: W <= w <= RU(W + 64 u^2 W + 16 eta), for W within 2^1023.
+        if (w > std::nextafter(ruw, L(kInf))) why += "width more than one number above RU(width); ";
+        // The statement: W <= w <= RU(W + 64 u^2 W + 16 eta), for W within 2^1023 (2^127).
         if (wv <= kHalfOverflow) {
             Exact limit = e;
-            limit.add_product(wv, 0x1p-100 * (1 + 0x1p-40));   // 64 u^2 W, a little above
+            limit.add_product(wv, 64 * kU2 * (1 + 0x1p-40));   // 64 u^2 W, a little above
             limit.add(16 * kEta);
-            if (w > x2test::ru(limit)) why += "width beyond the width bound of its statement; ";
+            if (w > x2test::ru_in<L>(limit)) why += "width beyond the width bound of its statement; ";
         }
     }
     const U1 o(x);
-    double q[2];
+    L q[2];
     o.to_limbs(q);
     const XV ohi = q[0] == kInf ? XV{1, 0, 0} : XV{0, q[0], 0.0}, olo = q[1] == kInf ? XV{-1, 0, 0} : XV{0, -q[1], 0.0};
     if (!(rx.hi.inf ? ohi.inf == 1 : (ohi.inf == 1 || cmp_xv(ohi, rx.hi, e) >= 0))) why += "to one limb: upper bound below; ";
     if (!(rx.lo.inf ? olo.inf == -1 : (olo.inf == -1 || cmp_xv(olo, rx.lo, e) <= 0))) why += "to one limb: lower bound above; ";
     if (!(q[0] == x.upper() && -q[1] == x.lower())) why += "to one limb: not the heads; ";
     const U2 back(o);
-    double b4[4];
+    L b4[4];
     back.to_limbs(b4);
     if (!(b4[0] == q[0] && b4[1] == q[1] && b4[2] == 0 && b4[3] == 0)) why += "from one limb not exact; ";
     if (!why.empty()) member_failures++;
@@ -707,7 +739,7 @@ std::string hex(const DI& d) {
     return b;
 }
 std::string hex(const U2& z) {
-    double p[4];
+    L p[4];
     z.to_limbs(p);
     char b[160];
     std::snprintf(b, sizeof b, "(%a %a | %a %a)", p[0], p[1], p[2], p[3]);
@@ -715,7 +747,7 @@ std::string hex(const U2& z) {
 }
 // The same values (a zero of either sign, any NaN): a function on arrays against the operator.
 bool same_values(const U2& a, const U2& b) {
-    double p[4], q[4];
+    L p[4], q[4];
     a.to_limbs(p);
     b.to_limbs(q);
     for (int i = 0; i < 4; ++i)
@@ -724,7 +756,7 @@ bool same_values(const U2& a, const U2& b) {
 }
 
 // One class: n cases of operands from make, every operation.
-void run_class(const char* cls, long n, std::uint64_t seed, const std::function<void(Rng&, DI&, DI&, double&)>& make,
+void run_class(const char* cls, long n, std::uint64_t seed, const std::function<void(Rng&, DI&, DI&, L&)>& make,
                bool chained) {
     Rng g{seed};
     Exact e;
@@ -735,12 +767,12 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
     std::string first_arrays;
     for (long i = 0; i < n; ++i) {
         DI dx, dy;
-        double t = 0;
+        L t = 0;
         make(g, dx, dy, t);
         U2 x = to_type(dx), y = to_type(dy);
         if (chained) {
             // Operands that are results of earlier operations of the type.
-            const DI dw = interval(g, g.range(0, 4), -30, 30, g.range(20, 100));
+            const DI dw = interval(g, g.range(0, 4), -kChain, kChain, g.range(kRelMin, kRelMax));
             const U2 w = to_type(dw);
             const int k = g.range(0, 3);
             x = k == 0 ? apply(ADD, x, w, 0) : k == 1 ? apply(MUL, x, w, 0) : k == 2 ? apply(SUB, x, w, 0) : apply(SQR, x, w, 0);
@@ -815,7 +847,7 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
                     }
                     const U2 w = apply(judged(op), cx[k], cy[k], 0);
                     if (same_values(cz[k], w)) continue;
-                    double zp[4];
+                    L zp[4];
                     cz[k].to_limbs(zp);
                     // The product on arrays returns a head +-MAX only from upward_mul_2, the operator's
                     // kernel (its fast path's heads are below MAX: decision 12 of the design page).
@@ -868,6 +900,47 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
 // --- Special values ----------------------------------------------------------------------------------
 
 void run_special() {
+#if defined(KAIRN_TEST_FLOAT)
+    // The same shapes at the exponents and precision of binary32 (a second limb below half the gap
+    // around its head).
+    const L inf = std::numeric_limits<L>::infinity(), om = std::numeric_limits<L>::max();
+    const L eta = std::numeric_limits<L>::denorm_min(), mn = std::numeric_limits<L>::min();
+    const std::vector<DI> v = {
+        {inf, 0, -inf, 0},              // empty
+        {-inf, 0, inf, 0},              // the whole line
+        {-inf, 0, -3, 0x1p-26f},
+        {-inf, 0, 0, 0},
+        {-inf, 0, 5, 0},
+        {-inf, 0, -om, 0},
+        {2, -0x1p-25f, inf, 0},
+        {0, 0, inf, 0},
+        {-7, 0, inf, 0},
+        {om, 0, inf, 0},
+        {0, 0, 0, 0},
+        {-1, 0, 0, 0},
+        {0, 0, 1, 0x1p-24f},
+        {1, 0, 1, 0},
+        {-3, 0x1p-23f, 2, -0x1p-24f},
+        {om, 0, om, 0},
+        {-om, 0, -om, 0},
+        {0x1p127f, 0, om, 0},
+        {-om, 0, om, 0},
+        {om, -0x1p102f, om, 0},
+        {0x1.8p127f, 0x1p102f, 0x1.8p127f, 0x1p102f},
+        {0x1p60f, 0x1p35f, 0x1p61f, 0},
+        {-0x1p61f, 0, -0x1p60f, -0x1p35f},
+        {0x1p-60f, 0, 0x1p-59f, 0x1p-84f},
+        {eta, 0, eta, 0},
+        {-eta, 0, eta, 0},
+        {mn, 0, mn + eta, 0},          // (a second limb is always zero in a canonical pair there:
+        {-(mn + eta), 0, 4 * eta, 0},  //  every sum of subnormal numbers is exact)
+        {0x1p-110f, 0x1p-140f, 0x1p-109f, 0},
+        {1 + 0x1p-23f, 0x1p-48f, 1 + 0x1p-22f, 0},
+        {-2, 0, -2, 0},
+        {0.5f, 0, 3, 0},
+    };
+    const L ts[] = {0.0f, -0.0f, 1.0f, -2.5f, 0x1p-149f, 0x1p100f, -0x1p100f, om, inf, -inf, std::numeric_limits<L>::quiet_NaN()};
+#else
     const double om = kMax, eta = std::numeric_limits<double>::denorm_min(), mn = std::numeric_limits<double>::min();
     const std::vector<DI> v = {
         {kInf, 0, -kInf, 0},            // empty
@@ -904,9 +977,10 @@ void run_special() {
         {0.5, 0, 3, 0},
     };
     const double ts[] = {0.0, -0.0, 1.0, -2.5, 0x1p-1074, 0x1p1000, -0x1p1000, om, kInf, -kInf, std::numeric_limits<double>::quiet_NaN()};
+#endif
     Exact e;
     long pairs = 0, bad = 0, noncanonical = 0, loose = 0;
-    // Against Interval<double, 2>: the same bounds; a structural difference (a bound infinite in one
+    // Against Interval<T, 2> (T the limbs): the same bounds; a structural difference (a bound infinite in one
     // result and finite in the other, or one result empty), each listed; or a difference of finite
     // values only (the last bits of a bound), counted as tighter, wider or mixed, a few listed.
     long same = 0, structural = 0, f_tighter = 0, f_wider = 0, f_mixed = 0;
@@ -965,7 +1039,7 @@ void run_special() {
             count(judge(op, rx, rx, 0, res_of(z), true, e), std::string(kOpName[op]) + " " + hex(dx));
             if (op == NEG) compare_with_default(kOpName[op], hex(dx), res_of(to_default(z)), res_of(-kx));
         }
-        for (double t : ts) {
+        for (L t : ts) {
             for (Op op : {ADD_NUM, SUB_NUM, NUM_SUB, MUL_NUM}) {
                 const U2 z = apply(op, x, x, t);
                 char tb[48];
@@ -1004,7 +1078,7 @@ void run_special() {
                 count(judge(op, res_of(ax[k]), res_of(ay[k]), 0, res_of(az[k]), true, e),
                       std::string(kOpName[op]) + " x=" + hex(ax[k]) + " y=" + hex(ay[k]) + " z=" + hex(az[k]));
                 if (same_values(az[k], apply(judged(op), ax[k], ay[k], 0))) continue;
-                double zp[4];
+                L zp[4];
                 az[k].to_limbs(zp);
                 if (op == ARR_MUL && std::fabs(zp[0]) != kMax && std::fabs(zp[1]) != kMax) {   // a head +-MAX: the operator's
                     ++mul_differ;
@@ -1018,9 +1092,10 @@ void run_special() {
     }
     std::printf("special values: %ld cases, invalid=%ld, noncanonical=%ld, beyond_bound=%ld, sums and differences on arrays "
                 "differing from the operators=%ld, products on arrays differing from the operator's=%ld (allowed); against "
-                "Interval<double, 2>: same %ld, structural differences %ld (listed), finite values differing: type tighter "
+                "Interval<%s, 2>: same %ld, structural differences %ld (listed), finite values differing: type tighter "
                 "%ld, type wider %ld, mixed %ld\n",
-                pairs, bad, noncanonical, loose, arrays_differ, mul_differ, same, structural, f_tighter, f_wider, f_mixed);
+                pairs, bad, noncanonical, loose, arrays_differ, mul_differ, kFormat, same, structural, f_tighter, f_wider,
+                f_mixed);
     for (const std::string& d : finite_examples) std::printf("  finite example, %s\n", d.c_str());
     std::sort(diffs.begin(), diffs.end());
     for (const std::string& d : diffs) std::printf("  STRUCTURAL %s\n", d.c_str());
@@ -1041,45 +1116,55 @@ void run_special() {
 // operands of that shape on which the old listing gave a pair (MAX, l), l < 0 (the binary64 search
 // of step M7d). Each result of the product on arrays must be canonical and within the operator's
 // bound, and the operator's result itself on the operands found and wherever its head is +-MAX (the
-// fast path no longer returns such a head: such an element went through upward_mul_2).
-U2 near_omega_bound(double b, int j, int k) {
-    const double pb = std::nextafter(b, 0.0), U = b - pb, step = U * 0x1p-53;
-    const double p[4] = {b, j ? -pb : -b, k ? -double(k) * step : 0.0, j ? -(U - double(j) * step) : 0.0};   // uh, nh, ul, nl
+// fast path no longer returns such a head: such an element went through upward_mul_2). In binary32
+// the same shape: (2^23 - 1) 2^24 factorized, delta a few units of U 2^-24, no operands found.
+U2 near_omega_bound(L b, int j, int k) {
+    const L pb = std::nextafter(b, L(0)), U = b - pb, step = U * L(kU);
+    const L p[4] = {b, j ? -pb : -b, k ? -L(k) * step : L(0), j ? -(U - L(j) * step) : L(0)};   // uh, nh, ul, nl
     return U2::from_limbs(p);
 }
 U2 negated(const U2& x) {
-    double p[4], q[4];
+    L p[4], q[4];
     x.to_limbs(p);
     q[0] = p[1], q[1] = p[0], q[2] = p[3], q[3] = p[2];
     return U2::from_limbs(q);
 }
 
 void run_near_omega(long n, std::uint64_t seed) {
-    // The factorizations of (2^52 - 1) 2^53 into two mantissas of 53 bits: (D 2^i, ((2^52 - 1) / D) 2^(53 - i)).
+    // The factorizations of (2^(P - 1) - 1) 2^P into two mantissas of P bits (P = 53 in binary64, 24
+    // in binary32): (D 2^i, ((2^(P - 1) - 1) / D) 2^(P - i)).
+    constexpr int P = std::numeric_limits<L>::digits;
+#if defined(KAIRN_TEST_FLOAT)
+    const std::uint64_t primes[] = {47, 178481};   // 2^23 - 1
+#else
     const std::uint64_t primes[] = {3, 5, 53, 157, 1613, 2731, 8191};   // 2^52 - 1
+#endif
     std::vector<std::uint64_t> divs = {1};
     for (std::uint64_t p : primes) {
         const std::size_t m = divs.size();
         for (std::size_t i = 0; i < m; ++i) divs.push_back(divs[i] * p);
     }
-    const std::uint64_t lo = std::uint64_t(1) << 52, hi = std::uint64_t(1) << 53, all = hi / 2 - 1;
-    std::vector<std::pair<double, double>> mant;
+    const std::uint64_t lo = std::uint64_t(1) << (P - 1), hi = std::uint64_t(1) << P, all = hi / 2 - 1;
+    std::vector<std::pair<L, L>> mant;
     for (std::uint64_t d : divs)
-        for (int i = 0; i <= 53; ++i) {
+        for (int i = 0; i <= P; ++i) {
             if (d >= (hi >> i)) break;
             const std::uint64_t mb = d << i, q = all / d;
-            if (mb < lo || q >= (hi >> (53 - i))) continue;
-            const std::uint64_t md = q << (53 - i);
-            if (md >= lo && md < hi) mant.emplace_back(double(mb), double(md));
+            if (mb < lo || q >= (hi >> (P - i))) continue;
+            const std::uint64_t md = q << (P - i);
+            if (md >= lo && md < hi) mant.emplace_back(L(mb), L(md));
         }
     Rng g{seed};
     std::vector<U2> cx, cy;
     std::vector<bool> found;
+    // b = Mb 2^eb, d = Md 2^(S - eb): b d = (2^(P - 1) - 1) 2^(S + P) = pred(MAX), S = 919 in binary64
+    // ((2^52 - 1) 2^972), 81 in binary32 ((2^23 - 1) 2^105).
+    constexpr int S = kFloat ? 81 : 919;
     for (long i = 0; i < n && !mant.empty(); ++i) {
         const auto& m = mant[std::size_t(g.next() % mant.size())];
-        const int eb = g.range(-100, 967);   // b = Mb 2^eb, d = Md 2^(919 - eb): b d = (2^52 - 1) 2^972 = pred(MAX)
-        const double b = std::ldexp(m.first, eb), d = std::ldexp(m.second, 919 - eb);
-        if (!(d < kInf) || d < 0x1p-900) continue;
+        const int eb = kFloat ? g.range(-23, 104) : g.range(-100, 967);
+        const L b = std::ldexp(m.first, eb), d = std::ldexp(m.second, S - eb);
+        if (!(d < L(kInf)) || d < L(kFloat ? 0x1p-100 : 0x1p-900)) continue;
         const int jx = g.range(0, 5), jy = g.range(0, 5);
         U2 x = near_omega_bound(b, jx, jx ? g.range(0, jx) : 0), y = near_omega_bound(d, jy, jy ? g.range(0, jy) : 0);
         if (g.range(0, 1)) x = negated(x);
@@ -1089,6 +1174,8 @@ void run_near_omega(long n, std::uint64_t seed) {
         found.push_back(false);
     }
     // Found by the search: the old listing gave the upper or the negated lower bound (MAX, l), l < 0.
+    std::size_t known_count = 0;
+#if !defined(KAIRN_TEST_FLOAT)
     const double known[][8] = {
         {-0x1.a7f2bffffffffp+52, 0x1.a7f2cp+52, -0x1.fffffffffffffp-1, 0, -0x1.352b790e7ffffp+971, 0x1.352b790e8p+971, -0x1.fffffffffffffp+918, 0},
         {-0x1.4dfb6f87fffffp+627, 0x1.4dfb6f88p+627, -0x1.fffffffffffffp+574, -0x1p+522, -0x1.8873bbfffffffp+396, 0x1.8873bcp+396,
@@ -1102,7 +1189,9 @@ void run_near_omega(long n, std::uint64_t seed) {
         cx.push_back(U2::from_limbs(k));
         cy.push_back(U2::from_limbs(k + 4));
         found.push_back(true);
+        ++known_count;
     }
+#endif
     std::vector<U2> cz;
     apply_arrays(ARR_MUL, cx, cy, cz);
     Exact e;
@@ -1110,7 +1199,7 @@ void run_near_omega(long n, std::uint64_t seed) {
     for (std::size_t k = 0; k < cz.size(); ++k) {
         const Verdict v = judge(ARR_MUL, res_of(cx[k]), res_of(cy[k]), 0, res_of(cz[k]), true, e);
         const U2 w = apply(MUL, cx[k], cy[k], 0);
-        double p[4];
+        L p[4];
         cz[k].to_limbs(p);
         const bool head_max = std::fabs(p[0]) == kMax || std::fabs(p[1]) == kMax;
         at_max += head_max;
@@ -1124,7 +1213,7 @@ void run_near_omega(long n, std::uint64_t seed) {
     }
     std::printf("near Omega: %zu products on arrays (%zu of the old fault's operands found by the search), failed %ld, a head +-MAX "
                 "%ld, the operator's result %ld\n",
-                cz.size(), sizeof known / sizeof known[0], bad, at_max, same);
+                cz.size(), known_count, bad, at_max, same);
     if (bad) failures += 1;
 }
 
@@ -1134,79 +1223,88 @@ int main(int argc, char** argv) {
     const long n = argc > 1 ? std::atol(argv[1]) : 2000000;
     const std::uint64_t seed = argc > 2 ? std::strtoull(argv[2], nullptr, 0) : 20261127u;
     const int threads = argc > 3 ? std::atoi(argv[3]) : 8;
-    std::printf("kairn-api-upward2-check: n=%ld per class, seed=%llu, threads=%d, KAIRN_UPWARD_FORM %d (1 SSE2, 2 NEON, "
-                "3 numbers), KAIRN_UPWARD_ARRAYS %d, KAIRN_CHECKS %d\n",
-                n, static_cast<unsigned long long>(seed), threads, KAIRN_UPWARD_FORM, KAIRN_UPWARD_ARRAYS, KAIRN_CHECKS);
-    auto mix = [](Rng& g, int kmin, int kmax) { return interval(g, g.range(0, 4), kmin, kmax, g.range(20, 100)); };
-    auto num = [](Rng& g, int kmin, int kmax) {
+    std::printf("kairn-api-upward2-check: kairn::upward::Interval<%s, 2>, n=%ld per class, seed=%llu, threads=%d, "
+                "KAIRN_UPWARD_FORM %d (1 SSE2, 2 NEON, 3 numbers), KAIRN_UPWARD_ARRAYS %d, KAIRN_CHECKS %d\n",
+                kFormat, n, static_cast<unsigned long long>(seed), threads, KAIRN_UPWARD_FORM, KAIRN_UPWARD_ARRAYS, KAIRN_CHECKS);
+    auto mix = [](Rng& g, int kmin, int kmax) { return interval(g, g.range(0, 4), kmin, kmax, g.range(kRelMin, kRelMax)); };
+    auto num = [](Rng& g, int kmin, int kmax) -> L {
         const int k = g.range(0, 9);
-        if (k == 0) return 0.0;
-        if (k == 1) return std::ldexp(1.0, g.range(kmin, kmax));
+        if (k == 0) return L(0);
+        if (k == 1) return std::ldexp(L(1), g.range(kmin, kmax));
         const P2 p = number(g, kmin, kmax);
         return p.h;
     };
+    // The classes' exponents: binary64's, and binary32's at its range and precision.
+    constexpr int R = kFloat ? 30 : 60;                        // the classes of moderate numbers
+    constexpr int A = kFloat ? 60 : 500;                       // any kind
+    constexpr int bench = kFloat ? 40 : 80;                    // the benchmark's relative half-width
+    constexpr int tiny_lo = kFloat ? -149 : -1074, tiny_hi = kFloat ? -100 : -900, tiny_t = kFloat ? -70 : -600;
+    constexpr int huge_lo = kFloat ? 100 : 900, huge_hi = kFloat ? 127 : 1023, huge_t = kFloat ? 70 : 600;
+    constexpr int other = kFloat ? 30 : 200;                   // the other operand of tiny and huge
+    constexpr int canc_lo = kFloat ? 15 : 30, canc_hi = kFloat ? 55 : 110;
     struct Cls {
         const char* name;
-        std::function<void(Rng&, DI&, DI&, double&)> make;
+        std::function<void(Rng&, DI&, DI&, L&)> make;
         bool chained;
     };
     const std::vector<Cls> classes = {
-        {"as the benchmark (narrow 2^-80, 2^+-8)", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = interval(g, 0, -8, 8, 80);
-             y = interval(g, 0, -8, 8, 80);
+        {kFloat ? "as the benchmark (narrow 2^-40, 2^+-8)" : "as the benchmark (narrow 2^-80, 2^+-8)", [&](Rng& g, DI& x, DI& y, L& t) {
+             x = interval(g, 0, -8, 8, bench);
+             y = interval(g, 0, -8, 8, bench);
              t = num(g, -8, 8);
          }, false},
-        {"points, 2^+-60", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = interval(g, 3, -60, 60, 0);
-             y = interval(g, 3, -60, 60, 0);
-             t = num(g, -60, 60);
+        {kFloat ? "points, 2^+-30" : "points, 2^+-60", [&](Rng& g, DI& x, DI& y, L& t) {
+             x = interval(g, 3, -R, R, 0);
+             y = interval(g, 3, -R, R, 0);
+             t = num(g, -R, R);
          }, false},
-        {"narrow 2^-20..2^-100, 2^+-60", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = interval(g, 0, -60, 60, g.range(20, 100));
-             y = interval(g, 0, -60, 60, g.range(20, 100));
-             t = num(g, -60, 60);
+        {kFloat ? "narrow 2^-10..2^-50, 2^+-30" : "narrow 2^-20..2^-100, 2^+-60", [&](Rng& g, DI& x, DI& y, L& t) {
+             x = interval(g, 0, -R, R, g.range(kRelMin, kRelMax));
+             y = interval(g, 0, -R, R, g.range(kRelMin, kRelMax));
+             t = num(g, -R, R);
          }, false},
-        {"wide (unrelated bounds), 2^+-60", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = interval(g, 1, -60, 60, 0);
-             y = interval(g, 1, -60, 60, 0);
-             t = num(g, -60, 60);
+        {kFloat ? "wide (unrelated bounds), 2^+-30" : "wide (unrelated bounds), 2^+-60", [&](Rng& g, DI& x, DI& y, L& t) {
+             x = interval(g, 1, -R, R, 0);
+             y = interval(g, 1, -R, R, 0);
+             t = num(g, -R, R);
          }, false},
-        {"around zero, 2^+-60", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = interval(g, 2, -60, 60, 0);
-             y = g.range(0, 1) ? interval(g, 2, -60, 60, 0) : mix(g, -60, 60);
-             t = num(g, -60, 60);
+        {kFloat ? "around zero, 2^+-30" : "around zero, 2^+-60", [&](Rng& g, DI& x, DI& y, L& t) {
+             x = interval(g, 2, -R, R, 0);
+             y = g.range(0, 1) ? interval(g, 2, -R, R, 0) : mix(g, -R, R);
+             t = num(g, -R, R);
          }, false},
-        {"zeros (a bound 0, [0, 0])", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = interval(g, g.range(4, 5), -60, 60, 0);
-             y = g.range(0, 1) ? interval(g, g.range(4, 5), -60, 60, 0) : mix(g, -60, 60);
-             t = num(g, -60, 60);
+        {"zeros (a bound 0, [0, 0])", [&](Rng& g, DI& x, DI& y, L& t) {
+             x = interval(g, g.range(4, 5), -R, R, 0);
+             y = g.range(0, 1) ? interval(g, g.range(4, 5), -R, R, 0) : mix(g, -R, R);
+             t = num(g, -R, R);
          }, false},
-        {"any kind, 2^+-500", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = mix(g, -500, 500);
-             y = mix(g, -500, 500);
-             t = num(g, -500, 500);
+        {kFloat ? "any kind, 2^+-60" : "any kind, 2^+-500", [&](Rng& g, DI& x, DI& y, L& t) {
+             x = mix(g, -A, A);
+             y = mix(g, -A, A);
+             t = num(g, -A, A);
          }, false},
-        {"tiny (second limbs underflow), 2^-1074..2^-900", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = mix(g, -1074, -900);
-             y = g.range(0, 1) ? mix(g, -1074, -900) : mix(g, -200, 200);
-             t = num(g, -600, 0);
+        {kFloat ? "tiny (second limbs underflow), 2^-149..2^-100" : "tiny (second limbs underflow), 2^-1074..2^-900",
+         [&](Rng& g, DI& x, DI& y, L& t) {
+             x = mix(g, tiny_lo, tiny_hi);
+             y = g.range(0, 1) ? mix(g, tiny_lo, tiny_hi) : mix(g, -other, other);
+             t = num(g, tiny_t, 0);
          }, false},
-        {"huge (near overflow), 2^900..2^1023", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = mix(g, 900, 1023);
-             y = g.range(0, 1) ? mix(g, 900, 1023) : mix(g, -200, 200);
-             t = num(g, 0, 600);
+        {kFloat ? "huge (near overflow), 2^100..2^127" : "huge (near overflow), 2^900..2^1023", [&](Rng& g, DI& x, DI& y, L& t) {
+             x = mix(g, huge_lo, huge_hi);
+             y = g.range(0, 1) ? mix(g, huge_lo, huge_hi) : mix(g, -other, other);
+             t = num(g, 0, huge_t);
          }, false},
-        {"cancellation (y near -x)", [&](Rng& g, DI& x, DI& y, double& t) {
+        {"cancellation (y near -x)", [&](Rng& g, DI& x, DI& y, L& t) {
              x = mix(g, -8, 8);
-             const int j = g.range(30, 110);
-             const double d = g.range(0, 3) == 0 ? 0.0 : (g.unit() - 0.5) * std::ldexp(std::fabs(x.h0) + std::fabs(x.l0), -j);
-             y = put(renorm(-x.h0, -x.h1 + d), renorm(-x.l0, -x.l1 + d * g.unit()));
+             const int j = g.range(canc_lo, canc_hi);
+             const L d = g.range(0, 3) == 0 ? L(0) : L((g.unit() - 0.5) * std::ldexp(std::fabs(x.h0) + std::fabs(x.l0), -j));
+             y = put(renorm(-x.h0, -x.h1 + d), renorm(-x.l0, -x.l1 + L(d * g.unit())));
              t = -x.h0;
          }, false},
-        {"results of earlier operations", [&](Rng& g, DI& x, DI& y, double& t) {
-             x = mix(g, -30, 30);
-             y = mix(g, -30, 30);
-             t = num(g, -30, 30);
+        {"results of earlier operations", [&](Rng& g, DI& x, DI& y, L& t) {
+             x = mix(g, -kChain, kChain);
+             y = mix(g, -kChain, kChain);
+             t = num(g, -kChain, kChain);
          }, true},
     };
     std::vector<std::thread> pool;
@@ -1227,7 +1325,7 @@ int main(int argc, char** argv) {
         std::printf("the rounding mode was left changed\n");
         failures += 1;
     }
-    std::printf("conversions to Interval<double, 2> whose limbs are not canonical: %ld\n", conversion_failures.load());
+    std::printf("conversions to Interval<%s, 2> whose limbs are not canonical: %ld\n", kFormat, conversion_failures.load());
     std::printf("members (bounds, predicates, width, radius, to and from one limb): %ld checked, %ld failed\n", member_checks.load(),
                 member_failures.load());
     if (member_failures) failures += 1;

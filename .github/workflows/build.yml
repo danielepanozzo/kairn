@@ -38,18 +38,30 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    # 30 minutes, and 45 for the job "Windows x64, MSVC" (its matrix entry says why).
+    # 30 minutes; 45 for the job "Windows x64, MSVC" and 60 for those of Linux x86-64 and macOS
+    # (their matrix entries say why).
     timeout-minutes: ${{ matrix.minutes || 30 }}
     strategy:
       fail-fast: false
       matrix:
         include:
+          # 60 minutes for this job, "Linux x86-64, Clang" and the macOS job: on 2026-12-10 (main at
+          # 018ee179, and pull request 56 the same day) they took 19 and 21, 16 and 15, and 19 and
+          # 18 minutes of their 30. The float forms of the kernels of two and four limbs double
+          # their headers and the requests of their tests: with those tests (every test whose name
+          # contains upward2 or upward4, about 6, 5 and 4 minutes of the three jobs' tests) 1.6
+          # times as long, counted as if ctest ran them one at a time, and the build growing again
+          # as much as when kairn/upward4.hpp came in (3.8, 0.7 and 0.4 minutes from 2026-12-09 to
+          # 2026-12-10), they come to about 29, 20 and 21 minutes. The arm64 jobs (12 and 13
+          # minutes; about 13 and 16 with the float forms) keep 30.
           - name: Linux x86-64, GCC
             os: ubuntu-24.04
             cxx: g++
+            minutes: 60
           - name: Linux x86-64, Clang
             os: ubuntu-24.04
             cxx: clang++
+            minutes: 60
           - name: Linux arm64, GCC
             os: ubuntu-24.04-arm
             cxx: g++
@@ -59,6 +71,7 @@ jobs:
           - name: macOS arm64, Apple clang
             os: macos-15
             cxx: clang++
+            minutes: 60
           # The tests of the round-up interval with these two compilers: the jobs of upward-windows.
           # 45 minutes for this job alone (the owner's decision of 2026-11-27): on the hosted runners
           # it took 21 to 29 minutes in its last four runs on main, and on 2026-11-27 a slow runner

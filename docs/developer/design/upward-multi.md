@@ -266,7 +266,7 @@ Each is made where the page says so; listed here for review.
    F-A with the tightness tests removed, is decision 5).
 8. The places of [The interface](#the-interface) (the headers `<kairn/upward2.hpp>` and
    `<kairn/upward4.hpp>`); `double` only; MSVC refused, as by the experimental headers (the names
-   are decision 6).
+   are decision 6). *(Since version 0.8.0, `float` too: [The interface](#the-interface).)*
 9. The gate of the generated code: the same bits as the experimental header on its checks but
    where a product reaches its slow path (there containment of the header's result, decision 9),
    and time within 5% on the benchmark's machines
@@ -1319,11 +1319,14 @@ would halve it.
   `Interval<T, k>`. Decision 6 takes the first.
 - **`double` only**, as the experimental types: `Interval<float, 2>` is refused by a
   `static_assert` until it is tested; the statements are for every precision, so it would need no
-  new proof. *(Since: the generated kernels of two and four limbs have their `float` forms, the same
-  listings in `float` registers and `fmaf`'s one rounding, tested as those of `double` are (the
-  compiled runners in binary32, the self-check, the object-code check); the audit checks every
-  theorem at binary32 as at binary64, every minimum precision being at most 7. The types are not
-  changed yet: the `static_assert` stays until they are tested.)*
+  new proof. *(2026-12-10, version 0.8.0: `Interval<float, 2>` and `Interval<float, 4>` are public,
+  with their views and functions on arrays, the same interface as `double`'s. The `float` instances
+  needed no new proof: every statement is for every binary format from the kernel's minimum
+  precision on (6 and 7 at two limbs; 1, and 4 for the product and the square, at four limbs), all
+  below binary32's 24, and the audit applies each theorem to binary32 as to binary64
+  (`K_binary32`, `K_binary64`). The generated kernels have their `float` forms, the same listings in
+  `float` registers and `fmaf`'s one rounding, tested as those of `double` are (the compiled
+  runners in binary32, the self-check, the object-code check).)*
 - **The scope** is `kairn::upward::Scope`, as for one limb; MSVC refused, as by the experimental
   headers (rule U6 is kept, so that MSVC could be added later with its own job).
 - **The members and functions** are those of the experimental types, with the same names; the
@@ -1347,7 +1350,8 @@ would halve it.
 2>` with the functions on arrays, over the kernels of `include/kairn/gen/upward2.hpp` only; the
 one-limb type is `Interval<T, K = 1>` and `View<T, K = 1>`; the type is a partial specialization
 for `double`, so `Interval<float, 2>` does not compile (where the bullet above has a
-`static_assert`); division, the square root, the midpoint, the comparisons and the other operations
+`static_assert`; since version 0.8.0 the type is a partial specialization for `float` and
+`double`, and only a mix of the two formats is refused); division, the square root, the midpoint, the comparisons and the other operations
 with no two-limb kernel fail to compile with a `static_assert` whose message says so; an operation whose kernel is not proved compiles
 only with `kairn::unverified` on an operand, as for one limb; `kairn::upward::self_test()` checks
 the two-limb kernels too in a file that includes the header. Where it departs from the bullets

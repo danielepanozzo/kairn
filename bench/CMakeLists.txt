@@ -311,14 +311,15 @@ if(KAIRN_BENCH_UPWARD)
   # operands, added when KAIRN_BENCH_UPWARD4 is on (default off; needs KAIRN_BENCH_UPWARD2): x4_type.cpp
   # (the type and its functions on arrays) and x4_one.cpp (the one-limb round-up interval) with the option
   # of kairn::upward and the flags of packed code, x4_default.cpp (the default types), x4_floor.cpp (plain
-  # double) and x4_check.cpp as m2.cpp.
+  # double) and x4_check.cpp as m2.cpp; and xf_type.cpp (the types of two and four limbs in float and in
+  # double by one template, and their functions on arrays: what float costs, version 0.8.0) as x4_type.cpp.
   option(KAIRN_BENCH_UPWARD4 "Add the round-up interval of four limbs (kairn/upward4.hpp) to kairn-bench-up-LEVEL" OFF)
   if(KAIRN_BENCH_UPWARD4)
     if(NOT KAIRN_BENCH_UPWARD2)
       message(FATAL_ERROR "KAIRN_BENCH_UPWARD4 needs KAIRN_BENCH_UPWARD2 (its operands and the two-limb type)")
     endif()
-    set_source_files_properties(x4_type.cpp x4_one.cpp PROPERTIES COMPILE_OPTIONS "${_upward_option};${_packed_isa}")
-    list(APPEND _up_sources x4_type.cpp x4_one.cpp x4_default.cpp x4_floor.cpp x4_check.cpp)
+    set_source_files_properties(x4_type.cpp x4_one.cpp xf_type.cpp PROPERTIES COMPILE_OPTIONS "${_upward_option};${_packed_isa}")
+    list(APPEND _up_sources x4_type.cpp x4_one.cpp x4_default.cpp x4_floor.cpp x4_check.cpp xf_type.cpp)
   endif()
   if(_opt_O2 STREQUAL "/O2")
     set(_up_no_contract "")

@@ -4,7 +4,7 @@
 
 Kernel `upward_make_2` · proved · [all operations](index.md) · [how to read this page](reading.md)
 
-A kernel of the round-up interval of two limbs ([its kernels](upward.md#two-limbs)), of the opt-in header `kairn/upward2.hpp`, which includes `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `double` only ([Two limbs](../concepts/upward.md#two-limbs)). No operation of it rounds: it gives the same result in every rounding mode.
+A kernel of the round-up interval of two limbs ([its kernels](upward.md#two-limbs)), of the opt-in header `kairn/upward2.hpp`, which includes `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `float` and `double`, the same statement for both ([Two limbs](../concepts/upward.md#two-limbs)). No operation of it rounds: it gives the same result in every rounding mode.
 
 ## What it computes
 

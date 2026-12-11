@@ -36,14 +36,14 @@ Public on `main`, for `T` = `float` or `double`:
   options** (`-frounding-math` with GCC and Clang, `/fp:strict` with MSVC, which the CMake target
   `kairn::upward` adds) **and its scopes** around every operation that rounds
   ([The round-up interval](docs/concepts/upward.md));
-- in `kairn/upward2.hpp`, opt-in, for `double` and GCC and Clang only: the round-up interval of two
-  limbs `kairn::upward::Interval<double, 2>`, each bound a sum of two `double`s computed under the
-  rounding mode upward, with its functions on arrays, over 21 generated kernels whose statements are
+- in `kairn/upward2.hpp`, opt-in, for `float` and `double` and GCC and Clang only: the round-up
+  interval of two limbs `kairn::upward::Interval<T, 2>`, each bound a sum of two `T`s computed under
+  the rounding mode upward, with its functions on arrays, over 21 generated kernels whose statements are
   in the model of IEEE 754 rounded upward, all proved there ([proofs page](docs/proofs/index.md);
   [Two limbs](docs/concepts/upward.md#two-limbs)). The same options and scopes as one limb; MSVC is
   refused;
-- in `kairn/upward4.hpp`, opt-in, for `double` and GCC and Clang only: the round-up interval of four
-  limbs `kairn::upward::Interval<double, 4>`, with its functions on arrays, over 21 generated
+- in `kairn/upward4.hpp`, opt-in, for `float` and `double` and GCC and Clang only: the round-up
+  interval of four limbs `kairn::upward::Interval<T, 4>`, with its functions on arrays, over 21 generated
   kernels whose statements are in the same model, all proved there: each result contains the exact
   range and is a valid state, on all values, the product of two intervals and the square from
   precision 4; **no statement claims how wide a sum or a product is**: the width bound of the sum

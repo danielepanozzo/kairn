@@ -9,7 +9,8 @@
 // holds 140 signed digits of 32 bits in 64-bit words, carried lazily and with truncating division,
 // so that every digit stays in (-2^32, 2^32) after a carry: the sign of the number is then the sign
 // of its most significant nonzero digit, and only the digits that were touched need carrying or
-// reading. Products are exact: the 53-bit significands are multiplied as integers.
+// reading. Products are exact: the 53-bit significands are multiplied as integers. The checks of the
+// float types use it as it is: every float is a double.
 #pragma once
 
 #include <cmath>
@@ -17,6 +18,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 
 namespace x2test {
 
@@ -196,53 +198,59 @@ public:
     }
 };
 
-// The least number of the format at least v, RU(v) (+inf above the largest finite number, -MAX below
-// -MAX, -0 for a v in (-2^-1074, 0)): an approximation from value(), moved by exact comparisons until
-// it is at least v and its predecessor is below v. For the checks of the four-limb type
-// (../upward4/check.cpp), which make their operands and the best four-limb bounds with it.
-inline double ru(const Exact& v0) {
-    constexpr double inf = HUGE_VAL, mx = 1.7976931348623157e308;
+// The least number of the format F (double or float) at least v, RU(v) (+inf above the largest
+// finite number, -MAX below -MAX, -0 for a v in (-eta, 0)): an approximation from value(), moved by
+// exact comparisons until it is at least v and its predecessor is below v (every float is a double,
+// which Exact holds exactly). For the checks of the four-limb type (../upward4/check.cpp), which make
+// their operands and the best four-limb bounds with it, and the checks of the members.
+template <class F>
+inline F ru_in(const Exact& v0) {
+    const F inf = std::numeric_limits<F>::infinity(), mx = std::numeric_limits<F>::max();
     Exact v = v0, t;
     const int s = v.sign();
-    if (s == 0) return 0.0;
-    auto cmp = [&](double c) {   // sign(v - c), c finite
+    if (s == 0) return F(0);
+    auto cmp = [&](F c) {   // sign(v - c), c finite
         t = v;
-        t.sub(c);
+        t.sub(double(c));
         return t.sign();
     };
-    double c = v.value();
-    if (!(c < mx)) c = mx;
-    if (!(c > -mx)) c = -mx;
+    const double a = v.value();
+    F c = !(a < double(mx)) ? mx : !(a > -double(mx)) ? -mx : F(a);
     if (cmp(-mx) <= 0) return -mx;
     while (cmp(c) > 0) {
         if (c == mx) return inf;
         c = std::nextafter(c, inf);
     }
     for (;;) {
-        const double p = std::nextafter(c, -inf);
+        const F p = std::nextafter(c, -inf);
         if (p < -mx || cmp(p) > 0) break;
         c = p;
     }
     return c;
 }
+// RU(v) in binary64.
+inline double ru(const Exact& v0) { return ru_in<double>(v0); }
 
-// The best upper quadruple of v: z0 = RU(v), z1 = RU(v - z0), z2 = RU(v - z0 - z1), z3 = RU(v - z0 - z1
-// - z2), each limb RU of the exact rest below the limbs before it (the invariant of the four-limb
-// experiment in its strong form); (+inf, 0, 0, 0) above the largest finite number, and zero later
-// limbs after a first limb +-MAX. Returns whether it is exact (z0 + z1 + z2 + z3 = v).
-inline bool upper4(const Exact& v, double* z) {
-    constexpr double mx = 1.7976931348623157e308;
+// The best upper quadruple of v in the format F: z0 = RU(v), z1 = RU(v - z0), z2 = RU(v - z0 - z1),
+// z3 = RU(v - z0 - z1 - z2), each limb RU of the exact rest below the limbs before it (the invariant
+// of the four-limb experiment in its strong form); (+inf, 0, 0, 0) above the largest finite number,
+// and zero later limbs after a first limb +-MAX. Returns whether it is exact (z0 + z1 + z2 + z3 = v).
+template <class F>
+inline bool upper4_in(const Exact& v, F* z) {
+    const F mx = std::numeric_limits<F>::max();
     Exact r = v;
     for (int i = 0; i < 4; ++i) {
-        z[i] = ru(r);
-        if (i == 0 && (z[0] == HUGE_VAL || std::fabs(z[0]) == mx)) {
-            z[1] = z[2] = z[3] = 0.0;
+        z[i] = ru_in<F>(r);
+        if (i == 0 && (z[0] == std::numeric_limits<F>::infinity() || std::fabs(z[0]) == mx)) {
+            z[1] = z[2] = z[3] = F(0);
             return false;
         }
-        r.sub(z[i]);
+        r.sub(double(z[i]));
     }
-    for (int i = 0; i < 4; ++i) z[i] += 0.0;   // no -0 limb
+    for (int i = 0; i < 4; ++i) z[i] += F(0);   // no -0 limb
     return r.sign() == 0;
 }
+// The best upper quadruple in binary64.
+inline bool upper4(const Exact& v, double* z) { return upper4_in<double>(v, z); }
 
 }  // namespace x2test

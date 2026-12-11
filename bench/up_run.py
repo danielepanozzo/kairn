@@ -7,6 +7,8 @@
         --other build/bench/kairn-bench-up-checks-O2 --name linux-gcc-O2 --runs 4 --out ... --item checks
     python3 bench/up_run.py runs --program build/bench/kairn-bench-up-O2 --item upward2 ...
         (a program built with -DKAIRN_BENCH_UPWARD2=ON: the round-up interval of two limbs)
+    python3 bench/up_run.py runs --program build/bench/kairn-bench-up-O2 --item float ...
+        (built with -DKAIRN_BENCH_UPWARD2=ON -DKAIRN_BENCH_UPWARD4=ON: float against double)
 
 `runs` makes RUNS kept runs of one program with the filter of ITEM (FILTERS below), each written as
 ITEM-NAME-rN.json (main-NAME-rN.json for the item main). `pairs` makes RUNS pairs, the program and
@@ -75,6 +77,10 @@ FILTERS = {
                 'm2/sum/interval_add_1/op,m2/prod/interval_mul_1/op,m2/tp/horner_i1/op,m2/lat/horner_i1/op,'
                 'm2/tp/det3_i1/op,m2/tp/det3_i2/op,m2/tp/det3_b2/op,'
                 'm2/tp/interval_add_2/op,m2/tp/interval_sub_2/op,m2/tp/interval_mul_2/op'),
+    # The round-up intervals of two and four limbs in float and in double by one template, and their
+    # functions on arrays (bench/xf_type.cpp; a program built with KAIRN_BENCH_UPWARD2 and
+    # KAIRN_BENCH_UPWARD4): what float costs, version 0.8.0.
+    'float': 'xf2/,xd2/,xf4/,xd4/,xf2a/,xd2a/,xf4a/,xd4a/',
 }
 
 

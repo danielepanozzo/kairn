@@ -127,18 +127,23 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   model of IEEE 754 with their sums and products rounded upward. Version 0.4.0.
 - **The round-up interval of two limbs**, not a milestone ([design](developer/design/upward-multi.md),
   [concept](concepts/upward.md#two-limbs)): the opt-in header `kairn/upward2.hpp`,
-  `kairn::upward::Interval<double, 2>` and its functions on arrays, over 21 kernels generated from
+  `kairn::upward::Interval<double, 2>` (and `float` since 0.8.0) and its functions on arrays, over 21 kernels generated from
   listings and proved in the model of IEEE 754 rounded upward (the
   [proofs page](proofs/index.md)); it replaces the experimental two-limb header. Version 0.6.0
   ([measurements](developer/results/bench-upward.md#two-limbs)).
 - **The round-up interval of four limbs**, not a milestone ([design](developer/design/upward-k.md),
   [concept](concepts/upward.md#four-limbs)): the opt-in header `kairn/upward4.hpp`,
-  `kairn::upward::Interval<double, 4>` and its functions on arrays, over 21 kernels generated from
+  `kairn::upward::Interval<double, 4>` (and `float` since 0.8.0) and its functions on arrays, over 21 kernels generated from
   listings written once for every number of limbs and proved in the model of IEEE 754 rounded
-  upward, for `double`: each result is a canonical state that contains the exact one, on all values
-  (the product and the square from a precision of 4 bits, which `double` meets); no statement bounds
+  upward, for `double` and `float`: each result is a canonical state that contains the exact one, on all values
+  (the product and the square from a precision of 4 bits, which both meet); no statement bounds
   the width of a result yet. It replaces the experimental four-limb header, removed with no alias.
   Version 0.7.0 ([measurements](developer/results/bench-upward.md#four-limbs)).
+- **The `float` forms of the round-up intervals of two and four limbs**, not a milestone:
+  `kairn::upward::Interval<float, 2>` and `Interval<float, 4>`, with the interface and the
+  statements of the `double` types, over the `float` forms of the same generated kernels; the
+  statements are for every binary format from the kernel's minimum precision on (at most 7 bits),
+  so no new proof was needed. Version 0.8.0.
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on

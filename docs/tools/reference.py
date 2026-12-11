@@ -4763,7 +4763,7 @@ class UpwardK:
         family = ("A kernel of the round-up interval of %s limbs ([its kernels](%s)), of the opt-in header "
                   "`%s`, which includes %s, which `kairn/kairn.hpp` does not include, "
                   "and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang "
-                  "`-frounding-math`; MSVC is refused); `double` only ([%s](%s)). " % (
+                  "`-frounding-math`; MSVC is refused); `float` and `double`, the same statement for both ([%s](%s)). " % (
                       self.word, fam["family"], fam["header"], fam["includes"], title, fam["concept"]))
         assumed = ("that step is assumed, not machine-checked ([What is not machine-checked]"
                    "(../concepts/correctness.md#what-is-not-machine-checked)).")

@@ -19,8 +19,8 @@ calls). This page says what it is for, how its intervals are stored, what a prog
 guarantee for its results to hold, how it differs from the default interval, and what its checks
 see and do not see.
 
-The intervals of two and four limbs of `double` computed the same way,
-`kairn::upward::Interval<double, 2>` and `kairn::upward::Interval<double, 4>`, are in
+The intervals of two and four limbs of `float` or `double` computed the same way,
+`kairn::upward::Interval<T, 2>` and `kairn::upward::Interval<T, 4>`, are in
 `kairn/upward2.hpp` and `kairn/upward4.hpp`, with these scopes and options ([Two limbs](#two-limbs),
 [Four limbs](#four-limbs)); the rest of this page is about one limb but where those sections say
 otherwise. The four-limb type replaced the experimental four-limb header of versions 0.5.0 and 0.6.0,
@@ -457,13 +457,15 @@ checks build a program with it so:
 ## Two limbs
 
 `kairn/upward2.hpp`, which includes `kairn/upward.hpp` and which no other header includes, adds the
-round-up interval of two limbs, `kairn::upward::Interval<double, 2>`, and its functions on arrays on
-views `kairn::upward::View<double, 2>`: each bound a sum of two `double`s (about 106 bits), computed
-under the rounding mode upward with the same scopes, options, checks and rules as one limb (every
-section above holds of it, but where this one says otherwise). It is an opt-in alternative to the
-default `kairn::Interval<double, 2>`, used only for speed, and it is generated as the rest of the
-library is: every operation runs one kernel of `include/kairn/gen/upward2.hpp`, printed from the
-listings `gen/kernels/upward_*_2.kernel`, and no arithmetic is written by hand.
+round-up interval of two limbs, `kairn::upward::Interval<T, 2>` with `T` `float` or `double`, and
+its functions on arrays on views `kairn::upward::View<T, 2>`: each bound a sum of two `T`s (about 106
+bits with `double`, 48 with `float`), computed under the rounding mode upward with the same scopes,
+options, checks and rules as one limb (every section above holds of it, but where this one says
+otherwise). It is an opt-in alternative to the default `kairn::Interval<T, 2>`, used only for speed,
+and it is generated as the rest of the library is: every operation runs one kernel of
+`include/kairn/gen/upward2.hpp`, printed from the listings `gen/kernels/upward_*_2.kernel` for both
+formats, and no arithmetic is written by hand. What follows names `double`; with `float` read
+`float` for it, binary32 for binary64, and the constants of binary32 (since version 0.8.0).
 
 ```cpp
 --8<-- "docs/examples/cpp/concepts_upward2.cpp:include"
@@ -475,7 +477,9 @@ listings `gen/kernels/upward_*_2.kernel`, and no arithmetic is written by hand.
 without it fails to compile with a message that says to include it. A program's forward declaration
 `template <class T> class Interval;` in `kairn::upward`, or a use of the class as a template template
 argument of one parameter, no longer compiles, and the mangled names have changed (the library is
-headers only: a rebuild is enough). `double` only: `Interval<float, 2>` does not compile.
+headers only: a rebuild is enough). `float` and `double`, as for one limb: `Interval<float, 2>`
+since version 0.8.0, with the same interface and the same statements; no operation mixes the two
+types, and no conversion between them exists.
 
 **Storage.** The interval $[a, b]$ is two *upper pairs*, $(u_h, u_l)$ of value $b$ and $(n_h, n_l)$
 of value $-a$, each *upper-normalized*: $h = \mathrm{RU}(h + l)$, so that $l \le 0$ and $h$ alone is
@@ -552,7 +556,8 @@ rounded upward (`gen/claims_upward2.json`; the design page's
 result is canonical, empty exactly when an operand is, and contains every value of the operation on members of the operands
 ($0 \cdot \infty = 0$, the members being real numbers); and for bounded operands whose exact range is
 within half the overflow threshold, the result is bounded and each of its bounds is outside the exact
-one by at most $A|v| + B$, $v$ that bound, $u = 2^{-53}$ and $\eta = 2^{-1074}$:
+one by at most $A|v| + B$, $v$ that bound, $u = 2^{-53}$ and $\eta = 2^{-1074}$ with `double`,
+$u = 2^{-24}$ and $\eta = 2^{-149}$ with `float`:
 
 | Operations | $A$ | $B$ |
 |---|---|---|
@@ -588,7 +593,7 @@ hull and the intersection, membership and inclusion (`contains`, `member`, the r
 `kairn::upward::to_interval(x)` is there), and the functions on arrays of a negation or with a number;
 nor, as for one limb, a midpoint, `split`, a `Ball`, or anything `constexpr`. Each fails to compile with
 a message that says so, as `x / y` does with
-`kairn::upward::Interval<double, 2> has no division: no two-limb kernel computes it`; the tests
+`kairn::upward::Interval<T, 2> has no division: no two-limb kernel computes it`; the tests
 compile each (`api.upward2.reject.*`).
 
 **Where it compiles.** GCC and Clang, on x86-64 with fused multiply-add and on AArch64, which the
@@ -632,9 +637,9 @@ consumer project, through `add_subdirectory` and through `find_package`
 ## Four limbs
 
 `kairn/upward4.hpp`, which includes `kairn/upward2.hpp` and through it `kairn/upward.hpp`, and which
-no other header includes, adds the round-up interval of four limbs, `kairn::upward::Interval<double,
-4>`, and its functions on arrays on views `kairn::upward::View<double, 4>`: each bound a sum of four
-`double`s (about 212 bits), computed under the rounding mode upward with the same scopes, options,
+no other header includes, adds the round-up interval of four limbs, `kairn::upward::Interval<T,
+4>` with `T` `float` or `double`, and its functions on arrays on views `kairn::upward::View<T, 4>`:
+each bound a sum of four `T`s (about 212 bits with `double`, 96 with `float`), computed under the rounding mode upward with the same scopes, options,
 checks and rules as one limb (every section above holds of it, but where this one says otherwise).
 The default types have no interval of four limbs yet (they are Milestone 4's); this one is used for
 speed, as the others are, and for the bits that two limbs do not hold. It is generated as the rest of
@@ -649,9 +654,11 @@ program moves).
 --8<-- "docs/examples/cpp/concepts_upward4.cpp:include"
 ```
 
-**The names.** `Interval<double, 4>` and `View<double, 4>` are declared by `kairn/upward4.hpp`;
-naming them without it fails to compile with a message that says to include it. `double` only:
-`Interval<float, 4>` does not compile.
+**The names.** `Interval<T, 4>` and `View<T, 4>`, `T` `float` or `double`, are declared by
+`kairn/upward4.hpp`; naming them without it fails to compile with a message that says to include
+it. `Interval<float, 4>` since version 0.8.0, with the same interface and statements as
+`Interval<double, 4>`; no operation mixes the two types. What follows names `double`; with `float`
+read `float` for it and binary32 for binary64.
 
 **Storage.** The interval $[a, b]$ is two *upper expansions* of four limbs, $(u_0, u_1, u_2, u_3)$
 of value $b$ and $(n_0, n_1, n_2, n_3)$ of value $-a$, each upper-normalized pair by pair, $z_i =
@@ -732,12 +739,14 @@ the operands ($0 \cdot \infty = 0$, the members being real numbers); a bound is 
 exact one is within $\Omega$. **They do not say how close the result is to the exact one**: no width
 bound is stated at four limbs, where two limbs states one (the design page's stage 2). Those of the
 conversions do: to one and two limbs and the bounds, the narrowest result around the operand, the
-negation exact, and from the default `Interval<double, 2>` each bound within $16u^4\lvert v\rvert$ of
-the bound $v$ when both bounds are at most $2^{e_{\max}-1}$ in magnitude ($u = 2^{-53}$).
+negation exact, and from the default `Interval<T, 2>` each bound within $16u^4\lvert v\rvert$ of
+the bound $v$ when both bounds are at most $2^{e_{\max}-1}$ in magnitude ($u = 2^{-53}$ with
+`double`, $2^{-24}$ with `float`).
 
-Its limits: `double` only, binary64, for which the kernels are generated; the product of two
-intervals and the square (`upward_mul_4`, `upward_sqr_4`) are proved from precision 4, which
-binary64's 53 bits meet, and the other kernels at every precision (at precision 1 the statements of
+Its limits: `float` and `double` only, binary32 and binary64, for which the kernels are
+generated; the product of two intervals and the square (`upward_mul_4`, `upward_sqr_4`) are proved
+from precision 4, which binary32's 24 bits and binary64's 53 meet (the proofs' audit applies each
+theorem to both formats), and the other kernels at every precision (at precision 1 the statements of
 those two are false, and the generator's tests pin the cases); and what the proofs cannot see is what
 it is for one limb ([above](#what-the-program-guarantees)): that the operations that round run as
 IEEE 754's rounded upward, which the options and the scopes arrange; `is_finite()`, a test of bits;

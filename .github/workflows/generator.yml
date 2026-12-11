@@ -43,7 +43,22 @@ jobs:
     # slower on the two-limb tests), which put about 7 more minutes into the first macOS shard,
     # and about 7 to the Windows job (2.6 times slower): the macOS job is three jobs, each every
     # third test, and the Windows job two.
-    timeout-minutes: 60
+    # On 2026-12-10 (main at 018ee179, and pull request 56 the same day) the longest shards took 43
+    # and 49 minutes (Linux x86-64, GCC), 45 and 45 (Clang), 41 and 41 (Linux arm64, GCC), 38 and
+    # 26 (Clang), 46 and 45 (macOS, third shard) and 34 and 50 (Windows, first shard). The float
+    # forms of the kernels of two and four limbs double the requests of their tests and the size of
+    # their headers: the tests whose names contain "upward" took 1.6 times as long (637 seconds
+    # before, 1007 after, with GCC 13 on an AMD EPYC 7452, 32 processes). Applied to each job's
+    # tests of the round-up intervals (those among the 25 slowest it prints, and its other time
+    # shared among its other tests), the longest jobs come to about 56, 53, 49, 45, 52 and 59
+    # minutes. The limit is 120 minutes, about twice the longest, and the shards stay as they are:
+    # the six macOS jobs of the three workflows ran at most five at once that day (the sixth waited
+    # 18 minutes for a runner), so another macOS shard would wait too, and each shard sets up again
+    # the classes it runs; and the two longest tests of the suite,
+    # test_simd.Kernels.test_lane_by_lane (18 minutes on the macOS runner, 5 on Linux) and
+    # test_interp.AgainstHardware.test_kernels (4.5 to 7.5 minutes), 240 apart in the order of the
+    # tests, fall in the same shard for every number of shards from 2 to 6.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

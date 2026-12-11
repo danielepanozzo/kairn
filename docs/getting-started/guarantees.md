@@ -3,8 +3,8 @@
 Kairn's public headers cover `Expansion<T, 1>`, `Expansion<T, 2>`, `Ball<T, 1>`, `Ball<T, 2>` and
 `Interval<T, 1>`, `Interval<T, 2>` for `T` = `float` and `double`, `Packed` and the arrays of
 numbers, the functions on arrays and the accumulator, and the opt-in round-up intervals
-`kairn::upward::Interval<T>`, `kairn::upward::Interval<double, 2>` and
-`kairn::upward::Interval<double, 4>` ([below](#the-round-up-interval)); the experimental headers of
+`kairn::upward::Interval<T>`, `kairn::upward::Interval<T, 2>` and
+`kairn::upward::Interval<T, 4>`, `T` = `float` and `double` ([below](#the-round-up-interval)); the experimental headers of
 `kairn/experimental/`, which were not verified, are removed
 ([below](#the-experimental-headers-removed)). This page says, for each
 operation, what is proved, what the
@@ -739,10 +739,10 @@ unspecified. `x - t` and `t - x` are compositions of proved kernels through an e
 argued and not proved as one statement, and `is_finite()` is a test of bit patterns.
 
 **Two limbs.** `kairn/upward2.hpp`, which includes `kairn/upward.hpp`, holds
-`kairn::upward::Interval<double, 2>`, an interval whose bounds are sums of two `double`s computed
-under the rounding mode upward, and its functions on arrays
+`kairn::upward::Interval<T, 2>`, `T` = `float` or `double`, an interval whose bounds are sums of two
+`T`s computed under the rounding mode upward, and its functions on arrays
 ([Two limbs](../concepts/upward.md#two-limbs)); GCC and Clang only. Each of its 21 kernels is
-generated from a listing (`gen/kernels/upward_*_2.kernel`) and has a statement in the model of
+generated from a listing (`gen/kernels/upward_*_2.kernel`), for both formats, and has a statement in the model of
 IEEE 754 with its operations rounded upward (`gen/claims_upward2.json`). Those of the arithmetic
 say that the result is canonical, empty exactly when an operand is, and contains every value of the
 operation on members of the operands (the members are real numbers, so $[0, 0] \cdot X = [0, 0]$
@@ -758,16 +758,16 @@ where the exact one is finite. As for one limb, `x - t` and `t - x` are composit
 negation, and the assumption below is the same.
 
 **Four limbs.** `kairn/upward4.hpp`, which includes `kairn/upward2.hpp`, holds
-`kairn::upward::Interval<double, 4>`, an interval whose bounds are sums of four `double`s computed
-under the rounding mode upward, and its functions on arrays
-([Four limbs](../concepts/upward.md#four-limbs)); GCC and Clang only, `double` only. Each of its 21
-kernels is generated from a listing (`gen/kernels/upward_*_4.kernel`) and has a statement in the
+`kairn::upward::Interval<T, 4>`, `T` = `float` or `double`, an interval whose bounds are sums of four
+`T`s computed under the rounding mode upward, and its functions on arrays
+([Four limbs](../concepts/upward.md#four-limbs)); GCC and Clang only. Each of its 21
+kernels is generated from a listing (`gen/kernels/upward_*_4.kernel`), for both formats, and has a statement in the
 model of IEEE 754 with its operations rounded upward (`gen/claims_upward4.json`), and each is proved
 ([proofs page](../proofs/index.md)). What those of the arithmetic state is soundness: the result is
 canonical, empty exactly when an operand is, contains every value of the operation on members of
 the operands, and is bounded only where the exact range is within the largest finite number, on all
 values (zeros, infinities, NaN, overflow). The product of two intervals and the square are proved
-from a precision of 4 bits, which `double` meets, the other kernels at every precision (at a
+from a precision of 4 bits, which `float` and `double` meet, the other kernels at every precision (at a
 precision of 1 bit those two statements are false). Unlike two limbs, no statement of an arithmetic
 operation says how close its result is to the exact one: the width bound of the sum, that a
 bound exceeds the exact one $v$ by at most $D_k(u^k|v| + u^{k+1}(|x| + |y|))$, $x$ and $y$ the

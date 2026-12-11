@@ -151,8 +151,8 @@ lists:
   interval and its members), and the proofs of the 24 theorems and their lemmas
   (`IeeeUpwardMax.v`, the two machine forms of the maximum; `IeeeUpwardOps.v`, `IeeeUpwardRange.v`,
   `IeeeUpwardProduct.v`, `IeeeUpwardArith.v`, `IeeeUpwardExact.v`, `IeeeUpwardPredicates.v`);
-- the round-up interval of two limbs, `kairn::upward::Interval<double, 2>` of `kairn/upward2.hpp`
-  (the plan and its decisions:
+- the round-up interval of two limbs, `kairn::upward::Interval<T, 2>` of `kairn/upward2.hpp`, `T`
+  `float` or `double` (the plan and its decisions:
   [Two and four limbs rounded upward](../developer/design/upward-multi.md)), and its proofs.
   `proofs/gen/Upward2Model.v` and `proofs/gen/Upward2Statements.v`, generated: its 21 kernels
   as functions of Flocq's binary floating-point numbers and one statement `K_spec` per kernel, in
@@ -210,8 +210,8 @@ lists:
   outputs are finite and have the values of the real model's sum of two intervals
   (`Upward2RealSumKernels.add_2`; a second limb is zero where its head is not below $\Omega$),
   on which the sum's theorem in `IeeeUpward2Sum.v` rests;
-- the round-up interval of four limbs, `kairn::upward::Interval<double, 4>` of `kairn/upward4.hpp`
-  (the plan and its decisions:
+- the round-up interval of four limbs, `kairn::upward::Interval<T, 4>` of `kairn/upward4.hpp`, `T`
+  `float` or `double` (the plan and its decisions:
   [Four limbs rounded upward, proved for every number of limbs](../developer/design/upward-k.md)),
   and its proofs. `proofs/gen/Upward4Model.v` and `proofs/gen/Upward4Statements.v`, generated: its 21
   kernels as functions of Flocq's binary floating-point numbers, each statement of a listing a named

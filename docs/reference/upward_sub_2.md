@@ -4,7 +4,7 @@
 
 Kernel `upward_sub_2` · proved · [all operations](index.md) · [how to read this page](reading.md)
 
-A kernel of the round-up interval of two limbs ([its kernels](upward.md#two-limbs)), of the opt-in header `kairn/upward2.hpp`, which includes `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `double` only ([Two limbs](../concepts/upward.md#two-limbs)). Its sums round upward, toward $+\infty$: the statement below is about them so rounded, which is what the compiled code computes inside a `kairn::upward::Scope`, in a file compiled with those options; that step is assumed, not machine-checked ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
+A kernel of the round-up interval of two limbs ([its kernels](upward.md#two-limbs)), of the opt-in header `kairn/upward2.hpp`, which includes `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `float` and `double`, the same statement for both ([Two limbs](../concepts/upward.md#two-limbs)). Its sums round upward, toward $+\infty$: the statement below is about them so rounded, which is what the compiled code computes inside a `kairn::upward::Scope`, in a file compiled with those options; that step is assumed, not machine-checked ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
 
 ## What it computes
 

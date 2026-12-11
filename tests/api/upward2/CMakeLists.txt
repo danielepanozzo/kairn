@@ -15,22 +15,28 @@
 #   with the build's flags, the two-number form forced, in a checked build (KAIRN_CHECKS 1, which
 #   must report nothing on canonical operands), and, on x86-64 where the build's flags do not give
 #   AVX2 and the compiler can, built for AVX2, so that the functions on arrays run their AVX2 form.
+#   api.upward2.check.float and .float.numbers, .float.checked, .float.avx2: the same of
+#   kairn::upward::Interval<float, 2> (check.cpp built with KAIRN_TEST_FLOAT: binary32's constants,
+#   classes and special values).
 # - api.upward2.self_test, .numbers, .checked, .avx2, .without_options: kairn::upward::self_test(),
-#   which runs the checks of two limbs when kairn/upward2.hpp is included (../upward/self_test.cpp
-#   built with UPWARD_TEST_TWO_LIMBS), passes and restores the caller's state; in the same forms; and
-#   with Clang built without the options, where it still passes and advises that the file's own
-#   arithmetic ignores the mode.
+#   which runs the checks of two limbs, for double and float, when kairn/upward2.hpp is included
+#   (../upward/self_test.cpp built with UPWARD_TEST_TWO_LIMBS), passes and restores the caller's
+#   state; in the same forms; and with Clang built without the options, where it still passes and
+#   advises that the file's own arithmetic ignores the mode.
 # - api.upward2.units: a scope in one file and the operations in another (../upward/units_a.cpp
 #   with units_b.cpp here), the probes of api.upward.units on the heads of the type's results.
-# - api.upward2.checks, .checks.off: the reports of a checked build (checks.cpp) and none without.
+# - api.upward2.checks, .checks.off: the reports of a checked build (checks.cpp) and none without,
+#   for double and float.
 # - api.example.concepts_upward2, .contract-off, .contract-on, .contract-fast: the example of the
 #   section "Two limbs" of docs/concepts/upward.md (docs/examples/cpp/concepts_upward2.cpp), with the
 #   build's flags and under each contraction setting, which checks its own results; what it prints
 #   must be the text the page shows (../example_output.cmake).
 # - api.upward2.reject.*: what must not compile (reject.cpp, through ../compile_fail.cmake): what the
-#   type does not have, the conversions and mixed operations, and, against a copy of the headers in
-#   which kernels of gen/upward2.hpp are unverified (../upward/reject_fixture.cmake), an operation
-#   written without the marker.
+#   type does not have, the conversions and mixed operations (with one limb, with the default type,
+#   and between the two formats), and, against a copy of the headers in which kernels of
+#   gen/upward2.hpp are unverified (../upward/reject_fixture.cmake), an operation written without the
+#   marker; api.upward2.reject.float.*, the same cases with float limbs where float has code of its
+#   own to refuse with (the conversions, the mixed operations, the marker).
 #
 # The kernels themselves are tested by crosscheck.compiled.upward2 and objcode.upward2
 # (../../CMakeLists.txt).
@@ -51,22 +57,36 @@ if(_api_packed_avx2)
   set(_upward2_form_avx2_options ${_isa_option})
 endif()
 
-# The exact checks: 20 000 cases per class (a second or two on two threads; the full tier's
-# full.api.upward2.check runs more), each form, and a checked build.
+# The exact checks: 20 000 cases per class (a second or two on two threads, for double and for
+# float; the full tier's full.api.upward2.check and .check.float run more), each form, and a checked
+# build.
 foreach(_form IN LISTS _upward2_forms ITEMS checked)
   set(_suffix "")
   if(NOT _form STREQUAL "build")
     set(_suffix ".${_form}")
   endif()
-  _kairn_upward2_program(kairn-api-upward2-check-${_form} check.cpp)
-  target_link_libraries(kairn-api-upward2-check-${_form} PRIVATE Threads::Threads)
-  if(_form STREQUAL "checked")
-    target_compile_definitions(kairn-api-upward2-check-${_form} PRIVATE KAIRN_CHECKS=1)
-  else()
-    target_compile_options(kairn-api-upward2-check-${_form} PRIVATE ${_upward2_form_${_form}_options})
-  endif()
-  add_test(NAME api.upward2.check${_suffix} COMMAND kairn-api-upward2-check-${_form} 20000 20261209 2)
-  set_tests_properties(api.upward2.check${_suffix} PROPERTIES PROCESSORS 2)
+  # The double program, and the float one (KAIRN_TEST_FLOAT): api.upward2.check.float${_suffix}.
+  foreach(_limb IN ITEMS double float)
+    if(_limb STREQUAL "double")
+      set(_check_target kairn-api-upward2-check-${_form})
+      set(_check_test api.upward2.check${_suffix})
+    else()
+      set(_check_target kairn-api-upward2-check-float-${_form})
+      set(_check_test api.upward2.check.float${_suffix})
+    endif()
+    _kairn_upward2_program(${_check_target} check.cpp)
+    target_link_libraries(${_check_target} PRIVATE Threads::Threads)
+    if(_limb STREQUAL "float")
+      target_compile_definitions(${_check_target} PRIVATE KAIRN_TEST_FLOAT)
+    endif()
+    if(_form STREQUAL "checked")
+      target_compile_definitions(${_check_target} PRIVATE KAIRN_CHECKS=1)
+    else()
+      target_compile_options(${_check_target} PRIVATE ${_upward2_form_${_form}_options})
+    endif()
+    add_test(NAME ${_check_test} COMMAND ${_check_target} 20000 20261209 2)
+    set_tests_properties(${_check_test} PROPERTIES PROCESSORS 2)
+  endforeach()
 
   _kairn_upward2_program(kairn-api-upward2-self-test-${_form} ../upward/self_test.cpp)
   target_compile_definitions(kairn-api-upward2-self-test-${_form} PRIVATE UPWARD_TEST_TWO_LIMBS)
@@ -131,16 +151,23 @@ set(_upward2_reject_sysroot "")
 if(CMAKE_OSX_SYSROOT)
   set(_upward2_reject_sysroot "-DSYSROOT=${CMAKE_OSX_SYSROOT}")
 endif()
+# With _upward2_float set, the float twin: KAIRN_TEST_FLOAT defined (the cases' limb type float),
+# the test named api.upward2.reject.float.<name>.
 function(_kairn_upward2_reject name case expect)
   set(_script "${CMAKE_CURRENT_SOURCE_DIR}/../compile_fail.cmake")
   set(_extra ${ARGN})
   if(_extra)
     set(_script "${CMAKE_CURRENT_SOURCE_DIR}/../upward/reject_fixture.cmake")
   endif()
+  set(_common "${_api_fma_bars}|${_upward2_option}")
+  if(_upward2_float)
+    set(_common "${_common}|-DKAIRN_TEST_FLOAT")
+    set(name "float.${name}")
+  endif()
   add_test(NAME api.upward2.reject.${name}
     COMMAND "${CMAKE_COMMAND}" "-DCXX=${CMAKE_CXX_COMPILER}" "-DSTYLE=${_api_style}" "-DINCLUDE=${_api_include}"
       "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/reject.cpp" "-DCASE=${case}"
-      "-DCOMMON=${_api_fma_bars}|${_upward2_option}" "-DEXPECT=${expect}" ${_upward2_reject_sysroot} ${_extra}
+      "-DCOMMON=${_common}" "-DEXPECT=${expect}" ${_upward2_reject_sysroot} ${_extra}
       -P "${_script}")
   set_tests_properties(api.upward2.reject.${name} PROPERTIES TIMEOUT 300 LABELS reject)
 endfunction()
@@ -151,7 +178,7 @@ foreach(_case_name IN ITEMS "1:no_division:has no division" "2:no_division_assig
                             "9:no_is_whole:has no is_whole" "10:no_to_interval_member:does not exist"
                             "11:no_arrays_neg:no function on arrays negates"
                             "12:no_arrays_number:no function on arrays adds a number"
-                            "13:no_float:K is 1" "14:needs_upward2:declared by kairn/upward2.hpp"
+                            "13:no_three_limbs:K is 1" "14:needs_upward2:declared by kairn/upward2.hpp"
                             "15:no_constructor_from_default:has no constructor from")
   string(REPLACE ":" ";" _triple "${_case_name}")
   list(GET _triple 0 _case)
@@ -159,22 +186,36 @@ foreach(_case_name IN ITEMS "1:no_division:has no division" "2:no_division_assig
   list(GET _triple 2 _expect)
   _kairn_upward2_reject(${_name} ${_case} "${_expect}")
 endforeach()
-_kairn_upward2_reject(implicit_from_one_limb 16 "${_api_no_conversion}")
-_kairn_upward2_reject(implicit_to_one_limb 17 "${_api_no_conversion}")
-_kairn_upward2_reject(mixed_one_limb 18 "${_api_no_operator}")
-_kairn_upward2_reject(mixed_default 19 "${_api_no_operator}")
 set(_upward2_unmarked "proved|invalid operands|invalid argument type|no match")
-foreach(_case_name IN ITEMS 20:operator 21:make 22:member 23:arrays 24:from_interval 25:to_interval
-                            26:from_one_limb 27:to_one_limb 28:width 29:negation)
-  string(REPLACE ":" ";" _pair "${_case_name}")
-  list(GET _pair 0 _case)
-  list(GET _pair 1 _name)
-  _kairn_upward2_reject(unverified.${_name} ${_case} "${_upward2_unmarked}"
-    "-DUPWARD_FIXTURE=${CMAKE_CURRENT_BINARY_DIR}/unverified-fixture/${_name}" "-DUPWARD_HEADER=upward2.hpp")
+# The cases 16 to 33 with double limbs (_upward2_float off) and with float limbs (KAIRN_TEST_FLOAT),
+# and 14 and 15 with float limbs too (the missing operations and case 13 do not depend on the limbs);
+# each fixture in a directory of its own, as the tests run in parallel.
+foreach(_upward2_float IN ITEMS OFF ON)
+  set(_fixture "${CMAKE_CURRENT_BINARY_DIR}/unverified-fixture")
+  if(_upward2_float)
+    set(_fixture "${_fixture}/float")
+    _kairn_upward2_reject(needs_upward2 14 "declared by kairn/upward2.hpp")
+    _kairn_upward2_reject(no_constructor_from_default 15 "has no constructor from")
+  endif()
+  _kairn_upward2_reject(implicit_from_one_limb 16 "${_api_no_conversion}")
+  _kairn_upward2_reject(implicit_to_one_limb 17 "${_api_no_conversion}")
+  _kairn_upward2_reject(mixed_one_limb 18 "${_api_no_operator}")
+  _kairn_upward2_reject(mixed_default 19 "${_api_no_operator}")
+  foreach(_case_name IN ITEMS 20:operator 21:make 22:member 23:arrays 24:from_interval 25:to_interval
+                              26:from_one_limb 27:to_one_limb 28:width 29:negation)
+    string(REPLACE ":" ";" _pair "${_case_name}")
+    list(GET _pair 0 _case)
+    list(GET _pair 1 _name)
+    _kairn_upward2_reject(unverified.${_name} ${_case} "${_upward2_unmarked}"
+      "-DUPWARD_FIXTURE=${_fixture}/${_name}" "-DUPWARD_HEADER=upward2.hpp")
+  endforeach()
+  _kairn_upward2_reject(unverified_only.upward_add_num_2 30 "${_upward2_unmarked}"
+    "-DUPWARD_FIXTURE=${_fixture}/only-upward_add_num_2" "-DUPWARD_ONLY=upward_add_num_2"
+    "-DUPWARD_HEADER=upward2.hpp")
+  _kairn_upward2_reject(mixed_formats 31 "${_api_no_operator}")
+  _kairn_upward2_reject(convert_formats 32 "${_api_no_constructor}")
+  _kairn_upward2_reject(arrays_formats 33 "${_api_no_function}")
 endforeach()
-_kairn_upward2_reject(unverified_only.upward_add_num_2 30 "${_upward2_unmarked}"
-  "-DUPWARD_FIXTURE=${CMAKE_CURRENT_BINARY_DIR}/unverified-fixture/only-upward_add_num_2"
-  "-DUPWARD_ONLY=upward_add_num_2" "-DUPWARD_HEADER=upward2.hpp")
 
 get_property(_upward2_tests DIRECTORY PROPERTY TESTS)
 set_property(TEST ${_upward2_tests} APPEND PROPERTY LABELS "api;upward;quick")

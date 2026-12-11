@@ -544,8 +544,9 @@ double use_upward(UseT use_a, UseT use_b) {
 // Every public operation of kairn/upward2.hpp once, each marked form beside the unmarked one where
 // the kernel is proved: the constructors and conversions, the operators with an interval and with a
 // number, the compound assignments, the members, the square, the width and the radius, the
-// functions on arrays. A template on double, so that the unmarked forms are tried only where their
-// kernel is proved (the requires-expressions depend on UseT).
+// functions on arrays. A template on the limb type, double and float as for one limb, so that the
+// unmarked forms are tried only where their kernel is proved (the requires-expressions depend on
+// UseT).
 template <class UseT>
 double use_upward2(UseT use_a, UseT use_b) {
     using U2 = kairn::upward::Interval<UseT, 2>;
@@ -620,7 +621,7 @@ int main() {
     const kairn::Status use_upward_status = kairn::upward::self_test();
     double use_upward_total = use_test::use_upward<double>(1.0, 2.0) + use_test::use_upward<float>(1.0f, 2.0f);
 #if defined(KAIRN_TEST_UPWARD2)
-    use_upward_total += use_test::use_upward2<double>(1.0, 2.0);
+    use_upward_total += use_test::use_upward2<double>(1.0, 2.0) + use_test::use_upward2<float>(1.0f, 2.0f);
 #endif
     const double use_total = use_test::use_every_operation<double>(1.5, 0x1p-60) +
                              use_test::use_every_operation<float>(1.5f, 0x1p-30f);
