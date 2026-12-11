@@ -13,7 +13,8 @@
 // product of the signs, a negative result above -eta is -0); NaN for a NaN operand, inf - inf, 0 * inf
 // and an infinite product plus the opposite infinity. Comparisons, abs and neg are the double's,
 // exact. Checked against interp.py on every pair (and every triple for fma) of small formats by
-// tiny_crosscheck.cpp and tiny_crosscheck.py.
+// experiments/upward-generic/cpp/tiny_crosscheck.cpp and tiny_crosscheck.py. Used by the runner of
+// the generic kernels (upward_generic_runner.cpp) and by the experiment's tools (check_tiny.cpp).
 //
 // Limits: 1 <= p <= 26 (a product of two numbers is a double), and the numbers span at most 52 bits
 // (2 emax + p <= 54, so that a sum of two is a double); set_format refuses the rest.
@@ -155,8 +156,8 @@ inline std::string text(double x) {
 // The scalar arithmetic of ug::NumbersOps on this format.
 struct Arith {
     using S = double;
-    // Never inlined: a kernel that flattens its calls (the printed template's, with GCC from
-    // K = UGP_FLATTEN_FROM) would otherwise inline the emulation at each of its thousands of
+    // Never inlined: a kernel that flattens its calls (the printed kernels', with GCC from
+    // K = KAIRN_UPWARD_FLATTEN_FROM) would otherwise inline the emulation at each of its thousands of
     // operations (GCC 16: the tests' runner at K = 8 in minutes).
     __attribute__((noinline)) static double add(double a, double b) { return add_ru(a, b); }
     __attribute__((noinline)) static double sub(double a, double b) { return sub_ru(a, b); }

@@ -1,7 +1,7 @@
-"""The C++ template printed from the description of the round-up interval for any number of limbs
-(step G4, experiments/upward-generic/GENERATOR.md; experiments/upward-generic/printed/
-upward_generic_printed.hpp), compiled at K = 2..8 and compared with the networks of upward_k.py at K
-limbs run by the interpreter (upward_k.listing_at): an experiment, nothing here is shipped.
+"""The C++ kernels printed from the description of the round-up interval for any number of limbs
+(include/kairn/gen/upward_generic.hpp, which kairn/upward_k.hpp ships; docs/developer/design/
+upward-k.md, "Any number of limbs"), compiled at K = 2..8 and compared with the networks of
+upward_k.py at K limbs run by the interpreter (upward_k.listing_at).
 
 One class per K (TemplateK2 .. TemplateK8), each with builds of its own (the runner,
 gen/tests/upward_generic_runner.cpp, compiled with -DUG_K=K by each compiler of $KAIRN_GEN_CXX, at -O2
@@ -11,10 +11,10 @@ quick tier). Every build runs, for every
 kernel (add, sub, neg, add_num, mul, mul_num, sqr, mul_special), random canonical operands of
 test_upward4.Gen at K limbs (states of every kind, numbers and their specials), the products' operands
 near overflow and the sums' deep cancellations (from K = 4, precision 8), in:
-- binary64 and binary32, the register form (ugp::RegOps, ugp::RegOpsF: SSE2 with FMA, or NEON;
-  binary32 in lanes 0 and 1 of an SSE register, or a NEON register of two floats) and the two-number
-  form (ugp::NumbersOps), under the rounding mode upward;
-- the small formats of experiments/upward-generic/cpp/tiny.hpp (emulated, rounding upward in software),
+- binary64 and binary32, the register form (RegOps, RegOpsF: SSE2 with FMA, or NEON; binary32 in
+  lanes 0 and 1 of an SSE register, or a NEON register of two floats) and the two-number form
+  (NumbersOps), under the rounding mode upward;
+- the small formats of gen/tests/upward_generic_tiny.hpp (emulated, rounding upward in software),
   the two-number form;
 each line bit for bit the interpreter's on the listing at K in the machine forms of the policy (the
 register form's: x86 MINPD, MAXPD, CMPLEPD; arm64 FMINNM, FMAXNM, a test of the sign bit). The sum and
@@ -44,9 +44,7 @@ import test_upward4 as T4
 COMPILERS = U2C.COMPILERS
 X86, ARM = U2C.X86, U2C.ARM
 RUNNER = os.path.join(common.TESTS, 'upward_generic_runner.cpp')
-EXPERIMENT = os.path.join(common.ROOT, 'experiments', 'upward-generic')
-INCLUDES = ['-I', os.path.join(common.ROOT, 'include'), '-I', os.path.join(EXPERIMENT, 'cpp'),
-            '-I', os.path.join(EXPERIMENT, 'printed')]
+INCLUDES = ['-I', os.path.join(common.ROOT, 'include'), '-I', common.TESTS]
 BUILDS = [['-O2', '-ffp-contract=off', '-frounding-math'], ['-O3', '-ffp-contract=fast', '-frounding-math']]
 # The largest K of the quick runs: the classes of larger K run with --full only. Every K is quick
 # since the compile-time fix of step G4b (experiments/upward-generic/GENERATOR.md, "Compile time").
@@ -271,6 +269,50 @@ def parse_line(line):
     return req, [canon(t) for t in outs.split()]
 
 
+def requests_at(k, forms=None):
+    """The requests at k limbs, (op, fmt, form, request line) each, and the interpreter's output limbs
+    of each request line: on the listings traced with +0 (want), and on the folded listings of the
+    kernels with a number (folded). forms: the forms to run (all of runs()' by default)."""
+    requests, work = [], []
+    for fmt, form in runs():
+        if forms is not None and form not in forms:
+            continue
+        for op in OPS:
+            order = input_order(op, k)
+            kn = kernel_at(op, k)
+            assert list(kn.input_limbs) == order, (op, kn.input_limbs)
+            ins = [[interp.format_limb(c[v]) for v in order] for c in cases(op, k, fmt)]
+            for x in ins:
+                requests.append((op, fmt, form, f'{op} {fmt} {form} ' + ' '.join(x)))
+            work.append((k, form, False, fmt, op, ins))
+            if op in NUMBER:
+                work.append((k, form, True, fmt, op, ins))
+    done = expect(work)
+    want, folded = {}, {}
+    for job, outs in zip(work, done):
+        k_, form, is_folded, fmt, op, ins = job
+        for x, z in zip(ins, outs):
+            key = f'{op} {fmt} {form} ' + ' '.join(x)
+            (folded if is_folded else want)[key] = z
+    return requests, want, folded
+
+
+def differences(requests, want, folded, lines):
+    """The lines of a runner that differ from the interpreter's, bit for bit (bad), and those of the
+    kernels with a number that differ in value or state from the folded listings (bad_value), each
+    (line, expected); a request echoed wrong is an AssertionError."""
+    bad, bad_value = [], []
+    for (op, fmt, form, req), line in zip(requests, lines):
+        got_req, got = parse_line(line)
+        if got_req != req:
+            raise AssertionError(f'the runner answered {got_req!r} to {req!r}')
+        if got != want[req]:
+            bad.append((line, want[req]))
+        if op in NUMBER and value_and_state(got) != value_and_state(folded[req]):
+            bad_value.append((line, folded[req]))
+    return bad, bad_value
+
+
 class _Template:
     K = None
 
@@ -297,26 +339,7 @@ class _Template:
         with ThreadPoolExecutor(max(1, min(common.JOBS, len(jobs)))) as ex:
             cls.builds = list(ex.map(build, jobs))
         # The requests and the interpreter's lines, once for every build.
-        cls.requests = []            # (op, fmt, form, request line)
-        work = []
-        for fmt, form in runs():
-            for op in OPS:
-                order = input_order(op, k)
-                kn = kernel_at(op, k)
-                assert list(kn.input_limbs) == order, (op, kn.input_limbs)
-                ins = [[interp.format_limb(c[v]) for v in order] for c in cases(op, k, fmt)]
-                for x in ins:
-                    cls.requests.append((op, fmt, form, f'{op} {fmt} {form} ' + ' '.join(x)))
-                work.append((k, form, False, fmt, op, ins))
-                if op in NUMBER:
-                    work.append((k, form, True, fmt, op, ins))
-        done = expect(work)
-        cls.want, cls.folded = {}, {}
-        for job, outs in zip(work, done):
-            k_, form, folded, fmt, op, ins = job
-            for x, z in zip(ins, outs):
-                key = f'{op} {fmt} {form} ' + ' '.join(x)
-                (cls.folded if folded else cls.want)[key] = z
+        cls.requests, cls.want, cls.folded = requests_at(k)
 
     def run_build(self, exe, text):
         r = subprocess.run([exe], input=text, capture_output=True, text=True)
@@ -343,14 +366,7 @@ class _Template:
                 continue
             lines = self.run_build(exe, text)
             self.assertEqual(len(lines), len(self.requests), label)
-            bad, bad_value = [], []
-            for (op, fmt, form, req), line in zip(self.requests, lines):
-                got_req, got = parse_line(line)
-                self.assertEqual(got_req, req)
-                if got != self.want[req]:
-                    bad.append((line, self.want[req]))
-                if op in NUMBER and value_and_state(got) != value_and_state(self.folded[req]):
-                    bad_value.append((line, self.folded[req]))
+            bad, bad_value = differences(self.requests, self.want, self.folded, lines)
             with self.subTest(build=label):
                 self.assertEqual(bad[:3], [],
                                  f'{len(bad)} of {len(lines)} lines differ from the listings at K={self.K}')

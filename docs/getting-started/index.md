@@ -12,9 +12,10 @@ containers in structure-of-arrays form (`kairn/packed.hpp`, `kairn/soa.hpp`:
 [Vector loops](#vector-loops)), the functions on arrays (`kairn/batch.hpp`), `BallVector`
 (`kairn/ball_vector.hpp`: [Ball vectors](#ball-vectors)), and the opt-in round-up interval
 (`kairn/upward.hpp`: [The round-up interval](#the-round-up-interval)), which requires compiler
-options and its own scopes, with its intervals of two and four limbs (`kairn/upward2.hpp` and
-`kairn/upward4.hpp`: [Two limbs](../concepts/upward.md#two-limbs),
-[Four limbs](../concepts/upward.md#four-limbs)). Not yet: the later milestones. The
+options and its own scopes, with its intervals of two, four and any number of limbs
+(`kairn/upward2.hpp`, `kairn/upward4.hpp` and `kairn/upward_k.hpp`:
+[Two limbs](../concepts/upward.md#two-limbs), [Four limbs](../concepts/upward.md#four-limbs),
+[Any number of limbs](../concepts/upward.md#any-number-of-limbs)). Not yet: the later milestones. The
 kernels these operations call have checked proofs of their claims, in a model of arithmetic where
 nothing overflows and, for what they return at overflow and for infinities and NaN (results like
 those of `float` and `double`; sets: the whole line, the empty set, or an interval with an

@@ -21,14 +21,14 @@ K); the questions these runs answer, with their conclusions, are in `../README.m
 | File | What it is |
 | --- | --- |
 | `upward_generic.hpp` | The template: `ug::Kernels<O, K>` (add, sub, neg, add_num, mul, mul_special, mul_num, sqr) over `ug::Net<O>` (two_sum ... lexmax), for a policy `O`: `RegOps` (one register of two doubles: SSE2 with FMA on x86-64, NEON on arm64) or `NumbersOps<A>` (two numbers, `A` = `HardArith<double>`, `HardArith<float>` or the emulated `tiny::Arith`). |
-| `tiny.hpp` | An emulated IEEE binary format, precision p and maximal exponent emax set at run time (Flocq's convention: emin = 3 - emax - p the exponent of eta, Omega = (2^p - 1) 2^(emax - p)): rounding upward with IEEE overflow, signed zeros, NaN, comparisons. |
+| `tiny.hpp` (`gen/tests/upward_generic_tiny.hpp` since step G5) | An emulated IEEE binary format, precision p and maximal exponent emax set at run time (Flocq's convention: emin = 3 - emax - p the exponent of eta, Omega = (2^p - 1) 2^(emax - p)): rounding upward with IEEE overflow, signed zeros, NaN, comparisons. |
 | `tiny_crosscheck.cpp`, `tiny_crosscheck.py`, `run_crosscheck.sh` | `tiny.hpp` against `gen/kairn_gen/interp.py` on every datum, pair (add, sub, mul, lt, le, eq) and triple (fma, fms) of small formats. |
 | `check_tiny.cpp`, `run_tiny.sh` | The template on tiny formats at K = 2..8 against an exact oracle: exhaustive over every canonical state of the smallest formats, random in classes otherwise. |
 | `crosscheck_python.py`, `run_pycheck.sh` | The template against the description's own evaluation (`upward_k.Eval` on `interp.Machine`), bit for bit, at K = 2..8. |
 | `check_b64.cpp`, `run_b64.sh` | The template in binary64 and binary32 on the hardware (rounding upward) at K = 2..8 against an exact oracle; against the shipped kernels of K = 4 (`kairn/upward4.hpp`) and K = 2 (`kairn/upward2.hpp`). |
 | `opcount.py` | The sizes of the description's networks at K = 2..8 (statements and rounded operations), folded and unfolded add_num and mul_num. |
 | `codesize.cpp`, `codesize.py`, `run_codesize.sh` | Compile time and code size per K, and whether a loop is left in a kernel (cycles of the control-flow graph of the disassembly). |
-| `contraction.cpp`, `contraction.py` | The printed template's kernels (step G4b; or the prototype's, `--prototype`) under the object-code rule of the shipped kernels: no contraction (the same fused multiply-adds, multiplications, additions and subtractions under `-ffp-contract=on` and `fast` as under `off`), at -O0 to -O3. |
+| `contraction.cpp`, `contraction.py` (`tests/objcode/upward_k_unit.cpp`, `upward_k.py` since step G5, without `--prototype`) | The printed template's kernels (step G4b; or the prototype's, `--prototype`) under the object-code rule of the shipped kernels: no contraction (the same fused multiply-adds, multiplications, additions and subtractions under `-ffp-contract=on` and `fast` as under `off`), at -O0 to -O3. |
 | `bench.cpp` | Throughput and latency of the template at K = 3, 4, 6, 8 against the shipped kernels of four limbs. |
 | `build.sh` | Builds the programs. |
 
@@ -52,12 +52,13 @@ BIN/bench
 The template printed from the description (step G4, `../GENERATOR.md`): `build.sh` also builds
 `check_tiny_printed`, `check_b64_printed` and `bench_printed`, the same programs with the printed
 template judged (and timed) in place of the prototype, each result compared with the prototype's
-bit for bit (`run_tiny.sh BIN 32 random check_tiny_printed`; `run_codesize.sh OUT c++ -DUG_PRINTED
--Iexperiments/upward-generic/printed`). `check_b64_printed` also runs binary32 in the register form
-(`ugp::RegOpsF`, step G4b), which the prototype does not have. The object-code rule on the printed
-template: `python3 experiments/upward-generic/cpp/contraction.py --cxx c++ --workdir OUT [--variant
-none | --prototype]`; the compile time of one policy: `contraction.cpp` with `-DUG_ONLY=1..4`
-(its head says how).
+bit for bit (`run_tiny.sh BIN 32 random check_tiny_printed`; `run_codesize.sh OUT c++ -DUG_PRINTED`).
+Since step G5 the printed template is the shipped `include/kairn/gen/upward_generic.hpp`.
+`check_b64_printed` also runs binary32 in the register form (`ugp::RegOpsF`, step G4b), which the
+prototype does not have. The object-code rule on the printed template: `python3
+tests/objcode/upward_k.py --cxx c++ --workdir OUT [--variant none]` (before step G5
+`contraction.py`, which also had `--prototype`); the compile time of one policy:
+`tests/objcode/upward_k_unit.cpp` with `-DUG_ONLY=1..4` (its head says how).
 
 Single runs: `check_tiny count|exhaustive|random|dump K P EMAX [N] [--threads T] [--seed S]
 [--kernels add,mul,...] [--zeros plus] [--empties some]`; `check_b64 N [--threads T] [--seed S]

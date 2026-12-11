@@ -6,7 +6,8 @@
    build). The networks and the kernels as Rocq functions recursive in the number of limbs
    (lists of floats), operation for operation those of gen/kairn_gen/upward_k.py; each Kernel of
    the description printed lane by lane (glang.py, "The projection"). The same description is
-   printed as the C++ template of the kernels (gen/kairn_gen/upward_generic.py, glang_cpp.py).
+   printed as the C++ template of the kernels, include/kairn/gen/upward_generic.hpp
+   (gen/kairn_gen/upward_generic_cpp.py, glang_cpp.py).
    UpwardKStatements.v states what each kernel computes, and UpwardKAudit.v checks the theorems
    (docs/developer/design/upward-k.md, "Every number of limbs").
 

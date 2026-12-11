@@ -937,7 +937,9 @@ template <class T, int K>
 class Interval {
     static_assert(K == 1 || K == 2 || K == 4,
                   "kairn::upward::Interval<T, K>: K is 1 (kairn/upward.hpp), or 2 or 4 (include kairn/upward2.hpp "
-                  "or kairn/upward4.hpp, which declare kairn::upward::Interval<T, 2> and kairn::upward::Interval<T, 4>)");
+                  "or kairn/upward4.hpp, which declare kairn::upward::Interval<T, 2> and kairn::upward::Interval<T, 4>), "
+                  "or 3 or more (include kairn/upward_k.hpp, which declares kairn::upward::Interval<T, K> for K = 3 "
+                  "and K >= 5)");
     static_assert(K != 2 || !::kairn::detail::limb<T>,
                   "kairn::upward::Interval<T, 2> is declared by kairn/upward2.hpp: include it");
     static_assert(K != 4 || !::kairn::detail::limb<T>,
@@ -1140,7 +1142,8 @@ template <class T, int K>
 struct View {
     static_assert(K == 1 || K == 2 || K == 4,
                   "kairn::upward::View<T, K>: K is 1 (kairn/upward.hpp), or 2 or 4 (include kairn/upward2.hpp or "
-                  "kairn/upward4.hpp, which declare kairn::upward::View<T, 2> and kairn::upward::View<T, 4>)");
+                  "kairn/upward4.hpp, which declare kairn::upward::View<T, 2> and kairn::upward::View<T, 4>), or 3 "
+                  "or more (include kairn/upward_k.hpp, which declares kairn::upward::View<T, K> for K = 3 and K >= 5)");
     static_assert(K != 2 || !::kairn::detail::limb<std::remove_const_t<T>>,
                   "kairn::upward::View<T, 2> is declared by kairn/upward2.hpp: include it");
     static_assert(K != 4 || !::kairn::detail::limb<std::remove_const_t<T>>,
@@ -2231,9 +2234,10 @@ KAIRN_DETAIL_NOINLINE inline const char* selftest_advice() noexcept {
 
 // The self-check of the round-up interval of K limbs, K > 1, run by self_test() after the one-limb
 // probes: nothing here; the header of K limbs (kairn/upward2.hpp for K = 2, kairn/upward4.hpp for
-// K = 4) specializes it with its probes, so that self_test() in a file that includes it checks that
-// file's copies of its operations too. In this unnamed namespace, as self_test(), so that each file has its own. Tag delays the
-// instantiation to self_test()'s, after the headers of the file.
+// K = 4, kairn/upward_k.hpp for every other K, under K = 3: it probes K = 3 and K = 5) specializes
+// it with its probes, so that self_test() in a file that includes it checks that file's copies of
+// its operations too. In this unnamed namespace, as self_test(), so that each file has its own. Tag
+// delays the instantiation to self_test()'s, after the headers of the file.
 template <int K, class Tag>
 struct selftest_limbs {
     static bool run(::kairn::Status&) noexcept { return true; }
@@ -2271,7 +2275,9 @@ namespace {
 /// round to nearest outside the upward scope; an operation merged with one before its scope, or moved
 /// below its end; each function on arrays against the operators (kairn/upward2.hpp, "The
 /// self-check"). In a file that includes kairn/upward4.hpp, the same checks of four limbs follow
-/// those of two (kairn/upward4.hpp, "The self-check").
+/// those of two (kairn/upward4.hpp, "The self-check"), and in a file that includes
+/// kairn/upward_k.hpp, those of the generic kernels at K = 3 and K = 5 (kairn/upward_k.hpp, "The
+/// self-check").
 ///
 /// Its limits: it tests its own copies of the operations, not every place where the program uses
 /// them; a compiler can move code in a program where it did not in the self-check's own shapes; on
@@ -2310,6 +2316,7 @@ inline ::kairn::Status self_test() noexcept {
     if (!detail::selftest_arrays<double>(s) || !detail::selftest_arrays<float>(s)) return s;
     if (!detail::selftest_limbs<2, Tag>::run(s)) return s;
     if (!detail::selftest_limbs<4, Tag>::run(s)) return s;
+    if (!detail::selftest_limbs<3, Tag>::run(s)) return s;
     return s;
 }
 

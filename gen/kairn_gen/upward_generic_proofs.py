@@ -3,7 +3,9 @@
 the Rocq model proofs/gen/UpwardKModel.v, the statement of each kernel that has a theorem
 (proofs/gen/UpwardKStatements.v), the audit of those theorems (proofs/gen/UpwardKAudit.v) and their
 claims (gen/claims_upward_k.json). `kairn-gen build` writes the four files and `kairn-gen check`
-compares them (build.outputs); the C++ template of the same description is upward_generic.py's.
+compares them (build.outputs); the C++ template of the same description,
+include/kairn/gen/upward_generic.hpp, is upward_generic_cpp.py's, whose statuses (namespace bounds)
+it prints from proved() and max_k().
 
 What a reader of the proof status needs is here: THEOREMS (kernel name to `file theorem`, as
 upward_k.IEEE_THEOREMS for four limbs), ENTRIES (entry of the C++ template to kernel name),
@@ -85,7 +87,8 @@ MODEL_HEAD = """\
    build). The networks and the kernels as Rocq functions recursive in the number of limbs
    (lists of floats), operation for operation those of gen/kairn_gen/upward_k.py; each Kernel of
    the description printed lane by lane (glang.py, "The projection"). The same description is
-   printed as the C++ template of the kernels (gen/kairn_gen/upward_generic.py, glang_cpp.py).
+   printed as the C++ template of the kernels, include/kairn/gen/upward_generic.hpp
+   (gen/kairn_gen/upward_generic_cpp.py, glang_cpp.py).
    UpwardKStatements.v states what each kernel computes, and UpwardKAudit.v checks the theorems
    (docs/developer/design/upward-k.md, "Every number of limbs").
 
@@ -212,8 +215,8 @@ _BY_NAME = {c.name: c for c in CLAIMS}
 _BY_ENTRY = {c.entry: c for c in CLAIMS}
 
 # The formats of the C++ types the kernels are compiled for: binary64 is `double`, binary32 is
-# `float` (as upward2.FORMATS on the branch that has them).
-FORMATS = (('binary64', 53, 1024), ('binary32', 24, 128))
+# `float` (those of the round-up intervals of two and four limbs).
+FORMATS = upward2.FORMATS
 # The numbers of limbs of the tests (tests/upward_generic): each product's theorem at each, at
 # both formats, the conditions on k computed; and the largest k binary32 allows.
 TESTED_K = (3, 5, 6, 8)

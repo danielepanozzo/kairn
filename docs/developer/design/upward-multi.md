@@ -249,6 +249,18 @@ says more of each, [Decisions](upward-k.md#decisions)):
     every size of the result; not yet in the kernels' statements. The bound is false for the
     generic product from six limbs; five limbs are neither proved nor refuted.
 
+The owner's decisions of 2026-12-10 on the round-up interval of any number of limbs (the four-limb
+page says more of each, [Decisions](upward-k.md#decisions) and
+[Any number of limbs](upward-k.md#any-number-of-limbs)):
+
+25. **Proved for every $k$, the code generated from the same description, nothing unproved
+    shipped** (2026-12-10).
+26. **`Interval<T, K>` for any $K \ge 2$ at compile time** (2026-12-10): `K = 2` and `K = 4` keep
+    their proved kernels and their types unchanged, every other $K \ge 3$ runs the generic code.
+27. **Containment only for the generic product, no width claim** (2026-12-10).
+28. **The first version** (2026-12-10): the sum, the difference, the product and the square, the
+    operations with a number, the functions on arrays, for `float` and `double`.
+
 ## Proposals
 
 Each is made where the page says so; listed here for review.

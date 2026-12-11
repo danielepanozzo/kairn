@@ -445,6 +445,15 @@ if(_objcode_command)
     set_tests_properties(full.objcode.upward4 PROPERTIES TIMEOUT 2400 PROCESSORS 4
       LABELS "full;objcode;upward")
   endif()
+  # objcode.upward_k.K<K> on K = 3 to 8 and -O0 to -O3 (objcode/upward_k.py). Not with MSVC or clang-cl.
+  if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward_k.py")
+    add_test(NAME full.objcode.upward_k
+      COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/objcode/upward_k.py" --cxx "${CMAKE_CXX_COMPILER}"
+        "--flags=${_objcode_flags}" --ks 3,4,5,6,7,8 --levels=-O0,-O1,-O2,-O3 --jobs 4
+        --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward_k")
+    set_tests_properties(full.objcode.upward_k PROPERTIES TIMEOUT 3600 PROCESSORS 4
+      LABELS "full;objcode;upward")
+  endif()
 endif()
 
 # --- The round-up interval of two limbs ---------------------------------------------------------
@@ -493,6 +502,34 @@ if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
     add_test(NAME full.api.upward4.check.float COMMAND kairn-api-upward4-check-float-build 200000 20261209 4)
     set_tests_properties(full.api.upward4.check.float PROPERTIES TIMEOUT 3600 PROCESSORS 4 LABELS "full;api;upward")
   endif()
+endif()
+
+# --- The round-up interval of K limbs -----------------------------------------------------------
+#
+# crosscheck.compiled.upward_k.K<K> on the generator's full sizes (1 000 random requests per kernel,
+# format and form, 200 edge and deep ones), and the exact checks of the type (api.upward_k.check.K<K>
+# and .float.K<K>, K = 3, 5, 6 and 8) on 200 000 cases per class, each on four processors. Not with
+# MSVC or clang-cl.
+if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
+  foreach(_k IN LISTS _upward_k_crosscheck_ks)
+    if(TARGET kairn-gen-upward-generic-runner-k${_k} AND Python3_Interpreter_FOUND)
+      add_test(NAME full.crosscheck.compiled.upward_k.K${_k}
+        COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/crosscheck_upward_k.py" --k ${_k}
+          --runner "upward_k-${_k}" "$<TARGET_FILE:kairn-gen-upward-generic-runner-k${_k}>"
+          --count 1000 --extra 200 --jobs 4)
+      set_tests_properties(full.crosscheck.compiled.upward_k.K${_k} PROPERTIES TIMEOUT 3600 PROCESSORS 4
+        LABELS "full;crosscheck;compiled;upward")
+    endif()
+    foreach(_limb IN ITEMS "" float-)
+      set(_target kairn-api-upward-k-check-${_limb}k${_k}-build)
+      string(REPLACE "-" "." _name "${_limb}")
+      if(TARGET ${_target})
+        add_test(NAME full.api.upward_k.check.${_name}K${_k} COMMAND ${_target} 200000 20261210 4)
+        set_tests_properties(full.api.upward_k.check.${_name}K${_k} PROPERTIES TIMEOUT 3600 PROCESSORS 4
+          LABELS "full;api;upward")
+      endif()
+    endforeach()
+  endforeach()
 endif()
 
 # --- The adversarial search (begin) -------------------------------------------------------------

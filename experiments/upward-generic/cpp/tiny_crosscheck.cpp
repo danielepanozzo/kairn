@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <vector>
 
-#include "tiny.hpp"
+#include "upward_generic_tiny.hpp"   // gen/tests/ since step G5
 
 int main(int argc, char** argv) {
     if (argc < 3) return 2;

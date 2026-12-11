@@ -1890,6 +1890,20 @@ rounded operations or lanes of inputs; U2, U4, U6 and U7 as for one limb. U8, co
 list for the printers, not a refusal: `rules.contraction_products` gives every product that
 reaches a sum other than through `fma_ru` or `fms_ru`, on which the C++ printer puts a barrier.
 
+**Any number of limbs** ([the design page](design/upward-k.md#any-number-of-limbs)). The kernels of
+the round-up interval of `K` limbs for every `K` are not listings of the IR: they are written once,
+for every `K`, in `gen/kairn_gen/upward_generic.desc`, a small subset of Gallina that
+`gen/kairn_gen/glang.py` parses and type-checks, and printed twice, as the Rocq model of the generic
+proofs (`kairn-gen generic`) and as the C++ template `include/kairn/gen/upward_generic.hpp`
+(`gen/kairn_gen/upward_generic_cpp.py` with `glang_cpp.py` and the fixed prelude
+`upward_generic_prelude.hpp`, written by `kairn-gen build`): `Kernels<Ops, K>`, every loop expanded at
+compile time, over the policies of operations of the register forms of `double` and `float` and the
+form of two numbers, with a status per kernel, `T` and `K` (namespace `bounds`, from
+`gen/kairn_gen/upward_generic_proofs.py`) and the operands of the self-check of
+`kairn/upward_k.hpp`, which includes it and no other public header does. The listings that
+`gen/kairn_gen/upward_k.py` traces at any `K` from the same networks are the reference the compiled
+template is compared with, through the interpreter, at two to eight limbs.
+
 ## Kernels of the first wave
 
 Names of values are normative: the Rocq model, the C++ and the proofs use the same ones. Each

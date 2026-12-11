@@ -31,11 +31,12 @@
 
 #include "kairn/upward4.hpp"
 #include "upward_generic.hpp"
-// -DUG_PRINTED (and -Iexperiments/upward-generic/printed): the template printed from the description
-// (step G4, GENERATOR.md) too, its rows beside the prototype's, and its K = 4 kernels checked against
+// -DUG_PRINTED: the template printed from the description (include/kairn/gen/upward_generic.hpp since
+// step G5; GENERATOR.md) too, its rows beside the prototype's, and its K = 4 kernels checked against
 // the shipped ones as the prototype's are.
 #ifdef UG_PRINTED
-#include "upward_generic_printed.hpp"
+#include "kairn/gen/upward_generic.hpp"
+namespace ugp = ::kairn::gen::upward_generic;
 #endif
 
 #pragma STDC FENV_ACCESS ON

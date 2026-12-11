@@ -2449,6 +2449,59 @@ python3 tests/objcode/objcode.py --cxx g++ --flags=-mfma --packed-flags=-mavx2 \
     --upward4 --tier full --jobs 8 --workdir objcode
 ```
 
+### Any number of limbs
+
+The generic kernels of the round-up interval (`include/kairn/gen/upward_generic.hpp`, printed by
+`gen/kairn_gen/upward_generic_cpp.py` from `gen/kairn_gen/upward_generic.desc`; the
+[design page](design/upward-k.md#any-number-of-limbs)), and the type over them,
+`kairn::upward::Interval<T, K>` for `K` = 3 and `K >= 5` in `kairn/upward_k.hpp`. The tests are
+split by `K`, three, five, six and eight limbs in the quick tier, so that each is one CTest test of
+its own, and run with GCC- and Clang-style compilers only, in every job of `build.yml` and
+`full.yml` that runs the two-limb tests:
+
+- **The generator's tests**, `gen/tests/test_upward_generic.py` (the language, the printed model
+  against the hand-written one, both printed files fresh, the structure of the C++: no loop, the
+  barriers, the cold functions, the two copies of the networks) and
+  `gen/tests/test_upward_generic_cxx.py`: the template compiled at two to eight limbs
+  (`gen/tests/upward_generic_runner.cpp`, one test class per `K`) in the four forms of the hardware
+  and over the emulated formats of `gen/tests/upward_generic_tiny.hpp`, its results against the
+  interpreter's run of `upward_k.py`'s listings traced at that `K`, bit for bit, and at four limbs
+  against the shipped kernels.
+- **The compiled kernels against the interpreter**, `crosscheck.compiled.upward_k.K3`, `.K5`, `.K6`
+  and `.K8` (`tests/crosscheck_upward_k.py`, the runner built by CMake at that `K` with the build's
+  compiler and options, on the requests of the generator's test, in every form the target has;
+  `full.crosscheck.compiled.upward_k.K*` with more requests).
+- **The object code**, `objcode.upward_k.K3` and the others (`tests/objcode/upward_k.py` on
+  `tests/objcode/upward_k_unit.cpp`): the seven kernels in each form compiled under
+  `-ffp-contract=off`, `on` and `fast`, the fused multiply-adds, products, sums and negated products
+  of each function counted, no difference allowed (at `-O2` in the quick tier; at three to eight
+  limbs and `-O0` to `-O3` in `full.objcode.upward_k`).
+- **The type**, `tests/api/upward_k/` (`api.upward_k.*`, labels `api` and `upward`): the exact
+  checks of `check.cpp`, the port of four limbs' to any `K`, in exact integer arithmetic on
+  twenty-two classes of random operands and every pair of a list of special values, every operation,
+  member, conversion (to and from one, two and four limbs and another `K`) and function on arrays
+  (`api.upward_k.check.K3`, `.K5`, `.K6`, `.K8` and `.float.K*`; at three and five limbs also in the
+  two-number form, a checked build and AVX2; 200 000 cases per class in `full.api.upward_k.check.*`);
+  the self-check in each form; a scope in one file and the operations in another
+  (`api.upward_k.units`); the reports of a checked build (`api.upward_k.checks`); what must not
+  compile (`api.upward_k.reject.*`: the missing operations, a `K` above the cap and above the
+  products' condition, the implicit conversions, the mixes, and each operation written without
+  the marker against a copy of the generated header in which its kernel is unverified); and the
+  example of the concept page's section, `api.example.concepts_upward_k.*`, under each contraction
+  setting.
+- **The consumer**, `tests/consume/consume_upward_k.cpp`, through `add_subdirectory` and through
+  `find_package`.
+- **The benchmark**, backends `xd3`, `xd5` to `xd8`, `xf3`, `xf5` to `xf8` and their functions on
+  arrays (`xd3a` ...) of `kairn-bench-up-LEVEL` (`bench/xk_type.cpp`, with `KAIRN_BENCH_UPWARD_K`
+  on), checked first as the other backends are.
+
+UPWARD_K_TEST_TIMES
+
+```sh
+python3 gen/kairn-gen test -k test_upward_generic        # the generator's tests, every K
+ctest --test-dir build -R 'upward_k' -j 8                # the type, the crosschecks, the object code
+```
+
 ## The round-up interval's environment
 
 `tests/api/upward/` holds the tests of `kairn/upward.hpp`

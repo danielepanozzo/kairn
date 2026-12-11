@@ -311,10 +311,14 @@ projected onto the two bounds of the interval), and from its table of claims
 the tested sizes) and `gen/claims_upward_k.json`; `build` writes the four files and `check` compares
 them, and they depend on the description only, not on the kernels. Its `THEOREMS`, `proved(kernel,
 k, prec)` and `max_k(kernel, prec)` say what is proved at a size and a precision (the products for
-$k \ge 3$ with $4(k-1)^2 \le 2^p$). The C++ template of the same description is printed by
-`kairn_gen/upward_generic.py` (`kairn-gen generic`, an experiment:
-`experiments/upward-generic/GENERATOR.md`). The design page's "Every number of limbs" says what
-is proved and what is new to trust.
+$k \ge 3$ with $4(k-1)^2 \le 2^p$). The C++ template of the same description,
+`include/kairn/gen/upward_generic.hpp`, the kernels of `kairn/upward_k.hpp`, is printed by
+`kairn_gen/upward_generic_cpp.py` (with `glang_cpp.py` and the fixed prelude
+`upward_generic_prelude.hpp`): `build` writes it and `check` compares it, and `kairn-gen generic`
+writes it alone; its namespace `bounds` is printed from `proved` and `max_k`. How the printers were
+built and measured: `experiments/upward-generic/GENERATOR.md`. The design page's "Every number of
+limbs" says what is proved and what is new to trust, and "Any number of limbs" what the C++ and the
+type add.
 
 ## A fold description
 

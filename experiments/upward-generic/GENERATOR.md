@@ -1,9 +1,18 @@
 # One description, printed as the Rocq model and as the C++ template for any K (steps G4 and G4b)
 
-**EXPERIMENT. Nothing here is part of the library or of its build.** The shipped generated files
-(`include/kairn/gen/`, `proofs/gen/`, `gen/kernels/`) do not change: `python3 gen/kairn-gen check`
-passes as before. The template is written under this directory; where it should go is a proposal
-([6](#6-placement-a-proposal)), not a decision.
+**EXPERIMENT (steps G4 and G4b), now shipped (step G5).** This page records the two steps as they
+were run; since step G5 the template is part of the library, and the names below are the old ones:
+
+| In this page (steps G4, G4b) | Since step G5 |
+|---|---|
+| `printed/upward_generic_printed.hpp`, written by `kairn-gen generic` | `include/kairn/gen/upward_generic.hpp`, written by `kairn-gen build` (`gen/kairn_gen/upward_generic_cpp.py`) and covered by `kairn-gen check`; shipped by `kairn/upward_k.hpp`, the public `kairn::upward::Interval<T, K>` ([docs/developer/design/upward-k.md](../../docs/developer/design/upward-k.md), "Any number of limbs") |
+| namespace `ugp` | `kairn::gen::upward_generic`, everything that computes in an unnamed namespace (internal linkage) |
+| macros `UGP_INLINE`, `UGP_OPAQUE`, ...; `UGP_BARRIER` | `KAIRN_DETAIL_UG_INLINE`, `KAIRN_DETAIL_UG_OPAQUE`, ...; `KAIRN_DETAIL_UPWARD_BARRIER` of `kairn/upward.hpp` |
+| `UGP_FLATTEN_FROM` | `KAIRN_UPWARD_FLATTEN_FROM` (the same values) |
+| `cpp/contraction.py`, `cpp/contraction.cpp` | `tests/objcode/upward_k.py`, `tests/objcode/upward_k_unit.cpp` (CTest `objcode.upward_k.K*`) |
+| `cpp/tiny.hpp` | `gen/tests/upward_generic_tiny.hpp` |
+
+The tools of `cpp/` built with `-DUG_PRINTED` read the shipped header (`cpp/build.sh`).
 
 **Changed by step G7a (2026-12-11).** The Rocq model is no longer printed here: `kairn-gen build`
 prints it as `proofs/gen/UpwardKModel.v` (`gen/kairn_gen/upward_generic_proofs.py`), with the
@@ -11,7 +20,8 @@ statements, the audit and the claims, all compared by `kairn-gen check`, and the
 `make -C proofs` ([G7A-NAMES.md](G7A-NAMES.md)). `printed/GenDefs.v`, `printed/GenDefsSame.v`,
 `printed/check_rocq.sh` and the hand-written `rocq/GenDefs.v` are removed: the proofs compile on the
 printed model itself, so the conversion check has nothing left to compare. `kairn-gen generic`
-prints the C++ template only. Section 2 below, what must be trusted, holds as written; the
+prints the C++ template only, `include/kairn/gen/upward_generic.hpp` since step G5 (which
+`kairn-gen build` writes too). Section 2 below, what must be trusted, holds as written; the
 documentation's version of it is the design page's
 [Every number of limbs](../../docs/developer/design/upward-k.md#every-number-of-limbs). The rest of
 this note is step G4b's, as it was.

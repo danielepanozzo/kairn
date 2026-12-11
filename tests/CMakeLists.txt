@@ -383,6 +383,32 @@ if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/gen/
   endif()
 endif()
 
+# The runners of the generic kernels of K limbs (gen/tests/upward_generic_runner.cpp, -DUG_K=K), for
+# crosscheck.compiled.upward_k.K<K> (tests/crosscheck_upward_k.py) at K = 3, 5, 6 and 8: the kernels of
+# include/kairn/gen/upward_generic.hpp (behind kairn/upward_k.hpp) with this build's compiler and
+# flags and the options of kairn::upward, in the register form and the two-number form of binary64 and
+# binary32 and in the emulated small formats, against the generator's interpreter on the networks at
+# K limbs (40 random requests per kernel, format and form; full.crosscheck.compiled.upward_k.K<K>,
+# 1000). Not with MSVC or clang-cl. At K = 8 about 4 seconds on an Apple M3 Max.
+set(_upward_k_crosscheck_ks 3 5 6 8)
+if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/gen/tests/upward_generic_runner.cpp")
+  foreach(_k IN LISTS _upward_k_crosscheck_ks)
+    set(_target kairn-gen-upward-generic-runner-k${_k})
+    add_executable(${_target} "${PROJECT_SOURCE_DIR}/gen/tests/upward_generic_runner.cpp")
+    target_include_directories(${_target} PRIVATE "${PROJECT_SOURCE_DIR}/gen/tests")
+    target_link_libraries(${_target} PRIVATE kairn::upward kairn::fma)
+    target_compile_options(${_target} PRIVATE ${_warnings})
+    target_compile_definitions(${_target} PRIVATE UG_K=${_k})
+    if(Python3_Interpreter_FOUND)
+      add_test(NAME crosscheck.compiled.upward_k.K${_k}
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/crosscheck_upward_k.py" --k ${_k}
+          --runner "upward_k-${_k}" "$<TARGET_FILE:${_target}>" --jobs 2)
+      set_tests_properties(crosscheck.compiled.upward_k.K${_k} PROPERTIES TIMEOUT 600 PROCESSORS 2
+        LABELS "crosscheck;compiled;upward")
+    endif()
+  endforeach()
+endif()
+
 # --- The emulated formats (begin) ---------------------------------------------------------------
 #
 # tests/emulated/number.hpp is a floating-point type of a format chosen at run time, computed with
@@ -551,6 +577,22 @@ if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/obj
       COMMAND ${_objcode_command} --upward4 --tier quick --jobs 2
         --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward4")
     set_tests_properties(objcode.upward4 PROPERTIES TIMEOUT 1800 PROCESSORS 2 LABELS "objcode;upward")
+  endif()
+  # objcode.upward_k.K<K>, K = 3, 5, 6 and 8: the generic kernels of K limbs (objcode/upward_k.py on
+  # objcode/upward_k_unit.cpp), with -frounding-math at -O2, each under the three contraction
+  # settings, in the policies of the build's form (the register form of double and float, the
+  # two-number form): every kernel's fused multiply-adds, multiplications, additions and negated
+  # multiplications under on and fast exactly those under off (no listing per K is written to gen/,
+  # so the comparison is the check); full.objcode.upward_k, K = 3 to 8 at -O0 to -O3. Not with MSVC
+  # or clang-cl.
+  if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward_k.py")
+    foreach(_k IN ITEMS 3 5 6 8)
+      add_test(NAME objcode.upward_k.K${_k}
+        COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/objcode/upward_k.py" --cxx "${CMAKE_CXX_COMPILER}"
+          "--flags=${_objcode_flags}" --ks ${_k} --levels=-O2 --jobs 2
+          --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward_k${_k}")
+      set_tests_properties(objcode.upward_k.K${_k} PROPERTIES TIMEOUT 900 PROCESSORS 2 LABELS "objcode;upward")
+    endforeach()
   endif()
   message(STATUS "Kairn tests: the object code of every kernel with ${CMAKE_CXX_COMPILER_ID} "
     "(packed: ${_objcode_packed})")
@@ -1720,6 +1762,8 @@ if(KAIRN_UPWARD_TESTS)
     list(APPEND _quick_tests ${_upward2_tests})
     get_property(_upward4_tests DIRECTORY api/upward4 PROPERTY TESTS)
     list(APPEND _quick_tests ${_upward4_tests})
+    get_property(_upward_k_tests DIRECTORY api/upward_k PROPERTY TESTS)
+    list(APPEND _quick_tests ${_upward_k_tests})
   endif()
 endif()
 if(KAIRN_EXPERIMENTAL_TESTS)

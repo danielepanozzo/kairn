@@ -108,7 +108,7 @@ its axioms printed by `rocq/GenAudit.v`), *Admitted* (stated in Rocq, not proved
 | `rocq/build.sh`, `rocq/_CoqProject` | How to check them (from a copy of `proofs/`; see `build.sh`). |
 | `cpp/` | The prototype template `upward_generic.hpp`, the emulated tiny formats, the checkers (exact oracle on tiny formats and on binary64 and binary32, the description's own evaluation, the shipped kernels), the benchmark, the code-size tools; `cpp/README.md` (questions 3 to 5). |
 | `results/` | The logs of the C++ runs ([Runs](#runs)). |
-| `GENERATOR.md`, `printed/` | Steps G4 and G4b: the description `gen/kairn_gen/upward_generic.desc` printed by `python3 gen/kairn-gen generic` as the Rocq model (`printed/GenDefs.v`, equal to `rocq/GenDefs.v` by conversion, the proofs compiled on it unchanged) and as the C++ template for any K (`printed/upward_generic_printed.hpp`, the prototype's results bit for bit, compiled in seconds at every K, `float` in a register too); what must be trusted, the checks, the measurements, the product barrier, the proposed placement. |
+| `GENERATOR.md`, `printed/` | Steps G4 and G4b: the description `gen/kairn_gen/upward_generic.desc` printed by `python3 gen/kairn-gen generic` as the Rocq model (`printed/GenDefs.v`, equal to `rocq/GenDefs.v` by conversion, the proofs compiled on it unchanged) and as the C++ template for any K (`printed/upward_generic_printed.hpp`, since step G5 the shipped `include/kairn/gen/upward_generic.hpp`; the prototype's results bit for bit, compiled in seconds at every K, `float` in a register too); what must be trusted, the checks, the measurements, the product barrier, the proposed placement. |
 
 ## 1. A generic IEEE statement
 

@@ -1,16 +1,16 @@
-// The C++ template of the round-up interval printed from its description (experiments/upward-generic/
-// printed/upward_generic_printed.hpp, step G4; GENERATOR.md there), at K = UG_K limbs, as a runner for
-// test_upward_generic_cxx.py: request lines "KERNEL FORMAT FORM limbs..." on standard input, each
-// written back completed with " -> " and the output limbs zu0 zn0 zu1 zn1 ... (C's %a; "nan" for a
-// NaN). The input limbs are those of x, then of y for a kernel of two states, then t, pair by pair
-// (xu0 xn0 xu1 xn1 ...).
+// The kernels of the round-up interval of K limbs printed from their description
+// (include/kairn/gen/upward_generic.hpp; docs/developer/design/upward-k.md, "Any number of limbs"), at
+// K = UG_K limbs, as a runner for test_upward_generic_cxx.py: request lines "KERNEL FORMAT FORM
+// limbs..." on standard input, each written back completed with " -> " and the output limbs zu0 zn0
+// zu1 zn1 ... (C's %a; "nan" for a NaN). The input limbs are those of x, then of y for a kernel of two
+// states, then t, pair by pair (xu0 xn0 xu1 xn1 ...).
 //
-// KERNEL: add, sub, neg, add_num, mul, mul_num, sqr, mul_special (ugp::Kernels' functions).
-// FORMAT: binary64, binary32, or fp:P:QMIN:QMAX, the emulated format of tiny.hpp of precision P and
-// maximal exponent QMAX + P (Flocq's emax). FORM: register (ugp::RegOps, binary64; ugp::RegOpsF,
-// binary32) or numbers (ugp::NumbersOps of the hardware arithmetic, or of tiny::Arith). The kernels of the hardware formats
-// run under the rounding mode upward, a kairn::upward::Scope around each; the emulated arithmetic
-// under rounding to nearest, its rule.
+// KERNEL: add, sub, neg, add_num, mul, mul_num, sqr, mul_special (the functions of Kernels<Ops, K>).
+// FORMAT: binary64, binary32, or fp:P:QMIN:QMAX, the emulated format of upward_generic_tiny.hpp of
+// precision P and maximal exponent QMAX + P (Flocq's emax). FORM: register (RegOps, binary64; RegOpsF,
+// binary32) or numbers (NumbersOps of the hardware arithmetic, or of tiny::Arith). The kernels of the
+// hardware formats run under the rounding mode upward, a kairn::upward::Scope around each; the
+// emulated arithmetic under rounding to nearest, its rule.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -24,13 +24,14 @@
 #if UG_K == 4
 #include "kairn/upward4.hpp"
 #endif
-#include "tiny.hpp"
-#include "upward_generic_printed.hpp"
+#include "kairn/gen/upward_generic.hpp"
+#include "upward_generic_tiny.hpp"
 
 #ifndef UG_K
 #error "compile with -DUG_K=K, the number of limbs"
 #endif
 constexpr int K = UG_K;
+namespace ugp = kairn::gen::upward_generic;
 
 static bool two_states(const std::string& k) { return k == "add" || k == "sub" || k == "mul" || k == "mul_special"; }
 static bool with_number(const std::string& k) { return k == "add_num" || k == "mul_num"; }

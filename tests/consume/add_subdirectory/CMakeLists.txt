@@ -8,11 +8,13 @@ target_link_libraries(consume_upward PRIVATE kairn::upward kairn::fma)
 # The experimental four-limb number (EXPERIMENTAL, NOT VERIFIED, opt-in).
 add_executable(consume_expansion4 ../consume_expansion4.cpp)
 target_link_libraries(consume_expansion4 PRIVATE kairn::kairn kairn::fma)
-# The round-up intervals of two and four limbs: their headers refuse MSVC (and clang-cl is not
+# The round-up intervals of two, four and K limbs: their headers refuse MSVC (and clang-cl is not
 # tested with them).
 if(NOT MSVC)
   add_executable(consume_upward2 ../consume_upward2.cpp)
   target_link_libraries(consume_upward2 PRIVATE kairn::upward kairn::fma)
   add_executable(consume_upward4 ../consume_upward4.cpp)
   target_link_libraries(consume_upward4 PRIVATE kairn::upward kairn::fma)
+  add_executable(consume_upward_k ../consume_upward_k.cpp)
+  target_link_libraries(consume_upward_k PRIVATE kairn::upward kairn::fma)
 endif()

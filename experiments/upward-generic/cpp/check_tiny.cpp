@@ -37,14 +37,18 @@
 #include <thread>
 #include <vector>
 
-#include "tiny.hpp"
+#include "upward_generic_tiny.hpp"
 #include "upward_generic.hpp"
 
 // -DUG_PRINTED: the kernels judged (and dumped) are those of the template printed from the
-// description (../printed/upward_generic_printed.hpp, step G4; GENERATOR.md), each result also
-// compared bit for bit with the prototype's (a NaN equal to every NaN); a difference fails the run.
+// description (include/kairn/gen/upward_generic.hpp since step G5, before it
+// ../printed/upward_generic_printed.hpp; GENERATOR.md), each result also compared bit for bit with
+// the prototype's (a NaN equal to every NaN); a difference fails the run. Needs -frounding-math with
+// GCC (kairn/upward.hpp, which the printed kernels follow, refuses a build without it).
 #ifdef UG_PRINTED
-#include "upward_generic_printed.hpp"
+#include "kairn/upward.hpp"
+#include "kairn/gen/upward_generic.hpp"
+namespace ugp = ::kairn::gen::upward_generic;
 static std::atomic<long> proto_cases{0}, proto_diffs{0};
 #endif
 

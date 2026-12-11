@@ -41,7 +41,8 @@
 #include "upward_generic.hpp"
 
 // -DUG_PRINTED: the kernels judged (and compared with the shipped ones) are those of the template
-// printed from the description (../printed/upward_generic_printed.hpp, step G4; GENERATOR.md), in
+// printed from the description (include/kairn/gen/upward_generic.hpp since step G5, before it
+// ../printed/upward_generic_printed.hpp; GENERATOR.md), in
 // the same form, each result also compared bit for bit with the prototype's (a NaN equal to every
 // NaN); a difference fails the run. And binary32 in the register form (ugp::RegOpsF, step G4b),
 // which the prototype does not have: compared with the prototype's two-number form of binary32, bit
@@ -50,7 +51,8 @@
 // tests compare that form bit for bit with the interpreter in the NEON form,
 // gen/tests/test_upward_generic_cxx.py).
 #ifdef UG_PRINTED
-#include "upward_generic_printed.hpp"
+#include "kairn/gen/upward_generic.hpp"
+namespace ugp = ::kairn::gen::upward_generic;
 template <class O>
 struct PrintedOps;
 template <>

@@ -149,6 +149,14 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   statements are for every binary format from the kernel's minimum precision on (at most 7 bits),
   so no new proof was needed. Version 0.8.0
   ([measurements](developer/results/bench-upward.md#float-limbs)).
+- **The round-up interval of any number of limbs**, not a milestone ([design](developer/design/upward-k.md#any-number-of-limbs),
+  [concept](concepts/upward.md#any-number-of-limbs)): the opt-in header `kairn/upward_k.hpp`,
+  `kairn::upward::Interval<T, K>` for `float` and `double` and any `K` chosen at compile time (two
+  and four limbs are the types above, unchanged), and its functions on arrays, over generic kernels
+  printed for every `K` from the one description whose Rocq model their statements are about,
+  proved once for every number of limbs: each result is a canonical state that contains the exact
+  one; no statement bounds the width of a result, and none will for the generic product (the
+  owner's decisions 25 to 28 of 2026-12-10).
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on
@@ -170,8 +178,9 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
 - [Concepts](concepts/index.md): what a number of several limbs is, how many digits it has at each
   magnitude, intervals, balls and ball vectors and when to use which, what a guarantee says and how
   it is established, what the library needs of the floating-point environment, arrays, the
-  opt-in round-up intervals of one, two and four limbs, the experimental number of four limbs, and
-  the experimental headers that the round-up interval of four limbs replaced.
+  opt-in round-up intervals of one, two, four and any number of limbs, the experimental number of
+  four limbs, and the experimental headers that the round-up intervals of two and four limbs
+  replaced.
 - [Accurate sums and dot products](tutorials/accurate-sums.md): a tutorial with two-limb numbers
   and balls, on a sum that `double` gets entirely wrong.
 - [The range of a polynomial](tutorials/intervals.md): a tutorial with intervals and balls, on the

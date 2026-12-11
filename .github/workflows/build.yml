@@ -16,9 +16,11 @@
 # kairn/upward2.hpp, the round-up interval of two limbs (api.upward2.*, crosscheck.compiled.upward2,
 # objcode.upward2, consume_upward2; docs/developer/testing.md, "Two limbs"), and those of
 # kairn/upward4.hpp, the round-up interval of four limbs (api.upward4.*, crosscheck.compiled.upward4,
-# objcode.upward4, consume_upward4; its kernels proved since 0.7.0), are among them in the Linux and
-# macOS jobs; with MSVC and clang-cl they are not registered, since the headers refuse MSVC and have
-# never been tested with clang-cl, so no Windows job runs them.
+# objcode.upward4, consume_upward4; its kernels proved since 0.7.0), and those of kairn/upward_k.hpp,
+# the round-up interval of K limbs over the generic kernels (api.upward_k.*,
+# crosscheck.compiled.upward_k.K*, objcode.upward_k.K*, consume_upward_k), are among them in the
+# Linux and macOS jobs; with MSVC and clang-cl they are not registered, since the headers refuse MSVC
+# and have never been tested with clang-cl, so no Windows job runs them.
 name: Build and test
 
 on:

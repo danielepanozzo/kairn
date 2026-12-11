@@ -13,11 +13,13 @@
 #define UG_K 4
 #endif
 
-// -DUG_PRINTED (and -Iexperiments/upward-generic/printed): the functions ug_* are those of the
-// template printed from the description (step G4, GENERATOR.md) in place of the prototype's.
+// -DUG_PRINTED (and -frounding-math with GCC): the functions ug_* are those of the template printed
+// from the description (include/kairn/gen/upward_generic.hpp since step G5; GENERATOR.md) in place
+// of the prototype's.
 #ifdef UG_PRINTED
-#include "upward_generic_printed.hpp"
-using KK = ugp::Kernels<ugp::RegOps, UG_K>;
+#include "kairn/upward.hpp"
+#include "kairn/gen/upward_generic.hpp"
+using KK = ::kairn::gen::upward_generic::Kernels<::kairn::gen::upward_generic::RegOps, UG_K>;
 #else
 using KK = ug::Kernels<ug::RegOps, UG_K>;
 #endif

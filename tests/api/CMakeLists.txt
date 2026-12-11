@@ -1556,17 +1556,18 @@ set_tests_properties(api.constexpr api.environment PROPERTIES LABELS api)
 set(_upward_api_runners "")
 if(KAIRN_UPWARD_TESTS)
   add_subdirectory(upward)
-  # The round-up intervals of two and four limbs, <kairn/upward2.hpp> (upward2/) and
-  # <kairn/upward4.hpp> (upward4/), labels upward and api: with GCC- and Clang-style
-  # compilers only. The headers refuse MSVC; clang-cl, which they do not refuse, has never been
-  # tested with them, so no test is registered with it.
+  # The round-up intervals of two, four and K limbs, <kairn/upward2.hpp> (upward2/),
+  # <kairn/upward4.hpp> (upward4/) and <kairn/upward_k.hpp> (upward_k/), labels upward and api:
+  # with GCC- and Clang-style compilers only. The headers refuse MSVC; clang-cl, which they do not
+  # refuse, has never been tested with them, so no test is registered with it.
   if(_msvc_style)
-    message(STATUS "Kairn tests: no test of kairn/upward2.hpp and kairn/upward4.hpp, the round-up intervals of "
-      "two and four limbs, with ${CMAKE_CXX_COMPILER_ID} in the MSVC style (the headers refuse MSVC; clang-cl is "
-      "not tested)")
+    message(STATUS "Kairn tests: no test of kairn/upward2.hpp, kairn/upward4.hpp and kairn/upward_k.hpp, the "
+      "round-up intervals of two, four and K limbs, with ${CMAKE_CXX_COMPILER_ID} in the MSVC style (the headers "
+      "refuse MSVC; clang-cl is not tested)")
   else()
     add_subdirectory(upward2)
     add_subdirectory(upward4)
+    add_subdirectory(upward_k)
   endif()
 endif()
 # For ../full/upward/CMakeLists.txt: the kernels of the round-up interval that upward/ registers

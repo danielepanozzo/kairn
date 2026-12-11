@@ -21,10 +21,12 @@ see and do not see.
 
 The intervals of two and four limbs of `float` or `double` computed the same way,
 `kairn::upward::Interval<T, 2>` and `kairn::upward::Interval<T, 4>`, are in
-`kairn/upward2.hpp` and `kairn/upward4.hpp`, with these scopes and options ([Two limbs](#two-limbs),
-[Four limbs](#four-limbs)); the rest of this page is about one limb but where those sections say
-otherwise. The four-limb type replaced the experimental four-limb header of versions 0.5.0 and 0.6.0,
-removed in 0.7.0 ([The removed experimental headers](experimental.md#the-removed-experimental-headers)).
+`kairn/upward2.hpp` and `kairn/upward4.hpp`, and those of three and of five or more limbs,
+`kairn::upward::Interval<T, K>`, in `kairn/upward_k.hpp`, with these scopes and options
+([Two limbs](#two-limbs), [Four limbs](#four-limbs), [Any number of limbs](#any-number-of-limbs));
+the rest of this page is about one limb but where those sections say otherwise. The four-limb type
+replaced the experimental four-limb header of versions 0.5.0 and 0.6.0, removed in 0.7.0
+([The removed experimental headers](experimental.md#the-removed-experimental-headers)).
 
 ## What it is for
 
@@ -853,3 +855,151 @@ compile; the compiled kernels against the generator's interpreter, bit for bit, 
 (`crosscheck.compiled.upward4`); the instructions of the compiled kernels (`objcode.upward4`); and a
 consumer project, through `add_subdirectory` and through `find_package`
 ([Testing](../developer/testing.md#four-limbs)).
+
+## Any number of limbs
+
+`kairn/upward_k.hpp`, which includes `kairn/upward4.hpp` (and through it the headers of one and two
+limbs), and which no other header includes, adds the round-up interval of any number of limbs,
+`kairn::upward::Interval<T, K>` with `T` `float` or `double` and `K` a number of limbs chosen at
+compile time, and its functions on arrays on views `kairn::upward::View<T, K>`. `K = 2` and `K = 4`
+are the types above, unchanged (the same classes, the same kernels: including the header changes
+nothing of them); `K = 3` and every `K >= 5` run the *generic kernels* of
+`include/kairn/gen/upward_generic.hpp`, printed as one C++ template for every `K` from the same
+description as the Rocq model that their proofs are about (`gen/kairn_gen/upward_generic.desc`; the
+owner's decisions 25 and 26 of the [design page](../developer/design/upward-k.md#decisions)). Each
+bound is a sum of `K` limbs, about $53K$ bits with `double` and $24K$ with `float`, computed under
+the rounding mode upward with the same scopes, options, checks and rules as one limb (every section
+above holds of it, but where this one says otherwise), and stored as at four limbs: two upper
+expansions of `K` limbs, $u_0, n_0, u_1, n_1, \ldots$ in memory, the same canonical states.
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward_k.cpp:include"
+```
+
+**Which `K`.** `K` is at most `KAIRN_UPWARD_MAX_LIMBS`, 16 by default: the kernels are expanded at
+compile time, and the product's code grows as $K^3$ (the table below); a program that needs more
+defines the macro before the header, the same in every file. Above it, and above the limb count
+for which the product is proved for `T` ($4(K-1)^2 \le 2^p$: `K` at most 2049 with `float`,
+47 453 133 with `double`, far above the cap), the type fails to compile with a message that says
+which limit it hit. The names `Interval<T, 3>` and `Interval<T, K>`, `K >= 5`, are declared by
+`kairn/upward_k.hpp`; naming them without it fails to compile with a message that says to include
+it.
+
+**What it has**, with the names of the types of one, two and four limbs:
+
+- the constructors from one `T` or two (and `from_bounds`), `empty()`, `whole()`, `from_limbs` and
+  `to_limbs`; the exact members `lower()`, `upper()`, `is_empty()`, `is_finite()`,
+  `certainly_positive()`, `certainly_negative()` and `contains_zero()` (the one-limb kernels on the
+  heads, each head the rounding upward of its bound);
+- `+`, `-` and `*` of two intervals and with a `T` on either side, unary `-`, `+=`, `-=` and `*=`,
+  `kairn::upward::sqr(x)`, and `kairn::upward::width(x)` and `radius(x)`, rounded up;
+- the conversions, none implicit, all of the same `T`: `Interval<T, K>(y)` of an interval `y` of one,
+  two or four limbs or of another number of limbs `J`, and `Interval<T, 1>(x)`, `Interval<T, 2>(x)`
+  and `Interval<T, 4>(x)` of an interval `x` of `K` limbs. To more limbs the conversion is exact (zero
+  limbs after the operand's); to fewer limbs it keeps each expansion's first limbs, which is the
+  narrowest interval of that many limbs around the operand (rounded outward: the later limbs are at
+  most zero). Each is moves only, in any mode; that these are their results is argued on the
+  [design page](../developer/design/upward-k.md#any-number-of-limbs), not machine-checked.
+  `kairn::upward::from_interval<K>(d)` of a default `kairn::Interval<T, 2>`, under the mode upward
+  (the four-limb conversion's limbs, then zero limbs or its first `K`), and
+  `kairn::upward::to_interval(x)` to it, under rounding to nearest (the bounds of the first two limbs);
+- the functions on arrays `kairn::upward::add`, `sub` and `mul` on views of `2K` plain arrays,
+  `View<T, K>(u, n, count)` with `u` and `n` two `std::array<T*, K>` (the limbs of the upper bounds,
+  then those of the negated lower bounds), with the rules of one limb
+  ([above](#the-functions-on-arrays)). Each element's result is the operator's, bit for bit: they run
+  the operator's kernel element by element, in a loop of their own inside their own scope, with no
+  SIMD form yet (decision 28 of the design page).
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward_k.cpp:sign"
+```
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward_k.cpp:sign_call"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_upward_k.txt:2:5"
+```
+
+Two limbs cannot give the sign of the cube's $2^{-156}$, three limbs give it exactly; the fifth
+power needs 261 bits, which four limbs, about 212, do not hold (their result contains $-2^{-260}$
+and 0), and six limbs give it exactly.
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward_k.cpp:convert"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_upward_k.txt:6:9"
+```
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward_k.cpp:arrays"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_upward_k.txt:10:11"
+```
+
+The program is
+[`docs/examples/cpp/concepts_upward_k.cpp`](https://github.com/danielepanozzo/kairn/blob/main/docs/examples/cpp/concepts_upward_k.cpp),
+which ctest builds with `kairn::upward` and `kairn::fma` under each contraction setting and whose
+output it compares with the text above (`api.example.concepts_upward_k`).
+
+**What is guaranteed.** Each generic kernel has a statement in the model of IEEE 754 with its
+operations rounded upward, proved once for every number of limbs `k`
+(`proofs/theories/IeeeUpwardK*.v`; the [proofs page](../proofs/index.md)): the sum and the
+difference, the negation and the sum with a number for every $k \ge 2$ at every precision; the
+product of two intervals, the square and the product by a number for every $k \ge 3$ with $4(k-1)^2
+\le 2^p$, which binary32 and binary64 meet at every `K` the type allows. Each operation of the type
+compiles without the marker `kairn::unverified` exactly where its kernel is proved at that `K` and
+`T`. The statements are soundness: the result is canonical, empty exactly when an operand is, and
+contains every value of the operation on members of the operands ($0 \cdot \infty = 0$); a bound is
+finite only where the exact one is within $\Omega$. **They do not say how close the result is to
+the exact one.** For the products none is claimed (the owner's decision 27): the generic product has
+no bound relative to the result from six limbs on, even under the condition of four limbs. For the
+sums, each bound exceeds the exact bound $v$ by at most $D_k(u^k\lvert v\rvert + u^{k+1}(\lvert
+x\rvert + \lvert y\rvert))$, proved in the real model for every $k \ge 3$ (`gadd_excess_mixed`, as
+at [four limbs](#four-limbs)) and not carried to the IEEE statements. The conversions between limb
+counts and the members on the heads have no kernel of their own: they move limbs, and what they
+give is argued, not machine-checked; the functions on arrays are loops of the kernels.
+
+Its limits are those of four limbs: `float` and `double` only; GCC and Clang, on x86-64 with fused
+multiply-add and on AArch64, or the form of two numbers elsewhere; **MSVC is refused**. With GCC the
+kernels of five limbs and more are each compiled as one flattened function, and those of three and
+four limbs inlined into the caller (`KAIRN_UPWARD_FLATTEN_FROM`, 5 with GCC and never with Clang,
+which inlines them at every `K`).
+
+**What it does not have**, as four limbs: division, square root, the hull and the intersection,
+membership and inclusion, the comparisons and relations, `is_whole()` and `certainly_zero()`, the
+member `x.to_interval()`, the functions on arrays of a negation or with a number, an operation that
+mixes two formats or two numbers of limbs; each fails to compile with a message that says so
+(`api.upward_k.reject.*`).
+
+**The self-check.** In a file that includes `kairn/upward_k.hpp` before the call,
+`kairn::upward::self_test()` checks the generic kernels too, after those of one, two and four limbs:
+each of the seven at three and five limbs, `double` and `float`, against the generator's
+interpreter on fixed operands read through volatile objects and called through functions that are
+never inlined, and on the first three of those operands written as literals and inlined; the
+conversions between limb counts; and each function on arrays against the operator, element by
+element.
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_upward_k.cpp:self_test"
+```
+
+**What it costs.** UPWARD_K_COSTS
+
+**What is tested**, in the quick tier with the label `upward`: the exact checks of every operation,
+member, conversion and function on arrays at three, five, six and eight limbs, `double` and `float`,
+on random operands of twenty-two classes and on every pair of a list of special values, in exact
+integer arithmetic (`api.upward_k.check.K3` and the others; in the two-number form and in a checked
+build at three and five limbs; on 200 000 cases per class in the full tier); the self-check in each
+form; a scope in one file and the operations in another; the reports of a checked build; what must not
+compile; the compiled generic kernels against the generator's interpreter, bit for bit
+(`crosscheck.compiled.upward_k.K3` and the others); the instructions of the compiled kernels, no
+contraction under any setting (`objcode.upward_k.K3` and the others); and a consumer project
+([Testing](../developer/testing.md#any-number-of-limbs)). The generator's suite compiles the
+template at two to eight limbs with each compiler and compares it with the interpreter, and at four
+limbs with the shipped kernels, bit for bit.

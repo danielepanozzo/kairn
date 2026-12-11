@@ -1,22 +1,24 @@
-"""The round-up interval for any number of limbs printed from one description (step G4 of the
-generic-k work, experiments/upward-generic/GENERATOR.md): gen/kairn_gen/upward_generic.desc in the
-language of glang.py, printed as the Rocq model proofs/gen/UpwardKModel.v with its statements, audit
-and claims (upward_generic_proofs.py, written by kairn-gen build) and as a C++ template
-(glang_cpp.py, under experiments/upward-generic/printed/).
+"""The round-up interval for any number of limbs printed from one description
+(docs/developer/design/upward-k.md, "Any number of limbs", experiments/upward-generic/GENERATOR.md):
+gen/kairn_gen/upward_generic.desc in the language of glang.py, printed as the Rocq model
+proofs/gen/UpwardKModel.v with its statements, audit and claims (upward_generic_proofs.py, written by
+kairn-gen build) and as the C++ kernels of include/kairn/gen/upward_generic.hpp (glang_cpp.py,
+upward_generic_cpp.py), which kairn/upward_k.hpp ships.
 
 - The language: the parser, the checker and the printer of Rocq on small descriptions, and their
   refusals (each with its line).
 - The Rocq model: printing then parsing gives the same trees; the printed template is the one
-  `kairn-gen generic` writes.
+  `kairn-gen generic` and `kairn-gen build` write.
 - The proof files: a statement for every kernel of the template's entries but the slow path, each
   with the variables its kernel takes in the model; the audit checks exactly THEOREMS, at both
   formats, and the products at the tested k and at binary32's largest k (the one the hand-written
   negative control proofs/audit/UpwardKBoundary.v pairs with the next, refused); the claims and
   proved/max_k agree.
-- The C++ template: no loop (every recursion on a list a recursion on its length, a template argument;
+- The C++ kernels: no loop (every recursion on a list a recursion on its length, a template argument;
   every map and fold a pack expansion), each product behind its opaque barrier (rule U8), each sign
   change behind a barrier, the cold functions, the pin and the barriers of the entry points (rule U4'),
-  and the branches of the kernels (the slow path computed only where it is taken).
+  and the branches of the kernels (the slow path computed only where it is taken); the statuses
+  (namespace bounds) those of upward_generic_proofs.py; the stored results of the self-check.
 - upward_k.py at every k: the networks traced at k = 2..8 (listing_at) run by the interpreter give the
   values of the module's own evaluation (evaluate), so that the listings the C++ tests compare the
   template with (test_upward_generic_cxx.py) are the module's networks.
@@ -29,7 +31,7 @@ import re
 import unittest
 
 import common
-from kairn_gen import glang, interp, ir, upward_generic, upward_generic_proofs, upward_k
+from kairn_gen import glang, interp, ir, upward_generic, upward_generic_cpp, upward_generic_proofs, upward_k
 
 OPS = ('add', 'sub', 'neg', 'add_num', 'mul', 'mul_num', 'sqr', 'mul_special')
 
@@ -139,7 +141,7 @@ class RocqModel(unittest.TestCase):
         self.assertEqual(plain(glang.definitions(glang.parse(out, '<printed>'))), plain(glang.definitions(proj)))
 
     def test_the_printed_files_are_fresh(self):
-        """experiments/upward-generic/printed holds what kairn-gen generic writes (the template; the
+        """include/kairn/gen/upward_generic.hpp holds what kairn-gen generic writes (the template; the
         Rocq files are kairn-gen build's, which test_check.py compares)."""
         for rel, text in upward_generic.outputs(common.ROOT).items():
             with self.subTest(rel=rel):
@@ -150,7 +152,9 @@ class RocqModel(unittest.TestCase):
 class CxxTemplate(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.text = upward_generic.cxx_template()
+        cls.header = upward_generic_cpp.header()
+        # The prelude, the policies and the kernels, without the statuses and the self-check.
+        cls.text = cls.header[:cls.header.index('namespace kairn::gen::upward_generic::bounds {')]
         start = cls.text.index('template <class Ops>\nstruct Net {')
         second = cls.text.index('template <class Ops>\nstruct NetF {')
         cls.net = cls.text[start:second]
@@ -161,6 +165,12 @@ class CxxTemplate(unittest.TestCase):
         self.assertIsNotNone(m, name)
         return m.group(0)
 
+    def test_the_header_is_fresh(self):
+        """include/kairn/gen/upward_generic.hpp holds what kairn-gen build writes (also kairn-gen
+        check's)."""
+        self.assertEqual(read(os.path.join(common.ROOT, upward_generic_cpp.PATH)), self.header,
+                         f'{upward_generic_cpp.PATH} is stale: run python3 gen/kairn-gen build')
+
     def test_no_loop(self):
         """Every loop of the model expanded at compile time: no for, while or pragma in the printed
         networks and kernels, nor in the prelude's helpers."""
@@ -169,6 +179,60 @@ class CxxTemplate(unittest.TestCase):
         self.assertNotIn('#pragma unroll', code)
         self.assertNotIn('#pragma GCC unroll', code)
 
+    def test_linkage(self):
+        """Everything that computes in an unnamed namespace (internal linkage, rule U3 of the
+        shipped kernels), and no name of the experiment left."""
+        self.assertNotIn('ugp', self.header)
+        self.assertNotIn('UGP_', self.header)
+        outside, anonymous = set(), False
+        for line in self.text.splitlines():
+            if line == 'namespace {':
+                anonymous = True
+            elif line == '}  // namespace':
+                anonymous = False
+            elif not anonymous:
+                m = re.match(r'(?:struct|class|using|inline \w+|static \w+) (\w+)', line)
+                if m:
+                    outside.add(m.group(1))
+        self.assertEqual(outside, {'Two', 'Mask2', 'pair'})
+
+    def test_statuses(self):
+        """The struct of each kernel in namespace bounds says what upward_generic_proofs.py says: the
+        sums at every K >= 2, the products at K >= 3 under 4 (K - 1)^2 <= 2^p; max_limbs the products'
+        largest K."""
+        b = self.header[self.header.index('namespace kairn::gen::upward_generic::bounds {'):]
+        for op, kernel in upward_generic_proofs.ENTRIES.items():
+            if kernel == 'mul_special_k':
+                continue
+            for ctype, prec in upward_generic_cpp.PRECISION.items():
+                with self.subTest(op=op, ctype=ctype):
+                    m = re.search(rf'struct {kernel}<{ctype}, K> {{\n    static constexpr bool proved = (.*?);\n', b)
+                    self.assertIsNotNone(m)
+                    cond = m.group(1).replace('&&', 'and')
+                    for k in (2, 3, 4, 5, 8, 16, 2048, 2049, 2050, 47453133, 47453134):
+                        self.assertEqual(eval(cond, {'K': k}), upward_generic_proofs.proved(kernel, k, prec), k)
+        for fmt, prec in upward_generic_cpp.PRECISION.items():
+            m = upward_generic_proofs.max_k('upward_mul_k', prec)
+            self.assertIn(str(m), b, fmt)
+            self.assertTrue(upward_generic_proofs.proved('upward_mul_k', m, prec))
+            self.assertFalse(upward_generic_proofs.proved('upward_mul_k', m + 1, prec))
+            self.assertFalse(upward_generic_proofs.proved('upward_mul_k', 2, prec))
+            self.assertTrue(upward_generic_proofs.proved('upward_add_k', 2, prec))
+            self.assertTrue(upward_generic_proofs.proved('upward_add_k', 10 ** 9, prec))
+
+    def test_selftest(self):
+        """The stored results: each kernel at K = 3 and 5, for double and float, read through volatile
+        objects (through entry points never inlined) and written as literals."""
+        s = self.header[self.header.index('namespace kairn::gen::upward_generic::selftest {'):]
+        for op, _, _, _ in upward_generic_cpp.KERNELS:
+            for k in upward_generic_cpp.SELFTEST_K:
+                for ctype in ('double', 'float'):
+                    with self.subTest(op=op, k=k, ctype=ctype):
+                        self.assertIn(f'inline const char* upward_{op}_k{k}_{ctype}() noexcept', s)
+                        self.assertIn(f'inline const char* upward_{op}_k{k}_{ctype}_literal() noexcept', s)
+        self.assertIn('run_volatile_k()', s)
+        self.assertIn('run_literal_k()', s)
+
     def test_barriers(self):
         """Each product (mul_ru) is the policy's mulo, behind its opaque barrier (rule U8); fneg its
         neg, behind a barrier; the cold functions are the guard's fallback and the slow path of the
@@ -176,29 +240,29 @@ class CxxTemplate(unittest.TestCase):
         and puts its outputs behind a barrier (rule U4')."""
         self.assertNotRegex(self.net, r'Ops::mul\(')
         self.assertRegex(self.net, r'Ops::mulo\(')
-        cold = re.findall(r'static UGP_COLD auto (\w+)\(', self.net)
+        cold = re.findall(r'static KAIRN_DETAIL_UG_COLD auto (\w+)\(', self.net)
         self.assertEqual(sorted(cold), ['guard', 'mul_special_k'])
         for name in cold:
             body = self.member(name)
-            self.assertIn('ugp::bar<Ops>(ug_r);', body)
+            self.assertIn('upward_generic::bar<Ops>(ug_r);', body)
         kernels_i = self.text[self.text.index('struct KernelsI {'):self.text.index('struct KernelsF ')]
-        kernels_f = self.text[self.text.index('struct KernelsF '):]
-        for name, _, args, rounds in upward_generic.ENTRIES:
-            for kernels, head in ((kernels_i, 'UGP_INLINE'), (kernels_f, 'UGP_ENTRY_F')):
+        kernels_f = self.text[self.text.index('struct KernelsF '):self.text.index('struct Kernels :')]
+        for name, _, args, rounds in upward_generic_cpp.ENTRIES:
+            for kernels, head in ((kernels_i, 'KAIRN_DETAIL_UG_INLINE'), (kernels_f, 'KAIRN_DETAIL_UG_ENTRY_F')):
                 m = re.search(rf'static {head} St {name}\(.*?\n    }}', kernels, re.S)
                 with self.subTest(entry=name, head=head):
-                    if head == 'UGP_ENTRY_F' and not rounds:
+                    if head == 'KAIRN_DETAIL_UG_ENTRY_F' and not rounds:
                         self.assertIsNone(m)     # KernelsI's, forced inline
                         continue
                     body = m.group(0)
                     if rounds:
-                        self.assertIn('ugp::bar<Ops>(x);', body)
-                        self.assertIn('ugp::bar<Ops>(z);', body)
-                        self.assertLess(body.index('ugp::bar<Ops>(x);'), body.index('St z ='))
+                        self.assertIn('upward_generic::bar<Ops>(x);', body)
+                        self.assertIn('upward_generic::bar<Ops>(z);', body)
+                        self.assertLess(body.index('upward_generic::bar<Ops>(x);'), body.index('St z ='))
                     else:
-                        self.assertNotIn('ugp::bar', body)
+                        self.assertNotIn('upward_generic::bar', body)
         for line in self.text.splitlines():
-            if 'static UGP_INLINE V neg(V a)' in line:
+            if 'static KAIRN_DETAIL_UG_INLINE V neg(V a)' in line:
                 break
         else:
             self.fail('no neg in the policies')
@@ -207,17 +271,17 @@ class CxxTemplate(unittest.TestCase):
         # on arm64); an absolute value without one only as the operand of a comparison; the one that
         # reaches a rounded operation, |t| of the product with a number, the pinned one.
         for op in ('neg', 'abs_bar'):
-            bodies = re.findall(rf'static UGP_INLINE V {op}\(V a\) \{{(.*?)\n    \}}', self.text, re.S)
+            bodies = re.findall(rf'static KAIRN_DETAIL_UG_INLINE V {op}\(V a\) \{{(.*?)\n    \}}', self.text, re.S)
             self.assertEqual(len(bodies), 5, op)
             for b in bodies:
-                self.assertRegex(b, r'UGP_BARRIER\(r\)|barrier\(r\)')
+                self.assertRegex(b, r'KAIRN_DETAIL_UPWARD_BARRIER\(r\)|barrier\(r\)')
         for m in re.finditer(r'Ops::abs\(', self.net):
             self.assertRegex(self.net[m.start() - 9:m.start()], r'Ops::l[et]\($|, $', self.net[m.start() - 60:m.end()])
         self.assertIn('auto ta = Ops::abs_bar(t);', self.member('upward_mul_num_k'))
 
     def test_two_copies(self):
         """NetF is Net line for line but for the heads of its functions (plain inline, the cold ones
-        flattening); Kernels<Ops, K> is KernelsI below UGP_FLATTEN_FROM, KernelsF from it."""
+        flattening); Kernels<Ops, K> is KernelsI below KAIRN_UPWARD_FLATTEN_FROM, KernelsF from it."""
         def body(text):
             lines = text.splitlines()
             return lines[2:lines.index('};')]
@@ -227,12 +291,13 @@ class CxxTemplate(unittest.TestCase):
         for x, y in zip(a, b):
             if x != y:
                 heads += 1
-                self.assertEqual(y.replace('UGP_NET_F', 'UGP_INLINE').replace('UGP_COLD_F', 'UGP_COLD'), x)
-        self.assertEqual(heads, len(re.findall(r'^    static UGP_(?:INLINE|COLD) auto ', self.net, re.M)))
-        self.assertIn('struct Kernels : std::conditional_t<(K < UGP_FLATTEN_FROM), KernelsI<Ops, K>, '
+                self.assertEqual(y.replace('KAIRN_DETAIL_UG_NET_F', 'KAIRN_DETAIL_UG_INLINE')
+                                  .replace('KAIRN_DETAIL_UG_COLD_F', 'KAIRN_DETAIL_UG_COLD'), x)
+        self.assertEqual(heads, len(re.findall(r'^    static KAIRN_DETAIL_UG_(?:INLINE|COLD) auto ', self.net, re.M)))
+        self.assertIn('struct Kernels : std::conditional_t<(K < KAIRN_UPWARD_FLATTEN_FROM), KernelsI<Ops, K>, '
                       'KernelsF<Ops, K>>', self.text)
-        self.assertIn('#define UGP_FLATTEN_FROM 5', self.text)
-        self.assertIn('#define UGP_FLATTEN_FROM 1000', self.text)
+        self.assertIn('#define KAIRN_UPWARD_FLATTEN_FROM 5', self.text)
+        self.assertIn('#define KAIRN_UPWARD_FLATTEN_FROM 1000', self.text)
 
     def test_path_facts(self):
         """A branch on a scalar that the branches around it fix is no branch: the product computes
@@ -245,7 +310,7 @@ class CxxTemplate(unittest.TestCase):
     def test_references(self):
         """The parameters of the networks by const reference (the cold functions' by value, pinned),
         the fields of tuples and the elements of lists bound by reference: no array copied."""
-        for m in re.finditer(r'^    static UGP_(INLINE|COLD) auto \w+\(([^)]*)\)', self.net, re.M):
+        for m in re.finditer(r'^    static KAIRN_DETAIL_UG_(INLINE|COLD) auto \w+\(([^)]*)\)', self.net, re.M):
             for prm in m.group(2).split(', '):
                 self.assertTrue(prm.startswith('auto ' if m.group(1) == 'COLD' else 'const auto& '), m.group(0))
         self.assertRegex(self.net, r'const auto& \w+ = ug_t\d+\._1;')

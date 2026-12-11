@@ -6,9 +6,10 @@
     python3 gen/kairn-gen test      the generator's own tests (--full for the long sizes)
     python3 gen/kairn-gen interp    the exact interpreter, as a runner: request lines on standard
                                     input, completed lines on standard output
-    python3 gen/kairn-gen generic   the round-up interval for any number of limbs, printed from its
-                                    description as a C++ template (an experiment; --check: fail if
-                                    stale); build prints its Rocq model, statements and audit
+    python3 gen/kairn-gen generic   the C++ template of the round-up interval for any number of limbs,
+                                    include/kairn/gen/upward_generic.hpp, alone (--check: fail if
+                                    stale); build prints it too, with its Rocq model, statements,
+                                    audit and claims
 """
 import argparse
 import fnmatch
@@ -119,7 +120,9 @@ def _shard(text):
 
 
 def cmd_generic(args):
-    # The experiment of step G4 (experiments/upward-generic/GENERATOR.md): not part of build or check.
+    # The C++ template printed from gen/kairn_gen/upward_generic.desc,
+    # include/kairn/gen/upward_generic.hpp (upward_generic_cpp.py), alone: build writes it too, with
+    # the Rocq model, statements, audit and claims of the same description (upward_generic_proofs.py).
     from kairn_gen import upward_generic
     try:
         outs = upward_generic.outputs(ROOT)
@@ -161,8 +164,8 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('build', help='regenerate every generated file').set_defaults(run=cmd_build)
     sub.add_parser('check', help='fail if a generated file is stale').set_defaults(run=cmd_check)
-    g = sub.add_parser('generic', help='print the round-up interval for any number of limbs from its '
-                                       'description (an experiment: experiments/upward-generic/printed)')
+    g = sub.add_parser('generic', help='print the Rocq model of the round-up interval for any number of '
+                                       'limbs from its description (experiments/upward-generic/printed)')
     g.add_argument('--check', action='store_true', help='fail if a printed file is stale')
     g.set_defaults(run=cmd_generic)
     t = sub.add_parser('test', help="the generator's own tests")

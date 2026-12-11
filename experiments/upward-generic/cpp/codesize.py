@@ -22,7 +22,9 @@ UBRANCH = re.compile(r'^(jmp[a-z]*|b)$')
 RET = re.compile(r'^(ret[a-z]*|retq)$')
 CALL = re.compile(r'^(call[a-z]*|bl)$')
 STACK = re.compile(r'\((%rsp|%rbp)\)|\(%rsp,|\[sp\b|\[x29\b')
-ENTRY = re.compile(r'_?_ZN3ugp8Kernels[IF]I.*?EE(\d+)')   # ugp::Kernels<Ops, K>::NAME, mangled
+# kairn::gen::upward_generic::(anonymous namespace)::Kernels<Ops, K>::NAME, mangled (ugp:: before
+# step G5)
+ENTRY = re.compile(r'_?_ZN(?:3ugp|5kairn3gen14upward_generic12_GLOBAL__N_1)8Kernels[IF]I.*?EE(\d+)')
 RELOC = re.compile(r'^\s*[0-9a-f]+:\s+(R_[A-Z0-9_]+|ARM64_RELOC_[A-Z0-9_]+)\s+(\S+?)(?:[-+]0x[0-9a-f]+)?\s*$')
 NORETURN = re.compile(r'^_*stack_chk_fail$')
 
