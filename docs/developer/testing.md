@@ -4380,9 +4380,9 @@ system and processor, in `generator.yml`, which ran it already inside the whole 
 of the reference script also run in `checks.yml`, beside the pages they test, as before: they take
 seconds there, and that job is the one that reports on the documentation.
 
-**Failures that a rerun did not repeat.** Six, all in the generator's suite on the hosted macOS
+**Failures that a rerun did not repeat.** Seven, all in the generator's suite on the hosted macOS
 runner, all in an x86-64 build of a test's runner run under Rosetta; those of 2026-11-22 at 05:18
-UTC and of 2026-12-10 are at the end of this paragraph. Of the other four, the first three were in
+UTC, of 2026-12-10 and of 2026-12-11 are at the end of this paragraph. Of the other four, the first three were in
 the runner's own conversions between `float` and `double`, not in a kernel, the fourth not known. On
 2026-11-20, in the build `c++ -arch x86_64 -mavx2 -mfma -O0 -ffp-contract=off`, the scalar runner
 printed `nan` for one
@@ -4440,4 +4440,10 @@ packed builds), and one at `-O2 -ffp-contract=fast`; four in `test_bv`; and wher
 known (four of the six), it is a conversion between `float` and `double` in the runner's own code,
 never a kernel's result. They ran on three images of the runner (20261104.0514.1,
 20261118.0550.1 four times, 20261207.0585.1). Not reproduced and not explained; the tests are
-unchanged.
+unchanged. On 2026-12-11, in pull request 58, the second of the three macOS jobs ("macOS arm64,
+Apple clang (scalar and NEON), 2 of 3") failed in `test_maps.Cxx.test_every_build`, in the build
+`c++ -arch x86_64 -mfma -O0 -ffp-contract=off` under Rosetta: one case of its requests
+(`scale_2_entry`, `binary64`, `lanes:2`) differed from the interpreter. The job, run again on the
+same commit, passed. It too was in the scalar runner of `gen/tests/runner.cpp`, in its build at
+`-O0 -ffp-contract=off` (the sixth of the seven there, the second in `test_maps`); where its fault
+lies is not known. The tests are unchanged.
