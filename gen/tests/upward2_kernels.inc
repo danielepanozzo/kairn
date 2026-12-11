@@ -2,10 +2,10 @@
 // The kernels of the round-up interval of two limbs that gen/tests/upward2_runner.cpp runs:
 // name, input and output kinds (l: limb, m: mask), the call; then the array forms
 // (KAIRN_UPWARD2_ARRAY): name, the number of arrays read, of numbers and of arrays written, the
-// call. Requires the rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+// call. T is the limb type and P its pair. Requires the rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
 KAIRN_UPWARD2_KERNEL(upward_add_2, "llllllll", "llll", 'u', P zh_; P zl_; upward_add_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), pair_make(in[4], in[5]), pair_make(in[6], in[7]), zh_, zl_); out[0] = pair_upper(zh_); out[1] = pair_nlower(zh_); out[2] = pair_upper(zl_); out[3] = pair_nlower(zl_);)
 KAIRN_UPWARD2_KERNEL(upward_add_num_2, "lllll", "llll", 'u', P zh_; P zl_; upward_add_num_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), in[4], zh_, zl_); out[0] = pair_upper(zh_); out[1] = pair_nlower(zh_); out[2] = pair_upper(zl_); out[3] = pair_nlower(zl_);)
-KAIRN_UPWARD2_KERNEL(upward_bounds_2, "llll", "ll", 'u', double zl_; double zu_; upward_bounds_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), zl_, zu_); out[0] = zl_; out[1] = zu_;)
+KAIRN_UPWARD2_KERNEL(upward_bounds_2, "llll", "ll", 'u', T zl_; T zu_; upward_bounds_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), zl_, zu_); out[0] = zl_; out[1] = zu_;)
 KAIRN_UPWARD2_KERNEL(upward_empty_2, "llll", "m", 'u', bool m_; upward_empty_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), m_); mo[0] = m_;)
 KAIRN_UPWARD2_KERNEL(upward_from_upward1_2, "ll", "llll", 'u', P zh_; P zl_; upward_from_upward1_2(pair_make(in[0], in[1]), zh_, zl_); out[0] = pair_upper(zh_); out[1] = pair_nlower(zh_); out[2] = pair_upper(zl_); out[3] = pair_nlower(zl_);)
 KAIRN_UPWARD2_KERNEL(upward_make_2, "ll", "llll", 'u', P zh_; P zl_; upward_make_2(in[0], in[1], zh_, zl_); out[0] = pair_upper(zh_); out[1] = pair_nlower(zh_); out[2] = pair_upper(zl_); out[3] = pair_nlower(zl_);)
@@ -16,12 +16,12 @@ KAIRN_UPWARD2_KERNEL(upward_mul_sel2_2, "llllllll", "llll", 'u', P zh_; P zl_; u
 KAIRN_UPWARD2_KERNEL(upward_neg_2, "llll", "llll", 'u', P zh_; P zl_; upward_neg_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), zh_, zl_); out[0] = pair_upper(zh_); out[1] = pair_nlower(zh_); out[2] = pair_upper(zl_); out[3] = pair_nlower(zl_);)
 KAIRN_UPWARD2_KERNEL(upward_negative_2, "llll", "m", 'u', bool m_; upward_negative_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), m_); mo[0] = m_;)
 KAIRN_UPWARD2_KERNEL(upward_positive_2, "llll", "m", 'u', bool m_; upward_positive_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), m_); mo[0] = m_;)
-KAIRN_UPWARD2_KERNEL(upward_radius_2, "llll", "l", 'u', double r_; upward_radius_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), r_); out[0] = r_;)
+KAIRN_UPWARD2_KERNEL(upward_radius_2, "llll", "l", 'u', T r_; upward_radius_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), r_); out[0] = r_;)
 KAIRN_UPWARD2_KERNEL(upward_sqr_2, "llll", "llll", 'u', P zh_; P zl_; upward_sqr_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), zh_, zl_); out[0] = pair_upper(zh_); out[1] = pair_nlower(zh_); out[2] = pair_upper(zl_); out[3] = pair_nlower(zl_);)
 KAIRN_UPWARD2_KERNEL(upward_sub_2, "llllllll", "llll", 'u', P zh_; P zl_; upward_sub_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), pair_make(in[4], in[5]), pair_make(in[6], in[7]), zh_, zl_); out[0] = pair_upper(zh_); out[1] = pair_nlower(zh_); out[2] = pair_upper(zl_); out[3] = pair_nlower(zl_);)
-KAIRN_UPWARD2_KERNEL(upward_to_interval_2, "llll", "llll", 'n', double zl0_; double zl1_; double zu0_; double zu1_; upward_to_interval_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), zl0_, zl1_, zu0_, zu1_); out[0] = zl0_; out[1] = zl1_; out[2] = zu0_; out[3] = zu1_;)
+KAIRN_UPWARD2_KERNEL(upward_to_interval_2, "llll", "llll", 'n', T zl0_; T zl1_; T zu0_; T zu1_; upward_to_interval_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), zl0_, zl1_, zu0_, zu1_); out[0] = zl0_; out[1] = zl1_; out[2] = zu0_; out[3] = zu1_;)
 KAIRN_UPWARD2_KERNEL(upward_to_upward1_2, "llll", "ll", 'u', P z_; upward_to_upward1_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), z_); out[0] = pair_upper(z_); out[1] = pair_nlower(z_);)
-KAIRN_UPWARD2_KERNEL(upward_width_2, "llll", "l", 'u', double w_; upward_width_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), w_); out[0] = w_;)
+KAIRN_UPWARD2_KERNEL(upward_width_2, "llll", "l", 'u', T w_; upward_width_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), w_); out[0] = w_;)
 KAIRN_UPWARD2_KERNEL(upward_zero_2, "llll", "m", 'u', bool m_; upward_zero_2(pair_make(in[0], in[1]), pair_make(in[2], in[3]), m_); mo[0] = m_;)
 KAIRN_UPWARD2_KERNEL(upward_from_interval_2, "llll", "llll", 'u', P zh_; P zl_; upward_from_interval_2(in[0], in[1], in[2], in[3], zh_, zl_); out[0] = pair_upper(zh_); out[1] = pair_nlower(zh_); out[2] = pair_upper(zl_); out[3] = pair_nlower(zl_);)
 #if defined(KAIRN_UPWARD2_ARRAY)

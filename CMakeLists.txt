@@ -20,7 +20,7 @@ cmake_minimum_required(VERSION 3.18...3.21)
 # kairn/experimental/ are removed (include/kairn/version.hpp says what each version has); not a
 # release.
 project(kairn
-  VERSION 0.7.0
+  VERSION 0.8.0
   DESCRIPTION "Floating-point expansions with interval and ball arithmetic"
   LANGUAGES CXX)
 

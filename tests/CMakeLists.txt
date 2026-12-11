@@ -540,11 +540,13 @@ if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/obj
   endif()
   # objcode.upward4: the same of the kernels of four limbs (objcode/upward4_unit.cpp, objcode.py
   # --upward4; proved), the guards' cold fallbacks called where gen/objcode_upward4.json lists them.
+  # With the functions of float beside those of double it took 306 s with GCC 13 on an AMD EPYC
+  # 7452 (206 s for double alone), and hosted runners are slower: hence the timeout.
   if(KAIRN_UPWARD_TESTS AND NOT _msvc_style AND EXISTS "${PROJECT_SOURCE_DIR}/tests/objcode/upward4_unit.cpp")
     add_test(NAME objcode.upward4
       COMMAND ${_objcode_command} --upward4 --tier quick --jobs 2
         --workdir "${CMAKE_CURRENT_BINARY_DIR}/objcode/upward4")
-    set_tests_properties(objcode.upward4 PROPERTIES TIMEOUT 900 PROCESSORS 2 LABELS "objcode;upward")
+    set_tests_properties(objcode.upward4 PROPERTIES TIMEOUT 1800 PROCESSORS 2 LABELS "objcode;upward")
   endif()
   message(STATUS "Kairn tests: the object code of every kernel with ${CMAKE_CXX_COMPILER_ID} "
     "(packed: ${_objcode_packed})")

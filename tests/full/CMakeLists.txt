@@ -450,8 +450,9 @@ endif()
 # --- The round-up interval of two limbs ---------------------------------------------------------
 #
 # crosscheck.compiled.upward2 of tests/CMakeLists.txt on the generator's full sizes (6 000 random
-# requests per kernel, 3 000 per composition), and the exact checks of the type (api.upward2.check)
-# on 1 000 000 cases per class, each on four processors. Not with MSVC or clang-cl.
+# requests per kernel, 3 000 per composition), and the exact checks of the type (api.upward2.check,
+# and api.upward2.check.float of Interval<float, 2>) on 1 000 000 cases per class, each on four
+# processors. Not with MSVC or clang-cl.
 if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
   if(_upward2_compiled AND Python3_Interpreter_FOUND)
     add_test(NAME full.crosscheck.compiled.upward2
@@ -464,13 +465,18 @@ if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
     add_test(NAME full.api.upward2.check COMMAND kairn-api-upward2-check-build 1000000 20261209 4)
     set_tests_properties(full.api.upward2.check PROPERTIES TIMEOUT 3600 PROCESSORS 4 LABELS "full;api;upward")
   endif()
+  if(TARGET kairn-api-upward2-check-float-build)
+    add_test(NAME full.api.upward2.check.float COMMAND kairn-api-upward2-check-float-build 1000000 20261209 4)
+    set_tests_properties(full.api.upward2.check.float PROPERTIES TIMEOUT 3600 PROCESSORS 4 LABELS "full;api;upward")
+  endif()
 endif()
 
 # --- The round-up interval of four limbs ---------------------------------------------------------
 #
 # crosscheck.compiled.upward4 on the generator's full sizes (3 000 random requests per kernel, 2 000
-# per composition), and the exact checks of the type (api.upward4.check) on 200 000 cases per class
-# (22 classes), each on four processors. Not with MSVC or clang-cl.
+# per composition), and the exact checks of the type (api.upward4.check, and api.upward4.check.float
+# of Interval<float, 4>) on 200 000 cases per class (22 classes), each on four processors. Not with
+# MSVC or clang-cl.
 if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
   if(_upward4_compiled AND Python3_Interpreter_FOUND)
     add_test(NAME full.crosscheck.compiled.upward4
@@ -482,6 +488,10 @@ if(KAIRN_UPWARD_TESTS AND NOT _msvc_style)
   if(TARGET kairn-api-upward4-check-build)
     add_test(NAME full.api.upward4.check COMMAND kairn-api-upward4-check-build 200000 20261209 4)
     set_tests_properties(full.api.upward4.check PROPERTIES TIMEOUT 3600 PROCESSORS 4 LABELS "full;api;upward")
+  endif()
+  if(TARGET kairn-api-upward4-check-float-build)
+    add_test(NAME full.api.upward4.check.float COMMAND kairn-api-upward4-check-float-build 200000 20261209 4)
+    set_tests_properties(full.api.upward4.check.float PROPERTIES TIMEOUT 3600 PROCESSORS 4 LABELS "full;api;upward")
   endif()
 endif()
 

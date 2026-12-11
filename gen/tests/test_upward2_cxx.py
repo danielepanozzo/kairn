@@ -18,7 +18,9 @@ upward (none around upward_to_interval_2, which rounds to nearest).
   --min nm --max nm --sign bits+ --same bits; MINPD, MAXPD and IEEE comparisons, and the two numbers'
   a < b ? a : b and a > b ? a : b, --min sel --max sel --sign cmp --same cmp), byte for byte: on random
   cases of every stratum of the one-limb tests (test_upward_cxx.py), states of two limbs, and on the
-  special operands (every pair of the special states, every special number).
+  special operands (every pair of the special states, every special number); each in binary64 (the
+  kernels on double) and in binary32 (on float, the same listings). Every build also runs the stored
+  results of the self-check of two limbs, of both types (--self-check).
 - The compositions (gen/tests/upward2_compositions.inc, COMPOSITIONS): several kernels forced inline
   into one function of the runner, the output of a kernel printed with no barrier on it (the
   negation, the conversions from and to one limb, the predicates, upward_make_2) or a product of the
@@ -57,6 +59,54 @@ MAX = 1.7976931348623157e308
 ETA = 5e-324
 INF = math.inf
 
+
+class Fmt(upward2_cpp._Fmt):
+    """A format of the requests (that of the generator's self-check, upward2_cpp._Fmt): binary64 on
+    double, binary32 on float, its numbers Python floats (a binary32 number is a binary64 one), with
+    the exponent of its smallest subnormal and the neighbours of a number."""
+
+    @property
+    def qmin(self):
+        return 3 - self.emax - self.p
+
+    def next_up(self, x):
+        if x != x or x == INF:
+            return x
+        if x == -INF:
+            return -self.max
+        if x == self.max:
+            return INF
+        if x == 0:
+            return self.eta
+        if x < 0:
+            return -self.next_down(-x)
+        return float(Fraction(x) + Fraction(self.ulp(x)))
+
+    def next_down(self, x):
+        if x != x or x == -INF:
+            return x
+        if x == INF:
+            return self.max
+        if x == -self.max:
+            return -INF
+        if x == 0:
+            return -self.eta
+        if x < 0:
+            return -self.next_up(-x)
+        u = self.ulp(x)
+        if math.frexp(x)[0] == 0.5 and u > self.eta:
+            u /= 2              # a power of two: the gap below it is that of the binade below
+        return float(Fraction(x) - Fraction(u))
+
+
+F64, F32 = Fmt('binary64', 53, 1024), Fmt('binary32', 24, 128)
+FORMATS = (F64, F32)        # the requests of each, binary64 first
+
+
+def seeded(seed, F, *parts):
+    """The seed of a random stream: those of binary64 as they were before binary32."""
+    return ':'.join([str(seed)] + ([] if F is F64 else [F.name]) + [str(x) for x in parts])
+
 # The machine forms of the interpreter for each form of the header (the design page's table).
 MACHINE_FORMS = {
     'NEON': dict(max_form='nm', min_form='nm', sign_form='bits+', same_form='bits'),
@@ -70,37 +120,23 @@ def family():
 
 
 # ---------------------------------------------------------------------------------------------
-# Values of two limbs, binary64, as Python floats (exact) and fractions.
+# Values of two limbs of a format (binary64 or binary32), as Python floats (exact) and fractions.
 
 def q(x):
     return Fraction(x)
 
 
-def is_double(v):
-    try:
-        return Fraction(float(v)) == v
-    except OverflowError:
-        return False
-
-
-def upper_pair(v):
-    """The bound of a state of two limbs of the real value v (upward-multi.md, "Values"): the head
-    h = RU(v) and the second limb l = v - h, l <= 0, if l is a double and h is not +-Omega with l != 0;
-    else None."""
-    try:
-        h = float(v)
-    except OverflowError:
-        return None
+def upper_pair(v, F=F64):
+    """The bound of a state of two limbs of the real value v (upward-multi.md, "Values") in the format
+    F: the head h = RU(v) and the second limb l = v - h, l <= 0, if l is a number of F and h is not
+    +-Omega with l != 0; else None."""
+    h = F.up(v)
     if math.isinf(h):
         return None
-    if Fraction(h) < v:
-        h = math.nextafter(h, INF)
-        if math.isinf(h):
-            return None
-    rest = v - Fraction(h)
-    if not is_double(rest):
+    rest = Fraction(v) - Fraction(h)
+    if not F.exact(rest):
         return None
-    if abs(h) == MAX and rest != 0:
+    if abs(h) == F.max and rest != 0:
         return None
     return (h, float(rest))
 
@@ -110,57 +146,59 @@ def value(p):
     return math.inf if h == INF else Fraction(h) + Fraction(l)
 
 
-def gap_below(h):
-    """h - pred(h), exact: the room of a second limb below the head h."""
-    return Fraction(h) - Fraction(math.nextafter(h, -INF))
+def gap_below(h, F=F64):
+    """h - pred(h), exact: the room of a second limb below the head h, in the format F."""
+    return Fraction(h) - Fraction(F.next_down(h))
 
 
 class Values:
-    """Heads (test_upward_cxx's strata of numbers, binary64) and their second limbs."""
+    """Heads (test_upward_cxx's strata of numbers) of the format F and their second limbs."""
 
-    def __init__(self, rng):
-        self.rng = rng
+    def __init__(self, rng, F=F64):
+        self.rng, self.F = rng, F
 
     def head(self, kind, neg=None):
-        r = self.rng
+        r, F = self.rng, self.F
+        p = F.p
         neg = r.random() < 0.5 if neg is None else neg
         if kind == 'zero':
             return -0.0 if r.random() < 0.5 else 0.0
         if kind == 'subnormal':
-            v = math.ldexp(r.randrange(1, 1 << 52), -1074)
+            v = math.ldexp(r.randrange(1, 1 << (p - 1)), F.qmin)
         elif kind == 'tiny':
-            v = math.ldexp(r.randint(1, 4), -1074)
+            v = math.ldexp(r.randint(1, 4), F.qmin)
         elif kind == 'omega':
-            v = r.choice([MAX, math.nextafter(MAX, 0), math.nextafter(math.nextafter(MAX, 0), 0)])
+            v = r.choice([F.max, F.next_down(F.max), F.next_down(F.next_down(F.max))])
         elif kind == 'wide':
-            e = r.randint(-1074, 1023)
-            v = math.ldexp(r.randrange(1 << 52, 1 << 53), e - 52) if e > -1022 else math.ldexp(r.randrange(1, 1 << 52), -1074)
+            e = r.randint(F.qmin, F.emax - 1)
+            v = (math.ldexp(r.randrange(1 << (p - 1), 1 << p), e - (p - 1)) if e > 2 - F.emax
+                 else math.ldexp(r.randrange(1, 1 << (p - 1)), F.qmin))
             if math.isinf(v):
-                v = MAX
+                v = F.max
         else:   # moderate
-            v = math.ldexp(r.randrange(1 << 52, 1 << 53), r.randint(-12, 12) - 52)
+            v = math.ldexp(r.randrange(1 << (p - 1), 1 << p), r.randint(-12, 12) - (p - 1))
         return -v if neg else v
 
     def low(self, h):
         """A second limb of the head h: a zero of either sign, or -r with 0 < r < h - pred(h), of
         any magnitude, near the edge or a power of two."""
-        r = self.rng
+        r, F = self.rng, self.F
         zero = -0.0 if r.random() < 0.5 else 0.0
-        if h == 0 or abs(h) == MAX or math.isinf(h) or r.random() < 0.2:
+        if h == 0 or abs(h) == F.max or math.isinf(h) or r.random() < 0.2:
             return zero
-        g = gap_below(h)
+        g = gap_below(h, F)
         for _ in range(20):
             roll = r.random()
             if roll < 0.1:
-                cand = g - Fraction(math.ulp(float(g)) if float(g) > ETA else ETA) * r.randint(1, 3)
+                cand = g - Fraction(F.ulp(g) if g > F.eta else F.eta) * r.randint(1, 3)
             elif roll < 0.2:
                 cand = g / 2 ** r.randint(1, 60)
             else:
                 k = r.randint(1, 60)
-                m = r.randrange(1 << 52, 1 << 53)
-                cand = g * m / (1 << 53) / 2 ** (k - 1)
-            cand = Fraction(float(cand)) if cand >= Fraction(ETA) / 2 else Fraction(0)
-            if 0 < cand < g and is_double(cand):
+                m = r.randrange(1 << (F.p - 1), 1 << F.p)
+                cand = g * m / (1 << F.p) / 2 ** (k - 1)
+            cand = Fraction(F.near(cand)) if cand >= Fraction(F.eta) / 2 else Fraction(0)
+            if 0 < cand < g and F.exact(cand):
                 return -float(cand)
         return zero
 
@@ -169,21 +207,21 @@ class Values:
         return (h, self.low(h))
 
     def number(self):
-        """Any double: the special ones and every stratum of heads."""
+        """Any number of the format: the special ones and every stratum of heads."""
         r = self.rng
         if r.random() < 0.25:
-            return r.choice(SPECIAL_NUMBERS)
+            return r.choice(special_numbers(self.F))
         return self.head(r.choice(['moderate', 'wide', 'subnormal', 'tiny', 'zero']))
 
 
 EMPTIES = [(math.nan, a, math.nan, b) for a in (math.nan, 0.0, -0.0) for b in (math.nan, 0.0, -0.0)]
 
 
-def state_of(lo, hi):
+def state_of(lo, hi, F=F64):
     """(uh, ul, nh, nl) of [lo, hi], lo and hi real values or pairs (an infinity a pair (inf, +-0)),
-    or None when a bound has no state of two limbs."""
-    u = hi if isinstance(hi, tuple) else upper_pair(hi)
-    n = lo if isinstance(lo, tuple) else upper_pair(-lo)
+    or None when a bound has no state of two limbs in the format F."""
+    u = hi if isinstance(hi, tuple) else upper_pair(hi, F)
+    n = lo if isinstance(lo, tuple) else upper_pair(-lo, F)
     if u is None or n is None:
         return None
     return (u[0], u[1], n[0], n[1])
@@ -195,21 +233,21 @@ def interval(V, a, b):
     va, vb = value(a), value(b)
     if va == math.inf or vb == math.inf or va + vb >= 0:
         return (a[0], a[1], b[0], b[1])
-    return state_of(va, -vb)
+    return state_of(va, -vb, V.F)
 
 
-def canonical(st):
-    """Whether (uh, ul, nh, nl) is a state of two limbs (upward-multi.md, "Values")."""
+def canonical(st, F=F64):
+    """Whether (uh, ul, nh, nl) is a state of two limbs of the format F (upward-multi.md, "Values")."""
     uh, ul, nh, nl = st
     if uh != uh or nh != nh:
         return uh != uh and nh != nh and all(x != x or x == 0 for x in (ul, nl))
     for h, l in ((uh, ul), (nh, nl)):
         if h == -INF or l != l or math.isinf(l):
             return False
-        if h == INF or abs(h) == MAX or h == 0:
+        if h == INF or abs(h) == F.max or h == 0:
             if l != 0:
                 return False
-        elif not (l <= 0 and Fraction(l) > -gap_below(h)):
+        elif not (l <= 0 and Fraction(l) > -gap_below(h, F)):
             return False
     return value((uh, ul)) >= -value((nh, nl))
 
@@ -221,7 +259,7 @@ def random_state(V, stratum):
     """A canonical state of two limbs (uh, ul, nh, nl) of the stratum."""
     for _ in range(100):
         s = _random_state(V, stratum)
-        if s is not None and canonical(s):
+        if s is not None and canonical(s, V.F):
             return s
     raise AssertionError(f'no state of the stratum {stratum}')
 
@@ -243,7 +281,7 @@ def _random_state(V, stratum):
         a = V.pair(r.choice(['moderate', 'wide', 'zero']))
         if a[0] == 0:
             return (a[0], a[1], -0.0 if r.random() < 0.5 else 0.0, -0.0 if r.random() < 0.5 else 0.0)
-        return state_of(value(a), value(a))
+        return state_of(value(a), value(a), V.F)
     if stratum == 'zerobound':
         z = (V.head('zero'), V.head('zero'))
         other = r.choice([V.pair('moderate', False), _inf_pair(r), V.pair('wide', False)])
@@ -258,9 +296,10 @@ def _random_state(V, stratum):
         return interval(V, V.pair('wide'), V.pair('wide'))
     if stratum == 'limbs':
         # bounds whose second limbs are as large as they get, near a power of two
+        F = V.F
         h = math.ldexp(1.0, r.randint(-30, 30)) * r.choice([1, -1])
-        a = (h, -float(gap_below(h) - Fraction(math.ulp(float(gap_below(h))))))
-        h2 = math.nextafter(h, r.choice([INF, -INF]))
+        a = (h, -float(gap_below(h, F) - Fraction(F.ulp(gap_below(h, F)))))
+        h2 = F.next_up(h) if r.choice([INF, -INF]) > 0 else F.next_down(h)
         b = (h2, V.low(h2))
         return interval(V, a, b)
     return interval(V, V.pair('moderate'), V.pair('moderate'))
@@ -268,13 +307,14 @@ def _random_state(V, stratum):
 
 def cancelling(V, x):
     """A state near -x: sums and differences with x cancel their heads."""
-    r = V.rng
+    r, F = V.rng, V.F
     if x[0] != x[0] or math.isinf(x[0]) or math.isinf(x[2]):
         return random_state(V, 'uniform')
     lo, hi = -value((x[2], x[3])), value((x[0], x[1]))
     for _ in range(50):
-        d = Fraction(r.choice([0, 1, -1])) * Fraction(abs(x[0]) + abs(x[2]) + ETA) / 2 ** r.randint(30, 110)
-        s = state_of(-hi + d, -lo + d * Fraction(r.random()))
+        # (binary64: d below the sum of the heads by 2^30 to 2^110)
+        d = Fraction(r.choice([0, 1, -1])) * Fraction(abs(x[0]) + abs(x[2]) + F.eta) / 2 ** r.randint(F.p - 23, 2 * F.p + 4)
+        s = state_of(-hi + d, -lo + d * Fraction(r.random()), F)
         if s is not None and value((s[0], s[1])) >= -value((s[2], s[3])):
             return s
     return random_state(V, 'uniform')
@@ -305,35 +345,40 @@ def dvalue(p):
 
 
 def default_pair(V, stratum):
-    r = V.rng
+    r, F = V.rng, V.F
     kind = {'wide': 'wide', 'subnormal': 'subnormal', 'omega': 'omega', 'crossnear': 'tiny',
             'zerobound': 'zero', 'point': 'moderate'}.get(stratum, 'moderate')
     a = V.head(kind)
     if r.random() < 0.3 or a == 0 or a != a:
         return (a, r.choice([0.0, -0.0]))
     for _ in range(20):
-        b = math.ldexp(r.randrange(1 << 52, 1 << 53), math.frexp(a)[1] - 53 - r.randint(1, 60) - 52)
+        b = math.ldexp(r.randrange(1 << (F.p - 1), 1 << F.p), math.frexp(a)[1] - F.p - r.randint(1, 60) - (F.p - 1))
         b = -b if r.random() < 0.5 else b
-        if b != 0 and a + b == a:
+        if b != 0 and F.exact(b) and F.near(Fraction(a) + Fraction(b)) == a:
             return (a, b)
     return (a, 0.0)
 
 
-SPECIAL_NUMBERS = [0.0, -0.0, 1.0, -1.0, INF, -INF, math.nan, MAX, -MAX, ETA, -ETA, 0.5, -2.5, 2.0 ** 1000]
+def special_numbers(F=F64):
+    """The special numbers of the format F (binary64: 2^1000 the large one)."""
+    return [0.0, -0.0, 1.0, -1.0, INF, -INF, math.nan, F.max, -F.max, F.eta, -F.eta, 0.5, -2.5, 2.0 ** (F.emax - 24)]
 
 
-def special_states():
-    """The special states: the empty set in three of its forms, the whole line, the zeros, points,
-    half-lines from zero and from one, the bounded intervals of +-Omega, the narrowest around zero,
-    and bounds whose second limbs are not zero (the largest one below 1 among them)."""
+SPECIAL_NUMBERS = special_numbers()
+
+
+def special_states(F=F64):
+    """The special states of the format F: the empty set in three of its forms, the whole line, the
+    zeros, points, half-lines from zero and from one, the bounded intervals of +-Omega, the narrowest
+    around zero, and bounds whose second limbs are not zero (the largest one below 1 among them)."""
     s = [EMPTIES[0], EMPTIES[4], EMPTIES[8], (INF, 0.0, INF, 0.0), (INF, -0.0, INF, -0.0),
          (0.0, 0.0, -0.0, 0.0), (0.0, -0.0, 0.0, -0.0), (-0.0, 0.0, -0.0, -0.0)]
     one = (1.0, 0.0)
     pairs = {
-        'one': one, 'one-': (1.0, -2.0 ** -60), 'edge': (1.0, -(2.0 ** -53 - 2.0 ** -105)),
+        'one': one, 'one-': (1.0, -2.0 ** -60), 'edge': (1.0, -(2.0 ** -F.p - 2.0 ** (1 - 2 * F.p))),
         'mone': (-1.0, 0.0), 'mone-': (-1.0, -2.0 ** -70), 'zero': (0.0, 0.0), 'mzero': (-0.0, -0.0),
-        'max': (MAX, 0.0), 'mmax': (-MAX, 0.0), 'inf': (INF, 0.0), 'eta': (ETA, 0.0), 'meta': (-ETA, 0.0),
-        'big': (2.0 ** 1000, -2.0 ** 940), 'three': (3.0, -2.0 ** -52), 'half': (0.5, 0.0),
+        'max': (F.max, 0.0), 'mmax': (-F.max, 0.0), 'inf': (INF, 0.0), 'eta': (F.eta, 0.0), 'meta': (-F.eta, 0.0),
+        'big': (2.0 ** (F.emax - 24), -2.0 ** (F.emax - 84)), 'three': (3.0, -2.0 ** (1 - F.p)), 'half': (0.5, 0.0),
     }
     bounds = [('one', 'one'), ('one-', 'mone'), ('edge', 'mone-'), ('one', 'mone'), ('inf', 'zero'),
               ('zero', 'inf'), ('inf', 'mone'), ('mone', 'inf'), ('max', 'mmax'), ('max', 'max'), ('mmax', 'inf'),
@@ -346,16 +391,17 @@ def special_states():
     return s
 
 
-def special_defaults():
+def special_defaults(F=F64):
     return [(INF, 0.0, -INF, 0.0), (-INF, 0.0, INF, 0.0), (-INF, 0.0, -3.0, 2.0 ** -55), (-INF, 0.0, 0.0, 0.0),
             (2.0, -2.0 ** -54, INF, 0.0), (0.0, 0.0, 0.0, 0.0), (-1.0, 0.0, 0.0, 0.0), (0.0, 0.0, 1.0, 2.0 ** -53),
-            (1.0, 0.0, 1.0, 0.0), (MAX, 0.0, MAX, 0.0), (-MAX, 0.0, MAX, 0.0), (ETA, 0.0, ETA, 0.0),
-            (-ETA, 0.0, ETA, 0.0), (1 + 2.0 ** -52, 2.0 ** -106, 1 + 2.0 ** -51, 0.0), (-0.0, 0.0, -0.0, -0.0)]
+            (1.0, 0.0, 1.0, 0.0), (F.max, 0.0, F.max, 0.0), (-F.max, 0.0, F.max, 0.0), (F.eta, 0.0, F.eta, 0.0),
+            (-F.eta, 0.0, F.eta, 0.0), (1 + 2.0 ** (1 - F.p), 2.0 ** (-2 * F.p), 1 + 2.0 ** (2 - F.p), 0.0),
+            (-0.0, 0.0, -0.0, -0.0)]
 
 
 def one_limb_state(V, stratum):
-    """A canonical state of one limb (u, n), from the one-limb tests' strata."""
-    W = U1C.Values(interp.parse_format('binary64'), V.rng)
+    """A canonical state of one limb (u, n) of V's format, from the one-limb tests' strata."""
+    W = U1C.Values(interp.parse_format(V.F.name), V.rng)
     u, n = U1C.random_state(W, stratum if stratum in U1C.STRATA else 'uniform')
     return [interp.format_limb(u), interp.format_limb(n)]
 
@@ -392,30 +438,31 @@ def inputs_of(k, V, stratum):
     first = states[0] if states else None
     while len(out) < len(k.input_limbs):
         if first and r.random() < 0.3 and first[0] == first[0] and not math.isinf(first[0]):
-            t = r.choice([first[0], -first[2], math.nextafter(first[0], INF), math.nextafter(-first[2], -INF)])
+            t = r.choice([first[0], -first[2], V.F.next_up(first[0]), V.F.next_down(-first[2])])
         else:
             t = V.number()
         out.append(t)
     return [x if isinstance(x, str) else limb(x) for x in out]
 
 
-def special_inputs(k):
+def special_inputs(k, F=F64):
+    numbers = special_numbers(F)
     if k.name == 'upward_make_2':
-        return [[limb(a), limb(b)] for a in SPECIAL_NUMBERS for b in SPECIAL_NUMBERS]
+        return [[limb(a), limb(b)] for a in numbers for b in numbers]
     if k.name == 'upward_from_upward1_2':
-        return [[interp.format_limb(u), interp.format_limb(n)] for u, n in U1C.special_states(interp.parse_format('binary64'))]
+        return [[interp.format_limb(u), interp.format_limb(n)] for u, n in U1C.special_states(interp.parse_format(F.name))]
     if k.name == 'upward_from_interval_2':
-        return [[limb(x) for x in d] for d in special_defaults()]
-    groups = [[memory(s) for s in special_states()] for _ in range(len(k.pair_inputs) // 2)]
-    groups += [[[t] for t in SPECIAL_NUMBERS] for _ in range(len(k.input_limbs) - 4 * len(groups))]
+        return [[limb(x) for x in d] for d in special_defaults(F)]
+    groups = [[memory(s) for s in special_states(F)] for _ in range(len(k.pair_inputs) // 2)]
+    groups += [[[t] for t in numbers] for _ in range(len(k.input_limbs) - 4 * len(groups))]
     out = [[]]
     for g in groups:
         out = [a + b for a in out for b in g]
     return [[x if isinstance(x, str) else limb(x) for x in case] for case in out]
 
 
-def request(name, values, tag):
-    return ' '.join([name, 'binary64'] + values) + f' #{tag}'
+def request(name, values, tag, F=F64):
+    return ' '.join([name, F.name] + values) + f' #{tag}'
 
 
 # ---------------------------------------------------------------------------------------------
@@ -569,14 +616,15 @@ def composition_inputs(groups, V, stratum):
     return out
 
 
-def composition_specials(groups, rng):
-    """Special operands of a composition: every combination of the special states and numbers of
-    its groups, or SPECIAL_COMBINATIONS of them drawn at random."""
-    f = interp.parse_format('binary64')
-    choices = {'S': [[limb(x) for x in memory(s)] for s in special_states()],
+def composition_specials(groups, rng, F=F64):
+    """Special operands of a composition in the format F: every combination of the special states and
+    numbers of its groups, or SPECIAL_COMBINATIONS of them drawn at random."""
+    f = interp.parse_format(F.name)
+    numbers = special_numbers(F)
+    choices = {'S': [[limb(x) for x in memory(s)] for s in special_states(F)],
                'O': [[interp.format_limb(u), interp.format_limb(n)] for u, n in U1C.special_states(f)],
-               'N': [[limb(t)] for t in SPECIAL_NUMBERS],
-               'B': [[limb(a), limb(b)] for a in SPECIAL_NUMBERS for b in SPECIAL_NUMBERS]}
+               'N': [[limb(t)] for t in numbers],
+               'B': [[limb(a), limb(b)] for a in numbers for b in numbers]}
     total = math.prod(len(choices[g]) for g in groups)
     if total <= SPECIAL_COMBINATIONS:
         out = [[]]
@@ -587,33 +635,42 @@ def composition_specials(groups, rng):
 
 
 def requests(seed):
-    """Every request of the comparison: N random cases per kernel, the strata in turn, then the
-    special operands; then NC random cases of each composition and its special operands."""
+    """Every request of the comparison, in each format of FORMATS (binary64, then binary32): N random
+    cases per kernel, the strata in turn, then the special operands; then NC random cases of each
+    composition and its special operands."""
     lines = []
-    for name, k in family().items():
-        V = Values(random.Random(f'{seed}:{name}'))
-        strata = U1C.MAKE_STRATA if name == 'upward_make_2' else STRATA
-        for i in range(N):
-            s = strata[i % len(strata)]
-            lines.append(request(name, inputs_of(k, V, s), f'{s}:{i}'))
-        for i, ins in enumerate(special_inputs(k)):
-            lines.append(request(name, ins, f'special:{i}'))
-    for name, (groups, _) in COMPOSITIONS.items():
-        V = Values(random.Random(f'{seed}:{name}'))
-        for i in range(NC):
-            s = STRATA[i % len(STRATA)]
-            lines.append(request(name, composition_inputs(groups, V, s), f'{s}:{i}'))
-        for i, ins in enumerate(composition_specials(groups, random.Random(f'{seed}:{name}:special'))):
-            lines.append(request(name, ins, f'special:{i}'))
+    for F in FORMATS:
+        for name, k in family().items():
+            V = Values(random.Random(seeded(seed, F, name)), F)
+            strata = U1C.MAKE_STRATA if name == 'upward_make_2' else STRATA
+            for i in range(N):
+                s = strata[i % len(strata)]
+                lines.append(request(name, inputs_of(k, V, s), f'{s}:{i}', F))
+            for i, ins in enumerate(special_inputs(k, F)):
+                lines.append(request(name, ins, f'special:{i}', F))
+        for name, (groups, _) in COMPOSITIONS.items():
+            V = Values(random.Random(seeded(seed, F, name)), F)
+            for i in range(NC):
+                s = STRATA[i % len(STRATA)]
+                lines.append(request(name, composition_inputs(groups, V, s), f'{s}:{i}', F))
+            for i, ins in enumerate(composition_specials(groups, random.Random(seeded(seed, F, name, 'special')), F)):
+                lines.append(request(name, ins, f'special:{i}', F))
     return lines
 
 
 def _complete(job):
     form, lines = job
     m = interp.Machine(common.kernels(), **MACHINE_FORMS[form])
-    formats, f, table = {}, interp.parse_format('binary64'), composition_table()
-    return [complete_composition(m, line, f, table) if line.startswith('compose_') else interp.complete(m, line, formats)
-            for line in lines]
+    formats, table = {}, composition_table()
+
+    def complete(line):
+        if not line.startswith('compose_'):
+            return interp.complete(m, line, formats)
+        fmt = line.split(' ', 2)[1]
+        if fmt not in formats:
+            formats[fmt] = interp.parse_format(fmt)
+        return complete_composition(m, line, formats[fmt], table)
+    return [complete(line) for line in lines]
 
 
 def interpret(lines, form):
@@ -702,13 +759,33 @@ class Compiled(unittest.TestCase):
             if X86:
                 self.assertIn(('SSE2', 'LOOP'), seen)
 
+    def test_the_self_check(self):
+        # The stored results of the self-check of two limbs, double and float, in every build that has
+        # the options.
+        failures = []
+        for i, (label, cmd) in enumerate(self.builds.configs):
+            if self.builds.results[i][0] or '-frounding-math' not in cmd:
+                continue
+            status, out, err = self.builds.run(i, '', ['--self-check'])
+            if status or out.strip() != 'ok':
+                failures.append(f'{label}: exit {status}: {out.strip()} {err[-500:]}')
+        self.assertEqual(failures, [])
+
     def test_the_requests_reach_every_stratum(self):
         tags = {line.rsplit('#', 1)[1].split(':')[0] for line in self.lines}
         self.assertEqual(tags, set(STRATA) | set(U1C.MAKE_STRATA) | {'special'})
-        # Every request is a canonical case: the interpreter's form of every input limb is its text.
-        for line in self.lines[:2000]:
+        # in each format, every kernel and composition
+        names = {(line.split(' ', 2)[0], line.split(' ', 2)[1]) for line in self.lines}
+        self.assertEqual(names, {(n, F.name) for F in FORMATS for n in list(family()) + list(COMPOSITIONS)})
+        # Every request is a canonical case: the interpreter's form of every input limb is its text, a
+        # number of the request's format.
+        firsts = [i for i, line in enumerate(self.lines) if ' binary32 ' in line][:1]
+        for line in self.lines[:2000] + self.lines[firsts[0]:firsts[0] + 2000]:
+            F = F64 if line.split(' ', 2)[1] == 'binary64' else F32
             for t in line.split(' ')[2:-1]:
-                interp.parse_limb(t)
+                v = interp.parse_limb(t)
+                if v[0] == interp.NUM:
+                    self.assertTrue(F.exact(Fraction(float.fromhex(t))), line)
 
 
 class Compositions(unittest.TestCase):
@@ -779,8 +856,8 @@ class Printers(unittest.TestCase):
         cls.text = upward2_cpp.header(common.kernels())
 
     def signed(self, name):
-        """(signature, body) of every one-register and two-number function named `name`: SSE2, NEON,
-        the two numbers."""
+        """(signature, body) of every one-register and two-number function named `name`: SSE2 for
+        double and for float, NEON for each, the two numbers for each."""
         return re.findall(rf'\nKAIRN_GEN_FORCEINLINE void {name}(\([^\n]*)\n(.*?)\n\}}', self.text, re.S)
 
     def test_the_mark(self):
@@ -796,7 +873,7 @@ class Printers(unittest.TestCase):
         for name, k in family().items():
             rounds = upward2_cpp._rounds(k)
             functions = self.signed(name)
-            self.assertEqual(len(functions), 3, name)       # SSE2, NEON, numbers
+            self.assertEqual(len(functions), 6, name)       # SSE2, NEON, numbers; double, then float
             sh = upward2_cpp.Shape(k, ks.upward2)
             for signature, body in functions:
                 numbers = 'numbers<' in signature
@@ -865,33 +942,55 @@ class Printers(unittest.TestCase):
 
     def test_one_operation_per_pair_line(self):
         # In a register form each pair line of add_ru, sub_ru, mul_ru, fma_ru, fms_ru, max_nl and
-        # min_nl is one intrinsic (straight printing: one function, each line once).
+        # min_nl is one intrinsic (straight printing: one function, each line once), for double and
+        # for float (the functions in the order of signed(): SSE2 double, SSE2 float, NEON double,
+        # NEON float).
         ops = {'add_ru': ('_mm_add_pd', 'vaddq_f64'), 'sub_ru': ('_mm_sub_pd', 'vsubq_f64'),
                'mul_ru': ('_mm_mul_pd', 'vmulq_f64'), 'fma_ru': ('_mm_fmadd_pd', 'vfmaq_f64(c'),
                'fms_ru': ('_mm_fmsub_pd', 'vfmaq_f64(vnegq_f64'), 'max_nl': ('_mm_max_pd', 'vmaxnmq_f64'),
                'min_nl': ('_mm_min_pd', 'vminnmq_f64')}
+        floats = {'_mm_add_pd': '_mm_add_ps', '_mm_sub_pd': '_mm_sub_ps', '_mm_mul_pd': '_mm_mul_ps',
+                  '_mm_fmadd_pd': '_mm_fmadd_ps', '_mm_fmsub_pd': '_mm_fmsub_ps', '_mm_max_pd': '_mm_max_ps',
+                  '_mm_min_pd': '_mm_min_ps', 'vaddq_f64': 'vadd_f32', 'vsubq_f64': 'vsub_f32', 'vmulq_f64': 'vmul_f32',
+                  'vfmaq_f64(c': 'vfma_f32(c', 'vfmaq_f64(vnegq_f64': 'vfma_f32(vneg_f32', 'vmaxnmq_f64': 'vmaxnm_f32',
+                  'vminnmq_f64': 'vminnm_f32'}
         for name, k in family().items():
             if name in upward2_cpp.BRANCHED:
                 continue
-            bodies = [b for _, b in self.signed(name)][:2]
+            bodies = [b for _, b in self.signed(name)][:4]
             for op, (x86, arm) in ops.items():
                 n = sum(1 for s0, _ in k.pair_lines() if s0.op == op)
                 for i, body in enumerate(bodies):
-                    spelled = x86 if i == 0 else arm
+                    spelled = x86 if i < 2 else arm
+                    if i % 2:
+                        spelled = floats[spelled]
                     if spelled.endswith('(c'):
-                        got = len(re.findall(r'vfmaq_f64\((?!vnegq)', body))
+                        fma = spelled[:-2]
+                        got = len(re.findall(rf'{fma}\((?!vneg)', body))
                     else:
-                        got = body.count(spelled + '(') if not spelled.endswith('_f64') else body.count(spelled + '(')
+                        got = body.count(spelled + '(')
                     self.assertEqual(got, n, (name, op, i))
+
+    def test_float_computes_in_float(self):
+        # The functions of float compute in float: no operation, type or constant of double in them
+        # (FMA of float operands, fmaf's one rounding; nothing through double).
+        for name in family():
+            for signature, body in self.signed(name):
+                if not any(t in signature for t in ('__m128 ', 'float32x2_t', 'numbers<float>')):
+                    continue
+                for word in ('double', '_pd(', '_f64', '_u64', '_s64', '_epi64', '0x7ff0', '0x7fef', '0x8000000000000000', 'fma_up(double'):
+                    self.assertNotIn(word, body, (name, signature[:60]))
 
     def test_the_operations_of_the_table(self):
         # FMINNM and FMAXNM on arm64, never FMIN or FMAX; the tests of the sign as tests of the bits;
-        # the two numbers' minimum a < b ? a : b.
-        self.assertNotIn('vminq_f64', self.text)
-        self.assertNotIn('vmaxq_f64', self.text)
-        self.assertNotIn('vcleq_f64(', self.text.split('namespace detail')[0])
-        self.assertIn('vclezq_s64(vreinterpretq_s64_f64(', self.text)
-        self.assertIn('vcltzq_s64(vreinterpretq_s64_f64(', self.text)
+        # the two numbers' minimum a < b ? a : b; for double and for float.
+        for word in ('vminq_f64', 'vmaxq_f64', 'vmin_f32', 'vmax_f32', 'vminq_f32', 'vmaxq_f32'):
+            self.assertNotIn(word, self.text)
+        for word in ('vcleq_f64(', 'vcle_f32(', 'vcleq_f32('):
+            self.assertNotIn(word, self.text.split('namespace detail')[0])
+        for word in ('vclezq_s64(vreinterpretq_s64_f64(', 'vcltzq_s64(vreinterpretq_s64_f64(',
+                     'vclez_s32(vreinterpret_s32_f32(', 'vcltz_s32(vreinterpret_s32_f32('):
+            self.assertIn(word, self.text)
         numbers = [b for name in family() for s, b in self.signed(name) if 'numbers<' in s]
         mins = [m for b in numbers for m in re.findall(r'= (\w+) > (\w+) \? (\w+) : (\w+);', b)]
         self.assertTrue(mins)
@@ -902,9 +1001,50 @@ class Printers(unittest.TestCase):
         self.assertIn('#if defined(_MSC_VER) && !defined(__clang__)\n#error', self.text)
 
     def test_the_bounds_structs(self):
+        # proved for float as for double: every minimum precision is at most 24 (the statements hold
+        # at binary32, which the audit checks)
         for name, k in family().items():
-            self.assertIn(f'template <> struct {name}<double> {{ static constexpr bool proved = '
-                          f'{"true" if k.ieee_status == "proved" else "false"}; }};', self.text)
+            self.assertLessEqual(k.min_precision or 1, 24, name)
+            for t in ('double', 'float'):
+                self.assertIn(f'template <> struct {name}<{t}> {{ static constexpr bool proved = '
+                              f'{"true" if k.ieee_status == "proved" else "false"}; }};', self.text)
+
+    def test_the_self_check_cases(self):
+        # The self-check has its cases for double and for float, each operand a number of the type's
+        # format, the cases of float those of double's kinds.
+        for name, k in family().items():
+            for t, F in (('double', F64), ('float', F32)):
+                ops = upward2_cpp._selftest_operands(k, t)
+                self.assertTrue(ops, (name, t))
+                for case in ops:
+                    for x in case:
+                        if x is not None and x == x and not math.isinf(x):
+                            self.assertTrue(F.exact(Fraction(x)), (name, t, x))
+                self.assertIn(f'inline const char* {name}_{t}() noexcept', self.text)
+                self.assertIn(f'inline const char* {name}_{t}_literal() noexcept', self.text)
+
+
+class Formats(unittest.TestCase):
+    def test_the_roundings_and_the_neighbours(self):
+        # Each format's roundings and neighbours, at the largest number and the smallest subnormal:
+        # the nearest rounding overflows to an infinity from the midpoint above the largest number
+        # on (a sum of the random requests near it, full.crosscheck.compiled.upward2), as IEEE's.
+        for F in FORMATS:
+            M, u = Fraction(F.max), Fraction(F.ulp(F.max))
+            self.assertEqual(F.near(M + u / 4), F.max)
+            self.assertEqual(F.near(M + u / 2), INF)
+            self.assertEqual(F.near(-M - u / 2), -INF)
+            self.assertEqual(F.near(M + u), INF)
+            self.assertEqual(F.up(M + u / 4), INF)
+            self.assertEqual(F.up(-M - u / 4), -F.max)
+            self.assertEqual(F.near(Fraction(F.eta) / 2), 0.0)
+            self.assertEqual(F.near(Fraction(F.eta) * 3 / 4), F.eta)
+            self.assertEqual(F.next_up(F.max), INF)
+            self.assertEqual(F.next_down(F.eta), 0.0)
+            self.assertEqual(F.next_down(1.0), 1 - 2.0 ** -F.p)
+            self.assertEqual(F.next_up(1.0), 1 + 2.0 ** (1 - F.p))
+            self.assertTrue(F.exact(F.max) and not F.exact(M + u) and F.exact(F.eta)
+                            and not F.exact(Fraction(F.eta) / 2))
 
 
 if __name__ == '__main__':

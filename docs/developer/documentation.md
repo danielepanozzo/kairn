@@ -129,7 +129,8 @@ last, and in the table, `upward::Interval<T>` is `kairn::upward::Interval<T>` an
 `upward2.hpp` against the table `UPWARD2_KERNELS` and `gen/claims_upward2.json` the same way; there
 `upward::Interval<double, 2>` is the round-up interval of two limbs, `upward::View<double, 2>` its
 view of four arrays, `upward::Interval<double>` the one-limb type and `Interval<double, 2>` the
-default interval. It reads `upward4.hpp` against `UPWARD4_KERNELS` and `gen/claims_upward4.json`;
+default interval (the header's `Interval<T, 2>`, written once for `float` and `double` since
+version 0.8.0, is named in `double`, as its tables are). It reads `upward4.hpp` against `UPWARD4_KERNELS` and `gen/claims_upward4.json`;
 there `upward::Interval<double, 4>` is the round-up interval of four limbs,
 `upward::View<double, 4>` its view of eight arrays and `upward::Interval<double, 2>` the
 two-limb type.

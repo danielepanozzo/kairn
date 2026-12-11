@@ -4,7 +4,7 @@
 
 Kernel `upward_from_interval_4` · proved · [all operations](index.md) · [how to read this page](reading.md)
 
-A kernel of the round-up interval of four limbs ([its kernels](upward.md#four-limbs)), of the opt-in header `kairn/upward4.hpp`, which includes `kairn/upward2.hpp` and, through it, `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `double` only ([Four limbs](../concepts/upward.md#four-limbs)). Its sums round upward, toward $+\infty$: the statement below is about them so rounded, which is what the compiled code computes inside a `kairn::upward::Scope`, in a file compiled with those options; that step is assumed, not machine-checked ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
+A kernel of the round-up interval of four limbs ([its kernels](upward.md#four-limbs)), of the opt-in header `kairn/upward4.hpp`, which includes `kairn/upward2.hpp` and, through it, `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `float` and `double`, the same statement for both ([Four limbs](../concepts/upward.md#four-limbs)). Its sums round upward, toward $+\infty$: the statement below is about them so rounded, which is what the compiled code computes inside a `kairn::upward::Scope`, in a file compiled with those options; that step is assumed, not machine-checked ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
 
 ## What it computes
 
@@ -36,7 +36,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 
 The constants: $A = 16u^4$ and $B = 0$, with $u = 2^{-p}$ the unit roundoff and $\eta$ the smallest positive number of the format; for `double`, $u = 2^{-53}$ and $\eta = 2^{-1074}$, so $A = 2^{-208} \approx 2.4 \cdot 10^{-63}$ and $B = 0$, and $2^{e_{\max}-1} = 2^{1023}$, half the overflow threshold.
 
-Proved for every binary format with a precision of at least 1 bit, its sums rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 1 bit, its sums rounded upward, toward $+\infty$, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 

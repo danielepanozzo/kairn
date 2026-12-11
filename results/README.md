@@ -61,6 +61,14 @@ is an input of the library, of the generator, or of the proofs.
   called directly (`x4g/.../gen`, `x4ga/.../gen`) and the experimental header (`x4g/.../hdr`,
   `x4ga/.../hdr`); the gate's ratio of an entry is the type's median over the header's within a run,
   and the median of the three runs. `bench/x4_gen.cpp`, which timed the header, went with it.
+- `upward-float/bench/`: the round-up intervals of two and four limbs in `float` against `double`
+  (version 0.8.0): one JSON file per run of `kairn-bench-up-LEVEL` built with `KAIRN_BENCH_UPWARD2`
+  and `KAIRN_BENCH_UPWARD4`, made by `bench/up_run.py` with the item `float` (`float-`, named by the
+  machine, the compiler, the optimization level and the run), three runs per configuration, and the
+  record of every attempt (`attempts-*-float.json`). Each file has, on the same operands, the types
+  of `bench/xf_type.cpp` (`xf2`, `xd2`, `xf4`, `xd4`, and their functions on arrays `xf2a`, `xd2a`,
+  `xf4a`, `xd4a`); `bench/xf_report.py` prints the tables of the section "Float limbs" of
+  `docs/developer/results/bench-upward.md` from them.
 - `brute-code.json`: for every commit that a summary under `*/brute/` names as the code of its
   runs, the SHA-256 of the code and of the claims of every kernel and loop at that commit, written
   from the repository's history by `docs/tools/brute_code.py`. A kernel's reference page shows the

@@ -472,6 +472,22 @@ class Upward2(unittest.TestCase):
         failures = objcode.upward2_functions(program('kairn_objcode_upward2_compose_cube'), both, [], compositions)[1]
         self.assertEqual(len(failures), 1)
         self.assertIn('compose_cube: a function of the unit with no counts', failures[0])
+        # The functions of float: the same counts, float_ after the prefix, (float) after the label;
+        # one of float with no counts is found too.
+        types = ('double', 'float')
+        p = program('kairn_objcode_upward2_float_kernel_upward_sqr_2', 'kairn_objcode_upward2_float_compose_neg_radius')
+        out, failures = objcode.upward2_functions(p, both, ['upward_sqr_2'], compositions, limb_types=types)
+        self.assertEqual(failures, [])
+        self.assertEqual(out['upward_sqr_2 (float)'], ('kairn_objcode_upward2_float_kernel_upward_sqr_2', None))
+        self.assertEqual(out['upward_sqr_2 (arrays) (float)'], ('kairn_objcode_upward2_float_arrays_upward_sqr_2', None))
+        self.assertEqual(out['compose_neg_radius (upward_neg_2 upward_radius_2) (float)'],
+                         ('kairn_objcode_upward2_float_compose_neg_radius', {'fused': 0, 'mul': 3, 'negated': 1}))
+        self.assertEqual(out['upward_radius_2'], ('kairn_objcode_upward2_kernel_upward_radius_2', {'fused': 0, 'mul': 1}))
+        self.assertEqual(objcode.label_kernel('upward_sqr_2 (float)'), 'upward_sqr_2')
+        failures = objcode.upward2_functions(program('kairn_objcode_upward2_float_kernel_upward_cube_2'), both, [],
+                                             limb_types=types)[1]
+        self.assertEqual(len(failures), 1)
+        self.assertIn('upward_cube_2: a function of the unit with no counts', failures[0])
 
     def test_the_compositions(self):
         # Every composition of gen/tests/upward2_compositions.inc calls kernels that the check
@@ -493,6 +509,17 @@ class Upward2(unittest.TestCase):
     def test_the_expectations(self):
         kernels, arrays = objcode.load_upward2_expected(os.path.join(objcode.ROOT, 'gen', 'objcode_upward2.json'))
         self.assertEqual(sorted(arrays), ['upward_add_2', 'upward_mul_sel2_2', 'upward_sub_2'])
+        # the unit has the functions of double and of float (the same counts)
+        self.assertEqual(objcode.load_limb_types(objcode.UPWARD2_EXPECTED), ['double', 'float'])
+        self.assertEqual(objcode.load_limb_types(objcode.UPWARD4.expected), ['double', 'float'])
+        for fam in (objcode.UPWARD2, objcode.UPWARD4):
+            with open(fam.unit, encoding='utf-8') as f:
+                unit = f.read()
+            for t in ('double', 'float'):
+                self.assertIn(f'void {objcode.type_prefix(fam, t)}kernel_##NAME(', unit, (fam.tag, t))
+                self.assertIn(f'void {objcode.type_prefix(fam, t)}arrays_##NAME(', unit, (fam.tag, t))
+                self.assertIn(f'void {objcode.type_prefix(fam, t)}##NAME(', unit, (fam.tag, t))
+                self.assertIn(f'using P [[maybe_unused]] = pair<{t}>;', unit, (fam.tag, t))
         for k, forms in kernels.items():
             if forms is None:
                 continue

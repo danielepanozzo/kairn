@@ -1262,6 +1262,11 @@ KERNELS = {name: spec['fn'] for name, spec in SPECS.items()}
 # The kernels of four limbs whose IEEE-model statement (proofs/gen/Upward4Statements.v) is proved:
 # the file and the name of the theorem, written in the listing as its ieee_theorem (with status and
 # ieee_status proved), which proofs/gen/Upward4Audit.v checks. Every other kernel is unverified.
+# Each theorem is stated for every format from the kernel's minimum precision on (MIN_PRODUCT for the
+# products of two intervals, 1 for the others); the audit checks it at each format of IEEE_FORMATS too,
+# those of the C++ types the kernels are generated for (upward2.FORMATS: binary64 is `double`,
+# binary32 is `float`, its 24 bits above MIN_PRODUCT).
+IEEE_FORMATS = ('binary64', 'binary32')
 IEEE_THEOREMS = {
     'upward_neg_4': 'proofs/theories/IeeeUpward4Exact.v upward_neg_4_correct',
     'upward_make_4': 'proofs/theories/IeeeUpward4Exact.v upward_make_4_correct',

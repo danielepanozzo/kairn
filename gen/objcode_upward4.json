@@ -1,6 +1,7 @@
 {
  "schema": 1,
  "forms": ["sse2", "neon", "numbers"],
+ "types": ["double", "float"],
  "arrays": ["upward_add_4", "upward_sub_4", "upward_mul_4"],
  "fallbacks": ["upward_fallback_4_cold"],
  "guarded": ["upward_add_4", "upward_add_num_4", "upward_mul_4", "upward_mul_num_4", "upward_radius_4", "upward_sqr_4", "upward_sub_4", "upward_width_4"],

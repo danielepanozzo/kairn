@@ -9,10 +9,14 @@ design page proved all 21 (stage 1: soundness; upward_mul_4 and upward_sqr_4 fro
 The listings (ir.KernelSet.upward4, written by upward_k.py) are those of the two-limb family with four
 limbs: a state is four pair inputs (u_i, n_i), lane 0 its upper bound and lane 1 its lower bound
 negated, every operation one pair line. They are printed by the printers of two limbs
-(upward2_cpp.py), whose forms, barriers and branches they keep, for double only:
+(upward2_cpp.py), whose forms, barriers and branches they keep, for each limb type of
+upward2_cpp.TYPES, double and float (those of float after those of double in each form; the
+statements are proved for every format from the kernel's minimum precision on, at most 4 bits, and
+the audit checks them at binary64 and binary32):
 
-- the one-register form, one register of two lanes per limb (x86-64 SSE2 with FMA, __m128d; arm64
-  NEON, float64x2_t): four registers per state, the two bounds computed at once (the design page,
+- the one-register form, one register of two lanes per limb (x86-64 SSE2 with FMA, __m128d or
+  __m128; arm64 NEON, float64x2_t or float32x2_t): four registers per state, the two bounds computed
+  at once (the design page,
   "Forms and registers": no form puts the limbs of one bound across the lanes of a register);
 - the two-number form (KAIRN_UPWARD_FORM_NUMBERS, any target);
 - the array forms of the kernels the functions on arrays run (ARRAYS: the sum, the difference and,
@@ -391,7 +395,7 @@ class NumPrinter4(U2.NumPrinter):
         outs = []
         for key, _ in regs:
             for v in sh.pairs[key]:
-                lines.append(f'{pad}double {scope.name(v)}{{}};')
+                lines.append(f'{pad}{self.ctype} {scope.name(v)}{{}};')
                 scope.extracted.add(v)
                 outs.append(v)
         lines.append(f'{pad}if ({cond}) [[likely]] {{')
@@ -405,7 +409,7 @@ class NumPrinter4(U2.NumPrinter):
         for item in fallback_params(sh, g, numbers=True):
             if item[0] == 'reg':
                 a, b = (self.scalar(res.follow(ir.Operand(v)), inner, lines, pad + '    ') for v in sh.pairs[item[1]])
-                args.append(f'numbers<double>{{{a}, {b}}}')
+                args.append(f'numbers<{self.ctype}>{{{a}, {b}}}')
             else:
                 args.append(self.scalar(res.follow(ir.Operand(item[1])), inner, lines, pad + '    '))
         self.count('call:' + g.fn)
@@ -425,21 +429,21 @@ class FallbackRegPrinter(U2.RegPrinter):
                 kind = self.sh.kind[k.pair_inputs[g.name][0]]
                 ins.append(f'{R.mask if kind == ir.MASK else R.vec} {g.name}')
             else:
-                ins.append(f'{"bool" if g.kind == ir.MASK else "double"} {g.limbs[0]}')
+                ins.append(f'{self.vtype(g.kind)} {g.limbs[0]}')
         for g in _groups(k, 'output'):
             outs.append(f'{R.vec}& {g.name}_out')
         return f'{inline} void {k.name}({", ".join(ins + outs)}) noexcept {{'
 
 
-def fallback_functions(sh, g, form):
-    """The fallback of guard g in one form: the lines of its function."""
+def fallback_functions(sh, g, form, ctype='double'):
+    """The fallback of guard g in one form and limb type: the lines of its function."""
     inline = 'inline KAIRN_DETAIL_COLD'
     if form == 'NUMBERS':
         gk = fallback_kernel(sh, g, numbers=True)
-        P = U2.NumPrinter(Shape(gk, sh.family))
+        P = U2.NumPrinter(Shape(gk, sh.family), ctype=ctype)
     else:
         gk = fallback_kernel(sh, g, numbers=False)
-        P = FallbackRegPrinter(Shape(gk, sh.family), form)
+        P = FallbackRegPrinter(Shape(gk, sh.family), form, ctype)
     return U2.function(gk, sh.family, P, inline, Options())
 
 
@@ -464,22 +468,22 @@ def _printed(key, k, family, make):
     return type(lines)(lines), type(counts)(counts)
 
 
-def register_function(k, family, backend, inline='KAIRN_GEN_FORCEINLINE', opts=None, names=None):
+def register_function(k, family, backend, inline='KAIRN_GEN_FORCEINLINE', opts=None, names=None, ctype='double'):
     def make():
-        P = RegPrinter4(Shape4(k, family, names), backend)
+        P = RegPrinter4(Shape4(k, family, names), backend, ctype)
         return U2.function(k, family, P, inline, opts or options_of(k)), P.counts
     if opts is not None or names is not None:
         return make()
-    return _printed(('register', backend, inline), k, family, make)
+    return _printed(('register', backend, inline, ctype), k, family, make)
 
 
-def numbers_function(k, family, inline='KAIRN_GEN_FORCEINLINE', opts=None, names=None):
+def numbers_function(k, family, inline='KAIRN_GEN_FORCEINLINE', opts=None, names=None, ctype='double'):
     def make():
-        P = NumPrinter4(Shape4(k, family, names))
+        P = NumPrinter4(Shape4(k, family, names), ctype=ctype)
         return U2.function(k, family, P, inline, opts or options_of(k)), P.counts
     if opts is not None or names is not None:
         return make()
-    return _printed(('numbers', inline), k, family, make)
+    return _printed(('numbers', inline, ctype), k, family, make)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -487,8 +491,10 @@ def numbers_function(k, family, inline='KAIRN_GEN_FORCEINLINE', opts=None, names
 # assumed true, a pack in which one is not taken again element by element.
 
 MASK_CONSTANTS = {
-    'AVX2': ('_mm256_castsi256_pd(_mm256_set1_epi64x(-1))', '_mm256_setzero_pd()'),
-    'NEON': ('vdupq_n_u64(~std::uint64_t{0})', 'vdupq_n_u64(std::uint64_t{0})'),
+    ('AVX2', 'double'): ('_mm256_castsi256_pd(_mm256_set1_epi64x(-1))', '_mm256_setzero_pd()'),
+    ('NEON', 'double'): ('vdupq_n_u64(~std::uint64_t{0})', 'vdupq_n_u64(std::uint64_t{0})'),
+    ('AVX2', 'float'): ('_mm256_castsi256_ps(_mm256_set1_epi32(-1))', '_mm256_setzero_ps()'),
+    ('NEON', 'float'): ('vdupq_n_u32(~std::uint32_t{0})', 'vdupq_n_u32(std::uint32_t{0})'),
 }
 
 
@@ -496,8 +502,8 @@ class PackedPrinter4(U2.PackedPrinter):
     """The packed statements of a listing under a resolution (known masks): a statement resolved away
     is not printed, and every operand is read through the resolution."""
 
-    def __init__(self, shape, backend):
-        super().__init__(shape, backend)
+    def __init__(self, shape, backend, ctype='double'):
+        super().__init__(shape, backend, ctype)
         self.backend = backend
 
     def operand(self, a, scope, lines, pad):
@@ -507,7 +513,8 @@ class PackedPrinter4(U2.PackedPrinter):
             if got is not None:
                 return got
             name = scope.name(f'k_{a.name[1:]}')
-            lines.append(f'{pad}const {self.P.mask} {name} = {MASK_CONSTANTS[self.backend][a.name != "#true"]};')
+            lines.append(f'{pad}const {self.P.mask} {name} = '
+                         f'{MASK_CONSTANTS[self.backend, self.ctype][a.name != "#true"]};')
             scope.derived[key] = name
             return name
         return super().operand(a, scope, lines, pad)
@@ -543,17 +550,17 @@ class PackedPrinter4(U2.PackedPrinter):
         return lines
 
 
-def array_function(k, family, backend):
-    """The array form of k: with backend AVX2 or NEON, the first W (n / W) elements in registers of W
-    lanes, the guards' masks assumed true (and a fix-up's: its fast arm), a pack in which a lane of one
-    of them is false taken again by the one-register form, and the rest by the one-register form;
-    with backend None, every element by it."""
-    lines = [f'inline void {k.name}_arrays({", ".join(U2._array_parameters(k))}) noexcept {{',
+def array_function(k, family, backend, ctype='double'):
+    """The array form of k for a limb type: with backend AVX2 or NEON, the first W (n / W) elements in
+    registers of W lanes, the guards' masks assumed true (and a fix-up's: its fast arm), a pack in
+    which a lane of one of them is false taken again by the one-register form, and the rest by the
+    one-register form; with backend None, every element by it."""
+    lines = [f'inline void {k.name}_arrays({", ".join(U2._array_parameters(k, ctype))}) noexcept {{',
              '    std::size_t i_ = 0;']
     counts = {}
     if backend is not None:
         sh = Shape(k, family)
-        pp = PackedPrinter4(sh, backend)
+        pp = PackedPrinter4(sh, backend, ctype)
         P = pp.P
         scope = Scope()
         pad = '        '
@@ -607,14 +614,14 @@ def array_function(k, family, backend):
             body.append(f'{pad}if ({cond}) [[likely]] {{')
             body += store(fast, pad + '    ')
             body.append(f'{pad}}} else {{')
-            body += U2._element_loop(k, 'i_', f'i_ + {P.w}', pad + '    ')
+            body += U2._element_loop(k, 'i_', f'i_ + {P.w}', pad + '    ', ctype)
             body.append(f'{pad}}}')
         else:
             body += compute(res0, targets)
             body += store(targets, pad)
         lines += [f'    for (; i_ + {P.w} <= n; i_ += {P.w}) {{'] + body + ['    }']
         counts = pp.counts
-    lines += U2._element_loop(k, 'i_', 'n', '    ')
+    lines += U2._element_loop(k, 'i_', 'n', '    ', ctype)
     return lines + ['}'], counts
 
 
@@ -665,22 +672,25 @@ def fallback_section(family):
                   '// fails in a lane.']
         for form in FORMS:
             lines.append(f'#{"if" if form == "SSE2" else "elif"} {U2._form_cond(form)}')
-            lines += fallback_functions(sh, g, form)
+            for ctype in U2.TYPES:
+                lines += fallback_functions(sh, g, form, ctype)
         lines.append('#endif')
     return lines
 
 
 def kernel_forms(k, family):
-    """The three forms of one kernel's function, between #if lines, and the counts of each."""
+    """The three forms of one kernel's function, between #if lines, each for double then for float,
+    and the counts of each form (of double: the same for float)."""
     out, counts = [], {}
     for form in FORMS:
         out.append(f'#{"if" if form == "SSE2" else "elif"} {U2._form_cond(form)}')
-        if form == 'NUMBERS':
-            text, c = numbers_function(k, family)
-        else:
-            text, c = register_function(k, family, form)
-        out += text
-        counts[form] = c
+        for ctype in U2.TYPES:
+            if form == 'NUMBERS':
+                text, c = numbers_function(k, family, ctype=ctype)
+            else:
+                text, c = register_function(k, family, form, ctype=ctype)
+            out += text
+            counts.setdefault(form, c)
     out.append('#endif')
     return out, counts
 
@@ -688,49 +698,47 @@ def kernel_forms(k, family):
 # ---------------------------------------------------------------------------------------------
 # The stored results of the self-check of four limbs (the two-limb one's, upward2_cpp.selftest_section).
 
-_INF, _MAX, _ETA = float('inf'), 1.7976931348623157e308, 5e-324
+_INF = float('inf')
+_MAX, _ETA = U2._MAX, U2._ETA
 
 
-def _expansion(v):
-    """The upper expansion of four limbs of the rational v: each limb the rounding up of the rest
-    (each at most zero after the head, and above the gap below the limb before); None when the head
-    is not finite, or is +-Omega with a rest."""
+def _expansion(v, ctype='double'):
+    """The upper expansion of four limbs of the rational v in the format of ctype: each limb the
+    rounding up of the rest (each at most zero after the head, and above the gap below the limb
+    before); None when a limb is not finite, or the head is +-Omega with a rest."""
+    F = U2._FMT[ctype]
     out, r = [], Fraction(v)
     for _ in range(4):
-        try:
-            h = float(r)
-        except OverflowError:
-            return None
-        if Fraction(h) < r:
-            h = math.nextafter(h, _INF)
+        h = F.up(r)
         if math.isinf(h):
             return None
         out.append(h)
         r -= Fraction(h)
-    if abs(out[0]) == _MAX and any(x != 0 for x in out[1:]):
+    if abs(out[0]) == F.max and any(x != 0 for x in out[1:]):
         return None
     return out
 
 
-def _bound(v):
-    return [_INF, 0.0, 0.0, 0.0] if v == _INF else _expansion(v)
+def _bound(v, ctype='double'):
+    return [_INF, 0.0, 0.0, 0.0] if v == _INF else _expansion(v, ctype)
 
 
-def _four_limb(rng, neg, lo_e, hi_e):
+def _four_limb(rng, neg, lo_e, hi_e, ctype='double'):
     """A rational of four limbs of full significands, each below the last bit of the one before by a
     few positions, so that its upper expansion has later limbs of any kind."""
-    e = rng.pick(lo_e, hi_e) - 52
-    v = Fraction(rng.bits(52) | (1 << 52)) * Fraction(2) ** e
+    p = U2._FMT[ctype].p
+    e = rng.pick(lo_e, hi_e) - (p - 1)
+    v = Fraction(rng.bits(p - 1) | (1 << (p - 1))) * Fraction(2) ** e
     for _ in range(3):
-        e -= 53 + rng.pick(1, 12)
-        v += Fraction(rng.bits(52) | (1 << 52)) * Fraction(2) ** e
+        e -= p + rng.pick(1, 12)
+        v += Fraction(rng.bits(p - 1) | (1 << (p - 1))) * Fraction(2) ** e
     return -v if neg else v
 
 
-def _deep_pair():
-    """The deep cancellation of the sum at binary64 (gen/tests/test_upward4.py, deep_pair, p = 53): the
+def _deep_pair(p=53):
+    """The deep cancellation of the sum at precision p (gen/tests/test_upward4.py, deep_pair): the
     upper bounds x and y whose sum's network fails the test of the invariant, so that the fallback runs."""
-    p, t = 53, Fraction(2)
+    t = Fraction(2)
     P, a = t ** p, 2 ** (p - 1) + 47
     x = [-a * t ** -p, -(2 + Fraction(51, 64)) * t ** (-2 * p), -(P + 4) * t ** (-4 * p - 3), -(P - 17) * t ** (-5 * p - 3)]
     y = [(a + 1) * t ** -p, -(P - 3) * t ** (-2 * p), -(13 * P / 64 - Fraction(1, 4)) * t ** (-3 * p),
@@ -738,39 +746,46 @@ def _deep_pair():
     return [float(c) for c in x], [float(c) for c in y]
 
 
-def _selftest_operands(k):
-    """The operands of the self-check's cases of the four-limb kernel k, Python floats in the kernel's
-    input order: states of every kind (bounded with later limbs of any kind, of either sign and across
-    zero; a half-line; [0, 0]; [-MAX, MAX]; the empty set; the whole line; the point 1 + 2^-52 and its
-    negation; a bound next to the gap below the head; subnormal bounds; for the sum and the difference
-    the deep cancellation that takes the fallback), numbers of every kind, and the narrower states and
-    default intervals of the conversions."""
-    rng = upward_cpp._Stream(f'{k.name}:binary64:four limbs')
+def _selftest_operands(k, ctype='double'):
+    """The operands of the self-check's cases of the four-limb kernel k for a limb type, Python floats
+    (numbers of its format) in the kernel's input order: states of every kind (bounded with later limbs
+    of any kind, of either sign and across zero; a half-line; [0, 0]; [-MAX, MAX]; the empty set; the
+    whole line; the point 1 + 2u and its negation; a bound next to the gap below the head; subnormal
+    bounds; for the sum and the difference the deep cancellation that takes the fallback), numbers of
+    every kind, and the narrower states and default intervals of the conversions."""
+    F = U2._FMT[ctype]
+    P, MAX, ETA = F.p, F.max, F.eta
+    rng = upward_cpp._Stream(f'{k.name}:{F.name}:four limbs')
     nan = float('nan')
+
+    def four(neg, lo_e, hi_e):
+        return _four_limb(rng, neg, lo_e, hi_e, ctype)
 
     def bounded(sign):
         while True:
-            a = _four_limb(rng, sign in ('-', '0') or (sign == '' and rng.bits(1) == 1), -3, 4)
-            b = _four_limb(rng, sign == '-' or (sign == '' and rng.bits(1) == 1), -3, 4)
+            a = four(sign in ('-', '0') or (sign == '' and rng.bits(1) == 1), -3, 4)
+            b = four(sign == '-' or (sign == '' and rng.bits(1) == 1), -3, 4)
             if a > b:
                 a, b = b, a
-            U, N = _bound(b), _bound(-a)
+            U, N = _bound(b, ctype), _bound(-a, ctype)
             if a < b and U is not None and N is not None:
                 return U, N
-    p = 1 + 2.0 ** -52
+    p = 1 + 2.0 ** (1 - P)
     zero, far = [0.0] * 4, [4.0, 0.0, 0.0, 0.0]          # far: the bound 4 (the lower bound -4 as N)
-    dx, dy = _deep_pair()
+    dx, dy = _deep_pair(P)
     states = {
         'mixed': bounded('0'), 'mixed2': bounded(''), 'positive': bounded('+'), 'negative': bounded('-'),
-        'half': ([_INF, 0.0, 0.0, 0.0], _bound(-(Fraction(1) + Fraction(2) ** -59 * 3))), 'zero': (zero, zero),
-        'big': ([_MAX, 0.0, 0.0, 0.0], [_MAX, 0.0, 0.0, 0.0]), 'empty': ([nan] * 4, [nan] * 4),
+        'half': ([_INF, 0.0, 0.0, 0.0], _bound(-(Fraction(1) + Fraction(2) ** -(P + 6) * 3), ctype)),
+        'zero': (zero, zero),
+        'big': ([MAX, 0.0, 0.0, 0.0], [MAX, 0.0, 0.0, 0.0]), 'empty': ([nan] * 4, [nan] * 4),
         'whole': ([_INF, 0.0, 0.0, 0.0], [_INF, 0.0, 0.0, 0.0]), 'p': ([p, 0.0, 0.0, 0.0], [-p, 0.0, 0.0, 0.0]),
         '-p': ([-p, 0.0, 0.0, 0.0], [p, 0.0, 0.0, 0.0]),
-        'gap': (_bound(Fraction(2) - Fraction(2) ** -53 - Fraction(3, 2 ** 140)), _bound(Fraction(-1, 2))),
-        'subnormal': ([7 * _ETA, 0.0, 0.0, 0.0], [-3 * _ETA, 0.0, 0.0, 0.0]),
+        'gap': (_bound(Fraction(2) - Fraction(2) ** -P - Fraction(3, 2 ** (P + 87)), ctype),
+                _bound(Fraction(-1, 2), ctype)),
+        'subnormal': ([7 * ETA, 0.0, 0.0, 0.0], [-3 * ETA, 0.0, 0.0, 0.0]),
         'deepx': (dx, far), 'deepy': (dy, far), 'deepy-': (far, dy),
     }
-    t1 = float(_four_limb(rng, rng.bits(1) == 1, -3, 3))
+    t1 = F.near(four(rng.bits(1) == 1, -3, 3))
     unary = ['mixed', 'positive', 'negative', 'half', 'zero', 'big', 'empty', 'whole', 'p', 'gap', 'subnormal']
     binary = [('mixed', 'mixed2'), ('mixed2', 'positive'), ('positive', 'negative'), ('empty', 'mixed'),
               ('whole', 'positive'), ('half', 'negative'), ('zero', 'whole'), ('big', 'big'), ('mixed', 'mixed'),
@@ -780,7 +795,7 @@ def _selftest_operands(k):
     elif k.name == 'upward_sub_4':
         binary.append(('deepx', 'deepy-'))      # x - y: y's negated lower bound is the second upper bound
     numbers = [('mixed', t1), ('positive', _INF), ('negative', nan), ('zero', -_INF), ('empty', t1),
-               ('whole', 0.0), ('big', _MAX), ('mixed', -states['mixed'][1][0]), ('p', p), ('gap', 2.0 ** -70)]
+               ('whole', 0.0), ('big', MAX), ('mixed', -states['mixed'][1][0]), ('p', p), ('gap', 2.0 ** -70)]
 
     def with_states(names, rest=None):
         given = {}
@@ -796,30 +811,32 @@ def _selftest_operands(k):
         return [given[v] for v in k.input_limbs]
 
     if k.name == 'upward_make_4':
-        a, b = sorted(float(_four_limb(rng, rng.bits(1) == 1, -3, 3)) for _ in range(2))
+        a, b = sorted(F.near(four(rng.bits(1) == 1, -3, 3)) for _ in range(2))
         return [[a, b], [b, a], [nan, b], [_INF, _INF], [-_INF, b], [a, a], [-_INF, _INF]]
     if k.name == 'upward_from_interval_4':
         def default_pair(neg):
-            a = float(_four_limb(rng, neg, -3, 4))
-            small = math.ulp(a) * (rng.bits(20) / 2 ** 22)        # below a quarter of an ulp of a
+            a = F.near(four(neg, -3, 4))
+            small = F.ulp(a) * (rng.bits(20) / 2 ** 22)        # below a quarter of an ulp of a
             return (a, -small if rng.bits(1) else small)
         lo, hi = sorted((default_pair(rng.bits(1) == 1), default_pair(rng.bits(1) == 1)),
                         key=lambda q: Fraction(q[0]) + Fraction(q[1]))
+        quarter = 2.0 ** (F.emax - P - 2)           # a quarter of an ulp of MAX
         return [[lo[0], lo[1], hi[0], hi[1]], [_INF, 0.0, -_INF, 0.0], [-_INF, 0.0, _INF, 0.0],
-                [lo[0], lo[1], _INF, 0.0], [-_INF, 0.0, hi[0], hi[1]], [1.0, 0.0, _MAX, 2.0 ** 969],
-                [-_MAX, -2.0 ** 969, -1.0, 0.0], [0.0, 0.0, 0.0, 0.0], [hi[0], hi[1], hi[0], hi[1]]]
+                [lo[0], lo[1], _INF, 0.0], [-_INF, 0.0, hi[0], hi[1]], [1.0, 0.0, MAX, quarter],
+                [-MAX, -quarter, -1.0, 0.0], [0.0, 0.0, 0.0, 0.0], [hi[0], hi[1], hi[0], hi[1]]]
     if k.name == 'upward_from_upward1_4':
-        a, b = sorted(float(_four_limb(rng, rng.bits(1) == 1, -3, 3)) for _ in range(2))
-        return [[b, -a], [nan, nan], [_INF, _INF], [_INF, -a], [b, _INF], [0.0, 0.0], [_MAX, _MAX], [p, -p]]
+        a, b = sorted(F.near(four(rng.bits(1) == 1, -3, 3)) for _ in range(2))
+        return [[b, -a], [nan, nan], [_INF, _INF], [_INF, -a], [b, _INF], [0.0, 0.0], [MAX, MAX], [p, -p]]
     if k.name == 'upward_from_upward2_4':
         while True:
-            first = U2._state(U2._two_limb(rng, True, -3, 3), U2._two_limb(rng, False, -3, 3))
+            first = U2._state(U2._two_limb(rng, True, -3, 3, ctype), U2._two_limb(rng, False, -3, 3, ctype), ctype)
             if first is not None:
                 break
         out = [list(first)]
-        for lo, hi in ((-_INF, Fraction(3) - Fraction(2) ** -70), (Fraction(-5) - Fraction(2) ** -80, _INF),
-                       (-_INF, _INF), (0, 0), (-_MAX, _MAX), (p, p)):
-            st = U2._state(lo, hi)
+        # (the second limb of -5 - 2^-(2p - 26) is a number: binary64 2^-80, binary32 2^-22)
+        for lo, hi in ((-_INF, Fraction(3) - Fraction(2) ** -(P + 17)), (Fraction(-5) - Fraction(2) ** -(2 * P - 26), _INF),
+                       (-_INF, _INF), (0, 0), (-MAX, MAX), (p, p)):
+            st = U2._state(lo, hi, ctype)
             if st is None:
                 raise PrintError(f'{k.name}: a two-limb operand of the self-check has no state')
             out.append(list(st))
@@ -836,26 +853,28 @@ def _selftest_operands(k):
 
 def selftest_section(kernels):
     """The self-check's functions of the header: K_double and K_double_literal per kernel (every
-    four-limb kernel rounds upward or is exact), and run_volatile_4() and run_literal_4(), which run
-    them all inside an upward scope."""
+    four-limb kernel rounds upward or is exact), then K_float and K_float_literal, and run_volatile_4()
+    and run_literal_4(), which run them all inside an upward scope."""
     family = _family(kernels)
     lines = ['', "// --- The stored results of the self-check of four limbs (the two-limb one's of",
              '// include/kairn/gen/upward2.hpp, for four limbs): every kernel, for double, on fixed operands that',
              "// satisfy its requirements, against the outputs the generator's exact interpreter computes for",
              '// them (the same in every machine form but the sign of a zero and the bits of a NaN); the operands',
              '// read through volatile objects (K_double), and written as literals (K_double_literal), so that a',
-             '// build that computes them while it compiles shows. A zero of either sign is a zero and a NaN a',
+             '// build that computes them while it compiles shows; then the same for float (K_float,',
+             '// K_float_literal), on operands of its format. A zero of either sign is a zero and a NaN a',
              '// NaN. Each function returns the label of its first case that differs, or nullptr;',
              '// run_volatile_4() and run_literal_4() run them all, inside an upward scope.',
              'namespace selftest {',
              'namespace {']
     names = {}
-    for k in family.values():
-        if k.rounding != ir.UPWARD:
-            raise PrintError(f'{k.name}: a four-limb kernel that does not round upward')
-        for literal in (False, True):
-            lines += [''] + U2.selftest_function(k, kernels, literal, _selftest_operands)
-            names.setdefault(literal, []).append(f'{k.name}_double{"_literal" if literal else ""}')
+    for ctype in U2.TYPES:
+        for k in family.values():
+            if k.rounding != ir.UPWARD:
+                raise PrintError(f'{k.name}: a four-limb kernel that does not round upward')
+            for literal in (False, True):
+                lines += [''] + U2.selftest_function(k, kernels, literal, _selftest_operands, ctype)
+                names.setdefault(literal, []).append(f'{k.name}_{ctype}{"_literal" if literal else ""}')
     for literal in (False, True):
         lines += ['', f'inline const char* run_{"literal" if literal else "volatile"}_4() noexcept {{',
                   '    using check = const char* (*)() noexcept;',
@@ -878,13 +897,16 @@ def header(kernels):
              '// The kernels of the round-up interval of four limbs (docs/developer/design/upward-k.md), the',
              '// operations of kairn::upward::Interval<double, 4> (include/kairn/upward4.hpp), each proved or',
              '// not as its struct of namespace bounds below says (gen/claims_upward4.json; the proofs page,',
-             '// docs/proofs/index.md), for double only. A state is four pairs of the one-limb form,',
-             '// R_i = (u_i, n_i) for i = 0 to 3: the limbs of the upper bound U = u_0 + u_1 + u_2 + u_3 in',
-             '// lane 0, those of the negated lower bound N in lane 1, each pair a kairn::gen::upward::pair<double>',
+             '// docs/proofs/index.md), for double and for float (the same listings, and statements proved for',
+             '// every format from the kernel\'s minimum precision on: binary64 and binary32 among them, each',
+             '// checked by the audit), each kernel a function of each limb type T. A state is four pairs of the',
+             '// one-limb form, R_i = (u_i, n_i) for i = 0 to 3: the limbs of the upper bound',
+             '// U = u_0 + u_1 + u_2 + u_3 in',
+             '// lane 0, those of the negated lower bound N in lane 1, each pair a kairn::gen::upward::pair<T>',
              '// of include/kairn/gen/upward.hpp in the form KAIRN_UPWARD_FORM chooses there (one register of two',
              '// lanes, x86-64 SSE2 with FMA or arm64 NEON, or two numbers): the two bounds computed at once, as',
              '// for one and two limbs. A pair input is passed by value and an output returned by reference; a',
-             '// number of the program is a double; a mask a bool. The kernels that the functions on arrays run',
+             '// number of the program is a T; a mask a bool. The kernels that the functions on arrays run',
              '// also have an array form, K_arrays, on two plain arrays per pair (eight per state): AVX2 or NEON',
              '// registers of W lanes for the first W (n / W) elements, the rest by the one-register form; a loop',
              '// of the one-register form where there is neither (KAIRN_UPWARD_ARRAYS).',
@@ -930,12 +952,14 @@ def header(kernels):
         text, _ = kernel_forms(k, family)
         lines += [''] + _description(k, family) + text
         if k.name in colds:
-            lines += [''] + U2._cold_function(k)
+            for ctype in U2.TYPES:
+                lines += [''] + U2._cold_function(k, ctype)
     lines += ['', '}  // namespace']
     lines += ['', '// --- The array forms (K_arrays): two plain arrays per pair, xu0_in[i] and xn0_in[i] the heads',
               '// of element i, xu1_in[i] and xn1_in[i] its second limbs, and so on; the outputs likewise; the',
               '// length n. The arrays written may be the arrays read (in place) and must not overlap them',
-              '// otherwise. The first W (n / W) elements in registers of W lanes (AVX2: 4; NEON: 2), the test of',
+              '// otherwise. The first W (n / W) elements in registers of W lanes (AVX2: 4 for double, 8 for',
+              '// float; NEON: 2 and 4), the test of',
               "// each guard (and of the product's fast path) assumed to pass and checked: a pack in which one",
               '// fails in a lane is taken again by the one-register form, element by element, as are the',
               '// elements after the last pack; with KAIRN_UPWARD_ARRAYS_LOOP every element by it. They hold no',
@@ -948,17 +972,21 @@ def header(kernels):
         lines += ['', f'// {k.name}, on arrays.']
         for which, backend in (('AVX2', 'AVX2'), ('NEON', 'NEON'), ('LOOP', None)):
             lines.append(f'#{"if" if which == "AVX2" else "elif"} KAIRN_UPWARD_ARRAYS == KAIRN_UPWARD_ARRAYS_{which}')
-            text, _ = array_function(k, family, backend)
-            lines += text
+            for ctype in U2.TYPES:
+                text, _ = array_function(k, family, backend, ctype)
+                lines += text
         lines.append('#endif')
     lines += ['', '}  // namespace']
     lines += ['', '// --- Whether each kernel is proved, for kairn::unverified: bounds::K<double>::proved is true',
-              '// exactly when gen/claims_upward4.json gives K the IEEE-model status proved.',
+              '// exactly when gen/claims_upward4.json gives K the IEEE-model status proved; bounds::K<float>',
+              '// likewise, and the kernel\'s minimum precision at most the 24 bits of float (every one is).',
               'namespace bounds {']
     for k in family.values():
         lines += [f'template <class T> struct {k.name};',
                   f'template <> struct {k.name}<double> {{ static constexpr bool proved = '
-                  f'{"true" if k.ieee_status == "proved" else "false"}; }};']
+                  f'{"true" if k.ieee_status == "proved" else "false"}; }};',
+                  f'template <> struct {k.name}<float> {{ static constexpr bool proved = '
+                  f'{"true" if U2.proved(k, "float") else "false"}; }};']
     lines += ['}  // namespace bounds']
     lines += selftest_section(kernels)
     lines += ['', '}  // namespace kairn::gen::upward', 'KAIRN_GEN_POP_WARNINGS']
@@ -973,15 +1001,15 @@ def runner_table(kernels):
     upward2_cpp.runner_table writes those of two limbs: name, the kinds of the input and output values
     (l a limb, m a mask), and the call, in which in[i] and out[i] are the limbs and mi[i] and mo[i] the
     masks by position among the inputs and outputs, a pair made by pair_make and read by pair_upper and
-    pair_nlower, P its type; then, for a runner that defines KAIRN_UPWARD4_ARRAY, the call of each array
-    form, a[i] the arrays of the lanes of the pairs read, s[i] the numbers, w[i] the arrays written, n
-    the length."""
+    pair_nlower, P its type and T the limb type (the runner has a table of each limb type); then, for a
+    runner that defines KAIRN_UPWARD4_ARRAY, the call of each array form, a[i] the arrays of the lanes
+    of the pairs read, s[i] the numbers, w[i] the arrays written, n the length."""
     family = _family(kernels)
     lines = ['// Generated by gen/kairn-gen. Do not edit.',
              '// The kernels of the round-up interval of four limbs that gen/tests/upward4_runner.cpp runs:',
              '// name, input and output kinds (l: limb, m: mask), the call; then the array forms',
              '// (KAIRN_UPWARD4_ARRAY): name, the number of arrays read, of numbers and of arrays written, the',
-             f'// call. {upward.MARK}']
+             f'// call. T is the limb type and P its pair. {upward.MARK}']
     for k in family.values():
         pos = {v: i for i, v in enumerate(k.input_limbs)}
         args, body = [], []
@@ -1001,7 +1029,7 @@ def runner_table(kernels):
                 stores += [f'out[{opos[u]}] = pair_upper({g.name}_);', f'out[{opos[n]}] = pair_nlower({g.name}_);']
             else:
                 for v in g.limbs:
-                    t = 'bool' if g.kind == ir.MASK else 'double'
+                    t = 'bool' if g.kind == ir.MASK else 'T'
                     body.append(f'{t} {v}_;')
                     args.append(f'{v}_')
                     stores.append(f'{"mo" if g.kind == ir.MASK else "out"}[{opos[v]}] = {v}_;')
@@ -1033,19 +1061,26 @@ def runner_table(kernels):
 # ---------------------------------------------------------------------------------------------
 # The expectations of the object-code check (tests/objcode/objcode.py --upward4).
 
-def _expected_counts(name, form, family):
+def _expected_counts(name, form, family, ctype=None):
     """{fused, mul} of a kernel in a form (sse2, neon, numbers), its callees forced inline counted at
     each call; None for a kernel printed with case splits or fix-ups or that calls one. A guard's
     fallback is a function of its own (never inlined): the kernel's counts are those of its fast path,
-    which a sum's or a product's guard does not change (its listing has no product)."""
+    which a sum's or a product's guard does not change (its listing has no product). Without ctype,
+    those of double, which must be those of float (PrintError otherwise)."""
+    if ctype is None:
+        got = _expected_counts(name, form, family, 'double')
+        if _expected_counts(name, form, family, 'float') != got:
+            raise PrintError(f'{name}: the {form} form counts other products for float than for double')
+        return got
     if name in BRANCHED:
         return None
     k = family[name]
-    counts = (numbers_function(k, family) if form == 'numbers' else register_function(k, family, form.upper()))[1]
+    counts = (numbers_function(k, family, ctype=ctype) if form == 'numbers'
+              else register_function(k, family, form.upper(), ctype=ctype))[1]
     total = {'fused': counts.get('fma_ru', 0) + counts.get('fms_ru', 0), 'mul': counts.get('mul_ru', 0)}
     for key, n in counts.items():
         if key.startswith('call:') and not key.startswith(f'call:{FALLBACK}'):
-            sub = _expected_counts(key.split(':')[1], form, family)
+            sub = _expected_counts(key.split(':')[1], form, family, ctype)
             if sub is None:
                 return None
             total = {c: total[c] + n * sub[c] for c in total}
@@ -1072,10 +1107,12 @@ def objcode(kernels):
     function apart), its callees too, the fused multiply-adds and multiplications of its listing in each
     form; null for the others, which the check judges by its rule of contraction alone (the counts under
     -ffp-contract=on and fast those under off). The fallbacks are listed apart (they compute no
-    product), and the kernels that call one (guarded): the check finds the call in each, never inlined."""
+    product), and the kernels that call one (guarded): the check finds the call in each, never inlined.
+    The unit has the functions of each limb type of "types", and the counts are those of each."""
     family = kernels.upward4
     names = list(family)
     lines = ['{', ' "schema": 1,', f' "forms": {json.dumps(list(OBJCODE_FORMS))},',
+             f' "types": {json.dumps(list(U2.TYPES))},',
              f' "arrays": {json.dumps([k for k in ARRAYS if k in family])},',
              f' "fallbacks": {json.dumps(list(fallbacks(family).values()))},',
              f' "guarded": {json.dumps(guarded(family))},', ' "kernels": {']

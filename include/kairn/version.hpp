@@ -5,6 +5,20 @@
 /// What each version has. Until 1.0 a minor version may change the interface, and a version names
 /// what a tree has, not a release.
 ///
+/// - 0.8.0: float in kairn/upward2.hpp and kairn/upward4.hpp: kairn::upward::Interval<float, 2> and
+///   Interval<float, 4>, their views View<float, 2> and View<float, 4> and their functions on arrays,
+///   with exactly the interface, options, scopes, checks and refusals of the double types, over the
+///   float forms of the same generated kernels (the same listings in float registers, with fmaf's
+///   one rounding; on x86 the SSE2 register form keeps lanes 2 and 3 at zero). No operation takes
+///   intervals of both formats and no conversion between the formats exists; a number operand
+///   converts to the interval's T, as for one limb. The statements are
+///   those of double: every one is for every binary format from its kernel's minimum precision on
+///   (6 and 7 at two limbs, 4 for the product and the square at four limbs, 1 for the others), all
+///   below binary32's 24, so no new proof was needed, and the audit now applies each theorem to
+///   binary32 as to binary64. kairn::upward::self_test() also checks the float kernels, as it does
+///   for one limb, which makes a file that calls it slower to compile (with kairn/upward4.hpp, about
+///   7.4 s instead of 4.4 s in version 0.7.0, at -O2 with Apple clang on an Apple M3 Max); a file
+///   that does not call it compiles as fast as before.
 /// - 0.7.0: kairn/upward4.hpp, opt-in, which includes kairn/upward2.hpp and which kairn/kairn.hpp
 ///   does not include: the round-up interval of four limbs kairn::upward::Interval<double, 4> and
 ///   its functions on arrays on views kairn::upward::View<double, 4> (add, sub, mul), over the
@@ -103,12 +117,12 @@
 /// The major version.
 #define KAIRN_VERSION_MAJOR 0
 /// The minor version.
-#define KAIRN_VERSION_MINOR 7
+#define KAIRN_VERSION_MINOR 8
 /// The patch version.
 #define KAIRN_VERSION_PATCH 0
 
 /// "MAJOR.MINOR.PATCH", as a string literal.
-#define KAIRN_VERSION_STRING "0.7.0"
+#define KAIRN_VERSION_STRING "0.8.0"
 
 /// MAJOR * 10000 + MINOR * 100 + PATCH, for comparisons in `#if`.
 #define KAIRN_VERSION (KAIRN_VERSION_MAJOR * 10000 + KAIRN_VERSION_MINOR * 100 + KAIRN_VERSION_PATCH)

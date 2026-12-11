@@ -151,8 +151,8 @@ lists:
   interval and its members), and the proofs of the 24 theorems and their lemmas
   (`IeeeUpwardMax.v`, the two machine forms of the maximum; `IeeeUpwardOps.v`, `IeeeUpwardRange.v`,
   `IeeeUpwardProduct.v`, `IeeeUpwardArith.v`, `IeeeUpwardExact.v`, `IeeeUpwardPredicates.v`);
-- the round-up interval of two limbs, `kairn::upward::Interval<double, 2>` of `kairn/upward2.hpp`
-  (the plan and its decisions:
+- the round-up interval of two limbs, `kairn::upward::Interval<T, 2>` of `kairn/upward2.hpp`, `T`
+  `float` or `double` (the plan and its decisions:
   [Two and four limbs rounded upward](../developer/design/upward-multi.md)), and its proofs.
   `proofs/gen/Upward2Model.v` and `proofs/gen/Upward2Statements.v`, generated: its 21 kernels
   as functions of Flocq's binary floating-point numbers and one statement `K_spec` per kernel, in
@@ -210,8 +210,8 @@ lists:
   outputs are finite and have the values of the real model's sum of two intervals
   (`Upward2RealSumKernels.add_2`; a second limb is zero where its head is not below $\Omega$),
   on which the sum's theorem in `IeeeUpward2Sum.v` rests;
-- the round-up interval of four limbs, `kairn::upward::Interval<double, 4>` of `kairn/upward4.hpp`
-  (the plan and its decisions:
+- the round-up interval of four limbs, `kairn::upward::Interval<T, 4>` of `kairn/upward4.hpp`, `T`
+  `float` or `double` (the plan and its decisions:
   [Four limbs rounded upward, proved for every number of limbs](../developer/design/upward-k.md)),
   and its proofs. `proofs/gen/Upward4Model.v` and `proofs/gen/Upward4Statements.v`, generated: its 21
   kernels as functions of Flocq's binary floating-point numbers, each statement of a listing a named
@@ -328,7 +328,12 @@ Then it runs the audit, in six steps, each of which stops the build on a failure
 Before these steps, it compiles the generated `proofs/gen/Upward2Audit.v` and
 `proofs/gen/Upward4Audit.v`, the same audit for the kernels of the round-up intervals of two and of
 four limbs, like step 2: `K_audit : K_spec := K_correct` and `Print Assumptions K_correct` for each
-of their 21 kernels, each of whose descriptions names its theorem (`ieee_theorem`).
+of their 21 kernels, each of whose descriptions names its theorem (`ieee_theorem`). Each statement
+is for every format from the kernel's minimum precision on; the audit also applies each theorem to
+the two formats the kernels are generated for, `K_binary64` at binary64 (`double`: prec = 53,
+emax = 1024) and `K_binary32` at binary32 (`float`: prec = 24, emax = 128), discharging the
+conditions on the format (0 < prec < emax, and the minimum precision where the statement has one)
+by computation, and prints their assumptions too.
 
 What it prints, after the compilation lines, shortened where it says `...` (a run of this version):
 
@@ -340,6 +345,10 @@ What it prints, after the compilation lines, shortened where it says `...` (a ru
       allowed      ClassicalDedekindReals.sig_not_dec
       allowed      Classical_Prop.classic
       allowed      FunctionalExtensionality.functional_extensionality_dep
+  ok           upward_add_2_binary64: 4 axioms
+  ...
+  ok           upward_add_2_binary32: 4 axioms
+  ...
   ok           upward_add_num_2_correct: 4 axioms
   ...
 == text scan of the proof files
@@ -503,9 +512,11 @@ Its kernels have generated models and statements in Flocq's model (`proofs/gen/U
 bounds in place of "exactly rounded" ([Statements](../developer/design/upward-multi.md#statements)).
 Each has its theorem, with exactly the generated statement as its type, in Flocq's
 model on all values (finite limbs, zeros of both signs, infinities, NaN, overflow), and the audit
-checks each (`proofs/gen/Upward2Audit.v`). First the sum family: the sum, the difference, the
-negation, the sum with a number, the width and the radius (`upward_add_2`, `upward_sub_2`,
-`upward_neg_2`, `upward_add_num_2`, `upward_width_2`, `upward_radius_2`; `IeeeUpward2Sum.v`).
+checks each (`proofs/gen/Upward2Audit.v`), and each at binary64 and at binary32, the formats of
+`double` and `float`, which meet every minimum precision of the family (6 and 7, below). First the
+sum family: the sum, the difference, the negation, the sum with a number, the width and the radius
+(`upward_add_2`, `upward_sub_2`, `upward_neg_2`, `upward_add_num_2`, `upward_width_2`,
+`upward_radius_2`; `IeeeUpward2Sum.v`).
 Each result of the four arithmetic kernels is a state, empty exactly when an operand is, and
 contains the exact range; on bounded operands whose exact bounds are at most $2^{e_{\max}-1}$ in
 magnitude, it is bounded and each of its bounds is within $64u^2\lvert v\rvert + 16\eta$ of the
@@ -589,7 +600,9 @@ binary64 meet, and the 19 other kernels at every precision: at precision 1 those
 false (the result of a lane whose leading product passes the test below $\Omega$ can overflow in its
 head, so it is not canonical: the [design page](../developer/design/upward-k.md#the-minimum-precision-of-the-products)
 gives the smallest cases, which `gen/tests/test_upward4.py` pins); at precisions 2 and 3 they are not
-proved, and no violation was found in 16,382,044 cases. The kernels are generated for binary64 only.
+proved, and no violation was found in 16,382,044 cases. The kernels are generated for binary64
+(`double`, 53 bits) and binary32 (`float`, 24 bits), both at or above precision 4: the audit
+checks every theorem at each format (`upward_mul_4_binary32` and `upward_sqr_4_binary32` among them).
 
 **The width bound of the sum is proved in the real model, for every number of limbs, and not carried
 to the IEEE statements.** `UpwardKRealSumExcess.v`, in the real model of the generic networks

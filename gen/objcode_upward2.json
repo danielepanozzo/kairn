@@ -1,6 +1,7 @@
 {
  "schema": 1,
  "forms": ["sse2", "neon", "numbers"],
+ "types": ["double", "float"],
  "arrays": ["upward_add_2", "upward_sub_2", "upward_mul_sel2_2"],
  "kernels": {
   "upward_add_2": {"sse2": {"fused": 0, "mul": 0}, "neon": {"fused": 0, "mul": 0}, "numbers": {"fused": 0, "mul": 0}},

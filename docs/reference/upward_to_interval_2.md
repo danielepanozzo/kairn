@@ -4,7 +4,7 @@
 
 Kernel `upward_to_interval_2` · proved · [all operations](index.md) · [how to read this page](reading.md)
 
-A kernel of the round-up interval of two limbs ([its kernels](upward.md#two-limbs)), of the opt-in header `kairn/upward2.hpp`, which includes `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `double` only ([Two limbs](../concepts/upward.md#two-limbs)). Its sums round to nearest, ties to even: the statement below is about them so rounded, which is what the compiled code computes outside every upward scope (or inside a `kairn::upward::NearestScope`), in a file compiled with those options; that step is assumed, not machine-checked ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
+A kernel of the round-up interval of two limbs ([its kernels](upward.md#two-limbs)), of the opt-in header `kairn/upward2.hpp`, which includes `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `float` and `double`, the same statement for both ([Two limbs](../concepts/upward.md#two-limbs)). Its sums round to nearest, ties to even: the statement below is about them so rounded, which is what the compiled code computes outside every upward scope (or inside a `kairn::upward::NearestScope`), in a file compiled with those options; that step is assumed, not machine-checked ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
 
 ## What it computes
 
@@ -33,7 +33,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - **I3.** $Z$ and $X$ have the same members: the same set, exactly.
 - **I4.** For a nonempty $X$, the same bounds as extended real numbers: $z_{l0} + z_{l1} = -(x_{nh} + x_{nl})$ and $z_{u0} + z_{u1} = x_{uh} + x_{ul}$.
 
-Proved for every binary format with a precision of at least 1 bit, its sums rounded to nearest, ties to even, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 1 bit, its sums rounded to nearest, ties to even, with gradual underflow, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 

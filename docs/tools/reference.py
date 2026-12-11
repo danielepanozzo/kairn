@@ -4763,7 +4763,7 @@ class UpwardK:
         family = ("A kernel of the round-up interval of %s limbs ([its kernels](%s)), of the opt-in header "
                   "`%s`, which includes %s, which `kairn/kairn.hpp` does not include, "
                   "and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang "
-                  "`-frounding-math`; MSVC is refused); `double` only ([%s](%s)). " % (
+                  "`-frounding-math`; MSVC is refused); `float` and `double`, the same statement for both ([%s](%s)). " % (
                       self.word, fam["family"], fam["header"], fam["includes"], title, fam["concept"]))
         assumed = ("that step is assumed, not machine-checked ([What is not machine-checked]"
                    "(../concepts/correctness.md#what-is-not-machine-checked)).")
@@ -4953,11 +4953,16 @@ class UpwardK:
         rounding = ("its %s rounded upward, toward $+\\infty$, with gradual underflow" % words if mode == "upward" else
                     "its %s rounded to nearest, ties to even, with gradual underflow" % words if mode == "nearest" else
                     "no operation of the kernel rounding")
+        # The kernels are generated for both limb types (FORMATS), and the audit checks each proved theorem at
+        # both formats (proofs/gen/Upward2Audit.v, Upward4Audit.v).
+        short = [ctype for _, ctype, p, _ in FORMATS if p < mp]
+        types = ", ".join("`%s` has %d bits (%s)" % (ctype, p, fmt) for fmt, ctype, p, _ in FORMATS)
         return ("%s for every binary format with a precision of at least %d bit%s, %s, in the IEEE model, with signed "
                 "zeros, infinities, NaN and overflow. %s" % (
                     "Proved" if proved else "Stated", mp, "" if mp == 1 else "s", rounding,
-                    "The type is `double` only, which has 53 bits." if mp <= 53 else
-                    "**Not covered: `double`** (53 bits), the only type of %s limbs." % self.word))
+                    "**Not covered: %s** (%s)." % (", ".join("`%s`" % c for c in short), types) if short else
+                    "Both limb types of the generated kernels qualify: %s%s." % (
+                        types, "; the audit checks the theorem at each format" if proved else "")))
 
     def below_minimum(self, name):
         """What is known below the minimum precision of a kernel of four limbs (UPWARD4_BELOW_MINIMUM), or

@@ -691,7 +691,9 @@ def statements(kernels):
              '   le0, lt0 and same with their properties (IeeeUpwardOperations.v); the sums and the products',
              '   are rounded toward +infinity, and emin = 3 - emax - prec. A state of two limbs is written',
              '   bound-major, uh ul nh nl. A hand-written proof of statement S is a theorem whose type is',
-             '   exactly S. *)',
+             '   exactly S. The formats of the C++ types are instances: binary64 (`double`, prec = 53,',
+             '   emax = 1024) and binary32 (`float`, prec = 24, emax = 128), each at or above every kernel\'s',
+             '   minimum precision; Upward2Audit.v checks every theorem at both. *)',
              'From Stdlib Require Import Reals ZArith.',
              'From Flocq Require Import Core Binary.',
              f'From {THEORIES_PATH} Require Import IeeeVocabulary IeeeIntervalVocabulary IeeeUpwardOperations '
@@ -708,14 +710,18 @@ def statements(kernels):
 
 def audit(kernels):
     """For every two-limb kernel whose ieee_status is proved, the check that its ieee_theorem has
-    exactly the generated statement as its type, and its assumptions. Nothing else is printed."""
+    exactly the generated statement as its type, and its assumptions; then the theorem at each
+    format of FORMATS (instances) and its assumptions. Nothing else is printed."""
     family = _kernels(kernels)
     verified = [k for k in family.values() if k.ieee_theorem and k.ieee_status == 'proved']
     lines = [HEADER, '',
              '(* For every statement of the two-limb round-up interval whose theorem is named',
              '   (ieee_theorem): the theorem has exactly the generated statement as its type, and the axioms',
-             '   it depends on are printed, for the audit script to compare with the allow-list. Nothing else',
-             '   is printed. *)',
+             '   it depends on are printed, for the audit script to compare with the allow-list. Then the',
+             '   theorem at each format of the C++ types the library compiles the kernels for,',
+             f'   {INSTANCES_TEXT}, and its axioms.',
+             '   Nothing else is printed. *)',
+             'From Stdlib Require Import ZArith.',
              f'From {GEN_PATH} Require Import Upward2Statements.']
     for m in sorted({rocq.theory_module(k.ieee_theorem[0]) for k in verified}):
         lines.append(f'From {THEORIES_PATH} Require Import {m}.')
@@ -724,4 +730,65 @@ def audit(kernels):
     for k in verified:
         lines += ['', f'Definition {k.name}_audit : {k.name}_spec := {k.ieee_theorem[1]}.',
                   f'Print Assumptions {k.ieee_theorem[1]}.']
+        lines += instances(k, k.ieee_theorem[1], _binders(_variables(k, family), k.assumes))
     return '\n'.join(lines) + '\n'
+
+
+# The formats of the C++ types the library compiles the kernels for, each an instance of every
+# statement (prec < emax, and prec at least the kernel's minimum precision): binary64 is `double`,
+# binary32 is `float`. Each audit applies the theorem to the format's prec and emax, to the proofs of
+# 0 < prec and prec < emax (eq_refl: they compute) and, where the statement has one, to a proof of
+# its minimum precision (Z.leb_le: it computes), and prints the assumptions of the result.
+FORMATS = (('binary64', 53, 1024), ('binary32', 24, 128))
+INSTANCES_TEXT = ' and '.join(f'{n} (prec = {p}, emax = {e})' for n, p, e in FORMATS)
+
+
+def binder_names(binders):
+    """The names the binder lines of _binders bind, in order."""
+    out = []
+    for line in binders:
+        depth, start = 0, None
+        for i, c in enumerate(line):
+            if c == '(':
+                if depth == 0:
+                    start = i + 1
+                depth += 1
+            elif c == ')':
+                depth -= 1
+                if depth == 0:
+                    out += line[start:i].split(' : ', 1)[0].split()
+    return out
+
+
+def _wrapped(head, words, indent, tail=''):
+    """head and the words, then tail, in lines of at most 100 columns, the later ones indented."""
+    lines = [head]
+    for w in words + ([tail] if tail else []):
+        if len(lines[-1]) + 1 + len(w) > 100:
+            lines.append(indent + w)
+        else:
+            lines[-1] += ' ' + w
+    return lines
+
+
+def instances(k, theorem, binders):
+    """The theorem of kernel k at each format of FORMATS, K_binary64 and K_binary32, and the
+    `Print Assumptions` of each. A statement is `forall prec emax (Prec_gt_0 prec)
+    (Prec_lt_emax prec emax) BINDERS, (m <= prec)%Z -> ...` when its minimum precision m is above 1:
+    the instance takes BINDERS and passes them on, then the proof of m <= prec."""
+    m = k.min_precision or 1
+    names = binder_names(binders)
+    out = []
+    for fmt, p, emax in FORMATS:
+        if p < m:
+            raise PrintError(f'kernel {k.name}: its minimum precision {m} is above that of {fmt}')
+        name = f'{k.name}_{fmt}'
+        term = f'{theorem} {p}%Z {emax}%Z eq_refl eq_refl'
+        if m > 1:
+            out += [''] + (_wrapped(f'Definition {name} :=', ['fun'] + names + ['=>'], '  ') if names
+                           else [f'Definition {name} :='])
+            out += _wrapped(f'  {term}', names + [f'(proj1 (Z.leb_le {m} {p}) eq_refl).'], '    ')
+        else:
+            out += ['', f'Definition {name} := {term}.']
+        out.append(f'Print Assumptions {name}.')
+    return out

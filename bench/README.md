@@ -489,6 +489,25 @@ python3 bench/up_run.py runs --program build-bench/bench/kairn-bench-up-O2 --ite
 python3 bench/x2_report.py results/upward2/bench --fill docs/developer/results/bench-upward.md
 ```
 
+**Four limbs, and `float` against `double`.** `-DKAIRN_BENCH_UPWARD4=ON` (needs
+`KAIRN_BENCH_UPWARD2`) adds the units of `<kairn/upward4.hpp>` on the same operands (`x4_data.hpp`):
+`x4_type.cpp`, the type and its functions on arrays (`x4`, `x4a`); `x4_one.cpp`, the one-limb type
+(`x4u`); `x4_default.cpp`, the default types (`x4d`); `x4_floor.cpp`, plain `double` (`x4f`);
+`x4_check.cpp`, the checks; and `xf_type.cpp`, the types of two and four limbs in `float` and in
+`double` by one template (`xf2`, `xd2`, `xf4`, `xd4`) and their functions on arrays (`xf2a`, `xd2a`,
+`xf4a`, `xd4a`), a `float` type's operands the `double` operands rounded outward, so that the same
+exact values check both. The item `float` of `up_run.py` selects the last ones; `xf_report.py` writes
+the tables of the results page's section "Float limbs" from the runs in `results/upward-float/bench/`:
+
+```sh
+cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DKAIRN_BUILD_TESTS=OFF -DKAIRN_BUILD_BENCHMARKS=ON \
+      -DKAIRN_BENCH_UPWARD2=ON -DKAIRN_BENCH_UPWARD4=ON -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror" [-DCMAKE_CXX_COMPILER=g++]
+cmake --build build-bench --target kairn-bench-up-O2 kairn-bench-up-O3
+python3 bench/up_run.py runs --program build-bench/bench/kairn-bench-up-O2 --item float --name linux-gcc-O2 \
+    --runs 3 --cpus 0-63 --machine "..." --commit "$(git rev-parse --short HEAD)" --out results/upward-float/bench
+python3 bench/xf_report.py results/upward-float/bench --fill docs/developer/results/bench-upward.md
+```
+
 ## Other costs
 
 The tools behind [Compile times and other costs, Milestone

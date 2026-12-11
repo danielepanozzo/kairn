@@ -2,8 +2,11 @@
 
 (* For every statement of the two-limb round-up interval whose theorem is named
    (ieee_theorem): the theorem has exactly the generated statement as its type, and the axioms
-   it depends on are printed, for the audit script to compare with the allow-list. Nothing else
-   is printed. *)
+   it depends on are printed, for the audit script to compare with the allow-list. Then the
+   theorem at each format of the C++ types the library compiles the kernels for,
+   binary64 (prec = 53, emax = 1024) and binary32 (prec = 24, emax = 128), and its axioms.
+   Nothing else is printed. *)
+From Stdlib Require Import ZArith.
 From Kairn.Gen Require Import Upward2Statements.
 From Kairn Require Import IeeeUpward2Exact.
 From Kairn Require Import IeeeUpward2Mul.
@@ -17,62 +20,244 @@ From Kairn Require Import IeeeUpward2Sum.
 Definition upward_add_2_audit : upward_add_2_spec := upward_add_2_correct.
 Print Assumptions upward_add_2_correct.
 
+Definition upward_add_2_binary64 := fun nan_plus nan_minus nan_abs min_nl max_nl min_nl_ok_
+  max_nl_ok_ =>
+  upward_add_2_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_abs min_nl max_nl
+    min_nl_ok_ max_nl_ok_ (proj1 (Z.leb_le 6 53) eq_refl).
+Print Assumptions upward_add_2_binary64.
+
+Definition upward_add_2_binary32 := fun nan_plus nan_minus nan_abs min_nl max_nl min_nl_ok_
+  max_nl_ok_ =>
+  upward_add_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_abs min_nl max_nl
+    min_nl_ok_ max_nl_ok_ (proj1 (Z.leb_le 6 24) eq_refl).
+Print Assumptions upward_add_2_binary32.
+
 Definition upward_add_num_2_audit : upward_add_num_2_spec := upward_add_num_2_correct.
 Print Assumptions upward_add_num_2_correct.
+
+Definition upward_add_num_2_binary64 := fun nan_plus nan_minus nan_opp nan_abs min_nl min_nl_ok_ =>
+  upward_add_num_2_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_abs min_nl
+    min_nl_ok_ (proj1 (Z.leb_le 6 53) eq_refl).
+Print Assumptions upward_add_num_2_binary64.
+
+Definition upward_add_num_2_binary32 := fun nan_plus nan_minus nan_opp nan_abs min_nl min_nl_ok_ =>
+  upward_add_num_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_abs min_nl
+    min_nl_ok_ (proj1 (Z.leb_le 6 24) eq_refl).
+Print Assumptions upward_add_num_2_binary32.
 
 Definition upward_bounds_2_audit : upward_bounds_2_spec := upward_bounds_2_correct.
 Print Assumptions upward_bounds_2_correct.
 
+Definition upward_bounds_2_binary64 := upward_bounds_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_bounds_2_binary64.
+
+Definition upward_bounds_2_binary32 := upward_bounds_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_bounds_2_binary32.
+
 Definition upward_empty_2_audit : upward_empty_2_spec := upward_empty_2_correct.
 Print Assumptions upward_empty_2_correct.
+
+Definition upward_empty_2_binary64 := upward_empty_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_empty_2_binary64.
+
+Definition upward_empty_2_binary32 := upward_empty_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_empty_2_binary32.
 
 Definition upward_from_upward1_2_audit : upward_from_upward1_2_spec := upward_from_upward1_2_correct.
 Print Assumptions upward_from_upward1_2_correct.
 
+Definition upward_from_upward1_2_binary64 := upward_from_upward1_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_from_upward1_2_binary64.
+
+Definition upward_from_upward1_2_binary32 := upward_from_upward1_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_from_upward1_2_binary32.
+
 Definition upward_make_2_audit : upward_make_2_spec := upward_make_2_correct.
 Print Assumptions upward_make_2_correct.
+
+Definition upward_make_2_binary64 := upward_make_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_make_2_binary64.
+
+Definition upward_make_2_binary32 := upward_make_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_make_2_binary32.
 
 Definition upward_mul_special_2_audit : upward_mul_special_2_spec := upward_mul_special_2_correct.
 Print Assumptions upward_mul_special_2_correct.
 
+Definition upward_mul_special_2_binary64 := upward_mul_special_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_mul_special_2_binary64.
+
+Definition upward_mul_special_2_binary32 := upward_mul_special_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_mul_special_2_binary32.
+
 Definition upward_mul_2_audit : upward_mul_2_spec := upward_mul_2_correct.
 Print Assumptions upward_mul_2_correct.
+
+Definition upward_mul_2_binary64 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const max_nl max_nl_ok_ le0 le0_ok_ same same_ok_ =>
+  upward_mul_2_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const max_nl max_nl_ok_ le0 le0_ok_ same same_ok_ (proj1 (Z.leb_le 7 53) eq_refl).
+Print Assumptions upward_mul_2_binary64.
+
+Definition upward_mul_2_binary32 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const max_nl max_nl_ok_ le0 le0_ok_ same same_ok_ =>
+  upward_mul_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const max_nl max_nl_ok_ le0 le0_ok_ same same_ok_ (proj1 (Z.leb_le 7 24) eq_refl).
+Print Assumptions upward_mul_2_binary32.
 
 Definition upward_mul_num_2_audit : upward_mul_num_2_spec := upward_mul_num_2_correct.
 Print Assumptions upward_mul_num_2_correct.
 
+Definition upward_mul_num_2_binary64 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const max_nl max_nl_ok_ =>
+  upward_mul_num_2_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const max_nl max_nl_ok_ (proj1 (Z.leb_le 7 53) eq_refl).
+Print Assumptions upward_mul_num_2_binary64.
+
+Definition upward_mul_num_2_binary32 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const max_nl max_nl_ok_ =>
+  upward_mul_num_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const max_nl max_nl_ok_ (proj1 (Z.leb_le 7 24) eq_refl).
+Print Assumptions upward_mul_num_2_binary32.
+
 Definition upward_mul_sel2_2_audit : upward_mul_sel2_2_spec := upward_mul_sel2_2_correct.
 Print Assumptions upward_mul_sel2_2_correct.
+
+Definition upward_mul_sel2_2_binary64 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const max_nl max_nl_ok_ le0 lt0 le0_ok_ lt0_ok_ same same_ok_ same_refl_ok_ =>
+  upward_mul_sel2_2_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const max_nl max_nl_ok_ le0 lt0 le0_ok_ lt0_ok_ same same_ok_ same_refl_ok_
+    (proj1 (Z.leb_le 7 53) eq_refl).
+Print Assumptions upward_mul_sel2_2_binary64.
+
+Definition upward_mul_sel2_2_binary32 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const max_nl max_nl_ok_ le0 lt0 le0_ok_ lt0_ok_ same same_ok_ same_refl_ok_ =>
+  upward_mul_sel2_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const max_nl max_nl_ok_ le0 lt0 le0_ok_ lt0_ok_ same same_ok_ same_refl_ok_
+    (proj1 (Z.leb_le 7 24) eq_refl).
+Print Assumptions upward_mul_sel2_2_binary32.
 
 Definition upward_neg_2_audit : upward_neg_2_spec := upward_neg_2_correct.
 Print Assumptions upward_neg_2_correct.
 
+Definition upward_neg_2_binary64 := upward_neg_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_neg_2_binary64.
+
+Definition upward_neg_2_binary32 := upward_neg_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_neg_2_binary32.
+
 Definition upward_negative_2_audit : upward_negative_2_spec := upward_negative_2_correct.
 Print Assumptions upward_negative_2_correct.
+
+Definition upward_negative_2_binary64 := upward_negative_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_negative_2_binary64.
+
+Definition upward_negative_2_binary32 := upward_negative_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_negative_2_binary32.
 
 Definition upward_positive_2_audit : upward_positive_2_spec := upward_positive_2_correct.
 Print Assumptions upward_positive_2_correct.
 
+Definition upward_positive_2_binary64 := upward_positive_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_positive_2_binary64.
+
+Definition upward_positive_2_binary32 := upward_positive_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_positive_2_binary32.
+
 Definition upward_radius_2_audit : upward_radius_2_spec := upward_radius_2_correct.
 Print Assumptions upward_radius_2_correct.
+
+Definition upward_radius_2_binary64 := fun nan_plus nan_minus nan_mult nan_abs min_nl max_nl
+  min_nl_ok_ max_nl_ok_ =>
+  upward_radius_2_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_abs min_nl
+    max_nl min_nl_ok_ max_nl_ok_ (proj1 (Z.leb_le 6 53) eq_refl).
+Print Assumptions upward_radius_2_binary64.
+
+Definition upward_radius_2_binary32 := fun nan_plus nan_minus nan_mult nan_abs min_nl max_nl
+  min_nl_ok_ max_nl_ok_ =>
+  upward_radius_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_abs min_nl
+    max_nl min_nl_ok_ max_nl_ok_ (proj1 (Z.leb_le 6 24) eq_refl).
+Print Assumptions upward_radius_2_binary32.
 
 Definition upward_sqr_2_audit : upward_sqr_2_spec := upward_sqr_2_correct.
 Print Assumptions upward_sqr_2_correct.
 
+Definition upward_sqr_2_binary64 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const max_nl max_nl_ok_ max_nl_nan_ok_ le0 le0_ok_ same same_ok_ =>
+  upward_sqr_2_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const max_nl max_nl_ok_ max_nl_nan_ok_ le0 le0_ok_ same same_ok_
+    (proj1 (Z.leb_le 7 53) eq_refl).
+Print Assumptions upward_sqr_2_binary64.
+
+Definition upward_sqr_2_binary32 := fun nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+  nan_const max_nl max_nl_ok_ max_nl_nan_ok_ le0 le0_ok_ same same_ok_ =>
+  upward_sqr_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_fma nan_opp
+    nan_abs nan_const max_nl max_nl_ok_ max_nl_nan_ok_ le0 le0_ok_ same same_ok_
+    (proj1 (Z.leb_le 7 24) eq_refl).
+Print Assumptions upward_sqr_2_binary32.
+
 Definition upward_sub_2_audit : upward_sub_2_spec := upward_sub_2_correct.
 Print Assumptions upward_sub_2_correct.
+
+Definition upward_sub_2_binary64 := fun nan_plus nan_minus nan_abs min_nl max_nl min_nl_ok_
+  max_nl_ok_ =>
+  upward_sub_2_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_abs min_nl max_nl
+    min_nl_ok_ max_nl_ok_ (proj1 (Z.leb_le 6 53) eq_refl).
+Print Assumptions upward_sub_2_binary64.
+
+Definition upward_sub_2_binary32 := fun nan_plus nan_minus nan_abs min_nl max_nl min_nl_ok_
+  max_nl_ok_ =>
+  upward_sub_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_abs min_nl max_nl
+    min_nl_ok_ max_nl_ok_ (proj1 (Z.leb_le 6 24) eq_refl).
+Print Assumptions upward_sub_2_binary32.
 
 Definition upward_to_interval_2_audit : upward_to_interval_2_spec := upward_to_interval_2_correct.
 Print Assumptions upward_to_interval_2_correct.
 
+Definition upward_to_interval_2_binary64 := upward_to_interval_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_to_interval_2_binary64.
+
+Definition upward_to_interval_2_binary32 := upward_to_interval_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_to_interval_2_binary32.
+
 Definition upward_to_upward1_2_audit : upward_to_upward1_2_spec := upward_to_upward1_2_correct.
 Print Assumptions upward_to_upward1_2_correct.
+
+Definition upward_to_upward1_2_binary64 := upward_to_upward1_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_to_upward1_2_binary64.
+
+Definition upward_to_upward1_2_binary32 := upward_to_upward1_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_to_upward1_2_binary32.
 
 Definition upward_width_2_audit : upward_width_2_spec := upward_width_2_correct.
 Print Assumptions upward_width_2_correct.
 
+Definition upward_width_2_binary64 := fun nan_plus nan_minus nan_abs min_nl max_nl min_nl_ok_
+  max_nl_ok_ =>
+  upward_width_2_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_abs min_nl max_nl
+    min_nl_ok_ max_nl_ok_ (proj1 (Z.leb_le 6 53) eq_refl).
+Print Assumptions upward_width_2_binary64.
+
+Definition upward_width_2_binary32 := fun nan_plus nan_minus nan_abs min_nl max_nl min_nl_ok_
+  max_nl_ok_ =>
+  upward_width_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_abs min_nl max_nl
+    min_nl_ok_ max_nl_ok_ (proj1 (Z.leb_le 6 24) eq_refl).
+Print Assumptions upward_width_2_binary32.
+
 Definition upward_zero_2_audit : upward_zero_2_spec := upward_zero_2_correct.
 Print Assumptions upward_zero_2_correct.
 
+Definition upward_zero_2_binary64 := upward_zero_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_zero_2_binary64.
+
+Definition upward_zero_2_binary32 := upward_zero_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_zero_2_binary32.
+
 Definition upward_from_interval_2_audit : upward_from_interval_2_spec := upward_from_interval_2_correct.
 Print Assumptions upward_from_interval_2_correct.
+
+Definition upward_from_interval_2_binary64 := upward_from_interval_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_from_interval_2_binary64.
+
+Definition upward_from_interval_2_binary32 := upward_from_interval_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_from_interval_2_binary32.

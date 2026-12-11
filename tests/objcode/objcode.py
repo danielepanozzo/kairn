@@ -89,8 +89,10 @@ the calls of other functions of the object are followed, as for the other kernel
 /O2 /GL is not in the matrix: an object compiled for link-time code generation holds no machine code.
 
 The round-up interval of two limbs (--upward2; docs/developer/design/upward-multi.md, rule U8):
-upward2_unit.cpp, one function per kernel of include/kairn/gen/upward2.hpp (binary64) and one per
-array form, compiled with -frounding-math at each level of UPWARD2_LEVELS, each level with
+upward2_unit.cpp, one function per kernel of include/kairn/gen/upward2.hpp and one per array form,
+for double and for float (the types of gen/objcode_upward2.json, the same counts for each; a float
+function's name has float_ after the family's prefix, load_limb_types), compiled with
+-frounding-math at each level of UPWARD2_LEVELS, each level with
 -ffp-contract=off, on and fast, in the target's form (with the packed options, its array form), in
 the two-number form, and on x86-64 also without the packed options. The listings of two limbs have
 products that feed sums (a two-sum of a product), which the printer separates by barriers; the rule
@@ -1296,6 +1298,29 @@ def load_upward2_expected(path):
     return doc['kernels'], doc['arrays']
 
 
+def load_limb_types(path):
+    """The limb types of the unit of gen/objcode_upward2.json (or _upward4.json), "types": double,
+    then float; the counts of every kernel are those of each (the generator checks they are)."""
+    with open(path, encoding='utf-8') as f:
+        return json.load(f).get('types', ['double'])
+
+
+def type_prefix(fam, limb_type):
+    """The prefix of the unit's functions of a limb type: kairn_objcode_upward2_ for double (the
+    names from before float), kairn_objcode_upward2_float_ for float."""
+    return f'kairn_objcode_{fam.tag}_' + ('' if limb_type == 'double' else f'{limb_type}_')
+
+
+def type_label(label, limb_type):
+    """The label of a function of the limb type: that of double, with (float) after it for float."""
+    return label if limb_type == 'double' else f'{label} ({limb_type})'
+
+
+def label_kernel(label):
+    """The kernel of a label of a kernel's function, of either type."""
+    return label.removesuffix(' (float)')
+
+
 UPWARD2_COMPOSITIONS = os.path.join(ROOT, 'gen', 'tests', 'upward2_compositions.inc')
 
 
@@ -1356,31 +1381,35 @@ def compositions_expected(kernels, called, products, form):
             'mul': sum(kernels[k][form]['mul'] for k in called) + products}
 
 
-def upward2_functions(program, kernels, arrays, compositions=None, fam=UPWARD2, others=None):
+def upward2_functions(program, kernels, arrays, compositions=None, fam=UPWARD2, others=None,
+                      limb_types=('double',)):
     """{label: (name, expected or None)} of the functions of upward2_unit.cpp (upward4_unit.cpp), and
     the failures of a missing or unknown function. `others`: the counts of kernels of another unit that
-    a composition calls (four limbs: those of two limbs)."""
+    a composition calls (four limbs: those of two limbs). The functions of each of `limb_types`, the
+    same counts for each (type_prefix, type_label)."""
     form, _ = upward2_forms(program, fam)
     out, failures = {}, []
     t = fam.tag
-    for kernel, forms in kernels.items():
-        out[kernel] = (f'kairn_objcode_{t}_kernel_{kernel}', forms[form] if forms else None)
-    for kernel in arrays:
-        out[f'{kernel} (arrays)'] = (f'kairn_objcode_{t}_arrays_{kernel}', None)
     callees = {**(others or {}), **kernels}
-    for name, (called, products, negated) in (compositions or {}).items():
-        # the counts of its listings, or none when one of its kernels branches; and the program's
-        # negated products, which may be negated multiplications
-        e = compositions_expected(callees, called, products, form) or {}
-        e['negated'] = negated
-        out[f'{name} ({" ".join(called)})'] = (f'kairn_objcode_{t}_{name}', e)
+    for lt in limb_types:
+        pre = type_prefix(fam, lt)
+        for kernel, forms in kernels.items():
+            out[type_label(kernel, lt)] = (f'{pre}kernel_{kernel}', forms[form] if forms else None)
+        for kernel in arrays:
+            out[type_label(f'{kernel} (arrays)', lt)] = (f'{pre}arrays_{kernel}', None)
+        for name, (called, products, negated) in (compositions or {}).items():
+            # the counts of its listings, or none when one of its kernels branches; and the program's
+            # negated products, which may be negated multiplications
+            e = compositions_expected(callees, called, products, form) or {}
+            e['negated'] = negated
+            out[type_label(f'{name} ({" ".join(called)})', lt)] = (f'{pre}{name}', e)
     known = {name for name, _ in out.values()}
     for fn in program.functions:
         if program.owner(fn) is not fn:
             continue                        # a part of a function (GCC's F.cold), counted with it
         for name in fn.names:
             plain = name[1:] if name.startswith('_kairn_objcode_') else name
-            if (re.match(rf'^kairn_objcode_{t}_(kernel_upward_|arrays_upward_|compose_)', plain)
+            if (re.match(rf'^kairn_objcode_{t}_(float_)?(kernel_upward_|arrays_upward_|compose_)', plain)
                     and plain not in known):
                 failures.append(f'{plain}: a function of the unit with no counts in gen/objcode_{t}.json '
                                 f'or gen/tests/{t}_compositions.inc')
@@ -1453,11 +1482,12 @@ def judge_fallbacks(count, guarded, fallbacks):
     return None
 
 
-def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositions, fam=UPWARD2, guards=None):
+def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositions, fam=UPWARD2, guards=None,
+                        limb_types=('double',)):
     """[(text, ok)] of one level: each variant (the target's form with the packed options, the
     two-number form, on x86-64 the one-register form without them) under the three contractions.
     `guards`, for four limbs: (the fallbacks, the kernels that call one, the counts of the kernels of
-    two limbs that a composition calls)."""
+    two limbs that a composition calls). The functions of each of `limb_types`."""
     variants = [('', [], tools.packed != 'none'), ('numbers', [NUMBERS], False)]
     if tools.packed == 'avx2':
         variants.append(('without the packed options', [], False))
@@ -1473,7 +1503,7 @@ def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositi
                 program = disasm.Program(tools.disassemble(obj, workdir))
                 form, arr = upward2_forms(program, fam)
                 functions, missing = upward2_functions(program, kernels, arrays, compositions, fam,
-                                                       guards[2] if guards else None)
+                                                       guards[2] if guards else None, limb_types)
             except (Failure, ValueError) as e:
                 failures.append(f'-ffp-contract={c}: FAILED: {e}')
                 continue
@@ -1488,8 +1518,8 @@ def check_upward2_level(tools, level, index, workdir, kernels, arrays, compositi
                 n += 1
                 text = judge_upward2(count, e, reference.get(label) if c != 'off' else None,
                                      form == 'numbers' and branches(program, f), fam.kernel_call)
-                if guards and label in kernels:
-                    more = judge_fallbacks(count, label in guards[1], guards[0])
+                if guards and label_kernel(label) in kernels:
+                    more = judge_fallbacks(count, label_kernel(label) in guards[1], guards[0])
                     text = '; '.join(t for t in (text, more) if t) or None
                 if c == 'off':
                     reference[label] = upward2_counts(count)
@@ -1516,14 +1546,15 @@ def check_upward2(tools, args, fam=UPWARD2):
         kernels, arrays, fallbacks, guarded = load_upward4_expected(fam.expected)
         guards = (fallbacks, set(guarded), load_upward2_expected(UPWARD2_EXPECTED)[0])
     compositions = load_upward2_compositions(fam.compositions, fam)
+    limb_types = load_limb_types(fam.expected)
     levels = UPWARD2_LEVELS[args.tier]
     print(f'objcode --{fam.tag}: {tools.cxx_path} ({tools.name}, {args.tier} tier: levels {" ".join(levels)}, '
-          f'each with -ffp-contract=off, on and fast); disassembler {tools.disassembler} ({tools.flavor}); '
-          f'packed: {tools.packed}', flush=True)
+          f'each with -ffp-contract=off, on and fast; limb types {" ".join(limb_types)}); disassembler '
+          f'{tools.disassembler} ({tools.flavor}); packed: {tools.packed}', flush=True)
     ok = True
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         jobs = [pool.submit(check_upward2_level, tools, level, i, args.workdir, kernels, arrays, compositions,
-                            fam, guards)
+                            fam, guards, limb_types)
                 for i, level in enumerate(levels)]
         for job in jobs:
             for text, good in job.result():

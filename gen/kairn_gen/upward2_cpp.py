@@ -4,11 +4,17 @@ U8; the one-limb family's printers, upward_cpp.py, whose forms these follow).
 
 The listings of the family (ir.KernelSet.upward2) are scalar, their pair lines the two lanes of one
 instruction, as in the one-limb family; a state is two pair inputs, the heads H = (uh, nh) and the
-second limbs L = (ul, nl). From each listing, for double only (the design page, "The interface"),
-this module prints:
+second limbs L = (ul, nl). From each listing, for each limb type of TYPES, double and float (the
+one-limb family's two; the statements are proved for every format from the kernel's minimum
+precision on, at most 7 bits, and the audit checks them at binary64 and binary32), this module
+prints the functions below, those of float after those of double in each form, the same code with
+the operations of float (single-precision instructions, __builtin_fmaf, float literals: nothing is
+computed in double):
 
 - the one-register form: every pair line one operation on a register of two lanes (x86-64 SSE2
-  with FMA, __m128d; arm64 NEON, float64x2_t), an operand of a pair line the register of a pair in
+  with FMA, __m128d, or __m128 whose lanes 2 and 3 are +0 as in the one-limb family, every
+  constant of two lanes, a select of a NaN arm a blend there; arm64 NEON, float64x2_t or
+  float32x2_t), an operand of a pair line the register of a pair in
   its order, swapped, a broadcast of one of its lanes, a broadcast of a scalar, two scalars made
   into a register, or two constants (rule P2); a scalar statement reads lanes of registers as
   numbers. The operations of the design page's table: x86 MINPD and MAXPD, comparisons with zero
@@ -139,6 +145,29 @@ INF_BITS = '0x7ff0000000000000u'
 MAX_BITS = '0x7fefffffffffffffu'
 MAGNITUDE = '0x7fffffffffffffffu'
 
+# The limb types, each a format of the statements (every kernel's minimum precision is at most 7, and
+# float has 24 bits): every kernel is printed for each, in every form, as the one-limb family prints
+# its kernels (upward_cpp.TYPES). Of each: its format, its literals of zero, the width of its bits,
+# and its bits of the sign, of +infinity, of the largest number and of the magnitude.
+TYPES = ('double', 'float')
+FORMAT_OF = upward_cpp.FORMAT_OF
+
+
+@dataclass(frozen=True)
+class _Type:
+    name: str
+    zero: str
+    nzero: str
+    bits: int
+    sign: str
+    inf: str
+    max: str
+    magnitude: str
+
+
+TYPE = {'double': _Type('double', '0.0', '-0.0', 64, '0x8000000000000000u', INF_BITS, MAX_BITS, MAGNITUDE),
+        'float': _Type('float', '0.0f', '-0.0f', 32, '0x80000000u', '0x7f800000u', '0x7f7fffffu', '0x7fffffffu')}
+
 
 class PrintError(Exception):
     pass
@@ -157,16 +186,17 @@ def _groups(k, side):
     return upward_cpp._groups(k, side)
 
 
-def _literal(name, family):
+def _literal(name, family, ctype='double'):
     if name == ir.MAX:
-        return 'std::numeric_limits<double>::max()'
+        return f'std::numeric_limits<{ctype}>::max()'
     if name in ('#true', '#false'):
         return 'true' if name == '#true' else 'false'
-    return cpp.literal(name, family, 'double')
+    return cpp.literal(name, family, ctype)
 
 
 def _constant_value(name):
-    """The interpreter's value of a constant of binary64, for the folding of comparisons."""
+    """The interpreter's value of a constant of binary64, for the folding of comparisons: 0, +inf and
+    the largest number compare alike in every format."""
     if name == ir.ZERO:
         return (interp.NUM, False, 0, 0)
     if name == 'inf':
@@ -798,10 +828,13 @@ class Scope:
 # ---------------------------------------------------------------------------------------------
 # The spellings.
 
-def _scalar_spell(op, args, bits):
-    """One scalar statement as a C++ expression: the IEEE comparisons, or (bits) arm64's tests of
-    the bits for le0, lt0 and same, and FMINNM, FMAXNM for min_nl, max_nl."""
+def _scalar_spell(op, args, bits, ctype='double'):
+    """One scalar statement as a C++ expression of the limb type ctype: the IEEE comparisons, or
+    (bits) arm64's tests of the bits for le0, lt0 and same, and FMINNM, FMAXNM for min_nl, max_nl.
+    Every operation is of the limb type (float literals for float: nothing is computed in double)."""
     a = args
+    t = TYPE[ctype]
+    w = t.bits
     if op in ('add_ru', 'add'):
         return f'{a[0]} + {a[1]}'
     if op in ('sub_ru', 'sub'):
@@ -814,19 +847,19 @@ def _scalar_spell(op, args, bits):
         return f'detail::fma_up({a[0]}, {a[1]}, -{a[2]})'
     if op == 'max_nl':
         if bits:
-            return f'vget_lane_f64(vmaxnm_f64(vdup_n_f64({a[0]}), vdup_n_f64({a[1]})), 0)'
+            return f'vget_lane_f{w}(vmaxnm_f{w}(vdup_n_f{w}({a[0]}), vdup_n_f{w}({a[1]})), 0)'
         return f'{a[0]} > {a[1]} ? {a[0]} : {a[1]}'
     if op == 'min_nl':
         if bits:
-            return f'vget_lane_f64(vminnm_f64(vdup_n_f64({a[0]}), vdup_n_f64({a[1]})), 0)'
+            return f'vget_lane_f{w}(vminnm_f{w}(vdup_n_f{w}({a[0]}), vdup_n_f{w}({a[1]})), 0)'
         return f'{a[1]} > {a[0]} ? {a[0]} : {a[1]}'
     if op == 'le0':
-        return f'std::bit_cast<std::int64_t>({a[0]}) <= 0' if bits else f'{a[0]} <= 0.0'
+        return f'std::bit_cast<std::int{w}_t>({a[0]}) <= 0' if bits else f'{a[0]} <= {t.zero}'
     if op == 'lt0':
-        return f'std::bit_cast<std::int64_t>({a[0]}) < 0' if bits else f'{a[0]} < 0.0'
+        return f'std::bit_cast<std::int{w}_t>({a[0]}) < 0' if bits else f'{a[0]} < {t.zero}'
     if op == 'same':
         if bits:
-            return f'std::bit_cast<std::uint64_t>({a[0]}) == std::bit_cast<std::uint64_t>({a[1]})'
+            return f'std::bit_cast<std::uint{w}_t>({a[0]}) == std::bit_cast<std::uint{w}_t>({a[1]})'
         return f'{a[0]} == {a[1]}'
     if op == 'unord':
         return f'{a[0]} != {a[0]}' if a[0] == a[1] else f'({a[0]} != {a[0]}) | ({a[1]} != {a[1]})'
@@ -837,63 +870,164 @@ def _scalar_spell(op, args, bits):
     return spell[op].format(*a)
 
 
-class RegSpell:
-    """The one-register form of a backend, double: x86-64 SSE2 with FMA, or arm64 NEON."""
+class _Neon:
+    """The NEON spellings of a register of lanes of one limb type: q (a Q register, 128 bits) and the
+    width of a lane (64: float64x2_t, uint64x2_t; 32: float32x2_t or, q, float32x4_t)."""
 
-    def __init__(self, backend):
+    def __init__(self, ctype, q):
+        self.t = TYPE[ctype]
+        w = self.t.bits
+        self.q = 'q' if q else ''
+        self.f, self.u, self.s = f'{self.q}_f{w}', f'{self.q}_u{w}', f'{self.q}_s{w}'
+        n = (128 if q else 64) // w
+        self.vec, self.mask = f'float{w}x{n}_t', f'uint{w}x{n}_t'
+
+    def as_u(self, x):
+        return f'vreinterpret{self.q}_u{self.t.bits}_f{self.t.bits}({x})'
+
+    def as_f(self, x):
+        return f'vreinterpret{self.q}_f{self.t.bits}_u{self.t.bits}({x})'
+
+    def dup(self, c, mask=False):
+        return f'vdup{self.q}_n_{"u" if mask else "f"}{self.t.bits}({c})'
+
+    def zero_clear(self, x, negated):
+        z = self.dup(self.t.zero)
+        return f'vsub{self.f}({z}, {x})' if negated else f'vadd{self.f}({x}, {z})'
+
+    def flip_where(self, m, a, where):
+        sign = self.dup(self.t.sign, True)
+        bits = f'vand{self.u}({m}, {sign})' if where else f'vbic{self.u}({sign}, {m})'
+        return self.as_f(f'veor{self.u}({self.as_u(a)}, {bits})')
+
+    def magnitude_test(self, x, c, negated):
+        bits = self.t.max if c == ir.MAX else self.t.inf
+        cmp = f'vcge{self.u}' if negated else f'vclt{self.u}'
+        return f'{cmp}(vand{self.u}({self.as_u(x)}, {self.dup(self.t.magnitude, True)}), {self.dup(bits, True)})'
+
+    def op(self, op, args, consts):
+        f, u, s, w = self.f, self.u, self.s, self.t.bits
+        if op == 'eq' and consts[1] == 'inf':
+            return f'vceq{u}({self.as_u(args[0])}, {self.dup(self.t.inf, True)})'
+        two = ', '.join(args)
+        if op == 'unord':
+            return f'detail::is_nan({args[0]})' if args[0] == args[1] else f'detail::unord({two})'
+        if op == 'fms_ru':
+            return f'vfma{f}(vneg{f}({args[2]}), {args[0]}, {args[1]})'
+        if op == 'fma_ru':
+            return f'vfma{f}({args[2]}, {args[0]}, {args[1]})'
+        table = {
+            'add_ru': f'vadd{f}({two})', 'add': f'vadd{f}({two})', 'sub_ru': f'vsub{f}({two})',
+            'sub': f'vsub{f}({two})', 'mul_ru': f'vmul{f}({two})', 'max_nl': f'vmaxnm{f}({two})',
+            'min_nl': f'vminnm{f}({two})', 'lt': f'vclt{f}({two})', 'le': f'vcle{f}({two})',
+            'eq': f'vceq{f}({two})',
+            'same': f'vceq{u}({self.as_u(args[0])}, {self.as_u(args[-1])})',
+            'le0': f'vclez{s}(vreinterpret{self.q}_s{w}_f{w}({two}))',
+            'lt0': f'vcltz{s}(vreinterpret{self.q}_s{w}_f{w}({two}))',
+            'and': f'vand{u}({two})', 'or': f'vorr{u}({two})', 'not': f'detail::not_mask({two})',
+            'neg': f'vneg{f}({two})', 'abs': f'vabs{f}({two})',
+        }
+        return table[op]
+
+    def bits_op(self, op, value, mask):
+        fn = {'and': f'vand{self.u}', 'andnot': f'vbic{self.u}', 'or': f'vorr{self.u}'}[op]
+        return self.as_f(f'{fn}({self.as_u(value)}, {mask})')
+
+    def blend(self, m, a, b):
+        return f'vbsl{self.f}({m}, {a}, {b})'
+
+
+class RegSpell:
+    """The one-register form of a backend and a limb type: x86-64 SSE2 with FMA (__m128d; __m128, its
+    lanes 2 and 3 +0 as in the one-limb family: every constant of two lanes, and no select by the bits
+    of a mask whose lanes 2 and 3 may be set), or arm64 NEON (float64x2_t; float32x2_t)."""
+
+    def __init__(self, backend, ctype='double'):
         self.backend = backend
+        self.ctype = ctype
+        self.t = TYPE[ctype]
+        self.double = ctype == 'double'
         self.x86 = backend == 'SSE2'
-        self.vec = '__m128d' if self.x86 else 'float64x2_t'
-        self.mask = '__m128d' if self.x86 else 'uint64x2_t'
+        if self.x86:
+            self.vec = self.mask = '__m128d' if self.double else '__m128'
+            self.p = 'pd' if self.double else 'ps'
+        else:
+            self.neon = _Neon(ctype, self.double)
+            self.vec, self.mask = self.neon.vec, self.neon.mask
 
     def set2(self, l0, l1):
         if self.x86:
+            if not self.double:
+                return '_mm_setzero_ps()' if l0 == l1 == '0.0f' else f'_mm_set_ps(0.0f, 0.0f, {l1}, {l0})'
             if l0 == l1:
                 return '_mm_setzero_pd()' if l0 == '0.0' else f'_mm_set1_pd({l0})'
             return f'_mm_set_pd({l1}, {l0})'
         if l0 == l1:
-            return f'vdupq_n_f64({l0})'
+            return self.neon.dup(l0)
+        if not self.double:
+            return f'vset_lane_f32({l1}, vdup_n_f32({l0}), 1)'
         return f'vcombine_f64(vdup_n_f64({l0}), vdup_n_f64({l1}))'
 
     def mask_const(self, b0, b1):
         if self.x86:
+            if not self.double:
+                return f'_mm_castsi128_ps(_mm_set_epi32(0, 0, {-1 if b1 else 0}, {-1 if b0 else 0}))'
             return f'_mm_castsi128_pd(_mm_set_epi64x({-1 if b1 else 0}, {-1 if b0 else 0}))'
-        w = lambda b: '~std::uint64_t{0}' if b else 'std::uint64_t{0}'
+        u = f'std::uint{self.t.bits}_t'
+        w = lambda b: f'~{u}{{0}}' if b else f'{u}{{0}}'
         if b0 == b1:
-            return f'vdupq_n_u64({w(b0)})'
+            return self.neon.dup(w(b0), True)
+        if not self.double:
+            return f'vset_lane_u32({w(b1)}, vdup_n_u32({w(b0)}), 1)'
         return f'vcombine_u64(vcreate_u64({w(b0)}), vcreate_u64({w(b1)}))'
 
     def swap(self, r, mask):
         if self.x86:
-            return f'_mm_shuffle_pd({r}, {r}, 1)'
+            return f'_mm_shuffle_pd({r}, {r}, 1)' if self.double else f'_mm_shuffle_ps({r}, {r}, _MM_SHUFFLE(3, 2, 0, 1))'
+        if not self.double:
+            return f'vrev64_{"u" if mask else "f"}32({r})'
         return f'vextq_{"u" if mask else "f"}64({r}, {r}, 1)'
 
     def bcast(self, r, lane, mask):
         if self.x86:
+            if not self.double:
+                return f'_mm_shuffle_ps({r}, {r}, _MM_SHUFFLE(3, 2, {lane}, {lane}))'
             return f'_mm_unpack{"lo" if lane == 0 else "hi"}_pd({r}, {r})'
+        if not self.double:
+            return f'vdup_lane_{"u" if mask else "f"}32({r}, {lane})'
         return f'vdupq_laneq_{"u" if mask else "f"}64({r}, {lane})'
 
     def splat(self, s, mask):
         if mask:
             if self.x86:
+                if not self.double:
+                    return f'_mm_castsi128_ps(_mm_set_epi32(0, 0, -static_cast<int>({s}), -static_cast<int>({s})))'
                 return f'_mm_castsi128_pd(_mm_set1_epi64x(-static_cast<long long>({s})))'
-            return f'vdupq_n_u64(std::uint64_t{{0}} - static_cast<std::uint64_t>({s}))'
-        return f'_mm_set1_pd({s})' if self.x86 else f'vdupq_n_f64({s})'
+            u = f'std::uint{self.t.bits}_t'
+            return self.neon.dup(f'{u}{{0}} - static_cast<{u}>({s})', True)
+        if self.x86:
+            return f'_mm_set1_pd({s})' if self.double else self.set2(s, s)
+        return self.neon.dup(s)
 
     def make(self, s0, s1):
         if self.x86:
-            return f'_mm_set_pd({s1}, {s0})'
+            return f'_mm_set_pd({s1}, {s0})' if self.double else f'_mm_set_ps(0.0f, 0.0f, {s1}, {s0})'
+        if not self.double:
+            return f'vset_lane_f32({s1}, vdup_n_f32({s0}), 1)'
         return f'vcombine_f64(vdup_n_f64({s0}), vdup_n_f64({s1}))'
 
     def lane_value(self, r, lane):
         if self.x86:
+            if not self.double:
+                return (f'_mm_cvtss_f32({r})' if lane == 0
+                        else f'_mm_cvtss_f32(_mm_shuffle_ps({r}, {r}, _MM_SHUFFLE(1, 1, 1, 1)))')
             return f'_mm_cvtsd_f64({r})' if lane == 0 else f'_mm_cvtsd_f64(_mm_unpackhi_pd({r}, {r}))'
-        return f'vgetq_lane_f64({r}, {lane})'
+        return f'vgetq_lane_f64({r}, {lane})' if self.double else f'vget_lane_f32({r}, {lane})'
 
     def lane_mask(self, r, lane):
         if self.x86:
-            return f'(_mm_movemask_pd({r}) & {1 << lane}) != 0'
-        return f'vgetq_lane_u64({r}, {lane}) != 0'
+            return f'(_mm_movemask_{self.p}({r}) & {1 << lane}) != 0'
+        return f'vgetq_lane_u64({r}, {lane}) != 0' if self.double else f'vget_lane_u32({r}, {lane}) != 0'
 
     def any(self, r):
         return f'detail::any_lane({r})'
@@ -901,83 +1035,79 @@ class RegSpell:
     def all(self, r):
         return f'detail::all_lanes({r})'
 
+    def sign(self, lanes):
+        """The constant of two lanes whose bits are the sign bits of the lanes in `lanes` (0, 1)."""
+        t = self.t
+        return self.set2(t.nzero if 0 in lanes else t.zero, t.nzero if 1 in lanes else t.zero)
+
     def flip(self, r, lane):
         if self.x86:
-            return f'_mm_xor_pd({r}, {self.set2(*(("-0.0", "0.0") if lane == 0 else ("0.0", "-0.0")))})'
+            return f'_mm_xor_{self.p}({r}, {self.sign((lane,))})'
         return f'detail::flip{lane}({r})'
 
     def zero_clear(self, x, negated):
         """x + 0, or 0 - x (negated): x, or its negation, with a zero made +0."""
         if self.x86:
-            return f'_mm_sub_pd(_mm_setzero_pd(), {x})' if negated else f'_mm_add_pd({x}, _mm_setzero_pd())'
-        return f'vsubq_f64(vdupq_n_f64(0.0), {x})' if negated else f'vaddq_f64({x}, vdupq_n_f64(0.0))'
+            p = self.p
+            return f'_mm_sub_{p}(_mm_setzero_{p}(), {x})' if negated else f'_mm_add_{p}({x}, _mm_setzero_{p}())'
+        return self.neon.zero_clear(x, negated)
 
     def flip_where(self, m, a, where):
         """a with its sign changed in the lanes where the mask m is set (where) or clear (not where)."""
         if self.x86:
-            sign = '_mm_set1_pd(-0.0)'
-            bits = f'_mm_and_pd({m}, {sign})' if where else f'_mm_andnot_pd({m}, {sign})'
-            return f'_mm_xor_pd({a}, {bits})'
-        sign = 'vdupq_n_u64(0x8000000000000000u)'
-        bits = f'vandq_u64({m}, {sign})' if where else f'vbicq_u64({sign}, {m})'
-        return f'vreinterpretq_f64_u64(veorq_u64(vreinterpretq_u64_f64({a}), {bits}))'
+            p = self.p
+            sign = '_mm_set1_pd(-0.0)' if self.double else self.sign((0, 1))
+            bits = f'_mm_and_{p}({m}, {sign})' if where else f'_mm_andnot_{p}({m}, {sign})'
+            return f'_mm_xor_{p}({a}, {bits})'
+        return self.neon.flip_where(m, a, where)
 
     def magnitude_test(self, x, c, negated):
         """not(lt(abs(x), c)) (negated) or lt(abs(x), c), c the largest number or +infinity."""
         if self.x86:
-            cmp = '_mm_cmpnlt_pd' if negated else '_mm_cmplt_pd'
-            return f'{cmp}(_mm_andnot_pd(_mm_set1_pd(-0.0), {x}), _mm_set1_pd({_literal(c, None)}))'
-        bits = MAX_BITS if c == ir.MAX else INF_BITS
-        cmp = 'vcgeq_u64' if negated else 'vcltq_u64'
-        return (f'{cmp}(vandq_u64(vreinterpretq_u64_f64({x}), vdupq_n_u64({MAGNITUDE})), '
-                f'vdupq_n_u64({bits}))')
+            p = self.p
+            cmp = f'_mm_cmpnlt_{p}' if negated else f'_mm_cmplt_{p}'
+            if self.double:
+                return f'{cmp}(_mm_andnot_pd(_mm_set1_pd(-0.0), {x}), _mm_set1_pd({_literal(c, None)}))'
+            k = _literal(c, None, 'float')
+            return f'{cmp}(_mm_andnot_ps({self.sign((0, 1))}, {x}), {self.set2(k, k)})'
+        return self.neon.magnitude_test(x, c, negated)
 
     def op(self, op, args, consts):
         """A pair line's operation on registers, operands materialized; consts: the constant
         operands' names (None for a register)."""
-        if not self.x86 and op == 'eq' and consts[1] == 'inf':
-            return f'vceqq_u64(vreinterpretq_u64_f64({args[0]}), vdupq_n_u64({INF_BITS}))'
+        if not self.x86:
+            return self.neon.op(op, args, consts)
         two = ', '.join(args)
-        if self.x86:
-            table = {
-                'add_ru': f'_mm_add_pd({two})', 'add': f'_mm_add_pd({two})',
-                'sub_ru': f'_mm_sub_pd({two})', 'sub': f'_mm_sub_pd({two})',
-                'mul_ru': f'_mm_mul_pd({two})', 'max_nl': f'_mm_max_pd({two})', 'min_nl': f'_mm_min_pd({two})',
-                'fma_ru': f'_mm_fmadd_pd({two})', 'fms_ru': f'_mm_fmsub_pd({two})',
-                'unord': f'_mm_cmpunord_pd({two})', 'lt': f'_mm_cmplt_pd({two})', 'le': f'_mm_cmple_pd({two})',
-                'eq': f'_mm_cmpeq_pd({two})', 'same': f'_mm_cmpeq_pd({two})',
-                'le0': f'_mm_cmple_pd({two}, _mm_setzero_pd())', 'lt0': f'_mm_cmplt_pd({two}, _mm_setzero_pd())',
-                'and': f'_mm_and_pd({two})', 'or': f'_mm_or_pd({two})', 'not': f'detail::not_mask({two})',
-                'neg': f'_mm_xor_pd({two}, _mm_set1_pd(-0.0))', 'abs': f'_mm_andnot_pd(_mm_set1_pd(-0.0), {two})',
-            }
-            return table[op]
-        if op == 'unord':
-            return f'detail::is_nan({args[0]})' if args[0] == args[1] else f'detail::unord({two})'
-        if op == 'fms_ru':
-            return f'vfmaq_f64(vnegq_f64({args[2]}), {args[0]}, {args[1]})'
-        if op == 'fma_ru':
-            return f'vfmaq_f64({args[2]}, {args[0]}, {args[1]})'
+        p = self.p
+        sign = '_mm_set1_pd(-0.0)' if self.double else self.sign((0, 1))
         table = {
-            'add_ru': f'vaddq_f64({two})', 'add': f'vaddq_f64({two})', 'sub_ru': f'vsubq_f64({two})',
-            'sub': f'vsubq_f64({two})', 'mul_ru': f'vmulq_f64({two})', 'max_nl': f'vmaxnmq_f64({two})',
-            'min_nl': f'vminnmq_f64({two})', 'lt': f'vcltq_f64({two})', 'le': f'vcleq_f64({two})',
-            'eq': f'vceqq_f64({two})',
-            'same': f'vceqq_u64(vreinterpretq_u64_f64({args[0]}), vreinterpretq_u64_f64({args[-1]}))',
-            'le0': f'vclezq_s64(vreinterpretq_s64_f64({two}))', 'lt0': f'vcltzq_s64(vreinterpretq_s64_f64({two}))',
-            'and': f'vandq_u64({two})', 'or': f'vorrq_u64({two})', 'not': f'detail::not_mask({two})',
-            'neg': f'vnegq_f64({two})', 'abs': f'vabsq_f64({two})',
+            'add_ru': f'_mm_add_{p}({two})', 'add': f'_mm_add_{p}({two})',
+            'sub_ru': f'_mm_sub_{p}({two})', 'sub': f'_mm_sub_{p}({two})',
+            'mul_ru': f'_mm_mul_{p}({two})', 'max_nl': f'_mm_max_{p}({two})', 'min_nl': f'_mm_min_{p}({two})',
+            'fma_ru': f'_mm_fmadd_{p}({two})', 'fms_ru': f'_mm_fmsub_{p}({two})',
+            'unord': f'_mm_cmpunord_{p}({two})', 'lt': f'_mm_cmplt_{p}({two})', 'le': f'_mm_cmple_{p}({two})',
+            'eq': f'_mm_cmpeq_{p}({two})', 'same': f'_mm_cmpeq_{p}({two})',
+            'le0': f'_mm_cmple_{p}({two}, _mm_setzero_{p}())', 'lt0': f'_mm_cmplt_{p}({two}, _mm_setzero_{p}())',
+            'and': f'_mm_and_{p}({two})', 'or': f'_mm_or_{p}({two})', 'not': f'detail::not_mask({two})',
+            'neg': f'_mm_xor_{p}({two}, {sign})', 'abs': f'_mm_andnot_{p}({sign}, {two})',
         }
         return table[op]
 
     def bits_op(self, op, value, mask):
         if self.x86:
-            return {'and': f'_mm_and_pd({mask}, {value})', 'andnot': f'_mm_andnot_pd({mask}, {value})',
-                    'or': f'_mm_or_pd({value}, {mask})'}[op]
-        fn = {'and': 'vandq_u64', 'andnot': 'vbicq_u64', 'or': 'vorrq_u64'}[op]
-        return f'vreinterpretq_f64_u64({fn}(vreinterpretq_u64_f64({value}), {mask}))'
+            p = self.p
+            return {'and': f'_mm_and_{p}({mask}, {value})', 'andnot': f'_mm_andnot_{p}({mask}, {value})',
+                    'or': f'_mm_or_{p}({value}, {mask})'}[op]
+        return self.neon.bits_op(op, value, mask)
+
+    def or_selects(self):
+        """Whether a select whose first arm is a NaN may be the OR of its mask's bits: not on x86 for
+        float, where lanes 2 and 3 of a mask may be set (a comparison of their zeros) and would make
+        those of the result NaNs."""
+        return not (self.x86 and not self.double)
 
     def blend(self, m, a, b):
-        return f'detail::blend({m}, {a}, {b})' if self.x86 else f'vbslq_f64({m}, {a}, {b})'
+        return f'detail::blend({m}, {a}, {b})' if self.x86 else self.neon.blend(m, a, b)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -988,17 +1118,23 @@ class _Printer:
     fuse = False
     joined = False
 
-    def __init__(self, shape, cold_calls=False):
+    def __init__(self, shape, cold_calls=False, ctype='double'):
         self.sh = shape
         self.k = shape.k
         self.family = shape.family
         self.counts = {}
+        self.ctype = ctype
+        self.t = TYPE[ctype]
 
     def count(self, op, n=1):
         self.counts[op] = self.counts.get(op, 0) + n
 
     def lit(self, name):
-        return _literal(name, self.family)
+        return _literal(name, self.family, self.ctype)
+
+    def vtype(self, kind):
+        """The C++ type of a number (the limb type) or a mask (bool)."""
+        return 'bool' if kind == ir.MASK else self.ctype
 
 
 class _CondText:
@@ -1024,9 +1160,9 @@ class RegPrinter(_CondText, _Printer):
     """The one-register form of one backend."""
     fuse = True
 
-    def __init__(self, shape, backend):
-        super().__init__(shape)
-        self.R = RegSpell(backend)
+    def __init__(self, shape, backend, ctype='double'):
+        super().__init__(shape, ctype=ctype)
+        self.R = RegSpell(backend, ctype)
         self.bits = not self.R.x86
 
     def signature(self, inline):
@@ -1039,13 +1175,13 @@ class RegPrinter(_CondText, _Printer):
             else:
                 for v in g.limbs:
                     unused = v not in self.sh.used_inputs
-                    ins.append(f'{"[[maybe_unused]] " if unused else ""}{"bool" if g.kind == ir.MASK else "double"} {v}')
+                    ins.append(f'{"[[maybe_unused]] " if unused else ""}{self.vtype(g.kind)} {v}')
         for g in _groups(k, 'output'):
             if g.name in k.pair_outputs:
                 outs.append(f'{R.vec}& {g.name}_out')
             else:
                 for v in g.limbs:
-                    outs.append(f'{"bool" if g.kind == ir.MASK else "double"}& {v}_out')
+                    outs.append(f'{self.vtype(g.kind)}& {v}_out')
         return f'{inline} void {k.name}({", ".join(ins + outs)}) noexcept {{'
 
     def prologue(self, scope, pad):
@@ -1133,7 +1269,7 @@ class RegPrinter(_CondText, _Printer):
         if v in self.sh.lane_test and not scope.has('extracted', v):
             st = self.sh.nodes[self.sh.def_node[v]].stmts[0]
             arg = self.scalar(st.args[0], scope, lines, pad)
-            lines.append(f'{pad}const bool {scope.name(v)} = {_scalar_spell(st.op, [arg], self.bits)};')
+            lines.append(f'{pad}const bool {scope.name(v)} = {_scalar_spell(st.op, [arg], self.bits, self.ctype)};')
             scope.extracted.add(v)
             return v
         if v in self.sh.lane and not scope.has('extracted', v):
@@ -1142,7 +1278,7 @@ class RegPrinter(_CondText, _Printer):
             if self.sh.kind.get(v) == ir.MASK:
                 lines.append(f'{pad}const bool {scope.name(v)} = {self.R.lane_mask(r, lane)};')
             else:
-                lines.append(f'{pad}const double {scope.name(v)} = {self.R.lane_value(r, lane)};')
+                lines.append(f'{pad}const {self.ctype} {scope.name(v)} = {self.R.lane_value(r, lane)};')
             scope.extracted.add(v)
         return v
 
@@ -1177,7 +1313,7 @@ class RegPrinter(_CondText, _Printer):
         d = st.dsts[0]
         if d in sh.lane_test:
             return lines        # computed in a register where a mask reads it, as a number where one does
-        vtype = 'bool' if sh.kind[d] == ir.MASK else 'double'
+        vtype = self.vtype(sh.kind[d])
         if d in sh.flip:
             m, a, where, _ = sh.flip[d]
             m, a = (self.scalar(res.follow(x), scope, lines, pad) for x in (m, a))
@@ -1185,17 +1321,17 @@ class RegPrinter(_CondText, _Printer):
         elif d in sh.zclear:
             x, negated, _, _ = sh.zclear[d]
             x = self.scalar(res.follow(x), scope, lines, pad)
-            text = f'0.0 - {x}' if negated else f'{x} + 0.0'
+            text = f'{self.t.zero} - {x}' if negated else f'{x} + {self.t.zero}'
             self.count('zero_clear')
         elif d in sh.fused:
             x, c, negated = sh.fused[d]
-            text = _scalar_spell('abs', [self.scalar(res.follow(x), scope, lines, pad)], self.bits)
+            text = _scalar_spell('abs', [self.scalar(res.follow(x), scope, lines, pad)], self.bits, self.ctype)
             text = f'!({text} < {self.lit(c)})' if negated else f'{text} < {self.lit(c)}'
         else:
             text = self._anyall(st, res)
             if text is None:
                 args = [self.scalar(res.follow(a), scope, lines, pad) for a in st.args]
-                text = _scalar_spell(st.op, args, self.bits)
+                text = _scalar_spell(st.op, args, self.bits, self.ctype)
                 self.count(st.op)
         if d in sh.signed or d in sh.u8:
             lines += [f'{pad}{vtype} {scope.name(d)} = {text};', f'{pad}KAIRN_DETAIL_UPWARD_BARRIER({d});']
@@ -1242,7 +1378,7 @@ class RegPrinter(_CondText, _Printer):
                 text = R.bits_op('andnot', self.materialize(arm_b, False, scope, lines, pad), m)
             elif arm_b[0] == 'const' and arm_b[1:] == (ir.ZERO, ir.ZERO):
                 text = R.bits_op('and', self.materialize(arm_a, False, scope, lines, pad), m)
-            elif arm_a[0] == 'const' and arm_a[1:] == ('nan', 'nan'):
+            elif arm_a[0] == 'const' and arm_a[1:] == ('nan', 'nan') and R.or_selects():
                 text = R.bits_op('or', self.materialize(arm_b, False, scope, lines, pad), m)
             else:
                 text = R.blend(m, self.materialize(arm_a, False, scope, lines, pad),
@@ -1287,7 +1423,7 @@ class RegPrinter(_CondText, _Printer):
                 args.append(r)
             else:
                 for v in g.limbs:
-                    lines.append(f'{pad}{"bool" if g.kind == ir.MASK else "double"} {scope.name(outs[v])};')
+                    lines.append(f'{pad}{self.vtype(g.kind)} {scope.name(outs[v])};')
                     scope.extracted.add(outs[v])
                     args.append(outs[v])
         self.count('call:' + callee.name + (':cold' if cold else ''))
@@ -1318,7 +1454,7 @@ class RegPrinter(_CondText, _Printer):
                     elif self.joined:
                         lines.append(f'{pad}{v}_o = {expr};')
                     else:
-                        lines += [f'{pad}double {scope.name(v + "_o")} = {expr};',
+                        lines += [f'{pad}{self.ctype} {scope.name(v + "_o")} = {expr};',
                                   f'{pad}KAIRN_DETAIL_UPWARD_BARRIER({v}_o);', f'{pad}{v}_out = {v}_o;']
         return lines
 
@@ -1328,7 +1464,7 @@ class RegPrinter(_CondText, _Printer):
             if g.name in self.k.pair_outputs:
                 lines.append(f'{pad}{self.R.vec} {scope.name(g.name + "_o")}{{}};')
             elif g.kind != ir.MASK:
-                lines += [f'{pad}double {scope.name(v + "_o")}{{}};' for v in g.limbs]
+                lines += [f'{pad}{self.ctype} {scope.name(v + "_o")}{{}};' for v in g.limbs]
         return lines
 
     def store_outputs(self, pad):
@@ -1343,7 +1479,7 @@ class RegPrinter(_CondText, _Printer):
 
 
 class NumPrinter(_CondText, _Printer):
-    """The two-number form: a pair a numbers<double> {u, n}, every statement scalar."""
+    """The two-number form: a pair a numbers<T> {u, n}, T the limb type, every statement scalar."""
 
     def signature(self, inline):
         k = self.k
@@ -1351,17 +1487,17 @@ class NumPrinter(_CondText, _Printer):
         for g in _groups(k, 'input'):
             if g.name in k.pair_inputs:
                 unused = not any(v in self.sh.used_inputs for v in g.limbs)
-                ins.append(f'{"[[maybe_unused]] " if unused else ""}numbers<double> {g.name}')
+                ins.append(f'{"[[maybe_unused]] " if unused else ""}numbers<{self.ctype}> {g.name}')
             else:
                 for v in g.limbs:
                     unused = v not in self.sh.used_inputs
-                    ins.append(f'{"[[maybe_unused]] " if unused else ""}{"bool" if g.kind == ir.MASK else "double"} {v}')
+                    ins.append(f'{"[[maybe_unused]] " if unused else ""}{self.vtype(g.kind)} {v}')
         for g in _groups(k, 'output'):
             if g.name in k.pair_outputs:
-                outs.append(f'numbers<double>& {g.name}_out')
+                outs.append(f'numbers<{self.ctype}>& {g.name}_out')
             else:
                 for v in g.limbs:
-                    outs.append(f'{"bool" if g.kind == ir.MASK else "double"}& {v}_out')
+                    outs.append(f'{self.vtype(g.kind)}& {v}_out')
         return f'{inline} void {k.name}({", ".join(ins + outs)}) noexcept {{'
 
     def prologue(self, scope, pad):
@@ -1381,7 +1517,7 @@ class NumPrinter(_CondText, _Printer):
             if g.name in k.pair_inputs:
                 for v, fld in zip(g.limbs, ('u', 'n')):
                     if v in sh.used_inputs:
-                        lines += [f'{pad}double {scope.name(v)} = {g.name}.{fld};',
+                        lines += [f'{pad}{self.ctype} {scope.name(v)} = {g.name}.{fld};',
                                   f'{pad}KAIRN_DETAIL_UPWARD_{"PIN" if pin else "BARRIER"}({v});']
                         scope.extracted.add(v)
             else:
@@ -1397,7 +1533,7 @@ class NumPrinter(_CondText, _Printer):
         v = a.name
         if v in self.sh.lane and not scope.has('extracted', v):
             key, lane = self.sh.lane[v]
-            lines.append(f'{pad}const {"bool" if self.sh.kind[v] == ir.MASK else "double"} {scope.name(v)} = '
+            lines.append(f'{pad}const {self.vtype(self.sh.kind[v])} {scope.name(v)} = '
                          f'{self.sh.reg[key]}.{"un"[lane]};')
             scope.extracted.add(v)
         return v
@@ -1422,9 +1558,9 @@ class NumPrinter(_CondText, _Printer):
     def statement(self, st, res, scope, pad):
         sh, lines = self.sh, []
         d = st.dsts[0]
-        vtype = 'bool' if sh.kind[d] == ir.MASK else 'double'
+        vtype = self.vtype(sh.kind[d])
         args = [self.scalar(res.follow(a), scope, lines, pad) for a in st.args]
-        text = _scalar_spell(st.op, args, False)
+        text = _scalar_spell(st.op, args, False, self.ctype)
         self.count(st.op)
         if d in sh.signed or d in sh.u8:
             lines += [f'{pad}{vtype} {scope.name(d)} = {text};', f'{pad}KAIRN_DETAIL_UPWARD_BARRIER({d});']
@@ -1442,7 +1578,7 @@ class NumPrinter(_CondText, _Printer):
             if g.name in callee.pair_inputs:
                 u, v = callee.pair_inputs[g.name]
                 a, b = (self.scalar(res.follow(given[x]), scope, lines, pad) for x in (u, v))
-                args.append(f'numbers<double>{{{a}, {b}}}')
+                args.append(f'numbers<{self.ctype}>{{{a}, {b}}}')
             else:
                 for v in g.limbs:
                     args.append(self.scalar(res.follow(given[v]), scope, lines, pad))
@@ -1450,11 +1586,11 @@ class NumPrinter(_CondText, _Printer):
         for g in _groups(callee, 'output'):
             if g.name in callee.pair_outputs:
                 r = sh.reg[n.keys[g.name]]
-                lines.append(f'{pad}numbers<double> {scope.name(r)};')
+                lines.append(f'{pad}numbers<{self.ctype}> {scope.name(r)};')
                 args.append(r)
             else:
                 for v in g.limbs:
-                    lines.append(f'{pad}{"bool" if g.kind == ir.MASK else "double"} {scope.name(outs[v])};')
+                    lines.append(f'{pad}{self.vtype(g.kind)} {scope.name(outs[v])};')
                     scope.extracted.add(outs[v])
                     args.append(outs[v])
         self.count('call:' + callee.name + (':cold' if cold else ''))
@@ -1475,18 +1611,18 @@ class NumPrinter(_CondText, _Printer):
                 if self.joined:
                     lines.append(f'{pad}{v}_o = {expr};')
                     continue
-                lines += [f'{pad}double {scope.name(v + "_o")} = {expr};', f'{pad}KAIRN_DETAIL_UPWARD_BARRIER({v}_o);']
+                lines += [f'{pad}{self.ctype} {scope.name(v + "_o")} = {expr};', f'{pad}KAIRN_DETAIL_UPWARD_BARRIER({v}_o);']
                 names.append(f'{v}_o')
             if self.joined:
                 continue
             if g.name in k.pair_outputs:
-                lines.append(f'{pad}{g.name}_out = numbers<double>{{{names[0]}, {names[1]}}};')
+                lines.append(f'{pad}{g.name}_out = numbers<{self.ctype}>{{{names[0]}, {names[1]}}};')
             else:
                 lines += [f'{pad}{v}_out = {v}_o;' for v in g.limbs]
         return lines
 
     def declare_outputs(self, scope, pad):
-        return [f'{pad}double {scope.name(v + "_o")}{{}};'
+        return [f'{pad}{self.ctype} {scope.name(v + "_o")}{{}};'
                 for g in _groups(self.k, 'output') if g.kind != ir.MASK for v in g.limbs]
 
     def store_outputs(self, pad):
@@ -1497,7 +1633,7 @@ class NumPrinter(_CondText, _Printer):
             lines += [f'{pad}KAIRN_DETAIL_UPWARD_BARRIER({v}_o);' for v in g.limbs]
             if g.name in self.k.pair_outputs:
                 u, n = g.limbs
-                lines.append(f'{pad}{g.name}_out = numbers<double>{{{u}_o, {n}_o}};')
+                lines.append(f'{pad}{g.name}_out = numbers<{self.ctype}>{{{u}_o, {n}_o}};')
             else:
                 lines += [f'{pad}{v}_out = {v}_o;' for v in g.limbs]
         return lines
@@ -1641,13 +1777,13 @@ def options_of(k):
     return Options(split=on, fixups=on)
 
 
-def register_function(k, family, backend, inline='KAIRN_GEN_FORCEINLINE', opts=None):
-    P = RegPrinter(Shape(k, family), backend)
+def register_function(k, family, backend, inline='KAIRN_GEN_FORCEINLINE', opts=None, ctype='double'):
+    P = RegPrinter(Shape(k, family), backend, ctype)
     return function(k, family, P, inline, opts or options_of(k)), P.counts
 
 
-def numbers_function(k, family, inline='KAIRN_GEN_FORCEINLINE', opts=None):
-    P = NumPrinter(Shape(k, family))
+def numbers_function(k, family, inline='KAIRN_GEN_FORCEINLINE', opts=None, ctype='double'):
+    P = NumPrinter(Shape(k, family), ctype=ctype)
     return function(k, family, P, inline, opts or options_of(k)), P.counts
 
 
@@ -1655,82 +1791,95 @@ def numbers_function(k, family, inline='KAIRN_GEN_FORCEINLINE', opts=None):
 # The array forms: every statement a register of W lanes, the pairing ignored.
 
 class PackedSpell:
-    def __init__(self, backend):
+    """The array form's registers of W lanes of a limb type: AVX2 (__m256d, W = 4; __m256, W = 8) or
+    NEON (float64x2_t, W = 2; float32x4_t, W = 4)."""
+
+    def __init__(self, backend, ctype='double'):
         self.backend = backend
+        self.ctype = ctype
+        self.t = TYPE[ctype]
+        self.double = ctype == 'double'
         self.avx = backend == 'AVX2'
         if self.avx:
-            self.vec = self.mask = '__m256d'
-            self.w = 4
+            self.vec = self.mask = '__m256d' if self.double else '__m256'
+            self.p = 'pd' if self.double else 'ps'
+            self.w = 256 // self.t.bits
         else:
-            self.vec, self.mask, self.w = 'float64x2_t', 'uint64x2_t', 2
+            self.neon = _Neon(ctype, True)
+            self.vec, self.mask, self.w = self.neon.vec, self.neon.mask, 128 // self.t.bits
 
     def set1(self, c):
         if self.avx:
-            return '_mm256_setzero_pd()' if c == '0.0' else f'_mm256_set1_pd({c})'
-        return f'vdupq_n_f64({c})'
+            return f'_mm256_setzero_{self.p}()' if c == self.t.zero else f'_mm256_set1_{self.p}({c})'
+        return self.neon.dup(c)
 
     def load(self, p):
-        return f'_mm256_loadu_pd({p})' if self.avx else f'vld1q_f64({p})'
+        return f'_mm256_loadu_{self.p}({p})' if self.avx else f'vld1q_f{self.t.bits}({p})'
 
     def store(self, p, v):
-        return f'_mm256_storeu_pd({p}, {v})' if self.avx else f'vst1q_f64({p}, {v})'
+        return f'_mm256_storeu_{self.p}({p}, {v})' if self.avx else f'vst1q_f{self.t.bits}({p}, {v})'
 
     def all(self, m):
         return f'detail::all_lanes({m})'
 
     def flip_where(self, m, a, where):
         if self.avx:
-            sign = '_mm256_set1_pd(-0.0)'
-            bits = f'_mm256_and_pd({m}, {sign})' if where else f'_mm256_andnot_pd({m}, {sign})'
-            return f'_mm256_xor_pd({a}, {bits})'
-        return RegSpell('NEON').flip_where(m, a, where)
+            p = self.p
+            sign = f'_mm256_set1_{p}({self.t.nzero})'
+            bits = f'_mm256_and_{p}({m}, {sign})' if where else f'_mm256_andnot_{p}({m}, {sign})'
+            return f'_mm256_xor_{p}({a}, {bits})'
+        return self.neon.flip_where(m, a, where)
 
     def zero_clear(self, x, negated):
         if self.avx:
-            return f'_mm256_sub_pd(_mm256_setzero_pd(), {x})' if negated else f'_mm256_add_pd({x}, _mm256_setzero_pd())'
-        return RegSpell('NEON').zero_clear(x, negated)
+            p = self.p
+            return f'_mm256_sub_{p}(_mm256_setzero_{p}(), {x})' if negated else f'_mm256_add_{p}({x}, _mm256_setzero_{p}())'
+        return self.neon.zero_clear(x, negated)
 
     def magnitude_test(self, x, c, negated):
         if self.avx:
+            p = self.p
             pred = '_CMP_NLT_UQ' if negated else '_CMP_LT_OQ'
-            return (f'_mm256_cmp_pd(_mm256_andnot_pd(_mm256_set1_pd(-0.0), {x}), '
-                    f'_mm256_set1_pd({_literal(c, None)}), {pred})')
-        return RegSpell('NEON').magnitude_test(x, c, negated)
+            return (f'_mm256_cmp_{p}(_mm256_andnot_{p}(_mm256_set1_{p}({self.t.nzero}), {x}), '
+                    f'_mm256_set1_{p}({_literal(c, None, self.ctype)}), {pred})')
+        return self.neon.magnitude_test(x, c, negated)
 
     def op(self, op, args, consts):
         a = args
         if self.avx:
-            cmp = lambda p: f'_mm256_cmp_pd({a[0]}, {a[1]}, {p})'
+            p, nz = self.p, self.t.nzero
+            cmp = lambda q: f'_mm256_cmp_{p}({a[0]}, {a[1]}, {q})'
             table = {
-                'add_ru': f'_mm256_add_pd({a[0]}, {a[-1]})', 'sub_ru': f'_mm256_sub_pd({a[0]}, {a[-1]})',
-                'mul_ru': f'_mm256_mul_pd({a[0]}, {a[-1]})', 'max_nl': f'_mm256_max_pd({a[0]}, {a[-1]})',
-                'min_nl': f'_mm256_min_pd({a[0]}, {a[-1]})',
-                'neg': f'_mm256_xor_pd({a[0]}, _mm256_set1_pd(-0.0))',
-                'abs': f'_mm256_andnot_pd(_mm256_set1_pd(-0.0), {a[0]})',
-                'and': f'_mm256_and_pd({a[0]}, {a[-1]})', 'or': f'_mm256_or_pd({a[0]}, {a[-1]})',
+                'add_ru': f'_mm256_add_{p}({a[0]}, {a[-1]})', 'sub_ru': f'_mm256_sub_{p}({a[0]}, {a[-1]})',
+                'mul_ru': f'_mm256_mul_{p}({a[0]}, {a[-1]})', 'max_nl': f'_mm256_max_{p}({a[0]}, {a[-1]})',
+                'min_nl': f'_mm256_min_{p}({a[0]}, {a[-1]})',
+                'neg': f'_mm256_xor_{p}({a[0]}, _mm256_set1_{p}({nz}))',
+                'abs': f'_mm256_andnot_{p}(_mm256_set1_{p}({nz}), {a[0]})',
+                'and': f'_mm256_and_{p}({a[0]}, {a[-1]})', 'or': f'_mm256_or_{p}({a[0]}, {a[-1]})',
                 'not': f'detail::not_mask({a[0]})', 'copy': a[0],
-                'le0': f'_mm256_cmp_pd({a[0]}, _mm256_setzero_pd(), _CMP_LE_OQ)',
-                'lt0': f'_mm256_cmp_pd({a[0]}, _mm256_setzero_pd(), _CMP_LT_OQ)',
+                'le0': f'_mm256_cmp_{p}({a[0]}, _mm256_setzero_{p}(), _CMP_LE_OQ)',
+                'lt0': f'_mm256_cmp_{p}({a[0]}, _mm256_setzero_{p}(), _CMP_LT_OQ)',
             }
             if op in ('fma_ru', 'fms_ru'):
-                return f'_mm256_{"fmadd" if op == "fma_ru" else "fmsub"}_pd({a[0]}, {a[1]}, {a[2]})'
+                return f'_mm256_{"fmadd" if op == "fma_ru" else "fmsub"}_{p}({a[0]}, {a[1]}, {a[2]})'
             if op == 'select':
-                return f'_mm256_blendv_pd({a[2]}, {a[1]}, {a[0]})'
+                return f'_mm256_blendv_{p}({a[2]}, {a[1]}, {a[0]})'
             if op in ('lt', 'le', 'eq', 'same', 'unord'):
                 return cmp({'lt': '_CMP_LT_OQ', 'le': '_CMP_LE_OQ', 'eq': '_CMP_EQ_OQ', 'same': '_CMP_EQ_OQ',
                             'unord': '_CMP_UNORD_Q'}[op])
             return table[op]
         if op == 'select':
-            return f'vbslq_f64({a[0]}, {a[1]}, {a[2]})'
+            return self.neon.blend(a[0], a[1], a[2])
         if op == 'copy':
             return a[0]
-        return RegSpell('NEON').op(op, args, consts)
+        return self.neon.op(op, args, consts)
 
 
 class PackedPrinter:
-    def __init__(self, shape, backend):
+    def __init__(self, shape, backend, ctype='double'):
         self.sh, self.k, self.family = shape, shape.k, shape.family
-        self.P = PackedSpell(backend)
+        self.ctype = ctype
+        self.P = PackedSpell(backend, ctype)
         self.counts = {}
 
     def operand(self, a, scope, lines, pad):
@@ -1740,7 +1889,7 @@ class PackedPrinter:
         got = scope.get_derived(key)
         if got is not None:
             return got
-        c = _literal(a.name, self.family)
+        c = _literal(a.name, self.family, self.ctype)
         name = scope.name(f'k_{"".join(ch if ch.isalnum() else "_" for ch in a.name)}')
         lines.append(f'{pad}const {self.P.vec} {name} = {self.P.set1(c)};')
         scope.derived[key] = name
@@ -1773,18 +1922,18 @@ class PackedPrinter:
         return lines
 
 
-def _array_parameters(k):
+def _array_parameters(k, ctype='double'):
     ins = []
     for g in _groups(k, 'input'):
         if g.name in k.pair_inputs:
-            ins += [f'const double* {v}_in' for v in g.limbs]
+            ins += [f'const {ctype}* {v}_in' for v in g.limbs]
         else:
-            ins += [f'double {v}' for v in g.limbs]
-    outs = [f'double* {v}_out' for v in k.output_limbs]
+            ins += [f'{ctype} {v}' for v in g.limbs]
+    outs = [f'{ctype}* {v}_out' for v in k.output_limbs]
     return ins + outs + ['std::size_t n']
 
 
-def _element_loop(k, start, end, pad):
+def _element_loop(k, start, end, pad, ctype='double'):
     """The one-register form on the elements from start to end (the index i_ or j_)."""
     args = []
     for g in _groups(k, 'input'):
@@ -1799,19 +1948,20 @@ def _element_loop(k, start, end, pad):
         names.append(f'{g.name}_')
         stores += [f'{pad}    {u}_out[j_] = pair_upper({g.name}_);', f'{pad}    {n}_out[j_] = pair_nlower({g.name}_);']
     return ([f'{pad}for (std::size_t j_ = {start}; j_ < {end}; ++j_) {{',
-             f'{pad}    pair<double> {", ".join(names)};',
+             f'{pad}    pair<{ctype}> {", ".join(names)};',
              f'{pad}    {k.name}({", ".join(args + names)});'] + stores + [f'{pad}}}'])
 
 
-def array_function(k, family, backend):
-    """The array form of k: with backend AVX2 or NEON, the first W (n / W) elements in registers of
-    W lanes and the rest by the one-register form; with backend None, every element by it."""
-    lines = [f'inline void {k.name}_arrays({", ".join(_array_parameters(k))}) noexcept {{',
+def array_function(k, family, backend, ctype='double'):
+    """The array form of k for the limb type ctype: with backend AVX2 or NEON, the first W (n / W)
+    elements in registers of W lanes and the rest by the one-register form; with backend None, every
+    element by it."""
+    lines = [f'inline void {k.name}_arrays({", ".join(_array_parameters(k, ctype))}) noexcept {{',
              '    std::size_t i_ = 0;']
     counts = {}
     if backend is not None:
         sh = Shape(k, family)
-        pp = PackedPrinter(sh, backend)
+        pp = PackedPrinter(sh, backend, ctype)
         P = pp.P
         scope = Scope()
         pad = '        '
@@ -1857,7 +2007,7 @@ def array_function(k, family, backend):
             body.append(f'{pad}if ({P.all(m)}) [[likely]] {{')
             body += store(first, pad + '    ')
             body.append(f'{pad}}} else {{')
-            body += _element_loop(k, 'i_', f'i_ + {P.w}', pad + '    ')
+            body += _element_loop(k, 'i_', f'i_ + {P.w}', pad + '    ', ctype)
             body.append(f'{pad}}}')
         else:
             body += compute(targets)
@@ -1865,7 +2015,7 @@ def array_function(k, family, backend):
         del defs
         lines += [f'    for (; i_ + {P.w} <= n; i_ += {P.w}) {{'] + body + ['    }']
         counts = pp.counts
-    lines += _element_loop(k, 'i_', 'n', '    ')
+    lines += _element_loop(k, 'i_', 'n', '    ', ctype)
     return lines + ['}'], counts
 
 
@@ -1911,28 +2061,44 @@ KAIRN_GEN_FORCEINLINE bool all_lanes(__m256d m) noexcept { return _mm256_movemas
 // Whether any lane, or every lane, of a mask is set (its 32-bit halves are equal).
 KAIRN_GEN_FORCEINLINE bool any_lane(uint64x2_t m) noexcept { return vmaxvq_u32(vreinterpretq_u32_u64(m)) != 0; }
 KAIRN_GEN_FORCEINLINE bool all_lanes(uint64x2_t m) noexcept { return vminvq_u32(vreinterpretq_u32_u64(m)) != 0; }
+#endif
+// The same for float: fma_up with one rounding of float operands (the hardware's fused multiply-add
+// of single precision; nothing is computed in double); a register of x86-64 has the pair in its
+// lanes 0 and 1 (lanes 2 and 3 are +0, and a comparison may set them in a mask: only lanes 0 and 1
+// are read), arm64 a register of two lanes (and of four in the array form).
+KAIRN_GEN_FORCEINLINE float fma_up(float a, float b, float c) noexcept { return __builtin_fmaf(a, b, c); }
+#if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
+KAIRN_GEN_FORCEINLINE bool any_lane(__m128 m) noexcept { return (_mm_movemask_ps(m) & 3) != 0; }
+KAIRN_GEN_FORCEINLINE bool all_lanes(__m128 m) noexcept { return (_mm_movemask_ps(m) & 3) == 3; }
+#if KAIRN_UPWARD_ARRAYS == KAIRN_UPWARD_ARRAYS_AVX2
+KAIRN_GEN_FORCEINLINE bool all_lanes(__m256 m) noexcept { return _mm256_movemask_ps(m) == 255; }
+#endif
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NEON
+KAIRN_GEN_FORCEINLINE bool any_lane(uint32x2_t m) noexcept { return vmaxv_u32(m) != 0; }
+KAIRN_GEN_FORCEINLINE bool all_lanes(uint32x2_t m) noexcept { return vminv_u32(m) != 0; }
+KAIRN_GEN_FORCEINLINE bool all_lanes(uint32x4_t m) noexcept { return vminvq_u32(m) != 0; }
 #endif'''
 
 
-def _cold_function(k):
+def _cold_function(k, ctype='double'):
     """The cold function of a kernel: never inlined, called on the slow path of a fix-up."""
     ins = []
     args = []
     for g in _groups(k, 'input'):
         if g.name in k.pair_inputs:
-            ins.append(f'pair<double> {g.name}')
+            ins.append(f'pair<{ctype}> {g.name}')
             args.append(g.name)
         else:
             for v in g.limbs:
-                ins.append(f'{"bool" if g.kind == ir.MASK else "double"} {v}')
+                ins.append(f'{"bool" if g.kind == ir.MASK else ctype} {v}')
                 args.append(v)
     for g in _groups(k, 'output'):
         if g.name in k.pair_outputs:
-            ins.append(f'pair<double>& {g.name}_out')
+            ins.append(f'pair<{ctype}>& {g.name}_out')
             args.append(f'{g.name}_out')
         else:
             for v in g.limbs:
-                ins.append(f'{"bool" if g.kind == ir.MASK else "double"}& {v}_out')
+                ins.append(f'{"bool" if g.kind == ir.MASK else ctype}& {v}_out')
                 args.append(f'{v}_out')
     return [f'// {k.name} on the slow path of a fix-up: a function of its own, cold and never inlined.',
             f'inline KAIRN_DETAIL_COLD void {k.name}_cold({", ".join(ins)}) noexcept {{ {k.name}({", ".join(args)}); }}']
@@ -1940,6 +2106,12 @@ def _cold_function(k):
 
 def _form_cond(form):
     return f'KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_{form}'
+
+
+def proved(k, ctype):
+    """Whether the kernel's statement is proved for the format of ctype: its IEEE-model status, and
+    the format's precision at least the kernel's minimum (bounds::K<T>::proved)."""
+    return k.ieee_status == 'proved' and (k.min_precision or 1) <= cpp.TYPES[ctype][0]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1953,103 +2125,176 @@ def _form_cond(form):
 # of a NaN (the self-check's `same` compares neither); a case where they do not is refused.
 SELFTEST_MACHINES = (dict(max_form='sel', min_form='sel', sign_form='cmp', same_form='cmp'),     # SSE2, two numbers
                      dict(max_form='nm', min_form='nm', sign_form='bits+', same_form='bits'))   # NEON
-_INF, _MAX, _ETA = float('inf'), 1.7976931348623157e308, 5e-324
+_INF = float('inf')
 
 
-def _upper_pair(v):
-    """The upper pair (h, l) of the rational v: h = RU(v), l = v - h, when l is a double and h is
-    finite, and not +-MAX with l != 0; else None."""
-    try:
-        h = float(v)
-    except OverflowError:
-        return None
+@dataclass(frozen=True)
+class _Fmt:
+    """A limb type's format for the self-check's operands: its precision, emax, largest number and
+    smallest subnormal, all Python floats (binary32 values are binary64 values)."""
+    name: str
+    p: int
+    emax: int
+
+    @property
+    def max(self):
+        return float((2 - Fraction(2) ** (1 - self.p)) * Fraction(2) ** (self.emax - 1))
+
+    @property
+    def eta(self):
+        return float(Fraction(2) ** (3 - self.emax - self.p))
+
+    def exact(self, v):
+        """Whether the rational v is a finite number of the format."""
+        if v == 0:
+            return True
+        a = abs(Fraction(v))
+        e = a.numerator.bit_length() - a.denominator.bit_length()
+        if Fraction(2) ** e > a:
+            e -= 1
+        q = max(e - self.p + 1, 3 - self.emax - self.p)
+        m = a / Fraction(2) ** q
+        return m.denominator == 1 and m.numerator < 2 ** self.p and e < self.emax
+
+    def up(self, v):
+        """RU(v) in the format, a Python float (inf above the largest number)."""
+        v = Fraction(v)
+        if v == 0:
+            return 0.0
+        a = abs(v)
+        e = a.numerator.bit_length() - a.denominator.bit_length()
+        if Fraction(2) ** e > a:
+            e -= 1
+        q = Fraction(2) ** max(e - self.p + 1, 3 - self.emax - self.p)
+        m = v / q
+        r = Fraction(math.ceil(m)) * q
+        return _INF if r > Fraction(self.max) else -self.max if r < -Fraction(self.max) else float(r)
+
+    def near(self, v):
+        """RN(v) in the format, ties to even, as float() rounds to binary64; an infinity where the
+        rounding passes the largest number, as IEEE's overflow (the tests' sums near it; the
+        operands of the self-check are far from it)."""
+        v = Fraction(v)
+        if v == 0:
+            return 0.0
+        a = abs(v)
+        e = a.numerator.bit_length() - a.denominator.bit_length()
+        if Fraction(2) ** e > a:
+            e -= 1
+        q = Fraction(2) ** max(e - self.p + 1, 3 - self.emax - self.p)
+        r = Fraction(round(a / q)) * q
+        if r > Fraction(self.max):
+            return _INF if v > 0 else -_INF
+        return float(r if v > 0 else -r)
+
+    def ulp(self, x):
+        a = abs(Fraction(x))
+        e = a.numerator.bit_length() - a.denominator.bit_length()
+        if Fraction(2) ** e > a:
+            e -= 1
+        return float(Fraction(2) ** max(e - self.p + 1, 3 - self.emax - self.p))
+
+
+_FMT = {'double': _Fmt('binary64', 53, 1024), 'float': _Fmt('binary32', 24, 128)}
+_MAX, _ETA = _FMT['double'].max, _FMT['double'].eta
+
+
+def _upper_pair(v, ctype='double'):
+    """The upper pair (h, l) of the rational v: h = RU(v), l = v - h, when l is a number of the
+    format and h is finite, and not +-MAX with l != 0; else None."""
+    F = _FMT[ctype]
+    h = F.up(v)
     if math.isinf(h):
         return None
-    if Fraction(h) < v:
-        h = math.nextafter(h, _INF)
     rest = v - Fraction(h)
-    try:
-        lf = float(rest)
-    except OverflowError:
+    if not F.exact(rest):
         return None
-    if Fraction(lf) != rest or (abs(h) == _MAX and lf != 0) or math.isinf(h):
+    lf = float(rest)
+    if abs(h) == F.max and lf != 0:
         return None
     return (h, lf)
 
 
-def _two_limb(rng, neg, lo_e, hi_e):
-    """A rational a + b, a a double of full significand (exponent from lo_e to hi_e) and b one below
+def _two_limb(rng, neg, lo_e, hi_e, ctype='double'):
+    """A rational a + b, a a number of full significand (exponent from lo_e to hi_e) and b one below
     the last bit of a, so that its upper pair has a second limb of any kind."""
-    m1 = rng.bits(52) | (1 << 52)
-    e = rng.pick(lo_e, hi_e) - 52
-    m2 = rng.bits(52) | (1 << 52)
-    v = Fraction(m1) * Fraction(2) ** e + Fraction(m2) * Fraction(2) ** (e - 53 - rng.pick(1, 40))
+    p = _FMT[ctype].p
+    m1 = rng.bits(p - 1) | (1 << (p - 1))
+    e = rng.pick(lo_e, hi_e) - (p - 1)
+    m2 = rng.bits(p - 1) | (1 << (p - 1))
+    v = Fraction(m1) * Fraction(2) ** e + Fraction(m2) * Fraction(2) ** (e - p - rng.pick(1, 40))
     return -v if neg else v
 
 
-def _state(lo, hi):
+def _state(lo, hi, ctype='double'):
     """The limbs (uh, nh, ul, nl), the kernels' input order, of [lo, hi], each bound a rational, an
     infinity or a pair already made; None when a bound has no upper pair."""
-    u = (_INF, 0.0) if hi == _INF else hi if isinstance(hi, tuple) else _upper_pair(Fraction(hi))
-    n = (_INF, 0.0) if lo == -_INF else lo if isinstance(lo, tuple) else _upper_pair(-Fraction(lo))
+    u = (_INF, 0.0) if hi == _INF else hi if isinstance(hi, tuple) else _upper_pair(Fraction(hi), ctype)
+    n = (_INF, 0.0) if lo == -_INF else lo if isinstance(lo, tuple) else _upper_pair(-Fraction(lo), ctype)
     if u is None or n is None:
         return None
     return (u[0], n[0], u[1], n[1])
 
 
-def _selftest_operands(k):
-    """The operands of the self-check's cases of the two-limb kernel k, Python floats in the kernel's
-    input order: states of every kind (bounded with second limbs of any kind, of either sign and
-    across zero; a half-line; [0, 0]; [-MAX, MAX]; the empty set; the whole line; the point 1 + 2^-52
-    and its negation, whose products are exact in two limbs; second limbs next to the gap below the
-    head; subnormal bounds), and numbers of every kind."""
-    rng = upward_cpp._Stream(f'{k.name}:binary64:two limbs')
+def _selftest_operands(k, ctype='double'):
+    """The operands of the self-check's cases of the two-limb kernel k for a limb type, Python floats
+    (numbers of its format) in the kernel's input order: states of every kind (bounded with second
+    limbs of any kind, of either sign and across zero; a half-line; [0, 0]; [-MAX, MAX]; the empty
+    set; the whole line; the point 1 + 2u and its negation, whose products are exact in two limbs;
+    second limbs next to the gap below the head; subnormal bounds), and numbers of every kind."""
+    F = _FMT[ctype]
+    P, MAX, ETA = F.p, F.max, F.eta
+    rng = upward_cpp._Stream(f'{k.name}:{F.name}:two limbs')
     nan = float('nan')
+
+    def two(neg, lo_e, hi_e):
+        return _two_limb(rng, neg, lo_e, hi_e, ctype)
 
     def bounded(sign):
         """A bounded state: across zero (sign '0'), of random signs (''), positive or negative."""
         while True:
-            a = _two_limb(rng, sign in ('-', '0') or (sign == '' and rng.bits(1) == 1), -3, 4)
-            b = _two_limb(rng, sign == '-' or (sign == '' and rng.bits(1) == 1), -3, 4)
+            a = two(sign in ('-', '0') or (sign == '' and rng.bits(1) == 1), -3, 4)
+            b = two(sign == '-' or (sign == '' and rng.bits(1) == 1), -3, 4)
             if a > b:
                 a, b = b, a
-            st = _state(a, b) if a < b else None
+            st = _state(a, b, ctype) if a < b else None
             if st is not None:
                 return st
-    p = 1 + 2.0 ** -52
-    gap2 = 2.0 ** -52 - 2.0 ** -104      # just below the gap under 2
+    p = 1 + 2.0 ** (1 - P)
+    gap2 = 2.0 ** (1 - P) - 2.0 ** (2 - 2 * P)      # just below the gap under 2
     states = {
         'mixed': bounded('0'), 'mixed2': bounded(''), 'positive': bounded('+'), 'negative': bounded('-'),
-        'half': _state(Fraction(1) + Fraction(2) ** -59 * 3, _INF), 'zero': (0.0, 0.0, 0.0, 0.0),
-        'big': (_MAX, _MAX, 0.0, 0.0), 'empty': (nan, nan, nan, nan), 'whole': (_INF, _INF, 0.0, 0.0),
+        'half': _state(Fraction(1) + Fraction(2) ** -(P + 6) * 3, _INF, ctype), 'zero': (0.0, 0.0, 0.0, 0.0),
+        'big': (MAX, MAX, 0.0, 0.0), 'empty': (nan, nan, nan, nan), 'whole': (_INF, _INF, 0.0, 0.0),
         'p': (p, -p, 0.0, 0.0), '-p': (-p, p, 0.0, 0.0), 'gap': (2.0, -0.5, -gap2, 0.0),
-        'subnormal': (7 * _ETA, -3 * _ETA, 0.0, 0.0),
+        'subnormal': (7 * ETA, -3 * ETA, 0.0, 0.0),
     }
     unary = [states[n] for n in ('mixed', 'positive', 'negative', 'half', 'zero', 'big', 'empty', 'whole', 'p',
                                  'gap', 'subnormal')]
     binary = [('mixed', 'mixed2'), ('mixed2', 'positive'), ('positive', 'negative'), ('empty', 'mixed'),
               ('whole', 'positive'), ('half', 'negative'), ('zero', 'whole'), ('big', 'big'), ('mixed', 'mixed'),
               ('p', 'p'), ('-p', 'p'), ('gap', 'mixed'), ('subnormal', 'positive')]
-    t1 = float(_two_limb(rng, rng.bits(1) == 1, -3, 3))
+    t1 = F.near(two(rng.bits(1) == 1, -3, 3))
     numbers = [('mixed', t1), ('positive', _INF), ('negative', nan), ('zero', -_INF), ('empty', t1),
-               ('whole', 0.0), ('big', _MAX), ('mixed', -float(Fraction(states['mixed'][1]))), ('p', p),
+               ('whole', 0.0), ('big', MAX), ('mixed', -float(Fraction(states['mixed'][1]))), ('p', p),
                ('gap', 2.0 ** -70)]
     if k.name == 'upward_make_2':
-        a, b = sorted(float(_two_limb(rng, rng.bits(1) == 1, -3, 3)) for _ in range(2))
+        a, b = sorted(F.near(two(rng.bits(1) == 1, -3, 3)) for _ in range(2))
         return [[a, b], [b, a], [nan, b], [_INF, _INF], [-_INF, b], [a, a], [-_INF, _INF]]
     if k.name == 'upward_from_interval_2':
         def default_pair(neg):
-            a = float(_two_limb(rng, neg, -3, 4))
-            small = math.ulp(a) * (rng.bits(20) / 2 ** 22)        # below a quarter of an ulp of a
+            a = F.near(two(neg, -3, 4))
+            small = F.ulp(a) * (rng.bits(20) / 2 ** 22)        # below a quarter of an ulp of a
             return (a, -small if rng.bits(1) else small)
         lo, hi = sorted((default_pair(rng.bits(1) == 1), default_pair(rng.bits(1) == 1)),
                         key=lambda q: Fraction(q[0]) + Fraction(q[1]))
+        quarter = 2.0 ** (F.emax - P - 2)           # a quarter of an ulp of MAX
         return [[lo[0], lo[1], hi[0], hi[1]], [_INF, 0.0, -_INF, 0.0], [-_INF, 0.0, _INF, 0.0],
-                [lo[0], lo[1], _INF, 0.0], [-_INF, 0.0, hi[0], hi[1]], [1.0, 0.0, _MAX, 2.0 ** 969],
-                [-_MAX, -2.0 ** 969, -1.0, 0.0], [0.0, 0.0, 0.0, 0.0], [hi[0], hi[1], hi[0], hi[1]]]
+                [lo[0], lo[1], _INF, 0.0], [-_INF, 0.0, hi[0], hi[1]], [1.0, 0.0, MAX, quarter],
+                [-MAX, -quarter, -1.0, 0.0], [0.0, 0.0, 0.0, 0.0], [hi[0], hi[1], hi[0], hi[1]]]
     if k.name == 'upward_from_upward1_2':
-        a, b = sorted(float(_two_limb(rng, rng.bits(1) == 1, -3, 3)) for _ in range(2))
-        return [[b, -a], [nan, nan], [_INF, _INF], [_INF, -a], [b, _INF], [0.0, 0.0], [_MAX, _MAX], [p, -p]]
+        a, b = sorted(F.near(two(rng.bits(1) == 1, -3, 3)) for _ in range(2))
+        return [[b, -a], [nan, nan], [_INF, _INF], [_INF, -a], [b, _INF], [0.0, 0.0], [MAX, MAX], [p, -p]]
     pairs = list(k.pair_inputs)
     if len(pairs) == 4:
         return [list(states[x]) + list(states[y]) for x, y in binary]
@@ -2072,14 +2317,17 @@ def _same_output(a, b):
     return a == b
 
 
-def selftest_cases(k, kernels, operands=None):
-    """[(inputs, outputs)] of k, the inputs interpreter values in its input order, the outputs the
-    interpreter's (every machine form's: PrintError when they differ but in the sign of a zero or
-    the bits of a NaN). The operands are those of `operands(k)` (default: the two-limb ones)."""
-    f = interp.parse_format('binary64')
+def selftest_cases(k, kernels, operands=None, ctype='double'):
+    """[(inputs, outputs)] of k for a limb type, the inputs interpreter values in its input order, the
+    outputs the interpreter's in its format (every machine form's: PrintError when they differ but in
+    the sign of a zero or the bits of a NaN). The operands are those of `operands(k, ctype)` (default:
+    the two-limb ones), each a number of the format."""
+    f = interp.parse_format(FORMAT_OF[ctype])
     machines = [interp.Machine(kernels, **forms) for forms in SELFTEST_MACHINES]
     out = []
-    for i, ops in enumerate((operands or _selftest_operands)(k), 1):
+    for i, ops in enumerate((operands or _selftest_operands)(k, ctype), 1):
+        if not all(v != v or math.isinf(v) or _FMT[ctype].exact(v) for v in ops):
+            raise PrintError(f'{k.name}: the self-check\'s case {i} has an operand that is no {ctype}: {ops}')
         ins = [interp.parse_limb(float.hex(v)) if v == v else interp.NaN for v in ops]
         results = [m.run(k.name, f, ins) for m in machines]
         for other in results[1:]:
@@ -2090,20 +2338,21 @@ def selftest_cases(k, kernels, operands=None):
     return out
 
 
-def selftest_function(k, kernels, literal, operands=None):
-    """The cases of k as one function: the operands read through volatile objects or (literal)
-    written as literals; the label of the first case whose result differs, or nullptr."""
+def selftest_function(k, kernels, literal, operands=None, ctype='double'):
+    """The cases of k for a limb type as one function, K_double or K_float: the operands read through
+    volatile objects or (literal) written as literals; the label of the first case whose result
+    differs, or nullptr."""
     suffix = '_literal' if literal else ''
-    lines = [f'inline const char* {k.name}_double{suffix}() noexcept {{']
-    for i, (ins, outs) in enumerate(selftest_cases(k, kernels, operands), 1):
+    lines = [f'inline const char* {k.name}_{ctype}{suffix}() noexcept {{']
+    for i, (ins, outs) in enumerate(selftest_cases(k, kernels, operands, ctype), 1):
         lines.append('    {')
         vals = {}
         for j, (v, kind) in enumerate(zip(ins, k.input_kinds)):
-            t = 'bool' if kind == ir.MASK else 'double'
+            t = 'bool' if kind == ir.MASK else ctype
             if literal:
-                vals[k.input_limbs[j]] = upward_cpp._value(v, 'double')
+                vals[k.input_limbs[j]] = upward_cpp._value(v, ctype)
             else:
-                lines.append(f'        volatile {t} i{j} = {upward_cpp._value(v, "double")};')
+                lines.append(f'        volatile {t} i{j} = {upward_cpp._value(v, ctype)};')
                 vals[k.input_limbs[j]] = f'i{j}'
         args = []
         for g in _groups(k, 'input'):
@@ -2116,36 +2365,37 @@ def selftest_function(k, kernels, literal, operands=None):
         out_vals = dict(zip(k.output_limbs, outs))
         for g in _groups(k, 'output'):
             if g.name in k.pair_outputs:
-                lines.append(f'        pair<double> o_{g.name};')
+                lines.append(f'        pair<{ctype}> o_{g.name};')
                 args.append(f'o_{g.name}')
                 u, n = g.limbs
-                checks += [f'!same(pair_upper(o_{g.name}), {upward_cpp._value(out_vals[u], "double")})',
-                           f'!same(pair_nlower(o_{g.name}), {upward_cpp._value(out_vals[n], "double")})']
+                checks += [f'!same(pair_upper(o_{g.name}), {upward_cpp._value(out_vals[u], ctype)})',
+                           f'!same(pair_nlower(o_{g.name}), {upward_cpp._value(out_vals[n], ctype)})']
             else:
                 for v in g.limbs:
-                    t = 'bool' if g.kind == ir.MASK else 'double'
+                    t = 'bool' if g.kind == ir.MASK else ctype
                     lines.append(f'        {t} o_{v};')
                     args.append(f'o_{v}')
-                    checks.append(f'!same(o_{v}, {upward_cpp._value(out_vals[v], "double")})')
+                    checks.append(f'!same(o_{v}, {upward_cpp._value(out_vals[v], ctype)})')
         lines.append(f'        {k.name}({", ".join(args)});')
-        label = f'{k.name} (double{", literal operands" if literal else ""}) case {i}'
+        label = f'{k.name} ({ctype}{", literal operands" if literal else ""}) case {i}'
         lines.append(f'        if ({" || ".join(checks)}) return "{label}";')
         lines.append('    }')
     return lines + ['    return nullptr;', '}']
 
 
 def selftest_section(kernels):
-    """The self-check's functions of the header: K_double and K_double_literal per kernel, and the
-    four that run them, run_volatile_2() and run_literal_2() for the kernels that round upward or
-    are exact (inside an upward scope), run_nearest_volatile_2() and run_nearest_literal_2() for
-    those that round to nearest (outside one)."""
+    """The self-check's functions of the header: K_double and K_double_literal per kernel, then
+    K_float and K_float_literal, and the four that run them, run_volatile_2() and run_literal_2() for
+    the kernels that round upward or are exact (inside an upward scope), run_nearest_volatile_2() and
+    run_nearest_literal_2() for those that round to nearest (outside one)."""
     family = _family(kernels)
     lines = ['', '// --- The stored results of kairn::upward::self_test() in a file that includes kairn/upward2.hpp',
              '// (its section "The self-check"): every kernel, for double, on fixed operands that satisfy its',
              "// requirements, against the outputs the generator's exact interpreter computes for them (the same",
              '// in every machine form but the sign of a zero and the bits of a NaN); the operands read through',
              '// volatile objects (K_double), and written as literals (K_double_literal), so that a build that',
-             '// computes them while it compiles shows. A zero of either sign is a zero and a NaN a NaN (the',
+             '// computes them while it compiles shows; then the same for float (K_float, K_float_literal), on',
+             '// operands of its format. A zero of either sign is a zero and a NaN a NaN (the',
              '// one-limb self-check\'s same(), of include/kairn/gen/upward.hpp). Each function returns the label',
              '// of its first case that differs, or nullptr; run_volatile_2() and run_literal_2() run those of the',
              '// kernels that round upward or are exact, inside an upward scope, run_nearest_volatile_2() and',
@@ -2153,11 +2403,12 @@ def selftest_section(kernels):
              'namespace selftest {',
              'namespace {']
     names = {}
-    for k in family.values():
-        group = 'nearest' if k.rounding == ir.NEAREST else 'upward'
-        for literal in (False, True):
-            lines += [''] + selftest_function(k, kernels, literal)
-            names.setdefault((group, literal), []).append(f'{k.name}_double{"_literal" if literal else ""}')
+    for ctype in TYPES:
+        for k in family.values():
+            group = 'nearest' if k.rounding == ir.NEAREST else 'upward'
+            for literal in (False, True):
+                lines += [''] + selftest_function(k, kernels, literal, ctype=ctype)
+                names.setdefault((group, literal), []).append(f'{k.name}_{ctype}{"_literal" if literal else ""}')
     for group in ('upward', 'nearest'):
         for literal in (False, True):
             which = f'{"nearest_" if group == "nearest" else ""}{"literal" if literal else "volatile"}'
@@ -2172,17 +2423,19 @@ def selftest_section(kernels):
 
 
 def kernel_forms(k, family):
-    """The three forms of one kernel's function, between #if lines, and the counts of each."""
+    """The three forms of one kernel's function, between #if lines, each for double then for float,
+    and the counts of each form (of double: the same for float)."""
     inline = 'KAIRN_GEN_FORCEINLINE'
     out, counts = [], {}
     for form in FORMS:
         out.append(f'#{"if" if form == "SSE2" else "elif"} {_form_cond(form)}')
-        if form == 'NUMBERS':
-            text, c = numbers_function(k, family, inline)
-        else:
-            text, c = register_function(k, family, form, inline)
-        out += text
-        counts[form] = c
+        for ctype in TYPES:
+            if form == 'NUMBERS':
+                text, c = numbers_function(k, family, inline, ctype=ctype)
+            else:
+                text, c = register_function(k, family, form, inline, ctype=ctype)
+            out += text
+            counts.setdefault(form, c)
     out.append('#endif')
     return out, counts
 
@@ -2198,12 +2451,14 @@ def header(kernels):
              '// The kernels of the round-up interval of two limbs (docs/developer/design/upward-multi.md),',
              '// the operations of kairn::upward::Interval<double, 2> (include/kairn/upward2.hpp), each proved',
              '// or not as its struct of namespace bounds below says (gen/claims_upward2.json; the proofs page,',
-             '// docs/proofs/index.md), for double only: a state is two pairs of',
+             '// docs/proofs/index.md), for double and for float (the same listings, and statements proved for',
+             '// every format from the kernel\'s minimum precision on: binary64 and binary32 among them, each',
+             '// checked by the audit), each kernel a function of each limb type T: a state is two pairs of',
              '// the one-limb form, the heads H = (uh, nh) and the second limbs L = (ul, nl), each a',
-             '// kairn::gen::upward::pair<double> of include/kairn/gen/upward.hpp in the form KAIRN_UPWARD_FORM',
+             '// kairn::gen::upward::pair<T> of include/kairn/gen/upward.hpp in the form KAIRN_UPWARD_FORM',
              '// chooses there (one register of two lanes, x86-64 SSE2 with FMA or arm64 NEON, or two numbers);',
              '// a pair input is passed by value and an output returned by reference; a number of the program',
-             '// is a double; a mask a bool. The kernels that the functions on arrays run also have an array',
+             '// is a T; a mask a bool. The kernels that the functions on arrays run also have an array',
              '// form, K_arrays, on two plain arrays per pair (four per state): AVX2 or NEON registers of W',
              '// lanes for the first W (n / W) elements, the rest by the one-register form; a loop of the',
              '// one-register form where there is neither (KAIRN_UPWARD_ARRAYS).',
@@ -2258,12 +2513,14 @@ def header(kernels):
         text, _ = kernel_forms(k, family)
         lines += [''] + _description(k) + text
         if k.name in colds:
-            lines += [''] + _cold_function(k)
+            for ctype in TYPES:
+                lines += [''] + _cold_function(k, ctype)
     lines += ['', '}  // namespace']
     lines += ['', '// --- The array forms (K_arrays): two plain arrays per pair, xuh_in[i] and xnh_in[i] the',
               '// heads of element i and xul_in[i], xnl_in[i] its second limbs; the outputs likewise; the',
               '// length n. The arrays written may be the arrays read (in place) and must not overlap them',
-              '// otherwise. The first W (n / W) elements in registers of W lanes (AVX2: 4; NEON: 2), the rest',
+              '// otherwise. The first W (n / W) elements in registers of W lanes (AVX2: 4 for double, 8 for',
+              '// float; NEON: 2 and 4), the rest',
               '// by the one-register form; with KAIRN_UPWARD_ARRAYS_LOOP every element by it. They hold no',
               '// scope: the caller holds an upward one.',
               'namespace {']
@@ -2274,17 +2531,21 @@ def header(kernels):
         lines += ['', f'// {k.name}, on arrays.']
         for which, backend in (('AVX2', 'AVX2'), ('NEON', 'NEON'), ('LOOP', None)):
             lines.append(f'#{"if" if which == "AVX2" else "elif"} KAIRN_UPWARD_ARRAYS == KAIRN_UPWARD_ARRAYS_{which}')
-            text, _ = array_function(k, family, backend)
-            lines += text
+            for ctype in TYPES:
+                text, _ = array_function(k, family, backend, ctype)
+                lines += text
         lines.append('#endif')
     lines += ['', '}  // namespace']
     lines += ['', '// --- Whether each kernel is proved, for kairn::unverified: bounds::K<double>::proved is true',
-              '// exactly when gen/claims_upward2.json gives K the IEEE-model status proved.',
+              '// exactly when gen/claims_upward2.json gives K the IEEE-model status proved; bounds::K<float>',
+              '// likewise, and the kernel\'s minimum precision at most the 24 bits of float (every one is).',
               'namespace bounds {']
     for k in family.values():
         lines += [f'template <class T> struct {k.name};',
                   f'template <> struct {k.name}<double> {{ static constexpr bool proved = '
-                  f'{"true" if k.ieee_status == "proved" else "false"}; }};']
+                  f'{"true" if k.ieee_status == "proved" else "false"}; }};',
+                  f'template <> struct {k.name}<float> {{ static constexpr bool proved = '
+                  f'{"true" if proved(k, "float") else "false"}; }};']
     lines += ['}  // namespace bounds']
     lines += selftest_section(kernels)
     lines += ['', '}  // namespace kairn::gen::upward', 'KAIRN_GEN_POP_WARNINGS']
@@ -2298,15 +2559,16 @@ def runner_table(kernels):
     """gen/tests/upward2_kernels.inc: the kernels of the family for gen/tests/upward2_runner.cpp:
     name, the kinds of the input and output values (l a limb, m a mask), and the call, in which in[i]
     and out[i] are the limbs and mi[i] and mo[i] the masks by position among the inputs and outputs, a
-    pair made by pair_make and read by pair_upper and pair_nlower, P its type; then, for a runner that
-    defines KAIRN_UPWARD2_ARRAY, the call of each array form, a[i] the arrays of the lanes of the
-    pairs read, s[i] the numbers, w[i] the arrays written, n the length."""
+    pair made by pair_make and read by pair_upper and pair_nlower, P its type and T the limb type (the
+    runner has a table of each limb type); then, for a runner that defines KAIRN_UPWARD2_ARRAY, the
+    call of each array form, a[i] the arrays of the lanes of the pairs read, s[i] the numbers, w[i] the
+    arrays written, n the length."""
     family = _family(kernels)
     lines = ['// Generated by gen/kairn-gen. Do not edit.',
              '// The kernels of the round-up interval of two limbs that gen/tests/upward2_runner.cpp runs:',
              '// name, input and output kinds (l: limb, m: mask), the call; then the array forms',
              '// (KAIRN_UPWARD2_ARRAY): name, the number of arrays read, of numbers and of arrays written, the',
-             f'// call. {upward.MARK}']
+             f'// call. T is the limb type and P its pair. {upward.MARK}']
     for k in family.values():
         pos = {v: i for i, v in enumerate(k.input_limbs)}
         args, body = [], []
@@ -2326,7 +2588,7 @@ def runner_table(kernels):
                 stores += [f'out[{opos[u]}] = pair_upper({g.name}_);', f'out[{opos[n]}] = pair_nlower({g.name}_);']
             else:
                 for v in g.limbs:
-                    t = 'bool' if g.kind == ir.MASK else 'double'
+                    t = 'bool' if g.kind == ir.MASK else 'T'
                     body.append(f'{t} {v}_;')
                     args.append(f'{v}_')
                     stores.append(f'{"mo" if g.kind == ir.MASK else "out"}[{opos[v]}] = {v}_;')
@@ -2359,17 +2621,25 @@ def runner_table(kernels):
 # ---------------------------------------------------------------------------------------------
 # The expectations of the object-code check (tests/objcode/objcode.py --upward2).
 
-def _expected_counts(name, form, family):
+def _expected_counts(name, form, family, ctype=None):
     """{fused, mul} of a kernel in a form (sse2, neon, numbers), its callees forced inline counted
-    at each call; None for a kernel printed with branches or that calls one."""
+    at each call; None for a kernel printed with branches or that calls one. Without ctype, those of
+    double, which must be those of float (PrintError otherwise): the object-code check judges the
+    functions of both limb types by them."""
+    if ctype is None:
+        got = _expected_counts(name, form, family, 'double')
+        if _expected_counts(name, form, family, 'float') != got:
+            raise PrintError(f'{name}: the {form} form counts other products for float than for double')
+        return got
     if name in BRANCHED:
         return None
     k = family[name]
-    counts = (numbers_function(k, family) if form == 'numbers' else register_function(k, family, form.upper()))[1]
+    counts = (numbers_function(k, family, ctype=ctype) if form == 'numbers'
+              else register_function(k, family, form.upper(), ctype=ctype))[1]
     total = {'fused': counts.get('fma_ru', 0) + counts.get('fms_ru', 0), 'mul': counts.get('mul_ru', 0)}
     for key, n in counts.items():
         if key.startswith('call:'):
-            sub = _expected_counts(key.split(':')[1], form, family)
+            sub = _expected_counts(key.split(':')[1], form, family, ctype)
             if sub is None:
                 return None
             total = {c: total[c] + n * sub[c] for c in total}
@@ -2381,10 +2651,12 @@ def objcode(kernels):
     for each kernel printed straight (without branches, so that every instruction is on the one
     path), its callees too, the fused multiply-adds and multiplications of its listing in each form;
     null for the others, which the check judges by its rule of contraction alone (the counts under
-    -ffp-contract=on and fast those under off)."""
+    -ffp-contract=on and fast those under off). The unit has the functions of each limb type of
+    "types", and the counts are those of each."""
     family = kernels.upward2
     names = list(family)
     lines = ['{', ' "schema": 1,', f' "forms": {json.dumps(list(OBJCODE_FORMS))},',
+             f' "types": {json.dumps(list(TYPES))},',
              f' "arrays": {json.dumps([k for k in ARRAYS if k in family])},', ' "kernels": {']
     for i, name in enumerate(names):
         comma = ',' if i + 1 < len(names) else ''

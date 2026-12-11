@@ -118,19 +118,23 @@ def upward_param_type(param, types=UPWARD_TYPES):
     return types.get(t, t)
 
 
-# kairn/upward2.hpp, the round-up interval of two limbs (double only): there Interval<T, 2> is
-# kairn::upward::Interval<double, 2>, which the table writes upward::Interval<double, 2>, T is double,
+# kairn/upward2.hpp, the round-up interval of two limbs (float and double; the table names double):
+# there Interval<T, 2> is kairn::upward::Interval<double, 2>, which the table writes
+# upward::Interval<double, 2>, T is double,
 # View<T, 2> and View<const T, 2> are the views of its functions on arrays, Interval<double, 1> is the
-# one-limb type, and U, the operand of from_interval, the default kairn::Interval<double, 2>.
+# one-limb type (Interval<T, 1> too), and U, the operand of from_interval, the default
+# kairn::Interval<double, 2>.
 UPWARD2_TYPES = {"Interval<T, 2>": "upward::Interval<double, 2>", "T": "double",
                  "View<T, 2>": "upward::View<double, 2>", "View<const T, 2>": "upward::View<const double, 2>",
-                 "Interval<double, 1>": "upward::Interval<double>", "U": "Interval<double, 2>"}
-# kairn/upward4.hpp, the round-up interval of four limbs (double only), as kairn/upward2.hpp: there
+                 "Interval<double, 1>": "upward::Interval<double>", "Interval<T, 1>": "upward::Interval<double>",
+                 "U": "Interval<double, 2>"}
+# kairn/upward4.hpp, the round-up interval of four limbs (float and double), as kairn/upward2.hpp: there
 # Interval<T, 4> is kairn::upward::Interval<double, 4>, Interval<double, 2> the round-up interval of
 # two limbs, and U, the operand of from_interval<4>, the default kairn::Interval<double, 2>.
 UPWARD4_TYPES = {"Interval<T, 4>": "upward::Interval<double, 4>", "T": "double",
                  "View<T, 4>": "upward::View<double, 4>", "View<const T, 4>": "upward::View<const double, 4>",
                  "Interval<double, 1>": "upward::Interval<double>", "Interval<double, 2>": "upward::Interval<double, 2>",
+                 "Interval<T, 1>": "upward::Interval<double>", "Interval<T, 2>": "upward::Interval<double, 2>",
                  "U": "Interval<double, 2>"}
 # The headers whose comments the scan reads, against the table KERNELS and gen/claims.json; and the
 # headers of two and four limbs, against UPWARD2_KERNELS and gen/claims_upward2.json, and

@@ -5,8 +5,9 @@ interpreter: crosscheck.compiled.upward4 and full.crosscheck.compiled.upward4 (t
 
 The same check as tests/crosscheck_upward2.py, whose main() it runs with the generator's test of four
 limbs, gen/tests/test_upward4_cxx.py (its requests: random cases of every stratum per kernel, every
-special operand, and the compositions of gen/tests/upward4_compositions.inc), on the runners
-gen/tests/upward4_runner.cpp built by CMake.
+special operand, and the compositions of gen/tests/upward4_compositions.inc; in binary64 and in
+binary32, the kernels of double and of float), on the runners gen/tests/upward4_runner.cpp built by
+CMake.
 
     tests/crosscheck_upward4.py --runner LABEL EXECUTABLE [--runner ...] [--count N]
         [--compositions N] [--seed S] [--jobs J]

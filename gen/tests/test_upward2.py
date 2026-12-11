@@ -44,7 +44,7 @@ from fractions import Fraction
 
 import common
 import test_upward as U1
-from kairn_gen import build, claims, interp, ir, rules, upward2
+from kairn_gen import build, claims, interp, ir, rules, upward2, upward_k
 
 NAMES = sorted(f'upward_{n}_2' for n in (
     'add', 'sub', 'neg', 'mul', 'mul_special', 'mul_sel2', 'add_num', 'mul_num', 'sqr', 'make', 'from_interval',
@@ -477,11 +477,28 @@ class ClaimsAndRocq(unittest.TestCase):
         self.assertEqual(sorted(c.kernels), NAMES)
 
     def test_the_audit_is_empty(self):
-        # The audit checks the theorem of every proved kernel, and of no other.
+        # The audit checks the theorem of every proved kernel, and of no other, and the theorem at
+        # each format of the C++ types: binary64 (double) and binary32 (float), each at or above the
+        # kernel's minimum precision (the premise m <= prec discharged by computation).
         text = upward2.audit(common.kernels())
         proved = sorted(k.ieee_theorem[1] for k in family().values() if k.ieee_theorem is not None)
         printed = sorted(re.findall(r'^Print Assumptions (\S+)\.$', text, re.M))
-        self.assertEqual(printed, proved)
+        formats = [name for name, _, _ in upward2.FORMATS]
+        self.assertEqual(formats, ['binary64', 'binary32'])
+        self.assertEqual(list(upward_k.IEEE_FORMATS), formats)
+        instances = sorted(f'{k.name}_{fmt}' for k in family().values() if k.ieee_theorem is not None for fmt in formats)
+        self.assertEqual(printed, sorted(proved + instances))
+        for k in family().values():
+            if k.ieee_theorem is None:
+                continue
+            m = k.min_precision or 1
+            for name, prec, emax in upward2.FORMATS:
+                self.assertGreaterEqual(prec, m, (k.name, name))
+                head = f'Definition {k.name}_{name} := '
+                self.assertIn(head, text, (k.name, name))
+                line = text[text.index(head):].split('.\n')[0]
+                self.assertIn(f'{k.ieee_theorem[1]} {prec}%Z {emax}%Z eq_refl eq_refl', line, (k.name, name))
+                self.assertEqual(f'(proj1 (Z.leb_le {m} {prec}) eq_refl)' in line, m > 1, (k.name, name))
         if not proved:
             self.assertIn('No statement of the two-limb round-up interval has a theorem yet', text)
 

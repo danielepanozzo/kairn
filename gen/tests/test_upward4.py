@@ -50,7 +50,7 @@ from fractions import Fraction
 import common
 import test_upward as U1
 import test_upward2 as U2
-from kairn_gen import build, claims, interp, ir, rules, upward, upward4, upward_k
+from kairn_gen import build, claims, interp, ir, rules, upward, upward2, upward4, upward_k
 
 K = 4
 NAMES = sorted(f'upward_{n}_4' for n in (
@@ -190,6 +190,18 @@ class ClaimsAndRocq(unittest.TestCase):
         for name in NAMES:
             line = f'Definition {name}_audit : {name}_spec := {name}_correct.'
             self.assertEqual(line in audit, name in upward_k.IEEE_THEOREMS, name)
+            # and the theorem at binary64 and at binary32, the formats of double and float (the
+            # product's and the square's premise 4 <= prec discharged by computation)
+            m = family()[name].min_precision or 1
+            for fmt, prec, emax in upward2.FORMATS:
+                head = f'Definition {name}_{fmt} := '
+                self.assertEqual(head in audit, name in upward_k.IEEE_THEOREMS, (name, fmt))
+                if head in audit:
+                    inst = audit[audit.index(head):].split('.\n')[0]
+                    self.assertIn(f'{name}_correct {prec}%Z {emax}%Z eq_refl eq_refl', inst, (name, fmt))
+                    self.assertEqual(f'(proj1 (Z.leb_le {m} {prec}) eq_refl)' in inst, m > 1, (name, fmt))
+                    self.assertIn(f'Print Assumptions {name}_{fmt}.', audit, (name, fmt))
+        self.assertEqual({family()[n].min_precision for n in ('upward_mul_4', 'upward_sqr_4')}, {4})
         st = files['proofs/gen/Upward4Statements.v']
         for name in NAMES:
             self.assertIn(f'Definition {name}_spec : Prop :=', st)

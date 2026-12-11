@@ -1,9 +1,11 @@
-// What must not compile with kairn::upward::Interval<double, 2>, the round-up interval of two limbs
-// (kairn/upward2.hpp; docs/concepts/upward.md). ../compile_fail.cmake compiles this file once with
-// KAIRN_TEST_CONTROL defined, which must succeed, and once without, which must fail with the
-// expected message: the control writes what compiles instead. Compiled with the option of the
-// target kairn::upward in both compilations (CMakeLists.txt here, api.upward2.reject.*), as a
-// program builds it (GCC and Clang -frounding-math); only the front end runs.
+// What must not compile with kairn::upward::Interval<T, 2>, the round-up interval of two limbs, T
+// float or double (kairn/upward2.hpp; docs/concepts/upward.md). ../compile_fail.cmake compiles this
+// file once with KAIRN_TEST_CONTROL defined, which must succeed, and once without, which must fail
+// with the expected message: the control writes what compiles instead. Compiled with the option of
+// the target kairn::upward in both compilations (CMakeLists.txt here, api.upward2.reject.*), as a
+// program builds it (GCC and Clang -frounding-math); only the front end runs. The limb type R of the
+// cases is double, or float with KAIRN_TEST_FLOAT defined (api.upward2.reject.float.*, the float
+// twins), and Q is the other one.
 //
 // KAIRN_TEST_CASE selects the case:
 //   1-12   what the type does not have, each a function whose body says so (no two-limb kernel
@@ -11,20 +13,23 @@
 //          IEEE 1788, the membership, the hull, contains(), is_whole(), the member to_interval()
 //          (the free kairn::upward::to_interval(x) converts), the negation and the operations with
 //          a number on arrays
-//   13-14  Interval<float, 2>, and Interval<double, 2> with kairn/upward.hpp alone (the control
-//          includes kairn/upward2.hpp)
+//   13-14  Interval<double, 3> (no type of three limbs; the control is Interval<float, 2>), and
+//          Interval<R, 2> with kairn/upward.hpp alone (the control includes kairn/upward2.hpp)
 //   15-19  the conversions and the mixed operations: no constructor from the default
-//          kairn::Interval<double, 2> (the conversion rounds: kairn::upward::from_interval in a
+//          kairn::Interval<R, 2> (the conversion rounds: kairn::upward::from_interval in a
 //          Scope), the conversions from and to one limb explicit, no operation of an interval of
 //          two limbs with one of one limb or with a default interval
 //   20-29  against a copy of the headers in which every kernel of gen/upward2.hpp is marked
-//          unverified (../upward/reject_fixture.cmake with UPWARD_HEADER upward2.hpp): an operator,
-//          the constructor of two numbers, a member, a function on arrays, the conversions from and
-//          to the default type and from and to one limb, the width, written without
-//          kairn::unverified; the control marks an operand
+//          unverified (../upward/reject_fixture.cmake with UPWARD_HEADER upward2.hpp; its double
+//          and float specializations): an operator, the constructor of two numbers, a member, a
+//          function on arrays, the conversions from and to the default type and from and to one
+//          limb, the width, written without kairn::unverified; the control marks an operand
 //   30     against a copy in which upward_add_num_2 alone is unverified: x + t must not compile
-//          through the interval of t (Interval(double) is implicit, and its kernel upward_make_2 is
+//          through the interval of t (Interval(R) is implicit, and its kernel upward_make_2 is
 //          proved, as is upward_add_2); the control marks x
+//   31-33  the two formats do not mix: no operation of Interval<R, 2> with Interval<Q, 2>, no
+//          conversion from one to the other, no function on arrays that writes a view of R from
+//          views of Q; the control uses R alone
 #if KAIRN_TEST_CASE == 14 && !defined(KAIRN_TEST_CONTROL)
 #include <kairn/upward.hpp>
 #else
@@ -37,28 +42,40 @@
 #define MARK(x) (x)
 #endif
 
+#if defined(KAIRN_TEST_FLOAT)
+using R = float;
+using Q = double;
+#else
+using R = double;
+using Q = float;
+#endif
+
 volatile double sink = 0;
 
 int main() {
 #if KAIRN_TEST_CASE != 13 && KAIRN_TEST_CASE != 14
-    using U2 = kairn::upward::Interval<double, 2>;
-    using U1 = kairn::upward::Interval<double>;
-    using D = kairn::Interval<double, 2>;
-    using CV = kairn::upward::View<const double, 2>;
-    using V = kairn::upward::View<double, 2>;
+    using U2 = kairn::upward::Interval<R, 2>;
+    using U1 = kairn::upward::Interval<R>;
+    using D = kairn::Interval<R, 2>;
+    using CV = kairn::upward::View<const R, 2>;
+    using V = kairn::upward::View<R, 2>;
     using kairn::unverified;
-    const double s = sink;
-    const D d(unverified(s), 2.0);
+    const R s = static_cast<R>(sink);
+    const D d(unverified(s), R(2));
     kairn::upward::Scope up;
-    const U2 x(unverified(s), 2.0), y(unverified(1.0), 3.0);
-    const U1 o(unverified(s), 2.0);
-    double xuh[2] = {2, 3}, xul[2] = {}, xnh[2] = {-1, -2}, xnl[2] = {}, zuh[2] = {}, zul[2] = {}, znh[2] = {}, znl[2] = {};
+    const U2 x(unverified(s), R(2)), y(unverified(R(1)), R(3));
+    const U1 o(unverified(s), R(2));
+    R xuh[2] = {2, 3}, xul[2] = {}, xnh[2] = {-1, -2}, xnl[2] = {}, zuh[2] = {}, zul[2] = {}, znh[2] = {}, znl[2] = {};
     const CV xv(xuh, xul, xnh, xnl, 2);
     const V zv(zuh, zul, znh, znl, 2);
+    // An interval and a view of the other format, Q.
+    const kairn::upward::Interval<Q, 2> q(unverified(Q(1)), Q(2));
+    Q quh[2] = {2, 3}, qul[2] = {}, qnh[2] = {-1, -2}, qnl[2] = {};
+    const kairn::upward::View<const Q, 2> qv(quh, qul, qnh, qnl, 2);
     auto keep = [](const U2& z) { sink = unverified(z).upper(); };
     keep(x);
     keep(y);
-    sink = unverified(o).upper() + d.upper().limb[0] + xv.uh[0] + zv.uh[0];
+    sink = unverified(o).upper() + d.upper().limb[0] + xv.uh[0] + zv.uh[0] + unverified(q).upper() + qv.uh[0];
 #endif
 #if KAIRN_TEST_CASE == 1
 #if defined(KAIRN_TEST_CONTROL)
@@ -139,13 +156,13 @@ int main() {
 #endif
 #elif KAIRN_TEST_CASE == 13
 #if defined(KAIRN_TEST_CONTROL)
-    kairn::upward::Interval<float> z;
-#else
     kairn::upward::Interval<float, 2> z;
+#else
+    kairn::upward::Interval<double, 3> z;
 #endif
     sink = kairn::unverified(z).upper();
 #elif KAIRN_TEST_CASE == 14
-    kairn::upward::Interval<double, 2> z;
+    kairn::upward::Interval<R, 2> z;
     sink = kairn::unverified(z).upper();
 #elif KAIRN_TEST_CASE == 15
 #if defined(KAIRN_TEST_CONTROL)
@@ -208,6 +225,25 @@ int main() {
     keep(-MARK(x));
 #elif KAIRN_TEST_CASE == 30
     keep(MARK(x) + s);
+#elif KAIRN_TEST_CASE == 31
+#if defined(KAIRN_TEST_CONTROL)
+    keep(unverified(x) + y);
+#else
+    keep(x + q);
+#endif
+#elif KAIRN_TEST_CASE == 32
+#if defined(KAIRN_TEST_CONTROL)
+    const U2 z(y);
+#else
+    const U2 z(q);
+#endif
+    keep(z);
+#elif KAIRN_TEST_CASE == 33
+#if defined(KAIRN_TEST_CONTROL)
+    kairn::upward::add(zv, unverified(xv), xv);
+#else
+    kairn::upward::add(zv, unverified(qv), qv);
+#endif
 #endif
     return 0;
 }

@@ -36,6 +36,12 @@
 // against the exact range, through the functions on arrays too, and compared in structure with
 // Interval<double, 2>. Exit status 0 when nothing failed.
 //
+// Built with KAIRN_TEST_FLOAT (api.upward4.check.float and its variants), the same checks of
+// kairn::upward::Interval<float, 4>: the constants of binary32 (u = 2^-24, so u^4 = 2^-96, the
+// hypothesis of the conversion's statement 2^127), operand classes, gaps and special values scaled to
+// its range and precision (four limbs hold 96 bits, not 212). Every float is a double, so the exact
+// arithmetic is that of the double program; the best four-limb bounds are taken in binary32.
+//
 // Usage: kairn-api-upward4-check [N per class (default 2000000)] [seed] [threads]
 #include <kairn/kairn.hpp>
 #include <kairn/upward4.hpp>
@@ -60,16 +66,33 @@
 namespace {
 
 using x2test::Exact;
-using U4 = kairn::upward::Interval<double, 4>;
-using U2 = kairn::upward::Interval<double, 2>;
-using U1 = kairn::upward::Interval<double>;
-using I2 = kairn::Interval<double, 2>;
+// The limbs of the type under test; the checker's own numbers are doubles (every float is one).
+#if defined(KAIRN_TEST_FLOAT)
+using L = float;
+#else
+using L = double;
+#endif
+using U4 = kairn::upward::Interval<L, 4>;
+using U2 = kairn::upward::Interval<L, 2>;
+using U1 = kairn::upward::Interval<L>;
+using I2 = kairn::Interval<L, 2>;
 using kairn::unverified;
 
-constexpr double kInf = std::numeric_limits<double>::infinity();
-constexpr double kMax = std::numeric_limits<double>::max();
-constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
-constexpr double kU4 = 0x1p-212;
+constexpr bool kFloat = sizeof(L) == 4;
+const char* const kFormat = kFloat ? "float" : "double";
+constexpr L kInf = std::numeric_limits<L>::infinity();
+constexpr L kMax = std::numeric_limits<L>::max();
+constexpr L kNaN = std::numeric_limits<L>::quiet_NaN();
+constexpr double kU4 = kFloat ? 0x1p-96 : 0x1p-212;
+// The hypothesis of the conversion's statement: every bound at most 2^(emax - 1) in magnitude.
+constexpr double kHalfOverflow = kFloat ? 0x1p127 : 0x1p1023;
+// The operands' scale: the bits of a limb, the exponents of the chained operands, and the relative
+// half-widths of the narrow ones (2^-20 to 2^-200 in binary64, 2^-10 to 2^-90 in binary32: four
+// limbs hold 212 or 96 bits).
+constexpr int kP = std::numeric_limits<L>::digits;
+constexpr int kChain = kFloat ? 15 : 30;
+constexpr int kRelMin = kFloat ? 10 : 20;
+constexpr int kRelMax = kFloat ? 90 : 200;
 
 struct Rng {
     std::uint64_t s;
@@ -86,7 +109,7 @@ struct Rng {
 // --- Expansions and intervals as stored --------------------------------------------------------------
 
 struct Q4 {
-    double a[4];
+    L a[4];
 };
 // The stored state: u the upper expansion (lane 0), n the negated lower one (lane 1).
 struct I4 {
@@ -94,12 +117,12 @@ struct I4 {
 };
 const I4 kEmpty{{{kNaN, kNaN, kNaN, kNaN}}, {{kNaN, kNaN, kNaN, kNaN}}};
 I4 state(const U4& x) {
-    double p[8];
+    L p[8];
     x.to_limbs(p);
     return I4{{{p[0], p[2], p[4], p[6]}}, {{p[1], p[3], p[5], p[7]}}};
 }
 U4 of_state(const I4& s) {
-    const double p[8] = {s.u.a[0], s.n.a[0], s.u.a[1], s.n.a[1], s.u.a[2], s.n.a[2], s.u.a[3], s.n.a[3]};
+    const L p[8] = {s.u.a[0], s.n.a[0], s.u.a[1], s.n.a[1], s.u.a[2], s.n.a[2], s.u.a[3], s.n.a[3]};
     return U4::from_limbs(p);
 }
 void add_q(Exact& e, const Q4& q, bool negate = false) {
@@ -108,11 +131,11 @@ void add_q(Exact& e, const Q4& q, bool negate = false) {
 
 // The invariant of one expansion (finite, below MAX: each pair (a, b) with b <= 0 and a + b > pred(a);
 // a head +inf or +-MAX: zero later limbs; no NaN, no -inf).
-bool normalized_pair(double h, double l) {
+bool normalized_pair(L h, L l) {
     if (h != h || l != l || h == -kInf || std::fabs(l) == kInf) return false;
     if (l > 0) return false;
     if (h == 0) return l == 0;
-    const double gap = h - std::nextafter(h, -kInf);   // exact
+    const L gap = h - std::nextafter(h, -kInf);   // exact
     return -l < gap;
 }
 bool normalized_q(const Q4& q) {
@@ -121,10 +144,18 @@ bool normalized_q(const Q4& q) {
     return normalized_pair(q.a[0], q.a[1]) && normalized_pair(q.a[1], q.a[2]) && normalized_pair(q.a[2], q.a[3]);
 }
 bool is_empty_state(const I4& s) { return s.u.a[0] != s.u.a[0]; }
-bool quiet(double v) {
-    std::uint64_t b;
-    std::memcpy(&b, &v, 8);
-    return v != v && (b & (std::uint64_t(1) << 51)) != 0;
+bool quiet(L v) {
+    if (v == v) return false;
+    // The leading bit of the fraction: bit 51 of a double, bit 22 of a float.
+    if constexpr (kFloat) {
+        std::uint32_t b;
+        std::memcpy(&b, &v, 4);
+        return (b & (std::uint32_t(1) << 22)) != 0;
+    } else {
+        std::uint64_t b;
+        std::memcpy(&b, &v, 8);
+        return (b & (std::uint64_t(1) << 51)) != 0;
+    }
 }
 bool canonical(const I4& s) {
     if (s.u.a[0] != s.u.a[0] || s.n.a[0] != s.n.a[0]) {
@@ -144,12 +175,13 @@ bool canonical(const I4& s) {
 // --- Operands ------------------------------------------------------------------------------------------
 
 // A normalized expansion: a0 of magnitude 2^[kmin, kmax], each later limb -f gap(a_i) with f in [0, 1)
-// by the shape: 0 random, 1 a gap (f = r 2^-g, g up to 150), 2 near a full gap (f = 1 - r 2^-g), 3
-// truncated (the limbs from a random place on zero), 4 a mixture per limb.
+// by the shape: 0 random, 1 a gap (f = r 2^-g, g up to 150, 70 in binary32), 2 near a full gap (f = 1 -
+// r 2^-g, g below the precision), 3 truncated (the limbs from a random place on zero), 4 a mixture per
+// limb.
 Q4 number4(Rng& g, int kmin, int kmax, int shape) {
     Q4 q{};
-    const double sign = (g.next() & 1) ? 1.0 : -1.0;
-    q.a[0] = sign * std::ldexp(1.0 + g.unit(), g.range(kmin, kmax));
+    const L sign = (g.next() & 1) ? L(1) : L(-1);
+    q.a[0] = sign * std::ldexp(L(1) + L(g.unit()), g.range(kmin, kmax));
     if (!(std::fabs(q.a[0]) <= kMax)) q.a[0] = sign * kMax;
     if (std::fabs(q.a[0]) == kMax) return q;
     const int stop = shape == 3 ? g.range(1, 4) : 4;
@@ -157,12 +189,12 @@ Q4 number4(Rng& g, int kmin, int kmax, int shape) {
         if (i + 1 >= stop || q.a[i] == 0) break;
         const int sh = shape == 4 ? g.range(0, 2) : shape == 3 ? 0 : shape;
         double f = g.unit();
-        if (sh == 1) f = std::ldexp(f, -g.range(1, 150));
-        if (sh == 2) f = 1.0 - std::ldexp(f, -g.range(1, 52));
-        const double gap = q.a[i] - std::nextafter(q.a[i], -kInf);
-        double l = -(f * gap);
-        if (!normalized_pair(q.a[i], l)) l = 0.0;
-        q.a[i + 1] = l + 0.0;
+        if (sh == 1) f = std::ldexp(f, -g.range(1, kFloat ? 70 : 150));
+        if (sh == 2) f = 1.0 - std::ldexp(f, -g.range(1, kP - 1));
+        const L gap = q.a[i] - std::nextafter(q.a[i], -kInf);
+        L l = L(-(f * gap));
+        if (!normalized_pair(q.a[i], l)) l = 0;
+        q.a[i + 1] = l + L(0);
     }
     return q;
 }
@@ -173,7 +205,7 @@ Exact val(const Q4& q) {
 }
 Q4 up4(const Exact& v) {
     Q4 q;
-    x2test::upper4(v, q.a);
+    x2test::upper4_in<L>(v, q.a);
     return q;
 }
 // The interval [lo, hi] (exact values, lo <= hi) as stored: U = upper4(hi), N = upper4(-lo).
@@ -289,7 +321,7 @@ int cmp_corner(const XV& v, const XV& a, const XV& b, Exact& t, double* diff, do
 bool whole(const Res& z) { return !z.empty && z.lo.inf == -1 && z.hi.inf == 1; }
 bool point_zero(const Res& x) { return !x.empty && sgn(x.lo) == 0 && sgn(x.hi) == 0; }
 
-Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, const I4* zs, Exact& e) {
+Verdict judge(Op op, const Res& x, const Res& y, L t, const Res& z, const I4* zs, Exact& e) {
     Verdict v;
     op = judged(op);
     const bool unary = op != ADD && op != SUB && op != MUL;
@@ -427,13 +459,14 @@ Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, const I
     default: check_sum(x.lo, zero, x.hi, zero); break;   // the conversions: contain x
     }
     // The conversion from the default type: where both bounds are within 2^1022 in magnitude (half the
-    // hypothesis 2^1023 of its statement, so that the estimate on the heads cannot cross it), bounded,
-    // each bound outward of the exact one by at most 16 u^4 of it (a margin of 2^-40 for the excess
-    // computed exactly and rounded to nearest).
-    if (op == CONV && !x.lo.inf && !x.hi.inf && std::fabs(x.lo.q.a[0]) <= 0x1p1022 && std::fabs(x.hi.q.a[0]) <= 0x1p1022) {
+    // hypothesis 2^1023 of its statement, so that the estimate on the heads cannot cross it; 2^126 and
+    // 2^127 in binary32), bounded, each bound outward of the exact one by at most 16 u^4 of it (a margin
+    // of 2^-40 for the excess computed exactly and rounded to nearest).
+    if (op == CONV && !x.lo.inf && !x.hi.inf && std::fabs(x.lo.q.a[0]) <= kHalfOverflow / 2 &&
+        std::fabs(x.hi.q.a[0]) <= kHalfOverflow / 2) {
         if (z.lo.inf || z.hi.inf || !v.measured[0] || !v.measured[1]) {
             v.tight = false;
-            v.why += "a bounded operand within 2^1022, an unbounded result; ";
+            v.why += "a bounded operand within half the hypothesis, an unbounded result; ";
         } else {
             for (int side = 0; side < 2; ++side)
                 if (v.ex[side] > 16 * kU4 * std::fabs(v.ref[side]) * (1 + 0x1p-40)) {
@@ -447,7 +480,7 @@ Verdict judge(Op op, const Res& x, const Res& y, double t, const Res& z, const I
 
 // --- The operations under test -----------------------------------------------------------------------------
 
-U4 apply(Op op, const U4& x, const U4& y, double t) {
+U4 apply(Op op, const U4& x, const U4& y, L t) {
     kairn::upward::Scope scope;
     switch (op) {
     case ADD: return unverified(x) + y;
@@ -466,10 +499,10 @@ U4 apply(Op op, const U4& x, const U4& y, double t) {
 // The functions on arrays on n pairs of operands: z[k] = x[k] op y[k], each in one call.
 void apply_arrays(Op op, const std::vector<U4>& x, const std::vector<U4>& y, std::vector<U4>& z) {
     const std::size_t n = x.size();
-    std::vector<double> a(24 * n + 1);
-    using V = kairn::upward::View<double, 4>;
+    std::vector<L> a(24 * n + 1);
+    using V = kairn::upward::View<L, 4>;
     auto view = [&](int k) {
-        double* p[8];
+        L* p[8];
         for (int i = 0; i < 8; ++i) p[i] = &a[(8 * std::size_t(k) + std::size_t(i)) * n];
         return V(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], n);
     };
@@ -481,7 +514,7 @@ void apply_arrays(Op op, const std::vector<U4>& x, const std::vector<U4>& y, std
             vy.u[k][i] = q.u.a[k], vy.n[k][i] = q.n.a[k];
         }
     }
-    using CV = kairn::upward::View<const double, 4>;
+    using CV = kairn::upward::View<const L, 4>;
     if (op == ARR_ADD) kairn::upward::add(vz, unverified(CV(vx)), CV(vy));
     else if (op == ARR_SUB) kairn::upward::sub(vz, unverified(CV(vx)), CV(vy));
     else kairn::upward::mul(vz, unverified(CV(vx)), CV(vy));
@@ -506,27 +539,27 @@ CHECK_NOINLINE U4 one_add(const U4& x, const U4& y) { return unverified(x) + y; 
 CHECK_NOINLINE U4 one_sub(const U4& x, const U4& y) { return unverified(x) - y; }
 CHECK_NOINLINE U4 one_mul(const U4& x, const U4& y) { return unverified(x) * y; }
 CHECK_NOINLINE U4 one_sqr(const U4& x) { return kairn::upward::sqr(unverified(x)); }
-CHECK_NOINLINE U4 one_add_num(const U4& x, double t) { return unverified(x) + t; }
-CHECK_NOINLINE U4 one_mul_num(const U4& x, double t) { return unverified(x) * t; }
+CHECK_NOINLINE U4 one_add_num(const U4& x, L t) { return unverified(x) + t; }
+CHECK_NOINLINE U4 one_mul_num(const U4& x, L t) { return unverified(x) * t; }
 CHECK_NOINLINE U4 one_neg(const U4& x) { return -unverified(x); }
-CHECK_NOINLINE double one_negate(double t) { return -t; }
+CHECK_NOINLINE L one_negate(L t) { return -t; }
 CHECK_NOINLINE U2 one_to_u2(const U4& x) { return U2(unverified(x)); }
 CHECK_NOINLINE I2 one_to_interval2(const U2& x) { return kairn::upward::to_interval(unverified(x)); }
 
 bool same_bits(const U4& a, const U4& b) {
-    double p[8], q[8];
+    L p[8], q[8];
     a.to_limbs(p);
     b.to_limbs(q);
     return std::memcmp(p, q, sizeof p) == 0;
 }
 bool same_bits(const I2& a, const I2& b) {
-    const double p[4] = {a.lower().limb[0], a.lower().limb[1], a.upper().limb[0], a.upper().limb[1]};
-    const double q[4] = {b.lower().limb[0], b.lower().limb[1], b.upper().limb[0], b.upper().limb[1]};
+    const L p[4] = {a.lower().limb[0], a.lower().limb[1], a.upper().limb[0], a.upper().limb[1]};
+    const L q[4] = {b.lower().limb[0], b.lower().limb[1], b.upper().limb[0], b.upper().limb[1]};
     return std::memcmp(p, q, sizeof p) == 0;
 }
 
 // The compositions on x, y, t: the first that differs, or nullptr.
-const char* check_compositions(const U4& x, const U4& y, double t) {
+const char* check_compositions(const U4& x, const U4& y, L t) {
     {
         kairn::upward::Scope scope;
         if (!same_bits(t + unverified(x), one_add_num(x, t))) return "t + x is not x + t";
@@ -566,7 +599,7 @@ const char* check_compositions(const U4& x, const U4& y, double t) {
     }
     // The conversion to the default type: the conversion to two limbs, then two limbs' conversion.
     if (!same_bits(kairn::upward::to_interval(unverified(x)), one_to_interval2(one_to_u2(x))))
-        return "to_interval(x) is not to_interval(Interval<double, 2>(x))";
+        return "to_interval(x) is not to_interval(Interval<T, 2>(x))";
     return nullptr;
 }
 
@@ -618,7 +651,7 @@ std::string hex(const I4& s) {
 // limbs, nearest-normalized), for the checks of from_interval; and back.
 I2 default_of(const I4& s) {
     if (is_empty_state(s)) return I2::empty();
-    auto bound = [&](const Q4& q, bool upper, double& h0, double& h1) {
+    auto bound = [&](const Q4& q, bool upper, L& h0, L& h1) {
         // upper: a canonical pair >= q's value; lower (q negated): one <= -value.
         if (q.a[0] == kInf) {
             h0 = upper ? kInf : -kInf;
@@ -627,10 +660,10 @@ I2 default_of(const I4& s) {
         }
         Exact v = val(q);
         if (!upper) v.mul(-1.0);
-        h0 = v.value();
+        h0 = L(v.value());
         Exact r = v;
         r.sub(h0);
-        double l = r.value();
+        L l = L(r.value());
         // l moved outward until h0 + l is on the right side of v
         Exact t;
         for (int it = 0; it < 4; ++it) {
@@ -641,19 +674,19 @@ I2 default_of(const I4& s) {
             if (upper ? sg <= 0 : sg >= 0) break;
             l = std::nextafter(l, upper ? kInf : -kInf);
         }
-        const double ss = h0 + l;   // normalized to nearest (exact Fast2Sum, |h0| >= |l|)
+        const L ss = h0 + l;   // normalized to nearest (exact Fast2Sum, |h0| >= |l|)
         h1 = l - (ss - h0);
         h0 = ss;
     };
-    double l0, l1, h0, h1;
+    L l0, l1, h0, h1;
     bound(s.u, true, h0, h1);
     bound(s.n, false, l0, l1);
-    const double p[4] = {l0, l1 + 0.0, h0, h1 + 0.0};
+    const L p[4] = {l0, l1 + L(0), h0, h1 + L(0)};
     return I2::from_limbs(p);
 }
 I4 state_of_default(const I2& k) {
     I4 s;
-    const double l0 = k.lower().limb[0], l1 = k.lower().limb[1], h0 = k.upper().limb[0], h1 = k.upper().limb[1];
+    const L l0 = k.lower().limb[0], l1 = k.lower().limb[1], h0 = k.upper().limb[0], h1 = k.upper().limb[1];
     if (l0 == kInf && h0 == -kInf) return kEmpty;
     s.u = h0 == kInf ? Q4{{kInf, 0, 0, 0}} : Q4{{h0, h1, 0, 0}};
     s.n = l0 == -kInf ? Q4{{kInf, 0, 0, 0}} : Q4{{-l0, -l1, 0, 0}};
@@ -667,20 +700,20 @@ bool same_values(const I4& a, const I4& b) {
 }
 // The best upper expansion's first k limbs of a bound of x (the upper expansion q itself): the
 // tightest k-limb bound outside it, for the conversions to one and two limbs.
-bool best_limbs(const Q4& q, const double* got, int k) {
+bool best_limbs(const Q4& q, const L* got, int k) {
     if (q.a[0] == kInf) {
         for (int i = 0; i < k; ++i)
-            if (got[i] != (i ? 0.0 : kInf)) return false;
+            if (got[i] != (i ? L(0) : kInf)) return false;
         return true;
     }
     Q4 best;
-    x2test::upper4(val(q), best.a);
+    x2test::upper4_in<L>(val(q), best.a);
     Exact v = val(q);
     for (int i = 0; i < k; ++i) {
         if (i + 1 == k) {
             // the last limb: RU of the rest, the tightest number above it
             for (int j = 0; j < i; ++j) v.sub(best.a[j]);
-            if (got[i] != x2test::ru(v) + 0.0) return false;
+            if (got[i] != x2test::ru_in<L>(v) + L(0)) return false;
         } else if (got[i] != best.a[i]) {
             return false;
         }
@@ -706,7 +739,7 @@ void check_members(const U4& x, const I4& xs, Stat* st, Exact& e, const std::str
         // To the default interval, under rounding to nearest: canonical, and containing x.
         const I2 back = kairn::upward::to_interval(unverified(x));
         Verdict vb;
-        const kairn::Expansion<double, 2> lo = back.lower(), hi = back.upper();
+        const kairn::Expansion<L, 2> lo = back.lower(), hi = back.upper();
         if (!rx.empty && !kairn::detail::canonical_interval(lo, hi)) {
             vb.ok = false;
             vb.why = "to_interval: not canonical";
@@ -718,13 +751,13 @@ void check_members(const U4& x, const I4& xs, Stat* st, Exact& e, const std::str
     // To and from the two-limb round-up type, and the one-limb one.
     {
         const U2 w(unverified(x));
-        double p[4];
+        L p[4];
         w.to_limbs(p);
         I4 ws{{{p[0], p[2], 0, 0}}, {{p[1], p[3], 0, 0}}};
         if (rx.empty) ws = kEmpty;
         Verdict vw = judge(TO_U2, rx, rx, 0, res_of(ws), &ws, e);
         if (!rx.empty) {
-            const double gu[2] = {p[0], p[2]}, gn[2] = {p[1], p[3]};
+            const L gu[2] = {p[0], p[2]}, gn[2] = {p[1], p[3]};
             if (!best_limbs(xs.u, gu, 2) || !best_limbs(xs.n, gn, 2)) {
                 vw.ok = false;
                 vw.why += "not the tightest two-limb interval around x; ";
@@ -740,7 +773,7 @@ void check_members(const U4& x, const I4& xs, Stat* st, Exact& e, const std::str
         }
         put(FROM_U2, vf);
         const U1 o(unverified(x));
-        double q[2];
+        L q[2];
         o.to_limbs(q);
         I4 os{{{q[0], 0, 0, 0}}, {{q[1], 0, 0, 0}}};
         if (rx.empty) os = kEmpty;
@@ -764,14 +797,14 @@ void check_members(const U4& x, const I4& xs, Stat* st, Exact& e, const std::str
         Verdict v;
         const auto m = unverified(x);
         if (!rx.empty) {
-            auto tight = [&](double b, const XV& bound, bool upper) {
+            auto tight = [&](L b, const XV& bound, bool upper) {
                 if (bound.inf) return b == (bound.inf > 0 ? kInf : -kInf);
                 e.clear();
                 add_q(e, bound.q);
                 e.sub(b);
                 const int s = e.sign();   // bound - b
                 if (upper ? s > 0 : s < 0) return false;
-                const double nb = std::nextafter(b, upper ? -kInf : kInf);
+                const L nb = std::nextafter(b, upper ? -kInf : kInf);
                 e.clear();
                 add_q(e, bound.q);
                 e.sub(nb);
@@ -786,7 +819,7 @@ void check_members(const U4& x, const I4& xs, Stat* st, Exact& e, const std::str
             if (m.contains_zero() != (sl <= 0 && sh >= 0)) v.why += "contains_zero; ";
             if (m.is_empty()) v.why += "is_empty of a nonempty interval; ";
             if (x.is_finite() != (!rx.lo.inf && !rx.hi.inf)) v.why += "is_finite; ";
-            double w, r;
+            L w, r;
             {
                 kairn::upward::Scope scope;
                 w = kairn::upward::width(m);
@@ -800,12 +833,12 @@ void check_members(const U4& x, const I4& xs, Stat* st, Exact& e, const std::str
                 add_q(e, rx.lo.q, true);
                 Exact half = e;
                 half.mul(0.5);
-                const double ruw = x2test::ru(e), rur = x2test::ru(half);
+                const L ruw = x2test::ru_in<L>(e), rur = x2test::ru_in<L>(half);
                 if (!(w >= ruw)) v.why += "width below the exact width; ";
                 if (!(r >= rur)) v.why += "radius below the exact radius; ";
                 // Measured, not judged: no bound of the width is stated at four limbs (stage 2 of the
                 // design page), and the width is the head of the sum x + (-x), whose excess under a
-                // cancellation deeper than the four limbs' 212 bits is relative to the operands, not
+                // cancellation deeper than the four limbs' 212 bits (96 in binary32) is relative to the operands, not
                 // to the result (step G6 found widths 2^-17 above the exact one, relative to it, on
                 // intervals whose width is 2^-249 of their bounds).
                 if (w > std::nextafter(ruw, kInf)) {
@@ -823,7 +856,7 @@ void check_members(const U4& x, const I4& xs, Stat* st, Exact& e, const std::str
                 v.why += "a predicate true of the empty set; ";
             if (!m.is_empty()) v.why += "is_empty of the empty set; ";
             if (!(m.lower() == kInf && m.upper() == -kInf)) v.why += "the bounds of the empty set are not (+inf, -inf); ";
-            double w, r;
+            L w, r;
             {
                 kairn::upward::Scope scope;
                 w = kairn::upward::width(m);
@@ -837,7 +870,7 @@ void check_members(const U4& x, const I4& xs, Stat* st, Exact& e, const std::str
 }
 
 // One class: n cases of operands from make, every operation.
-void run_class(const char* cls, long n, std::uint64_t seed, const std::function<void(Rng&, I4&, I4&, double&)>& make_ops,
+void run_class(const char* cls, long n, std::uint64_t seed, const std::function<void(Rng&, I4&, I4&, L&)>& make_ops,
                bool chained) {
     static const Op kOps[] = {ADD, SUB, MUL, SQR, ADD_NUM, SUB_NUM, NUM_SUB, MUL_NUM, NEG};
     Rng g{seed};
@@ -846,11 +879,11 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
     std::vector<U4> cx, cy;
     for (long i = 0; i < n; ++i) {
         I4 sx, sy;
-        double t = 0;
+        L t = 0;
         make_ops(g, sx, sy, t);
         U4 x = of_state(sx), y = of_state(sy);
         if (chained) {
-            const I4 sw = interval4(g, g.range(0, 4), -30, 30, g.range(20, 200), g.range(0, 4));
+            const I4 sw = interval4(g, g.range(0, 4), -kChain, kChain, g.range(kRelMin, kRelMax), g.range(0, 4));
             const U4 w = of_state(sw);
             const int k = g.range(0, 3);
             x = k == 0 ? apply(ADD, x, w, 0) : k == 1 ? apply(MUL, x, w, 0) : k == 2 ? apply(SUB, x, w, 0) : apply(SQR, x, w, 0);
@@ -934,11 +967,22 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
 // --- Special values ----------------------------------------------------------------------------------
 
 void run_special() {
-    const double om = kMax, eta = std::numeric_limits<double>::denorm_min(), mn = std::numeric_limits<double>::min();
+    const L om = kMax, eta = std::numeric_limits<L>::denorm_min(), mn = std::numeric_limits<L>::min();
     // Default intervals (l0, l1, h0, h1), converted by from_interval<4>, and four-limb expansions.
     struct DI {
-        double l0, l1, h0, h1;
+        L l0, l1, h0, h1;
     };
+#if defined(KAIRN_TEST_FLOAT)
+    // The same shapes at the exponents and precision of binary32.
+    const std::vector<DI> v2 = {
+        {kInf, 0, -kInf, 0}, {-kInf, 0, kInf, 0}, {-kInf, 0, -3, 0x1p-26f}, {-kInf, 0, 0, 0}, {-kInf, 0, 5, 0}, {-kInf, 0, -om, 0},
+        {2, -0x1p-25f, kInf, 0}, {0, 0, kInf, 0}, {-7, 0, kInf, 0}, {om, 0, kInf, 0}, {0, 0, 0, 0}, {-1, 0, 0, 0}, {0, 0, 1, 0x1p-24f},
+        {1, 0, 1, 0}, {-3, 0x1p-23f, 2, -0x1p-24f}, {om, 0, om, 0}, {-om, 0, -om, 0}, {0x1p127f, 0, om, 0}, {-om, 0, om, 0},
+        {om, -0x1p102f, om, 0}, {0x1.8p127f, 0x1p102f, 0x1.8p127f, 0x1p102f}, {0x1p60f, 0x1p35f, 0x1p61f, 0},
+        {-0x1p61f, 0, -0x1p60f, -0x1p35f}, {0x1p-60f, 0, 0x1p-59f, 0x1p-84f}, {eta, 0, eta, 0}, {-eta, 0, eta, 0},
+        {mn, 0, mn + eta, 0}, {-(mn + eta), 0, 4 * eta, 0}, {0x1p-110f, 0x1p-140f, 0x1p-109f, 0}, {1 + 0x1p-23f, 0x1p-48f, 1 + 0x1p-22f, 0},
+        {-2, 0, -2, 0}, {0.5f, 0, 3, 0}};
+#else
     const std::vector<DI> v2 = {
         {kInf, 0, -kInf, 0}, {-kInf, 0, kInf, 0}, {-kInf, 0, -3, 0x1p-55}, {-kInf, 0, 0, 0}, {-kInf, 0, 5, 0}, {-kInf, 0, -om, 0},
         {2, -0x1p-54, kInf, 0}, {0, 0, kInf, 0}, {-7, 0, kInf, 0}, {om, 0, kInf, 0}, {0, 0, 0, 0}, {-1, 0, 0, 0}, {0, 0, 1, 0x1p-53},
@@ -947,6 +991,7 @@ void run_special() {
         {-0x1p601, 0, -0x1p600, -0x1p546}, {0x1p-600, 0, 0x1p-599, 0x1p-653}, {eta, 0, eta, 0}, {-eta, 0, eta, 0},
         {mn, 0, mn + eta, 0}, {-(mn + eta), 0, 4 * eta, 0}, {0x1p-1000, 0x1p-1060, 0x1p-999, 0}, {1 + 0x1p-52, 0x1p-106, 1 + 0x1p-51, 0},
         {-2, 0, -2, 0}, {0.5, 0, 3, 0}};
+#endif
     std::vector<U4> v;
     for (const DI& d : v2) {
         const I2 k = I2::from_limbs(&d.l0);
@@ -954,10 +999,17 @@ void run_special() {
         v.push_back(kairn::upward::from_interval<4>(unverified(k)));
     }
     // Four-limb ones: full expansions, near-full tails (carries), a tail of subnormal limbs, near MAX.
+#if defined(KAIRN_TEST_FLOAT)
+    const Q4 one4{{1.0f, -0x1.fffffep-25f, -0x1.fffffep-49f, -0x1.fffffep-73f}};
+    const Q4 m4{{-1.0f, -0x1.8p-24f, -0x1p-48f, 0}};
+    const Q4 t4{{0x1p-120f, -0x1.8p-145f, 0, 0}};
+    const Q4 h4{{0x1.fffffcp127f, -0x1p103f, -0x1p78f, -0x1p53f}};
+#else
     const Q4 one4{{1.0, -0x1.fffffffffffffp-54, -0x1.fffffffffffffp-107, -0x1.fffffffffffffp-160}};
     const Q4 m4{{-1.0, -0x1.8p-53, -0x1p-106, 0}};
     const Q4 t4{{0x1p-1000, -0x1.8p-1054, 0, 0}};
     const Q4 h4{{0x1.ffffffffffffep1023, -0x1p970, -0x1p916, -0x1p862}};
+#endif
     auto neg_up = [](const Q4& q) {
         Exact e = val(q);
         e.mul(-1.0);
@@ -972,7 +1024,13 @@ void run_special() {
     v.push_back(of_state(I4{h4, neg_up(h4)}));   // a point near MAX: its square and sums overflow
     v.push_back(U4::whole());
     v.push_back(U4::empty());
-    const double ts[] = {0.0, -0.0, 1.0, -2.5, 0x1p-1074, 0x1p1000, -0x1p1000, om, -om, kInf, -kInf, kNaN};
+#if defined(KAIRN_TEST_FLOAT)
+    const L ts[] = {0.0f, -0.0f, 1.0f, -2.5f, 0x1p-149f, 0x1p100f, -0x1p100f, om, -om, kInf, -kInf, kNaN};
+    const L big = -0x1p100f;
+#else
+    const L ts[] = {0.0, -0.0, 1.0, -2.5, 0x1p-1074, 0x1p1000, -0x1p1000, om, -om, kInf, -kInf, kNaN};
+    const L big = -0x1p1000;
+#endif
     Exact e;
     long pairs = 0, bad = 0, noncanonical = 0, same = 0, differ = 0, compositions = 0;
     std::vector<std::string> diffs;
@@ -990,7 +1048,7 @@ void run_special() {
         return std::string(s.n.a[0] == kInf ? "-inf" : "fin") + "," + (s.u.a[0] == kInf ? "+inf" : "fin");
     };
     auto compare2 = [&](const char* name, const std::string& operands, const I4& zs, const U2& w) {
-        double p[4];
+        L p[4];
         w.to_limbs(p);
         const I4 ws{{{p[0], p[2], 0, 0}}, {{p[1], p[3], 0, 0}}};
         if (structure(zs) == structure(ws)) ++same;
@@ -1018,7 +1076,7 @@ void run_special() {
             kairn::upward::Scope scope;
             compare2(kOpName[op], hx, zs, op == NEG ? -unverified(x2) : kairn::upward::sqr(unverified(x2)));
         }
-        for (double t : ts) {
+        for (L t : ts) {
             for (Op op : {ADD_NUM, SUB_NUM, NUM_SUB, MUL_NUM}) {
                 const U4 z = apply(op, x, x, t);
                 const I4 zs = state(z);
@@ -1046,7 +1104,7 @@ void run_special() {
                 compare2(kOpName[op], "x=" + hx + " y=" + hex(sy), zs,
                          op == ADD ? unverified(x2) + y2 : op == SUB ? unverified(x2) - y2 : unverified(x2) * y2);
             }
-            for (double t : {0.0, 1.0, -0x1p1000, kInf, kNaN}) {
+            for (L t : {L(0), L(1), big, kInf, kNaN}) {
                 ++compositions;
                 if (const char* what = check_compositions(x, y, t)) {
                     std::printf("  SPECIAL COMPOSITION x=%s y=%s t=%a: %s\n", hx.c_str(), hex(sy).c_str(), t, what);
@@ -1095,36 +1153,50 @@ int main(int argc, char** argv) {
     const long n = argc > 1 ? std::atol(argv[1]) : 2000000;
     const std::uint64_t seed = argc > 2 ? std::strtoull(argv[2], nullptr, 0) : 20261127u;
     const int threads = argc > 3 ? std::atoi(argv[3]) : 8;
-    std::printf("kairn-api-upward4-check: n=%ld per class, seed=%llu, threads=%d, KAIRN_UPWARD_FORM %d (1 SSE2, 2 NEON, "
-                "3 numbers), KAIRN_UPWARD_ARRAYS %d, KAIRN_CHECKS %d\n",
-                n, static_cast<unsigned long long>(seed), threads, KAIRN_UPWARD_FORM, KAIRN_UPWARD_ARRAYS, KAIRN_CHECKS);
-    auto mix = [](Rng& g, int kmin, int kmax) { return interval4(g, g.range(0, 4), kmin, kmax, g.range(20, 200), g.range(0, 4)); };
-    auto num = [](Rng& g, int kmin, int kmax) {
+    std::printf("kairn-api-upward4-check: kairn::upward::Interval<%s, 4>, n=%ld per class, seed=%llu, threads=%d, "
+                "KAIRN_UPWARD_FORM %d (1 SSE2, 2 NEON, 3 numbers), KAIRN_UPWARD_ARRAYS %d, KAIRN_CHECKS %d\n",
+                kFormat, n, static_cast<unsigned long long>(seed), threads, KAIRN_UPWARD_FORM, KAIRN_UPWARD_ARRAYS, KAIRN_CHECKS);
+    auto mix = [](Rng& g, int kmin, int kmax) {
+        return interval4(g, g.range(0, 4), kmin, kmax, g.range(kRelMin, kRelMax), g.range(0, 4));
+    };
+    auto num = [](Rng& g, int kmin, int kmax) -> L {
         const int k = g.range(0, 9);
-        if (k == 0) return 0.0;
-        if (k == 1) return std::ldexp(1.0, g.range(kmin, kmax));
+        if (k == 0) return L(0);
+        if (k == 1) return std::ldexp(L(1), g.range(kmin, kmax));
         return number4(g, kmin, kmax, 0).a[0];
     };
-    // The benchmark's operands: two-limb intervals of half-width 2^-80, converted exactly.
+    // The classes' exponents and gaps: binary64's, and binary32's at its range and precision.
+    constexpr int R = kFloat ? 30 : 60;                    // the classes of moderate numbers
+    constexpr int A = kFloat ? 60 : 500;                   // any kind
+    constexpr int G = kFloat ? 15 : 30;                    // the exponents of the pairs of far magnitudes
+    constexpr int bench = kFloat ? 40 : 80;                // the benchmark's relative half-width
+    constexpr int tiny_lo = kFloat ? -149 : -1074, tiny_hi = kFloat ? -50 : -800, tiny_t = kFloat ? -70 : -600;
+    constexpr int huge_lo = kFloat ? 100 : 900, huge_hi = kFloat ? 127 : 1023, huge_t = kFloat ? 70 : 600;
+    constexpr int other = kFloat ? 30 : 200;               // the other operand of tiny and huge
+    constexpr int over_lo = kFloat ? 20 : 100, over_hi = kFloat ? 107 : 923, over_j = kFloat ? 30 : 60;
+    constexpr int canc_lo = kFloat ? 15 : 30, canc_hi = kFloat ? 95 : 210;
+    constexpr int apart = kFloat ? 120 : 300;
+    constexpr int partial = kFloat ? 22 : 48;
+    // The benchmark's operands: two-limb intervals of half-width 2^-80 (2^-40), converted exactly.
     auto bench_like = [](Rng& g) {
         const Q4 c = number4(g, -8, 8, 0);
         Exact cv;
         cv.add(c.a[0]);
         cv.add(c.a[1]);
-        const double w = std::fabs(c.a[0]) * std::ldexp(0.5 + 0.5 * g.unit(), -80);
+        const double w = std::fabs(c.a[0]) * std::ldexp(0.5 + 0.5 * g.unit(), -bench);
         Exact lo = cv, hi = cv;
         lo.sub(w);
         hi.add(w);
         return make(lo, hi);
     };
     // A pair of the classes of far magnitudes: x at 2^k, y at 2^(k - d).
-    auto gap_pair = [](Rng& g, I4& x, I4& y, double& t, int dmin, int dmax) {
-        const int k = g.range(-30, 30), d = g.range(dmin, dmax);
-        x = interval4(g, g.range(0, 4), k, k, g.range(20, 200), g.range(0, 4));
-        y = interval4(g, g.range(0, 4), k - d, k - d, g.range(20, 200), g.range(0, 4));
+    auto gap_pair = [](Rng& g, I4& x, I4& y, L& t, int dmin, int dmax) {
+        const int k = g.range(-G, G), d = g.range(dmin, dmax);
+        x = interval4(g, g.range(0, 4), k, k, g.range(kRelMin, kRelMax), g.range(0, 4));
+        y = interval4(g, g.range(0, 4), k - d, k - d, g.range(kRelMin, kRelMax), g.range(0, 4));
         const bool swapped = (g.next() & 1) != 0;
         if (swapped) std::swap(x, y);
-        t = std::ldexp(1.0 + g.unit(), swapped ? k : k - d) * ((g.next() & 1) ? 1 : -1);
+        t = std::ldexp(L(1) + L(g.unit()), swapped ? k : k - d) * L((g.next() & 1) ? 1 : -1);
     };
     // The sign of an interval's midpoint side: +1 when its upper bound is not below -lower, else -1.
     auto sgn_of = [](const I4& x) {
@@ -1136,66 +1208,74 @@ int main(int argc, char** argv) {
     auto negated = [](const I4& x) { return I4{x.n, x.u}; };
     struct Cls {
         const char* name;
-        std::function<void(Rng&, I4&, I4&, double&)> make;
+        std::function<void(Rng&, I4&, I4&, L&)> make;
         bool chained;
     };
+    // The gaps of the classes "gap": below the precision, around it, just above it, two limbs, beyond
+    // the four limbs, and all of them.
+    constexpr int gap_a = kFloat ? 10 : 20, gap_b = kFloat ? 20 : 40, gap_c0 = kFloat ? 21 : 50, gap_c1 = kFloat ? 27 : 56;
+    constexpr int gap_d = kFloat ? 30 : 60, gap_e = kFloat ? 50 : 100, gap_f = kFloat ? 120 : 300, gap_all = kFloat ? 130 : 1000;
     const std::vector<Cls> classes = {
-        {"as the benchmark (two limbs, 2^-80, 2^+-8)", [&](Rng& g, I4& x, I4& y, double& t) {
+        {kFloat ? "as the benchmark (two limbs, 2^-40, 2^+-8)" : "as the benchmark (two limbs, 2^-80, 2^+-8)",
+         [&](Rng& g, I4& x, I4& y, L& t) {
              x = bench_like(g);
              y = bench_like(g);
              t = num(g, -8, 8);
          }, false},
-        {"points, 2^+-60", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = interval4(g, 3, -60, 60, 0, 0);
-             y = interval4(g, 3, -60, 60, 0, 0);
-             t = num(g, -60, 60);
+        {kFloat ? "points, 2^+-30" : "points, 2^+-60", [&](Rng& g, I4& x, I4& y, L& t) {
+             x = interval4(g, 3, -R, R, 0, 0);
+             y = interval4(g, 3, -R, R, 0, 0);
+             t = num(g, -R, R);
          }, false},
-        {"narrow 2^-20..2^-200, 2^+-60", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = interval4(g, 0, -60, 60, g.range(20, 200), 0);
-             y = interval4(g, 0, -60, 60, g.range(20, 200), 0);
-             t = num(g, -60, 60);
+        {kFloat ? "narrow 2^-10..2^-90, 2^+-30" : "narrow 2^-20..2^-200, 2^+-60", [&](Rng& g, I4& x, I4& y, L& t) {
+             x = interval4(g, 0, -R, R, g.range(kRelMin, kRelMax), 0);
+             y = interval4(g, 0, -R, R, g.range(kRelMin, kRelMax), 0);
+             t = num(g, -R, R);
          }, false},
-        {"wide (unrelated bounds), 2^+-60", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = interval4(g, 1, -60, 60, 0, 0);
-             y = interval4(g, 1, -60, 60, 0, 0);
-             t = num(g, -60, 60);
+        {kFloat ? "wide (unrelated bounds), 2^+-30" : "wide (unrelated bounds), 2^+-60", [&](Rng& g, I4& x, I4& y, L& t) {
+             x = interval4(g, 1, -R, R, 0, 0);
+             y = interval4(g, 1, -R, R, 0, 0);
+             t = num(g, -R, R);
          }, false},
-        {"around zero, 2^+-60", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = interval4(g, 2, -60, 60, 0, 0);
-             y = g.range(0, 1) ? interval4(g, 2, -60, 60, 0, 0) : mix(g, -60, 60);
-             t = num(g, -60, 60);
+        {kFloat ? "around zero, 2^+-30" : "around zero, 2^+-60", [&](Rng& g, I4& x, I4& y, L& t) {
+             x = interval4(g, 2, -R, R, 0, 0);
+             y = g.range(0, 1) ? interval4(g, 2, -R, R, 0, 0) : mix(g, -R, R);
+             t = num(g, -R, R);
          }, false},
-        {"zeros (a bound 0, [0, 0])", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = interval4(g, g.range(4, 5), -60, 60, 0, 0);
-             y = g.range(0, 1) ? interval4(g, g.range(4, 5), -60, 60, 0, 0) : mix(g, -60, 60);
-             t = num(g, -60, 60);
+        {"zeros (a bound 0, [0, 0])", [&](Rng& g, I4& x, I4& y, L& t) {
+             x = interval4(g, g.range(4, 5), -R, R, 0, 0);
+             y = g.range(0, 1) ? interval4(g, g.range(4, 5), -R, R, 0, 0) : mix(g, -R, R);
+             t = num(g, -R, R);
          }, false},
-        {"any kind, 2^+-500", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = mix(g, -500, 500);
-             y = mix(g, -500, 500);
-             t = num(g, -500, 500);
+        {kFloat ? "any kind, 2^+-60" : "any kind, 2^+-500", [&](Rng& g, I4& x, I4& y, L& t) {
+             x = mix(g, -A, A);
+             y = mix(g, -A, A);
+             t = num(g, -A, A);
          }, false},
-        {"tiny (later limbs underflow), 2^-1074..2^-800", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = mix(g, -1074, -800);
-             y = g.range(0, 1) ? mix(g, -1074, -800) : mix(g, -200, 200);
-             t = num(g, -600, 0);
+        {kFloat ? "tiny (later limbs underflow), 2^-149..2^-50" : "tiny (later limbs underflow), 2^-1074..2^-800",
+         [&](Rng& g, I4& x, I4& y, L& t) {
+             x = mix(g, tiny_lo, tiny_hi);
+             y = g.range(0, 1) ? mix(g, tiny_lo, tiny_hi) : mix(g, -other, other);
+             t = num(g, tiny_t, 0);
          }, false},
-        {"huge (near overflow), 2^900..2^1023", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = mix(g, 900, 1023);
-             y = g.range(0, 1) ? mix(g, 900, 1023) : mix(g, -200, 200);
-             t = num(g, 0, 600);
+        {kFloat ? "huge (near overflow), 2^100..2^127" : "huge (near overflow), 2^900..2^1023", [&](Rng& g, I4& x, I4& y, L& t) {
+             x = mix(g, huge_lo, huge_hi);
+             y = g.range(0, 1) ? mix(g, huge_lo, huge_hi) : mix(g, -other, other);
+             t = num(g, 0, huge_t);
          }, false},
-        // The products and sums near MAX: x at 2^100..2^923, y and t with |x| |y| within 2^-j of MAX
-        // (j up to 60), below or above it, so that a leading product rounds to MAX, beyond it, or not.
-        {"overflow (products and sums within 2^-60 of MAX)", [&](Rng& g, I4& x, I4& y, double& t) {
-             const int k = g.range(100, 923);
-             x = interval4(g, g.range(0, 1) ? 0 : 3, k, k, g.range(20, 200), g.range(0, 4));
-             const double hx = std::max(std::fabs(x.u.a[0]), std::fabs(x.n.a[0]));
-             const double f = 1 + (g.range(0, 1) ? 1 : -1) * std::ldexp(g.unit(), -g.range(0, 60));
-             const double yh = kMax / hx * f;
+        // The products and sums near MAX: x at 2^100..2^923 (2^20..2^107), y and t with |x| |y| within
+        // 2^-j of MAX (j up to 60, 30 in binary32), below or above it, so that a leading product rounds
+        // to MAX, beyond it, or not.
+        {kFloat ? "overflow (products and sums within 2^-30 of MAX)" : "overflow (products and sums within 2^-60 of MAX)",
+         [&](Rng& g, I4& x, I4& y, L& t) {
+             const int k = g.range(over_lo, over_hi);
+             x = interval4(g, g.range(0, 1) ? 0 : 3, k, k, g.range(kRelMin, kRelMax), g.range(0, 4));
+             const L hx = std::max(std::fabs(x.u.a[0]), std::fabs(x.n.a[0]));
+             const double f = 1 + (g.range(0, 1) ? 1 : -1) * std::ldexp(g.unit(), -g.range(0, over_j));
+             const L yh = L(double(kMax) / double(hx) * f);
              Exact c;
              c.add((g.next() & 1) ? yh : -yh);
-             const double w = yh * std::ldexp(g.unit(), -g.range(20, 200));
+             const double w = yh * std::ldexp(g.unit(), -g.range(kRelMin, kRelMax));
              Exact lo = c, hi = c;
              lo.sub(w);
              hi.add(w);
@@ -1203,16 +1283,16 @@ int main(int argc, char** argv) {
              if (g.range(0, 3) == 0) {   // a sum near MAX: y beside x's bound
                  Exact s = val(x.u);
                  s.mul(-1.0);
-                 s.add(kMax * ((g.next() & 1) ? 1 : -1));
+                 s.add(double(kMax) * ((g.next() & 1) ? 1 : -1));
                  y = make(s, s);
              }
              t = (g.next() & 1) ? yh : -yh;
          }, false},
-        {"cancellation (y near -x, 30..210 bits)", [&](Rng& g, I4& x, I4& y, double& t) {
+        {kFloat ? "cancellation (y near -x, 15..95 bits)" : "cancellation (y near -x, 30..210 bits)", [&](Rng& g, I4& x, I4& y, L& t) {
              x = mix(g, -8, 8);
              // y: -x moved by a relative 2^-j, its bounds made from x's exactly.
              const Res r = res_of(x);
-             const int j = g.range(30, 210);
+             const int j = g.range(canc_lo, canc_hi);
              Exact lo, hi;
              add_q(lo, r.hi.q, true);   // -hi
              add_q(hi, r.lo.q, true);   // -lo
@@ -1223,41 +1303,44 @@ int main(int argc, char** argv) {
              y = make(lo, hi);
              t = -x.u.a[0];
          }, false},
-        {"limbs with gaps (a later limb far below), 2^+-60", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = interval4(g, g.range(0, 3), -60, 60, g.range(20, 200), g.range(1, 4));
-             y = interval4(g, g.range(0, 3), -60, 60, g.range(20, 200), g.range(1, 4));
-             t = num(g, -60, 60);
+        {kFloat ? "limbs with gaps (a later limb far below), 2^+-30" : "limbs with gaps (a later limb far below), 2^+-60",
+         [&](Rng& g, I4& x, I4& y, L& t) {
+             x = interval4(g, g.range(0, 3), -R, R, g.range(kRelMin, kRelMax), g.range(1, 4));
+             y = interval4(g, g.range(0, 3), -R, R, g.range(kRelMin, kRelMax), g.range(1, 4));
+             t = num(g, -R, R);
          }, false},
-        {"magnitudes apart (y up to 2^-300 of x)", [&](Rng& g, I4& x, I4& y, double& t) {
-             const int k = g.range(-30, 30), d = g.range(0, 300);
-             x = interval4(g, g.range(0, 3), k, k, g.range(20, 200), g.range(0, 4));
-             y = interval4(g, g.range(0, 3), k - d, k - d, g.range(20, 200), g.range(0, 4));
+        {kFloat ? "magnitudes apart (y up to 2^-120 of x)" : "magnitudes apart (y up to 2^-300 of x)", [&](Rng& g, I4& x, I4& y, L& t) {
+             const int k = g.range(-G, G), d = g.range(0, apart);
+             x = interval4(g, g.range(0, 3), k, k, g.range(kRelMin, kRelMax), g.range(0, 4));
+             y = interval4(g, g.range(0, 3), k - d, k - d, g.range(kRelMin, kRelMax), g.range(0, 4));
              if (g.next() & 1) std::swap(x, y);
-             t = std::ldexp(1.0 + g.unit(), k - d) * ((g.next() & 1) ? 1 : -1);
+             t = std::ldexp(L(1) + L(g.unit()), k - d) * L((g.next() & 1) ? 1 : -1);
          }, false},
-        {"results of earlier operations", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = mix(g, -30, 30);
-             y = mix(g, -30, 30);
-             t = num(g, -30, 30);
+        {"results of earlier operations", [&](Rng& g, I4& x, I4& y, L& t) {
+             x = mix(g, -kChain, kChain);
+             y = mix(g, -kChain, kChain);
+             t = num(g, -kChain, kChain);
          }, true},
         // The sums of far magnitudes: y's first limbs 2^-d of x's (d from dmin to dmax), every kind but
         // [0, 0], signs random, x and y swapped at random; t of the smaller magnitude when x is the
         // larger, of the larger otherwise.
-        {"gap 2^-20", [&](Rng& g, I4& x, I4& y, double& t) { gap_pair(g, x, y, t, 20, 20); }, false},
-        {"gap 2^-40", [&](Rng& g, I4& x, I4& y, double& t) { gap_pair(g, x, y, t, 40, 40); }, false},
-        {"gap 2^-50..2^-56", [&](Rng& g, I4& x, I4& y, double& t) { gap_pair(g, x, y, t, 50, 56); }, false},
-        {"gap 2^-60", [&](Rng& g, I4& x, I4& y, double& t) { gap_pair(g, x, y, t, 60, 60); }, false},
-        {"gap 2^-100", [&](Rng& g, I4& x, I4& y, double& t) { gap_pair(g, x, y, t, 100, 100); }, false},
-        {"gap 2^-300", [&](Rng& g, I4& x, I4& y, double& t) { gap_pair(g, x, y, t, 300, 300); }, false},
-        {"gap 2^-0..2^-1000, x > 0 > y", [&](Rng& g, I4& x, I4& y, double& t) {
-             gap_pair(g, x, y, t, 0, 1000);
+        {kFloat ? "gap 2^-10" : "gap 2^-20", [&](Rng& g, I4& x, I4& y, L& t) { gap_pair(g, x, y, t, gap_a, gap_a); }, false},
+        {kFloat ? "gap 2^-20" : "gap 2^-40", [&](Rng& g, I4& x, I4& y, L& t) { gap_pair(g, x, y, t, gap_b, gap_b); }, false},
+        {kFloat ? "gap 2^-21..2^-27" : "gap 2^-50..2^-56", [&](Rng& g, I4& x, I4& y, L& t) { gap_pair(g, x, y, t, gap_c0, gap_c1); },
+         false},
+        {kFloat ? "gap 2^-30" : "gap 2^-60", [&](Rng& g, I4& x, I4& y, L& t) { gap_pair(g, x, y, t, gap_d, gap_d); }, false},
+        {kFloat ? "gap 2^-50" : "gap 2^-100", [&](Rng& g, I4& x, I4& y, L& t) { gap_pair(g, x, y, t, gap_e, gap_e); }, false},
+        {kFloat ? "gap 2^-120" : "gap 2^-300", [&](Rng& g, I4& x, I4& y, L& t) { gap_pair(g, x, y, t, gap_f, gap_f); }, false},
+        {kFloat ? "gap 2^-0..2^-130, x > 0 > y" : "gap 2^-0..2^-1000, x > 0 > y", [&](Rng& g, I4& x, I4& y, L& t) {
+             gap_pair(g, x, y, t, 0, gap_all);
              if (sgn_of(x) < 0) x = negated(x);
              if (sgn_of(y) > 0) y = negated(y);
          }, false},
-        {"partial cancellation (y near -x, 1..48 bits)", [&](Rng& g, I4& x, I4& y, double& t) {
-             x = mix(g, -30, 30);
+        {kFloat ? "partial cancellation (y near -x, 1..22 bits)" : "partial cancellation (y near -x, 1..48 bits)",
+         [&](Rng& g, I4& x, I4& y, L& t) {
+             x = mix(g, -kChain, kChain);
              const Res r = res_of(x);
-             const int j = g.range(1, 48);
+             const int j = g.range(1, partial);
              Exact lo, hi;
              add_q(lo, r.hi.q, true);
              add_q(hi, r.lo.q, true);
@@ -1266,7 +1349,7 @@ int main(int argc, char** argv) {
              hi.add(d);
              hi.add(std::fabs(d) * g.unit());
              y = make(lo, hi);
-             t = -x.u.a[0] * (1 + std::ldexp(g.unit(), -g.range(1, 48)));
+             t = L(-x.u.a[0] * (1 + std::ldexp(g.unit(), -g.range(1, partial))));
          }, false},
     };
     std::vector<std::thread> pool;

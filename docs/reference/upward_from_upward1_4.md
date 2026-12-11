@@ -4,7 +4,7 @@
 
 Kernel `upward_from_upward1_4` · proved · [all operations](index.md) · [how to read this page](reading.md)
 
-A kernel of the round-up interval of four limbs ([its kernels](upward.md#four-limbs)), of the opt-in header `kairn/upward4.hpp`, which includes `kairn/upward2.hpp` and, through it, `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `double` only ([Four limbs](../concepts/upward.md#four-limbs)). No operation of it rounds: it gives the same result in every rounding mode.
+A kernel of the round-up interval of four limbs ([its kernels](upward.md#four-limbs)), of the opt-in header `kairn/upward4.hpp`, which includes `kairn/upward2.hpp` and, through it, `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `float` and `double`, the same statement for both ([Four limbs](../concepts/upward.md#four-limbs)). No operation of it rounds: it gives the same result in every rounding mode.
 
 ## What it computes
 
@@ -33,7 +33,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - **I3.** $Z$ and $X$ have the same members: the same set, exactly.
 - **I4.** For a nonempty $X$, the same bounds as extended real numbers: $-(z_{n0} + z_{n1} + z_{n2} + z_{n3}) = -x_n$ and $z_{u0} + z_{u1} + z_{u2} + z_{u3} = x_u$.
 
-Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. The type is `double` only, which has 53 bits.
+Proved for every binary format with a precision of at least 1 bit, no operation of the kernel rounding, in the IEEE model, with signed zeros, infinities, NaN and overflow. Both limb types of the generated kernels qualify: `double` has 53 bits (binary64), `float` has 24 bits (binary32); the audit checks the theorem at each format.
 
 ## Assumed of the operations
 
