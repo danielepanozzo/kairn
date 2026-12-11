@@ -1,6 +1,6 @@
-(* The sum of the round-up interval of k limbs, proved in the IEEE model for EVERY k >= 2, by
-   induction on the lists (experiments/upward-generic/README.md, question 2). A probe: nothing
-   here is part of the library's build.
+(* The network of the sum of the round-up interval of k limbs (UpwardKModel.v), proved in the IEEE
+   model for EVERY k >= 2, by induction on the lists (docs/developer/design/upward-k.md, "Every
+   number of limbs"); IeeeUpwardKSum.v proves the kernels from it.
 
    The argument is the direct argument of the four-limb sums (proofs/theories/IeeeUpward4SumLane.v,
    docs/developer/design/upward-k.md, "The sums: a direct argument on all values"), with its
@@ -25,11 +25,11 @@ From Kairn Require Import IeeeUpwardVocabulary IeeeUpwardVocabulary2 IeeeUpwardV
 From Kairn Require Import IeeeUpwardMax IeeeUpwardOps.
 From Kairn Require IeeeOperations IeeeUpwardOperations IeeeUpwardOps2 Upward2RealSum.
 From Kairn Require IeeeUpwardKFacts IeeeUpward4SumSteps IeeeUpward4Glue.
-From UG Require GenDefs.
+From Kairn.Gen Require UpwardKModel.
 Import ListNotations.
 Open Scope R_scope.
 
-Section GenSum.
+Section IeeeUpwardKSumNet.
 Variable prec emax : Z.
 Context {prec_gt_0_ : Prec_gt_0 prec}.
 Context {prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax}.
@@ -62,27 +62,27 @@ Notation pinf := (IeeeOperations.pinf prec emax).
 Notation cmax := (IeeeUpwardOperations.cmax prec emax).
 
 (* The generic definitions on this section's operations. *)
-Local Notation two_sum := (GenDefs.two_sum prec emax nan_plus nan_minus min_nl).
-Local Notation two_sum_nonpos := (GenDefs.two_sum_nonpos prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation rusum_from := (GenDefs.rusum_from prec emax nan_plus).
-Local Notation rusum_left := (GenDefs.rusum_left prec emax nan_plus).
-Local Notation rusum_bottom := (GenDefs.rusum_bottom prec emax nan_plus).
-Local Notation casc := (GenDefs.casc prec emax nan_plus nan_minus).
-Local Notation heads := (GenDefs.heads prec emax nan_plus nan_minus nan_abs min_nl).
-Local Notation tsn_from := (GenDefs.tsn_from prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation gather := (GenDefs.gather prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation zipw := (@GenDefs.zipw prec emax).
-Local Notation vsum := (GenDefs.vsum prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation renorm := (GenDefs.renorm prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation add_k_heads := (GenDefs.add_k_heads prec emax nan_plus nan_minus nan_abs min_nl max_nl).
-Local Notation test := (GenDefs.test prec emax nan_plus).
-Local Notation fallback_two := (GenDefs.fallback_two prec emax nan_plus nan_minus min_nl).
-Local Notation safe_n := (GenDefs.safe_n prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation guard := (GenDefs.guard prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation clamp := (GenDefs.clamp prec emax nan_abs).
-Local Notation specials_sum := (GenDefs.specials_sum prec emax nan_abs).
-Local Notation add_lane := (GenDefs.add_lane prec emax nan_plus nan_minus nan_abs min_nl max_nl).
-Local Notation upward_add_k := (GenDefs.upward_add_k prec emax nan_plus nan_minus nan_abs min_nl max_nl).
+Local Notation two_sum := (UpwardKModel.two_sum prec emax nan_plus nan_minus min_nl).
+Local Notation two_sum_nonpos := (UpwardKModel.two_sum_nonpos prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation rusum_from := (UpwardKModel.rusum_from prec emax nan_plus).
+Local Notation rusum_left := (UpwardKModel.rusum_left prec emax nan_plus).
+Local Notation rusum_bottom := (UpwardKModel.rusum_bottom prec emax nan_plus).
+Local Notation casc := (UpwardKModel.casc prec emax nan_plus nan_minus).
+Local Notation heads := (UpwardKModel.heads prec emax nan_plus nan_minus nan_abs min_nl).
+Local Notation tsn_from := (UpwardKModel.tsn_from prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation gather := (UpwardKModel.gather prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation zipw := (@UpwardKModel.zipw prec emax).
+Local Notation vsum := (UpwardKModel.vsum prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation renorm := (UpwardKModel.renorm prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation add_k_heads := (UpwardKModel.add_k_heads prec emax nan_plus nan_minus nan_abs min_nl max_nl).
+Local Notation test := (UpwardKModel.test prec emax nan_plus).
+Local Notation fallback_two := (UpwardKModel.fallback_two prec emax nan_plus nan_minus min_nl).
+Local Notation safe_n := (UpwardKModel.safe_n prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation guard := (UpwardKModel.guard prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation clamp := (UpwardKModel.clamp prec emax nan_abs).
+Local Notation specials_sum := (UpwardKModel.specials_sum prec emax nan_abs).
+Local Notation add_lane := (UpwardKModel.add_lane prec emax nan_plus nan_minus nan_abs min_nl max_nl).
+Local Notation upward_add_k := (UpwardKModel.upward_add_k prec emax nan_plus nan_minus nan_abs min_nl max_nl).
 
 (* The blocks of the four-limb sums, which hold for every k. *)
 Local Notation ts_w := (IeeeUpward4SumSteps.ts_w prec emax nan_plus nan_minus nan_abs min_nl max_nl min_ok max_ok).
@@ -189,7 +189,7 @@ Lemma ts_ok : forall a b s e : float, two_sum a b = (s, e) ->
   (val b <= 0 -> val s <= val a) /\ (- Om < val s -> RUf (val s + val e) = val s) /\
   s = add_ru a b.
 Proof.
-intros a b s e E Fa Fb K. unfold GenDefs.two_sum in E. injection E as Es Ee.
+intros a b s e E Fa Fb K. unfold UpwardKModel.two_sum in E. injection E as Es Ee.
 rewrite Es in Ee.
 destruct (ts_w a b s _ _ _ _ e (eq_sym Es) eq_refl eq_refl eq_refl eq_refl (eq_sym Ee) Fa Fb K)
   as [Fs [Fe [Ne [L [M [H C]]]]]].
@@ -201,7 +201,7 @@ Lemma fts_ok : forall a b s e : float, two_sum_nonpos a b = (s, e) ->
   finite s /\ finite e /\ val s <= 0 /\ val e <= 0 /\ val a + val b <= val s + val e /\
   (- Om < val s -> RUf (val s + val e) = val s).
 Proof.
-intros a b s e E Fa Fb Na Nb. unfold GenDefs.two_sum_nonpos, GenDefs.fast_two_sum in E.
+intros a b s e E Fa Fb Na Nb. unfold UpwardKModel.two_sum_nonpos, UpwardKModel.fast_two_sum in E.
 injection E as Es Ee. rewrite Es in Ee.
 exact (fts_w a b _ _ s _ e eq_refl eq_refl (eq_sym Es) eq_refl (eq_sym Ee) Fa Fb Na Nb).
 Qed.
@@ -215,9 +215,9 @@ Lemma rusum_from_ok : forall l acc, finite acc -> val acc <= 0 -> fins l -> nps 
   finite (rusum_from acc l) /\ val (rusum_from acc l) <= 0 /\ val acc + val_k l <= val (rusum_from acc l).
 Proof.
 induction l as [|t l IH]; intros acc Fa Na Fl Nl.
-- cbn [GenDefs.rusum_from]. rewrite vk_nil. repeat split; try assumption; lra.
+- cbn [UpwardKModel.rusum_from]. rewrite vk_nil. repeat split; try assumption; lra.
 - inversion Fl as [|? ? Ft Fl']; subst. inversion Nl as [|? ? Nt Nl']; subst.
-  cbn [GenDefs.rusum_from].
+  cbn [UpwardKModel.rusum_from].
   destruct (addn_block (add_ru acc t) acc t eq_refl Fa Ft Na Nt) as [Fv [Nv [Lv _]]].
   destruct (IH _ Fv Nv Fl' Nl') as [F [N L]]. rewrite vk_cons.
   repeat split; try assumption; lra.
@@ -227,19 +227,19 @@ Lemma rusum_left_ok : forall l, fins l -> nps l ->
   finite (rusum_left l) /\ val (rusum_left l) <= 0 /\ val_k l <= val (rusum_left l).
 Proof.
 intros [|a l] Fl Nl.
-- cbn [GenDefs.rusum_left]. rewrite vk_nil, pzero_val. split; [exact pzero_fin|split; lra].
+- cbn [UpwardKModel.rusum_left]. rewrite vk_nil, pzero_val. split; [exact pzero_fin|split; lra].
 - inversion Fl as [|? ? Fa Fl']; subst. inversion Nl as [|? ? Na Nl']; subst.
-  cbn [GenDefs.rusum_left]. rewrite vk_cons. exact (rusum_from_ok l a Fa Na Fl' Nl').
+  cbn [UpwardKModel.rusum_left]. rewrite vk_cons. exact (rusum_from_ok l a Fa Na Fl' Nl').
 Qed.
 
 Lemma rusum_bottom_ok : forall l, fins l -> nps l ->
   finite (rusum_bottom l) /\ val (rusum_bottom l) <= 0 /\ val_k l <= val (rusum_bottom l).
 Proof.
 induction l as [|a l IH]; intros Fl Nl.
-- cbn [GenDefs.rusum_bottom]. rewrite vk_nil, pzero_val. split; [exact pzero_fin|split; lra].
+- cbn [UpwardKModel.rusum_bottom]. rewrite vk_nil, pzero_val. split; [exact pzero_fin|split; lra].
 - inversion Fl as [|? ? Fa Fl']; subst. inversion Nl as [|? ? Na Nl']; subst.
   destruct l as [|b l'].
-  + cbn [GenDefs.rusum_bottom]. rewrite vk_cons, vk_nil. repeat split; try assumption; lra.
+  + cbn [UpwardKModel.rusum_bottom]. rewrite vk_cons, vk_nil. repeat split; try assumption; lra.
   + change (rusum_bottom (a :: b :: l')) with (add_ru (rusum_bottom (b :: l')) a).
     destruct (IH Fl' Nl') as [F [N L]].
     destruct (addn_block _ _ a eq_refl F Fa N Na) as [Fv [Nv [Lv _]]].
@@ -258,8 +258,8 @@ Lemma casc_ok : forall j (b n prev : float) (acc T0 : R),
   length (casc b n prev j) = j.
 Proof.
 induction j as [|j IH]; intros b n prev acc T0 Fb Fn Fp L1 L2.
-- cbn [GenDefs.casc length]. rewrite vk_nil. split; [constructor|split; [constructor|split; [lra|reflexivity]]].
-- cbn [GenDefs.casc].
+- cbn [UpwardKModel.casc length]. rewrite vk_nil. split; [constructor|split; [constructor|split; [lra|reflexivity]]].
+- cbn [UpwardKModel.casc].
   assert (Kb := val_Om b). assert (Op := Om_pos).
   destruct (usub (sub_ru n prev) n prev eq_refl Fn Fp ltac:(lra)) as [Fn' [Ln' [Gn' _]]].
   assert (Hn' : val (sub_ru n prev) <= - val b).
@@ -324,9 +324,9 @@ Lemma heads_ok : forall (x0 y0 : float) (m : nat) (s : float) (cs : list float),
   length cs = Nat.max 1 m /\ s = add_ru x0 y0.
 Proof.
 intros x0 y0 m s cs E Fx Fy K.
-unfold GenDefs.heads in E.
+unfold UpwardKModel.heads in E.
 destruct (two_sum x0 y0) as [s1 c1] eqn:Ets.
-assert (Ets' := Ets). unfold GenDefs.two_sum in Ets'. injection Ets' as Es1 Ec1.
+assert (Ets' := Ets). unfold UpwardKModel.two_sum in Ets'. injection Ets' as Es1 Ec1.
 rewrite Es1 in Ec1.
 destruct (ts_block x0 y0 s1 _ _ _ _ c1 (eq_sym Es1) eq_refl eq_refl eq_refl eq_refl (eq_sym Ec1) Fx Fy K)
   as [[Fs [_ [_ [_ [_ Fc1]]]]] [Ls [Gs [Nc1 [Lc1 Cl]]]]].
@@ -382,11 +382,11 @@ Lemma zipw_ok : forall xs ys : list float, length xs = length ys -> fins xs -> n
   length (zipw two_sum_nonpos xs ys) = length xs.
 Proof.
 induction xs as [|x xs IH]; intros [|y ys] Len Fx Nx Fy Ny; try discriminate.
-- cbn [GenDefs.zipw psum length]. rewrite vk_nil. repeat split; [constructor|lra].
+- cbn [UpwardKModel.zipw psum length]. rewrite vk_nil. repeat split; [constructor|lra].
 - injection Len as Len.
   inversion Fx as [|? ? Fx0 Fx']; subst. inversion Nx as [|? ? Nx0 Nx']; subst.
   inversion Fy as [|? ? Fy0 Fy']; subst. inversion Ny as [|? ? Ny0 Ny']; subst.
-  cbn [GenDefs.zipw psum length].
+  cbn [UpwardKModel.zipw psum length].
   destruct (two_sum_nonpos x y) as [s e] eqn:E.
   destruct (fts_ok x y s e E Fx0 Fy0 Nx0 Ny0) as [Fs [Fe [Ns [Ne [L _]]]]].
   destruct (IH ys Len Fx' Nx' Fy' Ny') as [P [S Ln]].
@@ -399,9 +399,9 @@ Lemma tsn_from_ok : forall l (acc r : float) (es : list float), tsn_from acc l =
   finite r /\ val r <= 0 /\ fins es /\ nps es /\ val acc + val_k l <= val r + val_k es.
 Proof.
 induction l as [|t l IH]; intros acc r es E Fa Na Fl Nl.
-- cbn [GenDefs.tsn_from] in E. injection E as <- <-. rewrite !vk_nil. repeat split; try assumption; try constructor; lra.
+- cbn [UpwardKModel.tsn_from] in E. injection E as <- <-. rewrite !vk_nil. repeat split; try assumption; try constructor; lra.
 - inversion Fl as [|? ? Ft Fl']; subst. inversion Nl as [|? ? Nt Nl']; subst.
-  cbn [GenDefs.tsn_from] in E.
+  cbn [UpwardKModel.tsn_from] in E.
   destruct (two_sum_nonpos acc t) as [a e] eqn:E1.
   destruct (tsn_from a l) as [r' es'] eqn:E2. injection E as <- <-.
   destruct (fts_ok acc t a e E1 Fa Ft Na Nt) as [Fa' [Fe [Na' [Ne [L _]]]]].
@@ -418,14 +418,14 @@ Lemma gather_ok : forall (cs : list float) (ps : list (float * float)) (eprev ca
 Proof.
 induction cs as [|c cs IH]; intros [|[s e] ps] eprev carries Len Fc Nc Pp Fe Ne Fca Nca;
   try discriminate.
-- cbn [GenDefs.gather].
+- cbn [UpwardKModel.gather].
   destruct (rusum_left_ok (eprev ++ carries) (fins_app _ _ Fe Fca) (nps_app _ _ Ne Nca)) as [F [N L]].
   rewrite vk_app in L. cbn [psum length]. rewrite vk_nil, vk_cons, vk_nil.
   repeat split; try (constructor; [assumption|constructor]). lra.
 - injection Len as Len.
   inversion Fc as [|? ? Fc0 Fc']; subst. inversion Nc as [|? ? Nc0 Nc']; subst.
   inversion Pp as [|? ? [Fs [Fe0 [Ns Ne0]]] Pp']; subst. cbn [fst snd] in *.
-  cbn [GenDefs.gather].
+  cbn [UpwardKModel.gather].
   destruct (tsn_from c (s :: eprev ++ carries)) as [t errs] eqn:E.
   assert (Fl : fins (s :: eprev ++ carries)) by (constructor; [assumption|apply fins_app; assumption]).
   assert (Nl : nps (s :: eprev ++ carries)) by (constructor; [assumption|apply nps_app; assumption]).
@@ -445,12 +445,12 @@ Lemma vsum_ok : forall l, fins l -> nps l ->
   length (snd (vsum l)) = Nat.pred (length l).
 Proof.
 induction l as [|t l IH]; intros Fl Nl.
-- cbn [GenDefs.vsum fst snd length]. rewrite vk_nil, pzero_val.
+- cbn [UpwardKModel.vsum fst snd length]. rewrite vk_nil, pzero_val.
   split; [exact pzero_fin|]. split; [lra|]. split; [constructor|]. split; [constructor|].
   split; [lra|reflexivity].
 - inversion Fl as [|? ? Ft Fl']; subst. inversion Nl as [|? ? Nt Nl']; subst.
   destruct l as [|u l'].
-  + cbn [GenDefs.vsum fst snd length]. rewrite vk_cons, !vk_nil.
+  + cbn [UpwardKModel.vsum fst snd length]. rewrite vk_cons, !vk_nil.
     split; [exact Ft|]. split; [exact Nt|]. split; [constructor|]. split; [constructor|].
     split; [lra|reflexivity].
   + change (vsum (t :: u :: l')) with
@@ -478,19 +478,19 @@ Lemma renorm_np_ok : forall k (b : list float), (1 <= k)%nat -> fins b -> nps b 
 Proof.
 induction k as [|k IH]; intros b Hk Fb Nb; [lia|].
 destruct k as [|k''].
-- cbn [GenDefs.renorm]. destruct (rusum_bottom_ok b Fb Nb) as [F [N L]].
+- cbn [UpwardKModel.renorm]. destruct (rusum_bottom_ok b Fb Nb) as [F [N L]].
   rewrite vk_cons, vk_nil. repeat split; try (constructor; [assumption|constructor]); try exact I. lra.
 - destruct b as [|b0 rest].
-  + cbn [GenDefs.renorm]. rewrite vk_nil, vk_zeros. split; [apply repeat_length|].
+  + cbn [UpwardKModel.renorm]. rewrite vk_nil, vk_zeros. split; [apply repeat_length|].
     split; [apply fins_zeros|]. split; [apply nps_zeros|]. split; [lra|]. apply last_ok_zeros.
   + inversion Fb as [|? ? Fb0 Fr]; subst. inversion Nb as [|? ? Nb0 Nr]; subst.
     destruct rest as [|r0 rest'].
-    * cbn [GenDefs.renorm]. rewrite vk_cons, vk_nil, vk_cons, vk_zeros.
+    * cbn [UpwardKModel.renorm]. rewrite vk_cons, vk_nil, vk_cons, vk_zeros.
       split; [cbn [length]; rewrite repeat_length; reflexivity|].
       split; [constructor; [assumption|apply fins_zeros]|].
       split; [constructor; [assumption|apply nps_zeros]|]. split; [lra|]. apply last_ok_zeros.
     * destruct k'' as [|k3].
-      -- cbn [GenDefs.renorm].
+      -- cbn [UpwardKModel.renorm].
          destruct (rusum_bottom_ok (r0 :: rest') Fr Nr) as [Fw [Nw Lw]].
          destruct (two_sum_nonpos b0 (rusum_bottom (r0 :: rest'))) as [z0 z1] eqn:E.
          destruct (fts_ok _ _ z0 z1 E Fb0 Fw Nb0 Nw) as [F0 [F1 [N0 [N1 [L C]]]]].
@@ -530,12 +530,12 @@ Proof.
 intros k b0 rest Hk Fb0 Fr Nr. assert (Kb := val_Om b0).
 destruct k as [|[|k'']]; [lia|lia|].
 destruct rest as [|r0 rest'].
-- cbn [GenDefs.renorm]. rewrite vk_cons, vk_zeros, vk_nil.
+- cbn [UpwardKModel.renorm]. rewrite vk_cons, vk_zeros, vk_nil.
   split; [cbn [length]; rewrite repeat_length; reflexivity|].
   split; [constructor; [assumption|apply fins_zeros]|].
   split; [apply nps_zeros|]. split; [cbn [hd]; lra|]. split; [lra|]. apply last_ok_zeros.
 - destruct k'' as [|k3].
-  + cbn [GenDefs.renorm].
+  + cbn [UpwardKModel.renorm].
     destruct (rusum_bottom_ok (r0 :: rest') Fr Nr) as [Fw [Nw Lw]].
     destruct (two_sum b0 (rusum_bottom (r0 :: rest'))) as [z0 z1] eqn:E.
     destruct (ts_ok _ _ z0 z1 E Fb0 Fw ltac:(lra)) as [F0 [F1 [N1 [L [_ [M [C _]]]]]]].
@@ -568,10 +568,10 @@ Proof.
 induction k as [|k IH]; intros top b Hk; [lia|].
 destruct k as [|k'']; [reflexivity|].
 destruct b as [|b0 [|r0 rest']].
-- cbn [GenDefs.renorm]. apply repeat_length.
-- cbn [GenDefs.renorm length]. rewrite repeat_length. reflexivity.
+- cbn [UpwardKModel.renorm]. apply repeat_length.
+- cbn [UpwardKModel.renorm length]. rewrite repeat_length. reflexivity.
 - destruct k'' as [|k3].
-  + cbn [GenDefs.renorm]. destruct (top b0 (rusum_bottom (r0 :: rest'))). reflexivity.
+  + cbn [UpwardKModel.renorm]. destruct (top b0 (rusum_bottom (r0 :: rest'))). reflexivity.
   + rewrite renorm_S3. destruct (vsum (r0 :: rest')) as [v es]. destruct (top b0 v) as [z0 w1].
     cbn [length]. rewrite IH; [reflexivity|lia].
 Qed.
@@ -582,12 +582,12 @@ Lemma renorm_ts_nan : forall k (b0 : float) (rest : list float), (2 <= k)%nat ->
 Proof.
 intros k b0 rest Hk N.
 destruct k as [|[|[|k3]]]; try lia; destruct rest as [|r0 rest'].
-- cbn [GenDefs.renorm hd]. exact N.
-- cbn [GenDefs.renorm].
+- cbn [UpwardKModel.renorm hd]. exact N.
+- cbn [UpwardKModel.renorm].
   destruct (two_sum b0 (rusum_bottom (r0 :: rest'))) as [z0 z1] eqn:E. cbn [hd].
   replace z0 with (fst (two_sum b0 (rusum_bottom (r0 :: rest')))) by (rewrite E; reflexivity).
   rewrite ts_head. apply add_ru_nan_l. exact N.
-- cbn [GenDefs.renorm hd]. exact N.
+- cbn [UpwardKModel.renorm hd]. exact N.
 - rewrite renorm_S3.
   destruct (vsum (r0 :: rest')) as [v es]. destruct (two_sum b0 v) as [z0 w1] eqn:E. cbn [hd].
   replace z0 with (fst (two_sum b0 v)) by (rewrite E; reflexivity).
@@ -605,14 +605,14 @@ inversion Fz as [|? ? Fa Fz']; subst. inversion Fz' as [|? ? Fb Fz'']; subst.
 inversion Nz as [|? ? Nb Nz']; subst. cbn [hd] in H.
 destruct z' as [|c z''].
 - split; [exact (Lz H)|exact I].
-- cbn [GenDefs.test] in Tz. apply andb_prop in Tz. destruct Tz as [T1 T2].
+- cbn [UpwardKModel.test] in Tz. apply andb_prop in Tz. destruct Tz as [T1 T2].
   destruct (test_pair (add_ru a b) a b _ eq_refl eq_refl T1 Fa Fb Nb H) as [R G].
   split; [exact R|]. apply IH; try assumption.
   cbn [hd]. generalize U_le_half Om_U Om_pos; lra.
 Qed.
 
 Lemma safe_n_pass : forall n z, test z = true -> safe_n n z = z.
-Proof. intros [|n] z E; cbn [GenDefs.safe_n]; rewrite E; reflexivity. Qed.
+Proof. intros [|n] z E; cbn [UpwardKModel.safe_n]; rewrite E; reflexivity. Qed.
 
 Lemma guard_ok : forall n (z : list float) (S : R), (2 <= length z)%nat ->
   fins z -> nps (tl z) -> S <= val_k z -> last_ok z ->
@@ -622,9 +622,9 @@ Proof.
 induction n as [|n IH]; intros z S Hz Fz Nz Sz Lz;
   (destruct (test z) eqn:Tz; [rewrite (safe_n_pass _ _ Tz); repeat split; try assumption;
                               intros H; exact (test_ru_pairs z Fz Nz Lz Tz H)|]).
-- cbn [GenDefs.safe_n]. rewrite Tz.
+- cbn [UpwardKModel.safe_n]. rewrite Tz.
   destruct z as [|z0 [|z1 rest]]; cbn [length] in Hz; try lia.
-  inversion Fz as [|? ? F0 Fr]; subst. cbn [tl] in Nz. cbn [GenDefs.fallback_two].
+  inversion Fz as [|? ? F0 Fr]; subst. cbn [tl] in Nz. cbn [UpwardKModel.fallback_two].
   destruct (rusum_bottom_ok (z1 :: rest) Fr Nz) as [Fw [Nw Lw]].
   destruct (two_sum z0 (rusum_bottom (z1 :: rest))) as [h l] eqn:E.
   destruct (ts_ok _ _ h l E F0 Fw ltac:(generalize (val_Om z0); lra)) as [Fh [Fl [Nl [L [_ [_ [C _]]]]]]].
@@ -635,7 +635,7 @@ induction n as [|n IH]; intros z S Hz Fz Nz Sz Lz;
   split; [rewrite vk_cons, vk_cons, vk_zeros; lra|].
   intros H. cbn [hd] in H. split; [exact (C H)|].
   cbn [Nat.pred length]. apply ru_pairs_zeros.
-- cbn [GenDefs.safe_n]. rewrite Tz.
+- cbn [UpwardKModel.safe_n]. rewrite Tz.
   destruct z as [|z0 rest]; cbn [length] in Hz; try lia.
   inversion Fz as [|? ? F0 Fr]; subst. cbn [tl] in Nz.
   destruct (renorm_ts_ok (length (z0 :: rest)) z0 rest Hz F0 Fr Nz) as [Len [F [N [_ [L C]]]]].
@@ -648,8 +648,8 @@ Qed.
 Lemma safe_n_nan : forall n (z : list float), (2 <= length z)%nat -> nan (hd pzero z) ->
   nan (hd pzero (safe_n n z)).
 Proof.
-induction n as [|n IH]; intros z Hz N; cbn [GenDefs.safe_n]; destruct (test z); try exact N.
-- destruct z as [|z0 [|z1 rest]]; cbn [length] in Hz; try lia. cbn [GenDefs.fallback_two].
+induction n as [|n IH]; intros z Hz N; cbn [UpwardKModel.safe_n]; destruct (test z); try exact N.
+- destruct z as [|z0 [|z1 rest]]; cbn [length] in Hz; try lia. cbn [UpwardKModel.fallback_two].
   destruct (two_sum z0 (rusum_bottom (z1 :: rest))) as [h l] eqn:E. cbn [hd].
   replace h with (fst (two_sum z0 (rusum_bottom (z1 :: rest)))) by (rewrite E; reflexivity).
   rewrite ts_head. apply add_ru_nan_l. exact N.
@@ -659,4 +659,4 @@ induction n as [|n IH]; intros z Hz N; cbn [GenDefs.safe_n]; destruct (test z); 
   + exact (renorm_ts_nan _ z0 rest Hz N).
 Qed.
 
-End GenSum.
+End IeeeUpwardKSumNet.

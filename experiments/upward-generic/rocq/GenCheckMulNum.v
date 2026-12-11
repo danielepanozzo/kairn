@@ -1,5 +1,5 @@
 (* GenCheckBase.v's comparison of the product by a number at k = 4: the generic upward_mul_num_k
-   (GenDefs.v, computing on +0 limbs) against the shipped upward_mul_num_4
+   (UpwardKModel.v, computing on +0 limbs) against the shipped upward_mul_num_4
    (proofs/gen/Upward4Model.v, the zero limbs folded), on 5000 operands drawn limb by limb and 5000
    near-canonical states, a number t drawn on its own. The result: the number of cases that
    disagree and the first seed that does (README.md, question 1). *)

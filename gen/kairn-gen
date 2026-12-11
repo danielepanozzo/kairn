@@ -7,7 +7,8 @@
     python3 gen/kairn-gen interp    the exact interpreter, as a runner: request lines on standard
                                     input, completed lines on standard output
     python3 gen/kairn-gen generic   the round-up interval for any number of limbs, printed from its
-                                    description as Rocq and C++ (an experiment; --check: fail if stale)
+                                    description as a C++ template (an experiment; --check: fail if
+                                    stale); build prints its Rocq model, statements and audit
 """
 import argparse
 import fnmatch

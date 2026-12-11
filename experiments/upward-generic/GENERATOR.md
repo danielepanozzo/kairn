@@ -5,6 +5,17 @@
 passes as before. The template is written under this directory; where it should go is a proposal
 ([6](#6-placement-a-proposal)), not a decision.
 
+**Changed by step G7a (2026-12-11).** The Rocq model is no longer printed here: `kairn-gen build`
+prints it as `proofs/gen/UpwardKModel.v` (`gen/kairn_gen/upward_generic_proofs.py`), with the
+statements, the audit and the claims, all compared by `kairn-gen check`, and the proofs are part of
+`make -C proofs` ([G7A-NAMES.md](G7A-NAMES.md)). `printed/GenDefs.v`, `printed/GenDefsSame.v`,
+`printed/check_rocq.sh` and the hand-written `rocq/GenDefs.v` are removed: the proofs compile on the
+printed model itself, so the conversion check has nothing left to compare. `kairn-gen generic`
+prints the C++ template only. Section 2 below, what must be trusted, holds as written; the
+documentation's version of it is the design page's
+[Every number of limbs](../../docs/developer/design/upward-k.md#every-number-of-limbs). The rest of
+this note is step G4b's, as it was.
+
 Labels as in [README.md](README.md): *machine-checked*, *measured*, *argued*.
 
 ## 0. In short

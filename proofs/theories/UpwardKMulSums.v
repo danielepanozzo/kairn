@@ -1,15 +1,15 @@
-(* Finite sums for the product of k limbs (experiments/upward-generic/README.md, step G1): the
-   bookkeeping that the network of GenDefs.mul_k_lead needs and that does not depend on floats.
+(* Finite sums for the product of k limbs (docs/developer/design/upward-k.md, "Every number of
+   limbs"): the bookkeeping that the network of UpwardKModel.mul_k_lead needs and that does not
+   depend on floats.
 
    The network computes the product P Q level by level: level j holds the products p_i q_(j-i)
    (the anti-diagonal i + j' = j), levels 0 to k - 2 one by one, the levels k - 1 to 2 k - 2 in
-   one chain of fma over GenDefs.chain_pairs. That the two parts add up to the whole product is
+   one chain of fma over UpwardKModel.chain_pairs. That the two parts add up to the whole product is
    the Cauchy product of two finite sums with zeros past k (diag_pad), and that the chain covers
    the upper levels exactly is psum2_chain. The same identity counts the positive products of a
-   lane (GenMulLane.v): (k - 1)^2 products of two later limbs. A probe: nothing here is part of
-   the library's build. *)
+   lane (IeeeUpwardKMulNet.v): (k - 1)^2 products of two later limbs. *)
 From Stdlib Require Import Reals List Bool Lia Lra.
-From UG Require GenDefs.
+From Kairn.Gen Require UpwardKModel.
 Import ListNotations.
 Open Scope R_scope.
 
@@ -188,10 +188,10 @@ cbn [map list_sum fold_right fst snd]. rewrite plus_INR.
 fold (list_sum (map (fun ij => g (fst ij) (snd ij)) l)). rewrite IH. reflexivity.
 Qed.
 
-Lemma chain_pairs_in : forall k i j, In (i, j) (GenDefs.chain_pairs k) ->
+Lemma chain_pairs_in : forall k i j, In (i, j) (UpwardKModel.chain_pairs k) ->
   (i < k)%nat /\ (j < k)%nat /\ (k - 1 <= i + j)%nat.
 Proof.
-intros k i j H. unfold GenDefs.chain_pairs in H.
+intros k i j H. unfold UpwardKModel.chain_pairs in H.
 apply in_flat_map in H. destruct H as [lev [Hlev H]].
 apply (proj2 (in_rev _ _)) in Hlev. apply in_seq in Hlev.
 apply in_flat_map in H. destruct H as [i' [Hi' H]].
@@ -204,10 +204,10 @@ Qed.
 (* The chain covers the anti-diagonals k - 1 .. 2 k - 2, for any F zero past k. *)
 Lemma psum2_chain : forall (F : nat -> nat -> R) k, (1 <= k)%nat ->
   (forall i j, (k <= i)%nat \/ (k <= j)%nat -> F i j = 0) ->
-  psum2 F (GenDefs.chain_pairs k) =
+  psum2 F (UpwardKModel.chain_pairs k) =
   rsum (fun lev => rsum (fun i => F i (lev - i)%nat) (seq 0 (S lev))) (seq (k - 1) k).
 Proof.
-intros F k Hk HF. unfold GenDefs.chain_pairs.
+intros F k Hk HF. unfold UpwardKModel.chain_pairs.
 rewrite psum2_flat_map, rsum_rev. apply rsum_ext. intros lev Hlev. apply in_seq in Hlev.
 rewrite psum2_flat_map, rsum_rev.
 replace (S lev) with (k + (S lev - k))%nat by lia.
@@ -223,7 +223,7 @@ Qed.
 (* The whole product: levels 0 .. k - 2 one by one and the chain, for A B zero past k. *)
 Lemma levels_chain_product : forall (A B : nat -> R) k, (1 <= k)%nat ->
   (forall i, (k <= i)%nat -> A i = 0) -> (forall j, (k <= j)%nat -> B j = 0) ->
-  rsum (diag A B) (seq 0 (k - 1)) + psum2 (fun i j => A i * B j) (GenDefs.chain_pairs k) =
+  rsum (diag A B) (seq 0 (k - 1)) + psum2 (fun i j => A i * B j) (UpwardKModel.chain_pairs k) =
   rsum A (seq 0 k) * rsum B (seq 0 k).
 Proof.
 intros A B k Hk HA HB.

@@ -171,7 +171,13 @@
      statements of the square and of the product on arrays assume besides the others
      (max_nl_nan_ok, the maximum of two NaNs a NaN, in IeeeUpwardMax.v; same_refl_ok, same a a
      true for every a that is not a NaN, in IeeeUpwardBits.v; upward-multi.md, decisions 10 and
-     11), which narrow the functions those two statements cover, not the code.
+     11), which narrow the functions those two statements cover, not the code;
+   - the round-up interval of k limbs, for every k (docs/developer/design/upward-k.md, "Every
+     number of limbs"), beside the theorems of the generated statements
+     (proofs/gen/UpwardKStatements.v) of its seven kernels, which proofs/gen/UpwardKAudit.v
+     lists: the lemmas they rest on (IeeeUpwardKSumNet.v, IeeeUpwardKSum.v, UpwardKMulSums.v,
+     IeeeUpwardKMulNet.v, IeeeUpwardKMulLane.v, IeeeUpwardKMul.v), the product lane
+     product_lane_ok among them.
 
    Same form as the generated audits: for every theorem, a silent definition that fails
    to compile unless the theorem has the stated type, then the axioms it depends on, for
@@ -2464,3 +2470,37 @@ Print Assumptions UpwardKRealMulExcessLimbs.mul3_limbs_zero.
 Print Assumptions UpwardKRealMulExcessLimbs.mul4_limbs.
 Print Assumptions UpwardKRealMulExcessLimbs.mul4_limbs_width.
 Print Assumptions UpwardKRealMulExcessLimbs.mul4_limbs_zero.
+
+(* The round-up interval of k limbs in the IEEE model, for every k (docs/developer/design/upward-k.md,
+   "Every number of limbs"), beside the theorems of its generated statements, which
+   proofs/gen/UpwardKAudit.v lists: the blocks of the sum's network by induction (cascade, levels,
+   renormalization, guard: IeeeUpwardKSumNet.v) and its lane on all values (IeeeUpwardKSum.v); the
+   finite sums of the product's levels and chain (UpwardKMulSums.v), the network of one lane of
+   the product (IeeeUpwardKMulNet.v), the precision condition and the product lane on the two kinds
+   of lanes (IeeeUpwardKMulLane.v), and the parts of the interval product, square and product by a
+   number (IeeeUpwardKMul.v). *)
+From Kairn Require IeeeUpwardKSumNet IeeeUpwardKSum UpwardKMulSums IeeeUpwardKMulNet.
+From Kairn Require IeeeUpwardKMulLane IeeeUpwardKMul.
+Print Assumptions IeeeUpwardKSumNet.casc_ok.
+Print Assumptions IeeeUpwardKSumNet.gather_ok.
+Print Assumptions IeeeUpwardKSumNet.vsum_ok.
+Print Assumptions IeeeUpwardKSumNet.guard_ok.
+Print Assumptions IeeeUpwardKSum.add_lane_ok.
+Print Assumptions IeeeUpwardKSum.upward_add_k_lanes.
+Print Assumptions UpwardKMulSums.levels_chain_product.
+Print Assumptions IeeeUpwardKMulNet.levels_ok.
+Print Assumptions IeeeUpwardKMulNet.chain_ok.
+Print Assumptions IeeeUpwardKMulNet.renorm_mul_ok.
+Print Assumptions IeeeUpwardKMulNet.mul_k_lead_ok.
+Print Assumptions IeeeUpwardKMulLane.prec_min_mul_of.
+Print Assumptions IeeeUpwardKMulLane.prec_min_mul_spec.
+Print Assumptions IeeeUpwardKMulLane.kind_bounds.
+Print Assumptions IeeeUpwardKMulLane.plus_network_magnitude.
+Print Assumptions IeeeUpwardKMulLane.product_lane_ok.
+Print Assumptions IeeeUpwardKMul.lane_ok.
+Print Assumptions IeeeUpwardKMul.row_ok_k.
+Print Assumptions IeeeUpwardKMul.lexmax_ok.
+Print Assumptions IeeeUpwardKMul.special_ok.
+Print Assumptions IeeeUpwardKMul.mul_k_main.
+Print Assumptions IeeeUpwardKMul.sqr_k_main.
+Print Assumptions IeeeUpwardKMul.num_k_main.

@@ -1,5 +1,5 @@
 (* The comparisons of the generic model with the shipped one (GenCheck4.v, GenCheckMul.v and
-   GenCheckNear.v run them). Does the generic model (GenDefs.v) at k = 4 compute what the
+   GenCheckNear.v run them). Does the generic model (UpwardKModel.v) at k = 4 compute what the
    shipped four-limb model (proofs/gen/Upward4Model.v, printed from the listings) computes? And
    at k = 2, what the shipped two-limb model computes? Not a proof: both models evaluated inside
    Rocq (vm_compute) on pseudo-random operands of a small format (4 bits, emax 8): either every
@@ -13,7 +13,7 @@ From Stdlib Require Import ZArith List Bool.
 From Flocq Require Import Core Binary.
 From Kairn Require IeeeOperations IeeeUpwardOperations.
 From Kairn.Gen Require Upward4Model Upward2Model.
-From UG Require GenDefs.
+From Kairn.Gen Require UpwardKModel.
 Import ListNotations.
 
 Definition prec : Z := 4.
@@ -107,7 +107,7 @@ Definition case_add4 (l : list float) : bool :=
   | [xu0; xu1; xu2; xu3; xn0; xn1; xn2; xn3; yu0; yu1; yu2; yu3; yn0; yn1; yn2; yn3] =>
     beqp (t8 (Upward4Model.upward_add_4 prec emax np np n1 mn mx
                 xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3))
-         (GenDefs.upward_add_k prec emax np np n1 mn mx
+         (UpwardKModel.upward_add_k prec emax np np n1 mn mx
                 [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3])
   | _ => false
   end.
@@ -117,7 +117,7 @@ Definition case_sub4 (l : list float) : bool :=
   | [xu0; xu1; xu2; xu3; xn0; xn1; xn2; xn3; yu0; yu1; yu2; yu3; yn0; yn1; yn2; yn3] =>
     beqp (t8 (Upward4Model.upward_sub_4 prec emax np np n1 mn mx
                 xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3))
-         (GenDefs.upward_sub_k prec emax np np n1 mn mx
+         (UpwardKModel.upward_sub_k prec emax np np n1 mn mx
                 [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3])
   | _ => false
   end.
@@ -127,7 +127,7 @@ Definition case_add_num4 (l : list float) : bool :=
   | [xu0; xu1; xu2; xu3; xn0; xn1; xn2; xn3; t] =>
     beqp (t8 (Upward4Model.upward_add_num_4 prec emax np np n1 n1 mn mx
                 xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 t))
-         (GenDefs.upward_add_num_k prec emax np np n1 n1 mn mx
+         (UpwardKModel.upward_add_num_k prec emax np np n1 n1 mn mx
                 [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] t)
   | _ => false
   end.
@@ -136,7 +136,7 @@ Definition case_add2 (l : list float) : bool :=
   match l with
   | [xu0; xu1; xn0; xn1; yu0; yu1; yn0; yn1] =>
     beqp (t4 (Upward2Model.upward_add_2 prec emax np np n1 mn mx xu0 xu1 xn0 xn1 yu0 yu1 yn0 yn1))
-         (GenDefs.upward_add_k prec emax np np n1 mn mx [xu0; xu1] [xn0; xn1] [yu0; yu1] [yn0; yn1])
+         (UpwardKModel.upward_add_k prec emax np np n1 mn mx [xu0; xu1] [xn0; xn1] [yu0; yu1] [yn0; yn1])
   | _ => false
   end.
 
@@ -147,7 +147,7 @@ Definition case_mul4 (l : list float) : bool :=
   | [xu0; xu1; xu2; xu3; xn0; xn1; xn2; xn3; yu0; yu1; yu2; yu3; yn0; yn1; yn2; yn3] =>
     beqp (t8 (Upward4Model.upward_mul_4 prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx le0f
                 xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3))
-         (GenDefs.upward_mul_k prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx le0f
+         (UpwardKModel.upward_mul_k prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx le0f
                 [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3])
   | _ => false
   end.
@@ -157,7 +157,7 @@ Definition case_sqr4 (l : list float) : bool :=
   | [xu0; xu1; xu2; xu3; xn0; xn1; xn2; xn3] =>
     beqp (t8 (Upward4Model.upward_sqr_4 prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx le0f
                 xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3))
-         (GenDefs.upward_sqr_k prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx le0f
+         (UpwardKModel.upward_sqr_k prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx le0f
                 [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3])
   | _ => false
   end.
@@ -167,7 +167,7 @@ Definition case_mul_num4 (l : list float) : bool :=
   | [xu0; xu1; xu2; xu3; xn0; xn1; xn2; xn3; t] =>
     beqp (t8 (Upward4Model.upward_mul_num_4 prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx
                 xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 t))
-         (GenDefs.upward_mul_num_k prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx
+         (UpwardKModel.upward_mul_num_k prec emax np np np (fun _ _ _ => qnan) n1 n1 qnan mn mx
                 [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] t)
   | _ => false
   end.
@@ -200,9 +200,9 @@ Definition run_near_t (case : list float -> bool) (count len : nat) (n : nat) (s
 Definition fast_path_add4 (l : list float) : bool :=
   match l with
   | [xu0; xu1; xu2; xu3; xn0; xn1; xn2; xn3; yu0; yu1; yu2; yu3; yn0; yn1; yn2; yn3] =>
-    let zu := snd (GenDefs.add_k_heads prec emax np np n1 mn mx [xu0; xu1; xu2; xu3] [yu0; yu1; yu2; yu3]) in
-    let zn := snd (GenDefs.add_k_heads prec emax np np n1 mn mx [xn0; xn1; xn2; xn3] [yn0; yn1; yn2; yn3]) in
-    negb (GenDefs.test prec emax np zu && GenDefs.test prec emax np zn)
+    let zu := snd (UpwardKModel.add_k_heads prec emax np np n1 mn mx [xu0; xu1; xu2; xu3] [yu0; yu1; yu2; yu3]) in
+    let zn := snd (UpwardKModel.add_k_heads prec emax np np n1 mn mx [xn0; xn1; xn2; xn3] [yn0; yn1; yn2; yn3]) in
+    negb (UpwardKModel.test prec emax np zu && UpwardKModel.test prec emax np zn)
   | _ => false
   end.
 

@@ -1,15 +1,15 @@
 (* The product, the square and the product by a number of the round-up interval of k limbs, in the
-   IEEE model, for EVERY k >= 3 (experiments/upward-generic/README.md, steps G2 and G3): the
-   interval kernels GenDefs.upward_mul_k, upward_sqr_k and upward_mul_num_k in the words of the
-   generated four-limb statements over lists (GenMul.v: upward_mul_k_spec, upward_sqr_k_spec,
-   upward_mul_num_k_spec), from the product lane GenMul.product_lane_ok, under its precision
-   condition GenMul.prec_min_mul k <= prec. A probe: nothing here is part of the library's build.
+   IEEE model, for EVERY k >= 3 (docs/developer/design/upward-k.md, "Every number of limbs"): the
+   interval kernels UpwardKModel.upward_mul_k, upward_sqr_k and upward_mul_num_k, the generated
+   statements upward_mul_k_spec, upward_sqr_k_spec and upward_mul_num_k_spec
+   (proofs/gen/UpwardKStatements.v), from the product lane IeeeUpwardKMulLane.product_lane_ok,
+   under the precision condition 4 (k - 1)^2 <= 2^prec (prec_min_mul k <= prec).
 
    The argument is the four-limb one (proofs/theories/IeeeUpward4Mul.v, IeeeUpward4Sqr.v,
    IeeeUpward4MulNum.v), over lists:
    - the product: on the test ok, the lanes of the row of the case table that the sign tests
-     select are of the two kinds of GenMul.v, with the exact products the greatest and minus the
-     least of the four corners (row_ok_k); on the test okz (both operands across 0), the four
+     select are of the two kinds of IeeeUpwardKMulLane.v, with the exact products the greatest
+     and minus the least of the four corners (row_ok_k); on the test okz (both operands across 0), the four
      lanes are of the first kind and the lexicographic maximum of two lanes is above both
      (lexmax_ok, from UpwardKRealInvariant.lexlt_value); otherwise the slow path, the one-limb
      product on the heads padded with +0 (special_ok, from IeeeUpwardArith.upward_mul_1_correct);
@@ -28,8 +28,9 @@ From Kairn Require IeeeOperations IeeeUpwardOperations IeeeOps IeeeUpwardBits Ie
 From Kairn Require UpwardKReal UpwardKRealInvariant IeeeUpward4Glue.
 From Kairn Require IeeeUpward4MulWalk IeeeUpward4Mul IeeeUpward4Sqr IeeeUpward4MulNum.
 From Kairn Require IeeeUpward4MulFacts IeeeUpwardArith.
-From Kairn.Gen Require UpwardModel.
-From UG Require GenDefs GenSum GenMul.
+From Kairn.Gen Require UpwardModel UpwardKModel.
+From Kairn.Gen Require Import UpwardKStatements.
+From Kairn Require IeeeUpwardKSumNet IeeeUpwardKMulNet IeeeUpwardKMulLane.
 Import ListNotations.
 Open Scope R_scope.
 
@@ -63,26 +64,26 @@ Notation cmax := (IeeeUpwardOperations.cmax prec emax).
 Notation mul_ru := (IeeeUpwardOperations.mul_ru prec emax nan_mult).
 
 Local Notation product_lane :=
-  (GenDefs.product_lane prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
+  (UpwardKModel.product_lane prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
 Local Notation mul_k_lead :=
-  (GenDefs.mul_k_lead prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
+  (UpwardKModel.mul_k_lead prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
 Local Notation product2 :=
-  (GenDefs.product2 prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
-Local Notation guard2 := (GenDefs.guard2 prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation guard := (GenDefs.guard prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation test := (GenDefs.test prec emax nan_plus).
-Local Notation lex_gt := (GenDefs.lex_gt prec emax).
-Local Notation lexmax := (GenDefs.lexmax prec emax).
-Local Notation mul_special_k := (GenDefs.mul_special_k prec emax nan_mult nan_opp nan_const max_nl).
-Local Notation upward_mul_k := (GenDefs.upward_mul_k prec emax nan_plus nan_minus nan_mult nan_fma
+  (UpwardKModel.product2 prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
+Local Notation guard2 := (UpwardKModel.guard2 prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation guard := (UpwardKModel.guard prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation test := (UpwardKModel.test prec emax nan_plus).
+Local Notation lex_gt := (UpwardKModel.lex_gt prec emax).
+Local Notation lexmax := (UpwardKModel.lexmax prec emax).
+Local Notation mul_special_k := (UpwardKModel.mul_special_k prec emax nan_mult nan_opp nan_const max_nl).
+Local Notation upward_mul_k := (UpwardKModel.upward_mul_k prec emax nan_plus nan_minus nan_mult nan_fma
   nan_opp nan_abs nan_const min_nl max_nl le0).
-Local Notation upward_sqr_k := (GenDefs.upward_sqr_k prec emax nan_plus nan_minus nan_mult nan_fma
+Local Notation upward_sqr_k := (UpwardKModel.upward_sqr_k prec emax nan_plus nan_minus nan_mult nan_fma
   nan_opp nan_abs nan_const min_nl max_nl le0).
-Local Notation upward_mul_num_k := (GenDefs.upward_mul_num_k prec emax nan_plus nan_minus nan_mult
+Local Notation upward_mul_num_k := (UpwardKModel.upward_mul_num_k prec emax nan_plus nan_minus nan_mult
   nan_fma nan_opp nan_abs nan_const min_nl max_nl).
-Local Notation plus_kind_k := (GenMul.plus_kind_k prec emax).
-Local Notation minus_kind_k := (GenMul.minus_kind_k prec emax).
-Local Notation ratio_tail := (GenMul.ratio_tail prec emax).
+Local Notation plus_kind_k := (IeeeUpwardKMulLane.plus_kind_k prec emax).
+Local Notation minus_kind_k := (IeeeUpwardKMulLane.minus_kind_k prec emax).
+Local Notation ratio_tail := (IeeeUpwardKMulLane.ratio_tail prec emax).
 Local Notation fins := (fun l : list float => Forall (fun a => finite a) l).
 Local Notation sgn := IeeeUpward4Mul.sgn.
 
@@ -151,11 +152,11 @@ Proof. intros [|h t] B F; [destruct B|]. exact (upward_bound_k_finite prec emax 
 (** * The lanes of a candidate *)
 
 Lemma guard_pass : forall z, test z = true -> guard z = z.
-Proof. intros z T. unfold GenDefs.guard. exact (G GenSum.safe_n_pass _ z T). Qed.
+Proof. intros z T. unfold UpwardKModel.guard. exact (G IeeeUpwardKSumNet.safe_n_pass _ z T). Qed.
 
 Lemma guard2_eq : forall zu zn, guard2 zu zn = (guard zu, guard zn).
 Proof.
-intros zu zn. unfold GenDefs.guard2. cbv zeta.
+intros zu zn. unfold UpwardKModel.guard2. cbv zeta.
 destruct (test zu) eqn:Tu; destruct (test zn) eqn:Tn; cbn [andb]; try reflexivity.
 rewrite (guard_pass zu Tu), (guard_pass zn Tn). reflexivity.
 Qed.
@@ -164,7 +165,7 @@ Lemma product2_eq : forall PU PN QU QN, product2 PU PN QU QN =
   (orb (fst (product_lane PU QU)) (fst (product_lane PN QN)),
    (snd (product_lane PU QU), snd (product_lane PN QN))).
 Proof.
-intros PU PN QU QN. unfold GenDefs.product2, GenDefs.product_lane.
+intros PU PN QU QN. unfold UpwardKModel.product2, UpwardKModel.product_lane.
 destruct (mul_k_lead PU QU) as [pu zu]. destruct (mul_k_lead PN QN) as [pn zn].
 rewrite guard2_eq. reflexivity.
 Qed.
@@ -172,8 +173,8 @@ Qed.
 Lemma product_lane_fst : forall P Q : list float, (2 <= length P)%nat ->
   fst (product_lane P Q) = negb (flt (fabs (mul_ru (nth 0 P pzero) (nth 0 Q pzero))) cmax).
 Proof.
-intros P Q H. assert (E := M GenMul.mul_k_lead_fst P Q H).
-unfold GenDefs.product_lane. destruct (mul_k_lead P Q) as [p z]. cbn [fst] in E |- *.
+intros P Q H. assert (E := M IeeeUpwardKMulLane.mul_k_lead_fst P Q H).
+unfold UpwardKModel.product_lane. destruct (mul_k_lead P Q) as [p z]. cbn [fst] in E |- *.
 rewrite E. reflexivity.
 Qed.
 
@@ -188,14 +189,14 @@ Qed.
 
 (* A lane whose test passes, on operands of one of the two kinds: an upper expansion above P Q. *)
 Lemma lane_ok : forall (k : nat) (P Q : list float),
-  (3 <= k)%nat -> (GenMul.prec_min_mul k <= prec)%Z -> length P = k -> length Q = k ->
+  (3 <= k)%nat -> (IeeeUpwardKMulLane.prec_min_mul k <= prec)%Z -> length P = k -> length Q = k ->
   fins P -> fins Q -> plus_kind_k P Q \/ minus_kind_k P Q -> fst (product_lane P Q) = false ->
   length (snd (product_lane P Q)) = k /\ upper_exp (snd (product_lane P Q)) /\
   upward_bound_k (snd (product_lane P Q)) /\
   val_k P * val_k Q <= val_k (snd (product_lane P Q)).
 Proof.
 intros k P Q Hk Hp LP LQ FP FQ Kind Tst. subst k.
-destruct (M GenMul.product_lane_ok P Q (eq_sym LQ) Hk Hp FP FQ Kind Tst) as [L [F [B X]]].
+destruct (M IeeeUpwardKMulLane.product_lane_ok P Q (eq_sym LQ) Hk Hp FP FQ Kind Tst) as [L [F [B X]]].
 assert (U := bound_fin_exp _ B F).
 split; [exact L|]. split; [exact U|]. split; [exact B|]. exact (xle_exp _ _ U X).
 Qed.
@@ -228,7 +229,7 @@ Proof.
 intros p0 q0 ps qs Ep Eq P Q. destruct (exp_tail p0 ps Ep) as [Rp _].
 destruct (exp_tail q0 qs Eq) as [Rq _].
 rewrite (Rabs_pos_eq _ P) in Rp. rewrite (Rabs_pos_eq _ Q) in Rq.
-unfold GenMul.plus_kind_k. split; [exact P|]. split; [exact Q|]. split; assumption.
+unfold IeeeUpwardKMulLane.plus_kind_k. split; [exact P|]. split; [exact Q|]. split; assumption.
 Qed.
 
 Lemma minus_of_k : forall (p0 q0 : float) ps qs, upper_exp (p0 :: ps) -> upper_exp (q0 :: qs) ->
@@ -236,7 +237,7 @@ Lemma minus_of_k : forall (p0 q0 : float) ps qs, upper_exp (p0 :: ps) -> upper_e
 Proof.
 intros p0 q0 ps qs Ep Eq P Q. destruct (exp_tail p0 ps Ep) as [_ Np].
 destruct (exp_tail q0 qs Eq) as [_ Nq].
-unfold GenMul.minus_kind_k. split; [constructor; [exact P|exact Np]|].
+unfold IeeeUpwardKMulLane.minus_kind_k. split; [constructor; [exact P|exact Np]|].
 cbn [map]. constructor; [cbv beta; rewrite fneg_val; lra|].
 apply Forall_map. eapply Forall_impl; [|exact Nq]. intros a H. cbv beta in *. rewrite fneg_val. lra.
 Qed.
@@ -292,7 +293,7 @@ Qed.
 
 Lemma lexmax_sel : forall a b : list float, length a = length b ->
   lexmax a b = if lex_gt a b then a else b.
-Proof. intros a b L. unfold GenDefs.lexmax. exact (map_sel_combine (lex_gt a b) a b L). Qed.
+Proof. intros a b L. unfold UpwardKModel.lexmax. exact (map_sel_combine (lex_gt a b) a b L). Qed.
 
 Lemma lex_gt_iff : forall a b : list float, length a = length b -> fins a -> fins b ->
   (lex_gt a b = true <-> UpwardKRealInvariant.lexlt (map val b) (map val a)).
@@ -524,7 +525,7 @@ Definition mul_parts (k : nat) (XU XN YU YN ZU ZN : list float) : Prop :=
 Lemma upward_mul_k_parts : forall XU XN YU YN,
   let '(ZU, ZN) := upward_mul_k XU XN YU YN in mul_parts (length XU) XU XN YU YN ZU ZN.
 Proof.
-intros XU XN YU YN. unfold GenDefs.upward_mul_k. cbv zeta. rewrite !product2_eq. cbv beta iota.
+intros XU XN YU YN. unfold UpwardKModel.upward_mul_k. cbv zeta. rewrite !product2_eq. cbv beta iota.
 destruct (mul_special_k (length XU) (hd pzero XU) (hd pzero XN) (hd pzero YU) (hd pzero YN))
   as [su sn] eqn:Esp.
 cbv beta iota. unfold mul_parts. cbv zeta.
@@ -622,7 +623,7 @@ destruct bx, ax, dy, cy; cbn [IeeeUpward4MulWalk.sel_zz andb orb negb] in Z; try
 Qed.
 
 Theorem mul_k_main : forall (k : nat) (XU XN YU YN ZU ZN : list float),
-  (3 <= k)%nat -> (GenMul.prec_min_mul k <= prec)%Z ->
+  (3 <= k)%nat -> (IeeeUpwardKMulLane.prec_min_mul k <= prec)%Z ->
   length XU = k -> length XN = k -> length YU = k -> length YN = k ->
   upward_k XU XN -> upward_k YU YN -> mul_parts k XU XN YU YN ZU ZN ->
   let X := in_upward_k XU XN in
@@ -736,7 +737,7 @@ Definition sqr_parts (k : nat) (XU XN ZU ZN : list float) : Prop :=
 Lemma upward_sqr_k_parts : forall XU XN,
   let '(ZU, ZN) := upward_sqr_k XU XN in sqr_parts (length XU) XU XN ZU ZN.
 Proof.
-intros XU XN. unfold GenDefs.upward_sqr_k. cbv zeta. rewrite product2_eq. cbv beta iota.
+intros XU XN. unfold UpwardKModel.upward_sqr_k. cbv zeta. rewrite product2_eq. cbv beta iota.
 destruct (mul_special_k (length XU) (hd pzero XU) (hd pzero XN) (hd pzero XU) (hd pzero XN))
   as [su sn] eqn:Esp.
 cbv beta iota. unfold sqr_parts. cbv zeta.
@@ -777,7 +778,7 @@ Qed.
 
 (* Lane 0: M M is at least every x x. *)
 Lemma sqr_u_lane_k : forall (k : nat) (Ml : list float) (VXU VXN : R),
-  (3 <= k)%nat -> (GenMul.prec_min_mul k <= prec)%Z -> length Ml = k -> upper_exp Ml ->
+  (3 <= k)%nat -> (IeeeUpwardKMulLane.prec_min_mul k <= prec)%Z -> length Ml = k -> upper_exp Ml ->
   - VXN <= VXU -> VXU <= val_k Ml -> VXN <= val_k Ml ->
   fst (product_lane Ml Ml) = false ->
   length (snd (product_lane Ml Ml)) = k /\ upper_exp (snd (product_lane Ml Ml)) /\
@@ -805,7 +806,7 @@ Qed.
 
 (* Lane 1: minus m (-m) is at most every x x. *)
 Lemma sqr_n_lane_k : forall (k : nat) (az bz : bool) (xu0 xn0 : float) (xus xns : list float),
-  (3 <= k)%nat -> (GenMul.prec_min_mul k <= prec)%Z ->
+  (3 <= k)%nat -> (IeeeUpwardKMulLane.prec_min_mul k <= prec)%Z ->
   length (xu0 :: xus) = k -> length (xn0 :: xns) = k ->
   sgn az (val xn0) -> sgn bz (val xu0) ->
   upper_exp (xu0 :: xus) -> upper_exp (xn0 :: xns) ->
@@ -851,7 +852,7 @@ destruct az; [|destruct bz]; cbn [orb] in Sn |- *.
 Qed.
 
 Theorem sqr_k_main : forall (k : nat) (XU XN ZU ZN : list float),
-  (3 <= k)%nat -> (GenMul.prec_min_mul k <= prec)%Z ->
+  (3 <= k)%nat -> (IeeeUpwardKMulLane.prec_min_mul k <= prec)%Z ->
   length XU = k -> length XN = k -> upward_k XU XN -> sqr_parts k XU XN ZU ZN ->
   let X := in_upward_k XU XN in
   length ZU = k /\ length ZN = k /\
@@ -915,7 +916,7 @@ Definition num_parts (k : nat) (XU XN : list float) (t : float) (ZU ZN : list fl
 Lemma upward_mul_num_k_parts : forall XU XN t,
   let '(ZU, ZN) := upward_mul_num_k XU XN t in num_parts (length XU) XU XN t ZU ZN.
 Proof.
-intros XU XN t. unfold GenDefs.upward_mul_num_k. cbv zeta. rewrite product2_eq. cbv beta iota.
+intros XU XN t. unfold UpwardKModel.upward_mul_num_k. cbv zeta. rewrite product2_eq. cbv beta iota.
 destruct (mul_special_k (length XU) (hd pzero XU) (hd pzero XN)
             (if flt (fabs t) fpinf then t else fpinf)
             (if flt (fabs t) fpinf then (if feq t pzero then pzero else fneg t) else fpinf))
@@ -975,7 +976,7 @@ Qed.
 Lemma zeros_ratio : forall m prev, 0 <= prev -> ratio_tail prev (repeat pzero m).
 Proof.
 induction m as [|m IH]; intros prev P; [exact I|].
-cbn [repeat GenMul.ratio_tail]. change (val pzero) with 0. rewrite Rabs_R0.
+cbn [repeat IeeeUpwardKMulLane.ratio_tail]. change (val pzero) with 0. rewrite Rabs_R0.
 split; [lra|split; [|apply IH; lra]].
 assert (R := bpow_gt_0 radix2 (1 - prec)). nra.
 Qed.
@@ -1002,7 +1003,7 @@ assert (Pt : 0 <= val (fabs t)).
   rewrite V. apply Rabs_pos. }
 destruct (Rle_or_lt 0 (val p0)) as [P|N].
 - left. destruct (exp_tail p0 ps U) as [Rp _]. rewrite (Rabs_pos_eq _ P) in Rp.
-  unfold GenMul.plus_kind_k. split; [exact P|split; [exact Pt|split; [exact Rp|]]].
+  unfold IeeeUpwardKMulLane.plus_kind_k. split; [exact P|split; [exact Pt|split; [exact Rp|]]].
   exact (zeros_ratio m _ Pt).
 - right. destruct (exp_tail p0 ps U) as [_ Np]. split.
   + constructor; [cbv beta; lra|exact Np].
@@ -1010,7 +1011,7 @@ destruct (Rle_or_lt 0 (val p0)) as [P|N].
 Qed.
 
 Theorem num_k_main : forall (k : nat) (XU XN : list float) (t : float) (ZU ZN : list float),
-  (3 <= k)%nat -> (GenMul.prec_min_mul k <= prec)%Z ->
+  (3 <= k)%nat -> (IeeeUpwardKMulLane.prec_min_mul k <= prec)%Z ->
   length XU = k -> length XN = k -> upward_k XU XN -> num_parts k XU XN t ZU ZN ->
   let X := in_upward_k XU XN in
   let T := in_number_1 t in
@@ -1090,45 +1091,48 @@ End Kernel.
 
 (** * The theorems of the statements *)
 
-Theorem upward_mul_k_correct : GenMul.upward_mul_k_spec.
+Theorem upward_mul_k_correct : upward_mul_k_spec.
 Proof.
 intros prec emax Hp He nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const min_nl max_nl
   Hmin Hmax le0 Hle0 k XU XN YU YN Hk Hpm LXU LXN LYU LYN CX CY.
 generalize (upward_mul_k_parts prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const
               min_nl max_nl Hmin Hmax le0 Hle0 XU XN YU YN).
-destruct (GenDefs.upward_mul_k prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const
+destruct (UpwardKModel.upward_mul_k prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const
             min_nl max_nl le0 XU XN YU YN) as [ZU ZN].
 intros W. rewrite LXU in W.
 exact (mul_k_main prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const min_nl max_nl
-         Hmin Hmax le0 Hle0 k XU XN YU YN ZU ZN Hk Hpm LXU LXN LYU LYN CX CY W).
+         Hmin Hmax le0 Hle0 k XU XN YU YN ZU ZN Hk
+         (IeeeUpwardKMulLane.prec_min_mul_of prec k Hk Hpm) LXU LXN LYU LYN CX CY W).
 Qed.
 
-Theorem upward_sqr_k_correct : GenMul.upward_sqr_k_spec.
+Theorem upward_sqr_k_correct : upward_sqr_k_spec.
 Proof.
 intros prec emax Hp He nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const min_nl max_nl
   Hmin Hmax le0 Hle0 k XU XN Hk Hpm LXU LXN CX.
 generalize (upward_sqr_k_parts prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const
               min_nl max_nl Hmin Hmax le0 Hle0 XU XN).
-destruct (GenDefs.upward_sqr_k prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const
+destruct (UpwardKModel.upward_sqr_k prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const
             min_nl max_nl le0 XU XN) as [ZU ZN].
 intros W. rewrite LXU in W.
 exact (sqr_k_main prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const min_nl max_nl
-         Hmin Hmax le0 Hle0 k XU XN ZU ZN Hk Hpm LXU LXN CX W).
+         Hmin Hmax le0 Hle0 k XU XN ZU ZN Hk
+         (IeeeUpwardKMulLane.prec_min_mul_of prec k Hk Hpm) LXU LXN CX W).
 Qed.
 
 (* The product by a number has no sign test of its own: the helpers above are taken with the IEEE
    comparison with +0 (as IeeeUpward4MulNum.v does). *)
-Theorem upward_mul_num_k_correct : GenMul.upward_mul_num_k_spec.
+Theorem upward_mul_num_k_correct : upward_mul_num_k_spec.
 Proof.
 intros prec emax Hp He nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const min_nl max_nl
   Hmin Hmax k XU XN t Hk Hpm LXU LXN CX.
 generalize (upward_mul_num_k_parts prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
               nan_const min_nl max_nl Hmin Hmax (IeeeUpwardOperations.le0_cmp prec emax)
               (IeeeUpwardBits.le0_cmp_ok prec emax) XU XN t).
-destruct (GenDefs.upward_mul_num_k prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
+destruct (UpwardKModel.upward_mul_num_k prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs
             nan_const min_nl max_nl XU XN t) as [ZU ZN].
 intros W. rewrite LXU in W.
 exact (num_k_main prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs nan_const min_nl max_nl
          Hmin Hmax (IeeeUpwardOperations.le0_cmp prec emax) (IeeeUpwardBits.le0_cmp_ok prec emax)
-         k XU XN t ZU ZN Hk Hpm LXU LXN CX W).
+         k XU XN t ZU ZN Hk
+         (IeeeUpwardKMulLane.prec_min_mul_of prec k Hk Hpm) LXU LXN CX W).
 Qed.

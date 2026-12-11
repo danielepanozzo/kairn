@@ -28,7 +28,10 @@ the sum's relative to the result, and the product's relative to the result, whic
 near underflow but at results of ordinary size, and for the generic product from six limbs on
 ([Stage 2](#stage-2-the-width-bound)). The probe's README has the measurements behind this page
 (sections 13 to 17). This page was written before the work; where a later step changed or refuted
-it, the section says so, dated.
+it, the section says so, dated. *(Step G7a, 2026-12-11.)* Seven kernels of $k$ limbs, printed from
+one description for every $k$, are proved in the IEEE model for every $k$ (the products under a
+condition on the precision), and audited with the library's proofs
+([Every number of limbs](#every-number-of-limbs)).
 
 **What is decided, and by whom.** The owner's decisions are those numbered 1 to 24 in
 [Decisions](upward-multi.md#decisions) of the two-limb page; the three of 2026-12-09 that shape this
@@ -958,6 +961,115 @@ product's theorem (the slow path); the conversions' proof patterns (`IeeeUpward2
 predicates' (`IeeeUpward2Predicates.v`); the case table's proof (`mul_table_by_eq`), whose case
 analysis is on the heads' signs and does not depend on $k$; the lane lemmas' shape. What is new per
 size is the glue of each listing and the lanes' proofs on all values, with four limbs.
+
+## Every number of limbs
+
+*(Steps G1 to G4b and G7a, 2026-12-10 and 2026-12-11.)* The kernels above are proved one size at a
+time, on listings. The kernels of this section are proved **once for every number of limbs $k$**,
+in the IEEE model on all values, as one theorem each about a list of limbs of any length.
+
+**One description, printed twice.** `gen/kairn_gen/upward_generic.desc` writes the networks and the
+interval kernels once, with their loops over the limbs kept, in a small subset of Rocq's language
+(`gen/kairn_gen/glang.py`). The generator prints it as the Rocq model `proofs/gen/UpwardKModel.v`
+(functions recursive in the number of limbs, on lists of limbs) and as a C++ template of the kernels
+for any number of limbs $K \ge 2$, every loop unfolded by the compiler. From the same description
+it prints the statements (`proofs/gen/UpwardKStatements.v`), the audit
+(`proofs/gen/UpwardKAudit.v`) and the claims (`gen/claims_upward_k.json`;
+`gen/kairn_gen/upward_generic_proofs.py`), so the theorem a kernel carries comes from the same text
+as its code. `kairn-gen build` writes the Rocq files and the claims, and `kairn-gen check` compares
+them. The template is, at this version, an experiment (`experiments/upward-generic/`, its
+`GENERATOR.md`), printed by `kairn-gen generic`.
+
+### What is proved
+
+| Kernel | Statement | Theorem | Proved for |
+|---|---|---|---|
+| sum `upward_add_k` | `upward_add_k_spec` | `IeeeUpwardKSum.upward_add_k_correct` | $k \ge 2$, every precision |
+| difference `upward_sub_k` | `upward_sub_k_spec` | `IeeeUpwardKSum.upward_sub_k_correct` | $k \ge 2$, every precision |
+| negation `upward_neg_k` | `upward_neg_k_spec` | `IeeeUpwardKExact.upward_neg_k_correct` | $k \ge 2$, every precision |
+| sum with a number `upward_add_num_k` | `upward_add_num_k_spec` | `IeeeUpwardKSumNum.upward_add_num_k_correct` | $k \ge 2$, every precision |
+| product `upward_mul_k` | `upward_mul_k_spec` | `IeeeUpwardKMul.upward_mul_k_correct` | $k \ge 3$ and $4(k-1)^2 \le 2^p$ |
+| square `upward_sqr_k` | `upward_sqr_k_spec` | `IeeeUpwardKMul.upward_sqr_k_correct` | $k \ge 3$ and $4(k-1)^2 \le 2^p$ |
+| product by a number `upward_mul_num_k` | `upward_mul_num_k_spec` | `IeeeUpwardKMul.upward_mul_num_k_correct` | $k \ge 3$ and $4(k-1)^2 \le 2^p$ |
+
+Each statement is the four-limb statement of the same operation ([Stage
+1](#stage-1-soundness-at-k-4-and-every-k)) over two lists of one length $k$, with the lengths of the
+result added: for canonical operands, the result has $k$ limbs in each bound, is canonical (I1),
+empty exactly when an operand is (I2), contains every result on members (I3), and is bounded only
+where the exact range is within $\Omega$ (I5′); the negation is exact. They are soundness claims
+only, like the four-limb ones.
+
+The products' condition, $4(k-1)^2 \le 2^p$ (`prec_min_mul` in `IeeeUpwardKMulLane.v`), lets the
+proof bound the error of a lane's whole network at once; it holds in binary32 up to $k = 2049$ and
+in binary64 up to $k = 47\,453\,133$. It is sufficient, not necessary: at $k = 4$ it asks for
+precision 6, where the four-limb proof, which bounds each product on its own, asks for 4. A
+minimum precision of at most 24 bits is acceptable to the owner: "i only plan to use float and
+double". `upward_generic_proofs.proved(kernel, k, p)` and `max_k(kernel, p)` give the claims for a
+size and a precision, the numbers `gen/claims_upward_k.json` records per format.
+
+The audit (`proofs/gen/UpwardKAudit.v`) checks each theorem against its generated statement and
+prints its assumptions (the four allowed axioms); it then applies each theorem to binary64 and
+binary32 with $k$ left free, and each product's theorem at the numbers of limbs of the tests ($k$ =
+3, 5, 6 and 8) at both formats and at $k = 2049$ at binary32, where Rocq computes the conditions
+on $k$. The statement for every $k$ is the claim; the instances at fixed $k$ show that the
+condition holds at the sizes the tests run and that the largest size the claims give for binary32
+is the theorem's. The negative control `proofs/audit/UpwardKBoundary.v` writes the same term at
+$k = 2050$, which Rocq must refuse.
+
+### What is new to trust
+
+The kernels of one size (one, two and four limbs) are listings: each statement of a listing is
+printed once as a line of the Rocq model and once as a line of C++. The kernels of every size are
+printed from a description with loops, as Rocq functions that recurse on the list of limbs and as a
+C++ template whose recursions the compiler unfolds at a fixed $K$. The theorems are about the Rocq
+functions. That the C++ at a given $K$ computes what they compute rests on three things, each checked
+once for every kernel and every $K$, not once per kernel (the design note `GENERATOR.md`, section 2):
+
+- **The constructs of the description language.** About twenty: definitions and recursion on a list
+  or a number, sections with list variables, `let`, `match`, `if`, functions, tuples, the list
+  functions (`map`, `fold_left`, `nth`, ...), the operations of the model. Each has one meaning in
+  Rocq and one in C++, listed in one table: a recursion on a list is a chain of C++ functions at
+  decreasing lengths, fixed by the types; an `if` on a comparison of floats computes both values
+  and picks one per lane; a list function is a fixed expansion over the indices; each operation of
+  the model is one function of the C++ policy, as for the per-size kernels.
+- **The lane projection.** A kernel of the description computes on the two bounds of an interval at
+  once (the upper bound's limbs and the negated lower bound's). In Rocq it is printed bound by
+  bound, each operation on a pair once per bound; in C++ both bounds share a register and each
+  operation computes both. They agree because every operation of the C++ policy treats its two lanes
+  separately, the one fact about the policies the projection uses.
+- **The lazy lowering.** In C++ a value of a kernel is computed where it is first used, on the
+  path that uses it, so the slow paths (the guard's fallback, the products' special cases) run only
+  when taken, as functions kept out of line (`@cold`) behind barriers. Rocq computes every value.
+  The values have no side effects, so computing one later, or not at all where it is not used,
+  changes no result.
+
+And the fixed C++ part printed before the networks (the prelude): the policies of the operations,
+the list helpers and the barriers, on every product and every sign change (rules U4′ and U8, as for
+the per-size kernels). The generator's tests check the printed template against the generator's
+listings run by its interpreter, bit for bit, at $K$ = 2 to 8, and at $K = 4$ against the shipped
+four-limb kernels; they cover the sizes they run, and the table above covers every size.
+
+### What is not proved
+
+- **That the generic model at $k = 4$ computes what the shipped four-limb model computes.** Measured
+  only: both models run inside Rocq on pseudo-random operands of a format of 4 bits agree on every
+  state drawn (the sum with a number differs on 813 of 20 000 operands that are not states, where
+  the four-limb listing leaves out the operations on its zero limbs), and the C++ template gives the
+  shipped kernels' results bit for bit on the binary64 cases run. A proof would walk each listing as
+  the four-limb proofs do; it is not planned, and the shipped kernels of two and four limbs keep
+  their own proofs.
+- **Any width bound for the generic product**, and for the generic sum in the IEEE model: the
+  statements claim soundness only. The real-model bounds of [Stage 2](#stage-2-the-width-bound) are
+  about the sum for every $k$ and the product at three and four limbs, and the latter is false for
+  the generic product from six limbs.
+- **The products at $k = 2$**: at two limbs the network ends with one fast two-sum, not the chain
+  that makes the last pair normalized, and the proof does not cover it. The two-limb kernels have
+  their own proofs.
+- **`mul_special_k`, the product's slow path**, has no statement of its own: it is proved only as
+  part of the product (`upward_mul_k_correct`).
+- **The products below the precision condition.** No case failed at precision 2 up to $k = 8$ in the
+  experiment's tests; at precision 1 the product and the square fail at $k = 4$, as the four-limb
+  ones do.
 
 ## C++
 

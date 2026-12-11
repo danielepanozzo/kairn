@@ -201,3 +201,13 @@ theories/IeeeUpward4Sqr.v
 theories/IeeeUpward4MulNumLane.v
 theories/IeeeUpward4MulNumWalk.v
 theories/IeeeUpward4MulNum.v
+gen/UpwardKModel.v
+gen/UpwardKStatements.v
+theories/IeeeUpwardKSumNet.v
+theories/IeeeUpwardKSum.v
+theories/IeeeUpwardKSumNum.v
+theories/IeeeUpwardKExact.v
+theories/UpwardKMulSums.v
+theories/IeeeUpwardKMulNet.v
+theories/IeeeUpwardKMulLane.v
+theories/IeeeUpwardKMul.v

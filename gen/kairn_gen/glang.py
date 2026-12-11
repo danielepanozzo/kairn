@@ -18,7 +18,8 @@ note lists them, to be audited once):
 
 Nothing else parses. A Kernel is printed to Rocq lane by lane (each pair becomes its two lanes, an
 operation on pairs one operation per lane), which is the only translation that is not a
-pretty-printing; the tests check the result against the hand-written model (parsing both).
+pretty-printing; the proofs of the kernels are proved on the printed model (proofs/gen/UpwardKModel.v,
+upward_generic_proofs.py), and the tests check that it parses back to the projection.
 
 The module has three parts: the parser (tokens, the AST), the type checker (types, and the three
 kinds of booleans: static ones on nats, masks on floats, a kernel's scalars), and the Rocq printer.
@@ -81,8 +82,8 @@ def tokens(text, path='<description>'):
 
 
 # ---------------------------------------------------------------------------------------------
-# The AST. Nodes compare by structure (the tests compare the printed model with the hand-written
-# one so); the types the checker finds are kept apart (Checker.types, by id of node).
+# The AST. Nodes compare by structure (the tests compare the printed model, parsed again, with the
+# projection so); the types the checker finds are kept apart (Checker.types, by id of node).
 
 @dataclass(eq=True)
 class Var:
@@ -747,7 +748,7 @@ def show(t):
 
 
 # The operations of the IEEE model: name -> (arity, result: 'float' or 'mask'). Their meaning is
-# the Notation of the Rocq header (upward_generic.ROCQ_HEADER) and the policy's function of the C++
+# the Notation of the Rocq model (upward_generic_proofs.NOTATIONS) and the policy's function of the C++
 # prelude (glang_cpp.OPS): the design note's table, audited once.
 OPS = {
     'add_ru': (2, 'float'), 'sub_ru': (2, 'float'), 'mul_ru': (2, 'float'),
@@ -1558,7 +1559,7 @@ def project(items, checker):
 
 # ---------------------------------------------------------------------------------------------
 # The Rocq printer: a pretty-printer of the projected items (layout only: the tests parse what it
-# prints and compare the AST with the description's projection and with the hand-written model).
+# prints and compare the AST with the description's projection).
 
 LEVEL = {'::': 60, '++': 60, '-': 50, '&&': 40}
 RIGHT = {'::', '++'}

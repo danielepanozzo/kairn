@@ -12,6 +12,20 @@ the probe the owner decided, the same day, "Start, proof first": the product for
 first (steps G1 to G3, here), the generator's printing for any K in parallel (step G4, elsewhere),
 the type, the arrays and the documentation only once the product is proved.
 
+**Moved (step G7a, 2026-12-11).** The proofs of this probe are now part of the library's proofs,
+built and audited by `make -C proofs`, under the names of [G7A-NAMES.md](G7A-NAMES.md): the model is
+printed from the description by `kairn-gen build` as `proofs/gen/UpwardKModel.v`, with the
+statements (`UpwardKStatements.v`, which replace the hand-written ones of `GenSumKernel.v`,
+`GenSumNum.v` and `GenMul.v`), the audit (`UpwardKAudit.v`, which replaces `GenAudit.v`) and the
+claims (`gen/claims_upward_k.json`); `rocq/GenSum.v` to `rocq/GenMulKernel.v` are
+`proofs/theories/IeeeUpwardKSumNet.v` to `IeeeUpwardKMul.v`, and the negation has a statement and a
+theorem (`IeeeUpwardKExact.v`). The hand-written model `rocq/GenDefs.v` is removed: the proofs
+compile on the printed model itself, so the conversion check that compared the two
+(`printed/GenDefsSame.v`, `printed/check_rocq.sh`) is removed too. What stays in `rocq/` are the
+comparisons with the shipped models (`GenCheck*.v`, now on `Kairn.Gen.UpwardKModel`). The text
+below is the probe's, as it was; the files it names under `rocq/` are where the table of
+[G7A-NAMES.md](G7A-NAMES.md) says.
+
 Every claim carries one label: *machine-checked* (a Rocq 9.0.1 + Flocq 4.2.2 theorem in `rocq/`,
 its axioms printed by `rocq/GenAudit.v`), *Admitted* (stated in Rocq, not proved: listed in
 [The Admitted](#the-admitted)), *measured* (computed by a program here, on the cases said), or

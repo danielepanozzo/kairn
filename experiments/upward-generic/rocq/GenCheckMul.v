@@ -1,5 +1,5 @@
 (* GenCheckBase.v's comparisons of the products at k = 4: the generic upward_mul_k and
-   upward_sqr_k (GenDefs.v) against the shipped upward_mul_4 and upward_sqr_4
+   upward_sqr_k (UpwardKModel.v) against the shipped upward_mul_4 and upward_sqr_4
    (proofs/gen/Upward4Model.v), on 5000 pseudo-random operands each. The result: the number of
    cases that disagree and the first seed that does (README.md, question 1). *)
 From Stdlib Require Import ZArith List.

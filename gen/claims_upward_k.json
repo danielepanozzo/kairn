@@ -1,0 +1,201 @@
+{
+  "description": "gen/kairn_gen/upward_generic.desc",
+  "model": "proofs/gen/UpwardKModel.v",
+  "kernels": [
+    {
+      "name": "upward_add_k",
+      "entry": "add",
+      "ieee_status": "proved",
+      "statement": {
+        "file": "proofs/gen/UpwardKStatements.v",
+        "name": "upward_add_k_spec"
+      },
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardKSum.v",
+        "name": "upward_add_k_correct"
+      },
+      "min_k": 2,
+      "precision": null,
+      "formats": {
+        "binary64": {
+          "prec": 53,
+          "emax": 1024,
+          "max_k": null
+        },
+        "binary32": {
+          "prec": 24,
+          "emax": 128,
+          "max_k": null
+        }
+      }
+    },
+    {
+      "name": "upward_sub_k",
+      "entry": "sub",
+      "ieee_status": "proved",
+      "statement": {
+        "file": "proofs/gen/UpwardKStatements.v",
+        "name": "upward_sub_k_spec"
+      },
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardKSum.v",
+        "name": "upward_sub_k_correct"
+      },
+      "min_k": 2,
+      "precision": null,
+      "formats": {
+        "binary64": {
+          "prec": 53,
+          "emax": 1024,
+          "max_k": null
+        },
+        "binary32": {
+          "prec": 24,
+          "emax": 128,
+          "max_k": null
+        }
+      }
+    },
+    {
+      "name": "upward_neg_k",
+      "entry": "neg",
+      "ieee_status": "proved",
+      "statement": {
+        "file": "proofs/gen/UpwardKStatements.v",
+        "name": "upward_neg_k_spec"
+      },
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardKExact.v",
+        "name": "upward_neg_k_correct"
+      },
+      "min_k": 2,
+      "precision": null,
+      "formats": {
+        "binary64": {
+          "prec": 53,
+          "emax": 1024,
+          "max_k": null
+        },
+        "binary32": {
+          "prec": 24,
+          "emax": 128,
+          "max_k": null
+        }
+      }
+    },
+    {
+      "name": "upward_add_num_k",
+      "entry": "add_num",
+      "ieee_status": "proved",
+      "statement": {
+        "file": "proofs/gen/UpwardKStatements.v",
+        "name": "upward_add_num_k_spec"
+      },
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardKSumNum.v",
+        "name": "upward_add_num_k_correct"
+      },
+      "min_k": 2,
+      "precision": null,
+      "formats": {
+        "binary64": {
+          "prec": 53,
+          "emax": 1024,
+          "max_k": null
+        },
+        "binary32": {
+          "prec": 24,
+          "emax": 128,
+          "max_k": null
+        }
+      }
+    },
+    {
+      "name": "upward_mul_k",
+      "entry": "mul",
+      "ieee_status": "proved",
+      "statement": {
+        "file": "proofs/gen/UpwardKStatements.v",
+        "name": "upward_mul_k_spec"
+      },
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardKMul.v",
+        "name": "upward_mul_k_correct"
+      },
+      "min_k": 3,
+      "precision": "4 * (k - 1)^2 <= 2^prec",
+      "formats": {
+        "binary64": {
+          "prec": 53,
+          "emax": 1024,
+          "max_k": 47453133
+        },
+        "binary32": {
+          "prec": 24,
+          "emax": 128,
+          "max_k": 2049
+        }
+      }
+    },
+    {
+      "name": "upward_mul_num_k",
+      "entry": "mul_num",
+      "ieee_status": "proved",
+      "statement": {
+        "file": "proofs/gen/UpwardKStatements.v",
+        "name": "upward_mul_num_k_spec"
+      },
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardKMul.v",
+        "name": "upward_mul_num_k_correct"
+      },
+      "min_k": 3,
+      "precision": "4 * (k - 1)^2 <= 2^prec",
+      "formats": {
+        "binary64": {
+          "prec": 53,
+          "emax": 1024,
+          "max_k": 47453133
+        },
+        "binary32": {
+          "prec": 24,
+          "emax": 128,
+          "max_k": 2049
+        }
+      }
+    },
+    {
+      "name": "upward_sqr_k",
+      "entry": "sqr",
+      "ieee_status": "proved",
+      "statement": {
+        "file": "proofs/gen/UpwardKStatements.v",
+        "name": "upward_sqr_k_spec"
+      },
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardKMul.v",
+        "name": "upward_sqr_k_correct"
+      },
+      "min_k": 3,
+      "precision": "4 * (k - 1)^2 <= 2^prec",
+      "formats": {
+        "binary64": {
+          "prec": 53,
+          "emax": 1024,
+          "max_k": 47453133
+        },
+        "binary32": {
+          "prec": 24,
+          "emax": 128,
+          "max_k": 2049
+        }
+      }
+    }
+  ],
+  "without_statement": [
+    {
+      "name": "mul_special_k",
+      "why": "the slow path of upward_mul_k (heads that are not finite, or a product beyond the range): proved only as part of upward_mul_k_correct"
+    }
+  ]
+}

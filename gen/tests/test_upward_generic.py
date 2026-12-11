@@ -1,14 +1,18 @@
 """The round-up interval for any number of limbs printed from one description (step G4 of the
 generic-k work, experiments/upward-generic/GENERATOR.md): gen/kairn_gen/upward_generic.desc in the
-language of glang.py, printed as the Rocq model (glang.print_rocq) and as a C++ template
-(glang_cpp.py), both under experiments/upward-generic/printed/. Nothing here is shipped.
+language of glang.py, printed as the Rocq model proofs/gen/UpwardKModel.v with its statements, audit
+and claims (upward_generic_proofs.py, written by kairn-gen build) and as a C++ template
+(glang_cpp.py, under experiments/upward-generic/printed/).
 
 - The language: the parser, the checker and the printer of Rocq on small descriptions, and their
   refusals (each with its line).
-- The Rocq model: the printed GenDefs.v is, definition for definition, the hand-written model of the
-  probe (experiments/upward-generic/rocq/GenDefs.v, compared as syntax trees), every definition but the
-  one it adds (upward_mul_num_k); printing then parsing gives the same trees; the printed files are
-  those `kairn-gen generic` writes.
+- The Rocq model: printing then parsing gives the same trees; the printed template is the one
+  `kairn-gen generic` writes.
+- The proof files: a statement for every kernel of the template's entries but the slow path, each
+  with the variables its kernel takes in the model; the audit checks exactly THEOREMS, at both
+  formats, and the products at the tested k and at binary32's largest k (the one the hand-written
+  negative control proofs/audit/UpwardKBoundary.v pairs with the next, refused); the claims and
+  proved/max_k agree.
 - The C++ template: no loop (every recursion on a list a recursion on its length, a template argument;
   every map and fold a pack expansion), each product behind its opaque barrier (rule U8), each sign
   change behind a barrier, the cold functions, the pin and the barriers of the entry points (rule U4'),
@@ -18,15 +22,15 @@ language of glang.py, printed as the Rocq model (glang.print_rocq) and as a C++ 
   template with (test_upward_generic_cxx.py) are the module's networks.
 """
 import dataclasses
+import json
 import os
 import random
 import re
 import unittest
 
 import common
-from kairn_gen import glang, interp, ir, upward_generic, upward_k
+from kairn_gen import glang, interp, ir, upward_generic, upward_generic_proofs, upward_k
 
-HAND = os.path.join(common.ROOT, 'experiments', 'upward-generic', 'rocq', 'GenDefs.v')
 OPS = ('add', 'sub', 'neg', 'add_num', 'mul', 'mul_num', 'sqr', 'mul_special')
 
 
@@ -112,20 +116,17 @@ class RocqModel(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.items, cls.checker = upward_generic.load()
-        cls.printed = upward_generic.rocq_model(cls.items, cls.checker)
+        cls.printed = upward_generic_proofs.model(cls.items, cls.checker)
 
-    def test_the_hand_written_model(self):
-        """The printed model, definition for definition, is the hand-written one of the probe (G1's,
-        upward_mul_num_k included), in the same sections and order."""
-        def defs(text, path):
-            out = []
-            for sec, d in glang.definitions(glang.parse(text, path, lenient=True)):
-                out.append((tuple(sec), getattr(d, 'name', None), d))
-            return out
-        printed = defs(self.printed, 'printed GenDefs.v')
-        hand = defs(read(HAND), HAND)
-        self.assertEqual(printed, hand)
-        self.assertGreaterEqual(len(hand), 46)
+    def test_the_model_file(self):
+        """proofs/gen/UpwardKModel.v is the projection, parsed back with its header skipped, every
+        definition in the order of the description."""
+        printed = glang.definitions(glang.parse(self.printed, 'UpwardKModel.v', lenient=True))
+        proj = glang.definitions(glang.project(self.items, self.checker))
+        self.assertEqual([getattr(d, 'name', None) for _, d in printed],
+                         [getattr(d, 'name', None) for _, d in proj])
+        self.assertGreaterEqual(len(printed), 46)
+        self.assertTrue(self.printed.startswith(upward_generic_proofs.HEADER + '\n'))
 
     def test_print_then_parse(self):
         """The printed Rocq parsed again: the same trees (the printer's parentheses and layout; an
@@ -138,7 +139,8 @@ class RocqModel(unittest.TestCase):
         self.assertEqual(plain(glang.definitions(glang.parse(out, '<printed>'))), plain(glang.definitions(proj)))
 
     def test_the_printed_files_are_fresh(self):
-        """experiments/upward-generic/printed holds what kairn-gen generic writes."""
+        """experiments/upward-generic/printed holds what kairn-gen generic writes (the template; the
+        Rocq files are kairn-gen build's, which test_check.py compares)."""
         for rel, text in upward_generic.outputs(common.ROOT).items():
             with self.subTest(rel=rel):
                 self.assertEqual(read(os.path.join(common.ROOT, rel)), text,
@@ -267,6 +269,124 @@ class CxxTemplate(unittest.TestCase):
         sel_nf takes a z of its own."""
         add_num = self.member('upward_add_num_k')
         self.assertIn('auto z_1)', add_num)
+
+
+class ProofFiles(unittest.TestCase):
+    """proofs/gen/UpwardKStatements.v, UpwardKAudit.v and gen/claims_upward_k.json."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.files = upward_generic_proofs.outputs()
+        cls.statements = cls.files[upward_generic_proofs.STATEMENTS_PATH]
+        cls.audit = cls.files[upward_generic_proofs.AUDIT_PATH]
+        cls.claims = json.loads(cls.files[upward_generic_proofs.CLAIMS_PATH])
+        cls.vars = upward_generic_proofs.variables()
+
+    def test_a_statement_per_entry(self):
+        """Every entry of the template has a statement, but the slow path mul_special, whose reason
+        the claims give; each statement applies its kernel to the variables the model gives it."""
+        P = upward_generic_proofs
+        entries = {k for _, k, _, _ in upward_generic.ENTRIES}
+        self.assertEqual(set(P.THEOREMS) | set(P.WITHOUT_STATEMENT), entries)
+        self.assertEqual(set(P.THEOREMS) & set(P.WITHOUT_STATEMENT), set())
+        for name in P.THEOREMS:
+            with self.subTest(name=name):
+                self.assertEqual(self.statements.count(f'Definition {name}_spec : Prop :='), 1)
+                body = self.statements.split(f'Definition {name}_spec : Prop :=')[1].split('\n\n')[0]
+                call = re.search(rf"UpwardKModel\.{name} prec emax (.*?) in\n", body, re.S).group(1).split()
+                self.assertEqual(tuple(call[:len(self.vars[name])]), self.vars[name])
+        self.assertNotIn('mul_special_k_spec', self.statements)
+        self.assertEqual([k['name'] for k in self.claims['without_statement']], ['mul_special_k'])
+
+    def test_the_variables(self):
+        """The variables of the kernels, as the hand-written statements of the probe bound them."""
+        v = self.vars
+        nans = ('nan_plus', 'nan_minus', 'nan_mult', 'nan_fma', 'nan_opp', 'nan_abs', 'nan_const')
+        self.assertEqual(v['upward_add_k'], ('nan_plus', 'nan_minus', 'nan_abs', 'min_nl', 'max_nl'))
+        self.assertEqual(v['upward_sub_k'], v['upward_add_k'])
+        self.assertEqual(v['upward_neg_k'], ())
+        self.assertEqual(v['upward_add_num_k'],
+                         ('nan_plus', 'nan_minus', 'nan_opp', 'nan_abs', 'min_nl', 'max_nl'))
+        self.assertEqual(v['upward_mul_k'], nans + ('min_nl', 'max_nl', 'le0'))
+        self.assertEqual(v['upward_sqr_k'], v['upward_mul_k'])
+        self.assertEqual(v['upward_mul_num_k'], nans + ('min_nl', 'max_nl'))
+
+    def test_the_conditions(self):
+        """The sums and the negation for k >= 2, the products for k >= 3 under the precision
+        condition: in each statement, as the claims say."""
+        for c in upward_generic_proofs.CLAIMS:
+            with self.subTest(name=c.name):
+                body = self.statements.split(f'Definition {c.name}_spec : Prop :=')[1].split('\n\n')[0]
+                self.assertIn(f'({c.min_k} <= k)%nat ->', body)
+                self.assertEqual(upward_generic_proofs.PRECISION_ROCQ in body, c.precision)
+                self.assertEqual(c.precision, c.op in ('*', 'sqr'))
+
+    def test_the_audit(self):
+        """The audit checks exactly the theorems of THEOREMS against their statements, each at both
+        formats; each product at the tested k at both formats and at 2049 at binary32 only."""
+        P = upward_generic_proofs
+        audited = re.findall(r'^Definition (\w+)_audit : (\w+)_spec :=\s+(\S+)\.$', self.audit, re.M)
+        self.assertEqual(len(audited), len(P.THEOREMS))
+        for name, spec, thm in audited:
+            self.assertEqual(name, spec)
+            path, t = P.THEOREMS[name].split()
+            self.assertEqual(thm, f'{os.path.basename(path)[:-2]}.{t}')
+            self.assertIn(f'Print Assumptions {thm}.', self.audit)
+        defined = re.findall(r'^Definition (\w+) :=', self.audit, re.M)
+        printed = re.findall(r'^Print Assumptions (\w+)\.$', self.audit, re.M)
+        self.assertEqual(defined, printed)
+        want = []
+        for c in P.CLAIMS:
+            want += [f'{c.name}_binary64', f'{c.name}_binary32']
+            if c.precision:
+                want += [f'{c.name}_binary64_{k}' for k in P.TESTED_K]
+                want += [f'{c.name}_binary32_{k}' for k in P.TESTED_K + (2049,)]
+        self.assertEqual(defined, want)
+        self.assertNotRegex(self.audit, r'\b(Admitted|admit|Axiom|Parameter)\b')
+
+    def test_the_negative_control(self):
+        """proofs/audit/UpwardKBoundary.v: the audit's instance at k = 2049, binary32, word for word,
+        and under Fail the same at k = 2050."""
+        P = upward_generic_proofs
+        c = P.claim('mul')
+        text = read(os.path.join(common.ROOT, 'proofs', 'audit', 'UpwardKBoundary.v'))
+        at = {k: '\n'.join(P._instance(c, self.vars[c.name], 'binary32', 24, 128, k)[:-1])
+              for k in (2049, 2050)}
+        self.assertIn(at[2049], self.audit)
+        self.assertIn('\n' + at[2049] + '\n', text)
+        self.assertIn('\nFail ' + at[2050] + '\n', text)
+
+    def test_proved_and_max_k(self):
+        """proved and max_k: the boundary of each format, the kernels by name or entry, and the
+        claims' formats."""
+        P = upward_generic_proofs
+        self.assertEqual(P.max_k('mul', 24), 2049)
+        self.assertEqual(P.max_k('upward_sqr_k', 53), 47453133)
+        self.assertIsNone(P.max_k('add', 53))
+        for kernel in ('mul', 'sqr', 'mul_num'):
+            for prec in (6, 24, 53):
+                m = P.max_k(kernel, prec)
+                self.assertTrue(P.proved(kernel, m, prec))
+                self.assertFalse(P.proved(kernel, m + 1, prec))
+                self.assertLessEqual(4 * (m - 1) ** 2, 2 ** prec)
+                self.assertGreater(4 * m ** 2, 2 ** prec)
+            self.assertFalse(P.proved(kernel, 2, 53))
+            self.assertTrue(P.proved(kernel, 4, 6))
+            self.assertFalse(P.proved(kernel, 4, 5))
+        for kernel in ('add', 'sub', 'neg', 'add_num'):
+            self.assertTrue(P.proved(kernel, 2, 1))
+            self.assertTrue(P.proved(kernel, 10 ** 9, 24))
+            self.assertFalse(P.proved(kernel, 1, 53))
+        self.assertFalse(P.proved('mul_special', 4, 53))
+        self.assertFalse(P.proved('mul_special_k', 4, 53))
+        for k in self.claims['kernels']:
+            c = P.claim(k['name'])
+            self.assertEqual(P.ENTRIES[k['entry']], k['name'])
+            self.assertEqual(k['ieee_theorem']['file'] + ' ' + k['ieee_theorem']['name'], c.theorem)
+            self.assertEqual(k['min_k'], c.min_k)
+            for fmt, p, _ in P.FORMATS:
+                self.assertEqual(k['formats'][fmt]['max_k'], P.max_k(c.name, p))
+                self.assertEqual(k['formats'][fmt]['prec'], p)
 
 
 class ListingsAtEveryK(unittest.TestCase):

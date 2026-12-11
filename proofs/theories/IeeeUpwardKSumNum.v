@@ -1,38 +1,20 @@
 (* The sum of the round-up interval of k limbs and a number t, in the IEEE model, for EVERY
-   k >= 2 (experiments/upward-generic/README.md, question 2): the generic model computes the sum
+   k >= 2 (docs/developer/design/upward-k.md, "Every number of limbs"): the model computes the sum
    with the expansions (t, +0, ..., +0) and (-t, +0, ..., +0), which are bounds when t is finite,
-   so the interval sum (GenSumKernel.add_lane_ok) gives it; a t that is not finite is the whole
-   line, as in the generated four-limb statement upward_add_num_4_spec, whose shape
-   upward_add_num_k_spec takes over lists. A probe: nothing here is part of the library's
-   build. *)
+   so the interval sum (IeeeUpwardKSum.add_lane_ok) gives it; a t that is not finite is the whole
+   line. The theorem is the generated statement upward_add_num_k_spec
+   (proofs/gen/UpwardKStatements.v). *)
 From Stdlib Require Import Reals ZArith List Bool Lia Lra.
 From Flocq Require Import Core Binary.
 From Kairn Require Import IeeeVocabulary IeeeExt IeeeDirected IeeeInterval1 IeeeIntervalVocabulary.
 From Kairn Require Import IeeeUpwardVocabulary IeeeUpwardVocabulary2 IeeeUpwardVocabularyK.
 From Kairn Require Import IeeeUpwardMax IeeeUpwardOps IeeeUpwardKFacts.
 From Kairn Require IeeeOperations IeeeUpwardOperations IeeeUpward4SumSteps IeeeUpward4SumLane.
-From UG Require GenDefs GenSum GenSumKernel.
+From Kairn.Gen Require UpwardKModel.
+From Kairn.Gen Require Import UpwardKStatements.
+From Kairn Require IeeeUpwardKSumNet IeeeUpwardKSum.
 Import ListNotations.
 Open Scope R_scope.
-
-Definition upward_add_num_k_spec : Prop :=
-  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
-         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
-         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax)
-         (min_nl max_nl : binary_float prec emax -> binary_float prec emax -> binary_float prec emax)
-         (min_nl_ok_ : IeeeUpwardOperations.min_nl_ok prec emax min_nl)
-         (max_nl_ok_ : IeeeUpwardOperations.max_nl_ok prec emax max_nl),
-  forall (k : nat) (XU XN : list (binary_float prec emax)) (t : binary_float prec emax),
-  (2 <= k)%nat -> length XU = k -> length XN = k -> upward_k XU XN ->
-  let '(ZU, ZN) := GenDefs.upward_add_num_k prec emax nan_plus nan_minus nan_opp nan_abs min_nl max_nl
-                     XU XN t in
-  let X := in_upward_k XU XN in
-  let T := in_number_1 t in
-  length ZU = k /\ length ZN = k /\
-  upward_k ZU ZN /\
-  (upward_empty_k ZU ZN <-> upward_empty_k XU XN) /\
-  (forall x t' : R, X x -> T t' -> in_upward_k ZU ZN (x + t')) /\
-  (upward_bounded_k ZU ZN -> forall z : R, range_2 Rplus X T z -> Rabs z <= omega prec emax).
 
 Section Num.
 Variable prec emax : Z.
@@ -65,11 +47,11 @@ assert (M : map (fun a : float => if negb (Rlt_bool (Rabs (val t)) Om) then pzer
 { clear. induction n as [|n IH]; [reflexivity|]. cbn [repeat map]. rewrite IH.
   destruct (negb _); reflexivity. }
 destruct (S4 IeeeUpward4SumSteps.specials_k (val t) t (repeat pzero n) _ F
-            (S4 GenSum.fins_zeros n) (S4 GenSum.nps_zeros n)
-            ltac:(rewrite (S4 GenSum.vk_cons), (S4 GenSum.vk_zeros); lra)
-            (fun _ => S4 GenSum.ru_pairs_zeros t n) eq_refl) as [B _].
+            (S4 IeeeUpwardKSumNet.fins_zeros n) (S4 IeeeUpwardKSumNet.nps_zeros n)
+            ltac:(rewrite (S4 IeeeUpwardKSumNet.vk_cons), (S4 IeeeUpwardKSumNet.vk_zeros); lra)
+            (fun _ => S4 IeeeUpwardKSumNet.ru_pairs_zeros t n) eq_refl) as [B _].
 rewrite M in B. split; [exact B|].
-rewrite (xval_k_fin prec emax t _ F), (S4 GenSum.vk_cons), (S4 GenSum.vk_zeros). f_equal. ring.
+rewrite (xval_k_fin prec emax t _ F), (S4 IeeeUpwardKSumNet.vk_cons), (S4 IeeeUpwardKSumNet.vk_zeros). f_equal. ring.
 Qed.
 
 Lemma zeros_true : forall (l : list float), Forall (fun a => zero a) (map (fun _ => pzero) l).
@@ -105,19 +87,19 @@ Theorem upward_add_num_k_correct : upward_add_num_k_spec.
 Proof.
 intros prec emax Hp He nan_plus nan_minus nan_opp nan_abs min_nl max_nl Hmin Hmax k XU XN t
   Hk LXU LXN CX.
-unfold GenDefs.upward_add_num_k. cbv zeta. rewrite LXU.
-rewrite (GenSumKernel.upward_add_k_lanes prec emax nan_plus nan_minus nan_abs min_nl max_nl Hmin Hmax).
+unfold UpwardKModel.upward_add_num_k. cbv zeta. rewrite LXU.
+rewrite (IeeeUpwardKSum.upward_add_k_lanes prec emax nan_plus nan_minus nan_abs min_nl max_nl Hmin Hmax).
 set (tu := t :: repeat (IeeeOperations.pzero prec emax) (Nat.pred k)).
 set (tn := IeeeOperations.neg prec emax nan_opp t :: repeat (IeeeOperations.pzero prec emax) (Nat.pred k)).
 assert (Ltu : length tu = k) by (unfold tu; cbn [length]; rewrite repeat_length; lia).
 assert (Ltn : length tn = k) by (unfold tn; cbn [length]; rewrite repeat_length; lia).
-destruct (GenSumKernel.add_lane_ok prec emax nan_plus nan_minus nan_abs min_nl max_nl Hmin Hmax XU tu
+destruct (IeeeUpwardKSum.add_lane_ok prec emax nan_plus nan_minus nan_abs min_nl max_nl Hmin Hmax XU tu
             ltac:(lia) ltac:(lia)) as [LU [NU BU]].
-destruct (GenSumKernel.add_lane_ok prec emax nan_plus nan_minus nan_abs min_nl max_nl Hmin Hmax XN tn
+destruct (IeeeUpwardKSum.add_lane_ok prec emax nan_plus nan_minus nan_abs min_nl max_nl Hmin Hmax XN tn
             ltac:(lia) ltac:(lia)) as [LN [NN BN]].
 revert LU NU BU LN NN BN.
-generalize (GenDefs.add_lane prec emax nan_plus nan_minus nan_abs min_nl max_nl XU tu)
-           (GenDefs.add_lane prec emax nan_plus nan_minus nan_abs min_nl max_nl XN tn).
+generalize (UpwardKModel.add_lane prec emax nan_plus nan_minus nan_abs min_nl max_nl XU tu)
+           (UpwardKModel.add_lane prec emax nan_plus nan_minus nan_abs min_nl max_nl XN tn).
 intros ZU ZN LU NU BU LN NN BN.
 destruct XU as [|xu xus]; [cbn in LXU; lia|]. destruct XN as [|xn xns]; [cbn in LXN; lia|].
 destruct ZU as [|zu zus]; [cbn in LU; lia|]. destruct ZN as [|zn zns]; [cbn in LN; lia|].

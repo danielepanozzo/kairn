@@ -1,12 +1,12 @@
 """The round-up interval of k limbs for every k, printed from one description (step G4 of the
 generic-k work; experiments/upward-generic/GENERATOR.md): upward_generic.desc, in the language of
-glang.py, printed as the Rocq model (GenDefs.v, the networks recursive in the number of limbs) and as
-the C++ template of the kernels for any K (glang_cpp.py), both under experiments/upward-generic/printed/.
+glang.py, printed as the C++ template of the kernels for any K (glang_cpp.py), under
+experiments/upward-generic/printed/. The same description is printed as the Rocq model, with the
+statements, the audit and the claims (upward_generic_proofs.py, written by `kairn-gen build`).
 
-Nothing here is part of the library or of `kairn-gen build`: `kairn-gen generic` writes the two
-files, `kairn-gen generic --check` compares them with what is committed, and the tests
-(gen/tests/test_upward_generic*.py) check the model against the hand-written one and the template
-against the listings of upward_k.py at every k through the interpreter.
+`kairn-gen generic` writes the template, `kairn-gen generic --check` compares it with what is
+committed, and the tests (gen/tests/test_upward_generic*.py) check the template against the listings
+of upward_k.py at every k through the interpreter.
 """
 import os
 
@@ -16,68 +16,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DESCRIPTION = os.path.join(HERE, 'upward_generic.desc')
 PRELUDE = os.path.join(HERE, 'upward_generic_prelude.hpp')
 OUT_DIR = os.path.join('experiments', 'upward-generic', 'printed')
-ROCQ_OUT = os.path.join(OUT_DIR, 'GenDefs.v')
 CXX_OUT = os.path.join(OUT_DIR, 'upward_generic_printed.hpp')
-SAME_OUT = os.path.join(OUT_DIR, 'GenDefsSame.v')
-HAND = 'experiments/upward-generic/rocq/GenDefs.v'
 MODULE = 'gen/kairn_gen/upward_generic.py'
-
-# The meaning of the description's operations in Rocq: the section variables of the IEEE model and
-# a Notation per operation (glang.OPS; the C++ meaning is glang_cpp.OPS and the prelude's policies).
-ROCQ_HEADER = """\
-(* The round-up interval of k limbs in the IEEE model, for every k: printed by {module} from
-   gen/kairn_gen/upward_generic.desc (do not edit: change the description and run
-   python3 gen/kairn-gen generic). The networks and the kernels as Rocq functions recursive in the
-   number of limbs (lists of floats), operation for operation those of gen/kairn_gen/upward_k.py;
-   each Kernel of the description printed lane by lane (glang.py, "The projection"). The same
-   description is printed as the C++ template upward_generic_printed.hpp (glang_cpp.py).
-
-   The operations are those of the generated models (IeeeUpwardOperations.v, IeeeOperations.v):
-   add_ru, sub_ru, mul_ru, fma_ru, fms_ru (rounded upward, overflow included), min_nl and max_nl
-   (variables with the properties min_nl_ok and max_nl_ok in the proofs), abs, neg, lt, le, eq,
-   the constants +0, +inf and Omega (cmax), and selects (if b then x else y). Every definition is
-   that of the hand-written model of the probe, experiments/upward-generic/rocq/GenDefs.v (the
-   tests compare the two; check_rocq.sh checks them equal by conversion and compiles the proofs on
-   this model). *)
-From Stdlib Require Import Reals ZArith List Bool.
-From Flocq Require Import Core Binary.
-From Kairn Require Import IeeeVocabulary.
-From Kairn Require IeeeOperations IeeeUpwardOperations.
-Import ListNotations.
-
-Section GenDefs.
-Variable prec emax : Z.
-Context {{prec_gt_0_ : Prec_gt_0 prec}}.
-Context {{prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax}}.
-
-Notation float := (binary_float prec emax).
-Notation nan_of := {{x : float | is_nan prec emax x = true}}.
-Variable nan_plus nan_minus nan_mult : float -> float -> nan_of.
-Variable nan_fma : float -> float -> float -> nan_of.
-Variable nan_opp nan_abs : float -> nan_of.
-Variable nan_const : nan_of.
-Variable min_nl max_nl : float -> float -> float.
-Variable le0 : float -> bool.
-
-Notation add_ru := (IeeeUpwardOperations.add_ru prec emax nan_plus).
-Notation sub_ru := (IeeeUpwardOperations.sub_ru prec emax nan_minus).
-Notation mul_ru := (IeeeUpwardOperations.mul_ru prec emax nan_mult).
-Notation fma_ru := (IeeeUpwardOperations.fma_ru prec emax nan_fma).
-Notation fms_ru := (IeeeUpwardOperations.fms_ru prec emax nan_opp nan_fma).
-Notation fabs := (IeeeOperations.abs prec emax nan_abs).
-Notation fneg := (IeeeOperations.neg prec emax nan_opp).
-Notation fle := (IeeeOperations.le prec emax).
-Notation flt := (IeeeOperations.lt prec emax).
-Notation feq := (IeeeOperations.eq prec emax).
-Notation pzero := (IeeeOperations.pzero prec emax).
-Notation pinf := (IeeeOperations.pinf prec emax).
-Notation cmax := (IeeeUpwardOperations.cmax prec emax).
-Notation cnan := (IeeeOperations.cnan prec emax nan_const).
-Notation unord := (IeeeUpwardOperations.unord prec emax).
-
-""".format(module=MODULE)
-
-ROCQ_FOOTER = 'End GenDefs.\n'
 
 # The entry points of the template: Kernels<Ops, K>::NAME(arguments) calls the Kernel of the
 # description with the inputs pinned and the outputs behind a barrier (rule U4'), as the shipped
@@ -100,16 +40,6 @@ def load():
         text = f.read()
     items = glang.parse(text, os.path.relpath(DESCRIPTION, os.path.dirname(os.path.dirname(HERE))))
     return items, glang.check(items)
-
-
-def rocq_model(items=None, checker=None):
-    if items is None:
-        items, checker = load()
-    proj = glang.project(items, checker)
-    lines = glang.print_rocq(proj)
-    while lines and lines[-1] == '':
-        lines.pop()
-    return ROCQ_HEADER + '\n'.join(lines) + '\n\n' + ROCQ_FOOTER
 
 
 def entry(name, kernel, args, rounds, head='UGP_INLINE'):
@@ -195,26 +125,7 @@ def cxx_template(items=None, checker=None):
     return '\n'.join(out)
 
 
-def same_as_hand(root, items):
-    """GenDefsSame.v: each definition of the printed model that the hand-written one has, equal to it
-    by conversion (Rocq checks it: printed/check_rocq.sh)."""
-    with open(os.path.join(root, HAND)) as f:
-        hand = {d.name for _, d in glang.definitions(glang.parse(f.read(), HAND, lenient=True))
-                if isinstance(d, glang.Decl)}
-    names = [it.name for it in items if isinstance(it, glang.Decl) and it.name in hand]
-    lines = [f'(* Printed by {MODULE}: each definition of the printed model',
-             '   GenDefs.v (UGP, this directory) that the hand-written model of the probe has',
-             f'   ({HAND}, UG) is that one, by conversion. Checked by',
-             '   check_rocq.sh. *)',
-             'Require UG.GenDefs UGP.GenDefs.', '']
-    for n in names:
-        lines.append(f'Lemma same_{n.replace(chr(39), "_")} : @UGP.GenDefs.{n} = @UG.GenDefs.{n}.')
-        lines.append('Proof. reflexivity. Qed.')
-    return '\n'.join(lines) + '\n'
-
-
 def outputs(root):
     """{relative path: text} of the printed files."""
     items, checker = load()
-    return {ROCQ_OUT: rocq_model(items, checker), CXX_OUT: cxx_template(items, checker),
-            SAME_OUT: same_as_hand(root, items)}
+    return {CXX_OUT: cxx_template(items, checker)}

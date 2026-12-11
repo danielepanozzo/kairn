@@ -1,7 +1,7 @@
 (* The network of one lane of the product of k limbs, in the IEEE model, for EVERY k >= 3
-   (experiments/upward-generic/README.md, step G1): GenDefs.mul_k_lead from the leading product
-   to the renormalization, by induction on the lists, on finite operands whose products satisfy
-   the bounds below. A probe: nothing here is part of the library's build.
+   (docs/developer/design/upward-k.md, "Every number of limbs"): UpwardKModel.mul_k_lead from the
+   leading product to the renormalization, by induction on the lists, on finite operands whose
+   products satisfy the bounds below.
 
    The argument is the four-limb one (proofs/theories/IeeeUpward4MulLane.v): every block moves the
    total up and keeps its later values at most 0, so the result is above P Q; and an operation
@@ -9,16 +9,16 @@
    positive values are bounded for any k. A lane's products p_i q_j are at most 0 when i or j is
    0 (the products of a head by a later limb), and at most 2 w for i, j >= 1, where
        w = 2^(1-p) U,  U = 2^(emax - p)
-   (GenMul.v derives both from the kinds of lanes: |p_i| <= 2^(1-p) p_0, |q_j| <= 2^(1-p) q_0
+   (IeeeUpwardKMulLane.v derives both from the kinds of lanes: |p_i| <= 2^(1-p) p_0, |q_j| <= 2^(1-p) q_0
    and p_0 q_0 <= Omega). Every positive value of the network is then at most n w for a natural
    number n, the count of such products that flow into it times 2: an operation whose exact
    value is at most n w + n' w rounds up to at most (n + n') w, because (n + n') w is a number
    of the format (an integer below 2^p times a power of 2 at least the smallest subnormal), so
    the rounding upward adds nothing. All the positive values meet in the value v that the head
    line adds to the leading product: v <= 2 (k - 1)^2 w, the (k - 1)^2 products of two later
-   limbs counted once each (GenMulSums.v). Where 4 (k - 1)^2 <= 2^p, that is at most U, so the
+   limbs counted once each (UpwardKMulSums.v). Where 4 (k - 1)^2 <= 2^p, that is at most U, so the
    head line p + v is at most Omega as soon as p <= Omega - U, which the test of the leading
-   product gives (GenMul.v).
+   product gives (IeeeUpwardKMulLane.v).
 
    The precision condition 4 (k - 1)^2 <= 2^p is the only place where k enters: p >= 4 at k = 3,
    6 at k = 4, 8 at k = 8; float's 24 bits allow k up to 2049.
@@ -35,8 +35,9 @@ From Kairn Require Import IeeeUpwardVocabulary IeeeUpwardVocabulary2 IeeeUpwardV
 From Kairn Require Import IeeeUpwardMax IeeeUpwardOps.
 From Kairn Require IeeeOperations IeeeUpwardOperations IeeeUpwardOps2 Upward2RealSum.
 From Kairn Require IeeeUpward4SumSteps IeeeUpward4MulSteps.
-From UG Require GenDefs GenSum.
-From UG Require Import GenMulSums.
+From Kairn.Gen Require UpwardKModel.
+From Kairn Require IeeeUpwardKSumNet.
+From Kairn Require Import UpwardKMulSums.
 Import ListNotations.
 Open Scope R_scope.
 
@@ -71,32 +72,32 @@ Notation pzero := (IeeeOperations.pzero prec emax).
 (* The unit of the positive values of a lane: uw = 2^(1-p) U. *)
 Notation uw := (bpow radix2 (emax - prec + (1 - prec))).
 
-Local Notation two_sum := (GenDefs.two_sum prec emax nan_plus nan_minus min_nl).
-Local Notation two_sum_nonpos := (GenDefs.two_sum_nonpos prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation fast_two_sum := (GenDefs.fast_two_sum prec emax nan_plus nan_minus).
-Local Notation rusum_from := (GenDefs.rusum_from prec emax nan_plus).
-Local Notation rusum_left := (GenDefs.rusum_left prec emax nan_plus).
-Local Notation tsn_from := (GenDefs.tsn_from prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation renorm := (GenDefs.renorm prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation two_sum3_any := (GenDefs.two_sum3_any prec emax nan_plus nan_minus nan_abs).
-Local Notation ts_from := (GenDefs.ts_from prec emax nan_plus nan_minus min_nl).
-Local Notation ts3_from := (GenDefs.ts3_from prec emax nan_plus nan_minus nan_abs).
-Local Notation vsum_m := (GenDefs.vsum_m prec emax nan_plus nan_minus nan_abs min_nl).
-Local Notation renorm_mul := (GenDefs.renorm_mul prec emax nan_plus nan_minus nan_abs min_nl max_nl).
-Local Notation mterm := (GenDefs.mterm prec emax nan_mult).
-Local Notation eterm := (GenDefs.eterm prec emax nan_mult nan_fma nan_opp).
-Local Notation lerrs := (GenDefs.lerrs prec emax nan_mult nan_fma nan_opp).
+Local Notation two_sum := (UpwardKModel.two_sum prec emax nan_plus nan_minus min_nl).
+Local Notation two_sum_nonpos := (UpwardKModel.two_sum_nonpos prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation fast_two_sum := (UpwardKModel.fast_two_sum prec emax nan_plus nan_minus).
+Local Notation rusum_from := (UpwardKModel.rusum_from prec emax nan_plus).
+Local Notation rusum_left := (UpwardKModel.rusum_left prec emax nan_plus).
+Local Notation tsn_from := (UpwardKModel.tsn_from prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation renorm := (UpwardKModel.renorm prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation two_sum3_any := (UpwardKModel.two_sum3_any prec emax nan_plus nan_minus nan_abs).
+Local Notation ts_from := (UpwardKModel.ts_from prec emax nan_plus nan_minus min_nl).
+Local Notation ts3_from := (UpwardKModel.ts3_from prec emax nan_plus nan_minus nan_abs).
+Local Notation vsum_m := (UpwardKModel.vsum_m prec emax nan_plus nan_minus nan_abs min_nl).
+Local Notation renorm_mul := (UpwardKModel.renorm_mul prec emax nan_plus nan_minus nan_abs min_nl max_nl).
+Local Notation mterm := (UpwardKModel.mterm prec emax nan_mult).
+Local Notation eterm := (UpwardKModel.eterm prec emax nan_mult nan_fma nan_opp).
+Local Notation lerrs := (UpwardKModel.lerrs prec emax nan_mult nan_fma nan_opp).
 Local Notation level :=
-  (GenDefs.level prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
+  (UpwardKModel.level prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
 Local Notation levels :=
-  (GenDefs.levels prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
-Local Notation chain := (GenDefs.chain prec emax nan_mult nan_fma).
+  (UpwardKModel.levels prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
+Local Notation chain := (UpwardKModel.chain prec emax nan_mult nan_fma).
 Local Notation mul_k_lead :=
-  (GenDefs.mul_k_lead prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
+  (UpwardKModel.mul_k_lead prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
 
-Local Notation fins := (GenSum.fins prec emax).
-Local Notation nps := (GenSum.nps prec emax).
-Local Notation last_ok := (GenSum.last_ok prec emax).
+Local Notation fins := (IeeeUpwardKSumNet.fins prec emax).
+Local Notation nps := (IeeeUpwardKSumNet.nps prec emax).
+Local Notation last_ok := (IeeeUpwardKSumNet.last_ok prec emax).
 Local Notation G x := (x prec emax _ _ nan_plus nan_minus nan_abs min_nl max_nl min_ok max_ok)
   (only parsing).
 Local Notation M x :=
@@ -150,13 +151,13 @@ Proof. intros l i H. rewrite nth_overflow by exact H. reflexivity. Qed.
 Lemma vk_map : forall (f : nat -> float) l, val_k (map f l) = rsum (fun i => val (f i)) l.
 Proof.
 intros f l. induction l as [|i l IH]; [reflexivity|].
-cbn [map]. rewrite (G GenSum.vk_cons), IH, rsum_cons. reflexivity.
+cbn [map]. rewrite (G IeeeUpwardKSumNet.vk_cons), IH, rsum_cons. reflexivity.
 Qed.
 
 Lemma vk_seq : forall l : list float, val_k l = rsum (fun i => val (nth i l pzero)) (seq 0 (length l)).
 Proof.
 induction l as [|x l IH]; [reflexivity|].
-cbn [length]. rewrite (G GenSum.vk_cons), IH. cbn [seq].
+cbn [length]. rewrite (G IeeeUpwardKSumNet.vk_cons), IH. cbn [seq].
 rewrite rsum_cons, rsum_seq_shift. reflexivity.
 Qed.
 
@@ -165,9 +166,9 @@ Lemma hd_tl_ok : forall L : list float, fins L -> nps L ->
   val_k L = val (hd pzero L) + val_k (tl L).
 Proof.
 intros [|x L] F N; cbn [hd tl].
-- rewrite (G GenSum.vk_nil), (G GenSum.pzero_val).
-  split; [exact (G GenSum.pzero_fin)|]. split; [lra|]. split; [constructor|]. split; [constructor|]. ring.
-- inversion F; subst. inversion N; subst. rewrite (G GenSum.vk_cons).
+- rewrite (G IeeeUpwardKSumNet.vk_nil), (G IeeeUpwardKSumNet.pzero_val).
+  split; [exact (G IeeeUpwardKSumNet.pzero_fin)|]. split; [lra|]. split; [constructor|]. split; [constructor|]. ring.
+- inversion F; subst. inversion N; subst. rewrite (G IeeeUpwardKSumNet.vk_cons).
   repeat split; try assumption.
 Qed.
 
@@ -180,7 +181,7 @@ Lemma ts3_ok : forall a b s y k3 : float, two_sum3_any a b = (s, y, k3) ->
   (forall h : R, format h -> - Om <= h -> val a + val b <= h -> val s <= h).
 Proof.
 intros a b s y k3 E Fa Fb K.
-unfold GenDefs.two_sum3_any, GenDefs.two_sum3, GenDefs.fast_two_sum in E.
+unfold UpwardKModel.two_sum3_any, UpwardKModel.two_sum3, UpwardKModel.fast_two_sum in E.
 cbv beta zeta iota in E. injection E as <- <- <-.
 exact (M IeeeUpward4MulSteps.tsa_block a b (fle (fabs b) (fabs a)) _ _ _ _ _ _ _
          eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl Fa Fb K).
@@ -228,21 +229,21 @@ Lemma ts_from_ok : forall (l : list float) (acc r : float) (es : list float) (ca
   val acc + val_k l <= val r + val_k es.
 Proof.
 induction l as [|t l IH]; intros acc r es ca cb E Fa Ha Hl Hc.
-- cbn [GenDefs.ts_from] in E. injection E as <- <-. cbn [length] in *.
-  replace (ca + 0 * cb)%nat with ca by lia. rewrite (G GenSum.vk_nil).
+- cbn [UpwardKModel.ts_from] in E. injection E as <- <-. cbn [length] in *.
+  replace (ca + 0 * cb)%nat with ca by lia. rewrite (G IeeeUpwardKSumNet.vk_nil).
   split; [exact Fa|]. split; [exact Ha|]. split; [constructor|]. split; [constructor|]. lra.
-- inversion Hl as [|? ? [Ft Ht] Hl']; subst. cbn [GenDefs.ts_from] in E.
+- inversion Hl as [|? ? [Ft Ht] Hl']; subst. cbn [UpwardKModel.ts_from] in E.
   destruct (two_sum acc t) as [a e] eqn:E1.
   destruct (ts_from a l) as [r' es'] eqn:E2. injection E as <- <-.
   cbn [length] in Hc |- *. rewrite Nat.mul_succ_l in Hc |- *.
   assert (Hc1 : (ca + cb <= C)%nat) by lia.
   assert (K : val acc + val t <= INR (ca + cb) * uw) by (rewrite plus_INR; lra).
   assert (K2 := cap_Om (ca + cb) Hc1).
-  destruct (G GenSum.ts_ok acc t a e E1 Fa Ft ltac:(lra)) as [Fa' [Fe [Ne [L [_ [_ [_ Ea]]]]]]].
+  destruct (G IeeeUpwardKSumNet.ts_ok acc t a e E1 Fa Ft ltac:(lra)) as [Fa' [Fe [Ne [L [_ [_ [_ Ea]]]]]]].
   destruct (uadd_c a acc t ca cb Ea Fa Ft Ha Ht Hc1) as [_ [_ Ha']].
   destruct (IH a r' es' (ca + cb)%nat cb E2 Fa' Ha' Hl' ltac:(lia)) as [Fr [Hr [Fes [Nes Ls]]]].
   replace (ca + (length l * cb + cb))%nat with (ca + cb + length l * cb)%nat by lia.
-  rewrite !(G GenSum.vk_cons).
+  rewrite !(G IeeeUpwardKSumNet.vk_cons).
   split; [exact Fr|]. split; [exact Hr|]. split; [constructor; assumption|].
   split; [constructor; assumption|]. lra.
 Qed.
@@ -254,10 +255,10 @@ Lemma ts3_from_ok : forall (l : list float) (acc r : float) (es : list float) (c
   val acc + val_k l <= val r + val_k es.
 Proof.
 induction l as [|t l IH]; intros acc r es ca cb E Fa Ha Hl Hc.
-- cbn [GenDefs.ts3_from] in E. injection E as <- <-. cbn [length] in *.
-  replace (ca + 0 * cb)%nat with ca by lia. rewrite (G GenSum.vk_nil).
+- cbn [UpwardKModel.ts3_from] in E. injection E as <- <-. cbn [length] in *.
+  replace (ca + 0 * cb)%nat with ca by lia. rewrite (G IeeeUpwardKSumNet.vk_nil).
   split; [exact Fa|]. split; [exact Ha|]. split; [constructor|]. split; [constructor|]. lra.
-- inversion Hl as [|? ? [Ft Ht] Hl']; subst. cbn [GenDefs.ts3_from] in E.
+- inversion Hl as [|? ? [Ft Ht] Hl']; subst. cbn [UpwardKModel.ts3_from] in E.
   destruct (two_sum3_any acc t) as [[a y] k3] eqn:E1.
   destruct (ts3_from a l) as [r' es'] eqn:E2. injection E as <- <-.
   cbn [length] in Hc |- *. rewrite Nat.mul_succ_l in Hc |- *.
@@ -269,13 +270,13 @@ induction l as [|t l IH]; intros acc r es ca cb E Fa Ha Hl Hc.
   assert (Ha' : val a <= INR (ca + cb) * uw) by (apply Ga; [apply cap_fmt; exact Hc1|lra|exact K]).
   destruct (IH a r' es' (ca + cb)%nat cb E2 Fa' Ha' Hl' ltac:(lia)) as [Fr [Hr [Fes [Nes Ls]]]].
   replace (ca + (length l * cb + cb))%nat with (ca + cb + length l * cb)%nat by lia.
-  rewrite !(G GenSum.vk_cons).
+  rewrite !(G IeeeUpwardKSumNet.vk_cons).
   split; [exact Fr|]. split; [exact Hr|].
   split; [constructor; [exact Fy|constructor; [exact Fk|exact Fes]]|].
   split; [constructor; [exact Ny|constructor; [exact Nk|exact Nes]]|]. lra.
 Qed.
 
-(* The last partial sum of a level (the match of GenDefs.level on the products of two later
+(* The last partial sum of a level (the match of UpwardKModel.level on the products of two later
    limbs). *)
 Definition level_tail (ps : list float) (u3 : bool) (pa ea : float) : float * list float :=
   match ps with
@@ -295,23 +296,23 @@ intros ps u3 pa ea acc c4 E Fp Fe Ne Hp Kp. unfold level_tail in E.
 assert (Kpa := G IeeeUpward4SumSteps.val_Om pa).
 destruct ps as [|t ps'].
 - destruct (two_sum_nonpos pa ea) as [s e] eqn:E1. cbv beta iota in E. injection E as <- <-.
-  destruct (G GenSum.fts_ok pa ea s e E1 Fp Fe (Hp eq_refl) Ne) as [Fs [Fe' [Ns [Ne' [L _]]]]].
-  rewrite (G GenSum.vk_cons), (G GenSum.vk_nil).
+  destruct (G IeeeUpwardKSumNet.fts_ok pa ea s e E1 Fp Fe (Hp eq_refl) Ne) as [Fs [Fe' [Ns [Ne' [L _]]]]].
+  rewrite (G IeeeUpwardKSumNet.vk_cons), (G IeeeUpwardKSumNet.vk_nil).
   split; [exact Fs|]. split; [apply Rle_trans with 0; [exact Ns|apply Rmax_r]|].
   split; [constructor; [exact Fe'|constructor]|]. split; [constructor; [exact Ne'|constructor]|].
   lra.
 - destruct u3.
   + destruct (two_sum3_any pa ea) as [[s y] k3] eqn:E1. cbv beta iota in E. injection E as <- <-.
     destruct (ts3_ok pa ea s y k3 E1 Fp Fe ltac:(lra)) as [Fs [Fy [Fk [Ny [Nk [L Gs]]]]]].
-    rewrite !(G GenSum.vk_cons), (G GenSum.vk_nil).
+    rewrite !(G IeeeUpwardKSumNet.vk_cons), (G IeeeUpwardKSumNet.vk_nil).
     split; [exact Fs|].
     split; [apply Rle_trans with (val pa); [apply Gs; [apply (G IeeeUpward4SumSteps.val_fmt)|lra|lra]
                                            |apply Rmax_l]|].
     split; [constructor; [exact Fy|constructor; [exact Fk|constructor]]|].
     split; [constructor; [exact Ny|constructor; [exact Nk|constructor]]|]. lra.
   + destruct (two_sum pa ea) as [s e] eqn:E1. cbv beta iota in E. injection E as <- <-.
-    destruct (G GenSum.ts_ok pa ea s e E1 Fp Fe ltac:(lra)) as [Fs [Fe' [Ne' [L [_ [Mb _]]]]]].
-    rewrite (G GenSum.vk_cons), (G GenSum.vk_nil).
+    destruct (G IeeeUpwardKSumNet.ts_ok pa ea s e E1 Fp Fe ltac:(lra)) as [Fs [Fe' [Ne' [L [_ [Mb _]]]]]].
+    rewrite (G IeeeUpwardKSumNet.vk_cons), (G IeeeUpwardKSumNet.vk_nil).
     split; [exact Fs|]. split; [apply Rle_trans with (val pa); [apply Mb; exact Ne|apply Rmax_l]|].
     split; [constructor; [exact Fe'|constructor]|]. split; [constructor; [exact Ne'|constructor]|].
     lra.
@@ -336,8 +337,8 @@ induction l as [|t l IH]; intros n cs NE B Hc; [elim NE; reflexivity|].
 inversion B as [|? ct ? cs' [Ft Ht] B']; subst.
 cbn [list_sum fold_right] in Hc |- *. fold (list_sum cs') in Hc |- *.
 destruct l as [|u l''].
-- inversion B'; subst. cbn [GenDefs.vsum_m fst snd list_sum fold_right].
-  rewrite (G GenSum.vk_cons), (G GenSum.vk_nil), Nat.add_0_r.
+- inversion B'; subst. cbn [UpwardKModel.vsum_m fst snd list_sum fold_right].
+  rewrite (G IeeeUpwardKSumNet.vk_cons), (G IeeeUpwardKSumNet.vk_nil), Nat.add_0_r.
   split; [exact Ft|]. split; [exact Ht|]. split; [constructor|]. split; [constructor|]. lra.
 - rewrite vsum_m_cons2.
   destruct (IH (Nat.pred n) cs' ltac:(discriminate) B' ltac:(lia)) as [Fv [Hv [Fes [Nes Lv]]]].
@@ -345,16 +346,16 @@ destruct l as [|u l''].
   assert (K : val t + val v <= INR (ct + list_sum cs') * uw) by (rewrite plus_INR; lra).
   assert (K2 := cap_Om _ Hc). assert (P := uw_nonneg (ct + list_sum cs')).
   assert (Op := G IeeeUpward4SumSteps.Om_pos).
-  rewrite ((G GenSum.vk_cons) t (u :: l'')). destruct n as [|n'].
+  rewrite ((G IeeeUpwardKSumNet.vk_cons) t (u :: l'')). destruct n as [|n'].
   + destruct (two_sum t v) as [v' e] eqn:E1. cbn [fst snd].
-    destruct (G GenSum.ts_ok t v v' e E1 Ft Fv ltac:(lra)) as [Fv' [Fe [Ne [L [_ [_ [_ Ev']]]]]]].
+    destruct (G IeeeUpwardKSumNet.ts_ok t v v' e E1 Ft Fv ltac:(lra)) as [Fv' [Fe [Ne [L [_ [_ [_ Ev']]]]]]].
     destruct (uadd_c v' t v ct (list_sum cs') Ev' Ft Fv Ht Hv Hc) as [_ [_ Hv']].
-    rewrite ((G GenSum.vk_cons) e es).
+    rewrite ((G IeeeUpwardKSumNet.vk_cons) e es).
     split; [exact Fv'|]. split; [exact Hv'|]. split; [constructor; assumption|].
     split; [constructor; assumption|]. lra.
   + destruct (two_sum3_any t v) as [[s y] k3] eqn:E1. cbn [fst snd].
     destruct (ts3_ok t v s y k3 E1 Ft Fv ltac:(lra)) as [Fs [Fy [Fk [Ny [Nk [L Gs]]]]]].
-    rewrite ((G GenSum.vk_cons) y (k3 :: es)), ((G GenSum.vk_cons) k3 es).
+    rewrite ((G IeeeUpwardKSumNet.vk_cons) y (k3 :: es)), ((G IeeeUpwardKSumNet.vk_cons) k3 es).
     split; [exact Fs|]. split; [apply Gs; [apply cap_fmt; exact Hc|lra|exact K]|].
     split; [constructor; [exact Fy|constructor; [exact Fk|exact Fes]]|].
     split; [constructor; [exact Ny|constructor; [exact Nk|exact Nes]]|]. lra.
@@ -367,14 +368,14 @@ Lemma rusum_from_pos : forall (l : list float) (acc : float) (ca : nat),
   val acc + val_k l <= val (rusum_from acc l).
 Proof.
 induction l as [|t l IH]; intros acc ca Fa Ha Hc Fl Nl.
-- cbn [GenDefs.rusum_from]. rewrite (G GenSum.vk_nil).
+- cbn [UpwardKModel.rusum_from]. rewrite (G IeeeUpwardKSumNet.vk_nil).
   split; [exact Fa|]. split; [exact Ha|]. lra.
 - inversion Fl as [|? ? Ft Fl']; subst. inversion Nl as [|? ? Nt Nl']; subst.
-  cbn [GenDefs.rusum_from].
+  cbn [UpwardKModel.rusum_from].
   destruct (uadd_c (add_ru acc t) acc t ca 0 eq_refl Fa Ft Ha
               ltac:(rewrite INR_0, Rmult_0_l; exact Nt) ltac:(lia)) as [Fv [Lv Hv]].
   rewrite Nat.add_0_r in Hv.
-  destruct (IH _ ca Fv Hv Hc Fl' Nl') as [F [H L]]. rewrite (G GenSum.vk_cons).
+  destruct (IH _ ca Fv Hv Hc Fl' Nl') as [F [H L]]. rewrite (G IeeeUpwardKSumNet.vk_cons).
   split; [exact F|]. split; [exact H|]. lra.
 Qed.
 
@@ -399,15 +400,15 @@ rewrite renorm_mul_eq.
 destruct (vsum_m_ok (r0 :: rest') k3 cs ltac:(discriminate) B Hc) as [Fv [Hv [Fes [Nes Lv]]]].
 destruct (vsum_m k3 (r0 :: rest')) as [v es] eqn:Ev. cbn [fst snd] in *.
 destruct (fast_two_sum p v) as [z0 e1] eqn:Ef.
-unfold GenDefs.fast_two_sum in Ef. cbv zeta in Ef. injection Ef as <- <-.
+unfold UpwardKModel.fast_two_sum in Ef. cbv zeta in Ef. injection Ef as <- <-.
 assert (K : val p + val v <= Om) by (generalize (cap_U _ Hc); lra).
 destruct (M IeeeUpward4MulSteps.fhead_block p v _ _ _ eq_refl eq_refl eq_refl Fp Fv K)
   as [Fz0 [Fe1 [Ne1 L1]]].
 set (e1 := add_ru (sub_ru p (add_ru p v)) v) in *.
-destruct (G GenSum.renorm_np_ok (S (S k3)) (e1 :: es) ltac:(lia)
+destruct (G IeeeUpwardKSumNet.renorm_np_ok (S (S k3)) (e1 :: es) ltac:(lia)
             ltac:(constructor; assumption) ltac:(constructor; assumption)) as [Len [F [N [L' C']]]].
 set (R := renorm two_sum_nonpos (e1 :: es) (S (S k3))) in *. clearbody R e1.
-rewrite (G GenSum.vk_cons) in L'.
+rewrite (G IeeeUpwardKSumNet.vk_cons) in L'.
 change (val_k (add_ru p v :: R)) with (val (add_ru p v) + val_k R).
 split; [cbn [length]; rewrite Len; reflexivity|].
 split; [constructor; assumption|]. split; [exact N|]. split; [lra|].
@@ -497,7 +498,7 @@ Qed.
 
 Lemma lerrs_ok : forall j, fins (lerrs P Q j) /\ nps (lerrs P Q j).
 Proof.
-intros j. unfold GenDefs.lerrs, GenSum.fins, GenSum.nps.
+intros j. unfold UpwardKModel.lerrs, IeeeUpwardKSumNet.fins, IeeeUpwardKSumNet.nps.
 split; apply Forall_forall; intros x Hx; apply in_map_iff in Hx; destruct Hx as [i [<- _]];
   destruct (prod_all i (Nat.pred j - i)) as [_ [F [N _]]]; assumption.
 Qed.
@@ -512,7 +513,7 @@ intros j Hj. unfold diag.
 apply Rle_trans with
   (rsum (fun i => val (mterm P Q i (j - i)) + val (eterm P Q i (j - i))) (seq 0 (S j))).
 { apply rsum_le. intros i _. cbv beta. exact (proj2 (proj2 (proj2 (prod_all i (j - i))))). }
-rewrite rsum_plus. unfold GenDefs.lerrs. rewrite !vk_map. cbn [Nat.pred]. cbv beta.
+rewrite rsum_plus. unfold UpwardKModel.lerrs. rewrite !vk_map. cbn [Nat.pred]. cbv beta.
 rewrite (rsum_level (fun i => val (mterm P Q i (j - i))) j Hj). cbv beta.
 replace (j - 0)%nat with j by lia. replace (j - j)%nat with 0%nat by lia. lra.
 Qed.
@@ -548,7 +549,7 @@ destruct (level_tail ps (Nat.leb j (k - 3)) pa ea) as [acc' c4] eqn:E4.
 cbv beta iota in E. injection E as <- <-.
 destruct (prod_bound 0 j ltac:(lia)) as [_ N0j]. destruct (prod_bound j 0 ltac:(lia)) as [_ Nj0].
 destruct (prod_all 0 j) as [Fm0j _]. destruct (prod_all j 0) as [Fmj0 _].
-destruct (G GenSum.fts_ok _ _ pa0 c1 E1 Fm0j Fmj0 (N0j (or_introl eq_refl)) (Nj0 (or_intror eq_refl)))
+destruct (G IeeeUpwardKSumNet.fts_ok _ _ pa0 c1 E1 Fm0j Fmj0 (N0j (or_introl eq_refl)) (Nj0 (or_intror eq_refl)))
   as [Fpa0 [Fc1 [Npa0 [Nc1 [L1 _]]]]].
 assert (Hps : Forall (fun t => finite t /\ val t <= INR 2 * uw) ps).
 { unfold ps. apply Forall_forall. intros t Ht. apply in_map_iff in Ht. destruct Ht as [i [<- Hi]].
@@ -566,20 +567,20 @@ assert (HPA : finite pa /\ val pa <= INR (0 + length ps * 2) * uw /\ fins c2 /\ 
 destruct HPA as [Fpa [Hpa [Fc2 [Nc2 L2]]]].
 rewrite Lps in Hpa. replace (0 + Nat.pred j * 2)%nat with (2 * Nat.pred j)%nat in Hpa by lia.
 destruct (lerrs_ok j) as [Fle Nle].
-destruct (hd_tl_ok (lerrs P Q j ++ carries) ((G GenSum.fins_app) _ _ Fle Fc)
-            ((G GenSum.nps_app) _ _ Nle Nc)) as [Fh [Nh [Ftl [Ntl EL]]]].
-destruct (G GenSum.tsn_from_ok _ _ ea c3 E3 Fh Nh Ftl Ntl) as [Fea [Nea [Fc3 [Nc3 L3]]]].
+destruct (hd_tl_ok (lerrs P Q j ++ carries) ((G IeeeUpwardKSumNet.fins_app) _ _ Fle Fc)
+            ((G IeeeUpwardKSumNet.nps_app) _ _ Nle Nc)) as [Fh [Nh [Ftl [Ntl EL]]]].
+destruct (G IeeeUpwardKSumNet.tsn_from_ok _ _ ea c3 E3 Fh Nh Ftl Ntl) as [Fea [Nea [Fc3 [Nc3 L3]]]].
 assert (Kpa : val pa <= Om) by (generalize (cap_Om _ Kc); lra).
 assert (Hz : ps = [] -> val pa <= 0).
 { intros Ez. rewrite Ez in Lps. cbn [length] in Lps. rewrite <- Lps in Hpa.
   rewrite Nat.mul_0_r, INR_0, Rmult_0_l in Hpa. exact Hpa. }
 destruct (level_tail_ok ps _ pa ea acc' c4 E4 Fpa Fea Nea Hz Kpa) as [Facc [Hacc [Fc4 [Nc4 L4]]]].
-rewrite (G GenSum.vk_app) in EL.
+rewrite (G IeeeUpwardKSumNet.vk_app) in EL.
 split; [exact Facc|].
 split; [apply Rle_trans with (Rmax (val pa) 0); [exact Hacc|apply Rmax_lub; [exact Hpa|apply uw_nonneg]]|].
-split; [constructor; [exact Fc1|apply (G GenSum.fins_app); [exact Fc2|apply (G GenSum.fins_app); assumption]]|].
-split; [constructor; [exact Nc1|apply (G GenSum.nps_app); [exact Nc2|apply (G GenSum.nps_app); assumption]]|].
-rewrite (G GenSum.vk_cons), !(G GenSum.vk_app). lra.
+split; [constructor; [exact Fc1|apply (G IeeeUpwardKSumNet.fins_app); [exact Fc2|apply (G IeeeUpwardKSumNet.fins_app); assumption]]|].
+split; [constructor; [exact Nc1|apply (G IeeeUpwardKSumNet.nps_app); [exact Nc2|apply (G IeeeUpwardKSumNet.nps_app); assumption]]|].
+rewrite (G IeeeUpwardKSumNet.vk_cons), !(G IeeeUpwardKSumNet.vk_app). lra.
 Qed.
 
 Lemma levels_ok : forall n j carries ts c', levels P Q k j n carries = (ts, c') ->
@@ -591,10 +592,10 @@ Lemma levels_ok : forall n j carries ts c', levels P Q k j n carries = (ts, c') 
   val_k ts + val_k (lerrs P Q (j + n)) + val_k c'.
 Proof.
 induction n as [|n IH]; intros j carries ts c' E Hj Hjn Fc Nc.
-- cbn [GenDefs.levels] in E. injection E as <- <-. rewrite Nat.add_0_r.
-  cbn [seq map length]. rewrite rsum_nil, (G GenSum.vk_nil).
+- cbn [UpwardKModel.levels] in E. injection E as <- <-. rewrite Nat.add_0_r.
+  cbn [seq map length]. rewrite rsum_nil, (G IeeeUpwardKSumNet.vk_nil).
   split; [reflexivity|]. split; [constructor|]. split; [exact Fc|]. split; [exact Nc|]. lra.
-- cbn [GenDefs.levels] in E.
+- cbn [UpwardKModel.levels] in E.
   destruct (level P Q k j carries) as [t c] eqn:El.
   destruct (levels P Q k (S j) n c) as [ts' c''] eqn:Els. injection E as <- <-.
   destruct (level_ok j carries t c El Hj ltac:(lia) Fc Nc) as [Ft [Ht [Fc' [Nc' Lt]]]].
@@ -603,7 +604,7 @@ induction n as [|n IH]; intros j carries ts c' E Hj Hjn Fc Nc.
   split; [cbn [length]; rewrite Len; reflexivity|].
   split; [cbn [seq map]; constructor; [split; assumption|exact B]|].
   split; [exact Fc''|]. split; [exact Nc''|].
-  cbn [seq]. rewrite rsum_cons, (G GenSum.vk_cons). replace (j + S n)%nat with (S j + n)%nat by lia.
+  cbn [seq]. rewrite rsum_cons, (G IeeeUpwardKSumNet.vk_cons). replace (j + S n)%nat with (S j + n)%nat by lia.
   lra.
 Qed.
 
@@ -707,7 +708,7 @@ Qed.
 
 Lemma coef_total :
   (list_sum (map (fun j => 2 * Nat.pred j) (seq 1 (k - 2))) +
-   list_sum (map (fun ij => cf (fst ij) (snd ij)) (GenDefs.chain_pairs k)))%nat = C.
+   list_sum (map (fun ij => cf (fst ij) (snd ij)) (UpwardKModel.chain_pairs k)))%nat = C.
 Proof.
 apply INR_eq. rewrite plus_INR, INR_list_sum_map, INR_list_sum_pairs.
 rewrite (psum2_ext _ (fun i j => aind i * (2 * aind j))) by (intros i j _; apply cf_INR).
@@ -726,18 +727,18 @@ Qed.
 
 Lemma chain_ok :
   finite (chain P Q k) /\
-  val (chain P Q k) <= INR (list_sum (map (fun ij => cf (fst ij) (snd ij)) (GenDefs.chain_pairs k))) * uw /\
-  psum2 (fun i j => val (nth i P pzero) * val (nth j Q pzero)) (GenDefs.chain_pairs k) <= val (chain P Q k).
+  val (chain P Q k) <= INR (list_sum (map (fun ij => cf (fst ij) (snd ij)) (UpwardKModel.chain_pairs k))) * uw /\
+  psum2 (fun i j => val (nth i P pzero) * val (nth j Q pzero)) (UpwardKModel.chain_pairs k) <= val (chain P Q k).
 Proof.
-assert (Hcc : (list_sum (map (fun ij => cf (fst ij) (snd ij)) (GenDefs.chain_pairs k)) <= C)%nat)
+assert (Hcc : (list_sum (map (fun ij => cf (fst ij) (snd ij)) (UpwardKModel.chain_pairs k)) <= C)%nat)
   by (generalize coef_total; lia).
-assert (Hin : forall i j, In (i, j) (GenDefs.chain_pairs k) ->
+assert (Hin : forall i j, In (i, j) (UpwardKModel.chain_pairs k) ->
                 (i < k)%nat /\ (j < k)%nat /\ (i + j <> 0)%nat).
 { intros i j H. destruct (chain_pairs_in k i j H) as [A [B D]]. split; [exact A|]. split; [exact B|lia]. }
-unfold GenDefs.chain.
-destruct (GenDefs.chain_pairs k) as [|[i0 j0] rest] eqn:Ec.
-- cbn [map list_sum fold_right]. unfold psum2; cbn [fold_right]. rewrite (G GenSum.pzero_val).
-  split; [exact (G GenSum.pzero_fin)|]. split; [rewrite INR_0; lra|lra].
+unfold UpwardKModel.chain.
+destruct (UpwardKModel.chain_pairs k) as [|[i0 j0] rest] eqn:Ec.
+- cbn [map list_sum fold_right]. unfold psum2; cbn [fold_right]. rewrite (G IeeeUpwardKSumNet.pzero_val).
+  split; [exact (G IeeeUpwardKSumNet.pzero_fin)|]. split; [rewrite INR_0; lra|lra].
 - cbn [map list_sum fold_right fst snd] in Hcc |- *.
   fold (list_sum (map (fun ij => cf (fst ij) (snd ij)) rest)) in Hcc |- *.
   destruct (Hin i0 j0 (or_introl eq_refl)) as [Hi [Hj Z]].
@@ -763,7 +764,7 @@ Lemma mul_k_lead_eq : mul_k_lead P Q =
    let tlast := rusum_left (chain P Q k :: lerrs P Q (k - 1) ++ carries) in
    (p, renorm_mul (p :: ts ++ [tlast]) k)).
 Proof.
-unfold GenDefs.mul_k_lead. rewrite HlP.
+unfold UpwardKModel.mul_k_lead. rewrite HlP.
 assert (E : k = S (S (k - 2))) by lia. rewrite E at 1. cbv beta iota.
 rewrite <- E. replace (S (k - 2)) with (k - 1)%nat by lia. reflexivity.
 Qed.
@@ -782,17 +783,17 @@ destruct chain_ok as [Fch [Hch Lch]].
 destruct (lerrs_ok (k - 1)) as [Fle Nle].
 assert (Hcc := coef_total).
 destruct (rusum_from_pos (lerrs P Q (k - 1) ++ carries) (chain P Q k) _ Fch Hch ltac:(lia)
-            ((G GenSum.fins_app) _ _ Fle Fca) ((G GenSum.nps_app) _ _ Nle Nca)) as [Ftl [Htl Ltl]].
+            ((G IeeeUpwardKSumNet.fins_app) _ _ Fle Fca) ((G IeeeUpwardKSumNet.nps_app) _ _ Nle Nca)) as [Ftl [Htl Ltl]].
 change (rusum_left (chain P Q k :: lerrs P Q (k - 1) ++ carries))
   with (rusum_from (chain P Q k) (lerrs P Q (k - 1) ++ carries)).
 set (tlast := rusum_from (chain P Q k) (lerrs P Q (k - 1) ++ carries)) in *.
 destruct (prod_all 0 0) as [Fp [Fe0 [Ne0 L00]]].
 assert (B : Forall2 (fun t c => finite t /\ val t <= INR c * uw) (ts ++ [tlast])
               (map (fun j => 2 * Nat.pred j)%nat (seq 1 (k - 2)) ++
-               [list_sum (map (fun ij => cf (fst ij) (snd ij)) (GenDefs.chain_pairs k))])).
+               [list_sum (map (fun ij => cf (fst ij) (snd ij)) (UpwardKModel.chain_pairs k))])).
 { apply Forall2_app; [exact Bts|constructor; [split; assumption|constructor]]. }
 assert (Hs : (list_sum (map (fun j => 2 * Nat.pred j)%nat (seq 1 (k - 2)) ++
-               [list_sum (map (fun ij => cf (fst ij) (snd ij)) (GenDefs.chain_pairs k))]) <= C)%nat).
+               [list_sum (map (fun ij => cf (fst ij) (snd ij)) (UpwardKModel.chain_pairs k))]) <= C)%nat).
 { rewrite list_sum_app. cbn [list_sum fold_right]. lia. }
 remember (renorm_mul (mterm P Q 0 0 :: ts ++ [tlast]) k) as z eqn:Ez.
 assert (Ez' : renorm_mul (mterm P Q 0 0 :: ts ++ [tlast]) (S (k - 1)) = z)
@@ -812,10 +813,10 @@ assert (D0 : diag pv qv 0 = val (nth 0 P pzero) * val (nth 0 Q pzero)).
 { unfold diag. change (seq 0 1) with [0%nat]. rewrite rsum_cons, rsum_nil. cbv beta.
   change (0 - 0)%nat with 0%nat. ring. }
 assert (VL1 : val_k (lerrs P Q 1) = val (eterm P Q 0 0)).
-{ unfold GenDefs.lerrs. cbn [seq map Nat.pred Nat.sub]. rewrite (G GenSum.vk_cons), (G GenSum.vk_nil). ring. }
+{ unfold UpwardKModel.lerrs. cbn [seq map Nat.pred Nat.sub]. rewrite (G IeeeUpwardKSumNet.vk_cons), (G IeeeUpwardKSumNet.vk_nil). ring. }
 rewrite D0.
-rewrite (G GenSum.vk_app) in Ltl, Sz. rewrite (G GenSum.vk_cons), (G GenSum.vk_nil) in Sz.
-rewrite (G GenSum.vk_nil), VL1 in Lsum.
+rewrite (G IeeeUpwardKSumNet.vk_app) in Ltl, Sz. rewrite (G IeeeUpwardKSumNet.vk_cons), (G IeeeUpwardKSumNet.vk_nil) in Sz.
+rewrite (G IeeeUpwardKSumNet.vk_nil), VL1 in Lsum.
 lra.
 Qed.
 

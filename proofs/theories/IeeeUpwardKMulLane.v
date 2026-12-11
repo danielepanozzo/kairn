@@ -1,19 +1,17 @@
-(* The product, the square and the product by a number of the round-up interval of k limbs, in
-   the IEEE model, for every k >= 3 (experiments/upward-generic/README.md, steps G1 to G3): the
-   statements, the precision condition, and the product lane (product_lane_ok), proved from the
-   network of one lane (GenMulLane.v).
-
-   upward_mul_k_spec, upward_sqr_k_spec and upward_mul_num_k_spec are the generated four-limb
-   statements over lists, on GenDefs.upward_mul_k, upward_sqr_k and upward_mul_num_k (which
-   GenCheckMul.v and GenCheckMulNum.v compare with the shipped four-limb kernels), with the
-   precision condition prec_min_mul k (in place of 4 <= prec for the product and the square; the
-   shipped product by a number needs none). GenMulKernel.v proves them.
+(* The lane of the product of the round-up interval of k limbs, in the IEEE model, for every
+   k >= 3 (docs/developer/design/upward-k.md, "Every number of limbs"): the precision condition,
+   the kinds of lanes, and the product lane (product_lane_ok), proved from the network of one lane
+   (IeeeUpwardKMulNet.v). IeeeUpwardKMul.v proves the product, the square and the product by a
+   number from it (the generated statements upward_mul_k_spec, upward_sqr_k_spec and
+   upward_mul_num_k_spec, proofs/gen/UpwardKStatements.v, whose hypothesis
+   4 (k - 1)^2 <= 2^prec is prec_min_mul k <= prec: prec_min_mul_of). product_lane_ok is not a
+   generated statement: proofs/audit/HandAudit.v prints its assumptions.
 
    product_lane_ok is the generic mul4_lane_full (proofs/theories/IeeeUpward4MulLane.v): a lane
    whose operands are of the plus kind (heads >= 0, later limbs <= 0 and each at most
    r = 2^(1-prec) times the one before, as the limbs of upper expansions are) or of the minus kind
    (P <= 0 and Q >= 0 limb by limb), whose leading product passes the overflow test, is a bound
-   above the product P Q. The kinds give the bounds that GenMulLane.mul_k_lead_ok takes
+   above the product P Q. The kinds give the bounds that IeeeUpwardKMulNet.mul_k_lead_ok takes
    (kind_bounds): a product of a head by a later limb is at most 0; a product of two later limbs
    is at most r p0 . r q0 <= r^2 2^emax = 2 w (w = 2^(1-prec) U); and the leading product, a
    number of the format below Omega, is at most Omega - U.
@@ -21,13 +19,13 @@
    The precision condition, prec_min_mul k = log2_up (4 (k - 1)^2): the lane's positive values,
    all at most 2 (k - 1)^2 w, must stay at most U, so 4 (k - 1)^2 <= 2^prec. It is 4 at k = 3,
    6 at k = 4, 7 at k = 6, 8 at k = 8, 10 at k = 16; float's 24 bits allow k up to 2049 (the
-   owner's ruling: a minimum precision of at most 24 bits is acceptable, flagged and recorded).
-   At k = 4 the shipped proof needs precision 4 (it bounds each product on its own, about U / 3
-   in all); this one needs 6. A sufficient condition, not a necessary one: no test fails at
-   precision 2 up to k = 8 (README).
+   owner said that a minimum precision of at most 24 bits is acceptable: "i only plan to use float
+   and double"). At k = 4 the four-limb proof needs precision 4 (it bounds each product on its
+   own, about U / 3 in all); this one needs 6. A sufficient condition, not a necessary one: no
+   test of the experiment failed at precision 2 up to k = 8 (experiments/upward-generic/README.md).
 
    k = 2 is outside: at two limbs the network ends with a single fast_two_sum, not the two_sum
-   chain that makes the last pair normalized (the shipped two-limb proof covers it). *)
+   chain that makes the last pair normalized (the two-limb kernels have their own proofs). *)
 From Stdlib Require Import Reals ZArith List Bool Lia Lra.
 From Flocq Require Import Core Binary.
 From Kairn Require Import IeeeVocabulary IeeeExt IeeeDirected IeeeInterval1 IeeeIntervalVocabulary.
@@ -35,14 +33,28 @@ From Kairn Require Import IeeeUpwardVocabulary IeeeUpwardVocabulary2 IeeeUpwardV
 From Kairn Require Import IeeeUpwardMax IeeeUpwardOps IeeeUpwardOperations.
 From Kairn Require IeeeOperations IeeeUpwardOps2.
 From Kairn Require IeeeUpward4SumSteps IeeeUpward4MulSteps.
-From UG Require GenDefs GenSum GenMulLane.
+From Kairn.Gen Require UpwardKModel.
+From Kairn Require IeeeUpwardKSumNet IeeeUpwardKMulNet.
 Import ListNotations.
 Open Scope R_scope.
 
 (* The minimum precision of the products at k limbs: 4 (k - 1)^2 <= 2^prec. *)
 Definition prec_min_mul (k : nat) : Z := Z.log2_up (Z.of_nat (4 * (k - 1) * (k - 1))).
 
-(* What the condition gives: the cap of GenMulLane (2 C <= 2^prec, C = 2 (k - 1)^2), and
+(* The condition as the generated statements print it is prec_min_mul k <= prec. *)
+Lemma prec_min_mul_of : forall (prec : Z) (k : nat), (3 <= k)%nat ->
+  (4 * (Z.of_nat k - 1) ^ 2 <= 2 ^ prec)%Z -> (prec_min_mul k <= prec)%Z.
+Proof.
+intros prec k Hk H. unfold prec_min_mul.
+assert (E : Z.of_nat (4 * (k - 1) * (k - 1)) = (4 * (Z.of_nat k - 1) ^ 2)%Z).
+{ rewrite !Nat2Z.inj_mul, Nat2Z.inj_sub by lia. simpl (Z.of_nat 4). simpl (Z.of_nat 1). ring. }
+rewrite E.
+assert (Ha : (0 < 4 * (Z.of_nat k - 1) ^ 2)%Z).
+{ apply Z.mul_pos_pos; [lia|]. apply Z.pow_pos_nonneg; lia. }
+exact (proj1 (Z.log2_up_le_pow2 _ prec Ha) H).
+Qed.
+
+(* What the condition gives: the cap of IeeeUpwardKMulNet (2 C <= 2^prec, C = 2 (k - 1)^2), and
    prec >= 4. *)
 Lemma prec_min_mul_spec : forall (prec : Z) (k : nat), (3 <= k)%nat -> (prec_min_mul k <= prec)%Z ->
   2 * INR (2 * (k - 1) * (k - 1)) <= bpow radix2 prec /\ (4 <= prec)%Z.
@@ -61,83 +73,9 @@ rewrite INR_IZR_INZ. fold a. rewrite <- IZR_Zpower by lia. apply IZR_le.
 change (Zpower radix2 prec) with (2 ^ prec)%Z. lia.
 Qed.
 
-(** * The statements of the interval kernels, for every k >= 3 *)
-
-(* The shape of upward_mul_4_spec over lists of one length k >= 3, with the precision condition
-   prec_min_mul k in place of 4 <= prec. *)
-Definition upward_mul_k_spec : Prop :=
-  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
-         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
-         (nan_plus nan_minus nan_mult : nan2 prec emax) (nan_fma : nan3 prec emax)
-         (nan_opp nan_abs : nan1 prec emax)
-         (nan_const : {x : binary_float prec emax | is_nan prec emax x = true})
-         (min_nl max_nl : binary_float prec emax -> binary_float prec emax -> binary_float prec emax)
-         (min_nl_ok_ : min_nl_ok prec emax min_nl) (max_nl_ok_ : max_nl_ok prec emax max_nl)
-         (le0 : binary_float prec emax -> bool) (le0_ok_ : sign_ok prec emax le0),
-  forall (k : nat) (XU XN YU YN : list (binary_float prec emax)),
-  (3 <= k)%nat -> (prec_min_mul k <= prec)%Z ->
-  length XU = k -> length XN = k -> length YU = k -> length YN = k ->
-  upward_k XU XN -> upward_k YU YN ->
-  let '(ZU, ZN) := GenDefs.upward_mul_k prec emax nan_plus nan_minus nan_mult nan_fma nan_opp
-                     nan_abs nan_const min_nl max_nl le0 XU XN YU YN in
-  let X := in_upward_k XU XN in
-  let Y := in_upward_k YU YN in
-  length ZU = k /\ length ZN = k /\
-  upward_k ZU ZN /\
-  (upward_empty_k ZU ZN <-> upward_empty_k XU XN \/ upward_empty_k YU YN) /\
-  (forall x y : R, X x -> Y y -> in_upward_k ZU ZN (x * y)) /\
-  (upward_bounded_k ZU ZN -> forall z : R, range_2 Rmult X Y z -> Rabs z <= omega prec emax).
-
-Definition upward_sqr_k_spec : Prop :=
-  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
-         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
-         (nan_plus nan_minus nan_mult : nan2 prec emax) (nan_fma : nan3 prec emax)
-         (nan_opp nan_abs : nan1 prec emax)
-         (nan_const : {x : binary_float prec emax | is_nan prec emax x = true})
-         (min_nl max_nl : binary_float prec emax -> binary_float prec emax -> binary_float prec emax)
-         (min_nl_ok_ : min_nl_ok prec emax min_nl) (max_nl_ok_ : max_nl_ok prec emax max_nl)
-         (le0 : binary_float prec emax -> bool) (le0_ok_ : sign_ok prec emax le0),
-  forall (k : nat) (XU XN : list (binary_float prec emax)),
-  (3 <= k)%nat -> (prec_min_mul k <= prec)%Z ->
-  length XU = k -> length XN = k -> upward_k XU XN ->
-  let '(ZU, ZN) := GenDefs.upward_sqr_k prec emax nan_plus nan_minus nan_mult nan_fma nan_opp
-                     nan_abs nan_const min_nl max_nl le0 XU XN in
-  let X := in_upward_k XU XN in
-  length ZU = k /\ length ZN = k /\
-  upward_k ZU ZN /\
-  (upward_empty_k ZU ZN <-> upward_empty_k XU XN) /\
-  (forall x : R, X x -> in_upward_k ZU ZN (x * x)) /\
-  (upward_bounded_k ZU ZN ->
-   forall z : R, range_1 (fun x : R => x * x) X z -> Rabs z <= omega prec emax).
-
-(* x * t, t a number: the shape of upward_mul_num_4_spec over lists of one length k >= 3, with the
-   precision condition prec_min_mul k (the shipped four-limb theorem holds at every precision: its
-   network leaves out the operations on the zero limbs of (|t|, 0, ..., 0), which this model
-   computes on +0, GenDefs.v). *)
-Definition upward_mul_num_k_spec : Prop :=
-  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
-         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
-         (nan_plus nan_minus nan_mult : nan2 prec emax) (nan_fma : nan3 prec emax)
-         (nan_opp nan_abs : nan1 prec emax)
-         (nan_const : {x : binary_float prec emax | is_nan prec emax x = true})
-         (min_nl max_nl : binary_float prec emax -> binary_float prec emax -> binary_float prec emax)
-         (min_nl_ok_ : min_nl_ok prec emax min_nl) (max_nl_ok_ : max_nl_ok prec emax max_nl),
-  forall (k : nat) (XU XN : list (binary_float prec emax)) (t : binary_float prec emax),
-  (3 <= k)%nat -> (prec_min_mul k <= prec)%Z ->
-  length XU = k -> length XN = k -> upward_k XU XN ->
-  let '(ZU, ZN) := GenDefs.upward_mul_num_k prec emax nan_plus nan_minus nan_mult nan_fma nan_opp
-                     nan_abs nan_const min_nl max_nl XU XN t in
-  let X := in_upward_k XU XN in
-  let T := in_number_1 t in
-  length ZU = k /\ length ZN = k /\
-  upward_k ZU ZN /\
-  (upward_empty_k ZU ZN <-> upward_empty_k XU XN) /\
-  (forall x t' : R, X x -> T t' -> in_upward_k ZU ZN (x * t')) /\
-  (upward_bounded_k ZU ZN -> forall z : R, range_2 Rmult X T z -> Rabs z <= omega prec emax).
-
 (** * The product lane *)
 
-Section GenMul.
+Section IeeeUpwardKMulLane.
 Variable prec emax : Z.
 Context {prec_gt_0_ : Prec_gt_0 prec}.
 Context {prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax}.
@@ -164,11 +102,11 @@ Notation cmax := (IeeeUpwardOperations.cmax prec emax).
 Notation mul_ru := (IeeeUpwardOperations.mul_ru prec emax nan_mult).
 
 Local Notation product_lane :=
-  (GenDefs.product_lane prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
+  (UpwardKModel.product_lane prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
 Local Notation mul_k_lead :=
-  (GenDefs.mul_k_lead prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
-Local Notation guard := (GenDefs.guard prec emax nan_plus nan_minus min_nl max_nl).
-Local Notation clamp := (GenDefs.clamp prec emax nan_abs).
+  (UpwardKModel.mul_k_lead prec emax nan_plus nan_minus nan_mult nan_fma nan_opp nan_abs min_nl max_nl).
+Local Notation guard := (UpwardKModel.guard prec emax nan_plus nan_minus min_nl max_nl).
+Local Notation clamp := (UpwardKModel.clamp prec emax nan_abs).
 Local Notation G x := (x prec emax _ _ nan_plus nan_minus nan_abs min_nl max_nl min_ok max_ok)
   (only parsing).
 Local Notation M x :=
@@ -291,7 +229,7 @@ Qed.
 Lemma mul_k_lead_fst : forall P Q : list float, (2 <= length P)%nat ->
   fst (mul_k_lead P Q) = mul_ru (nth 0 P pzero) (nth 0 Q pzero).
 Proof.
-intros P Q H. unfold GenDefs.mul_k_lead.
+intros P Q H. unfold UpwardKModel.mul_k_lead.
 destruct (length P) as [|[|k2]]; [lia|lia|].
 lazymatch goal with |- context [match ?X with pair _ _ => _ end] => destruct X end.
 reflexivity.
@@ -300,7 +238,7 @@ Qed.
 Lemma clamp_fin : forall (g0 : float) gt, finite g0 ->
   clamp (g0 :: gt) = g0 :: map (fun a => if negb (Rlt_bool (Rabs (val g0)) Om) then pzero else a) gt.
 Proof.
-intros g0 gt Fg. cbn [GenDefs.clamp]. cbv zeta.
+intros g0 gt Fg. cbn [UpwardKModel.clamp]. cbv zeta.
 assert (K : flt (fabs g0) cmax = Rlt_bool (Rabs (val g0)) Om).
 { destruct (flt (fabs g0) cmax) eqn:K.
   - apply (IeeeUpwardOps2.lt_abs_cmax prec emax nan_abs) in K. destruct K as [_ K].
@@ -324,7 +262,7 @@ intros P Q Len Hk Hp FP FQ Kind Tst z.
 destruct (prec_min_mul_spec prec (length P) Hk Hp) as [HC Hp4].
 destruct (kind_bounds ltac:(lia) P Q FP FQ (or_introl Kind) Tst) as [H0 [H2 [H00 Hh]]].
 destruct (mul_k_lead P Q) as [p z'] eqn:E. unfold z. cbn [snd].
-destruct (M GenMulLane.mul_k_lead_ok _ HC ltac:(lia) (length P) P Q Hk eq_refl (eq_sym Len) FP FQ
+destruct (M IeeeUpwardKMulNet.mul_k_lead_ok _ HC ltac:(lia) (length P) P Q Hk eq_refl (eq_sym Len) FP FQ
             H0 H2 H00 Hh eq_refl p z' E) as [_ [_ [Fz _]]].
 split; [exact Fz|]. exact (proj2 (G IeeeUpward4SumSteps.val_Om _)).
 Qed.
@@ -342,15 +280,15 @@ Proof.
 intros P Q Len Hk Hp FP FQ Kind Tst.
 destruct (prec_min_mul_spec prec (length P) Hk Hp) as [HC Hp4].
 assert (Fst := mul_k_lead_fst P Q ltac:(lia)).
-unfold GenDefs.product_lane in Tst |- *.
+unfold UpwardKModel.product_lane in Tst |- *.
 destruct (mul_k_lead P Q) as [p z] eqn:E. cbn [fst snd] in Tst, Fst |- *. subst p.
 assert (Tst' : flt (fabs (mul_ru (nth 0 P pzero) (nth 0 Q pzero))) cmax = true)
   by (destruct (flt (fabs (mul_ru (nth 0 P pzero) (nth 0 Q pzero))) cmax); [reflexivity|discriminate Tst]).
 destruct (kind_bounds ltac:(lia) P Q FP FQ Kind Tst') as [H0 [H2 [H00 Hh]]].
-destruct (M GenMulLane.mul_k_lead_ok _ HC ltac:(lia) (length P) P Q Hk eq_refl (eq_sym Len) FP FQ
+destruct (M IeeeUpwardKMulNet.mul_k_lead_ok _ HC ltac:(lia) (length P) P Q Hk eq_refl (eq_sym Len) FP FQ
             H0 H2 H00 Hh eq_refl _ z E) as [_ [Lz [Fz [Nz [Sz Cz]]]]].
 assert (Hz : (2 <= length z)%nat) by lia.
-destruct (G GenSum.guard_ok (Nat.max 1 (length z - 2)) z _ Hz Fz Nz Sz Cz) as [Lg [Fg [Ng [Sg Pg]]]].
+destruct (G IeeeUpwardKSumNet.guard_ok (Nat.max 1 (length z - 2)) z _ Hz Fz Nz Sz Cz) as [Lg [Fg [Ng [Sg Pg]]]].
 fold (guard z) in Lg, Fg, Ng, Sg, Pg.
 destruct (guard z) as [|g0 gt] eqn:Eg; [cbn [length] in Lg; lia|].
 inversion Fg as [|? ? Fg0 Fgt]; subst. cbn [tl hd] in Ng, Pg.
@@ -359,4 +297,4 @@ split; [cbn [length] in Lg |- *; rewrite length_map; lia|]. split; [exact Fg0|].
 apply (G IeeeUpward4SumSteps.specials_k); try assumption. reflexivity.
 Qed.
 
-End GenMul.
+End IeeeUpwardKMulLane.

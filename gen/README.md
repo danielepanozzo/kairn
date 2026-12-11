@@ -301,6 +301,21 @@ guard of the family computes, `upward_fallback_4_cold`, a cold function of its o
 object-code check, `gen/objcode_upward4.json`. `include/kairn/upward4.hpp`, the type
 `kairn::upward::Interval<double, 4>` (step G6 of the design page), includes the header.
 
+**Every number of limbs (since step G7a).** `kairn_gen/upward_generic.desc` writes the networks
+and the interval kernels of the round-up interval once for every number of limbs, in the description
+language of `kairn_gen/glang.py` (a small subset of Rocq's language, with loops kept as recursion on
+lists). `kairn_gen/upward_generic_proofs.py` prints it as `proofs/gen/UpwardKModel.v` (each kernel
+projected onto the two bounds of the interval), and from its table of claims
+`proofs/gen/UpwardKStatements.v` (one statement per kernel but the product's slow path),
+`UpwardKAudit.v` (each theorem against its statement, at binary64 and binary32, and the products at
+the tested sizes) and `gen/claims_upward_k.json`; `build` writes the four files and `check` compares
+them, and they depend on the description only, not on the kernels. Its `THEOREMS`, `proved(kernel,
+k, prec)` and `max_k(kernel, prec)` say what is proved at a size and a precision (the products for
+$k \ge 3$ with $4(k-1)^2 \le 2^p$). The C++ template of the same description is printed by
+`kairn_gen/upward_generic.py` (`kairn-gen generic`, an experiment:
+`experiments/upward-generic/GENERATOR.md`). The design page's "Every number of limbs" says what
+is proved and what is new to trust.
+
 ## A fold description
 
 One file per fold, `gen/kernels/NAME.fold`, beside the kernels; the format is documented at the top

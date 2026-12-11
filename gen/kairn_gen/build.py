@@ -6,6 +6,7 @@ from . import claims, cpp, ieee, ir, library, objcode, rocq, rules, simd, upward
 from . import upward2_cpp
 from . import emulated
 from . import upward4, upward4_cpp, upward_k
+from . import upward_generic_proofs
 
 # Every file in these directories must be one that build writes.
 GENERATED_DIRS = ('proofs/gen', 'include/kairn/gen')
@@ -61,6 +62,10 @@ def outputs(kernels):
         'proofs/gen/Upward4Statements.v': upward4.statements(kernels),
         'proofs/gen/Upward4Audit.v': upward4.audit(kernels),
         'gen/claims_upward4.json': claims.claims_upward4(kernels),
+        # The round-up interval of k limbs for every k (docs/developer/design/upward-k.md, "Every
+        # number of limbs"): its model, statements, audit and claims, printed from the description
+        # gen/kairn_gen/upward_generic.desc, not from the kernels.
+        **upward_generic_proofs.outputs(),
         'include/kairn/gen/prelude.hpp': cpp.prelude(kernels),
         'include/kairn/gen/scalar.hpp': cpp.scalar(kernels),
         'include/kairn/gen/avx2.hpp': simd.header(simd.AVX2, kernels),

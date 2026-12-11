@@ -1,9 +1,9 @@
 (* The description of the round-up interval of k limbs for every k, in the language of glang.py:
    the networks as Rocq functions recursive in the number of limbs (lists of floats), operation for
    operation those of gen/kairn_gen/upward_k.py, and the kernels on the two lanes of an interval
-   (Kernel: a pair X{XU,XN}, XU the upper bound's limbs, XN the negated lower bound's). kairn-gen
-   generic prints it as the Rocq model (each Kernel projected onto its lanes) and as the C++
-   template (experiments/upward-generic/printed/). *)
+   (Kernel: a pair X{XU,XN}, XU the upper bound's limbs, XN the negated lower bound's). It is
+   printed as the Rocq model proofs/gen/UpwardKModel.v (each Kernel projected onto its lanes:
+   upward_generic_proofs.py) and as the C++ template of the kernels (upward_generic.py). *)
 
 (** * The blocks (upward_k.py: two_sum, fast_two_sum, two_sum_nonpos, rusum_left, rusum_bottom) *)
 

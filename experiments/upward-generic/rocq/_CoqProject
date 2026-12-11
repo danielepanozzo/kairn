@@ -3,12 +3,4 @@
 -R ../third_party/mr22 Double
 -Q . UG
 
-GenDefs.v
-GenSum.v
-GenSumKernel.v
-GenSumNum.v
-GenMulSums.v
-GenMulLane.v
-GenMul.v
-GenMulKernel.v
-GenAudit.v
+GenCheckBase.v
