@@ -1960,7 +1960,9 @@ themselves are not searched. Of the interval kernels, those with an `error` or a
 are searched (`add_ball_2_2`, `mul_ball_2_2`, `ball_lower_as_2`, `ball_upper_as_2`,
 `ball_narrow_2_1`), from the strata of their families (`gen6.py`), a ball's radius repaired into
 its magnitude and the reversed bounds of an `interval()` exchanged; the shrinker repairs the same
-way and checks a case with `gen6.valid6`.
+way and checks a case with `gen6.valid6`. A kernel with an input of more than two limbs (the
+experimental, UNVERIFIED kernels of four limbs) is not searched: `all` leaves it out, and naming it
+is an error.
 
 **How it searches.** Each quantity keeps an elite of the 16 best cases found (`--elite`), at most
 a quarter of them descending from one seed. A generation (`--batch`, 256 cases, one runner

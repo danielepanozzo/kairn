@@ -409,9 +409,10 @@ class Specials(unittest.TestCase):
         # (bv_add_radius_k, bv_scale_radius_k), those of ball_add_k and ball_scale_k; and N of the two
         # steps and of the radius of the scaling of a BallVector by a power of two; the two of conv_radius.
         # Stage B2: 1/2 of ball_split_1, of ball_split_2, of interval_mid_rad_2 and of interval_split_2
-        # (which computes the midpoint itself).
+        # (which computes the midpoint itself). The experimental four-limb square: the 2 of its
+        # doublings.
         self.assertEqual(seen, 2 * (3 * 6 + 1 + 2 + 2 + 5 + 5 + 7 + 7 + 3 * 2 + 1 + 2 + 1 + 6 + 3 * 4 + 3 + 2
-                                    + 2 + 1 + 1))
+                                    + 2 + 1 + 1 + 1))
         # The constant of tm in bound_dot_k, (1 + u)^2 (tiny + eta) of milestone2.md, is subnormal: it
         # holds the smallest normal number besides, as H does (1 + 5/2 eta or 3/2 eta, rounded up).
         for name, more in (('bound_dot_1', 2), ('bound_dot_2', 3)):

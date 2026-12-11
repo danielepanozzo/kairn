@@ -510,30 +510,31 @@ UNTOUCHED = ('proofs/gen/Model.v', 'proofs/gen/Statements.v', 'proofs/gen/Audit.
              'tests/emulated/gen/kernels.hpp')
 # Their SHA-256 when the family was added (and of gen/claims.json and gen/objcode.json without the
 # family's entries). A change of the other kernels changes them, and the pins with it; a change of the
-# family never does.
+# family never does. Re-pinned when the experimental kernels of four limbs (add_4_4, sub_4_4,
+# mul_4_4, sqr_4) were added.
 PINNED = {
-    'proofs/gen/Model.v': 'ba9387f5dddf7286b534e79bdace65db14e81b7c73029f1d4c951060668ab43b',
-    'proofs/gen/Statements.v': 'a7b30e41e8c83632303ec5ef808e54ba574b2df381aaf819559ae7ee458fbeb7',
+    'proofs/gen/Model.v': 'd2737cbdfcb4db9c9b7106b3bfe03050dccbbad4d096b7260203b5faae6a96bd',
+    'proofs/gen/Statements.v': '1651b6019eca510e80156f9dae3d59e177c1d2f8b55a7453af9ab4d90a232240',
     'proofs/gen/Audit.v': 'c9dc64fc88b4a6b20f4d297f8afd2dc1af4cf94882e1fb066658c98d586b5711',
     'proofs/gen/FoldModel.v': '303faa96059445dea23411f979865cc8bc6dd1cbb90981c68a7fa7f2a60dd604',
     'proofs/gen/FoldStatements.v': '7699e2797ba7aceb81d17a9496b1fb23702b156da221786f97bd129caea9f9bd',
-    'proofs/gen/IeeeModel.v': 'c98b89e3d6c4e1895ebc7e7f4f393225e89bf369318d5fdb277fc05c54cd905b',
+    'proofs/gen/IeeeModel.v': '3c3894a1ea04e6480157515551777e86a68c042e20b435df22f2486a163c3f4e',
     'proofs/gen/IeeeStatements.v': 'cc71c4dca419259c698563bebecc8f21fb19f308b63e7fa91387d1b7006137b1',
     'proofs/gen/IeeeAudit.v': 'ee3be9e529287b14e913cef96ebe5b99e4bb5e48d20768a715db005a63fb2fc6',
     'proofs/gen/IeeeFoldModel.v': 'bab1887fd78ec64fdf1ef85acc144a11ece8a91bc3c8b62d64911aaf5cc00283',
     'proofs/gen/IeeeFoldStatements.v': '577bfe8abc47910f8649aabd935164868b762e01bfcc7ca9ef2e97751bed74cf',
     'proofs/gen/IeeeWith.v': '303e9b76ecafa1f7539caf2c09b3be056c815832141f85bc991040923cc45a94',
     'include/kairn/gen/prelude.hpp': '504d94b4e76e890c900f6fdbefb0145092019427d579b7a0390ab72f2faa898a',
-    'include/kairn/gen/scalar.hpp': 'e37338fc0a004f22d9277a69a32f4de40a8726bc50ff3aa86cd15dcd433ef6a5',
-    'include/kairn/gen/avx2.hpp': 'ec7d448a330a97471c131f2e2ad08cb04a7d8adabfbeb11ca8767c9565cd590f',
-    'include/kairn/gen/neon.hpp': '4599efe35b83126f90bdabf44ba0470e29ad8137f4c1cc3fd44a79b4e51291ae',
-    'include/kairn/gen/bounds.hpp': '60ab920b08d7429995e49536f2e10815240d4406c265bd587d94aa463848cfe2',
-    'include/kairn/gen/selftest.hpp': 'e0a5521ee88554edd94d0c32bf5a4b07d9c612e4f4d3f2944402dbd3b9528934',
+    'include/kairn/gen/scalar.hpp': 'a700f4c8b93e40d2dd03de6505273da544e5e206b8598cfb84771cc8588e3370',
+    'include/kairn/gen/avx2.hpp': '8371616e32e7995cf6d65e6de1a18fbfa794913cb10ab5b9fe625657df12273c',
+    'include/kairn/gen/neon.hpp': '233af76204f34f571aa4d45bb0f39bce4303a2899392b44023be290ba01cf4df',
+    'include/kairn/gen/bounds.hpp': '76ee061e306fb96e5e644663a543d9c264e5361f5be1e823cfbc14e20ce97280',
+    'include/kairn/gen/selftest.hpp': 'a5ec2b33e4bafc3a34e3efa050ca65d5f4998bc8d5ced9b1f30e72f43be5d4a2',
     'gen/constant_names.json': 'efd30cf8abc69db7eb52348c97327ad84faeb797d6bbca1373348de6b95a3c9d',
-    'gen/objcode.json': '043413fff07254e8c5e5eb009dc1f789b9940dd566485817dfee42f01b4566dc',
-    'gen/tests/runner_kernels.inc': 'bdaf366f090f35950e1784cfca057f0c5abf3727584d6f264f0854669c8abc6f',
-    'tests/emulated/gen/kernels.hpp': 'fdfde702b5cef701a3b754cf310c8bb47dccb4cc8d97c5c2e722baa1426a81d0',
-    'gen/claims.json': '77ee0d2213538ff413c261ca767b1f769679622d70136fbbee4a658a3e220dc7',
+    'gen/objcode.json': '1d215bce38eea3694a9bd6607f90eaed60173e27b35dc8f811acbd5f41e0d1d7',
+    'gen/tests/runner_kernels.inc': '0f3ec7939cd66f1c31d21491c6a555a7493959195d28b51befa9e2ca8d146df9',
+    'tests/emulated/gen/kernels.hpp': '0c01ddee8b15d1e3771bf254325510c241578bc8c81d30050fce3ab9482d75af',
+    'gen/claims.json': 'e35619d6a4feb82d7efe41e534e481899a1bc6d313c712889628d6072418367e',
 }
 
 

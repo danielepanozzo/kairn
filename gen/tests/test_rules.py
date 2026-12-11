@@ -1792,6 +1792,9 @@ class TheKernels(unittest.TestCase):
     # listings of ball_make_2 and interval_make_2 on the guarded limbs, proved by reduction to them
     # (IeeeMakeEntry.v), with the IEEE-model statement only, as their cores.
     CONSTRUCTOR_ENTRY = {'ball_make_2_entry', 'interval_make_2_entry'}
+    # The experimental kernels of four limbs (kairn/experimental/expansion4.hpp): finite cores with a
+    # real-model statement, UNVERIFIED, which only the experimental header calls.
+    EXPANSION4 = {'add_4_4', 'sub_4_4', 'mul_4_4', 'sqr_4'}
     # milestone2.md, "Interval kernels" and "One enclosure interface" (wave 2, first stage),
     # which were unverified until their proofs were about the generated text: the interval kernels of one
     # limb and the sum of two, with the IEEE-model statement only; mul_dir_1, of the extended domain
@@ -1864,7 +1867,7 @@ class TheKernels(unittest.TestCase):
     def test_kernel_names_are_those_of_the_listings(self):
         ks = common.kernels()
         self.assertEqual(set(ks), self.MILESTONE1 | self.WAVE_1 | self.FOLDS | self.WAVE_2 | self.FACTOR_ENTRY |
-                         self.CONSTRUCTOR_ENTRY)
+                         self.CONSTRUCTOR_ENTRY | self.EXPANSION4)
         body = {name: [(st.dsts, st.op, tuple(map(str, st.args))) for st in k.body] for name, k in ks.items()}
         self.assertEqual(body['two_sum'], [
             (('s',), 'add', ('a', 'b')), (('bb',), 'sub', ('s', 'a')), (('t0',), 'sub', ('s', 'bb')),
@@ -1897,11 +1900,11 @@ class TheKernels(unittest.TestCase):
         self.assertEqual({name for name, k in ks.items() if k.status == 'proved'},
                          self.MILESTONE1 | self.WAVE_1 | (self.FOLDS - self.BV_UNVERIFIED) | self.WAVE_2_PROVED |
                          self.FACTOR_ENTRY | self.CONSTRUCTOR_ENTRY)
-        # No other kernel is unverified: the kernels of wave 2 were, in both models, until their proofs
-        # were about the generated text, and so were those of the accumulator and the radius
-        # kernels of BallVector (BvRadius.v).
+        # No other kernel is unverified but the experimental ones of four limbs: the kernels of wave 2
+        # were, in both models, until their proofs were about the generated text, and so were those of
+        # the accumulator and the radius kernels of BallVector (BvRadius.v).
         self.assertEqual({name for name, k in ks.items() if k.status == 'unverified'},
-                         (self.WAVE_2 - self.WAVE_2_PROVED) | self.BV_UNVERIFIED)
+                         (self.WAVE_2 - self.WAVE_2_PROVED) | self.BV_UNVERIFIED | self.EXPANSION4)
         self.assertEqual({name: k.theorem for name, k in ks.items() if name in self.BALL_CORES},
                          {name: ('proofs/theories/Ball2.v', f'{name}_correct') for name in self.BALL_CORES})
         self.assertEqual(ks['add_2_1'].theorem, ('proofs/theories/Add21.v', 'add_2_1_correct'))
@@ -1994,7 +1997,10 @@ class TheKernels(unittest.TestCase):
             # Wave 2 (as the proofs found them): mul_dir_1 from 2, the sums of two limbs from 3, the
             # products from 4.
             'mul_dir_1': 2, 'add_ball_2_2': 3, 'add_down_2_2': 3, 'add_up_2_2': 3, 'sub_down_2_2': 3,
-            'sub_up_2_2': 3, 'mul_ball_2_2': 4, 'mul_dir_2_2': 4})
+            'sub_up_2_2': 3, 'mul_ball_2_2': 4, 'mul_dir_2_2': 4,
+            # The experimental kernels of four limbs (UNVERIFIED): stated from 3, as the probe chose
+            # (experiments/expansion4/README.md, which found nothing failing at 2 either).
+            'add_4_4': 3, 'sub_4_4': 3, 'mul_4_4': 3, 'sqr_4': 3})
         # And of the interval kernels: none for the constructor, the negation and the product of one
         # limb (their theorems are for every precision), 2 for the sum and the difference, 3 for the
         # sum of two limbs; 2 for the bounds of a ball, the ball from an interval and the narrowing.

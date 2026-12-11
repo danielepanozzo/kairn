@@ -149,13 +149,41 @@ class Space:
                 lo = bisect.bisect_left(fmt.line, -down / 2)
                 hi = bisect.bisect_right(fmt.line, up / 2)
                 self.ranges.append((x0, lo, hi))
+        elif len(g.limbs) > 2 and want & {'normalized', 'canonical'}:
+            # More limbs (the experimental kernels of four limbs): each limb within half a gap of the
+            # one before, a chain of the windows of the pairs, by the index of a number in the line.
+            self.kind, self.limbs, self.windows = 'chain', len(g.limbs), []
+            line = fmt.line
+            for i, x in enumerate(line):
+                up = line[i + 1] - x if i + 1 < len(line) else F(2) ** fmt.qmax
+                down = x - line[i - 1] if i > 0 else F(2) ** fmt.qmax
+                self.windows.append((bisect.bisect_left(line, -down / 2), bisect.bisect_right(line, up / 2)))
         else:
             raise AssertionError(f'group {g.name}: {len(g.limbs)} limbs without normalized')
 
     def count(self):
         if self.kind == 'list':
             return len(self.items)
+        if self.kind == 'chain':
+            # The chains of indices that the windows allow (an upper bound, as for pairs: a window
+            # may hold a tie that rounds away), twice for the signs of zero.
+            ways = [1] * len(self.windows)
+            for _ in range(self.limbs - 1):
+                prefix = list(itertools.accumulate(ways, initial=0))
+                ways = [prefix[hi] - prefix[lo] for lo, hi in self.windows]
+            return sum(ways) * 2
         return sum(hi - lo for _, lo, hi in self.ranges) * 2
+
+    def _chains(self, indices):
+        line = self.fmt.line
+        if len(indices) == self.limbs:
+            yield from itertools.product(*(signs(line[i]) for i in indices))
+            return
+        x = line[indices[-1]]
+        lo, hi = self.windows[indices[-1]]
+        for j in range(lo, hi):
+            if self.fmt.round(x + line[j], 'nearest') == x:
+                yield from self._chains(indices + [j])
 
     def _pairs(self, x0, x1):
         if self.fmt.round(x0 + x1, 'nearest') != x0:
@@ -165,11 +193,25 @@ class Space:
     def all(self):
         if self.kind == 'list':
             return self.items
+        if self.kind == 'chain':
+            return [c for i in range(len(self.fmt.line)) for c in self._chains([i])]
         return [p for x0, lo, hi in self.ranges for x1 in self.fmt.line[lo:hi] for p in self._pairs(x0, x1)]
 
     def sample(self, rng):
         if self.kind == 'list':
             return rng.choice(self.items)
+        if self.kind == 'chain':
+            line = self.fmt.line
+            while True:
+                indices = [rng.randrange(len(line))]
+                while len(indices) < self.limbs:
+                    lo, hi = self.windows[indices[-1]]
+                    j = rng.randrange(lo, hi)
+                    if self.fmt.round(line[indices[-1]] + line[j], 'nearest') != line[indices[-1]]:
+                        break
+                    indices.append(j)
+                if len(indices) == self.limbs:
+                    return tuple(rng.choice(signs(line[i])) for i in indices)
         while True:
             x0, lo, hi = rng.choice(self.ranges)
             found = self._pairs(x0, self.fmt.line[rng.randrange(lo, hi)])

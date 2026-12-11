@@ -2659,7 +2659,12 @@ enumerations and samples of the toy formats `_toy_4_4_*` and `_toy_4` of `tests/
 (which say why their domains are restricted), the emulated format, and `api.oracle.K.F`, whose
 forms (`tests/api/runner.cpp`) are the operators as a client writes them. With the four-limb
 networks the oracle's `normalized(x)` is the chain $x_i = \mathrm{RN}(x_i + x_{i+1})$, and the
-interpreter's toy formats need the chained tails of `gen/kairn_gen/library.py`.
+interpreter's toy formats need the chained tails of `gen/kairn_gen/library.py`. The generator's
+own check of its statements (`gen/tests/test_statements.py`) judges them in exact arithmetic on
+normalized quadruples of its small formats, and the brute-force driver plans their enumerations
+(`tests/brute/brute.py`, the shapes `4`, `4_4_sum` and `4_4_product`); no brute-force campaign has
+run them yet. The oracle's adversarial search (`full.search.compiled`) leaves them out: its strata
+are of one and two limbs.
 
 What the tests do not cover: operands that none of them tried. The probe
 (`experiments/expansion4/README.md`) ran the same networks, bit for bit, on $1.2 \cdot 10^{11}$ cases

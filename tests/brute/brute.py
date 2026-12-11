@@ -199,6 +199,9 @@ SHAPES = {
     "2_r_2_sum": ("fp:3:-2:0", ["fp:4:-2:0", "fp:3:-3:1"]),
     "1_r_1_1_product": ("fp:2:-2:1", ["fp:3:-2:1", "fp:3:-4:2"]),
     "r_n_r_r_sum": ("fp:3:-2:0", ["fp:4:-2:0", "fp:4:-4:2"]),
+    # The square of the experimental number of four limbs (UNVERIFIED): the quick tier's format
+    # (0.13 million quadruples), then one bit more and four exponents more (4.2 million).
+    "4": ("fp:5:-12:-1", ["fp:6:-12:-1", "fp:5:-16:0"]),
 }
 
 # Kernels whose shape's formats do not fit them, each with its own (read before SHAPES and
@@ -433,6 +436,22 @@ EXPLICIT = {
         ("fp:4:-3:-2", []),
         ("fp:4:-4:-1", ["xl.lead=-1:-1", "xu.lead=-1:-1"]),
         ("fp:5:-4:-3", ["xl.lead=-2:-2", "xu.lead=-2:-2"]),
+    ]),
+    # The sums and the product of the experimental number of four limbs (UNVERIFIED), whose pairs of
+    # quadruples grow fast: the quick tier's format complete (16 million pairs), one bit more with
+    # fewer exponents complete (1.0 million), and the quick tier's restricted domain (x in [1/2, 1),
+    # y in [1/8, 1)) one and two bits more precise (0.11 million each).
+    "4_4_sum": ("fp:3:-8:0", [
+        ("fp:3:-8:0", []),
+        ("fp:4:-6:-1", []),
+        ("fp:4:-8:0", ["x.lead=-1:-1", "y.lead=-3:-1"]),
+        ("fp:5:-8:0", ["x.lead=-1:-1", "y.lead=-3:-1"]),
+    ]),
+    "4_4_product": ("fp:3:-8:0", [
+        ("fp:3:-8:0", []),
+        ("fp:4:-6:-1", []),
+        ("fp:4:-8:0", ["x.lead=-1:-1", "y.lead=-3:-1"]),
+        ("fp:5:-8:0", ["x.lead=-1:-1", "y.lead=-3:-1"]),
     ]),
 }
 

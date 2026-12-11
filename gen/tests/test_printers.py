@@ -272,6 +272,8 @@ class Cpp(unittest.TestCase):
     # And the conversions of two limbs (add_ball_2_2, the directed sums of two limbs), with the hull and
     # the intersection of balls of two limbs that call them.
     NOT_CONSTEXPR |= {'ball_hull_2', 'ball_intersection_2', 'ball_to_interval_2', 'interval_mid_rad_2', 'interval_to_ball_2'}
+    # The experimental (UNVERIFIED) products of four limbs, with the fmas of their third level.
+    NOT_CONSTEXPR |= {'mul_4_4', 'sqr_4'}
     # The kernels whose only fused operations are prod, constexpr by the rule of the product
     # (milestone2.md, "The two executions of a product"); in Milestone 2 the ball made from an
     # interval, which halves its bounds and doubles the halves with prod.
@@ -293,8 +295,9 @@ class Cpp(unittest.TestCase):
     # of an interval of two limbs, whose midpoint halves the bounds by mul_pow2_2 (it does not compute
     # the radius of interval_mid_rad_2, whose add_ball_2_2 has an FMA).
     PRODUCT_RULE |= {'ball_from_interval_1', 'interval_split_2'}
-    # The kernels that are ordinary inline functions, not forced inline (ordinary_inline:).
-    ORDINARY_INLINE = {'interval_mul_2'}
+    # The kernels that are ordinary inline functions, not forced inline (ordinary_inline:), and those
+    # of more than two limbs, by the rule of Kernel.forced_inline: the experimental ones of four.
+    ORDINARY_INLINE = {'interval_mul_2', 'add_4_4', 'sub_4_4', 'mul_4_4', 'sqr_4'}
 
     def test_constexpr(self):
         plain = {name for (name, _), f in self.fns.items() if not f['constexpr']}
@@ -303,8 +306,8 @@ class Cpp(unittest.TestCase):
         self.assertEqual(set(line[0][len('// Not constexpr: '):-1].split(', ')), self.NOT_CONSTEXPR)
         self.assertTrue(all(f['head'].startswith('KAIRN_GEN_FORCEINLINE') for (n, _), f in self.fns.items()
                             if n not in self.ORDINARY_INLINE))
-        self.assertTrue(all(f['head'].startswith('inline void ') for (n, _), f in self.fns.items()
-                            if n in self.ORDINARY_INLINE))
+        self.assertTrue(all(f['head'].startswith('inline constexpr void ' if f['constexpr'] else 'inline void ')
+                            for (n, _), f in self.fns.items() if n in self.ORDINARY_INLINE))
         self.assertEqual({n for n, k in self.ks.items() if not k.forced_inline}, self.ORDINARY_INLINE)
 
     def test_the_rule_of_the_product(self):
@@ -1040,9 +1043,11 @@ class Rocq(unittest.TestCase):
     # models, statements and audit lines added. Then the source fields that cite their publications
     # (JR18, JMP17, Dekker, Knuth and Moller): the comments of Model.v and Statements.v only. Then
     # bv_center_entry_2 and the fold bv_make_2_entry (the same rule): their models, statements and
-    # audit lines added.
-    DIGESTS = {'Model.v': 'ba9387f5dddf7286b534e79bdace65db14e81b7c73029f1d4c951060668ab43b',
-               'Statements.v': 'a7b30e41e8c83632303ec5ef808e54ba574b2df381aaf819559ae7ee458fbeb7',
+    # audit lines added. Then the experimental kernels of four limbs, add_4_4, sub_4_4, mul_4_4 and
+    # sqr_4 (UNVERIFIED): their models and statements added, Audit.v the same (it lists no
+    # unverified kernel).
+    DIGESTS = {'Model.v': 'd2737cbdfcb4db9c9b7106b3bfe03050dccbbad4d096b7260203b5faae6a96bd',
+               'Statements.v': '1651b6019eca510e80156f9dae3d59e177c1d2f8b55a7453af9ab4d90a232240',
                'Audit.v': 'c9dc64fc88b4a6b20f4d297f8afd2dc1af4cf94882e1fb066658c98d586b5711'}
 
 
@@ -1083,8 +1088,9 @@ class Rocq(unittest.TestCase):
         # and the two guarded forms of rule R3 on the factors, dot_entry_step_1 and acc_mul_entry_1; and
         # the four entry forms of the products with a real-model statement, two_prod_entry,
         # mul_down_entry, mul_up_entry and mul_2_1_entry; and acc_mul_entry_2; and scale_entry_step_2;
-        # and dot_entry_step_2; and bv_scale_step_2 and bv_scale_radius_entry_2; and bv_center_entry_2.
-        self.assertEqual(len(finite), 60 + 9 + 15 + 3 + 8 + 8 + 4 + 3 + 2 + 3 + 1 + 2 + 4 + 1 + 1 + 1 + 2 + 1)
+        # and dot_entry_step_2; and bv_scale_step_2 and bv_scale_radius_entry_2; and bv_center_entry_2;
+        # and the four experimental kernels of four limbs (UNVERIFIED).
+        self.assertEqual(len(finite), 60 + 9 + 15 + 3 + 8 + 8 + 4 + 3 + 2 + 3 + 1 + 2 + 4 + 1 + 1 + 1 + 2 + 1 + 4)
         self.assertTrue(any(k.extended for k in self.all.values() if k.real_model))
         for file, printer in printers.items():
             text = printer(self.all)
