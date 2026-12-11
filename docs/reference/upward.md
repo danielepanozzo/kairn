@@ -221,3 +221,38 @@ What is assumed outside the proofs is what it is for two limbs, for the operatio
 each operation that rounds upward runs as IEEE 754's in the scope, `to_interval`'s second step,
 `upward_to_interval_2`, runs rounded to nearest outside it, and each `min_nl`, `max_nl` and `le0`
 runs as one of its machine forms.
+
+## Any number of limbs
+
+`kairn::upward::Interval<T, K>` of `kairn/upward_k.hpp`, for `float` and `double` and every $K$ from 2 to
+`KAIRN_UPWARD_MAX_LIMBS` (16 by default) ([Any number of limbs](../concepts/upward.md#any-number-of-limbs)),
+is the type of two limbs at $K = 2$ and that of four at $K = 4$, with their kernels; every other $K$
+runs the 7 generic kernels, `upward_*_k`, of the template `include/kairn/gen/upward_generic.hpp`.
+Their pages are printed from their own claims, `gen/claims_upward_k.json`
+([The round-up interval of any number of limbs](index.md#the-round-up-interval-of-any-number-of-limbs)
+in the index lists them). What differs from four limbs:
+
+- **One statement for every number of limbs.** Each statement, in `proofs/gen/UpwardKStatements.v`,
+  quantifies over $k$ and over two lists of length $k$ for each operand: it is the four-limb
+  statement of the same operation with the lengths of the result added. The sums, the difference,
+  the negation and the sum with a number hold for every $k \ge 2$ at every precision; the
+  products, the square and the product by a number for every $k \ge 3$ with
+  $4(k-1)^2 \le 2^p$, up to $k = 2049$ for `float` and $k = 47\,453\,133$ for `double`. The type
+  refuses at compile time a $K$ that a statement does not cover. `proofs/gen/UpwardKAudit.v`
+  prints the axioms of each theorem and applies it at binary64 and binary32; all 7 are proved
+  ([Every number of limbs](../developer/design/upward-k.md#every-number-of-limbs) on the design page).
+- **Soundness only.** As at four limbs, the statements claim I1 to I3 and, in place of I5, that a
+  bounded result has every member of the range within $\Omega$; no statement says how far a bound of
+  a result is from the exact one, and no width is claimed. The negation is exact.
+- **The slow path of the products**, `mul_special_k`, has no statement of its own: it is proved as
+  part of each product that calls it, and has no page.
+- **One description.** The model the statements are about (`proofs/gen/UpwardKModel.v`) and the C++
+  of the template are printed from one description, `gen/kairn_gen/upward_generic.desc`, whose text
+  each page shows for its kernel in place of a listing; what that adds to what is trusted is on the
+  design page ([What is new to trust](../developer/design/upward-k.md#what-is-new-to-trust)).
+- **The rest of the type** calls no generic kernel: the bounds, the predicates and the constructors
+  from numbers are the kernels of one limb on the heads, the conversions from and to the default
+  type those of four and two limbs, and the conversions between numbers of limbs moves of limbs,
+  argued and not machine-checked; the index lists each with what it calls.
+
+What is assumed outside the proofs is what it is for four limbs, for the generic kernels.

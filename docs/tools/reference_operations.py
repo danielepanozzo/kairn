@@ -115,6 +115,18 @@ GROUPS = [
      "soundness only: the result contains the exact range, and no statement says how far a bound of a sum, a "
      "product, a square, a width or a radius is from the exact one. [Four limbs](upward.md#four-limbs) says how to "
      "read their pages."),
+    ("upwardk", "The round-up interval of any number of limbs",
+     "`kairn/upward_k.hpp`, an opt-in header that includes `kairn/upward4.hpp` and requires the same options (GCC "
+     "and Clang `-frounding-math`; MSVC is refused): `kairn::upward::Interval<T, K>` for `float` and `double` and "
+     "every $K \\ge 2$ up to `KAIRN_UPWARD_MAX_LIMBS` (16 by default), whose bounds are each the exact sum of $K$ "
+     "limbs. $K = 2$ and $K = 4$ are the types of two and four limbs above; every other $K$ computes with the "
+     "generic kernels of `include/kairn/gen/upward_generic.hpp` ([Any number of limbs](../concepts/upward.md#any-"
+     "number-of-limbs)). Each generic kernel has one statement for every number of limbs $k$ from the least it "
+     "needs, with claims of their own (`gen/claims_upward_k.json`), stated in the IEEE model only, the products "
+     "where $4(k-1)^2 \\le 2^p$; the statements claim soundness only: no statement says how far a bound of a result "
+     "is from the exact one. The operations that call no generic kernel are the heads' kernels of one limb, the "
+     "conversions of four and two limbs, or moves of limbs. [Any number of limbs](upward.md#any-number-of-limbs) "
+     "says how to read their pages."),
     ("blocks", "Building blocks on T",
      "Functions of `float` and `double` (`kairn/blocks.hpp`) for a program's own tests of exactness, its own "
      "radius arithmetic, and bounds rounded down or up without changing the rounding mode. Each is one call of "
@@ -1841,6 +1853,167 @@ EXACT += [
     exact("upward4", "`X`, the same bits, after a barrier on its registers: a computation on the result happens after "
           "the most recent boundary of a scope ([Code next to a scope's boundary](../concepts/upward.md#code-next-to-a-scopes-boundary))",
           form("pass(X)", U4, result=U4)),
+]
+
+# The round-up interval of any number of limbs (kairn/upward_k.hpp, kairn::upward::Interval<T, K>):
+# the kernels of the generic template, include/kairn/gen/upward_generic.hpp, each with one statement
+# for every number of limbs k from the least it needs (gen/claims_upward_k.json,
+# proofs/gen/UpwardKStatements.v) and a page of its own; `float` and `double`, the K of the type the
+# k of the statement. The type at K = 2 and K = 4 is that of two and four limbs, with their kernels:
+# the forms here are those of every other K. Beside its forms, each entry has `gives`, the short text
+# of the index, `computes`, the guarantee its page states in words, and `member`, the term of the
+# statement's conclusion `in_upward_k ZU ZN member` that the words are about (docs/tools/reference.py
+# refuses an entry whose statement does not have it). The slow path of the products, mul_special_k,
+# has no statement of its own (the claims' without_statement) and so no page.
+UK = "upward::Interval<T, K>"
+UWK = "upward::View<T, K>"
+URK = "upward::View<const T, K>"
+UK_SOUND = "; no distance to the range claimed"
+UPWARDK_ARRAYS = ("a function on arrays, called by its qualified name (`kairn::upward::add` and the others): element "
+                  "by element on views of $2K$ plain arrays, the $K$ limbs of the upper bounds and of the negated lower "
+                  "bounds, each element the operator's result on it, bit for bit (the same kernel on each element in "
+                  "turn, no form on arrays of its own); it holds its own scope, so it may be called where the mode is "
+                  "to nearest, the views have the same length, and `z` has, for each view read, the same $2K$ arrays "
+                  "(in place) or none that overlaps them, its own not overlapping each other ([Any number of limbs]("
+                  + UPWARD_CONCEPT_PAGE + "#any-number-of-limbs)); not `constexpr`")
+
+
+def kpage(title, gives, computes, member, *forms):
+    """A kernel of the generic template: its page, with the short text of the index, the guarantee in
+    words, and the term of the statement the words are about."""
+    return dict(page("upwardk", title, *forms), gives=gives, computes=computes, member=member)
+
+
+def kcomputes(each, of, bounded):
+    """The guarantee of a generic kernel of soundness only, in words."""
+    return ("A canonical state of $K$ limbs that contains $%s$ for every %s; it is empty exactly when %s, and "
+            "where it is bounded every member of the exact range is within $\\Omega$, the largest finite number of "
+            "`T`, in magnitude; no distance from its bounds to those of the exact range is claimed." % (of, each, bounded))
+
+
+UPWARDK_KERNELS = {
+    "upward_neg_k": kpage(
+        "The negation of a round-up interval of K limbs",
+        "a canonical state of $K$ limbs that contains every $-x$; exactly the range",
+        "A canonical state of $K$ limbs that contains $-x$ for every $x \\in X$, its bounds exactly those of the "
+        "range: the lanes exchanged, no operation rounds. It is empty exactly when $X$ is, and bounded exactly when "
+        "every member of the range is within $\\Omega$ in magnitude.",
+        "(- x)",
+        form("-X", UK, result=UK, note=UPWARD_EXACT),
+        form("t - X", T, UK, result=UK,
+             note="$-(X + (-t))$, with `upward_add_num_k`; " + UPWARD_COMPOSED + "; " + UPWARD_ROUNDS)),
+    "upward_add_k": kpage(
+        "The sum of two round-up intervals of K limbs",
+        "a canonical state of $K$ limbs that contains every $x + y$" + UK_SOUND,
+        kcomputes("$x \\in X$, $y \\in Y$", "x + y", "an operand is"),
+        "(x + y)",
+        form("X + Y", UK, UK, result=UK, note=UPWARD_ROUNDS),
+        form("X += Y", UK, UK, result=UK, note=UPWARD_ROUNDS),
+        form("add(z, x, y)", UWK, URK, URK, result="void", note=UPWARDK_ARRAYS)),
+    "upward_sub_k": kpage(
+        "The difference of two round-up intervals of K limbs",
+        "a canonical state of $K$ limbs that contains every $x - y$" + UK_SOUND,
+        kcomputes("$x \\in X$, $y \\in Y$", "x - y", "an operand is"),
+        "(x - y)",
+        form("X - Y", UK, UK, result=UK, note="the sum with the lanes of $Y$ exchanged; " + UPWARD_ROUNDS),
+        form("X -= Y", UK, UK, result=UK, note=UPWARD_ROUNDS),
+        form("sub(z, x, y)", UWK, URK, URK, result="void", note=UPWARDK_ARRAYS)),
+    "upward_add_num_k": kpage(
+        "A round-up interval of K limbs plus a number",
+        "a canonical state of $K$ limbs that contains every $x + t'$" + UK_SOUND,
+        kcomputes("$x \\in X$, $t' \\in \\langle t\\rangle$ (the members of the number $t$: itself if finite, "
+                  "every real number for an infinity or a NaN)", "x + t'", "$X$ is"),
+        "(x + t')",
+        form("X + t", UK, T, result=UK, note=UPWARD_ROUNDS),
+        form("t + X", T, UK, result=UK, note=UPWARD_EXCHANGED + "; " + UPWARD_ROUNDS),
+        form("X += t", UK, T, result=UK, note=UPWARD_ROUNDS),
+        form("X - t", UK, T, result=UK, note="$X + (-t)$, an exact negation of $t$; " + UPWARD_ROUNDS),
+        form("X -= t", UK, T, result=UK, note="$X + (-t)$; " + UPWARD_ROUNDS),
+        form("t - X", T, UK, result=UK,
+             note="$-(X + (-t))$, with `upward_neg_k`; " + UPWARD_COMPOSED + "; " + UPWARD_ROUNDS)),
+    "upward_mul_k": kpage(
+        "The product of two round-up intervals of K limbs",
+        "a canonical state of $K$ limbs that contains every $x \\cdot y$" + UK_SOUND,
+        kcomputes("$x \\in X$, $y \\in Y$", "x \\cdot y", "an operand is"),
+        "(x * y)",
+        form("X * Y", UK, UK, result=UK,
+             note="where a leading product is not finite and below the largest finite number in magnitude, the "
+                  "kernel takes its slow path, `mul_special_k`, proved as part of it; " + UPWARD_ROUNDS),
+        form("X *= Y", UK, UK, result=UK, note=UPWARD_ROUNDS),
+        form("mul(z, x, y)", UWK, URK, URK, result="void", note=UPWARDK_ARRAYS)),
+    "upward_mul_num_k": kpage(
+        "A round-up interval of K limbs times a number",
+        "a canonical state of $K$ limbs that contains every $x \\cdot t'$" + UK_SOUND,
+        kcomputes("$x \\in X$, $t' \\in \\langle t\\rangle$", "x \\cdot t'", "$X$ is"),
+        "(x * t')",
+        form("X * t", UK, T, result=UK, note=UPWARD_ROUNDS),
+        form("t * X", T, UK, result=UK, note=UPWARD_EXCHANGED + "; " + UPWARD_ROUNDS),
+        form("X *= t", UK, T, result=UK, note=UPWARD_ROUNDS)),
+    "upward_sqr_k": kpage(
+        "The square of a round-up interval of K limbs",
+        "a canonical state of $K$ limbs that contains every $x^2$" + UK_SOUND,
+        kcomputes("$x \\in X$", "x^2", "$X$ is"),
+        "(x * x)",
+        form("sqr(X)", UK, result=UK,
+             note="`kairn::upward::sqr(X)`, tighter than `X * X` where $X$ contains zero in its interior; "
+                  + UPWARD_ROUNDS)),
+}
+
+# The operations of kairn/upward_k.hpp that call no generic kernel: moves of limbs, the kernels of one
+# limb on the heads, the conversions of four and two limbs, and the width and the radius, made of
+# two generic kernels.
+EXACT += [
+    exact("upwardk", "the point 0: $[0, 0]$, every limb $+0$; the empty set, every limb a NaN; the whole line, "
+          "$(+\\infty, 0, \\dots, 0)$ twice",
+          form("upward::Interval<T, K>(), upward::Interval<T, K>::empty(), upward::Interval<T, K>::whole()",
+               result=UK)),
+    exact("upwardk", "$[\\mathit{lo}, \\mathit{hi}]$ (and $[a, a]$) with the cases of the interval of one limb, "
+          "every later limb a zero; " + UPWARD_EXACT,
+          form("upward::Interval<T, K>(lo, hi), upward::Interval<T, K>(a), from_bounds(lo, hi)", T, T, result=UK),
+          kernel="[`upward_make_1`](upward_make_1.md), then zero limbs"),
+    exact("upwardk", "the limbs $(u_0, n_0, u_1, n_1, \\dots)$ read from `p[0]` to `p[2K - 1]` (a canonical state, "
+          "checked when `KAIRN_CHECKS` is 1) and written there, every bit kept",
+          form("upward::Interval<T, K>::from_limbs(p), X.to_limbs(p)", "const T*", result=UK)),
+    exact("upwardk", "an interval of one number of limbs as another of the same `T` ($J = 1$, $2$, $4$ or another "
+          "$K$ of the header): to more limbs the same set, zero limbs after its own; to fewer, the first limbs of each "
+          "bound, an enclosure; explicit, moves only, argued on the design page and not machine-checked "
+          "([Any number of limbs](../developer/design/upward-k.md#any-number-of-limbs))",
+          form("upward::Interval<T, K>(X)", "upward::Interval<T, J>", result=UK),
+          form("upward::Interval<T, J>(X)", UK, result="upward::Interval<T, J>")),
+    exact("upwardk", "the bounds rounded outward from the heads, the empty set, the signs and whether $0$ is a "
+          "member, as for one limb; " + UPWARD_EXACT,
+          form("X.lower(), X.upper(), X.is_empty(), X.certainly_positive(), X.certainly_negative(), "
+               "X.contains_zero()", UK, result="T, bool"),
+          kernel="the kernels of one limb on the heads ([`upward_to_interval_1`](upward_to_interval_1.md), "
+                 "[`upward_empty_1`](upward_empty_1.md), [`upward_positive_1`](upward_positive_1.md), "
+                 "[`upward_negative_1`](upward_negative_1.md), [`upward_contains_1`](upward_contains_1.md))"),
+    exact("upwardk", "whether both heads are finite, from their bit patterns: a nonempty bounded interval; not "
+          "machine-checked",
+          form("X.is_finite()", UK, result="bool")),
+    exact("upwardk", "the default interval as $K$ limbs: the conversion of four limbs, its first three limbs for "
+          "$K = 3$, zero limbs after it for $K > 4$; " + UPWARD_ROUNDS,
+          form("from_interval<K>(X)", "Interval<T, 2>", result=UK),
+          kernel="[`upward_from_interval_4`](upward_from_interval_4.md), then a move of limbs"),
+    exact("upwardk", "the default interval around $X$: its first two limbs (an enclosure), then the conversion of "
+          "two limbs; " + UPWARD2_NEAREST,
+          form("to_interval(X)", UK, result="Interval<T, 2>"),
+          kernel="a move of limbs, then [`upward_to_interval_2`](upward_to_interval_2.md)"),
+    exact("upwardk", "an upper bound of the width: the head of the upper bound of $X - X$, at least the width, "
+          "$+\\infty$ for a nonempty unbounded $X$, a NaN for the empty set; no bound from above claimed; "
+          + UPWARD_ROUNDS,
+          form("width(X)", UK, result="T"),
+          kernel="[`upward_sub_k`](upward_sub_k.md) on $(X, X)$, then its head"),
+    exact("upwardk", "an upper bound of the radius: the head of the upper bound of $(X - X) \\cdot 1/2$, at least "
+          "half the width, with the cases of the width; no bound from above claimed; " + UPWARD_ROUNDS,
+          form("radius(X)", UK, result="T"),
+          kernel="[`upward_sub_k`](upward_sub_k.md), then [`upward_mul_num_k`](upward_mul_num_k.md) by $1/2$"),
+    exact("upwardk", "the $2K$ arrays of a view, the $K$ limbs of the upper bounds and of the negated lower bounds, "
+          "and its length; owns nothing ([Any number of limbs](../concepts/upward.md#any-number-of-limbs))",
+          form("upward::View<T, K>(upper, nlower, n)", "std::array<T*, K>", "std::array<T*, K>", "std::size_t",
+               result=UWK)),
+    exact("upwardk", "`X`, the same bits, after a barrier on its registers: a computation on the result happens after "
+          "the most recent boundary of a scope ([Code next to a scope's boundary](../concepts/upward.md#code-next-to-a-scopes-boundary))",
+          form("pass(X)", UK, result=UK)),
 ]
 
 PAGES = [

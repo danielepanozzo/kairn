@@ -66,7 +66,11 @@
 #include <limits>
 #include <type_traits>
 
-// The largest limb count of kairn::upward::Interval<T, K>, at compile time (16 by default).
+/// The largest limb count K of kairn::upward::Interval<T, K>, at compile time: 16 unless the program
+/// defines it, the same in every file, before it includes kairn/upward_k.hpp. A K above it is refused
+/// with a message: the kernels are expanded at compile time, and the time, memory and code of a file
+/// with every operation grow fast with K (docs/developer/design/upward-k.md, "The cap on K"). Past 22
+/// limbs a compiler's own limits of instantiation may need raising too.
 #ifndef KAIRN_UPWARD_MAX_LIMBS
 #define KAIRN_UPWARD_MAX_LIMBS 16
 #endif

@@ -54,6 +54,7 @@ import argparse
 import decimal
 import fractions
 import json
+import math
 import os
 import re
 import sys
@@ -227,7 +228,7 @@ IEEE_PROOFS_SENTENCE = ("The [Proofs](../proofs/index.md#what-is-proved-and-in-w
 # and where the CI keeps what the audit printed (.github/workflows/proofs.yml).
 ALLOWED_AXIOMS = "proofs/audit/allowed_axioms.txt"
 AUDIT_FILES = ["proofs/gen/Audit.v", "proofs/gen/IeeeAudit.v", "proofs/gen/UpwardAudit.v", "proofs/gen/Upward2Audit.v",
-               "proofs/gen/Upward4Audit.v", "proofs/audit/HandAudit.v"]
+               "proofs/gen/Upward4Audit.v", "proofs/gen/UpwardKAudit.v", "proofs/audit/HandAudit.v"]
 # The generated files of the round-up interval: its formal models and statements (gen/kairn_gen/upward.py),
 # and the header of its C++ (written by the C++ printers; a page says when it is not there yet).
 UPWARD_MODEL = "proofs/gen/UpwardModel.v"
@@ -254,6 +255,24 @@ UPWARD4_CPP = "include/kairn/gen/upward4.hpp"
 UPWARD4_DESIGN = "../developer/design/upward-k.md"
 UPWARD4_CONCEPT = "../concepts/upward.md#four-limbs"
 UPWARD4_FAMILY = "upward.md#four-limbs"
+# The round-up interval of any number of limbs (kairn/upward_k.hpp; docs/developer/design/upward-k.md,
+# "Every number of limbs" and "Any number of limbs"): the generic kernels, each with one statement for
+# every number of limbs, printed from one description into the model, the statements, the audit, the
+# claims and the C++ template; UpwardGeneric prints their pages.
+UPWARDK_CLAIMS = "gen/claims_upward_k.json"
+UPWARDK_DESCRIPTION = "gen/kairn_gen/upward_generic.desc"
+UPWARDK_MODEL = "proofs/gen/UpwardKModel.v"
+UPWARDK_STATEMENTS = "proofs/gen/UpwardKStatements.v"
+UPWARDK_AUDIT = "proofs/gen/UpwardKAudit.v"
+UPWARDK_CPP = "include/kairn/gen/upward_generic.hpp"
+UPWARDK_DESIGN = "../developer/design/upward-k.md"
+UPWARDK_CONCEPT = "../concepts/upward.md#any-number-of-limbs"
+UPWARDK_FAMILY = "upward.md#any-number-of-limbs"
+# The fields of a kernel of gen/claims_upward_k.json, the one condition on the precision its claims
+# have (the products'), and the formats of its audit with their types and precisions.
+UPWARDK_FIELDS = {"name", "entry", "ieee_status", "statement", "ieee_theorem", "min_k", "precision", "formats"}
+UPWARDK_PRECISION = "4 * (k - 1)^2 <= 2^prec"
+UPWARDK_FORMATS = {"binary64": ("double", 53), "binary32": ("float", 24)}
 PROOFS_WORKFLOW = REPO_URL + "/actions/workflows/proofs.yml"
 AUDIT_ARTIFACT = "proof-audit"
 NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight",
@@ -2048,9 +2067,9 @@ class Site:
                 for callee in k.calls(self.all_names):
                     if not self.kernels[callee].extended:
                         self.full_of.setdefault(callee, []).append(k.name)
-        # The round-up intervals of two and of four limbs: the claims, statements and pages of each are
-        # its own.
-        self.families = [UpwardK(self, k) for k in sorted(UPWARD_FAMILIES)]
+        # The round-up intervals of two and of four limbs, and the generic kernels of any number of limbs:
+        # the claims, statements and pages of each are its own.
+        self.families = [UpwardK(self, k) for k in sorted(UPWARD_FAMILIES)] + [UpwardGeneric(self)]
 
     def generated(self):
         return GENERATED
@@ -5266,6 +5285,310 @@ class UpwardK:
             operands = operand_types(forms[0]) if forms else "-"
             status = "" if self.entries[name]["ieee_status"] == "proved" else " **UNVERIFIED**"
             rows.append("| %s | %s | %s | [`%s`](%s.md)%s |" % (ops, operands, self.short(name), name, name, status))
+        return rows
+
+
+class UpwardGeneric:
+    """The pages of the generic kernels of the round-up interval of any number of limbs, from
+    gen/claims_upward_k.json, the generated statements of proofs/gen/UpwardKStatements.v and the
+    description gen/kairn_gen/upward_generic.desc: each kernel's guarantee in words (its entry of
+    UPWARDK_KERNELS, checked against the statement's conclusion), the numbers of limbs and the
+    precisions its statement covers, its proof status with the theorem and the statement, and its text
+    in the description; and the rows of the index and the entries of the nav of its group."""
+
+    k = "K"
+    word = "any number of"
+
+    def __init__(self, site):
+        self.site = site
+        root = site.root
+        path = in_root(root, UPWARDK_CLAIMS)
+        if not os.path.exists(path):
+            fail("%s does not exist; run python3 gen/kairn-gen build" % UPWARDK_CLAIMS)
+        data = json.loads(read(path))
+        if set(data) != {"description", "model", "kernels", "without_statement"}:
+            fail("%s: only its description, model, kernels and kernels without a statement are read" % UPWARDK_CLAIMS)
+        if data["description"] != UPWARDK_DESCRIPTION or data["model"] != UPWARDK_MODEL:
+            fail("%s names the description %r and the model %r, not %s and %s" % (
+                UPWARDK_CLAIMS, data["description"], data["model"], UPWARDK_DESCRIPTION, UPWARDK_MODEL))
+        self.claims_path, self.statements_path = UPWARDK_CLAIMS, UPWARDK_STATEMENTS
+        self.table = getattr(site.ops, "UPWARDK_KERNELS", {})
+        group_ids = {g for g, _, _ in site.groups}
+        self.entries = {}
+        for e in data["kernels"]:
+            name = e.get("name")
+            if name not in self.table:
+                fail("kernel %s of %s is not in docs/tools/reference_operations.py: add its page to UPWARDK_KERNELS "
+                     "(title, what it gives, what it computes, the term of its statement, the C++ forms that reach "
+                     "it)" % (name, UPWARDK_CLAIMS))
+            self.entries[name] = e
+        self.without = {w["name"]: w["why"] for w in data["without_statement"]}
+        for name, p in self.table.items():
+            if name not in self.entries:
+                fail("docs/tools/reference_operations.py: UPWARDK_KERNELS names the kernel %s, which %s does not have"
+                     % (name, UPWARDK_CLAIMS))
+            if p["group"] not in group_ids:
+                fail("docs/tools/reference_operations.py: %s is in the unknown group %r" % (name, p["group"]))
+        path = in_root(root, UPWARDK_STATEMENTS)
+        if not os.path.exists(path):
+            fail("%s does not exist; run python3 gen/kairn-gen build" % UPWARDK_STATEMENTS)
+        self.statements = {m.group(1): m.group(0).rstrip("\n") for m in re.finditer(
+            r"^Definition (\w+)_spec : Prop :=\n(?:.+\n)*", read(path) + "\n", re.M)}
+        path = in_root(root, UPWARDK_DESCRIPTION)
+        if not os.path.exists(path):
+            fail("%s does not exist" % UPWARDK_DESCRIPTION)
+        self.blocks = {m.group(1): m.group(0).rstrip("\n") for m in re.finditer(
+            r"^Kernel (\w+) .*?(?=\n\n|\Z)", read(path), re.M | re.S)}
+        for name in self.table:
+            self.check(name)
+
+    def check(self, name):
+        e = self.entries[name]
+        extra = set(e) - UPWARDK_FIELDS
+        if extra:
+            fail("kernel %s (%s): unknown field %s" % (name, UPWARDK_CLAIMS, ", ".join(sorted(extra))))
+        if e.get("ieee_status") not in ("proved", "unverified"):
+            fail("kernel %s (%s): unknown ieee_status %r" % (name, UPWARDK_CLAIMS, e.get("ieee_status")))
+        if name not in self.statements:
+            fail("kernel %s: %s has no %s_spec; run python3 gen/kairn-gen build" % (name, UPWARDK_STATEMENTS, name))
+        statement = self.statements[name]
+        if not isinstance(e.get("min_k"), int) or e["min_k"] < 2:
+            fail("kernel %s (%s): min_k %r is not a number of limbs of at least 2" % (name, UPWARDK_CLAIMS,
+                                                                                        e.get("min_k")))
+        if "(%d <= k)%%nat" % e["min_k"] not in statement:
+            fail("kernel %s: its statement in %s does not take k >= %d, its min_k" % (name, UPWARDK_STATEMENTS,
+                                                                                     e["min_k"]))
+        if e["precision"] not in (None, UPWARDK_PRECISION):
+            fail("kernel %s (%s): the condition %r on the precision has no words here" % (
+                name, UPWARDK_CLAIMS, e["precision"]))
+        if (e["precision"] is not None) != ("(4 * (Z.of_nat k - 1) ^ 2 <= 2 ^ prec)%Z" in statement):
+            fail("kernel %s: its claim %s a condition on the precision and its statement in %s %s" % (
+                name, "has" if e["precision"] else "has no", UPWARDK_STATEMENTS,
+                "does not" if e["precision"] else "does"))
+        if set(e["formats"]) != set(UPWARDK_FORMATS):
+            fail("kernel %s (%s): the formats %s, not %s" % (name, UPWARDK_CLAIMS, ", ".join(sorted(e["formats"])),
+                                                           ", ".join(sorted(UPWARDK_FORMATS))))
+        for fmt, (_, prec) in UPWARDK_FORMATS.items():
+            f = e["formats"][fmt]
+            if f["prec"] != prec:
+                fail("kernel %s (%s): %s has precision %r, not %d" % (name, UPWARDK_CLAIMS, fmt, f["prec"], prec))
+            # 4 (k - 1)^2 <= 2^p, that is k - 1 <= sqrt(2^(p - 2)).
+            want = None if e["precision"] is None else math.isqrt(2 ** (prec - 2)) + 1
+            if f["max_k"] != want:
+                fail("kernel %s (%s): %s has max_k %r, and its condition gives %r" % (
+                    name, UPWARDK_CLAIMS, fmt, f["max_k"], want))
+        member = self.table[name]["member"]
+        if "in_upward_k ZU ZN %s" % member not in statement:
+            fail("kernel %s: its statement in %s does not conclude in_upward_k ZU ZN %s, which UPWARDK_KERNELS says "
+                 "its words are about" % (name, UPWARDK_STATEMENTS, member))
+        if name not in self.blocks:
+            fail("kernel %s: %s has no Kernel %s" % (name, UPWARDK_DESCRIPTION, name))
+
+    # The page.
+    def page(self, name):
+        e, p = self.entries[name], self.table[name]
+        proved = e["ieee_status"] == "proved"
+        out = []
+        w = out.append
+        w("# %s" % p["title"])
+        w("")
+        w("<!-- Generated by docs/tools/reference.py from %s, %s, proofs/gen/ and docs/tools/reference_operations.py. "
+          "Do not edit: run python3 docs/tools/reference.py. -->" % (UPWARDK_CLAIMS, UPWARDK_DESCRIPTION))
+        w("")
+        w("Kernel `%s` · %s · [all operations](index.md) · [how to read this page](reading.md)" % (
+            name, "proved" if proved else "**UNVERIFIED**"))
+        w("")
+        products = e["precision"] is not None
+        w("A generic kernel of the round-up interval of any number of limbs ([its kernels](%s)), one statement for "
+          "every number of limbs $k$: the template `%s`, which the opt-in header `kairn/upward_k.hpp` runs for "
+          "`kairn::upward::Interval<T, K>` at every $K$ but 2 and 4 (the types of two and four limbs, with kernels of "
+          "their own). The header includes `kairn/upward4.hpp` and, through it, `kairn/upward2.hpp` and "
+          "`kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, and requires the options of [The round-up "
+          "interval](../concepts/upward.md) (GCC and Clang `-frounding-math`; MSVC is refused); `float` and `double`, "
+          "the same statement for both ([Any number of limbs](%s)). %s" % (
+              UPWARDK_FAMILY, UPWARDK_CPP, UPWARDK_CONCEPT,
+              "No operation of it rounds: it gives the same result in every rounding mode." if name == "upward_neg_k"
+              else "Its sums%s round upward, toward $+\\infty$: the statement below is about them so rounded, which "
+              "is what the compiled code computes inside a `kairn::upward::Scope`, in a file compiled with those "
+              "options; that step is assumed, not machine-checked ([What is not machine-checked]"
+              "(../concepts/correctness.md#what-is-not-machine-checked))." % (
+                  ", products and fused multiply-adds" if products else "")))
+        w("")
+        if not proved:
+            w("**UNVERIFIED: no proof is checked.** The statement below is a target: Rocq has not checked a proof "
+              "of it. An operation that calls this kernel compiles only with the marker `kairn::unverified` on an "
+              "operand ([What holds today](../getting-started/guarantees.md#proved-and-unverified)).")
+            w("")
+        w("## What it computes")
+        w("")
+        w(p["computes"])
+        w("")
+        w("A state of $K$ limbs is two *upper expansions*: its upper bound $u_0 + u_1 + \\dots + u_{K-1}$ and its "
+          "lower bound negated, $n_0 + n_1 + \\dots + n_{K-1}$, each the exact sum of its $K$ limbs, each limb the "
+          "rounding up of its sum with the next, $z_i = \\mathrm{RU}(z_i + z_{i+1})$, so that every limb after the "
+          "head is at most zero; its canonical states are those of four limbs with $K$ limbs in place of four "
+          "([Four limbs](upward.md#four-limbs)), and in registers one pair per limb, $(u_i, n_i)$, lane 0 the upper "
+          "bound.")
+        w("")
+        w("## C++")
+        w("")
+        w(self.cpp(name))
+        w("")
+        w("## Numbers of limbs and precisions")
+        w("")
+        for line in self.coverage(name):
+            w("- " + line)
+        w("")
+        w("## Status")
+        w("")
+        w(self.status(name, proved))
+        w("")
+        if proved:
+            w("## Axioms")
+            w("")
+            w(self.axioms(e["ieee_theorem"]["name"]))
+            w("")
+        w("## Its description")
+        w("")
+        w("The kernel as `%s` describes it, from which the generator prints both the function of the model that the "
+          "statement is about (`UpwardKModel.%s` in [`%s`](%s/blob/main/%s)) and the C++ of the template, `%s`, "
+          "unrolled at each $K$ at compile time; the networks it calls are defined above it in the same file, each "
+          "recursive in the number of limbs. What printing one description as both adds to what is trusted is on "
+          "the design page ([What is new to trust](%s#what-is-new-to-trust)):" % (
+              UPWARDK_DESCRIPTION, name, UPWARDK_MODEL, REPO_URL, UPWARDK_MODEL, UPWARDK_CPP, UPWARDK_DESIGN))
+        w("")
+        w("```coq")
+        w(self.blocks[name])
+        w("```")
+        w("")
+        w("## Measured")
+        w("")
+        w("No stored brute-force run judges the generic kernels. Their compiled code is compared bit for bit with the "
+          "generator's interpreter at $K = 3, 5, 6, 8$, and the operations of the type are checked exactly, in integer "
+          "arithmetic, on random and special operands, by the tests of [Any number of limbs]"
+          "(../developer/testing.md#any-number-of-limbs).")
+        w("")
+        w("## Not claimed")
+        w("")
+        for line in self.not_claimed(name):
+            w("- " + line)
+        w("")
+        return "\n".join(out)
+
+    def cpp(self, name):
+        p = self.table[name]
+        rows = ["| Form | Operands | Result | Note |", "|---|---|---|---|"]
+        for f in p["forms"]:
+            rows.append("| `%s` | %s | `%s` | %s |" % (f["code"], operand_types(f), f["result"], f["note"] or ""))
+        return "\n".join(rows) + "\n\n" + (
+            "`upward::Interval<T, K>` is the round-up interval of $K$ limbs `kairn::upward::Interval<T, K>`, `T` "
+            "`float` or `double`, and `upward::View<T, K>` the view of the functions on arrays; the forms are those of "
+            "every `K` the header accepts but 2 and 4, whose types call the kernels of two and four limbs. The "
+            "operations are in namespace `kairn::upward`, header `kairn/upward_k.hpp`; an operation that rounds upward "
+            "runs only inside an upward scope (a function on arrays holds its own). The operators and functions also "
+            "accept the marker `kairn::unverified` on an operand, which they need while the kernel is UNVERIFIED.")
+
+    def coverage(self, name):
+        e = self.entries[name]
+        if e["precision"] is None:
+            out = ["**The statement:** for every number of limbs $k \\ge %d$, and every binary format with a precision "
+                   "of at least 1 bit (`double` has 53, `float` 24)." % e["min_k"]]
+        else:
+            fmts = ", ".join("up to $k = %s$ for `%s` ($p = %d$)" % (
+                "{:,}".format(e["formats"][f]["max_k"]).replace(",", "\\,"), t, prec)
+                             for f, (t, prec) in UPWARDK_FORMATS.items())
+            out = ["**The statement:** for every number of limbs $k \\ge %d$ with $4(k-1)^2 \\le 2^p$, $p$ the "
+                   "precision: %s. The condition lets the proof bound the error of a lane's whole network at once; it "
+                   "is sufficient, not necessary ([What is proved](%s#what-is-proved), on the design page)." % (
+                       e["min_k"], fmts, UPWARDK_DESIGN)]
+        out.append("**The type:** `kairn/upward_k.hpp` runs this kernel for $K = 3$ and every $K$ from 5 to "
+                   "`KAIRN_UPWARD_MAX_LIMBS` (16 by default), inside what the statement covers; a $K$ it does not cover "
+                   "is refused at compile time, from the claims the generator prints into the template "
+                   "(`bounds::%s<T, K>::proved`)." % name)
+        out.append("**The model:** the IEEE model, with signed zeros, infinities, NaN, gradual underflow and overflow, "
+                   "for every exponent range with $p < e_{\\max}$; the audit checks the theorem at each format, "
+                   "binary64 and binary32 (`%s_binary64`, `%s_binary32`)." % (name, name))
+        return out
+
+    def status(self, name, proved):
+        e = self.entries[name]
+        where = ("`%s_spec`, the statement the generator prints from the claims of `gen/kairn_gen/upward_generic_proofs.py` "
+                 "into [`%s`](%s/blob/main/%s)" % (name, UPWARDK_STATEMENTS, REPO_URL, UPWARDK_STATEMENTS))
+        th = e.get("ieee_theorem") or {}
+        if proved:
+            if not th.get("file") or not th.get("name"):
+                fail("kernel %s: a proved statement names no theorem (ieee_theorem)" % name)
+            path = os.path.join(self.site.root, th["file"])
+            if not os.path.exists(path):
+                fail("kernel %s: its theorem file %s does not exist" % (name, th["file"]))
+            if not re.search(r"\b(Theorem|Lemma)\s+%s\b" % re.escape(th["name"]), read(path)):
+                fail("kernel %s: %s has no theorem %s" % (name, th["file"], th["name"]))
+            module = os.path.splitext(os.path.basename(th["file"]))[0]
+            printed = "%s.%s" % (module, th["name"])
+            audit = self.site.audited.get(printed) or self.site.audited.get(th["name"])
+            if audit is None:
+                fail("kernel %s: no audit file prints the assumptions of its theorem %s (%s)"
+                     % (name, th["name"], ", ".join(AUDIT_FILES)))
+            if printed not in self.site.audited:
+                printed = th["name"]
+            text = ("**Proved.** Rocq checks the theorem `%s`, in [`%s`](%s/blob/main/%s), against %s; the audit of "
+                    "`make -C proofs` checks that its type is exactly that statement and prints the axioms its proof "
+                    "depends on (`Print Assumptions %s`, in [`%s`](%s/blob/main/%s)), and finds none beyond the %s "
+                    "allowed ([Axioms](#axioms))." % (
+                        th["name"], th["file"], REPO_URL, th["file"], where, printed, audit, REPO_URL, audit,
+                        self.site.axiom_count()))
+        else:
+            text = "**UNVERIFIED.** No proof of the statement is checked. The statement is " + where.replace(
+                ", the statement the generator prints", ", which the generator prints") + "."
+            if th.get("file") and th.get("name"):
+                text += " The theorem is to be `%s`, in `%s`." % (th["name"], th["file"])
+        calls = sorted(n for n in self.without if re.search(r"\b%s\b" % re.escape(n), self.blocks[name]))
+        for n in calls:
+            text += (" It calls `%s`, its slow path, which has no statement of its own: its proof is part of this "
+                     "kernel's theorem." % n)
+        words = ("`upward_k`, `in_upward_k`, `upward_bounded_k` and the rest of the vocabulary of $k$ limbs are "
+                 "defined over lists of limbs in `proofs/theories/IeeeUpwardVocabularyK.v`; `prec` is the precision, "
+                 "`emax` the exponent of the overflow threshold, and a state of $k$ limbs is two lists of length $k$, "
+                 "`XU` the upper bound's limbs and `XN` the negated lower bound's")
+        return text + "\n\nThe statement, as Rocq reads it (%s):\n\n```coq\n%s\n```" % (words, self.statements[name])
+
+    axioms = UpwardK.axioms
+
+    def not_claimed(self, name):
+        out = ["Anything for operands that do not satisfy the requirements, or for a number of limbs or a precision "
+               "outside the statement's.",
+               "The sign of a zero limb, and which NaN a NaN limb is: the statement compares neither."]
+        if name != "upward_neg_k":
+            out.append("Any distance from the bounds of the result to those of the exact range: the generic statements "
+                       "claim soundness only, and no bound of the width is part of them ([Any number of limbs](%s), "
+                       "on the concept page)." % UPWARDK_CONCEPT)
+        out.append("That the kernel of $K = 2$ or $K = 4$ computes what this one does: those types run the kernels of "
+                   "two and four limbs, each with its own statement.")
+        env = ("its sums%s rounded upward, and no flush to zero of results or operands" % (
+            ", products and fused multiply-adds" if self.entries[name]["precision"] else "")
+            if name != "upward_neg_k" else
+            "no flush to zero of results or operands (its result does not depend on the rounding mode)")
+        out.append("What the compiled code gives where its environment is not the one of the statement: %s. That is "
+                   "the program's to make so, as [The round-up interval](../concepts/upward.md#what-the-program-"
+                   "guarantees) says, and no proof covers that step ([What is not machine-checked]"
+                   "(../concepts/correctness.md#what-is-not-machine-checked))." % env)
+        return out
+
+    # The index and the nav.
+    def rows(self, gid):
+        """The rows of the index of the group gid."""
+        rows = []
+        for name, p in self.table.items():
+            forms = [f for f in p["forms"] if (f["group"] or p["group"]) == gid]
+            if not forms:
+                continue
+            codes = []
+            for f in forms:
+                if f["code"] not in codes:
+                    codes.append(f["code"])
+            status = "" if self.entries[name]["ieee_status"] == "proved" else " **UNVERIFIED**"
+            rows.append("| %s | %s | %s | [`%s`](%s.md)%s |" % (", ".join("`%s`" % c for c in codes),
+                                                               operand_types(forms[0]), p["gives"], name, name, status))
         return rows
 
 

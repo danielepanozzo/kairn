@@ -1021,8 +1021,8 @@ them. The template is `include/kairn/gen/upward_generic.hpp`, which `kairn-gen b
 | square `upward_sqr_k` | `upward_sqr_k_spec` | `IeeeUpwardKMul.upward_sqr_k_correct` | $k \ge 3$ and $4(k-1)^2 \le 2^p$ |
 | product by a number `upward_mul_num_k` | `upward_mul_num_k_spec` | `IeeeUpwardKMul.upward_mul_num_k_correct` | $k \ge 3$ and $4(k-1)^2 \le 2^p$ |
 
-Each statement is the four-limb statement of the same operation ([Stage
-1](#stage-1-soundness-at-k-4-and-every-k)) over two lists of one length $k$, with the lengths of the
+Each statement is the four-limb statement of the same operation (stage 1 of
+[Claims](#claims)) over two lists of one length $k$, with the lengths of the
 result added: for canonical operands, the result has $k$ limbs in each bound, is canonical (I1),
 empty exactly when an operand is (I2), contains every result on members (I3), and is bounded only
 where the exact range is within $\Omega$ (I5′); the negation is exact. They are soundness claims
@@ -1499,11 +1499,50 @@ never inlined, for `double` (`float` within a few percent), compiled at `-O2 -fr
 (`-mfma` on x86-64); the time, the compiler's peak memory and the object's code. The AMD EPYC 7452
 is shared (its times rough, to some 30%):
 
-UPWARD_K_CAP_TABLE
+| `K` | Apple clang 21, Apple M3 Max | GCC 13, AMD EPYC 7452 | Clang 18, AMD EPYC 7452 |
+|---|---|---|---|
+| 3 | 0.8 s, 0.19 GB, 14 kB | 4.1 s, 0.39 GB, 16 kB | 4.8 s, 0.20 GB, 16 kB |
+| 5 | 1.0 s, 0.20 GB, 28 kB | 5.7 s, 0.40 GB, 31 kB | 8.2 s, 0.23 GB, 35 kB |
+| 8 | 2.0 s, 0.32 GB, 93 kB | 18 s, 0.50 GB, 90 kB | 24 s, 0.65 GB, 112 kB |
+| 12 | 8.4 s, 0.92 GB, 325 kB | 145 s, 1.1 GB, 301 kB | 124 s, 3.8 GB, 347 kB |
+| 16 | 33 s, 3.0 GB, 799 kB | 1577 s, 5.2 GB, 642 kB | 683 s, 17.5 GB, 948 kB |
+| 24, the cap raised | 330 s, 21 GB, 2.9 MB | not measured | refused |
+| 32, the cap raised | refused | refused | refused |
+
+The code grows as about $K^3$ (from 8 to 16 limbs 7 times with GCC, 8 to 9 with the two Clangs),
+the compile time and the memory faster. Under their default limits of
+instantiation the compilers refuse some `K` whatever the cap: Clang 18 from `K = 23` ("instantiating
+fold expression with 275 arguments exceeded expression nesting limit of 256", `-fbracket-depth`),
+GCC 13 from `K = 27` (template instantiation depth 900, `-ftemplate-depth`), Apple clang at
+`K = 32` (depth 1024); GCC compiles `K = 26` under `-fsyntax-only`, Clang 18 `K = 22`.
+
+*Argued*: **the default cap is 16**, where one file with every operation of the type compiles in
+half a minute with Apple clang and in 11 to 26 minutes, with 5 to 17 GB, with GCC 13 and Clang 18
+on the shared Linux machine; $K = 16$ is 848 bits of `double` (some 255 decimal digits) and 384 of
+`float`. A cap above 22 would admit numbers of limbs that Clang 18 refuses anyway. A program that
+needs more defines `KAIRN_UPWARD_MAX_LIMBS` (the same in every file) and, past 22, raises the
+compiler's limits. **The cap of 16 is a choice of the work, not the owner's decision.** A file that
+uses one or two operations at a given `K` compiles only those: the table is the cost of all of them.
 
 ### Tests
 
-UPWARD_K_TESTS
+[Testing](../testing.md#any-number-of-limbs) lists them; each is split by `K` (three, five, six and
+eight limbs in the quick tier), so that a CTest test stays within its timeout on a hosted runner:
+
+- *Machine-checked against the interpreter*: the template compiled at two to eight limbs in the four
+  forms of the hardware and over emulated small formats, bit for bit against the interpreter's run
+  of the networks traced at that `K` (the generator's tests), and the kernels as the type compiles
+  them, with each build's compiler and options (`crosscheck.compiled.upward_k.K*`).
+- *The object code*: the seven kernels under `-ffp-contract=off`, `on` and `fast`, the counts of
+  fused multiply-adds, products, sums and negated products of each function equal
+  (`objcode.upward_k.K*`; three to eight limbs at `-O0` to `-O3` in the full tier). The experiment's
+  `contraction.py` and its differential tests became these.
+- *Exact checks of the type*: `tests/api/upward_k/check.cpp`, the four-limb checks ported to any
+  `K`, every operation, member, conversion and function on arrays, in exact integer arithmetic, on
+  twenty-two classes of random operands and every pair of a list of special values, `double` and
+  `float`, also in the two-number form, a checked build and AVX2 at three and five limbs; what must
+  not compile (`api.upward_k.reject.*`); the self-check; the example; the consumer, through
+  `add_subdirectory` and `find_package`.
 
 ### Measured
 
