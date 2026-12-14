@@ -71,6 +71,13 @@ x_{i+1})$ (the round-up interval's lanes). $v$ is the exact result, $\rho$ its m
    up, any `emin`); the rest of O1, and O2 and O3, are not proved. One condition, $|b| <
    2^{v(a)+1}$, explains every gate (*measured*); the result's normalization needs an argument on
    the parity of ties. The sum alone is now estimated at 13 to 24 agent-days.
+6. **Step E3 (later, [section 10](#10-step-e3-a-checked-abstraction-and-the-sum-proved)).** A
+   checker in Rocq proves facts about a whole network from certificates found by an untrusted
+   solver, over an abstraction (sign, exponent, valuation, binade position) whose every rule is
+   proved. With it the sum and the difference are *machine-checked* in the real model: result
+   normalized, every Fast2Sum gate exact, error at most $16/(1-2u) \cdot u^4 |x + y|$, from
+   precision 18 (float and double covered). Not wired into the library (the certificates are about
+   120 MB); the product is estimated at 9 to 20 agent-days with the tool, the square 2 to 4 more.
 
 **Part B, nearest against round-up** ([section 6](#6-part-b-a-four-limb-number-rounding-upward-against-one-rounding-to-nearest)).
 A one-lane round-up number was built from the proved interval networks (`upward_add_4`,
@@ -117,6 +124,10 @@ non-normalized result, special values as IEEE does them on the heads). In plain 
 | `cpp/e2net.hpp`, `cpp/e2rel.cpp`, `cpp/e2crit.cpp`, `cpp/e2tail.cpp`, `cpp/e2chain.cpp` | step E2: the relations between the registers at every step, the exactness condition of each Fast2Sum gate under several input invariants, the last gates |
 | `py/e2abs.py`, `py/e2clauses.py`, `py/e2emit.py`, `cpp/e2dl.cpp`, `py/e2levels.py` | step E2: an abstraction of the sum (magnitudes and valuations) and a solver for it; the magnitude bound of the dropped errors |
 | `results/e2/` | step E2's outputs |
+| `rocq/E3Dl.v`, `rocq/E3Sem.v`, `rocq/E3Ref.v` | step E3 ([section 10](#10-step-e3-a-checked-abstraction-and-the-sum-proved)): the certificate checker and its soundness |
+| `rocq/E3Defs.v`, `rocq/E3Facts1.v`, `rocq/E3Facts2.v`, `rocq/E3Gen.v`, `rocq/E3Bridge.v` | step E3: the abstraction (attributes, rules, the sum's clauses) and the proof that every clause holds |
+| `rocq/E3Cert.v`, `rocq/E3Goals.v`, `rocq/E3Run.v`, `rocq/E3Top.v`, `rocq/E3Check.v` | step E3: the certificates' format, the problems, the run with TwoSum gates, the theorems, their axioms |
+| `py/e3gen.py`, `cpp/e3sat.cpp`, `py/e3cert2v.py`, `py/e3mkchk.py`, `cpp/run_e3.sh`, `py/e3sound.py`, `py/e3listing.py` | step E3, untrusted: the clauses, the solver, the certificates as Rocq files (`rocq/certs/`, `rocq/E3Chk_*.v`, generated, not committed), a random test of the clauses, the Rocq network against the library's listing |
 
 Two transcriptions agree: 4800 lines of the emulator (precisions 3, 5, 8, all four kernels) and
 4800 hardware lines (binary32 and binary64, six strata) recomputed by `py/nets4.py` with the
@@ -496,6 +507,12 @@ python3 py/exact_ops.py                                                    # abo
 #   c++ -std=c++20 -O2 -o e2tail cpp/e2tail.cpp && ./e2tail 5 2000000 3 5
 #   c++ -std=c++17 -O2 -o e2dl cpp/e2dl.cpp && python3 py/e2emit.py 5 10 crit p.txt && ./e2dl p.txt
 #   python3 py/e2levels.py
+# step E3, from experiments/expansion4: the certificates (writes rocq/certs/ and rocq/E3Chk_*.v),
+# then, in rocq/, compile _CoqProject's files in order, the data files rocq/certs/D_*.v (in parallel),
+# the E3Chk_*.v, then E3Top.v and E3Check.v (its output: the theorems' axioms)
+#   cpp/run_e3.sh <work dir> 8
+#   python3 py/e3sound.py 5 2000           # optional: the clauses on random runs at precision 5
+#   (from the repository's root) python3 experiments/expansion4/py/e3listing.py gen/kernels/add_4_4.kernel
 ```
 
 ## 8. Sources and licences
@@ -505,8 +522,8 @@ python3 py/exact_ops.py                                                    # abo
   floating-point accumulation networks, CAV 2025 (the SELTZO abstraction, FPANVerifier); D. K.
   Zhang, PhD thesis, Stanford University, 2025.
 - MultiFloats.jl (github.com/dzhang314/MultiFloats.jl, commit 39cebe5f) and FPANVerifier
-  (github.com/dzhang314/FPANVerifier, commit 20f327dc): MIT licence, copyright David K. Zhang; the
-  notice is reproduced in `cpp/nets4.hpp`.
+  (github.com/dzhang314/FPANVerifier, commit 20f327dc; read again at commit d2a053d3 for step E3,
+  ideas only): MIT licence, copyright David K. Zhang; the notice is reproduced in `cpp/nets4.hpp`.
 - J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., Birkhäuser 2018 (Fast2Sum,
   section 4.3).
 - The library's own: `experiments/upward-k/README.md` (the round-up networks; the ball, section 9;
@@ -593,4 +610,189 @@ two limbs. *Argued* estimates, calibrated on gates 5, 10, 12:
 
 Alternative: a verified abstraction (SELTZO's, in Rocq, with a certificate checker run by `vm_compute`)
 would cost 15 to 25 agent-days once and then serve the product and the square too; hand proofs do
-not scale to the product's 121 operations.
+not scale to the product's 121 operations. Step E3 built it and closed the sum
+([section 10](#10-step-e3-a-checked-abstraction-and-the-sum-proved)).
+
+## 10. Step E3: a checked abstraction, and the sum proved
+
+Step E3 (2026-12-14, the owner's decision of that day: build the abstraction tool) built a checker,
+in Rocq, that proves facts about a whole network from a certificate found by an untrusted solver,
+and validated it on the sum. **It closed in the real-number model**: `add_4_4` and `sub_4_4` are
+*machine-checked* (O1, O2 and O3 of section 4) from precision 18, with the constant 16 / (1 - 2u).
+Nothing is wired into the library: no generated statement, no IEEE layer, no change to
+`proofs/` or `gen/`; the kernels' status stays `unverified` (the owner's decision: the owner makes
+that change). Why the wiring was not started: section 10.6.
+
+### 10.1 The theorems
+
+In plain words: for every precision p >= 18 and every `emin` (rounding to nearest, ties to even,
+gradual underflow, no overflow: the library's real model), if x = x0 + x1 + x2 + x3 and y are
+normalized four-limb numbers (each limb a number of the format and xi = RN(xi + xi+1)), then the
+network `add_4_4` as written (13 TwoSum, 14 Fast2Sum, 4 plain sums) returns a normalized z with
+
+    |z - (x + y)| <= 16 / (1 - 2u) * u^4 * |x + y|,       u = 2^-p,
+
+and every one of its Fast2Sum gates is exact on the way; the same for `sub_4_4`, the sum with -y
+(as `gen/kernels/sub_4_4.kernel` defines it). In Rocq (`rocq/E3Top.v`; the statement
+`add_4_4_spec` is `rocq/E4Add.v`'s, of the form of the library's `add_2_2_spec`):
+
+```coq
+Theorem add_4_4_proved : add_4_4_spec 18 (fun p => 16 / (1 - 2 * u p)).
+Theorem sub_4_4_proved : sub_4_4_spec 18 (fun p => 16 / (1 - 2 * u p)).
+```
+
+`rocq/E3Check.v` prints their axioms: the library's four (`classic`,
+`functional_extensionality_dep`, `sig_forall_dec`, `sig_not_dec`), no other, so no `Admitted` in
+their cone (the obligations admitted in `E4Add.v` are not used: the theorems are assembled by
+`add_4_4_correct_from` from O1, O2, O3 proved in `E3Top.v`). The checker's soundness theorem
+`refutes_sound` uses no axiom at all.
+
+How the constant comes: four certificates bound the four dropped errors by 2^(M(z0) - 4p) times 4,
+2, 1 and 1 (M the exponent, 2^(M-1) <= |z0| < 2^M), so their sum is at most 16 u^4 |z0|; the result
+being normalized, |z1| <= u |z0|, |z2| <= u |z1|, |z3| <= u |z2|, so |x + y| >= (1 - 2u) |z0|.
+
+### 10.2 How it works
+
+1. **The abstraction.** Each real number of the run is an *object*: the eight limbs and, for each
+   of the 31 gates, its exact sum c = a + b, its rounding s = RN(c) and its error e = c - s (101
+   objects). Each object is described by seven integers (`rocq/E3Defs.v`): zero or not, sign, the
+   exponent M, the 2-adic valuation V (the lowest set bit), and three that see binade boundaries:
+   H (the least H with |x| <= 2^H), N (the size of 2^M - |x|) and L (the size of |x| - 2^(M-1)).
+2. **The clauses.** `rocq/E3Gen.v` writes, gate by gate, about 46,000 clauses over these integers
+   (809 variables, 14,316 distinct constraints): each clause is a disjunction of constraints
+   sigma(x) - sigma(y) <= c0 + c1 p. They say what a sum does to the seven integers, and what a
+   rounding does: exact or not, rounding up across a power of two, a tie (then the result is even),
+   rounding down, absorption of a small operand. `rocq/E3Bridge.v` proves that **every clause
+   holds** for the integers of any real run, at every precision from 3 and every `emin`
+   (`base_sound`, from the rule lemmas of `E3Facts1.v` and `E3Facts2.v`):
+
+   ```coq
+   (* emin prec, 3 <= prec, sigma with sigma 0 = 0, val : N -> R the values of the objects *)
+   Theorem base_sound : inputs_ok 0 -> inputs_ok 4 -> Forall gate_ok add44_gates_o ->
+     Forall csem base_cls.
+   ```
+
+   (`inputs_ok`: the limbs normalized; `gate_ok`: each gate's three objects are a + b, its rounding,
+   its error; `csem`: the clause holds for sigma at precision p.) This is the soundness of the
+   abstract domain, against `proofs/gen/Model.v`'s operations.
+3. **A goal and its certificate.** A goal is negated and added to the clauses, e.g. "Fast2Sum gate
+   13 has a = 0 or b = 0 or M(b) <= V(a) + 1". An untrusted solver (`cpp/e3sat.cpp`: CDCL with a
+   difference-logic theory, its weights compared as p grows) finds that no integers satisfy them
+   all, and writes a certificate: theory steps (a cycle of constraints whose weight is negative for
+   every p from some pmin) and propagation steps with hints (as in LRAT). `rocq/E3Dl.v` checks
+   the certificate; its soundness is a theorem (`check_sound`), and `rocq/E3Ref.v` states it for a
+   goal:
+
+   ```coq
+   Theorem refutes_sound : forall cs pmin gs cert p sigma, refutes cs pmin gs cert = true ->
+     (pmin <= p)%Z -> Forall (csem p sigma) cs -> ~ Forall (csem p sigma) gs.
+   ```
+
+   Each `rocq/E3Chk_NAME.v` (generated) proves `refutes base_cls pmin goal cert = true` by running
+   the checker in Rocq's virtual machine (`vm_cast_no_check`).
+4. **The network.** In the abstraction every Fast2Sum is a TwoSum (its error computed exactly).
+   `rocq/E3Run.v` proves that the real run equals that run when each Fast2Sum gate meets
+   mag(b) <= mag(a) or a = 0 or b = 0 (`run_ts`, from E4Net.v's `Fast2Sum_mag_exact`), and that
+   integers satisfying every object's description exist (`sigma_exists`). The 14 goals `crit`
+   give M(b) <= V(a) + 1, hence mag(b) <= mag(a), at every Fast2Sum gate: O1. The 3 goals `o3`
+   give each result limb absorbing the next, z_i = RN(z_i + z_i+1): O3. The 4 goals `o2r` bound the
+   dropped errors: O2.
+
+**Trusted**: the statement (`add_4_4_spec`, `normalized_4`, the network `add44_gates` and its
+semantics `E4Net.run`; the network was transcribed by hand in step P4 from `cpp/nets4.hpp`, and
+`py/e3listing.py` finds it computing the same results as the listing of
+`gen/kernels/add_4_4.kernel` on 200,000 random binary64 cases, *measured*, not proved), Rocq's
+kernel and its virtual machine (`vm_compute` is part of Rocq's trusted code; it adds no axiom,
+`Print Assumptions` checks that), and the four axioms. **Not trusted**: the clause generator in
+Python (`py/e3gen.py`), the solver, the converters (`py/e3cert2v.py`, `py/e3mkchk.py`) and the
+Rocq clause generator `E3Gen.v` itself (every clause it writes is proved true, `base_sound`): an
+error in any of them makes a check fail, it cannot make a false theorem.
+
+**Ties and binade boundaries.** Step E2's abstraction had spurious models at gates 10, 12, 13, 19,
+22, 25 and 26, each through a tie or a rounding at a binade boundary. This one refutes all
+fourteen gates: the attributes H, N and L tell a power of two, a number just below a power of two,
+and a tie (the exact sum halfway between two neighbours, then the result's last bit is 0) from the
+other cases. Getting there took several rounds of finding a model, reading it, and adding a sound
+rule (sums with a power of two, the case of an operand absorbed into the binade below, sums with a
+zero operand, the grid of a rounding); `py/e3sound.py` tests every clause on random runs at small
+precisions before any proof.
+
+**Prior work.** The approach is that of D. K. Zhang and A. Aiken's FPANVerifier and its SELTZO
+abstraction (automatic verification of floating-point accumulation networks, CAV 2025;
+github.com/dzhang314/FPANVerifier, MIT licence, read at commit d2a053d3): describe each number by its
+sign, exponent and leading and trailing bit runs, and search for a contradiction. Only ideas are
+reused, no code: FPANVerifier checks its lemmas per format with an SMT solver (for given
+precisions); here the attributes and rules are this project's own, every rule is proved for every
+precision and every `emin`, and a Rocq-checked certificate replaces the trust in the solver.
+
+### 10.3 Weaker than the two-limb statements (flagged)
+
+- **Precision 18 and up**, not 3: o3_1's certificate needs p >= 18 (its cycles' constants), the
+  other twenty need at most 16. Float (24) and double (53) are covered; binary16 (11) is not. The
+  owner said on 2026-12-09 that only float and double will be used, accepting a minimum precision
+  of at most 24 bits (recorded then for the four-limb round-up product; used here the same way).
+- **The constant 16 / (1 - 2u)**, against the published 8 (FPANVerifier's leading-order constant,
+  which `gen/kernels/add_4_4.kernel` claims, unverified) and 2.0 the largest seen
+  ([section 3](#3-the-checks-part-a2)). The bound is relative to |x + y|, as the two-limb
+  `add_2_2` (3 / (1 - 4u) u^2 |x + y|) is: no weakening there, and no excluded range in the
+  real model (gradual underflow included, every `emin`).
+- **The real model only**: no overflow, infinities or NaN yet; the IEEE layer (section 10.6) would
+  add a range condition as the two-limb kernels have (operands at most 2^(emax-2)).
+- **The virtual machine is trusted** (the two-limb proofs use none).
+
+### 10.4 Times (*measured*)
+
+Rocq 9.0.1 in the project's container, a shared Linux machine of 128 cores under a load of 45 to
+80 (other users):
+
+| part | files | time |
+|---|---|---|
+| the tool: `E3Dl`, `E3Defs`, `E3Facts1`, `E3Facts2`, `E3Gen`, `E3Cert`, `E3Goals`, `E3Sem`, `E3Ref` | 9 | 19 s in all (`E3Facts2` 6.4 s, the longest) |
+| the bridge `E3Bridge.v` (`base_sound`) | 1 | 30 s |
+| the run `E3Run.v` | 1 | 2.0 s |
+| the certificates' data, `certs/D_*.v` (about 120 MB) | 250 | 5,300 s of processor time (1.5 h); 3 min 40 s on 32 processes; at most 79 s and 1.2 GB a file |
+| the 21 checks `E3Chk_*.v` (virtual machine) | 21 | 206 s of processor time; 5.9 to 27.9 s and at most 1.0 GB each |
+| the theorems `E3Top.v`, the axioms `E3Check.v` | 2 | 5.9 s; 107 s (`Print Assumptions` walks the certificates), 1.9 GB |
+
+Finding the 21 certificates (`cpp/run_e3.sh`): 2 min 40 s on 8 cores of an Apple M3 Max (920 s of
+processor time); the run is deterministic (the same certificates byte for byte, rerun). Most of the
+Rocq time is parsing the certificates' numbers (about 150 µs each), not checking them.
+
+### 10.5 The product and the square: what they need, revised estimate (*argued*)
+
+The tool is built for reuse: objects, attributes, the sum and rounding rules and their proofs, the
+checker and the run equivalence are generic; only the gate list and the goals are the sum's. The
+product `mul_4_4` (121 operations in form 2, FMA chains and TwoProd) needs:
+
+- **rules for exact products** (zero, sign, M(ab) in {M(a) + M(b) - 1, M(a) + M(b)}, V(ab) =
+  V(a) + V(b); H, N, L only bounded) and their proofs; an FMA's rounding then reuses the rounding
+  rules unchanged (they need only the attributes of the exact value);
+- **the underflow term**: TwoProd's error is exact only when V(a) + V(b) >= emin; the abstraction
+  needs `emin` as a variable and the error bound becomes c u^4 |xy| + c' eta (eta = 2^emin), so O2
+  splits into a relative and an absolute part;
+- **size**: about 360 objects against 101, so about three times the clauses; the sum's hardest goal
+  took 160,000 conflicts and expect five to twenty times that, with new spurious models to rule out
+  (the sum needed several rounds of rules); certificates would reach 0.5 to 2 GB in the present text
+  encoding, so **a compact certificate encoding comes first** (it also decides the sum's wiring,
+  section 10.6).
+
+Estimate: compact certificates 1 to 3 agent-days; product rules and their proofs 3 to 5; the
+product network in the tool (generator, run equivalence with FMA gates) 2 to 4; solving and new
+rules 2 to 6 (the widest range: whether the abstraction refutes every goal is known only by
+trying); assembly with the underflow term 1 to 2: **the product 9 to 20 agent-days, the square 2 to
+4 more** (93 operations, the same rules). The IEEE layer and wiring add 3 to 5 per kernel family,
+as estimated in section 9.3. These replace section 9.3's 15 to 25 for the tool and both kernels,
+since the tool now exists.
+
+### 10.6 Why the wiring was not started
+
+The decision of 2026-12-14 was to go on, once the sum closed, to the IEEE layer and the project
+wiring (the generated statement, `proofs/`, the audit, the binary32 and binary64 instances). That
+needs a decision this step cannot make alone: the proof rests on about 120 MB of generated
+certificate files (1.5 h of processor time to compile). The options: commit them (the repository
+grows by 120 MB per version of the network), regenerate them in each proof build (Python and a C++
+solver in the proof build, about 15 min of processor time more, and the 1.5 h of compiling), or
+first make the certificates compact (one to three agent-days; the parsing cost is per number, so a
+binary encoding decoded in the virtual machine should cut most of it). The IEEE layer itself would
+follow the two-limb route (a range condition on the operands, then `Transfer.v`), 3 to 5
+agent-days.
