@@ -1,0 +1,485 @@
+# e2rel 5 2000000 3 1 (cpp/e2rel.cpp), 2026-12-14: for each step of add44 (after S0 = the operands), the relations that held
+# on all 2e6 cases between registers (A,B); registers a..h start as x0 y0 x1 y1 x2 y2 x3 y3.
+p=5 cases=2000000 notnorm=0
+after S0:
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,f): |B|<=|A| magB<=magA
+   (a,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,h): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,e): |B|<=|A| magB<=magA
+   (b,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,h): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,h): magB<=magA
+   (d,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,g): magB<=magA
+   (d,h): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (e,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (f,h): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S1 [TS a b]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): magB<=magA |B|<2^(v(A)+1)
+   (a,d): magB<=magA |B|<2^(v(A)+1)
+   (a,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA
+   (b,f): magB<=magA
+   (b,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,h): magB<=magA
+   (d,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,g): magB<=magA
+   (d,h): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (e,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (f,h): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S2 [TS c d]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): magB<=magA |B|<2^(v(A)+1)
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA
+   (b,f): magB<=magA
+   (b,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): magB<=magA |B|<2^(v(A)+1)
+   (c,f): magB<=magA |B|<2^(v(A)+1)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA
+   (d,h): magB<=magA
+   (e,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (f,h): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S3 [TS e f]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): magB<=magA |B|<2^(v(A)+1)
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA
+   (b,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): magB<=magA |B|<2^(v(A)+1)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA
+   (d,h): magB<=magA
+   (e,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (e,g): magB<=magA |B|<2^(v(A)+1)
+   (e,h): magB<=magA |B|<2^(v(A)+1)
+after S4 [TS g h]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): magB<=magA |B|<2^(v(A)+1)
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA
+   (b,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): magB<=magA |B|<2^(v(A)+1)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA
+   (d,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (e,g): magB<=magA |B|<2^(v(A)+1)
+   (e,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (g,h): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S5 [FS a c]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<=ulpA
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): magB<=magA |B|<2^(v(A)+1)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA
+   (b,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): magB<=magA |B|<2^(v(A)+1)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA
+   (d,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (e,g): magB<=magA |B|<2^(v(A)+1)
+   (e,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,h): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (g,h): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S6 [PL b h]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): magB<=magA |B|<2^(v(A)+1)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): magB<=magA |B|<2^(v(A)+1)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA
+   (e,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (e,g): magB<=magA |B|<2^(v(A)+1)
+after S7 [TS d e]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): magB<=magA |B|<2^(v(A)+1)
+   (a,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): magB<=magA |B|<2^(v(A)+1)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA |B|<2^(v(A)+1)
+   (e,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S8 [TS f g]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): magB<=magA |B|<2^(v(A)+1)
+   (a,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): magB<=magA |B|<2^(v(A)+1)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,f): magB<=magA |B|<2^(v(A)+1)
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S9 [TS b g]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): magB<=magA |B|<2^(v(A)+1)
+   (a,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): magB<=magA |B|<2^(v(A)+1)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,f): magB<=magA |B|<2^(v(A)+1)
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S10 [FS c d]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): magB<=magA |B|<2^(v(A)+1)
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,f): magB<=magA |B|<2^(v(A)+1)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,f): magB<=magA |B|<2^(v(A)+1)
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S11 [TS e f]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): magB<=magA |B|<2^(v(A)+1)
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): magB<=magA |B|<2^(v(A)+1)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): magB<=magA |B|<2^(v(A)+1)
+   (d,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S12 [FS a c]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): magB<=magA |B|<2^(v(A)+1)
+   (a,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): magB<=magA |B|<2^(v(A)+1)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): magB<=magA |B|<2^(v(A)+1)
+   (d,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S13 [FS d e]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): magB<=magA |B|<2^(v(A)+1)
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): magB<=magA |B|<2^(v(A)+1)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) |B|<=ulpA
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S14 [TS b d]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) |B|<=ulpA
+   (b,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): magB<=magA |B|<2^(v(A)+1)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S15 [FS c g]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,f): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) |B|<=ulpA
+   (b,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,f): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (f,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S16 [PL e f]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) |B|<=ulpA
+   (b,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S17 [TS b c]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S18 [TS d e]:
+   (a,b): magB<=magA |B|<2^(v(A)+1)
+   (a,c): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S19 [FS a b]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S20 [TS c d]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,g): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (e,g): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S21 [PL e g]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S22 [FS b c]:
+   (a,b): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S23 [TS d e]:
+   (a,b): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S24 [FS a b]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) |B|<=ulpA
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (d,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S25 [FS c d]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (d,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S26 [FS b c]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+   (c,e): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) |B|<=ulpA
+   (d,e): magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S27 [PL d e]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S28 [FS a b]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A)
+after S29 [FS c d]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S30 [FS b c]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+after S31 [FS c d]:
+   (a,b): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (a,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,c): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (b,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|
+   (c,d): |B|<=|A| magB<=magA |B|<2^(v(A)+1) |B|<2^v(A) A=RN(A+B) |B|<=ulpA |B|<=ulpA/2 |B|<=u|A|

@@ -1,0 +1,47 @@
+# py/e2emit.py P GATE crit FILE; cpp/e2dl FILE 5000000 (the abstraction of py/e2abs.py), 2026-12-14
+# UNSAT: the criterion |B| < 2^(v(A)+1) follows in the abstraction (from the facts of all earlier gates, which assume them exact); SAT ... unsatisfied-clauses 0: a model of the abstraction, the criterion does not follow
+p = 5
+S5: UNSAT conflicts 195 core 38
+S10: SAT conflicts 529 unsatisfied-clauses 0
+S12: SAT conflicts 848 unsatisfied-clauses 0
+S13: SAT conflicts 737 unsatisfied-clauses 0
+S15: UNSAT conflicts 850 core 167
+S19: SAT conflicts 2773 unsatisfied-clauses 0
+S22: SAT conflicts 15047 unsatisfied-clauses 0
+S24: UNSAT conflicts 27535 core 1480
+S25: SAT conflicts 18144 unsatisfied-clauses 0
+S26: SAT conflicts 22995 unsatisfied-clauses 0
+S28: UNSAT conflicts 46333 core 1932
+S29: UNSAT conflicts 17333 core 1068
+S30: UNSAT conflicts 15874 core 893
+S31: UNSAT conflicts 18359 core 51
+p = 24
+S5: UNSAT conflicts 194 core 38
+S10: SAT conflicts 577 unsatisfied-clauses 0
+S12: SAT conflicts 1744 unsatisfied-clauses 0
+S13: SAT conflicts 737 unsatisfied-clauses 0
+S15: UNSAT conflicts 897 core 191
+S19: SAT conflicts 3547 unsatisfied-clauses 0
+S22: SAT conflicts 22398 unsatisfied-clauses 0
+S24: UNSAT conflicts 34828 core 1651
+S25: SAT conflicts 18617 unsatisfied-clauses 0
+S26: SAT conflicts 29939 unsatisfied-clauses 0
+S28: UNSAT conflicts 33681 core 1737
+S29: UNSAT conflicts 8437 core 641
+S30: UNSAT conflicts 33973 core 1886
+S31: UNSAT conflicts 25901 core 52
+p = 53
+S5: UNSAT conflicts 194 core 38
+S10: SAT conflicts 577 unsatisfied-clauses 0
+S12: SAT conflicts 1744 unsatisfied-clauses 0
+S13: SAT conflicts 737 unsatisfied-clauses 0
+S15: UNSAT conflicts 897 core 191
+S19: SAT conflicts 3547 unsatisfied-clauses 0
+S22: SAT conflicts 22398 unsatisfied-clauses 0
+S24: UNSAT conflicts 34828 core 1651
+S25: SAT conflicts 18617 unsatisfied-clauses 0
+S26: SAT conflicts 29939 unsatisfied-clauses 0
+S28: UNSAT conflicts 33681 core 1737
+S29: UNSAT conflicts 8437 core 641
+S30: UNSAT conflicts 33973 core 1886
+S31: UNSAT conflicts 25901 core 52

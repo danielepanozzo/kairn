@@ -66,6 +66,11 @@ x_{i+1})$ (the round-up interval's lanes). $v$ is the exact result, $\rho$ its m
    proved with a looser constant, relative to $|x| + |y|$ as the library's round-up excess proofs
    are, the published constants tested only, 28 to 43; the published constants proved by hand 48
    to 81, with a high risk.
+5. **Step E2 (later, [section 9](#9-step-e2-the-first-gates-of-the-sum-machine-checked)).** The
+   first three of the sum's fourteen Fast2Sum gates are *machine-checked* exact (precision 3 and
+   up, any `emin`); the rest of O1, and O2 and O3, are not proved. One condition, $|b| <
+   2^{v(a)+1}$, explains every gate (*measured*); the result's normalization needs an argument on
+   the parity of ties. The sum alone is now estimated at 13 to 24 agent-days.
 
 **Part B, nearest against round-up** ([section 6](#6-part-b-a-four-limb-number-rounding-upward-against-one-rounding-to-nearest)).
 A one-lane round-up number was built from the proved interval networks (`upward_add_4`,
@@ -108,6 +113,10 @@ non-normalized result, special values as IEEE does them on the heads). In plain 
 | `cpp/checkb.cpp`, `cpp/run_partb_checks.sh` | Part B: random checks of both numbers against exact results |
 | `bench/` | Part B: the speed measurement (`build.sh`, `run_bench_linux.sh`) |
 | `results/exh/`, `results/hw/`, `results/oracle/`, `results/partb/` | the outputs, each with its command line and its last lines |
+| `rocq/E4Gate5.v`, `rocq/E4Gate10.v`, `rocq/E4Gate12.v`, `rocq/E4Check.v` | step E2 ([section 9](#9-step-e2-the-first-gates-of-the-sum-machine-checked)): the first three Fast2Sum gates of the sum proved exact; the axioms they rest on |
+| `cpp/e2net.hpp`, `cpp/e2rel.cpp`, `cpp/e2crit.cpp`, `cpp/e2tail.cpp`, `cpp/e2chain.cpp` | step E2: the relations between the registers at every step, the exactness condition of each Fast2Sum gate under several input invariants, the last gates |
+| `py/e2abs.py`, `py/e2clauses.py`, `py/e2emit.py`, `cpp/e2dl.cpp`, `py/e2levels.py` | step E2: an abstraction of the sum (magnitudes and valuations) and a solver for it; the magnitude bound of the dropped errors |
+| `results/e2/` | step E2's outputs |
 
 Two transcriptions agree: 4800 lines of the emulator (precisions 3, 5, 8, all four kernels) and
 4800 hardware lines (binary32 and binary64, six strata) recomputed by `py/nets4.py` with the
@@ -271,7 +280,8 @@ seconds each. `Print Assumptions` shows only the standard axioms of the real num
   O1), `add_4_4_correct_from` (the statement from O1, O2, O3), `add_4_4_correct` (the statement
   at $p \ge 3$, $c = 8$, from the admitted obligations).
 
-**Admitted** (all in this directory, none in the library):
+**Admitted** (all in this directory, none in the library; step E2 later proved the first three
+gates of O1 in separate files, [section 9](#9-step-e2-the-first-gates-of-the-sum-machine-checked)):
 
 | lemma | file | what | evidence |
 |---|---|---|---|
@@ -477,8 +487,15 @@ c++ -std=c++20 -O2 -mfma -ffp-contract=off -o hw4 hw4.cpp && ./run_hw.sh 8 # res
 python3 py/lane.py > cpp/ru4_gen.hpp
 # the exact operations of kairn/experimental/expansion4.hpp (S1), exhaustive in formats of 2 to 5 bits
 python3 py/exact_ops.py                                                    # about 15 seconds
-# Rocq: copy rocq/ next to the library's proofs, then
-#   rocq compile -Q theories Kairn -Q gen Kairn.Gen -R third_party/mr22 Double -Q <rocqdir> E4 <rocqdir>/E4Net.v (then E4Add.v)
+# Rocq: from experiments/expansion4/rocq, with the library's gen/Model, gen/Statements,
+# theories/Format, Guard, Transfer and EFT compiled in proofs/, compile in the order of _CoqProject:
+#   rocq compile $(grep '^-[QR]' _CoqProject) E4Net.v   (then E4Add.v, E4Gate5.v, E4Gate10.v, E4Gate12.v, E4Check.v)
+# step E2, from experiments/expansion4 (results/e2):
+#   c++ -std=c++20 -O2 -o e2rel cpp/e2rel.cpp && ./e2rel 5 2000000 3 1
+#   c++ -std=c++20 -O2 -o e2crit cpp/e2crit.cpp && ./e2crit 5 2000000 0 50
+#   c++ -std=c++20 -O2 -o e2tail cpp/e2tail.cpp && ./e2tail 5 2000000 3 5
+#   c++ -std=c++17 -O2 -o e2dl cpp/e2dl.cpp && python3 py/e2emit.py 5 10 crit p.txt && ./e2dl p.txt
+#   python3 py/e2levels.py
 ```
 
 ## 8. Sources and licences
@@ -494,3 +511,86 @@ python3 py/exact_ops.py                                                    # abo
   section 4.3).
 - The library's own: `experiments/upward-k/README.md` (the round-up networks; the ball, section 9;
   the sum's and the product's excess proofs, sections 16 and 17), `proofs/theories/EFT.v`, `Normalized.v`, `Transfer.v`.
+
+## 9. Step E2: the first gates of the sum, machine-checked
+
+Step E2 (2026-12-14, the owner's go of that day) set out to prove the sum `add_4_4` and the
+difference `sub_4_4` with a looser constant. **It did not close**: of the three obligations of
+section 4, O1 (every Fast2Sum gate exact) is proved for the first three of the fourteen gates; O2 and
+O3 are not proved. What follows is what was proved, what was found, and why the rest is larger
+than the plan's 6 to 10 agent-days for the sum.
+
+### 9.1 Machine-checked
+
+Rocq 9.0.1, Flocq 4.2.2, the library's model (`proofs/gen/Model.v`: rounding to nearest, ties to
+even, gradual underflow, every `emin`). `rocq/E4Check.v` prints the axioms of each theorem: the
+library's four (`classic`, `functional_extensionality_dep`, `sig_forall_dec`, `sig_not_dec`), no
+other; no `Admitted` in `E4Net.v`, `E4Gate5.v`, `E4Gate10.v`, `E4Gate12.v`.
+
+| theorem | file | says | precision |
+|---|---|---|---|
+| `fs_exact_grid` | `E4Gate5.v` | Fast2Sum (a, b) is exact when a is a nonzero multiple of 2^k and \|b\| < 2^(k+1) | >= 2 |
+| `add_4_4_gate5_exact`, `sub_4_4_gate5_exact` | `E4Gate5.v` | the first Fast2Sum of `add_4_4` (and of `sub_4_4`), `fast_two_sum (RN(x0+y0)) (RN(x1+y1))`, is exact for normalized operands | >= 2 |
+| `add_4_4_gate10_exact` | `E4Gate10.v` | the second, `fast_two_sum cv1 dv1`, is exact | >= 3 |
+| `add_4_4_gate12_exact` | `E4Gate12.v` | the third, `fast_two_sum av1 cv2`, is exact | >= 3 |
+
+The value theorems (`gate5_exact`, `gate10_exact`, `gate12_exact`) hold under a weaker hypothesis
+than normalization: each limb at most half an ulp of the limb before it (`halfulp`; normalized limbs
+satisfy it, `normalized_halfulp`). The arguments: the error of a sum is a multiple of 2^g, g the
+coarsest grid of the summands; the limbs of level i are at most half an ulp of the level above; a
+case analysis on whether the heads, then the second limbs, cancel (exponents of their last places
+within one binade, or not). Gate 10 needs precision 3: at precision 2 a bound 7/8 2^E is not a number
+of the format and its rounding can reach 2^E. Sizes: 230, 430 and 110 lines; about one, two and one
+half hours of an agent each.
+
+### 9.2 What was found (*measured*, `results/e2/`)
+
+- **One condition explains O1.** At every one of the fourteen Fast2Sum gates the second operand b
+  is below twice the lowest set bit of the first, \|b\| < 2^(v(a)+1) (v the 2-adic valuation), the
+  condition of `fs_exact_grid`: 2·10^6 cases at each of p = 3, 4, 6, 8, 12, with normalized
+  operands and with half-ulp operands, no exception (`crit.txt`). The usual condition \|b\| <= \|a\|
+  fails at gates 5, 10, 12, 13 and 19 (`crit.txt`, the full run; `relations_p5.txt` gives every
+  relation between registers at every step). With limbs only below one ulp of the limb before
+  (not half), the condition fails at the same five gates (the network is still exact there, by a
+  representable sum): the proofs use normalization's half ulp.
+- **The last four gates change nothing** (Fast2Sum of a pair already normalized, 4·10^6 cases,
+  `tail.txt`): the result is (av4, bv8, RN(cv9 + dv9), its error). The second and third limbs are
+  moved by the sums before (bv8 != bv7 in 0.1% of cases) but **never from a tie**: a proof of the
+  result's normalization (O3) must carry the parity of ties-to-even through three gates (a tie of
+  bv6 makes bv6, then bv7, even, which leaves the margin bv8 needs). Five arbitrary numbers with the
+  pairwise relations seen before the tail are not always normalized by it (up to 0.04% of cases,
+  `chain.txt`, `cpp/e2chain.cpp`), so O3 depends on the history of the network, not only on the
+  relations before the tail.
+- **An abstraction is not enough at this level of detail.** `py/e2abs.py` describes each value by
+  its magnitude, valuation, closed bound and second bit, and each sum and rounding by about thirty
+  sound rules; `cpp/e2dl.cpp` (a CDCL solver for difference constraints) derives the gate condition
+  from them at gates 5, 15, 24, 28, 29, 30, 31 (p = 5, 24, 53; assuming the earlier gates exact), and
+  finds models of the abstraction at gates 10, 12, 13, 19, 22, 25, 26 (`abstraction.txt`). Each model
+  inspected was spurious through a rounding at a binade boundary or a tie: the information
+  FPANVerifier's SELTZO abstraction keeps (leading and trailing bit patterns). Gates 10 and 12 were
+  then proved by hand (9.1).
+- **O2 in the looser form is cheap once O1 holds** (*argued*, `py/e2levels.py`, not
+  machine-checked): with every Fast2Sum exact, the four dropped errors total at most
+  c(p)·u⁴·(\|x0\| + \|y0\|), c(5) = 5.51, c(11) = 4.02, c(p) -> 4, by bounding each register by its
+  level (each error at most u times its sum and at most each operand).
+
+### 9.3 Why the rest is larger, and what it would take
+
+The remaining eleven gates each need the grid of their first operand and the size of their second,
+computed through the gates before them, with a case analysis on cancellation at each level; their
+operands depend on up to twenty-six earlier gates. Gate 12 was short because its second operand is
+an error of an error of its first; most others are not of that form. O3 adds the parity argument
+above. Then the IEEE model (overflow, infinities, NaN; the finite range below 2^(emax-2)) as for
+two limbs. *Argued* estimates, calibrated on gates 5, 10, 12:
+
+| part | agent-days |
+|---|---|
+| O1, the eleven remaining gates, by hand | 6 to 12 |
+| O3, the result normalized (parity through the tail) | 3 to 6 |
+| O2 in the form c u⁴ (\|x\| + \|y\|), given O1 | 1 |
+| the IEEE model, generated statements, binary32 and binary64 instances, audit | 3 to 5 |
+| **the sum and the difference** | **13 to 24** |
+
+Alternative: a verified abstraction (SELTZO's, in Rocq, with a certificate checker run by `vm_compute`)
+would cost 15 to 25 agent-days once and then serve the product and the square too; hand proofs do
+not scale to the product's 121 operations.
