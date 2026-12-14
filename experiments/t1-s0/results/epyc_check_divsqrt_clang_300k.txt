@@ -1,0 +1,57 @@
+Expansion<double,2> (1200000 cases each): max relative error in u^2:
+  DWDivDW2 (JMP17 Alg.17, bound 15u^2+56u^3): 6.6913
+  DWDivDW3 (JMP17 Alg.18, bound 9.8u^2):      5.1923
+  DWDivFP3 (JMP17 Alg.15, bound 3u^2):        2.6519
+  SQRTDWtoDW (LLMPR23 Alg.8, bound 3.125u^2): 2.8121
+upward::Interval<double,2>, residual method (5 classes of operands):
+  div  near-point                                    n= 358569 fail=0  excess of the upper bound max 8.09 mean 1.27 u^2, lower bound max 7.58 u^2
+  div  relative width 2^-40..2^-10                   n= 358561 fail=0  excess of the upper bound max 8.8 mean 1.34 u^2, lower bound max 8.28 u^2
+  div  wide (relative width 2^-8..4, signs mixed)    n= 358527 fail=0  excess of the upper bound max 8.23 mean 1.27 u^2, lower bound max 9.21 u^2
+  div  very wide (bounds 2^1..2^40 apart)            n= 357725 fail=0  excess of the upper bound max 7.77 mean 1.27 u^2, lower bound max 8.49 u^2
+  sqrt near-point                                    n= 375000 fail=0  excess of the upper bound max 2 mean 0.452 u^2, lower bound max 5.81 u^2
+  sqrt relative width 2^-40..2^-10                   n= 375000 fail=0  excess of the upper bound max 2 mean 0.482 u^2, lower bound max 5.83 u^2
+  sqrt wide (relative width 2^-8..4, signs mixed)    n= 374961 fail=0  excess of the upper bound max 2 mean 0.449 u^2, lower bound max 5.9 u^2
+  sqrt very wide (bounds 2^1..2^40 apart)            n= 375000 fail=0  excess of the upper bound max 1.99 mean 0.452 u^2, lower bound max 5.9 u^2
+  low range (an operand or the result below 2^(-1074+53K+64)): div n=37948 fail=0, sqrt n=39 fail=0 (containment only: relative excess meaningless there)
+  (divisor containing 0, or quotient possibly beyond 2^1020: whole line, not checked: 28670)
+upward::Interval<double,4>, residual method (5 classes of operands):
+  div  near-point                                    n= 354555 fail=0  excess of the upper bound max 22.9 mean 1.05 u^4, lower bound max 23.7 u^4
+  div  relative width 2^-40..2^-10                   n= 354254 fail=0  excess of the upper bound max 20.7 mean 1.09 u^4, lower bound max 23.3 u^4
+  div  wide (relative width 2^-8..4, signs mixed)    n= 354250 fail=0  excess of the upper bound max 19.8 mean 1.06 u^4, lower bound max 27 u^4
+  div  very wide (bounds 2^1..2^40 apart)            n= 353595 fail=0  excess of the upper bound max 23.1 mean 1.05 u^4, lower bound max 23.1 u^4
+  sqrt near-point                                    n= 370817 fail=0  excess of the upper bound max 2 mean 0.21 u^4, lower bound max 3.81 u^4
+  sqrt relative width 2^-40..2^-10                   n= 370722 fail=0  excess of the upper bound max 2 mean 0.218 u^4, lower bound max 3.95 u^4
+  sqrt wide (relative width 2^-8..4, signs mixed)    n= 370521 fail=0  excess of the upper bound max 2 mean 0.209 u^4, lower bound max 3.95 u^4
+  sqrt very wide (bounds 2^1..2^40 apart)            n= 370833 fail=0  excess of the upper bound max 2 mean 0.21 u^4, lower bound max 3.96 u^4
+  low range (an operand or the result below 2^(-1074+53K+64)): div n=54914 fail=0, sqrt n=17107 fail=0 (containment only: relative excess meaningless there)
+  (divisor containing 0, or quotient possibly beyond 2^1020: whole line, not checked: 28432)
+Interval<double,2> (default), residual method (4 classes of operands):
+  div  point                                         n= 400000 fail=0  excess of the upper bound max 11.4 mean 7.55 u^2, lower bound max 11.3 u^2
+  div  relative width 2^-40..2^-10                   n= 400000 fail=0  excess of the upper bound max 12.4 mean 7.69 u^2, lower bound max 11.4 u^2
+  div  wide (relative width 2^-8..2^-1, signs mixed) n= 400000 fail=0  excess of the upper bound max 12 mean 7.59 u^2, lower bound max 11.3 u^2
+  sqrt point                                         n= 400000 fail=0  excess of the upper bound max 7.63 mean 5.35 u^2, lower bound max 8.06 u^2
+  sqrt relative width 2^-40..2^-10                   n= 400000 fail=0  excess of the upper bound max 7.65 mean 5.4 u^2, lower bound max 8.12 u^2
+  sqrt wide (relative width 2^-8..2^-1, signs mixed) n= 400000 fail=0  excess of the upper bound max 7.56 mean 5.36 u^2, lower bound max 8.02 u^2
+  relative width 2^-40..2^-10                        width of the result / width of the exact range: div max 1.000000, sqrt max 1.000000
+  wide (relative width 2^-8..2^-1, signs mixed)      width of the result / width of the exact range: div max 1.000000, sqrt max 1.000000
+  (whole line, not checked: 0)
+Ball<double,2> (default), residual method (4 classes of operands):
+  div  point                                         n= 400000 fail=0  excess of the upper bound max 10.6 mean 6.99 u^2, lower bound max 10.3 u^2
+  div  relative width 2^-40..2^-10                   n= 400000 fail=0  excess of the upper bound max 3.52e+14 mean 2.07e+13 u^2, lower bound max 7.74e+25 u^2
+  div  wide (relative width 2^-8..2^-1, signs mixed) n= 400000 fail=0  excess of the upper bound max 1.76e+17 mean 4.66e+16 u^2, lower bound max 5.68e+31 u^2
+  sqrt point                                         n= 400000 fail=0  excess of the upper bound max 6.66 mean 4.95 u^2, lower bound max 6.91 u^2
+  sqrt relative width 2^-40..2^-10                   n= 400000 fail=0  excess of the upper bound max 4.83e+24 mean 2.09e+23 u^2, lower bound max 8.52e+13 u^2
+  sqrt wide (relative width 2^-8..2^-1, signs mixed) n= 400000 fail=0  excess of the upper bound max 4.64e+30 mean 7.77e+29 u^2, lower bound max 1.49e+17 u^2
+  relative width 2^-40..2^-10                        width of the result / width of the exact range: div max 1.000488, sqrt max 1.000122
+  wide (relative width 2^-8..2^-1, signs mixed)      width of the result / width of the exact range: div max 1.200000, sqrt max 1.131652
+  (whole line, not checked: 0)
+Interval<double,2> (default) through Ball<double,2>, bound by bound, residual method (4 classes of operands):
+  div  point                                         n= 400000 fail=0  excess of the upper bound max 14.3 mean 10.3 u^2, lower bound max 14.2 u^2
+  div  relative width 2^-40..2^-10                   n= 400000 fail=0  excess of the upper bound max 14.9 mean 10.3 u^2, lower bound max 14.1 u^2
+  div  wide (relative width 2^-8..2^-1, signs mixed) n= 400000 fail=0  excess of the upper bound max 14.8 mean 10.3 u^2, lower bound max 14.2 u^2
+  sqrt point                                         n= 400000 fail=0  excess of the upper bound max 10.6 mean 8.21 u^2, lower bound max 11 u^2
+  sqrt relative width 2^-40..2^-10                   n= 400000 fail=0  excess of the upper bound max 10.6 mean 8.24 u^2, lower bound max 10.8 u^2
+  sqrt wide (relative width 2^-8..2^-1, signs mixed) n= 400000 fail=0  excess of the upper bound max 10.6 mean 8.22 u^2, lower bound max 10.8 u^2
+  relative width 2^-40..2^-10                        width of the result / width of the exact range: div max 1.000000, sqrt max 1.000000
+  wide (relative width 2^-8..2^-1, signs mixed)      width of the result / width of the exact range: div max 1.000000, sqrt max 1.000000
+  (whole line, not checked: 0)

@@ -1,0 +1,30 @@
+compiler: clang 18.1.3 (1ubuntu1)
+Expansion<double,2>          add (kairn)                    6.09 ns
+Expansion<double,2>          mul (kairn)                    3.90 ns
+Expansion<double,2>          div DWDivDW2 (JMP17 Alg.17)     7.24 ns
+Expansion<double,2>          div DWDivDW3 (JMP17 Alg.18)    11.92 ns
+Expansion<double,2>          div DWDivFP3 (by a double)     4.80 ns
+Expansion<double,2>          sqrt SQRTDWtoDW (LLMPR23)      6.19 ns
+Interval<double,2> (default) add (kairn)                   23.76 ns
+Interval<double,2> (default) mul (kairn)                   76.44 ns
+Interval<double,2> (default) div (residual)               537.06 ns
+Interval<double,2> (default) sqrt (residual)              484.28 ns
+Interval<double,2> (default) exp (composition)           1878.80 ns
+Interval<double,2> (default) div (through Ball, by bound)   195.45 ns
+Interval<double,2> (default) sqrt (through Ball, by bound)   179.23 ns
+Interval<double,2> (default) exp (through Ball, by bound)   587.71 ns
+Ball<double,2> (default)     add (kairn)                   15.90 ns
+Ball<double,2> (default)     mul (kairn)                   14.41 ns
+Ball<double,2> (default)     div (residual)                74.26 ns
+Ball<double,2> (default)     sqrt (residual)               65.49 ns
+Ball<double,2> (default)     exp (composition)            523.90 ns
+upward::Interval<double,2>   add (kairn)                    6.12 ns
+upward::Interval<double,2>   mul (kairn)                    4.43 ns
+upward::Interval<double,2>   div (residual)                97.75 ns
+upward::Interval<double,2>   sqrt (residual)               97.94 ns
+upward::Interval<double,2>   exp (composition)            402.23 ns
+upward::Interval<double,4>   add (kairn)                   26.75 ns
+upward::Interval<double,4>   mul (kairn)                   34.50 ns
+upward::Interval<double,4>   div (residual)               481.18 ns
+upward::Interval<double,4>   sqrt (residual)              554.11 ns
+upward::Interval<double,4>   exp (composition)           2086.45 ns

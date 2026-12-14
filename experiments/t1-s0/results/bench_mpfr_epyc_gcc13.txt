@@ -1,0 +1,11 @@
+MPFR 4.2.1
+MPFR 106 bits, two directed roundings: add        22.6 ns
+MPFR 106 bits, two directed roundings: mul        33.4 ns
+MPFR 106 bits, two directed roundings: div        53.3 ns
+MPFR 106 bits, two directed roundings: sqrt       57.5 ns
+MPFR 106 bits, two directed roundings: exp      3071.6 ns
+MPFR 212 bits, two directed roundings: add        36.0 ns
+MPFR 212 bits, two directed roundings: mul        76.5 ns
+MPFR 212 bits, two directed roundings: div       203.2 ns
+MPFR 212 bits, two directed roundings: sqrt      369.6 ns
+MPFR 212 bits, two directed roundings: exp      4497.6 ns

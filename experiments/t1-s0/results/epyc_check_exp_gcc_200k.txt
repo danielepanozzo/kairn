@@ -1,0 +1,41 @@
+MPFR 4.2.1, GMP 6.3.0
+upward::Interval<double,2>:
+  |x| < 2^-60                            n=200000 fail=0 not judged=0  excess up max 6 mean 4, down max 3 u^2; width/value max 8 mean 6 u^2
+  |x| < 1/256                            n=200000 fail=0 not judged=0  excess up max 6 mean 3, down max 6 u^2; width/value max 12 mean 6 u^2
+  |x| < 20                               n=200000 fail=0 not judged=0  excess up max 20.7 mean 5.86, down max 18.7 u^2; width/value max 45.9 mean 15.9 u^2
+  -708 < x < 709                         n=200000 fail=0 not judged=11631  excess up max 19.5 mean 5.96, down max 17.8 u^2; width/value max 791 mean 162 u^2
+  x near k ln2/64                        n=200000 fail=0 not judged=3598  excess up max 19.9 mean 5.85, down max 17.8 u^2; width/value max 790 mean 155 u^2
+  -745 < x < -708 (subnormal results)    n=200000 fail=0 not judged=200000  excess up max 0 mean 0, down max 0 u^2; width/value max 0 mean 0 u^2
+  wide: [a, a + w], w in 2^-40..8 (*)    n=200000 fail=0  excess over the exact width: up max 2.2e-19, down max 2.19e-19 of the width
+upward::Interval<double,4>:
+  |x| < 2^-60                            n=200000 fail=0 not judged=0  excess up max 4 mean 2.22, down max 2 u^4; width/value max 5 mean 3.33 u^4
+  |x| < 1/256                            n=200000 fail=0 not judged=0  excess up max 4 mean 1.72, down max 4.03 u^4; width/value max 6.99 mean 3.45 u^4
+  |x| < 20                               n=200000 fail=0 not judged=0  excess up max 45 mean 6.43, down max 76.5 u^4; width/value max 95.1 mean 20.5 u^4
+  -708 < x < 709                         n=200000 fail=0 not judged=21815  excess up max 43.3 mean 6.53, down max 80.5 u^4; width/value max 1.1e+03 mean 175 u^4
+  x near k ln2/64                        n=200000 fail=0 not judged=14870  excess up max 60.3 mean 6.4, down max 78.1 u^4; width/value max 1.08e+03 mean 166 u^4
+  -745 < x < -708 (subnormal results)    n=200000 fail=0 not judged=200000  excess up max 0 mean 0, down max 0 u^4; width/value max 0 mean 0 u^4
+  wide: [a, a + w], w in 2^-40..8 (*)    n=200000 fail=0  excess over the exact width: up max 5.57e-51, down max 9.64e-51 of the width
+Interval<double,2> (default, nearest):
+  |x| < 2^-60                            n=200000 fail=0 not judged=0  excess up max 6.03 mean 6.02, down max 6.03 u^2; width/value max 12.1 mean 12 u^2
+  |x| < 1/256                            n=200000 fail=0 not judged=0  excess up max 8.95 mean 6.7, down max 8.99 u^2; width/value max 17.9 mean 13.4 u^2
+  |x| < 20                               n=200000 fail=0 not judged=0  excess up max 20.8 mean 15.3, down max 20.8 u^2; width/value max 39.4 mean 30.6 u^2
+  -708 < x < 709                         n=200000 fail=0 not judged=11463  excess up max 24 mean 15.4, down max 24 u^2; width/value max 47.8 mean 30.9 u^2
+  x near k ln2/64                        n=200000 fail=0 not judged=3635  excess up max 21 mean 15.4, down max 21 u^2; width/value max 39.5 mean 30.7 u^2
+  -745 < x < -708 (subnormal results)    n=200000 fail=0 not judged=200000  excess up max 0 mean 0, down max 0 u^2; width/value max 0 mean 0 u^2
+  wide: [a, a + w], w in 2^-40..8 (*)    n=200000 fail=0  excess over the exact width: up max 2.68e-19, down max 2.84e-19 of the width
+Ball<double,2> (default, nearest):
+  |x| < 2^-60                            n=200000 fail=0 not judged=0  excess up max 6.02 mean 6.02, down max 6.02 u^2; width/value max 12 mean 12 u^2
+  |x| < 1/256                            n=200000 fail=0 not judged=0  excess up max 7.05 mean 6.05, down max 7.05 u^2; width/value max 12.2 mean 12.1 u^2
+  |x| < 20                               n=200000 fail=0 not judged=0  excess up max 15.9 mean 12.1, down max 15.6 u^2; width/value max 24.9 mean 24.2 u^2
+  -708 < x < 709                         n=200000 fail=0 not judged=11441  excess up max 16.1 mean 12.1, down max 16.3 u^2; width/value max 28.9 mean 24.3 u^2
+  x near k ln2/64                        n=200000 fail=0 not judged=3542  excess up max 15.9 mean 12, down max 15.8 u^2; width/value max 24.7 mean 24.1 u^2
+  -745 < x < -708 (subnormal results)    n=200000 fail=0 not judged=200000  excess up max 0 mean 0, down max 0 u^2; width/value max 0 mean 0 u^2
+  wide: [a, a + w], w in 2^-40..8 (*)    n=200000 fail=0  excess over the exact width: up max 2.27e-16, down max 2.28e-16 of the width
+Interval<double,2> (default) through Ball<double,2>, bound by bound:
+  |x| < 2^-60                            n=200000 fail=0 not judged=0  excess up max 9.03 mean 9.02, down max 9.03 u^2; width/value max 18 mean 18 u^2
+  |x| < 1/256                            n=200000 fail=0 not judged=0  excess up max 10.9 mean 9.34, down max 11 u^2; width/value max 20 mean 18.7 u^2
+  |x| < 20                               n=200000 fail=0 not judged=0  excess up max 19.4 mean 15.3, down max 19.1 u^2; width/value max 33.1 mean 30.7 u^2
+  -708 < x < 709                         n=200000 fail=0 not judged=11643  excess up max 20.2 mean 15.4, down max 20.1 u^2; width/value max 37.1 mean 30.8 u^2
+  x near k ln2/64                        n=200000 fail=0 not judged=3622  excess up max 19.5 mean 15.3, down max 19 u^2; width/value max 32.6 mean 30.6 u^2
+  -745 < x < -708 (subnormal results)    n=200000 fail=0 not judged=200000  excess up max 0 mean 0, down max 0 u^2; width/value max 0 mean 0 u^2
+  wide: [a, a + w], w in 2^-40..8 (*)    n=200000 fail=0  excess over the exact width: up max 2.43e-19, down max 2.5e-19 of the width

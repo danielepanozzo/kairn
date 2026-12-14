@@ -1,0 +1,30 @@
+compiler: gcc 13.3.0
+Expansion<double,2>          add (kairn)                    6.22 ns
+Expansion<double,2>          mul (kairn)                    4.13 ns
+Expansion<double,2>          div DWDivDW2 (JMP17 Alg.17)     7.23 ns
+Expansion<double,2>          div DWDivDW3 (JMP17 Alg.18)    12.02 ns
+Expansion<double,2>          div DWDivFP3 (by a double)     4.81 ns
+Expansion<double,2>          sqrt SQRTDWtoDW (LLMPR23)      6.21 ns
+Interval<double,2> (default) add (kairn)                   26.00 ns
+Interval<double,2> (default) mul (kairn)                   83.38 ns
+Interval<double,2> (default) div (residual)               591.32 ns
+Interval<double,2> (default) sqrt (residual)              540.26 ns
+Interval<double,2> (default) exp (composition)           2136.87 ns
+Interval<double,2> (default) div (through Ball, by bound)   200.42 ns
+Interval<double,2> (default) sqrt (through Ball, by bound)   196.30 ns
+Interval<double,2> (default) exp (through Ball, by bound)   704.71 ns
+Ball<double,2> (default)     add (kairn)                   20.63 ns
+Ball<double,2> (default)     mul (kairn)                   19.01 ns
+Ball<double,2> (default)     div (residual)                82.15 ns
+Ball<double,2> (default)     sqrt (residual)               69.39 ns
+Ball<double,2> (default)     exp (composition)            635.74 ns
+upward::Interval<double,2>   add (kairn)                    5.90 ns
+upward::Interval<double,2>   mul (kairn)                    3.45 ns
+upward::Interval<double,2>   div (residual)               100.00 ns
+upward::Interval<double,2>   sqrt (residual)              103.87 ns
+upward::Interval<double,2>   exp (composition)            441.91 ns
+upward::Interval<double,4>   add (kairn)                   27.25 ns
+upward::Interval<double,4>   mul (kairn)                   40.29 ns
+upward::Interval<double,4>   div (residual)               501.66 ns
+upward::Interval<double,4>   sqrt (residual)              587.07 ns
+upward::Interval<double,4>   exp (composition)           2235.46 ns

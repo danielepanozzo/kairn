@@ -1,0 +1,30 @@
+compiler: clang 21.0.0 (clang-2100.4.1.1)
+Expansion<double,2>          add (kairn)                    2.75 ns
+Expansion<double,2>          mul (kairn)                    2.11 ns
+Expansion<double,2>          div DWDivDW2 (JMP17 Alg.17)     2.73 ns
+Expansion<double,2>          div DWDivDW3 (JMP17 Alg.18)     4.11 ns
+Expansion<double,2>          div DWDivFP3 (by a double)     2.10 ns
+Expansion<double,2>          sqrt SQRTDWtoDW (LLMPR23)      2.40 ns
+Interval<double,2> (default) add (kairn)                    9.44 ns
+Interval<double,2> (default) mul (kairn)                   31.74 ns
+Interval<double,2> (default) div (residual)               256.26 ns
+Interval<double,2> (default) sqrt (residual)              237.64 ns
+Interval<double,2> (default) exp (composition)            955.88 ns
+Interval<double,2> (default) div (through Ball, by bound)    89.38 ns
+Interval<double,2> (default) sqrt (through Ball, by bound)    77.70 ns
+Interval<double,2> (default) exp (through Ball, by bound)   259.60 ns
+Ball<double,2> (default)     add (kairn)                   10.60 ns
+Ball<double,2> (default)     mul (kairn)                   10.20 ns
+Ball<double,2> (default)     div (residual)                31.53 ns
+Ball<double,2> (default)     sqrt (residual)               27.89 ns
+Ball<double,2> (default)     exp (composition)            219.16 ns
+upward::Interval<double,2>   add (kairn)                    2.71 ns
+upward::Interval<double,2>   mul (kairn)                    2.03 ns
+upward::Interval<double,2>   div (residual)                43.08 ns
+upward::Interval<double,2>   sqrt (residual)               38.77 ns
+upward::Interval<double,2>   exp (composition)            205.69 ns
+upward::Interval<double,4>   add (kairn)                   14.75 ns
+upward::Interval<double,4>   mul (kairn)                   15.06 ns
+upward::Interval<double,4>   div (residual)               356.22 ns
+upward::Interval<double,4>   sqrt (residual)              399.85 ns
+upward::Interval<double,4>   exp (composition)           1436.70 ns
