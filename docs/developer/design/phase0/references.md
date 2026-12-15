@@ -212,6 +212,15 @@ from the drafts.
 and **CRlibm**: prior art for elementary functions with proofs; the first client's current source
 of interval functions.
 
+<a id="tight"></a>**TIGHT** ([gitlab.com/minimize-solve/tight](https://gitlab.com/minimize-solve/tight),
+**GPL-3.0**), with its paper: F. Sichetti, M. Attene, E. Puppo, *TIGHT Intervals for Provably Correct
+Geometric Computation*, STAG 2025, doi:10.2312/stag.20251319. An interval library with `double`
+bounds computed under the rounding mode upward, whose list of operations is the reference list of
+[the operation-list plan](../operation-list-plan.md) (the owner's request of 2026-12-14). Only that
+list is used, whose names are those of IEEE Std 1788-2015 and of C's `<math.h>`; no code, table,
+comment or test of TIGHT is used or copied, and contributors who write code for that plan do not
+read its source.
+
 ## The round-up interval
 
 The references of the [design page of the round-up interval](../upward.md#references), the opt-in

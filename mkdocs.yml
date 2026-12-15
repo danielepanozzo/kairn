@@ -582,4 +582,5 @@ nav:
           - The round-up interval: developer/design/upward.md
           - "Two and four limbs rounded upward: proofs": developer/design/upward-multi.md
           - "Four limbs rounded upward, for every number of limbs": developer/design/upward-k.md
+          - "The operations of a reference interval library: plan and state": developer/design/operation-list-plan.md
           - The original brief: developer/design/brief.md
