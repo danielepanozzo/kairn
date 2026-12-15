@@ -168,8 +168,9 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   the round-up interval of one limb `abs`, `min`, `max`, the roundings, `sqr`, the width, the
   magnitude, the mignitude and the relations and tests of IEEE 1788 that were missing; on balls and on
   the round-up intervals of two and four limbs a part of them; each a proved kernel. On the
-  experimental `Expansion<T, 4>` the same, tested and not verified. Division, square root, text,
-  constants and the elementary functions are the later stages.
+  experimental `Expansion<T, 4>` the same, tested and not verified. Of the same batch, version 0.12.0
+  proves the sum and the difference of the experimental `Expansion<T, 4>` (below). Division, square
+  root, text, constants and the elementary functions are the later stages.
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on
@@ -186,8 +187,8 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   and the square are UNVERIFIED (the literature's constant for the product, Kairn's for the square
   and the terms in $\eta$), tested by exact checks and by the oracle in both tiers. Their proofs are
   the next step. Its exact operations (`floor`, `min`, `ldexp`, `std::numeric_limits`, ...), written
-  by hand in the header, are argued and tested, not proved.
-  Version 0.9.0.
+  by hand in the header, are argued and tested, not proved. Version 0.9.0; the proofs of the sum and
+  the difference, version 0.12.0.
 - The later milestones are in the [Plan](developer/design/phase0/plan.md#milestones).
 
 ## Where to go next
