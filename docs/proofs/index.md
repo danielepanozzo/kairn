@@ -20,7 +20,7 @@ docker run --rm -it --user root -e OPAMROOT=/home/rocq/.opam -e OPAMROOTISOK=1 \
     -v "$PWD":/kairn -w /kairn rocq/rocq-prover:9.0 bash
 # then, inside the container:
 opam install -y coq-flocq.4.2.2       # a minute or two
-opam exec -- make -C proofs -j4       # about three quarters of an hour: see below
+opam exec -- make -C proofs -j4       # about an hour: see below
 ```
 
 The image is the Rocq team's; the workflow pins it by digest. It runs as root because the image's
@@ -32,9 +32,10 @@ installation the image ships. The files the build writes into `proofs/` then bel
 (`opam install coq-flocq.4.2.2`, the version of the CI), and run `make -C proofs -j4` in a shell
 where `rocq` is on the `PATH`.
 
-A full build and audit takes about an hour and a half of processor time, and 46 minutes with four
+A full build and audit takes a little over two hours of processor time, and 66 minutes with four
 processes on the Linux test machine, a shared machine under load (the CI's runner, with four
-processors, took 27 minutes before the four-limb sum and is estimated at 31 to 49 with it). The 21 certificates of the four-limb sum
+processors, took 28.6 minutes at version 0.11.0, before the four-limb sum, and is estimated at
+about 33 with it, at most about 52). The 21 certificates of the four-limb sum
 ([below](#the-four-limb-sum)) are 23 minutes of that processor time, at most 2 GB of memory each;
 the largest file of the build needs about 11 GB. `make -C proofs build` builds without the audit,
 `make -C proofs audit` builds and audits, `make -C proofs certificates` builds the certificates and
@@ -394,7 +395,7 @@ What it prints, after the compilation lines, shortened where it says `...` (a ru
 == negative control: the primitives of the certificates are allowed to the listed theorems alone
   the listed theorem accepted, the listed one with an axiom and the unlisted one rejected, as they must be
 == text scan of the proof files
-  246 files: no Admitted, admit, Axiom or Parameter
+  260 files: no Admitted, admit, Axiom or Parameter
 == assumptions of every theorem that establishes a generated statement
   ok           acc_add_1_correct: 4 axioms
       allowed      ClassicalDedekindReals.sig_forall_dec

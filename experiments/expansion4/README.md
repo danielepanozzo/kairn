@@ -971,8 +971,12 @@ testing that enumerates small formats reduced as step E4 reduced it (the decisio
   runs its files one after the other, is most of the difference in time. The largest memory of
   the build, 11.2 GB, is that of a file of the round-up interval (`IeeeIntervalConvert2.v`), the
   same before.
-- **The CI.** The proofs workflow builds everything in one step again, as before step E4 (the
-  serial step of the certificates is gone), with a limit of 60 minutes: its build and audit took
-  26.6 minutes on the hosted runner for `main` at version 0.10.0 (27.7 and 34.3 for two other
-  commits of that day); a sixth more gives about 31 minutes, and 43% more on the slowest of the
-  three, the bound if the runner's time grew as the processor time, about 49.
+- **The CI.** The proofs workflow keeps its one step: the serial step of the certificates that
+  the form of step E4 needed is not needed. On version 0.11.0, which the sum joined to land, the
+  same side-by-side run (four processes each, under a load of 60 to 90) took 3,962 s (66 min) and
+  7,588 s of processor time, against 3,446 s (57 min) and 5,396 s for 0.11.0: 15% more time and 41%
+  more processor time, the largest memory 11.2 GB in both, and the text scan counts 260 files. The
+  build and audit of 0.11.0 took 28.6 minutes on the hosted runner; 15% more gives about 33
+  minutes, and 41% more on a run as slow as the slowest seen (34.3 against 26.6 minutes for two
+  commits of one day at version 0.10.0), the bound if the runner's time grew as the processor time,
+  about 52. The limit is 70 minutes, that bound and a third more.

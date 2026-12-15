@@ -21,7 +21,13 @@ jobs:
   proofs:
     name: Rocq proofs and axiom audit
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # The build and the audit took 28.6 minutes here at version 0.11.0, before the certificates of
+    # the four-limb sum. With them, on four processes of the Linux test machine, beside 0.11.0, they
+    # take 15% more time and 41% more processor time: about 33 minutes expected here, about 52 if this
+    # runner's time grew as the processor time and the run were as slow as the slowest seen (34.3
+    # against 26.6 minutes for two commits of one day); the limit is that estimate and a third more
+    # (experiments/expansion4/README.md, section 11.5).
+    timeout-minutes: 70
     container:
       # rocq/rocq-prover:9.0 as of its 9.0.1 build. The digest is also in the cache key below:
       # Flocq's compiled files are only valid for the Rocq that compiled them.
@@ -66,7 +72,7 @@ jobs:
         run: opam exec -- make -C proofs -j"$(nproc)" 2>&1 | tee proofs/audit/make.log
 
       # make.log has the audit's verdict on every theorem, with the axioms its proof depends on;
-      # audit/*.out are what Rocq printed for each audit file, the negative control's included.
+      # audit/*.out are what Rocq printed for each audit file, the negative controls' included.
       # Kept when the audit fails too, so that what it rejected can be read.
       - name: Keep what the audit printed
         if: (success() || failure()) && steps.audit.outcome != 'skipped'
