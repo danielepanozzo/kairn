@@ -95,12 +95,14 @@ set_tests_properties(api.platform_macros PROPERTIES LABELS api)
 # the accumulator, acc_mul_1 and acc_mul_2, which add_product reaches through acc_mul_entry_1 and
 # acc_mul_entry_2; and scale_step_2, which the scalings of BallVector<T, 2, N> reach through
 # bv_scale_step_2, which guards the scalar first; and bv_center_2, which the constructors of
-# BallVector<T, 2, N> reach through bv_center_entry_2, which guards the limbs first.
+# BallVector<T, 2, N> reach through bv_center_entry_2, which guards the limbs first; and the
+# quotients of two limbs by one, div_2_1 and div_2_1_full, which x / a reaches through
+# div_2_1_entry and div_2_1_full_entry, which guard the divisor first.
 set(_api_internal two_sum fast_two_sum split two_prod_dekker radd two_sum_ord add_down_1 add_up_1 sub_down_1
   sub_up_1 mul_dir_1 add_ball_2_2 mul_ball_2_2 add_down_2_2 add_up_2_2 sub_down_2_2 sub_up_2_2 mul_dir_2_2
   mul_ext_2_2 fold_finish_1 fold_finish_2 norm_combine norm_step_1 norm_step_2 norm_finish_1 norm_finish_2
   acc_radius_1 acc_radius_2 two_prod mul_down_1 mul_up_1 mul_2_1 mul_2_1_full ball_scale_2 ball_scale_2_full
-  acc_mul_1 acc_mul_2 scale_step_2 bv_center_2)
+  acc_mul_1 acc_mul_2 scale_step_2 bv_center_2 div_2_1 div_2_1_full)
 # The core of the square of two limbs, which square(x) reaches through sqr_2_full (kairn::finite has
 # no square).
 list(APPEND _api_internal sqr_2)
@@ -473,6 +475,12 @@ foreach(_form IN LISTS _api_packed_forms)
   endif()
   _kairn_api_program(kairn-api-packed-${_form} packed.cpp ${_options})
   add_test(NAME api.packed.${_form} COMMAND kairn-api-packed-${_form})
+  # api.divsqrt.FORM (divsqrt.cpp): the quotients, recip and sqrt of Expansion<T, 2> and Packed<T, 2>
+  # on every row of the table of IEEE-like results, written out; recip(y) against 1 / y; no spurious
+  # overflow below 2^(e_max - 1); std::sqrt untouched by Kairn's.
+  _kairn_api_program(kairn-api-divsqrt-${_form} divsqrt.cpp ${_options})
+  add_test(NAME api.divsqrt.${_form} COMMAND kairn-api-divsqrt-${_form})
+  set_tests_properties(api.divsqrt.${_form} PROPERTIES TIMEOUT 120 LABELS "api;packed")
   _kairn_api_program(kairn-api-soa-${_form} soa.cpp ${_options})
   add_test(NAME api.soa.${_form} COMMAND kairn-api-soa-${_form})
   set_tests_properties(api.packed.${_form} api.soa.${_form} PROPERTIES TIMEOUT 120 LABELS "api;packed")
@@ -1158,7 +1166,8 @@ foreach(_case_name IN ITEMS 1:sub_2_2_full 2:lt_2_2 3:neg_2 4:to_down_2 5:add_1_
                             7:sub_2_2_full_assign 8:mul_pow2_2_full 9:ball_scale_2_full_entry 10:traits_constant
                             12:to_nearest_2_narrowing 13:make_2 14:ball_make_2_entry 29:two_sum_entry 30:next_up
                             31:ball_mul_pow2_2_full 39:interval_add_1 40:interval_make_1 41:interval_to_ball_1
-                            147:floor_2 148:min_2_2 149:sign_2 150:order_2)
+                            147:floor_2 148:min_2_2 149:sign_2 150:order_2 151:div_2_2_full 152:sqrt_2_full
+                            153:div_1_2_full_recip)
   string(REPLACE ":" ";" _pair "${_case_name}")
   list(GET _pair 0 _case)
   list(GET _pair 1 _name)
@@ -1170,12 +1179,14 @@ foreach(_case_name IN ITEMS 1:sub_2_2_full 2:lt_2_2 3:neg_2 4:to_down_2 5:add_1_
     "-DUNVERIFIED_FIXTURE=${CMAKE_CURRENT_BINARY_DIR}/unverified-fixture/${_name}")
 endforeach()
 # One kernel unverified, the others proved: the operation must not compile through a conversion to
-# another, proved kernel (x + a as x + Expansion(a), a scaling as a product with a point ball); and
+# another, proved kernel (x + a as x + Expansion(a), x / a as x / Expansion(a), a scaling as a
+# product with a point ball); and
 # the ball and the interval of numbers of two limbs, whose constructors call the guarded kernels
 # (rule R3), with the unguarded ones proved.
 foreach(_case_name IN ITEMS 20:add_2_1_full:limb 21:add_2_1_full:one_limb 22:sub_1_2_full:limb
                             23:mul_2_1_full_entry:limb 24:ball_scale_2_full_entry:limb 25:ball_make_2:point
-                            26:lt_2_1:limb 117:ball_make_2_entry:center 118:interval_make_2_entry:bounds)
+                            26:lt_2_1:limb 117:ball_make_2_entry:center 118:interval_make_2_entry:bounds
+                            154:div_2_1_full_entry:limb 155:div_1_2_full:limb)
   string(REPLACE ":" ";" _triple "${_case_name}")
   list(GET _triple 0 _case)
   list(GET _triple 1 _kernel)

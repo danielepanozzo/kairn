@@ -32,7 +32,10 @@ functions of the object that it calls, once per call site (disasm.py):
 
 A contraction the IR did not ask for shows as a fused instruction more, with a multiplication less
 or none; an FMA computed as a product and a sum, or an opaque product folded back into a plain one,
-as a multiplication more. The forms and the counts are described in gen/kairn_gen/objcode.py.
+as a multiplication more. Quotients and square roots (div, sqrt) are not counted: nothing is fused
+into them, a quotient computed as a product by a reciprocal shows as a multiplication more, and a
+square root computed by the library as a call outside the object. The forms and the counts are
+described in gen/kairn_gen/objcode.py.
 
 Every compilation has the compiler's own vectorization off (NO_VECTORIZE: Clang
 -fno-vectorize -fno-slp-vectorize, GCC -fno-tree-vectorize, clang-cl the same through /clang:;

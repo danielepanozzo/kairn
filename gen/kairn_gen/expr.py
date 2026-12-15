@@ -7,12 +7,13 @@ A small explicit parser, so that no claim text is ever evaluated as Python:
     term  := unary (('*' | '/') unary)*
     unary := '-' unary | power
     power := atom ('^' ['-'] INTEGER)?
-    atom  := INTEGER | 'abs' '(' expr ')' | 'up' '(' expr ')' | ('unit' | 'tiny') '(' NAME ')'
-           | INTEGERS '(' expr ')' | EXTREMES '(' expr ',' expr ')'
+    atom  := INTEGER | 'abs' '(' expr ')' | 'sqrt' '(' expr ')' | 'up' '(' expr ')'
+           | ('unit' | 'tiny') '(' NAME ')' | INTEGERS '(' expr ')' | EXTREMES '(' expr ',' expr ')'
            | NAME '[' INTEGER ']' | NAME | '(' expr ')'
 
 The result is a tree of tuples: ('int', n), ('name', s), ('limb', s, i) for limb i of the input
-group s (0 the leading limb), ('neg', a), ('abs', a), ('pow', a, n) with an integer n, ('call', f,
+group s (0 the leading limb), ('neg', a), ('abs', a), ('sqrt', a) (the value of sqrt_2: not a
+rational, so `evaluate` refuses it), ('pow', a, n) with an integer n, ('call', f,
 K) for unit(K) and tiny(K), ('up', a) for a constant up(EXPR) named inside an expression of a
 claim (the constants rel and abs of outward, Milestone 2), (f, a) for f in INTEGERS, the roundings
 to an integer (floor, ceil, trunc, round_even: to nearest, ties to even, round_away: to nearest,
@@ -109,7 +110,7 @@ def parse(text):
                 raise ExprError(f'{val}( ) takes the name of a kernel, in {text!r}')
             pos += 4
             return ('call', val, tokens[pos - 2][1])
-        if (val in ('abs', 'up') + INTEGERS + EXTREMES and kind == 'name' and pos + 1 < len(tokens)
+        if (val in ('abs', 'sqrt', 'up') + INTEGERS + EXTREMES and kind == 'name' and pos + 1 < len(tokens)
                 and tokens[pos + 1] == ('op', '(')):
             pos += 2
             a = expr()
@@ -194,6 +195,8 @@ def evaluate(tree, env, up=None):
         return -evaluate(tree[1], env, up)
     if kind == 'abs':
         return abs(evaluate(tree[1], env, up))
+    if kind == 'sqrt':
+        raise ExprError('sqrt( ) is not a rational function: the callers bound it')
     if kind == 'up':
         if up is None:
             raise ExprError('up( ) is a constant of a format, and none is given')

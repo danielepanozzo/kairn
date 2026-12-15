@@ -1,0 +1,32 @@
+# sqrt(x) with IEEE-like results: sqrt_2, then the fix-up (milestone1.md, "IEEE-like results",
+# the variant for a square root): t is the IEEE square root of the leading limb. The core's result
+# is finite for every finite positive x; otherwise the result is the canonical form of t, which is
+# then +-0 (x0 is a zero, and the core divides 0 by 0), +inf, or a NaN (x0 negative, -inf or a
+# NaN), never another finite number: a zero t is its own canonical form with the second limb +0,
+# and a non-finite one is what times_inf would make of it, so t needs no times_inf. |z0| is named
+# az.
+kernel:        sqrt_2_full
+input:         x = x0 x1
+output:        w = w0 w1
+value:         sqrt(x)
+requires:      canonical x
+requires:      format roots
+ensures:       extends w core=sqrt_2 lead=sqrt
+min_precision: 5
+source:        sqrt_2, then the fix-up of IEEE-like results for a square root
+license:       core: as sqrt_2; fix-up: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeDivSqrt.v sqrt_2_full_correct
+entry:         yes
+cone_exempt:   the fix-up selects, after an explicit test that z0 is finite (f), between the core's result and the canonical form of t; F1 to F5 of milestone1.md, "IEEE-like results", in their variant for a square root, state what comes out
+
+(z0, z1) = sqrt_2(x0, x1)
+t        = sqrt(x0)
+az       = abs(z0)
+f        = lt(az, const inf)
+n        = eq(t, t)
+r1       = select(n, 0, t)
+w0       = select(f, z0, t)
+w1       = select(f, z1, r1)

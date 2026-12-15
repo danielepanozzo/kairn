@@ -37,6 +37,13 @@ For each form and limb type:
 - `muladd`: the declared contractable multiply-adds (`muladd`), printed `a * b + c`, which a
   compiler may emit fused or not; none so far, and the check has no rule for them yet.
 
+A quotient and a square root (div, sqrt) are counted in neither kind: each is one instruction that
+rounds once, and nothing is fused into it or contracted with it. The check's rules still see what
+could go wrong with them: a quotient rewritten as a product by a reciprocal (-freciprocal-math,
+which include/kairn/config.hpp refuses where it can) is a plain multiplication more than `mul`,
+and a square root computed by the library (std::sqrt where errno is kept, which the prelude's
+sqrt_rn avoids) is a call outside the object.
+
 The listings of double and float differ only in their constants, which can make `fma_distinct`
 differ (two constants of different expressions may be the same number in one format and not in the
 other): every count is given per limb type.

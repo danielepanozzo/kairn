@@ -10,6 +10,12 @@
 // Kernels (the operation on one element):
 //   add22, mul22   z = x + y, z = x * y, two-limb operands
 //   mul21          z = x * a, a of one limb
+//   div22          z = x / y, two-limb operands
+//   div21, div12   z = x / a and z = a / y, a of one limb (near 1)
+//   recip2         z = kairn::recip(y), the reciprocal 1 / y
+//   sqrt2          z = kairn::sqrt(u), u = |x| (the same numbers made positive)
+//   div11, sqrt11  x0 / y0 and std::sqrt(u0) on plain T: the control on plain T; no generated kernel of
+//                  one limb divides or takes a root, so the operation of T is its own reference
 //   add11, mul11   the same loops on plain T (the leading limbs): the control on plain T
 //   dot22          the sum of x * y with one accumulator (a dependent chain of two-limb sums)
 //   dotw           the same with W accumulators, W = Packed<T, 2>::lanes, added in lane order at the
@@ -73,6 +79,7 @@ template <class T>
 struct Set {
     std::size_t n = 0;
     kairn::SoA<T, 2> x, y, z;         // two-limb operands and result
+    kairn::SoA<T, 2> u;               // |x|, the operand of the square root
     kairn::SoA<T, 1> a, b, p, zp;     // one-limb operands, the products of the first pass of mix, a plain result
     std::vector<E2<T>> xe, ye, ze;    // the same x and y as arrays of Expansion<T, 2>
     T cout[2] = {0, 0};               // the result of a reduction
@@ -121,12 +128,12 @@ constexpr int W = kairn::Packed<T, 2>::lanes;
 // Raw pointers to the arrays, as a program that keeps its own arrays has them.
 template <class T>
 struct P {
-    const T *x0, *x1, *y0, *y1, *a, *b;
+    const T *x0, *x1, *y0, *y1, *u0, *u1, *a, *b;
     T *z0, *z1, *zp, *p;
     std::size_t n;
     explicit P(Set<T>& d)
         : x0(d.x.view().limb(0)), x1(d.x.view().limb(1)), y0(d.y.view().limb(0)), y1(d.y.view().limb(1)),
-          a(d.a.view().limb(0)), b(d.b.view().limb(0)), z0(d.z.view().limb(0)), z1(d.z.view().limb(1)),
+          u0(d.u.view().limb(0)), u1(d.u.view().limb(1)), a(d.a.view().limb(0)), b(d.b.view().limb(0)), z0(d.z.view().limb(0)), z1(d.z.view().limb(1)),
           zp(d.zp.view().limb(0)), p(d.p.view().limb(0)), n(d.n) {}
 };
 template <class T>
@@ -194,6 +201,7 @@ KB_SI kairn::Packed<T, 1> load1p(const kairn::SoAView<const T, 1>& v, std::size_
     }
 KB_BINARY(add22, +, add_2_2_full)
 KB_BINARY(mul22, *, mul_2_2_full)
+KB_BINARY(div22, /, div_2_2_full)
 
 // add11, mul11: plain T, and the same with the one-limb kernels.
 #define KB_PLAIN(NAME, OP, KERNEL)                                                                 \
@@ -237,6 +245,82 @@ KB_SI void mul21_packed(Set<T>& d) {
     const kairn::SoAView<const T, 2> x = d.x.view();
     const kairn::SoAView<const T, 1> a = d.a.view();
     packed_loop<T>(d.z.view(), d.n, [&](std::size_t i, int c) { return load2p(x, i, c) * load1p(a, i, c); });
+}
+
+// div21: z = x / a; div12: z = a / y; recip2: z = 1 / y; sqrt2: z = sqrt(u).
+template <class T>
+KB_SI void div21_kairn(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) kg::div_2_1_full_entry(r.x0[i], r.x1[i], r.a[i], r.z0[i], r.z1[i]);
+}
+template <class T>
+KB_SI void div21_op(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) store2(r.z0, r.z1, i, load2(r.x0, r.x1, i) / r.a[i]);
+}
+template <class T>
+KB_SI void div21_packed(Set<T>& d) {
+    const kairn::SoAView<const T, 2> x = d.x.view();
+    const kairn::SoAView<const T, 1> a = d.a.view();
+    packed_loop<T>(d.z.view(), d.n, [&](std::size_t i, int c) { return load2p(x, i, c) / load1p(a, i, c); });
+}
+template <class T>
+KB_SI void div12_kairn(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) kg::div_1_2_full(r.a[i], r.y0[i], r.y1[i], r.z0[i], r.z1[i]);
+}
+template <class T>
+KB_SI void div12_op(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) store2(r.z0, r.z1, i, r.a[i] / load2(r.y0, r.y1, i));
+}
+template <class T>
+KB_SI void div12_packed(Set<T>& d) {
+    const kairn::SoAView<const T, 2> y = d.y.view();
+    const kairn::SoAView<const T, 1> a = d.a.view();
+    packed_loop<T>(d.z.view(), d.n, [&](std::size_t i, int c) { return load1p(a, i, c) / load2p(y, i, c); });
+}
+template <class T>
+KB_SI void recip2_kairn(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) kg::div_1_2_full(T(1), r.y0[i], r.y1[i], r.z0[i], r.z1[i]);
+}
+template <class T>
+KB_SI void recip2_op(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) store2(r.z0, r.z1, i, kairn::recip(load2(r.y0, r.y1, i)));
+}
+template <class T>
+KB_SI void recip2_packed(Set<T>& d) {
+    const kairn::SoAView<const T, 2> y = d.y.view();
+    packed_loop<T>(d.z.view(), d.n, [&](std::size_t i, int c) { return kairn::recip(load2p(y, i, c)); });
+}
+template <class T>
+KB_SI void sqrt2_kairn(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) kg::sqrt_2_full(r.u0[i], r.u1[i], r.z0[i], r.z1[i]);
+}
+template <class T>
+KB_SI void sqrt2_op(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) store2(r.z0, r.z1, i, kairn::sqrt(load2(r.u0, r.u1, i)));
+}
+template <class T>
+KB_SI void sqrt2_packed(Set<T>& d) {
+    const kairn::SoAView<const T, 2> u = d.u.view();
+    packed_loop<T>(d.z.view(), d.n, [&](std::size_t i, int c) { return kairn::sqrt(load2p(u, i, c)); });
+}
+// div11, sqrt11: the operations of T on the leading limbs (no generated kernel of one limb divides
+// or takes a root: the operation of T is its own reference).
+template <class T>
+KB_SI void div11_kairn(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) r.zp[i] = r.x0[i] / r.y0[i];
+}
+template <class T>
+KB_SI void sqrt11_kairn(Set<T>& d) {
+    const P<T> r(d);
+    for (std::size_t i = 0; i < r.n; ++i) r.zp[i] = std::sqrt(r.u0[i]);
 }
 
 // dot22: one accumulator.
@@ -457,6 +541,25 @@ KB_SI void copy_packed(Set<T>& d) {
     X(B, SUF, T, KIND, SIZE, mul21, op, O_SOA2, 2)                                                 \
     X(B, SUF, T, KIND, SIZE, mul21, view, O_SOA2, 2)                                               \
     X(B, SUF, T, KIND, SIZE, mul21, packed, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, div22, kairn, O_SOA2, 2)                                              \
+    X(B, SUF, T, KIND, SIZE, div22, op, O_SOA2, 2)                                                 \
+    X(B, SUF, T, KIND, SIZE, div22, view, O_SOA2, 2)                                               \
+    X(B, SUF, T, KIND, SIZE, div22, packed, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, div22, aos, O_AOS2, 2)                                                \
+    X(B, SUF, T, KIND, SIZE, div21, kairn, O_SOA2, 2)                                              \
+    X(B, SUF, T, KIND, SIZE, div21, op, O_SOA2, 2)                                                 \
+    X(B, SUF, T, KIND, SIZE, div21, packed, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, div12, kairn, O_SOA2, 2)                                              \
+    X(B, SUF, T, KIND, SIZE, div12, op, O_SOA2, 2)                                                 \
+    X(B, SUF, T, KIND, SIZE, div12, packed, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, recip2, kairn, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, recip2, op, O_SOA2, 2)                                                \
+    X(B, SUF, T, KIND, SIZE, recip2, packed, O_SOA2, 2)                                            \
+    X(B, SUF, T, KIND, SIZE, sqrt2, kairn, O_SOA2, 2)                                              \
+    X(B, SUF, T, KIND, SIZE, sqrt2, op, O_SOA2, 2)                                                 \
+    X(B, SUF, T, KIND, SIZE, sqrt2, packed, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, div11, kairn, O_PLAIN, 1)                                             \
+    X(B, SUF, T, KIND, SIZE, sqrt11, kairn, O_PLAIN, 1)                                            \
     X(B, SUF, T, KIND, SIZE, dot22, kairn, O_COUT, -2)                                             \
     X(B, SUF, T, KIND, SIZE, dot22, op, O_COUT, -2)                                                \
     X(B, SUF, T, KIND, SIZE, dot22, view, O_COUT, -2)                                              \
@@ -482,6 +585,11 @@ KB_SI void copy_packed(Set<T>& d) {
     X(B, SUF, T, KIND, SIZE, add22, packed, O_SOA2, 2)                                             \
     X(B, SUF, T, KIND, SIZE, mul22, packed, O_SOA2, 2)                                             \
     X(B, SUF, T, KIND, SIZE, mul21, packed, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, div22, packed, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, div21, packed, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, div12, packed, O_SOA2, 2)                                             \
+    X(B, SUF, T, KIND, SIZE, recip2, packed, O_SOA2, 2)                                            \
+    X(B, SUF, T, KIND, SIZE, sqrt2, packed, O_SOA2, 2)                                             \
     X(B, SUF, T, KIND, SIZE, dotw, packed, O_COUT, -2)                                             \
     X(B, SUF, T, KIND, SIZE, mix, packed, O_SOA2, 2)                                               \
     X(B, SUF, T, KIND, SIZE, mixp, packed, O_SOA2, 2)                                              \
@@ -527,6 +635,7 @@ void fill(Set<T>& d, std::size_t n, std::uint64_t seed) {
     d.x = kairn::SoA<T, 2>(n);
     d.y = kairn::SoA<T, 2>(n);
     d.z = kairn::SoA<T, 2>(n);
+    d.u = kairn::SoA<T, 2>(n);
     d.a = kairn::SoA<T, 1>(n);
     d.b = kairn::SoA<T, 1>(n);
     d.p = kairn::SoA<T, 1>(n);
@@ -552,6 +661,8 @@ void fill(Set<T>& d, std::size_t n, std::uint64_t seed) {
         d.b.set(i, E1<T>(T(std::exp2(0.25 * g.sym()))));
         d.xe[i] = d.x.get(i);
         d.ye[i] = d.y.get(i);
+        const E2<T> v = d.x.get(i);
+        d.u[i] = v.limb[0] < 0 ? -v : v;
     }
 }
 

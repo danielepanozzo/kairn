@@ -247,6 +247,10 @@ class ExtPlan:
 
     def _condition(self, tree, e):
         """A function of the input limbs (all finite): |EXPR| <= 2^(qmax + p + e)."""
+        if tree[0] == "/":
+            # A quotient (divsqrt.py).
+            from . import divsqrt as DS
+            return DS.condition(self, tree, e)
         src, s = EX.compile_tree(tree, self.pl._leaf)
         fn = EX.make_function(["x"], src)
         k = self.T + e - s
@@ -385,7 +389,10 @@ def judge_line(ck, st, pl, line, ins, outs):
             return
     st.c["judged"] += 1
     fin = all(type(x[i]) is int for i in ep.limb_slots)
-    V = ep.value(x, fin)
+    # A quotient or a square root (divsqrt.py) has no value at a scale known in advance; its judge
+    # reads the limbs as written, for the signs of zeros.
+    V = ep.value(x, fin) if getattr(pl, "ds", None) is None else None
+    ep.tokens = (ins, outs)
     reasons, sus = [], []
     for i, c in enumerate(pl.entries):
         es = st.entries[i]
@@ -423,6 +430,10 @@ def _failer(es, out):
 def k_extends(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
     """F1 to F5 of milestone1.md, each counted under its name when it fails."""
     it = ep.items[i]
+    if it["lead"] in ("div", "sqrt"):
+        # The variant for a quotient and a square root (divsqrt.py).
+        from . import divsqrt as DS
+        return DS.k_extends(ck, pl, ep, i, c, es, st, x, z, fin, line, sus)
     fmt = pl.fmt
     w = _gather(z, c["ranges"])
     es.applicable += 1

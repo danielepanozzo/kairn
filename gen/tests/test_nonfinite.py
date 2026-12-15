@@ -11,7 +11,9 @@ The formats have the shape of Flocq's IEEE formats, q_min + q_max = 3 - 2p, as m
 of the toy formats that test IEEE-model statements. Every case with a non-finite operand is
 judged against a sample of the other operand (every one when they are few), and finite operands
 exhaustively when they are few, otherwise on a sample of which half has leading limbs in the top
-two binades, where overflow happens.
+two binades, where overflow happens. The full kernels of a quotient or a square root are judged
+on formats that meet format roots too (ROOT_FORMATS), by the variant of F1 to F5 of milestone1.md
+(judge_quotient_or_root), the divisor's zeros among the special operands.
 
 What fails is not hidden by changing a statement: KNOWN pins the (kernel, statement) pairs that
 fail, with their first cases, so that a change shows (see the report printed by the test).
@@ -42,7 +44,7 @@ EXACT_FORMATS = [f for f in FORMATS if f[2] >= 1] + WIDE_FORMATS
 
 
 def formats(k):
-    """The formats a kernel is judged in."""
+    """The formats a kernel is judged in, before its minimum precision and its requirements."""
     if ('format', 'wide') in k.requires:
         return WIDE_FORMATS
     if k.value and expr.uses_any(expr.parse(k.value), expr.INTEGERS + expr.EXTREMES):
@@ -53,6 +55,23 @@ def formats(k):
            and re.search(r'\b(?:floor|ceil|trunc|round_even|round_away)\(', e['set']) for e in k.ensures):
         return EXACT_FORMATS
     return FORMATS
+
+
+# For the full kernels of a quotient or a square root, besides: their minimum precisions are 4 to
+# 7, and the square root requires format roots, emin <= 2 - 2p, which in this shape is qmax >= 1
+# (Flocq's emax at least prec + 1, which every binary_float has): largest numbers 62, 126, 254 (and
+# 510).
+ROOT_FORMATS = [(5, -8, 1), (6, -10, 1), (7, -12, 1)] + ([(8, -14, 1)] if common.FULL else [])
+
+
+def formats_of(k, ks):
+    """The formats a kernel is judged on: those of formats(k), with ROOT_FORMATS for a kernel that
+    divides or takes a square root, from its minimum precision on and meeting its requirements
+    `format` (ts.meets)."""
+    divides = any(p.op in ('div', 'sqrt') for p in ir.prims(k, ks))
+    return [f for f in formats(k) + (ROOT_FORMATS if divides else [])
+            if not (k.min_precision and f[0] < k.min_precision)
+            and all(ts.meets(f, r[1]) for r in k.requires if r[0] == 'format')]
 LIMIT = common.size(12000, 250000)        # finite cases per kernel and format, at most
 PARTNERS = common.size(400, 6000)         # finite partners of each non-finite operand, at most
 
@@ -202,6 +221,9 @@ def operands(k, fmt):
     radii = {r[2]: r[1] for r in k.requires if r[0] == 'ball'}
     uppers = {r[2]: r[1] for r in k.requires if r[0] == 'interval'}
     groups = {g.name: g for g in k.inputs}
+    # The divisor of a full kernel of a quotient: its zeros are judged with every other operand,
+    # as its non-finite values are (F5 of a quotient).
+    divisor = k.inputs[1].name if any(e['kind'] == 'extends' and e['lead'] == 'div' for e in k.ensures) else None
     out = []
     nonneg_finite = [v for v in fmt.values if not v[1] or v[2] == 0]
     for g in k.inputs:
@@ -231,13 +253,16 @@ def operands(k, fmt):
             out.append(Operand([g, groups[radius]], fin, special))
         elif len(g.limbs) == 2:
             special = [(PINF, ZERO), (PINF, NZERO), (NINF, ZERO), (NINF, NZERO), (NaN, NaN)]
+            if g.name == divisor:           # zeros, which a sample of the pairs can miss
+                special += [(ZERO, ZERO), (ZERO, NZERO), (NZERO, ZERO), (NZERO, NZERO)]
             out.append(Operand([g], fmt.pairs(), special))
         elif 'power_of_two' in kinds:
             out.append(Operand([g], [(v,) for v in powers_of_two(fmt)], []))
         elif 'nonneg' in kinds:
             out.append(Operand([g], [(v,) for v in nonneg_finite], [(PINF,), (NaN,)]))
         else:
-            out.append(Operand([g], [(v,) for v in fmt.values], [(PINF,), (NINF,), (NaN,)]))
+            special = [(PINF,), (NINF,), (NaN,)] + ([(ZERO,), (NZERO,)] if g.name == divisor else [])
+            out.append(Operand([g], [(v,) for v in fmt.values], special))
     return out
 
 
@@ -322,8 +347,100 @@ def ieee(op, a, b):
 # ---------------------------------------------------------------------------------------------
 # The judge. Each function returns the names of the statements that fail on one case.
 
+def opok(k, e, ins):
+    """The operands' test of the statements of a quotient or a square root (milestone1.md,
+    "IEEE-like results", the variant of F1 to F5): the leading limb of every operand finite, and
+    that of the divisor not zero; for a square root, the leading limb of the operand finite and
+    positive."""
+    leads = [ins[g.name][0] for g in k.inputs]
+    if e['lead'] == 'sqrt':
+        return finite(leads[0]) and fr(leads[0]) > 0
+    return finite(leads[0]) and finite(leads[1]) and fr(leads[1]) != 0
+
+
+def special_result(op, a, b=None):
+    """t of F5 for a quotient or a square root, outside the operands' test: IEEE 754's result on
+    the leading limbs, an interpreter value (NaN, an infinity, or a zero with its sign), written
+    here from the standard's rules, not with the interpreter's operations."""
+    if op == 'sqrt':
+        if a[0] == NAN:
+            return NaN
+        if a[0] == INF:
+            return NaN if a[1] else PINF
+        if a[2] == 0:
+            return NZERO if a[1] else ZERO       # the square root of a zero is that zero
+        if a[1]:
+            return NaN
+        raise AssertionError('the square root of a positive number is not special')
+    if NAN in (a[0], b[0]):
+        return NaN
+    neg = a[1] != b[1]
+    if a[0] == INF:
+        return NaN if b[0] == INF else (INF, neg)
+    if b[0] == INF:
+        return NZERO if neg else ZERO
+    if b[2] == 0:
+        return NaN if a[2] == 0 else (INF, neg)
+    raise AssertionError('a finite quotient by a nonzero divisor is not special')
+
+
+def positive_zero(v):
+    return finite(v) and v[2] == 0 and not v[1]
+
+
+def judge_quotient_or_root(k, ks, fmt, e, ins, outs):
+    """The variant of F1 to F5 for a quotient (lead=div) and a square root (lead=sqrt),
+    milestone1.md, "IEEE-like results": the operands' test (opok) takes in that the divisor is not
+    zero (that the radicand is positive), F2 assumes it, F5 says canonical_of_zero (a number over
+    an infinity is a zero, the square root of a zero is that zero, each followed by +0), and a
+    square root has no F3 and no F4."""
+    core = ks[e['core']]
+    w = outs[e['of']]
+    bad = []
+    if not fmt.canonical(w):
+        bad.append('F1')
+    root = e['lead'] == 'sqrt'
+    if opok(k, e, ins):
+        all_finite = all(finite(v) for g in k.inputs for v in ins[g.name])
+        if root or finite(w[0]):
+            if not (all_finite and all(finite(v) for v in w)):
+                bad.append('F2 (finite)')
+            else:
+                exact = {g.name: sum(fr(v) for v in ins[g.name]) for g in k.inputs}
+                # The limbs by the core's names (den=y0, den=sqrt(x0)), group by group.
+                limbs = {n: fr(v) for cg, g in zip(core.inputs, k.inputs) for n, v in zip(cg.limbs, ins[g.name])}
+                exact = {cg.name: exact[g.name] for cg, g in zip(core.inputs, k.inputs)}
+                mapped = {core.outputs[0].name: [fr(v) for v in w]}
+                for c in core.ensures:
+                    if not ts.holds(c, core, fmt, exact, mapped, limbs):
+                        bad.append(f'F2 ({c["kind"]})')
+        if not root and all_finite:
+            exact = {g.name: sum(fr(v) for v in ins[g.name]) for g in k.inputs}
+            value = expr.evaluate(expr.parse(k.value), exact)
+            conditions = bool(e['finite_when']) and all(
+                abs(expr.evaluate(expr.parse(c['abs_le']), exact)) <= fmt.threshold * F(2) ** c['exp']
+                for c in e['finite_when'])
+            if conditions and not finite(w[0]):
+                bad.append('F3')
+            if not finite(w[0]) and not (w[0] == (INF, value < 0) and positive_zero(w[1])):
+                bad.append('F4')
+    else:
+        t = special_result(e['lead'], *[ins[g.name][0] for g in k.inputs])
+        if t == NaN:
+            ok = all(v[0] == NAN for v in w)
+        elif t[0] == INF:
+            ok = w[0] == t and positive_zero(w[1])
+        else:                           # a zero: itself, its sign kept, then +0
+            ok = finite(w[0]) and w[0][2] == 0 and w[0][1] == t[1] and positive_zero(w[1])
+        if not ok:
+            bad.append('F5')
+    return bad
+
+
 def judge_extends(k, ks, fmt, e, ins, outs, values):
     """F1 to F5 of milestone1.md, "IEEE-like results"."""
+    if e['lead'] in ('div', 'sqrt'):
+        return judge_quotient_or_root(k, ks, fmt, e, ins, outs)
     core = ks[e['core']]
     w = outs[e['of']]
     bad = []
@@ -1383,6 +1500,16 @@ def situation(k, fmt, e, values, outs):
     was reached: for a full kernel, a non-finite operand, an overflow on finite operands or a finite
     result; for a ball, the state of the result; for the others, whether an operand was finite."""
     operands_finite = all(isinstance(v, bool) or finite(v) for v in values)
+    if e['kind'] == 'extends' and e['lead'] in ('div', 'sqrt'):
+        # A quotient: also a zero divisor; a square root: a zero or negative operand. A square root
+        # never overflows.
+        it = iter(values)
+        ins = {g.name: [next(it) for _ in g.limbs] for g in k.inputs}
+        if not operands_finite:
+            return 'non-finite operand'
+        if not opok(k, e, ins):
+            return 'zero or negative operand' if e['lead'] == 'sqrt' else 'zero divisor'
+        return 'finite' if finite(outs[e['of']][0]) else 'overflow'
     if e['kind'] == 'extends':
         if not operands_finite:
             return 'non-finite operand'
@@ -1406,8 +1533,7 @@ def situation(k, fmt, e, values, outs):
 
 def run_all(names, seed):
     ks = common.kernels()
-    jobs = [(n, f, seed) for n in names for f in formats(ks[n])
-            if not ks[n].min_precision or f[0] >= ks[n].min_precision]
+    jobs = [(n, f, seed) for n in names for f in formats_of(ks[n], ks)]
     with ProcessPoolExecutor(max_workers=common.workers()) as ex:
         return list(ex.map(judge, jobs))
 
@@ -1445,8 +1571,10 @@ class NonFinite(unittest.TestCase):
         # a ball and of an interval of two limbs that guard each limb of the center or of the bounds,
         # ball_make_2_entry and interval_make_2_entry (2). And the exact operations of one and two
         # limbs: the roundings to an integer, the minimum and the maximum (14). And S1's square of two
-        # limbs, sqr_2_full (1). And the interval kernels of stage S1 (37).
-        self.assertEqual(len(self.names), 54 + 13 + 13 + 4 + 2 + 1 + 26 + 16 + 4 + 5 + 2 + 4 + 1 + 2 + 14 + 1 + 37)
+        # limbs, sqr_2_full (1). And the interval kernels of stage S1 (37). And of stage S2 the full
+        # kernels of the quotients and of the square root of two limbs, div_2_2_full, div_2_1_full,
+        # div_2_1_full_entry, div_1_2_full and sqrt_2_full (5).
+        self.assertEqual(len(self.names), 54 + 13 + 13 + 4 + 2 + 1 + 26 + 16 + 4 + 5 + 2 + 4 + 1 + 2 + 14 + 1 + 37 + 5)
 
     def test_every_situation_is_reached(self):
         """The cases reach what the statements are about: every full kernel overflows on finite
@@ -1460,7 +1588,11 @@ class NonFinite(unittest.TestCase):
         for name in self.names:
             k = self.ks[name]
             kinds = {e['kind'] for e in k.ensures}
-            if 'extends' in kinds:
+            if 'extends' in kinds and k.ensures[0]['lead'] == 'sqrt':
+                want = {'finite', 'non-finite operand', 'zero or negative operand'}
+            elif 'extends' in kinds and k.ensures[0]['lead'] == 'div':
+                want = {'finite', 'overflow', 'non-finite operand', 'zero divisor'}
+            elif 'extends' in kinds:
                 want = {'finite', 'overflow', 'non-finite operand'}
             elif 'encloses' in kinds:
                 want = {'finite from finite operands', 'line from non-finite operands', 'empty from non-finite operands'}
@@ -1528,6 +1660,49 @@ class NonFinite(unittest.TestCase):
         # No condition proved: F3 claims nothing (an empty list is not "always finite").
         ef = dict(ks['add_fast_2_2_full'].ensures[0], finite_when=[])
         self.assertEqual(judge_extends(ks['add_fast_2_2_full'], ks, fmt, ef, small, {'w': [PINF, ZERO]}, None), [])
+        # A quotient and a square root (stage S2): the variant of F1 to F5, in fp:7:-12:1 (largest
+        # number 254, and 2^emax = 256).
+        f7 = Fmt(7, -12, 1)
+        dk, sk = ks['div_2_1_full'], ks['sqrt_2_full']
+        de, se = dk.ensures[0], sk.ensures[0]
+        three, four, m1 = make(F(3)), make(F(4)), make(F(-1))
+
+        def quotient(x, a, w):
+            return judge_extends(dk, ks, f7, de, {'x': x, 'a': [a]}, {'w': w}, None)
+
+        def root(x, w):
+            return judge_extends(sk, ks, f7, se, {'x': x}, {'w': w}, None)
+
+        self.assertEqual(quotient([three, ZERO], one, [three, ZERO]), [])
+        self.assertIn('F2 (error)', quotient([three, ZERO], one, [two, ZERO]))
+        self.assertIn('F1', quotient([three, ZERO], one, [three, one]))
+        # A number over an infinity: the zero of the quotient's sign, then +0.
+        self.assertEqual(quotient([one, ZERO], PINF, [ZERO, ZERO]), [])
+        self.assertEqual(quotient([m1, ZERO], PINF, [NZERO, ZERO]), [])
+        self.assertEqual(quotient([m1, ZERO], PINF, [ZERO, ZERO]), ['F5'])        # the sign lost
+        self.assertEqual(quotient([m1, ZERO], PINF, [NZERO, NZERO]), ['F5'])      # not +0 after it
+        # Over a zero: the infinity of the quotient's sign; 0/0 and a NaN operand, NaN.
+        self.assertEqual(quotient([one, ZERO], NZERO, [NINF, ZERO]), [])
+        self.assertEqual(quotient([one, ZERO], NZERO, [PINF, ZERO]), ['F5'])
+        self.assertEqual(quotient([ZERO, ZERO], ZERO, [NaN, NaN]), [])
+        self.assertEqual(quotient([one, ZERO], NaN, [NaN, NaN]), [])
+        self.assertEqual(quotient([PINF, ZERO], m1, [NINF, ZERO]), [])
+        self.assertEqual(quotient([PINF, ZERO], NINF, [NaN, NaN]), [])
+        # An overflow on finite operands: the infinity of the quotient's sign (F4), and none
+        # where the conditions hold (F3: |x| and |x/a| within 2^(emax - 1) = 128).
+        self.assertEqual(quotient([make(F(254)), ZERO], make(F(1, 2)), [PINF, ZERO]), [])
+        self.assertEqual(quotient([make(F(254)), ZERO], make(F(-1, 2)), [PINF, ZERO]), ['F4'])
+        self.assertEqual(quotient([two, ZERO], one, [PINF, ZERO]), ['F3'])
+        # The square root: finite on a finite positive operand, never an overflow (no F3, F4).
+        self.assertEqual(root([four, ZERO], [two, ZERO]), [])
+        self.assertIn('F2 (error)', root([four, ZERO], [three, ZERO]))
+        self.assertEqual(root([four, ZERO], [PINF, ZERO]), ['F2 (finite)'])
+        self.assertEqual(root([NZERO, ZERO], [NZERO, ZERO]), [])                 # the zero itself
+        self.assertEqual(root([NZERO, ZERO], [ZERO, ZERO]), ['F5'])
+        self.assertEqual(root([make(F(-4)), ZERO], [NaN, NaN]), [])
+        self.assertEqual(root([PINF, ZERO], [PINF, ZERO]), [])
+        self.assertEqual(root([NINF, ZERO], [PINF, ZERO]), ['F5'])
+        self.assertEqual(root([NaN, NaN], [NaN, NaN]), [])
         self.assertEqual(ieee('mul', F(0), NINF), NaN)
         self.assertEqual(ieee('sub', NINF, F(-3)), NINF)
         self.assertEqual(ieee('mul', F(-1, 2), PINF), NINF)

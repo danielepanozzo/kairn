@@ -229,6 +229,13 @@ FORM(soa1, kairn::SoA<T, 1> s(W); for (int l = 0; l < W; ++l) s.limb(0)[l] = ONE
 FORM(soa2, kairn::SoA<T, 2> s(W); for (int l = 0; l < W; ++l) s.limb(0)[l] = ONE(l); return s.load(0) + x;)
 FORM(soa1_element, kairn::SoA<T, 1> s(W); for (int l = 0; l < W; ++l) s[std::size_t(l)] = E1<T>(ONE(l));
      return x + s.load(0);)
+// The quotients: a / y subtracts from the numerator (div_1_2 guards it), x / a multiplies the
+// divisor (div_2_1_entry guards it all the same).
+FORM(divide, return x / PROD;)
+FORM(rdivide, return PROD / x;)
+FORM(divide_assign, P2<T> y = x; y /= PROD; return y;)
+FORM(finite_divide, return kairn::finite::div(x, PROD);)
+FORM(finite_rdivide, return kairn::finite::div(PROD, x);)
 // Multiplied or compared: no guard, and none needed.
 FORM(times, return x * PROD;)
 FORM(times_rev, return PROD * x;)
@@ -310,6 +317,9 @@ KNOWN(k_times_rev, return PROD * X;)
 KNOWN(k_times_assign, P2<T> y = X; y *= PROD; return y;)
 KNOWN(k_finite_times, return kairn::finite::mul(X, PROD);)
 KNOWN(k_finite_times_rev, return kairn::finite::mul(PROD, X);)
+KNOWN(k_divide, return X / PROD;)
+KNOWN(k_rdivide, return PROD / X;)
+KNOWN(k_finite_rdivide, return kairn::finite::div(PROD, X);)
 
 template <class T>
 using KnownFn = P2<T> (*)(const T*, const T*);
@@ -378,6 +388,9 @@ void run_known(const char* type, long registers, Totals& totals) {
         KROW(k_times_assign, "y = P2(F); y *= P1(a*b)"),
         KROW(k_finite_times, "finite::mul(P2(F), P1(a*b))"),
         KROW(k_finite_times_rev, "finite::mul(P1(a*b), P2(F))"),
+        KROW(k_divide, "P2(F) / P1(a*b)"),
+        KROW(k_rdivide, "P1(a*b) / P2(F)"),
+        KROW(k_finite_rdivide, "finite::div(P1(a*b), P2(F))"),
     };
     for (const KnownForm<T>& f : forms) {
         for (int c = 0; c < 3; ++c) {
@@ -452,6 +465,11 @@ void run(const char* type, long registers, Totals& totals) {
         ROW(soa1, "SoA<T, 1>.limb(0)[l] = a*b; x + load", false, true),
         ROW(soa2, "SoA<T, 2>.limb(0)[l] = a*b; load + x", false, true),
         ROW(soa1_element, "SoA<T, 1>[l] = E1(a*b); x + load", false, true),
+        ROW(divide, "x / a*b", false, true),
+        ROW(rdivide, "a*b / x", false, true),
+        ROW(divide_assign, "x /= a*b", false, true),
+        ROW(finite_divide, "finite::div(x, a*b)", false, true),
+        ROW(finite_rdivide, "finite::div(a*b, x)", false, true),
         ROW(times, "x * (a*b)", false, false),
         ROW(times_rev, "(a*b) * x", false, false),
         ROW(times_assign, "x *= a*b", false, false),

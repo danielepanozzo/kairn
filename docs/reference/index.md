@@ -6,7 +6,7 @@ Every public operation of Kairn, grouped by what it does, with the kernel that c
 
 The [C++ API](../api/index.md), which Doxygen generates from the comments of the public headers, lists every class, function and macro of `include/kairn/*.hpp` with its declaration and its comment; the comment of an operation names the kernel it calls.
 
-Of the 340 kernels, 338 are proved and 2 are **UNVERIFIED**: [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md).
+Of the 350 kernels, 348 are proved and 2 are **UNVERIFIED**: [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md).
 
 The round-up interval of two limbs has 27 kernels more, with claims of their own (`gen/claims_upward2.json`): all proved.
 
@@ -75,6 +75,10 @@ Sums, differences, products, negation and absolute value. The operators of two l
 | `add_fast(x, y)` | `Expansion<T, 2>`, `Expansion<T, 2>` | canonical; the result of [`add_fast_2_2`](add_fast_2_2.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`add_fast_2_2_full`](add_fast_2_2_full.md) |
 | `-x` | `Expansion<T, 2>` | $z = -x$ exactly, normalized | [`neg_2`](neg_2.md) |
 | `abs(x)` | `Expansion<T, 2>` | $z = \lvert x\rvert$ exactly, normalized | [`abs_2`](abs_2.md) |
+| `x / y`, `x /= y` | `Expansion<T, 2>`, `Expansion<T, 2>` | canonical; the result of [`div_2_2`](div_2_2.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands and a zero divisor | [`div_2_2_full`](div_2_2_full.md) |
+| `x / a`, `x /= a`, `x / y`, `x /= y` | `Expansion<T, 2>`, `T` | canonical; the result of [`div_2_1_entry`](div_2_1_entry.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands and a zero divisor | [`div_2_1_full_entry`](div_2_1_full_entry.md) |
+| `a / y`, `x / y`, `recip(y)` | `T`, `Expansion<T, 2>` | canonical; the result of [`div_1_2`](div_1_2.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands and a zero divisor | [`div_1_2_full`](div_1_2_full.md) |
+| `sqrt(x)` | `Expansion<T, 2>` | canonical; the result of [`sqrt_2`](sqrt_2.md) for a finite positive operand, as `T` otherwise | [`sqrt_2_full`](sqrt_2_full.md) |
 | `-x` | `Expansion<T, 1>` | the IEEE 754 operation of `T`: exact | none |
 | `abs(x)` | `Expansion<T, 1>` | the IEEE 754 operation of `T`: exact | none |
 
@@ -95,6 +99,10 @@ Sums, differences, products, negation and absolute value. The operators of two l
 | `finite::mul(x, a)`, `finite::mul(a, x)`, `finite::mul(x, y)`, `finite::mul(y, x)` | `Expansion<T, 2>`, `T` | $\lvert z - x a\rvert \le 2\,u^2\,\lvert x a\rvert + \eta$, normalized | [`mul_2_1_entry`](mul_2_1_entry.md) |
 | `finite::add_fast(x, y)` | `Expansion<T, 2>`, `Expansion<T, 2>` | $\lvert z - (x + y)\rvert \le 3\,u^2\,(\lvert x\rvert + \lvert y\rvert)$, normalized | [`add_fast_2_2`](add_fast_2_2.md) |
 | `finite::ldexp(x, n)` | `Expansion<T, 2>`, `int` | $\lvert z - x c\rvert \le \eta$, normalized | [`mul_pow2_2`](mul_pow2_2.md) |
+| `finite::div(x, y)` | `Expansion<T, 2>`, `Expansion<T, 2>` | $\lvert z - \frac{x}{y}\rvert \le \left(15 + 56u\right) u^2\,\lvert \frac{x}{y}\rvert + \eta + \frac{2\eta}{\lvert y_0\rvert}$, normalized | [`div_2_2`](div_2_2.md) |
+| `finite::div(x, a)`, `finite::div(x, y)` | `Expansion<T, 2>`, `T` | $\lvert z - \frac{x}{a}\rvert \le 3\,u^2\,\lvert \frac{x}{a}\rvert + \eta + \frac{2\eta}{\lvert a\rvert}$, normalized | [`div_2_1_entry`](div_2_1_entry.md) |
+| `finite::div(a, y)`, `finite::div(x, y)`, `finite::recip(y)` | `T`, `Expansion<T, 2>` | $\lvert z - \frac{a}{y}\rvert \le \left(15 + 56u\right) u^2\,\lvert \frac{a}{y}\rvert + \eta + \frac{2\eta}{\lvert y_0\rvert}$, normalized | [`div_1_2`](div_1_2.md) |
+| `finite::sqrt(x)` | `Expansion<T, 2>` | $\lvert z - \sqrt{x}\rvert \le \tfrac{25}{8}\,u^2\,\lvert \sqrt{x}\rvert + \tfrac{1}{2}\,\eta + \tfrac{1}{2}\,\frac{\eta}{\sqrt{x_0}}$, normalized | [`sqrt_2`](sqrt_2.md) |
 
 ## Comparisons
 
@@ -533,6 +541,8 @@ Kernels that other kernels call, and that no public operation computes on its ow
 | none (internal) | - | $r = \mathrm{RU}(a + b)$ | [`add_up_1`](add_up_1.md) |
 | none (internal) | - | $r = \mathrm{RD}(a - b)$ | [`sub_down_1`](sub_down_1.md) |
 | none (internal) | - | $r = \mathrm{RU}(a - b)$ | [`sub_up_1`](sub_up_1.md) |
+| none (internal) | - | $\lvert z - \frac{x}{a}\rvert \le 3\,u^2\,\lvert \frac{x}{a}\rvert + \eta + \frac{2\eta}{\lvert a\rvert}$, normalized | [`div_2_1`](div_2_1.md) |
+| none (internal) | - | canonical; the result of [`div_2_1`](div_2_1.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands and a zero divisor | [`div_2_1_full`](div_2_1_full.md) |
 
 ## Sums and dot products of arrays
 
@@ -580,11 +590,11 @@ The kernels of the loops over arrays (the folds of Milestone 2) that `kairn/batc
 | `x + y`, `x += y` | `Packed<T, 1>`, `Packed<T, 1>` | $z = \mathrm{RN}(x + y)$; $\lvert z - (x + y)\rvert \le \frac{u}{1 + u}\,\lvert x + y\rvert$ | [`add_entry_step_1`](add_entry_step_1.md) |
 | `x - y`, `x -= y` | `Packed<T, 1>`, `Packed<T, 1>` | $z = \mathrm{RN}(x - y)$; $\lvert z - (x - y)\rvert \le \frac{u}{1 + u}\,\lvert x - y\rvert$ | [`sub_entry_step_1`](sub_entry_step_1.md) |
 | `x * y`, `x *= y` | `Packed<T, 1>`, `Packed<T, 1>` | $z = \mathrm{RN}(x a)$; $\lvert z - x a\rvert \le \frac{u}{1 + u}\,\lvert x a\rvert + \tfrac{1}{2}\,\eta$ | [`scale_step_1`](scale_step_1.md) |
-| `x + y, x - y, x * y, x += y, x -= y, x *= y, -x, abs(x), add_fast(x, y), ldexp(x, n), half(x)` | `Packed<T, 2>`, `Packed<T, 2>` | in each lane, the operation of `Expansion<T, 2>` of the same name, with its statement; a `Packed<T, 1>` operand is the limb of the mixed forms | that of `Expansion` ([Packed](packed.md#the-operations)) |
-| `x + a, a + x, x - a, a - x, x * a, a * x` | `Packed<T, 2>`, `Packed<T, 1>` | in each lane, the operation of `Expansion<T, 2>` of the same name, with its statement; a `Packed<T, 1>` operand is the limb of the mixed forms | that of `Expansion` ([Packed](packed.md#the-operations)) |
+| `x + y, x - y, x * y, x / y, x += y, x -= y, x *= y, x /= y, -x, abs(x), add_fast(x, y), ldexp(x, n), half(x), recip(x), sqrt(x)` | `Packed<T, 2>`, `Packed<T, 2>` | in each lane, the operation of `Expansion<T, 2>` of the same name, with its statement; a `Packed<T, 1>` operand is the limb of the mixed forms | that of `Expansion` ([Packed](packed.md#the-operations)) |
+| `x + a, a + x, x - a, a - x, x * a, a * x, x / a, a / x` | `Packed<T, 2>`, `Packed<T, 1>` | in each lane, the operation of `Expansion<T, 2>` of the same name, with its statement; a `Packed<T, 1>` operand is the limb of the mixed forms | that of `Expansion` ([Packed](packed.md#the-operations)) |
 | `x < y, x > y, x <= y, x >= y, x == y, x != y` | `Packed<T, K>`, `Packed<T, K>` | in each lane, the comparison of `Expansion`: a mask of W truth values | that of `Expansion`, or none for one limb |
 | `to_nearest(x), to_down(x), to_up(x), abs_upper(x), Packed<T, 1>(x)` | `Packed<T, 2>` | in each lane, the conversion of `Expansion<T, 2>` to one limb | that of `Expansion` |
-| `finite::add, finite::sub, finite::mul, finite::add_fast, finite::ldexp` | `Packed<T, 2>`, `Packed<T, K>` | in each lane, the function of `kairn::finite` of the same name: the core, without the fix-up | that of `Expansion` |
+| `finite::add, finite::sub, finite::mul, finite::div, finite::add_fast, finite::ldexp, finite::recip, finite::sqrt` | `Packed<T, 2>`, `Packed<T, K>` | in each lane, the function of `kairn::finite` of the same name: the core, without the fix-up | that of `Expansion` |
 | `-x, abs(x), x < y, x == y, to_nearest(x), to_down(x), to_up(x), abs_upper(x)` | `Packed<T, 1>`, `Packed<T, 1>` | one limb: the operations that do not round, the exact operations of `T`, as for `Expansion<T, 1>` (its arithmetic calls kernels of its own: [Packed](packed.md#one-limb)) | none |
 | `Packed<T, K>(), Packed<T, K>::broadcast(x), p.lane(i), p.set_lane(i, x), select(m, a, b)` | `Packed<T, K>` | moves: zero, one number in every lane, a lane read or written, a select by a mask; limbs copied, nothing computed | none |
 | `all(m), any(m), m.lane(i), m & n, !m` | `PackedMask<T>` | whether every lane, some lane, or lane i of a mask is true; and, or and not, lane by lane (`&`, the bar, `!`) | none |

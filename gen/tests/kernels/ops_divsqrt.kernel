@@ -1,0 +1,17 @@
+# Test kernel: a quotient and a square root (stage S2), each visible as an output limb, on any
+# operands: a zero or infinite divisor and a negative radicand give IEEE 754's special values, so
+# this kernel is of the extended domain and has no real-model statement (it claims represents, of
+# its output: the IEEE-model statements have words for two limbs). Its claim is not judged.
+kernel:   ops_divsqrt
+input:    a
+input:    b
+output:   x = x0 x1
+value:    a
+ensures:  represents x
+status:   unverified
+domain:   extended
+ieee_status: unverified
+cone_exempt: a test of the operations, not of a computation
+
+x0 = div(a, b)
+x1 = sqrt(a)

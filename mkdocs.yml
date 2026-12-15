@@ -141,6 +141,10 @@ nav:
           - Fast sum of two two-limb numbers: reference/add_fast_2_2_full.md
           - Negation, two limbs: reference/neg_2.md
           - Absolute value, two limbs: reference/abs_2.md
+          - Quotient of two two-limb numbers: reference/div_2_2_full.md
+          - Quotient of a two-limb number by a limb: reference/div_2_1_full_entry.md
+          - Quotient of a limb by a two-limb number: reference/div_1_2_full.md
+          - Square root of a two-limb number: reference/sqrt_2_full.md
       - Arithmetic without the fix-up:
           - Sum of two two-limb numbers, finite core: reference/add_2_2.md
           - Sum of a two-limb number and a limb, finite core: reference/add_2_1.md
@@ -151,6 +155,10 @@ nav:
           - Product of a two-limb number and a limb, finite core: reference/mul_2_1_entry.md
           - Fast sum of two two-limb numbers, finite core: reference/add_fast_2_2.md
           - Scaling a two-limb number by a power of two, finite core: reference/mul_pow2_2.md
+          - Quotient of two two-limb numbers, finite core: reference/div_2_2.md
+          - Quotient of a two-limb number by a limb, finite core: reference/div_2_1_entry.md
+          - Quotient of a limb by a two-limb number, finite core: reference/div_1_2.md
+          - Square root of a two-limb number, finite core: reference/sqrt_2.md
       - Comparisons:
           - Less than, two two-limb numbers: reference/lt_2_2.md
           - At most, two two-limb numbers: reference/le_2_2.md
@@ -471,6 +479,8 @@ nav:
           - A sum of two limbs rounded up: reference/add_up_1.md
           - A difference of two limbs rounded down: reference/sub_down_1.md
           - A difference of two limbs rounded up: reference/sub_up_1.md
+          - Quotient of a two-limb number by a limb: reference/div_2_1.md
+          - Quotient of a two-limb number by a limb, with IEEE-like results: reference/div_2_1_full.md
       - Sums and dot products of arrays:
           - "The step of a dot product of one limb, on stored arrays: one fused multiply-add": reference/dot_step_1.md
           - "The step of a dot product of one limb, on arrays of the program: one fused multiply-add of the guarded elements": reference/dot_entry_step_1.md
@@ -566,6 +576,7 @@ nav:
           - Compile times and other costs, Milestone 2: developer/results/costs-milestone2.md
           - Benchmarks, the round-up interval: developer/results/bench-upward.md
           - Benchmarks, the experimental four-limb number: developer/results/bench-expansion4.md
+          - Benchmarks, division and square root: developer/results/bench-divsqrt.md
       - Design notes:
           - Phase 0 report:
               - developer/design/phase0/index.md
@@ -583,4 +594,5 @@ nav:
           - "Two and four limbs rounded upward: proofs": developer/design/upward-multi.md
           - "Four limbs rounded upward, for every number of limbs": developer/design/upward-k.md
           - "The operations of a reference interval library: plan and state": developer/design/operation-list-plan.md
+          - Division and square root of two limbs: developer/design/divsqrt.md
           - The original brief: developer/design/brief.md

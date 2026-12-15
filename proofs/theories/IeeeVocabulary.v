@@ -21,6 +21,8 @@
                                   (+-infinity, +-0), or (NaN, NaN)
      canonical_of t w0 w1         (w0, w1) is the canonical form of the non-finite t:
                                   (t, +0) for an infinity, (NaN, NaN) for a NaN
+     canonical_of_zero t w0 w1    the same for a t that is not finite or is a zero: (t, +0)
+                                  for a zero too
      xreal, xval a, xval_2 x0 x1  an extended real number (a real, +-infinity or NaN),
                                   and the one a limb or a canonical 2-limb value stands for
      xlt, xle, xeq, xopp, xabs    comparisons and sign changes of extended real numbers
@@ -62,7 +64,10 @@
      K_ieee_finite_result_spec  the same under a threshold on the exact result
 
    "Every value computed by K" is the list of values of K's straight-line program
-   (Program.v, proofs/gen/IeeeModel.v).
+   (Program.v, proofs/gen/IeeeModel.v). A kernel that is not such a program (a quotient or a
+   square root, for which Program.v has no instruction) has no bridge, and its threshold
+   statements claim that its outputs are finite. A kernel whose outputs are finite under its
+   requirements alone (sqrt_2) has K_ieee_finite_spec with no threshold.
 
    A full kernel K_full with core K (K_full_spec) has the conjunction of F1 to F5 of
    docs/developer/design/milestone1.md, in this order. Writing opfin for "the leading limb
@@ -76,6 +81,27 @@
      F3   opfin -> finite_when -> finite w0
      F4   opfin -> ~ finite w0 -> w0 = infinity (sign of the exact value) /\ w1 = +0
      F5   ~ opfin -> canonical_of t w0 w1
+
+   A full quotient or square root (lead div or sqrt) has a variant. There t can be a zero
+   where an operand is not finite (a number over an infinity) or where the core claims
+   nothing (the square root of a zero, sqrt(-0) = -0), and a zero t is its own canonical
+   form, followed by +0: F5 says canonical_of_zero. Since a finite w0 can then come from an
+   infinite divisor, the test of the operands, which takes in the divisor's being nonzero
+   (the radicand's being positive), is a hypothesis of F2 instead of one of its conclusions.
+   Writing opok for "the leading limb of every operand is finite, and that of the divisor is
+   not zero" (for a square root: "the leading limb of the operand is finite and positive"):
+
+     F1   canonical_2 w0 w1
+     F2   a quotient:      opok -> finite w0 -> the other operand limbs and w1 are
+                           finite, and ensures(val operands, val w)
+          a square root:   opok -> the other operand limbs, w0 and w1 are finite, and
+                           ensures(val operands, val w)
+     F3   opok -> finite_when -> finite w0                   (a quotient only)
+     F4   opok -> ~ finite w0 -> w0 = infinity (sign of the exact value) /\ w1 = +0
+                                                             (a quotient only)
+     F5   ~ opok -> canonical_of_zero t w0 w1
+
+   The square root of a finite positive number is finite, hence no F3 and no F4.
 
    A full Ball kernel (ball_K_full_spec) has the conjunction of B1 to B4 and of containment
    in every case, in this order:
@@ -264,6 +290,12 @@ Definition canonical_of (t w0 w1 : float) : Prop :=
   (nan t /\ nan w0 /\ nan w1) \/
   (exists s : bool, t = infinity s /\ w0 = infinity s /\ w1 = pos_zero).
 
+(* (w0, w1) is the canonical form of t, for a t that is not finite or is a zero: as
+   canonical_of, and t itself followed by +0 for a zero t (a number over an infinity, the
+   square root of a zero), the sign of the zero kept. *)
+Definition canonical_of_zero (t w0 w1 : float) : Prop :=
+  canonical_of t w0 w1 \/ (zero t /\ w0 = t /\ w1 = pos_zero).
+
 (* The extended real number a limb stands for, and the one a canonical 2-limb value
    stands for. *)
 Definition xval (a : float) : xreal :=
@@ -351,6 +383,7 @@ Arguments nan {prec emax} x.
 Arguments zero {prec emax} x.
 Arguments canonical_2 {prec emax} x0 x1.
 Arguments canonical_of {prec emax} t w0 w1.
+Arguments canonical_of_zero {prec emax} t w0 w1.
 Arguments xval {prec emax} a.
 Arguments xval_2 {prec emax} x0 x1.
 Arguments nonneg_ext {prec emax} r.

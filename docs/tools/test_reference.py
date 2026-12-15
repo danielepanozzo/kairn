@@ -25,10 +25,14 @@
   and on a stale nav, and keeps the hand-written pages of PAGES, in the nav of their group; an
   UNVERIFIED kernel is marked; runs that judged other claims are flagged;
   the statements of the extended domain (F1 to F5, B1 to B4, the constructors) are printed with
-  the kernel's own names, conditions and core; the axioms are those of the audit's allow-list, the
-  primitives a page of the four-limb sum names those that the audit script allows to its theorems,
-  and a proved theorem that no audit file prints fails; every form of ldexp beyond the powers of two
-  says that its steps are not machine-checked; the C++ API is in the nav and the index.
+  the kernel's own names, conditions and core; of the quotients and the square root, the
+  requirements nonzero, positive and format(roots), the term tden eta / |den| of a bound and its
+  constant (abs_den), the variant of F1 to F5 of the leads div and sqrt, the compiled tiny_den and
+  denominator once a kernel is proved, and a refusal of what has no template; the axioms are those
+  of the audit's allow-list, the primitives a page of the four-limb sum names those that the audit
+  script allows to its theorems, and a proved theorem that no audit file prints fails; every form
+  of ldexp beyond the powers of two says that its steps are not machine-checked; the C++ API is in
+  the nav and the index.
 - The stored brute-force runs a page counts: those of every campaign whose code is the kernel's
   now; none after its code changed in place, or after a kernel it calls changed (printed again by
   the generator) or a function of the prelude it calls; all of them after a change of a text field,
@@ -230,7 +234,7 @@ def header_operations(root, known, headers=HEADERS):
             # A name in parentheses, (min)(x, y), is one a platform's macro of that name leaves alone;
             # declared with a trailing return type, auto(min)(x, y) -> T, the form Doxygen reads.
             s = re.sub(r"\bauto\s*(?=\([A-Za-z_]\w*\)\()", "", s)
-            f = re.search(r"(operator(?:<=>|\+=|-=|\*=|==|!=|<=|>=|[-+*<>])|\b[A-Za-z_]\w*|\([A-Za-z_]\w*\))"
+            f = re.search(r"(operator(?:<=>|\+=|-=|\*=|/=|==|!=|<=|>=|[-+*/<>])|\b[A-Za-z_]\w*|\([A-Za-z_]\w*\))"
                           r"\(([^)]*)\)", s)
             if not f:
                 raise AssertionError("%s: cannot read the declaration %r" % (where, s))
@@ -282,7 +286,7 @@ def header_kernel_uses(root, known):
 
 def form_key(f):
     code = f["code"]
-    m = re.fullmatch(r"(\w+) (<=>|\+=|-=|\*=|==|!=|<=|>=|[-+*<>]) (\w+)", code)
+    m = re.fullmatch(r"(\w+) (<=>|\+=|-=|\*=|/=|==|!=|<=|>=|[-+*/<>]) (\w+)", code)
     if m:
         return ("op", "operator" + m.group(2), tuple(f["operands"]))
     m = re.fullmatch(r"-(\w+)", code)
@@ -395,8 +399,9 @@ class Table(unittest.TestCase):
         self.assertEqual(len(problems), 2, problems)
         self.assertIn("operator>", problems[0])
         self.assertIn("sub_limb", problems[1])
-        found.append(("include/kairn/expansion.hpp:1", ("op", "operator/", ("Expansion<T, 2>",) * 2), ["div_2_2"]))
-        self.assertIn("div_2_2, which gen/claims.json does not have", table_problems(found, kernels, self.claims)[-1])
+        # A kernel the claims do not have (div_2_2 was one until stage S2 added it).
+        found.append(("include/kairn/expansion.hpp:1", ("op", "operator%", ("Expansion<T, 2>",) * 2), ["fmod_2_2"]))
+        self.assertIn("fmod_2_2, which gen/claims.json does not have", table_problems(found, kernels, self.claims)[-1])
 
     def test_the_header_scan_sees_what_it_should(self):
         found = header_operations(ROOT, set(self.claims))
@@ -412,6 +417,16 @@ class Table(unittest.TestCase):
         self.assertIn((("op", "certainly_positive", ()), ("interval_positive_1", "interval_positive_2")), keys)
         self.assertIn((("op", "Ball<T, K>", ("Constant<Expansion<T, K>>",)), ("ball_make_1", "ball_make_2_entry")), keys)
         self.assertIn((("traits", "traits<Expansion<T, 2>>::sub_limb"), ("sub_2_1", "sub_1_2")), keys)
+        # The quotients and the square root of stage S2: an operator and a compound assignment with
+        # /, a function found by argument-dependent lookup, the cores of kairn::finite, the traits.
+        self.assertIn((("op", "operator/", ("Expansion<T, 2>", "Expansion<T, 2>")), ("div_2_2_full",)), keys)
+        self.assertIn((("op", "operator/=", ("Expansion<T, 2>", "T")), ("div_2_1_full_entry",)), keys)
+        self.assertIn((("op", "operator/", ("T", "Expansion<T, 2>")), ("div_1_2_full",)), keys)
+        self.assertIn((("op", "sqrt", ("Expansion<T, 2>",)), ("sqrt_2_full",)), keys)
+        self.assertIn((("op", "recip", ("Expansion<T, 2>",)), ("div_1_2_full",)), keys)
+        self.assertIn((("op", "finite::div", ("Expansion<T, 2>", "T")), ("div_2_1_entry",)), keys)
+        self.assertIn((("op", "finite::sqrt", ("Expansion<T, 2>",)), ("sqrt_2",)), keys)
+        self.assertIn((("traits", "traits<Expansion<T, 2>>::recip"), ("div_1_2",)), keys)
         # Intervals, and the functions of a Ball of the interface the two share.
         self.assertIn((("op", "operator*", ("Interval<T, K>", "Interval<T, K>")), ("interval_mul_1", "interval_mul_2")),
                       keys)
@@ -704,6 +719,24 @@ def print_headers(root):
             f.write(text)
 
 
+def print_bounds(root):
+    """Print include/kairn/gen/bounds.hpp under root from the descriptions of root/gen/kernels/, with the
+    repository's generator, as `kairn-gen build` would: the constants of the kernels proved there."""
+    sys.path.insert(0, os.path.join(ROOT, "gen"))
+    keep = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True   # as gen/kairn-gen: nothing of a run is written into the repository
+    try:
+        from kairn_gen import build, library
+    finally:
+        sys.dont_write_bytecode = keep
+        sys.path.pop(0)
+    kernels, errors = build.load(root)
+    if errors:
+        raise AssertionError("the generator refuses the descriptions: %s" % errors)
+    with open(os.path.join(root, "include", "kairn", "gen", "bounds.hpp"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(library.bounds(kernels))
+
+
 def table_rows(text, lead):
     """{title: (cases judged, failed)} of the table after the paragraph that starts with lead."""
     after = text[text.index(lead):]
@@ -840,8 +873,11 @@ class Tool(unittest.TestCase):
         self.fails("add_2_2_full", "finite_when")
 
     def test_unknown_lead(self):
+        self.change("mul_2_1_full", lambda k: k["ensures"][0].update(lead="pow"))
+        self.fails("mul_2_1_full", "pow")
+        # A known lead on a value it has no template for: a quotient's variant on a product.
         self.change("mul_2_1_full", lambda k: k["ensures"][0].update(lead="div"))
-        self.fails("mul_2_1_full", "div")
+        self.fails("mul_2_1_full", "lead div", "x*a")
 
     def test_core_with_other_inputs(self):
         self.change("add_2_2_full", lambda k: k["ensures"][0].update(core="add_2_1"))
@@ -906,6 +942,173 @@ class Tool(unittest.TestCase):
                       self.page("ball_make_2"))
         self.assertIn("the whole line (center 0, radius $+\\infty$) when $r$ is a NaN or $+\\infty$",
                       self.page("ball_make_1"))
+
+    # The quotients and the square root of two limbs (stage S2; gen/README.md, and milestone1.md,
+    # "IEEE-like results", the variant for a quotient and a square root).
+    def test_quotient_and_square_root_cores(self):
+        page = self.page("div_2_2")
+        # The requirement nonzero, a value with /, and the term tden eta / |den| of the bound.
+        self.assertIn("- $y$ is normalized: $y_0 = \\mathrm{RN}(y_0 + y_1)$.\n- $y \\ne 0$.\n", page)
+        self.assertIn("$\\lvert z - \\frac{x}{y}\\rvert \\le \\left(15 + 56u\\right) u^2\\,\\lvert \\frac{x}{y}\\rvert + "
+                      "\\eta + \\frac{2\\eta}{\\lvert y_0\\rvert}$", page)
+        # Its constant, from the instances' abs_den.
+        self.assertIn("| term $t_{\\mathrm{den}}\\,\\eta$ over $\\lvert y_0\\rvert$ | $2^{-1073} \\approx 9.8813 \\times "
+                      "10^{-324}$ | $2^{-148} \\approx 2.8026 \\times 10^{-45}$ |", page)
+        self.assertIn("+ \\eta + \\frac{2\\eta}{\\lvert a\\rvert}$", self.page("div_2_1_entry"))
+        # The requirements positive and format(roots), a value with sqrt( ), a term over sqrt(x0), and
+        # a constant c written as a quotient of integers.
+        page = self.page("sqrt_2")
+        self.assertIn("- $x > 0$.\n- The square root of every positive number of the format is a normal number: "
+                      "$\\eta \\le 4u^2$, as in `float` and `double`", page)
+        self.assertIn("$\\lvert z - \\sqrt{x}\\rvert \\le \\tfrac{25}{8}\\,u^2\\,\\lvert \\sqrt{x}\\rvert + "
+                      "\\tfrac{1}{2}\\,\\eta + \\tfrac{1}{2}\\,\\frac{\\eta}{\\sqrt{x_0}}$", page)
+        self.assertIn("| term $t_{\\mathrm{den}}\\,\\eta$ over $\\sqrt{x_0}$ | $2^{-1075}", page)
+        # The public operations that call them: finite::sqrt the core, sqrt the full kernel.
+        self.assertIn("| `finite::sqrt(x)` | `Expansion<T, 2>` | $\\lvert z - \\sqrt{x}\\rvert", self.page("index"))
+        self.assertIn("| `sqrt(x)` | `Expansion<T, 2>` | canonical; the result of [`sqrt_2`](sqrt_2.md)", self.page("index"))
+        # On the list of what the oracle does not judge yet (tests/CMakeLists.txt, which the copy does not
+        # have until now): an unverified core, and an unverified full kernel too, says so (both are
+        # proved since; made unverified in the copy).
+        self.change("sqrt_2", lambda k: k.update(status="unverified"))
+        self.change("sqrt_2_full", lambda k: k.update(status="unverified", ieee_status="unverified"))
+        os.makedirs(self.copy.path("tests"), exist_ok=True)
+        with open(self.copy.path("tests/CMakeLists.txt"), "w", encoding="utf-8") as f:
+            f.write("set(KAIRN_NOT_YET_CROSS_CHECKED div_2_2 sqrt_2\n  sqrt_2_full)\n")
+        for name in ("sqrt_2", "sqrt_2_full"):
+            self.assertIn("The statement below is a target: the generator's tests test it, but the oracle does not "
+                          "judge it yet (it is on the list `KAIRN_NOT_YET_CROSS_CHECKED`", self.page(name))
+        self.assertIn("Kernel `div_2_2_full` · proved ·", self.page("div_2_2_full"))
+        # The constant of the term is the instance's, whatever it is.
+        self.change("div_2_1", lambda k: k["instances"]["binary32"][0].update(abs_den="3/2"))
+        self.assertIn("| term $t_{\\mathrm{den}}\\,\\eta$ over $\\lvert a\\rvert$ | $2^{-1073} \\approx 9.8813 \\times "
+                      "10^{-324}$ | $3 \\cdot 2^{-1} \\approx 1.5 \\times 10^{0}$ |", self.page("div_2_1"))
+
+    def test_quotient_and_square_root_full_kernels(self):
+        # A full kernel of lead div: the operands' test, ordinary, is a hypothesis of F2; F3 has the
+        # conditions, one of them over the quotient; F5 names the zero of a number over an infinity.
+        page = self.page("div_2_2_full")
+        self.assertIn("- The operands are *ordinary* when their leading limbs, $x_0$ and $y_0$, are finite and the "
+                      "divisor's is not zero, $y_0 \\ne 0$", page)
+        self.assertIn("- **F2.** If the operands are ordinary and $w_0$ is finite, then $x_1$, $y_1$ and $w_1$ are finite "
+                      "and $w$ satisfies the statement of its core, [`div_2_2`](div_2_2.md):\n"
+                      "    - $w$ is normalized", page)
+        self.assertIn("+ \\frac{2\\eta}{\\lvert y_0\\rvert}$.\n- **F3.**", page)
+        self.assertIn("- **F3.** If the operands are ordinary and $\\lvert x\\rvert \\le 2^{e_{\\max} - 1}$ and "
+                      "$\\lvert \\frac{x}{y}\\rvert \\le 2^{e_{\\max} - 1}$, then $w_0$ is finite.", page)
+        self.assertIn("- **F4.** If the operands are ordinary and $w_0$ is not finite, then $w = (\\pm\\infty, 0)$, with "
+                      "the sign of $\\frac{x}{y}$.", page)
+        self.assertIn("- **F5.** If the operands are not ordinary, then $w$ is the canonical form of $t = x_0 / y_0$ "
+                      "computed in `T`", page)
+        self.assertIn("$(t, 0)$ for a zero, which a finite number over an infinity gives", page)
+        self.assertNotIn("If $w_0$ is finite, then every operand is finite", page)
+        self.assertIn("when the operands are ordinary (below) and that result is finite, and otherwise a canonical "
+                      "infinity, NaN or zero", page)
+        # A one-limb operand: any value of T, and its own name in the test of the operands.
+        page = self.page("div_1_2_full")
+        self.assertIn("- $a$ is any value of `T`: a number, $\\pm\\infty$ or a NaN.", page)
+        self.assertIn("their leading limbs, $a$ and $y_0$, are finite and the divisor's is not zero, $y_0 \\ne 0$", page)
+        self.assertIn("then $y_1$ and $w_1$ are finite", page)
+        self.assertIn("$t = x_0 / a$", self.page("div_2_1_full_entry"))
+        # A full kernel of lead sqrt: F2 has no hypothesis on w0, no F3 and no F4, and its requirement on
+        # the format is read in the IEEE model too.
+        page = self.page("sqrt_2_full")
+        self.assertIn("- $x$ is canonical: finite and normalized, or $(\\pm\\infty, \\pm 0)$, or $(\\mathrm{NaN}, "
+                      "\\mathrm{NaN})$.\n- The square root of every positive number of the format is a normal number", page)
+        self.assertIn("- The operand is *ordinary* when its leading limb $x_0$ is finite and positive", page)
+        self.assertIn("- **F2.** If the operand is ordinary, then $x_1$, $w_0$ and $w_1$ are finite and $w$ satisfies "
+                      "the statement of its core, [`sqrt_2`](sqrt_2.md):", page)
+        self.assertIn("- **F3, F4.** None:", page)
+        self.assertNotIn("**F3.**", page)
+        self.assertIn("$t = \\sqrt{x_0}$ computed in `T`: $(+\\infty, 0)$ for $x_0 = +\\infty$, $(t, 0)$ for a zero $x_0$",
+                      page)
+        index = self.page("index")
+        self.assertIn("as `T` for infinite and NaN operands and a zero divisor | [`div_2_2_full`](div_2_2_full.md) |",
+                      index)
+        self.assertIn("the result of [`sqrt_2`](sqrt_2.md) for a finite positive operand, as `T` otherwise", index)
+        # The conditions come from the claims, a condition over the quotient included.
+        self.change("div_2_1_full", lambda k: k["ensures"][0].update(finite_when=[{"abs_le": "x/a", "exp": -3}]))
+        self.assertIn("**F3.** If the operands are ordinary and $\\lvert \\frac{x}{a}\\rvert \\le 2^{e_{\\max} - 3}$, then",
+                      self.page("div_2_1_full"))
+
+    def test_quotient_and_square_root_refusals(self):
+        # The requirements a full kernel tests instead, and the requirement of a format this script has
+        # no words for, or outside its domain.
+        for name, req, words in (("div_2_1_full", "nonzero(a)", "extended domain"),
+                                 ("sqrt_2_full", "positive(x)", "extended domain"),
+                                 ("sqrt_2", "format(cubes)", "finite domain"),
+                                 ("sqrt_2_full", "format(half)", "extended domain")):
+            self.change(name, lambda k: k["requires"].append(req))
+            self.fails(name, req, words)
+            self.change(name, lambda k: k["requires"].remove(req))
+        # The term over a denominator: tden and den together; tden an exact constant not below zero; den
+        # the leading limb of an input required nonzero, or the square root of one required positive; and
+        # its constant in the instances, abs_den, exactly when the claim has the term. A square root has
+        # no F3, so no condition of finite_when; a quotient's variant has a template only for the
+        # quotient of the inputs, in order.
+        kept = self.copy.claims()
+        for name, edit, words in (
+                ("div_2_2", lambda k: k["ensures"][1].pop("den"), ("tden and den together",)),
+                ("div_2_2", lambda k: k["ensures"][1].update(tden="-1"), ("tden",)),
+                ("div_2_2", lambda k: k["ensures"][1].update(tden="eta"), ("tden",)),
+                ("div_2_2", lambda k: k["ensures"][1].update(den="y1"), ("den", "y1")),
+                ("div_2_2", lambda k: k["ensures"][1].update(den="x0"), ("den", "x0")),
+                ("div_2_2", lambda k: k["ensures"][1].update(den="sqrt(y0)"), ("den", "sqrt(y0)")),
+                ("sqrt_2", lambda k: k["ensures"][1].update(den="x0"), ("den", "x0")),
+                ("sqrt_2", lambda k: k["ensures"][1].update(den="sqrt(x0"), ("den",)),
+                ("div_2_1", lambda k: k["instances"]["binary64"][0].pop("abs_den"), ("binary64", "lack abs_den")),
+                ("div_2_1", lambda k: (k["instances"]["binary64"][0].update(abs_den="1"), k["ensures"][1].pop("tden"),
+                                       k["ensures"][1].pop("den")), ("have abs_den", "no tden")),
+                ("sqrt_2_full", lambda k: k["ensures"][0].update(finite_when=[{"abs_le": "x", "exp": -1}]),
+                 ("lead sqrt", "finite_when")),
+                ("div_2_1_full", lambda k: k.update(value="a/x"), ("lead div", "a/x"))):
+            self.change(name, edit)
+            self.fails(name, *words)
+            self.copy.set_claims(kept)
+
+    def proved_with_constants(self, names):
+        """The kernels names proved in the copy: their status in the claims and in their descriptions,
+        include/kairn/gen/bounds.hpp printed again from the descriptions by the repository's generator,
+        and a theorem of each in its file, which the audit prints."""
+        self.change_all(names, lambda k: k.update(status="proved"))
+        for name in names:
+            self.edit_file("gen/kernels/%s.kernel" % name,
+                           lambda t: t.replace("status:        unverified", "status:        proved"))
+            th = self.copy.kernel(self.copy.claims(), name)["theorem"]
+            path = self.copy.path(th["file"])
+            with open(path, "a", encoding="utf-8") as f:
+                f.write("\n(* A test. *)\nTheorem %s : True.\nProof. exact I. Qed.\n" % th["name"])
+            self.edit_file("proofs/gen/Audit.v", lambda t: t + "Print Assumptions %s.\n" % th["name"])
+        print_bounds(self.copy.root)
+
+    def change_all(self, names, edit):
+        data = self.copy.claims()
+        for name in names:
+            edit(self.copy.kernel(data, name))
+        self.copy.set_claims(data)
+
+    def test_quotient_and_square_root_constants_when_proved(self):
+        # Once a quotient or a square root is proved, bounds.hpp exports tiny_den, tiny_den_computed
+        # and denominator besides unit and tiny: the page prints them as compiled.
+        self.proved_with_constants(["div_2_2", "sqrt_2"])
+        page = self.page("div_2_2")
+        self.assertIn("Kernel `div_2_2` · proved ·", page)
+        self.assertIn("| `unit`, `tiny`, as compiled | `0x1.e000000000004p-103`, `0x1p-1074` |", page)
+        self.assertIn("| `tiny_den`, `denominator`, as compiled | `0x1p-1073`, `divisor` | `0x1p-148f`, `divisor` |", page)
+        self.assertIn("| `tiny_den_computed` | `0x1.8p-1073` | `0x1.8p-148f` |", page)
+        self.assertIn("| `tiny_den`, `denominator`, as compiled | `0x1p-1074`, `root` | `0x1p-149f`, `root` |",
+                      self.page("sqrt_2"))
+        # With an entry of kairn::traits, the sentence on the compiled constants says what tiny_den is.
+        self.assertIn("both bounds have one more term, `tiny_den` over $\\lvert y_0\\rvert$ in the first and "
+                      "`tiny_den_computed` over it in the second (`denominator` is `BoundDenominator::divisor`)",
+                      self.page("div_2_2"))
+        self.assertIn("(`denominator` is `BoundDenominator::root`)", self.page("sqrt_2"))
+        # bounds.hpp and the claims disagree on the term: an error, never a guess.
+        self.edit_file("include/kairn/gen/bounds.hpp", lambda t: t.replace("Denominator::root", "Denominator::divisor"))
+        self.fails("sqrt_2", "bounds.hpp", "sqrt(x0)")
+        print_bounds(self.copy.root)
+        self.edit_file("include/kairn/gen/bounds.hpp", lambda t: re.sub(r"\n    static constexpr \w+ tiny_den = [^;]+;",
+                                                                        "", t))
+        self.fails("bounds.hpp", "tiny_den None")
 
     def test_unknown_set_operation(self):
         # A set operation this script has no template for is an error, never a guess (stage B1).
@@ -1664,7 +1867,8 @@ class Tool(unittest.TestCase):
 
     def test_changes_announced_for_the_claims_need_no_template(self):
         # A guard line in add_2_1, the second radius design in ball_add_2, a condition of F3 for
-        # every full kernel: the pages are regenerated, nothing fails.
+        # every full kernel but the square root's, which has no F3: the pages are regenerated, nothing
+        # fails.
         for name, old, new in (
                 ("add_2_1", "(sh, sl) = two_sum(x0, a)", "g        = guard(a)\n(sh, sl) = two_sum(x0, g)"),
                 ("ball_add_2", None, "(cz0, cz1) = add_2_2(cx0, cx1, cy0, cy1)\naz = abs(cz0)\ns = add(rx, ry)\n"
@@ -1682,7 +1886,7 @@ class Tool(unittest.TestCase):
         data = self.copy.claims()
         for k in data["kernels"]:
             for e in k["ensures"]:
-                if e["kind"] == "extends":
+                if e["kind"] == "extends" and e["lead"] != "sqrt":
                     e["finite_when"] = [{"abs_le": k["value"], "exp": -1}]
         self.copy.set_claims(data)
         files = reference.plan(self.copy.root)

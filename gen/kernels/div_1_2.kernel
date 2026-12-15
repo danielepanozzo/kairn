@@ -1,0 +1,23 @@
+# a / y: a number of the format divided by a double-word number, div_2_2 on (a, 0) (the pair is
+# normalized). a passes through guard first (rule R3: div_2_2 subtracts its leading limb).
+kernel:        div_1_2
+input:         a
+input:         y = y0 y1
+output:        z = z0 z1
+value:         a/y
+requires:      normalized y
+requires:      nonzero y
+ensures:       normalized z
+ensures:       error z R c=15+56*u k=2 t=1 tden=2 den=y0
+min_precision: 7
+theorem:       proofs/theories/Div22.v div_1_2_correct
+ieee_spec_theorem: proofs/theories/IeeeDiv22.v div_1_2_ieee_correct
+source:        div_2_2 (JMP17 Alg. 17 with Alg. 9) on (a, 0)
+license:       algorithm: published; proof: MIT
+status:        proved
+ieee:          spec
+ieee_finite:   abs_le(a,-1);abs_le(a/y,-1)
+entry:         yes
+
+ga       = guard(a)
+(z0, z1) = div_2_2(ga, 0, y0, y1)

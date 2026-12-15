@@ -527,30 +527,32 @@ UNTOUCHED = ('proofs/gen/Model.v', 'proofs/gen/Statements.v', 'proofs/gen/Audit.
 # mul_4_4, sqr_4) were added. Model.v, Statements.v and Audit.v re-pinned with the interval kernels
 # of stage S1, whose square calls mul_up_1: the same lines, mul_up_1 printed earlier. All re-pinned
 # with the other kernels of stage S1 (numbers, sqr_2_full, the folds of sum_abs), which change each,
-# and when add_4_4 and sub_4_4 were proved.
+# when add_4_4 and sub_4_4 were proved, and when the quotients and the square root of two limbs of
+# stage S2 were added, proved (div_2_2, div_2_1, div_2_1_entry, div_1_2, sqrt_2 and their full forms,
+# the operations div and sqrt with the section variables nan_div and nan_sqrt of the IEEE model).
 PINNED = {
-    'proofs/gen/Model.v': 'e70d82b961f7ab3e1c29587537e9befcfeac17938e9d4e33ea9bf788149e6270',
-    'proofs/gen/Statements.v': 'a9baaf4590944fb4925a41d01821409ad98c206365d2407adbac10fcf8c7e139',
-    'proofs/gen/Audit.v': '97017d62428ac7f5d7ca425a77b973eeb76833e1cb2d39e6a801878e09ce3085',
+    'proofs/gen/Model.v': '790b7626b39bf3061cfae49188ffefdad0c223be087e3a0d2602965f7cb001c7',
+    'proofs/gen/Statements.v': '1bdbc90a11e8a214e6ad1a5e461f3d0f017b162d0ff67d821df959c900c0952c',
+    'proofs/gen/Audit.v': '339989ae73f062e25e252b818b91c216a7c19bbb631df2fd1fdb14a8a6e693fd',
     'proofs/gen/FoldModel.v': 'b977ec41969a30076f9e1ffec726b0c888f9f1cebd234cab0d45246a710fc235',
     'proofs/gen/FoldStatements.v': '78bfd3689363289badd7389f61bf30bded1b0f8c42411dcd083cb754b7304063',
-    'proofs/gen/IeeeModel.v': 'd84ecb4f59fdaea56854bf8e3c49f7fe34dcc764680fc8066348dafd4dd8696d',
-    'proofs/gen/IeeeStatements.v': 'bfb717d5c135b66769bd11a2ad95108f04485a776e894eac12bace641574bec2',
-    'proofs/gen/IeeeAudit.v': 'a140a660531416e6938f5040ed9dd10053259552c2944c99d8e3c3e6781227b0',
-    'proofs/gen/IeeeFoldModel.v': '81c81d3f78f816ad2a33546b932c47629b20768cc7e8d282d967b2cfb7e5452d',
+    'proofs/gen/IeeeModel.v': '31f7745a62a705aba57efbf012ae37f7c356e7e45116ead7c50a0dbd6f22e2c5',
+    'proofs/gen/IeeeStatements.v': 'cf909347c2c3d0991b016d926f30b781b46b9542482aca85d25114ede7bbb714',
+    'proofs/gen/IeeeAudit.v': 'd5a6302c034f67f90706cf11732c767dd88e67a0bdb965e8a0664cfcc6ce4e93',
+    'proofs/gen/IeeeFoldModel.v': '7a248bc92e34e7859851d30122981ffbcd7262f24f037a4bd772a97db19c104d',
     'proofs/gen/IeeeFoldStatements.v': 'd69f637b19854e4af42267e4c01ab4e8f2722b5e5be4362d7640d17f773647c1',
-    'proofs/gen/IeeeWith.v': 'c5722cd68f2b668f10883a716e0199f11b94f8e3121c2cb949a38d21d2331a75',
-    'include/kairn/gen/prelude.hpp': '504d94b4e76e890c900f6fdbefb0145092019427d579b7a0390ab72f2faa898a',
-    'include/kairn/gen/scalar.hpp': 'b6058fcafab64439dd446153acd23b159580ca88927f636a4039feb0f995dd46',
-    'include/kairn/gen/avx2.hpp': 'b856300b2c00fbf6496b600077a5b39b04e03cab524ac89207f78fefd2eb25fd',
-    'include/kairn/gen/neon.hpp': 'e1cc6633e2518c64387a81b8530393872c638bb6bb4afa1676ec651076f42059',
-    'include/kairn/gen/bounds.hpp': '8faa01dec0632d4a75b6dc7503dab6e72439e3d8b16e0013fd4f6969d61928c5',
-    'include/kairn/gen/selftest.hpp': '597bd3a2544685b1a7c97661c3127ef4054a3997576a08d1a17a72d78fb7d616',
+    'proofs/gen/IeeeWith.v': '20c51baffac2f82fd4faf5179f803366c69012e714855ac11de8effa6e7ebb5f',
+    'include/kairn/gen/prelude.hpp': '3b36f54fa4f72dc75f4ad50d569a9651811c1b179231a9a420c2b8b4b467852e',
+    'include/kairn/gen/scalar.hpp': 'cacdaae43bd536bec1a59864145202ce8e967718986a46fe1e1aebf67587c9b9',
+    'include/kairn/gen/avx2.hpp': '4a2c5efae08fd79e5d1b2ffe7833e7b345531eed1845344636a67d6161bb56e1',
+    'include/kairn/gen/neon.hpp': '0b715b8672a987723a67639e265f47ea51e75288157e59695d9beaa5be047016',
+    'include/kairn/gen/bounds.hpp': 'b9ee82850f37042e7b3e378a636048d1b5d65c4cbe64785d00670f278b7d8f2a',
+    'include/kairn/gen/selftest.hpp': '3bee263fc22d8715167c3b46df506bf54eda08d3d122298cea364d34420c9458',
     'gen/constant_names.json': '5cca1a6706d4a0d239c193c8e5efe5a89227b1ffef2fadd0beea3e6e76414952',
-    'gen/objcode.json': '74e0b96bef34d04dadca0d1d128a9b4b9eca513cd67d3f34be73a72edcb12f8e',
-    'gen/tests/runner_kernels.inc': '397843cfa624145136b8bbbc729802596ffec9f9b679589ea2a7362d21c76546',
-    'tests/emulated/gen/kernels.hpp': '429b21482d5ba895106630e98da130e34f7e430fa477b6ac9154b370ecfb18fd',
-    'gen/claims.json': 'a87a8b08c748fa292dbfac788ec4823cb24e67c26d96d55c18e2e1b3f5cd6536',
+    'gen/objcode.json': '427f99747d900a817f748f712819c7a258f9a4d2887c5fc9ee3d24878db41162',
+    'gen/tests/runner_kernels.inc': 'c0d9e3d3aaa1fbc43a2d578c34f03eae86d349f0f39feffc9a1c16f770d483ed',
+    'tests/emulated/gen/kernels.hpp': '1ea69c233af6d7eaa0911e6e9b9423efa2b870fb16fdcefc0bb06e6664011dd8',
+    'gen/claims.json': '76e9c23a94e3659de4d1b69058b76e3d3b51c9e8df8e7766f762883521ccfd4a',
 }
 
 
@@ -976,6 +978,12 @@ ORACLE = os.path.join(common.ROOT, 'oracle', 'kairn-oracle')
 # The oracle's check of a piece: a non-finite result of small operands fails, as in the cross-checks,
 # and so does an invalid case (a line outside upward() or interval(): a fault of this enumeration).
 CHECK = ['check', '--fail-on-suspicious', '--expect-valid']
+# The claims file the oracle reads, gen/claims.json unless the environment variable KAIRN_ORACLE_CLAIMS
+# names another (as for the tiers: docs/developer/testing.md, "Against other claims"): a copy without
+# the kernels the oracle does not read yet, while gen/claims.json holds some (the oracle fails every
+# run then); the family's entries are judged the same against either.
+if os.environ.get('KAIRN_ORACLE_CLAIMS'):
+    CHECK += ['--claims', os.environ['KAIRN_ORACLE_CLAIMS']]
 # Lines per piece: some 40 to 100 seconds of one interpreter and one oracle on the test machines.
 PIECE = 2_000_000
 

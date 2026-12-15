@@ -43,7 +43,7 @@ def loop_structs(text):
 
 
 def members(body):
-    return dict(re.findall(r'static constexpr (?:double|float|bool|Form) (\w+) = ([^;]+);', body))
+    return dict(re.findall(r'static constexpr (?:double|float|bool|Form|Denominator) (\w+) = ([^;]+);', body))
 
 
 def literal_value(text, ctype):
@@ -68,13 +68,27 @@ def pred(v, ctype):
 
 
 def exact(entry, ctype):
-    """unit, tiny, unit/(1 - unit), tiny/(1 - unit) of an error entry, as exact fractions."""
+    """unit, tiny, unit/(1 - unit), tiny/(1 - unit) of an error entry, as exact fractions, and
+    for an entry with a denominator tiny_den = tden eta and tiny_den/(1 - unit)."""
     _, p, qmin = TYPES[ctype]
     u = Fraction(1, 2 ** p)
     unit = expr.evaluate(expr.parse(entry['c']), {'u': u}) * u ** entry['k']
     tiny = expr.evaluate(expr.parse(entry['t']), {}) * Fraction(2) ** qmin
-    return {'unit': unit, 'tiny': tiny, 'unit_computed': unit / (1 - unit),
-            'tiny_computed': tiny / (1 - unit)}
+    out = {'unit': unit, 'tiny': tiny, 'unit_computed': unit / (1 - unit),
+           'tiny_computed': tiny / (1 - unit)}
+    if entry.get('tden') is not None:
+        tiny_den = expr.evaluate(expr.parse(entry['tden']), {}) * Fraction(2) ** qmin
+        out.update(tiny_den=tiny_den, tiny_den_computed=tiny_den / (1 - unit))
+    return out
+
+
+def constant_names(entry):
+    """The constants bounds.hpp exports for a proved kernel's error entry (with proved, form and,
+    for an entry with a denominator, denominator)."""
+    names = ['unit', 'tiny'] + (['unit_computed', 'tiny_computed'] if entry['form'] == 'R' else [])
+    if entry.get('tden') is not None:
+        names += ['tiny_den'] + (['tiny_den_computed'] if entry['form'] == 'R' else [])
+    return names
 
 
 class Bounds(unittest.TestCase):
@@ -122,8 +136,11 @@ class Bounds(unittest.TestCase):
             e = entries[0]
             self.assertEqual(m['form'], 'Form::' + library.FORMS[e['form']], name)
             want = exact(e, t)
-            names = ['unit', 'tiny'] + (['unit_computed', 'tiny_computed'] if e['form'] == 'R' else [])
-            self.assertEqual(set(m), {'proved', 'form'} | set(names), name)
+            names = constant_names(e)
+            den = {'denominator'} if e.get('tden') is not None else set()
+            self.assertEqual(set(m), {'proved', 'form'} | den | set(names), name)
+            if den:
+                self.assertEqual(m['denominator'], 'Denominator::' + library.denominator(e), name)
             for c in names:
                 v = literal_value(m[c], t)
                 x = want[c]
@@ -247,8 +264,44 @@ class Bounds(unittest.TestCase):
                 build.outputs(ks)
                 m = members(structs(library.bounds(ks))[(name, 'double')])
                 self.assertEqual(m['form'], 'Form::' + library.FORMS[form])
-                self.assertEqual(set(m), {'proved', 'form', 'unit', 'tiny'} |
-                                 ({'unit_computed', 'tiny_computed'} if form == 'R' else set()))
+                self.assertEqual(set(m), {'proved', 'form'} | set(constant_names(library.error_entry(ks[name]))) |
+                                 ({'denominator'} if library.error_entry(ks[name]).get('tden') else set()))
+
+    def test_a_denominator_is_exported_with_its_kind(self):
+        # The kernels whose bound has a term tden eta / |den| (the quotients and the square root)
+        # export it only once proved, as tiny_den (and tiny_den_computed for the form R) with
+        # denominator: the leading limb of the divisor, or the square root of the leading limb of
+        # the radicand. No other kernel has them, proved or not.
+        self.assertIn('enum class Denominator { divisor, root };', self.text)
+        with_den = sorted(n for n, k in self.ks.items()
+                          if library.error_entry(k) is not None and library.error_entry(k).get('tden') is not None)
+        self.assertTrue({'div_2_2', 'div_2_1', 'div_2_1_entry', 'div_1_2', 'sqrt_2'} <= set(with_den), with_den)
+        for (name, t), body in self.structs.items():
+            if name not in with_den:
+                self.assertNotIn('tiny_den', body, name)
+                self.assertNotIn('denominator', body, name)
+        ks = copy.deepcopy(self.ks)
+        for name in with_den:
+            ks[name].status = 'proved'
+        s = structs(library.bounds(ks))
+        for name in with_den:
+            e = library.error_entry(ks[name])
+            kind = 'root' if name.startswith('sqrt') else 'divisor'
+            self.assertEqual(library.denominator(e), kind, name)
+            for t in TYPES:
+                m = members(s[(name, t)])
+                want = exact(e, t)
+                self.assertEqual(set(m), {'proved', 'form', 'denominator'} | set(constant_names(e)), (name, t))
+                self.assertEqual(m['denominator'], f'Denominator::{kind}', (name, t))
+                for c in ('tiny_den', 'tiny_den_computed'):
+                    v = Fraction(literal_value(m[c], t))
+                    self.assertGreaterEqual(v, want[c], (name, t, c))
+                    self.assertLess(Fraction(pred(float(v), t)), want[c], (name, t, c, 'not the smallest'))
+        # tden = 2 for div_2_2 (as the description has it today): 2 eta, exactly a number of each type.
+        e = library.error_entry(ks['div_2_2'])
+        if e['tden'] == '2':
+            self.assertEqual(members(s[('div_2_2', 'double')])['tiny_den'], '0x1p-1073')
+            self.assertEqual(members(s[('div_2_2', 'float')])['tiny_den'], '0x1p-148f')
 
     def test_refusals(self):
         ks = copy.deepcopy(dict(self.ks))
@@ -351,8 +404,13 @@ class Selftest(unittest.TestCase):
                     self.assertTrue(interp.le(env[r[1]], interp.canon(False, int(r[2]), 0)), (fn, r))
                 elif r[0] == 'count':           # zero or at least 1: the self-test takes an integer >= 1
                     self.assertTrue(not env[r[1]][1] and env[r[1]][3] >= 0 and env[r[1]][2] >= 1, (fn, r))
-                elif r in (('format', 'half'), ('format', 'wide')):   # binary64 and binary32 contain 1/2,
-                    pass                                                # and 2p < e_max in both
+                elif r in (('format', 'half'), ('format', 'wide'), ('format', 'roots')):
+                    pass        # binary64 and binary32 contain 1/2, 2p < e_max and emin <= 2 - 2p in both
+                elif r[0] == 'nonzero':         # a divisor: its leading limb (normalized) is not zero
+                    self.assertNotEqual(env[g[r[1]].limbs[0]][2], 0, (fn, r))
+                elif r[0] == 'positive':        # a radicand: its leading limb is positive
+                    v = env[g[r[1]].limbs[0]]
+                    self.assertTrue(v[2] != 0 and not v[1], (fn, r))
                 elif r[0] == 'interval':
                     # Bounds of a nonempty bounded interval: each normalized, the lower one first.
                     lo, hi = ([env[x] for x in g[n].limbs] for n in r[1:])

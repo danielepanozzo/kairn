@@ -439,6 +439,18 @@ inline const Operation operations[] = {
          z *= unverified(o.y);
          put(b, z);
      }},
+    {"e2.div", Kind::rounds, [](Bits& b) { put(b, unverified(o.x) / o.y); }},
+    {"e2.div_limb", Kind::rounds, [](Bits& b) { put(b, unverified(o.x) / double(v_c)); }},
+    {"e2.limb_div", Kind::rounds, [](Bits& b) { put(b, unverified(double(v_c)) / o.x); }},
+    {"e2.div_one_limb", Kind::rounds, [](Bits& b) { put(b, unverified(o.x) / E1(v_c)); }},
+    {"e2.one_limb_div", Kind::rounds, [](Bits& b) { put(b, unverified(E1(v_c)) / o.x); }},
+    {"e2.div_assign", Kind::rounds, [](Bits& b) {
+         E2 z = o.x;
+         z /= unverified(o.y);
+         put(b, z);
+     }},
+    {"e2.recip", Kind::rounds, [](Bits& b) { put(b, kairn::recip(unverified(o.x))); }},
+    {"e2.sqrt", Kind::rounds, [](Bits& b) { put(b, kairn::sqrt(unverified(o.x))); }},
     {"e2.add_fast", Kind::rounds, [](Bits& b) { put(b, kairn::add_fast(unverified(o.x), o.y)); }},
     {"e2.ldexp", Kind::rounds, [](Bits& b) { put(b, kairn::ldexp(unverified(o.x), -5)); }},
     {"e2.half", Kind::rounds, [](Bits& b) { put(b, kairn::half(unverified(o.x))); }},
@@ -452,6 +464,13 @@ inline const Operation operations[] = {
     {"finite.limb_sub", Kind::rounds, [](Bits& b) { put(b, kairn::finite::sub(unverified(double(v_c)), o.x)); }},
     {"finite.mul", Kind::rounds, [](Bits& b) { put(b, kairn::finite::mul(unverified(o.x), o.y)); }},
     {"finite.mul_limb", Kind::rounds, [](Bits& b) { put(b, kairn::finite::mul(unverified(o.x), double(v_c))); }},
+    {"finite.div", Kind::rounds, [](Bits& b) { put(b, kairn::finite::div(unverified(o.x), o.y)); }},
+    {"finite.div_limb", Kind::rounds, [](Bits& b) { put(b, kairn::finite::div(unverified(o.x), double(v_c))); }},
+    {"finite.limb_div", Kind::rounds, [](Bits& b) { put(b, kairn::finite::div(unverified(double(v_c)), o.x)); }},
+    {"finite.div_one_limb", Kind::rounds, [](Bits& b) { put(b, kairn::finite::div(unverified(o.x), E1(v_c))); }},
+    {"finite.one_limb_div", Kind::rounds, [](Bits& b) { put(b, kairn::finite::div(unverified(E1(v_c)), o.x)); }},
+    {"finite.recip", Kind::rounds, [](Bits& b) { put(b, kairn::finite::recip(unverified(o.x))); }},
+    {"finite.sqrt", Kind::rounds, [](Bits& b) { put(b, kairn::finite::sqrt(unverified(o.x))); }},
     {"finite.add_fast", Kind::rounds, [](Bits& b) { put(b, kairn::finite::add_fast(unverified(o.x), o.y)); }},
     {"finite.ldexp", Kind::rounds, [](Bits& b) { put(b, kairn::finite::ldexp(unverified(o.x), 7)); }},
     {"finite.e1_add", Kind::rounds, [](Bits& b) { put(b, kairn::finite::add(unverified(E1(v_a)), E1(v_c))); }},
@@ -558,6 +577,12 @@ inline const Operation operations[] = {
     {"packed2.limb_sub", Kind::rounds, [](Bits& b) { put(b, P1::broadcast(E1(v_c)) - P2::broadcast(o.x)); }},
     {"packed2.mul_limb", Kind::rounds, [](Bits& b) { put(b, P2::broadcast(o.x) * P1::broadcast(E1(v_c))); }},
     {"packed2.ldexp", Kind::rounds, [](Bits& b) { put(b, kairn::ldexp(P2::broadcast(o.x), -2000)); }},
+    {"packed2.div", Kind::rounds, [](Bits& b) { put(b, P2::broadcast(o.x) / P2::broadcast(o.y)); }},
+    {"packed2.limb_div", Kind::rounds, [](Bits& b) { put(b, P1::broadcast(E1(v_c)) / P2::broadcast(o.x)); }},
+    {"packed2.recip", Kind::rounds, [](Bits& b) { put(b, kairn::recip(P2::broadcast(o.y))); }},
+    {"packed2.sqrt", Kind::rounds, [](Bits& b) { put(b, kairn::sqrt(P2::broadcast(o.x))); }},
+    {"packed2.finite_div", Kind::rounds, [](Bits& b) { put(b, kairn::finite::div(P2::broadcast(o.x), P2::broadcast(o.y))); }},
+    {"packed2.finite_sqrt", Kind::rounds, [](Bits& b) { put(b, kairn::finite::sqrt(P2::broadcast(o.x))); }},
     {"packed2.finite_add", Kind::rounds, [](Bits& b) { put(b, kairn::finite::add(P2::broadcast(o.x), P2::broadcast(o.y))); }},
     {"packedf.add", Kind::rounds, [](Bits& b) {
          using F = kairn::Packed<float, 2>;

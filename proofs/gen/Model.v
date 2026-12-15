@@ -1088,6 +1088,40 @@ Definition bv_scale_step_2 (x0 x1 a : R) : R * R :=
   let '(z0, z1) := scale_step_2 x0 x1 ga in
   (z0, z1).
 
+(* div_2_2: JMP17 Alg. 17 (DWDivDW2) with JMP17 Alg. 9 (DWTimesFP3) at its line 2; bound from JMP17 Theorem 7.1. *)
+Definition div_2_2 (x0 x1 y0 y1 : R) : R * R :=
+  let th := rnd (x0 / y0) in
+  let '(rh, rl) := mul_2_1 y0 y1 th in
+  let ph := rnd (x0 - rh) in
+  let dl := rnd (x1 - rl) in
+  let d := rnd (ph + dl) in
+  let tl := rnd (d / y0) in
+  let '(z0, z1) := fast_two_sum th tl in
+  (z0, z1).
+
+(* div_1_2: div_2_2 (JMP17 Alg. 17 with Alg. 9) on (a, 0). *)
+Definition div_1_2 (a y0 y1 : R) : R * R :=
+  let ga := rnd (a + 0) in
+  let '(z0, z1) := div_2_2 ga 0 y0 y1 in
+  (z0, z1).
+
+(* div_2_1: JMP17 Alg. 15 (DWDivFP3); bound 3u^2 from JMP17 Theorem 6.2, proved in MR22. *)
+Definition div_2_1 (x0 x1 a : R) : R * R :=
+  let th := rnd (x0 / a) in
+  let '(ph, pl) := two_prod th a in
+  let dh := rnd (x0 - ph) in
+  let dt := rnd (dh - pl) in
+  let d := rnd (dt + x1) in
+  let tl := rnd (d / a) in
+  let '(z0, z1) := fast_two_sum th tl in
+  (z0, z1).
+
+(* div_2_1_entry: div_2_1 on its guarded scalar (rule R3, the factors of a fused operation). *)
+Definition div_2_1_entry (x0 x1 a : R) : R * R :=
+  let ga := rnd (a + 0) in
+  let '(z0, z1) := div_2_1 x0 x1 ga in
+  (z0, z1).
+
 (* dot_entry_step_2: dot_step_2 on the guarded limbs of the elements (rule R3, the factors of a fused operation); bounds from MR22. *)
 Definition dot_entry_step_2 (s0 s1 x0 x1 y0 y1 : R) : R * R :=
   let gx0 := rnd (x0 + 0) in
@@ -1167,6 +1201,16 @@ Definition sqr_2 (x0 x1 : R) : R * R :=
   let d := rnd (x1 * up_bound_dot_1_2 + 0) in
   let cl2 := rnd (x0 * d + cl1) in
   let '(z0, z1) := fast_two_sum ch cl2 in
+  (z0, z1).
+
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. *)
+Definition sqrt_2 (x0 x1 : R) : R * R :=
+  let sh := rnd (sqrt x0) in
+  let e := rnd (sh * sh + - x0) in
+  let r := rnd (x1 - e) in
+  let h2 := rnd (sh * up_bound_dot_1_2 + 0) in
+  let sl := rnd (r / h2) in
+  let '(z0, z1) := fast_two_sum sh sl in
   (z0, z1).
 
 (* sub_1_2: add_2_1 (JMP17 Alg. 4) on -y and a. *)

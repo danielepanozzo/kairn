@@ -7,8 +7,11 @@ and shares no code with the generator or the library; it reads `gen/claims.json`
 nothing else. The contract it implements is
 [docs/developer/architecture.md](../docs/developer/architecture.md) ("Number formats", "Claims",
 "Claims of the second wave", "Claims of the non-finite layer", "Claims of Milestone 2", "The line
-protocol"), and for the round-up interval
-[docs/developer/design/upward.md](../docs/developer/design/upward.md) ("Claims and the oracle").
+protocol"), for the round-up interval
+[docs/developer/design/upward.md](../docs/developer/design/upward.md) ("Claims and the oracle"),
+and for the division and the square root of two limbs
+[docs/developer/design/divsqrt.md](../docs/developer/design/divsqrt.md) ("Claims", "IEEE-like
+results", "Judging the claims").
 
 Every verdict is decided with Python integers. A limb of a format with smallest subnormal
 $\eta = 2^{q_{\min}}$ is stored as the integer $N$ with value $N\eta$; sums of limbs are integers
@@ -51,8 +54,11 @@ they name, frozen from the claims of 2026-11-20) and `oracle/selftest/claims-enc
 interval and a ball, the set operations of a ball and the conversions of two limbs, with
 `ball_from_interval_2` and `add_2_2`, frozen from the claims of 2026-11-21) and
 `oracle/selftest/claims-upward.json` (the 24 kernels of the round-up interval, written by hand from
-[upward.md](../docs/developer/design/upward.md) before the generator writes their entries), so that
-it does not depend on the generator.
+[upward.md](../docs/developer/design/upward.md) before the generator writes their entries) and
+`oracle/selftest/claims-divsqrt.json` (the five quotients and square root of two limbs and their
+full kernels, written by hand from the tables of
+[divsqrt.md](../docs/developer/design/divsqrt.md), [below](#division-and-square-root)), so that it
+does not depend on the generator.
 
 ## gen
 
@@ -1006,6 +1012,130 @@ the page says, and at least the exact width; no bound of the excess is claimed),
 of a four-limb state into a two-limb one (`upward_to_upward2_4`): each bound must be the exact one
 rounded up to two limbs, $h = \mathrm{RU}(v)$ and then $h + \mathrm{RU}(v - h)$ (`round_up2`), $h$
 alone when it is $\pm\Omega$ or infinite.
+
+### Division and square root
+
+[divsqrt.md](../docs/developer/design/divsqrt.md), "Claims", "IEEE-like results" and "Judging the
+claims (the oracle)" (`divsqrt.py`, with its hooks in `expr.py`, `claims.py`, `check.py` and
+`extended.py`; `gendiv.py` generates the requests and `refdiv.py` holds the reference runner's
+listings). The kernels: the cores `div_2_2` ($x/y$), `div_2_1` and `div_2_1_entry` ($x/a$),
+`div_1_2` ($a/y$) and `sqrt_2` ($\sqrt{x}$), and their full kernels `div_2_2_full`,
+`div_2_1_full`, `div_2_1_full_entry`, `div_1_2_full` and `sqrt_2_full`. What the vocabulary adds:
+
+- **A value with `/` or `sqrt( )`**: `EXPR/NAME`, the quotient by the input NAME of one or two
+  limbs (EXPR without `/` and `sqrt`), or `sqrt(NAME)`. Nothing else with them is read.
+- **`nonzero(NAME)`** and **`positive(NAME)`** (requirements of the finite domain): the value of
+  the group is not zero, is above zero ($-0$ is a zero). A line outside them is invalid. A core
+  must require `nonzero` of its divisor or `positive` of its radicand, and `normalized` of every
+  operand of two limbs; a full kernel takes every operand (`canonical`), the zero divisor and the
+  negative radicand being rows of F5.
+- **`format(roots)`**: $q_{\min} \le 2 - 2p$, the square root of every positive number of the
+  format a normal number. As `format(half)`: in a format without it every line of the kernel is
+  out of scope, counted with the reason `the format does not have roots (format(roots))`, and
+  `gen` refuses the format.
+- **The term $t_{den}\,\eta/|den|$ of an error bound** (fields `tden` and `den` of an `error`
+  entry, form `R`, no condition): $|z - v| \le c\,u^k|v| + t\eta + t_{den}\eta/|den|$, with `den`
+  the leading limb of the divisor (`y0`, or `a` of one limb) or `sqrt( )` of the radicand's
+  (`sqrt(x0)`); each instance then gives `abs_den` $= t_{den}\eta$ beside `rel` and `abs`, and
+  one that disagrees is a claims error.
+- **`extends` with `lead=div` or `lead=sqrt`**: the variant of F2 and F5 below. A condition of
+  `finite_when` may be a quotient by the divisor, $|\mathrm{EXPR}/\mathrm{NAME}| \le 2^{q_{\max}
+  + p + E}$, false where the divisor is zero; `lead=sqrt` has none.
+
+**A quotient** is rational: with $N 2^{e}/D$ the exact value in units of $\eta$ and $Y_0$ the
+divisor's leading limb, $|Z - V| \le \mathrm{rel}\,|V| + T + B/|Y_0|$ is multiplied by the
+denominators and compared exactly, as every other claim.
+
+**A square root** is not. With $S = \sqrt{M}$ the value and $R = \sqrt{M_0}$ the root of the
+leading limb ($M$ and $M_0$ the radicand and its leading limb, integers in units of $\eta$), the
+judge takes, at the scale $2^{-k}\eta$, $a = \lfloor\sqrt{M 4^k}\rfloor$, so that $S$ lies in
+$[a, a+1]\,2^{-k}$ ($a$ alone when $M 4^k$ is a square), and $b$ likewise for $R$. The claim
+holds if $\max(|Z - s_{lo}|, |Z - s_{hi}|) \le \mathrm{rel}\,s_{lo} + T + B/r_{hi}$, every end
+taken where the bound is smallest, and fails if the distance from $Z$ to $[s_{lo}, s_{hi}]$ is
+above $\mathrm{rel}\,s_{hi} + T + B/r_{lo}$, every end where it is largest; both are integer
+comparisons. Otherwise $k$ doubles, from 32 (`FIRST_BITS`) to 16 384 (`MAX_BITS`); a case still
+undecided there is a failure of its own, `error undecided at the scale 2^-16384 eta`, counted as
+`undecided at 2^-16384 eta`, never a pass. Every case is counted with the scale that decided it
+(`decided at 2^-32 eta`, with `, exact square root` when both roots are exact). In practice the
+first scale decides: the selftest finds undecided cases only with the scales cut to $2^{-1}$ to
+$2^{-4}\eta$ (`ds_undecided`).
+
+**Statistics** of an entry with the term: (a) $|err|/(u^k|v|)$ by $D = \lfloor\log_2(u^k|v|
+\min(1, |den|)/\eta)\rfloor$, the distance from where both $\eta$ terms matter ($D \ge p$ where
+they are below $2^{-p}$ of $u^k|v|$); (b) the largest $(|err| - c\,u^k|v| -
+t_{den}\eta/|den|)/\eta$, at most $t$; (c) the largest $(|err| - c\,u^k|v| - t\eta)\,|den|/\eta$,
+at most $t_{den}$. A square root's are taken at the scale that decided it, upper bounds of the
+exact ones within $2^{-k}\eta$.
+
+**The extended domain.** The operands are *ordinary* when the leading limbs are finite and the
+divisor's is not zero (the radicand's above zero); counted as `ordinary: ...`, every other case
+as `not ordinary: ROW`, ROW the row of the page's table (`finite nonzero / +-0`, `0 / 0`,
+`inf / inf`, `finite / inf`, `inf / finite`, `a NaN operand`; `sqrt(+-0)`, `sqrt(negative)`,
+`sqrt(-inf)`, `sqrt(+inf)`, `sqrt(NaN)`). On ordinary operands a finite result has the core's
+claims (F2); every `finite_when` condition holding, the result is finite (F3); a quotient that is
+not finite is (the infinity of the exact quotient's sign, $+0$) (F4), a zero quotient never; a
+square root is finite (F2). Otherwise the result is the canonical form of $t$, the IEEE operation
+on the leading limbs with the signs of zeros as the line writes them: (NaN, NaN), $(\pm\infty, 0)$,
+or a zero $t$ as $(t, 0)$ with its sign judged ($x/{-\infty} = -0$, $\sqrt{-0} = -0$) (F5). F1 is
+the canonical result, as for every full kernel.
+
+Readings chosen where the page leaves a choice:
+
+- F3 and the finiteness of a square root are judged in the formats of the statements
+  (`intervals.statement_format`, architecture.md, "Number formats"); elsewhere a case where they
+  would fail is counted (`finite_when holds in a format of no statement: F3 not claimed`, `a
+  square root that is not finite in a format of no statement: not claimed`) and passes. `F3
+  applies` is counted in every format.
+- The sign of a zero second limb is not judged, as for the other full kernels (the page's table
+  writes $+0$; F5's `canonical_of_zero` fixes $w_1 = +0$ only in its second form); a $-0$ there is
+  counted (`w1 written -0`). The interpreter's runs show it on ordinary operands only, where the
+  core's zeros are not claimed.
+- `format(roots)` is not required of the claim: the oracle judges what the claims state, and the
+  generator's and the fixture's state it.
+- A non-finite result with operands and exact value below $\Omega/4$ is suspicious.
+
+**Strata** (`gendiv.py`, the family of a quotient or a square root, chosen before every other).
+A core's operands satisfy its requirements; the full kernels' are those of the core (ordinary)
+and four more, twice per cycle:
+
+| Stratum | Kernels | Operands |
+|---|---|---|
+| `uniform` | every kernel | random binades, the quotient in range |
+| `exact`, `nearexact` | quotients | $x = qy$ exactly with $q$ of a few bits, and moved by a unit of its last limb |
+| `square`, `nearsquare`, `binade` | square root | $x = s^2$ exactly, moved by a unit, just below and above a power of two |
+| `tiny` | every core | $|x| < 2^{q_{\min} + 2p}$, where the term $t_{den}\eta/|den|$ matters |
+| `subdiv` | quotients | a subnormal divisor |
+| `underflow` | every core | a quotient in the subnormal range; a subnormal radicand |
+| `overflow` | every core | a quotient near $\Omega$, a numerator in the top binade over a divisor near one; the top binades of a radicand |
+| `zero`, `pow2`, `extreme`, `tails` | every core | a zero numerator (a zero second limb of a radicand), powers of two, extreme leading limbs, second limbs at the corners of the normalization |
+| `nonfinite` | full kernels | operands of a finite case replaced by infinities and NaN, zeros of random sign |
+| `special` | full kernels | every row of the page's table, zeros of both signs |
+| `edge` | full kernels | the numerator in the top two binades, $\Omega$ over about one, quotients just below and above $\Omega$ |
+| `threshold` | full quotients | operands at the conditions of `finite_when`, just inside and, a quarter of the time, just outside |
+
+The enumeration of a core is every normalized operand that satisfies the requirements; that of a
+full kernel (`gendiv.DsExhaustiveGen`) gen3's, every canonical operand, the infinities and NaN,
+with $-0$ (and $(-0, 0)$) beside $+0$. `search` searches every kernel (a full kernel on ordinary
+operands, as for the other full kernels); `shrink` keeps a line in the requirements with the
+generator's own test.
+
+**The reference runner** (`refrun`, `refdiv.py`) runs the listings of the page with its own
+rounding of a quotient (the smallest number of the format not below $|a/b|$, the one before it
+and the comparison of the two distances, ties to even, $+\infty$ from $\Omega + \mathrm{ulp}/2$)
+and of a square root ($c$ the smallest number whose square is not below the radicand, $d$ the one
+before, and the side of their midpoint from $(c + d)^2$ against $4x$); the selftest compares both
+with brute force and with the machine (`ds_rounding`). Inside the cores a zero is one zero; the
+fix-ups take $t$ with the signs as written. Its variants plant the faults of `ds_planted`:
+
+| Variant | Kernels | Caught in |
+|---|---|---|
+| `div22-drop-tail`: $r = y\,t_h$ from $y_0$ alone | `div_2_2`, `div_1_2` and their full kernels | the error (F2) |
+| `div21-drop-x1`: $d$ without $x_1$ | `div_2_1`, `div_2_1_entry` and their full kernels | the error (F2) |
+| `sqrt-drop-correction`: $(\sqrt{x_0}, 0)$ | `sqrt_2`, `sqrt_2_full` | the error (F2) |
+| `div-tl-flush`: the correction $t_l$ flushed to zero when it is subnormal | every quotient | the error (F2), on `tiny`, `underflow`, `subdiv` |
+| `full-div-zero-sign`, `full-div-zero-nan`: a zero $t$ written $+0$, or a NaN ($x/\infty$) | the full quotients | F5 |
+| `full-sqrt-zero-sign`: $\sqrt{-0} = +0$ | `sqrt_2_full` | F5 |
+| refrun's `full-no-fixup`, `full-overflow-sign`, `full-nan-to-zero` | the full kernels (`full-overflow-sign` the quotients) | F5, F4, F5 |
 
 ### Statistics
 
@@ -2331,7 +2461,11 @@ M3 Max with `KAIRN_ORACLE_JOBS=4`, 20 of them the nine new tests (76 seconds wit
 the whole selftest 3 065 seconds on the Linux machine with `KAIRN_ORACLE_JOBS=16` under a load of
 about 140 from other jobs, 469 of them the nine new tests, and the 486 mutants (24 of them the
 round-up interval's) about 71 minutes there with `--jobs 24 --fail-fast` and one worker each,
-every one caught. `--only NAMES` runs only the tests
+every one caught. With the eleven tests of the division and the square root (139 tests), on
+2026-12-14: `--quick` 335 seconds on the M3 Max beside a build (about 25 of them the eleven), the
+whole selftest 1 307 seconds there with `KAIRN_ORACLE_JOBS=8` beside other jobs (61 of them the
+eleven); their 32 mutants, each run against the eleven tests alone (a failure there fails the
+selftest), every one caught. `--only NAMES` runs only the tests
 named (comma-separated), `--skip NAMES` all but those, `--last NAMES` runs those after the others
 and `--fail-fast` stops at the first failing test; a name that is not a test's is an error.
 ctest's full tier runs it in two parts: `--quick` with `--skip` for the six enumerations of toy
@@ -2406,7 +2540,13 @@ accepted, `upward()` not checked, `when` accepted over stored pairs, `certain` a
 stored pair as two bounds, a number that is not finite read as a point or a finite one as the whole
 line or not a bounded operand, `same_set`'s members or emptiness not compared, a malformed claim
 accepted, a stratum or an enumeration without what it is for, the reference runner's rounding
-toward zero) and requires
+toward zero; for the division and the square root, the term $t_{den}\eta/|den|$ left out or over
+the whole divisor or radicand, the square root's tests at the wrong end of an interval, an
+undecided case passed, `nonzero`, `positive` or `format(roots)` not checked, `abs_den` not compared
+with `tden`, a row of the table or the sign of a zero misread, a zero divisor read as ordinary, an
+overflow of the numerator's sign, F3 judged everywhere or nowhere, a condition of `finite_when` one
+binade high, a square root that is not finite accepted, a zero radicand or no $-0$ in an
+enumeration, a stratum aimed elsewhere, the reference runner's ties) and requires
 `selftest --quick` to fail on the copy. With
 `--fail-fast` each copy's selftest stops at its first failing test and runs the longest tests
 (`LONG` in `mutants.py`) last (`selftest --fail-fast --last NAMES`), so a mutant is caught in
@@ -2540,6 +2680,17 @@ follows from both parts being canonical.
 | `up_judge_s1` | one of 63 hand-written lines of the 18 exact operations of one limb of stage S1 (`claims-upward-s1.json`, their entries as the generator wrote them: `abs`, `min`, `max`, the integer roundings, `sqr`, `width`, the magnitude, the mignitude, the tests and the order relations) judged otherwise than worked out by hand from the definitions of IEEE 1788: right answers in either spelling of a zero passing, each wrong one failing, a lane $-\infty$ invalid |
 | `up_gen` | case $i$ alone not case $i$ of its run, a seed not mattering, an invalid case, a stratum of the header without a case, a stratum whose cases have what it is for in fewer than three quarters (the empty set, the whole line, a half-line, a point, a zero bound, a bound near $\Omega$, a subnormal bound, lanes crossing near zero, a zero against an infinity, products about $P$, a special number), zeros of one sign only, in every kernel in `binary64` and `fp:4:-6:1`; the generator's, the checker's and the definitions' readings of `upward()` disagreeing on a pair of lanes of three tiny formats; an enumeration's size other than the definition's count; a restriction dropping NaN, $+\infty$ or the empty set |
 | `up_merging` | the merge of the summaries of two halves of streams of six kernels of the round-up interval differs from the whole |
+| `ds_claims_reading` | the fixture of the division and the square root (`claims-divsqrt.json`) unreadable, its instances other than its constants, a core not read as a quotient or a square root, a full kernel not linked to its core; 23 malformed variants not set aside with their reasons and with nothing but the kernel and its full kernel (`den` a limb of the numerator, the divisor's second limb, `sqrt( )` of a quotient's, of no input, without `sqrt` for a root; `tden` without `den` and the converse, `tden` negative; `nonzero` or `positive` of the divisor or radicand missing, listed twice, or in the extended domain; a quotient of a quotient, a divisor that is not a name, a square root in a product; an error of form `A`; an instance's `abs_den` other than $t_{den}\eta$ or missing; `finite_when` with `lead=sqrt`, operands out of order, `lead=sqrt` of a quotient, a condition over another quotient; a full kernel without its core's `format(roots)`) |
+| `ds_boundary` | a verdict other than the definition's (Fractions, or 120-digit decimals for a square root) on every normalized output pair near the exact value of operands of every stratum, on both sides of the bound, for every core in `fp:4:-6:1`, `fp:5:-8:1` or `fp:7:-12:1` |
+| `ds_undecided` | with the square root's scales cut to one ($2^{-1}$, $2^{-2}$, $2^{-4}\eta$), an undecided case passed or without its reason, or a decided one judged otherwise than the definition, for the page's claim and two of larger constants ($c = 4096$; $t_{den} = 64$), where each end of the intervals must be taken on its own side; at the default scales a case undecided or judged otherwise |
+| `ds_tden` | hand-written `binary64` lines where $t_{den}\eta/|den|$ is the largest term (each quotient by $2^{-10}$ of a subnormal numerator, the square root of $\eta$) judged otherwise than worked out by hand, the error at the bound passing and one more step failing; an exact square root decided at another scale; the statistics (b) and (c) other than about $t$ and $t_{den}$ |
+| `ds_requirements` | a line with a zero divisor or a radicand not positive not invalid; `sqrt_2` in a format without `format(roots)` not out of scope with its reason, or generated |
+| `ds_special_values` | every row of the page's table, with zeros of both signs, judged otherwise than the table, or a wrong result of the row (another sign, a NaN, a finite number, a $-0$ for a $+0$) not failing F1 or F5; the reference runner's results other than the table's; a second limb written $-0$ not counted |
+| `ds_overflow` | hand-written lines of F2, F3 and F4 judged otherwise: an overflow inside `finite_when`, of the wrong sign, of a zero quotient; F3 counted but not judged in `fp:7:-7:0`, a format of no statement |
+| `ds_rounding` | the reference runner's quotient or square root other than a brute-force search over the numbers of three toy formats, or than the machine's in `binary64` |
+| `ds_random_streams` | the reference runner failing a case, an invalid or suspicious case, a stratum without a case, in `binary64`, `binary32` and a toy format of the statements; a row of the table not met by `special`, `threshold` all inside or all outside `finite_when`; `tiny` above $2^{q_{\min}+2p}$, `subdiv` without subnormal divisors |
+| `ds_exhaustive` | the enumerations (`fp:4:-6:1` for the quotients by a number, `fp:5:-8:1` for the square root, restricted ones of `fp:7:-12:1` for the quotients by a pair; the full kernels with $-0$, the infinities and NaN) other than a brute-force count, or a case of them that the reference runner fails, or a row of the table not met |
+| `ds_planted` | a planted fault (`refrun` variants of [the division and the square root](#division-and-square-root) and three of the full kernels') not caught in the kernels it changes in `binary64` and `binary32`, caught in a statement it is not about, or flagged in a kernel it does not change |
 
 The Ball kernels of the non-finite layer run with the second radius design in these tests (the
 design their IEEE-model statements are proved with); the second wave's tests run the first.

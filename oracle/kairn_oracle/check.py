@@ -14,6 +14,7 @@ from fractions import Fraction
 from . import bvec as BV
 from . import cexpr as CX
 from . import directed as D
+from . import divsqrt as DS
 from . import expr as EX
 from . import extended as XT
 from . import fmt as F
@@ -436,11 +437,14 @@ def value_terms(tree):
 def format_has(fmt, prop):
     """format(PROPERTY): half, the format contains 1/2, eta <= 1/2; wide, 2p < emax for the
     overflow threshold 2^emax = 2^(qmax + p), that is qmax > p (architecture.md, "Claims of the
-    exact operations": the integer roundings of two limbs)."""
+    exact operations": the integer roundings of two limbs); roots, q_min <= 2 - 2p, the square
+    root of every positive number of the format is a normal number (divsqrt.md)."""
     if prop == "half":
         return fmt.qmin <= -1
     if prop == "wide":
         return fmt.qmax > fmt.p
+    if prop == "roots":
+        return fmt.qmin <= 2 - 2 * fmt.p
     raise ClaimsError("unknown format property %r" % prop)
 
 
@@ -469,8 +473,11 @@ class Plan:
         limb_slots = [i for i in range(self.n_out) if i not in self.out_masks]
         self.lead = limb_slots[0] if limb_slots else None
         # The exact value is the integer value_fn(x) times 2^sv: sv is q for sums of limbs and
-        # 2q for products of two (a product of three would be 3q).
-        if kernel.value_tree is not None:
+        # 2q for products of two (a product of three would be 3q).  A quotient or a square root
+        # has no such value: divsqrt.py judges it (self.ds).
+        if getattr(kernel, "divsqrt", None) is not None:
+            self.value_fn, self.sv = None, q
+        elif kernel.value_tree is not None:
             src, self.sv = EX.compile_tree(kernel.value_tree, self._leaf)
             self.value_fn = EX.make_function(["x"], src)
         else:
@@ -480,7 +487,8 @@ class Plan:
         self.sh_val = self.sv - self.sc
         self.in_scope = ignore_min_precision or fmt.p >= kernel.min_precision
         # format(half): a format that does not contain 1/2 is outside the claims, whatever the
-        # precision (--ignore-min-precision does not bring it in).
+        # precision (--ignore-min-precision does not bring it in); so is, for the square root, a
+        # format without format(roots).
         self.format_missing = [r for r in getattr(kernel, "format_requires", ())
                                if not format_has(fmt, r)]
         if self.format_missing:
@@ -513,6 +521,8 @@ class Plan:
         self.uppers = [e for e in kernel.ensures if e.kind == "upper" and e.cond is None
                        and not getattr(e, "bv", False)]
         self.balls = None
+        # A quotient or a square root (divsqrt.py).
+        self.ds = DS.DsPlan(self) if getattr(kernel, "divsqrt", None) is not None else None
         # The kernels of the bounds (every entry under a mask): unit(K) and tiny(K) of the kernels
         # their expressions name, and the count whose classes the statistics give.
         self.units = {}
@@ -564,6 +574,9 @@ class Plan:
                     c["exact"] = self._exact_conditions(e)
                 if getattr(e, "exact_flag", None):
                     c.update(BV.plan_exact_flag(self, e))
+                if self.ds is not None:
+                    # rel, t and tden eta / |den| of a quotient or a square root (divsqrt.py).
+                    DS.plan_entry(self, e, c)
             elif e.kind == "rounded":
                 c["mode"] = e.mode
                 c["when"] = e.when
@@ -986,6 +999,14 @@ class Checker:
             elif r[0] == "at_most":
                 if BV.at_most_violated(r, x):
                     return "requires at_most(%s, %d)" % (r[1], r[3])
+            elif r[0] == "nonzero":
+                lo, hi = r[2]
+                if sum(x[lo:hi]) == 0:
+                    return "requires nonzero(%s)" % r[1]
+            elif r[0] == "positive":
+                lo, hi = r[2]
+                if sum(x[lo:hi]) <= 0:
+                    return "requires positive(%s)" % r[1]
             else:
                 (alo, ahi), (blo, bhi) = r[2], r[3]
                 if abs(sum(x[alo:ahi])) < abs(sum(x[blo:bhi])):
@@ -999,6 +1020,9 @@ class Checker:
         beyond, small) for a case outside the statements (a non-finite output, in its leading limb
         or a lower one only, or an exact result beyond Omega), small when it is suspicious; or
         ("judged", reasons), the reasons of the failures of the entries."""
+        if pl.ds is not None:
+            # A quotient or a square root (divsqrt.py).
+            return DS.verdict(self, pl, ents, x, z, line)
         fmt = pl.fmt
         V = pl.value_fn(x) if pl.value_fn is not None else None
         # A rounding whose exact result in unbounded range is beyond Omega is outside the
@@ -1570,15 +1594,22 @@ def report(summary, out=sys.stdout, far=None, fail_on_suspicious=False, expect_v
                                                                _short(frac_str(es.max_ratio))))
                 w("      %s" % es.max_ratio_case)
             a = es.observed_a(farv) if farv is not None else None
-            w("    (a) largest |err|/(u^k rho) where u^k rho >= 2^%s eta: %s" % (
-                farv, "no such case" if a is None else "%s = %s" % (frac_dec(a[0]),
-                                                                   _short(frac_str(a[0])))))
+            # With the term tden eta/|den| of a quotient or a square root (divsqrt.py) the
+            # distance D is from where both eta terms matter, and (b) leaves out that term.
+            den = ", tden=" in es.label
+            w("    (a) largest |err|/(u^k rho) where u^k rho%s >= 2^%s eta: %s" % (
+                " min(1, |den|)" if den else "", farv,
+                "no such case" if a is None else "%s = %s" % (frac_dec(a[0]),
+                                                             _short(frac_str(a[0])))))
             if a is not None:
                 w("      %s" % a[1])
             if es.b_max is not None:
-                w("    (b) largest (|err| - c u^k rho)/eta: %s = %s at" % (
+                w("    %s: %s = %s at" % (
+                    DS.B_LABEL if den else "(b) largest (|err| - c u^k rho)/eta",
                     frac_dec(es.b_max), _short(frac_str(es.b_max))))
                 w("      %s" % es.b_case)
+            if es.counts or es.maxima or es.minima:
+                _report_counts(w, es)
             if verbose and es.profile:
                 w("    profile of (a) by D = floor(log2(u^k rho/eta)):")
                 for d, v in sorted(es.profile.items()):

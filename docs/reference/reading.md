@@ -27,6 +27,24 @@ value: $c\,u^k$ is relative to the result (with $k = 2$ for two limbs, so about 
 `double`), and $t\,\eta$ is an absolute term that only matters when the result is near the
 underflow range.
 
+The quotients and the square root have a third term, $t_{\mathrm{den}}\,\eta / \lvert d\rvert$,
+with $d$ the *denominator*: the leading limb of the divisor ($y_0$, or the limb $a$) for a
+quotient, $\sqrt{x_0}$ for a square root. Inside each algorithm a remainder is computed whose
+rounding error is lost when it falls below $\eta$, and the last step divides it by $d$, so this
+term is not an artefact of the proof ([the design](../developer/design/divsqrt.md#claims) has an
+example). Relative to the result it is about $\eta / \lvert x\rvert$, $x$ the dividend or the
+operand of the square root: it is larger than the relative term only when $\lvert x\rvert$ is
+below about $2^{-968}$ for `double` and $2^{-101}$ for `float`. `kairn::traits` exports its factor
+as `tiny_den` and says which $d$ it divides by in `denominator`
+([below](#the-parts-of-a-page), "Guarantees").
+
+A full kernel of a quotient or a square root calls its operands **ordinary** when the statement
+about the core applies to them: for a quotient, the leading limbs of both operands are finite and
+the divisor's is not zero; for a square root, the leading limb is finite and positive. With
+ordinary operands the result is the core's (or an infinity, for a quotient that overflows); with
+others it is what `T` gives for the leading limbs, made canonical: a zero divisor gives an infinity
+or a NaN, an infinite divisor a zero, a negative operand of the square root a NaN.
+
 For infinite and NaN operands
 ([IEEE-like results](../developer/design/milestone1.md#ieee-like-results)):
 
@@ -82,8 +100,11 @@ operand it does not constrain may be any value of `T`.
 **Guarantees.** The statement, then its constants. For a bound, the table gives $c\,u^k$ and
 $t\,\eta$ for `double` and `float`, exactly and approximately, and the constants that
 `kairn::traits` exports: the same numbers rounded up to `T`, and the bound relative to the computed
-value instead of the exact one (what a running error analysis needs). Last, the smallest precision
-for which the statement is proved.
+value instead of the exact one (what a running error analysis needs). For a quotient or a square
+root the table also gives $t_{\mathrm{den}}\,\eta$ and the traits' `tiny_den`, `tiny_den_computed`
+and `denominator` (`BoundDenominator::divisor` or `BoundDenominator::root`); for every other
+operation `tiny_den` is 0 and `denominator` is `BoundDenominator::none`. Last, the smallest
+precision for which the statement is proved.
 
 **Status.** *Proved*, with the theorem's name and its file, and the audit file that prints the
 axioms its proof depends on; or *UNVERIFIED*, marked at the top of the page (below). Each

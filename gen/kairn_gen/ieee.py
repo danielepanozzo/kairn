@@ -4,26 +4,32 @@ The IEEE model defines each kernel over Flocq's binary_float prec emax, with the
 proofs/theories/IeeeOperations.v (Bplus, Bfma, Bmult, ... rounded to nearest, ties to even), which are
 not kernel-specific and are imported, not printed. The section declares the same variables, in
 the same order, as IeeeOperations.v's: prec, emax, the two instances Flocq needs, and one NaN-choice
-function per operation (nan_plus, nan_minus, nan_opp, nan_abs, nan_fma, nan_mult) and the NaN of
-`const nan` (nan_const). Closing the section abstracts each definition over the variables it uses,
-in that order: that is the list of binders of every statement. A kernel with an operation the IEEE
-model has not (fnma, muladd, mul: no kernel of gen/kernels) is left out. After the section come
-the kernels with a statement of the finite domain (below), and their callees, as straight-line
-programs of Program.v.
+function per operation (nan_plus, nan_minus, nan_opp, nan_abs, nan_fma, nan_mult, nan_div,
+nan_sqrt) and the NaN of `const nan` (nan_const). Closing the section abstracts each definition
+over the variables it uses, in that order: that is the list of binders of every statement. A kernel
+with an operation the IEEE model has not (fnma, muladd, mul: no kernel of gen/kernels) is left out.
+After the section come the kernels with a statement of the finite domain (below), and their
+callees, as straight-line programs of Program.v, those that are (no quotient or square root is).
 
 The statements are printed from the claims in the shapes described in
 proofs/theories/IeeeVocabulary.v, whose vocabulary (finite, val, ieee_emin, nan2, canonical_2, xval,
 xround, ball_1, in_ball_1, ...) is imported from there:
-- a kernel of the extended domain has one statement: F1 to F5 for a full kernel (extends); B1 to B3,
-  B4 when the claim has finite_when conditions, and containment for a ball (encloses); represents
-  (the constructors, neg_2, abs_2, for which it implies their normalized and exact error) and
-  makes_ball; and, for the other kernels that need no fix-up, their claims read over extended real
-  numbers. It is named K_spec when the kernel has no real-model statement, K_ieee_spec otherwise;
+- a kernel of the extended domain has one statement: F1 to F5 for a full kernel (extends), in their
+  variant for a quotient or a square root (lead div, sqrt: the test of the operands, which takes in
+  a nonzero divisor or a positive radicand, is a hypothesis of F2; F5 says canonical_of_zero; a
+  square root has no F3 and F4); B1 to B3, B4 when the claim has finite_when conditions, and
+  containment for a ball (encloses); represents (the constructors, neg_2, abs_2, for which it
+  implies their normalized and exact error) and makes_ball; and, for the other kernels that need no
+  fix-up, their claims read over extended real numbers. It is named K_spec when the kernel has no
+  real-model statement, K_ieee_spec otherwise;
 - a kernel of the finite domain has the statements its description asks for (`ieee:` spec,
   bridge; `ieee_finite:`, `ieee_finite_result:` thresholds): K_ieee_spec (finite operands and a
   finite output limb 0 give the claims), K_ieee_bridge_spec (every value of its program is finite
   and the outputs are those of the real model), K_ieee_finite_spec and
-  K_ieee_finite_result_spec (under a threshold every value is finite).
+  K_ieee_finite_result_spec (under a threshold every value is finite). A quotient or a square root
+  is no program of Program.v: its threshold statements are about its outputs alone, and it has no
+  bridge; `ieee_finite: always` prints K_ieee_finite_spec with no threshold. An error bound of a
+  quotient or a square root has the term tden eta / |den| of the real model.
 
 Like the real-model printer, this one is trusted. Before the hand-written drafts of this
 model were retired, a Rocq file checked by conversion alone that what it prints was the drafts'
@@ -39,12 +45,13 @@ HEADER = rocq.HEADER
 
 # The NaN-choice variables of the section, in order, and their types in the statements.
 NANS = (('nan_plus', 'nan2'), ('nan_minus', 'nan2'), ('nan_opp', 'nan1'), ('nan_abs', 'nan1'),
-        ('nan_fma', 'nan3'), ('nan_mult', 'nan2'), ('nan_const', None))
+        ('nan_fma', 'nan3'), ('nan_mult', 'nan2'), ('nan_div', 'nan2'), ('nan_sqrt', 'nan1'),
+        ('nan_const', None))
 CONST_NAN_TYPE = '{x : binary_float prec emax | is_nan prec emax x = true}'
 # The NaN-choice variables each operation of IeeeOperations.v takes.
 OP_NANS = {'add': ('nan_plus',), 'sub': ('nan_minus',), 'neg': ('nan_opp',), 'abs': ('nan_abs',),
            'fma': ('nan_fma',), 'fms': ('nan_opp', 'nan_fma'), 'prod': ('nan_fma',),
-           'times_inf': ('nan_mult',), 'guard': ('nan_plus',)}
+           'times_inf': ('nan_mult',), 'guard': ('nan_plus',), 'div': ('nan_div',), 'sqrt': ('nan_sqrt',)}
 # Each operation as a term of the IEEE model, over the section's local notations.
 SPELL = {
     'add': 'add {0} {1}', 'sub': 'sub {0} {1}', 'neg': 'neg {0}', 'abs': 'abs {0}',
@@ -52,7 +59,7 @@ SPELL = {
     'times_inf': 'times_inf {0}', 'lt': 'lt {0} {1}', 'le': 'le {0} {1}', 'eq': 'eq {0} {1}',
     'and': 'andb {0} {1}', 'or': 'orb {0} {1}', 'not': 'negb {0}',
     'select': 'if {0} then {1} else {2}', 'succ': 'succ {0}', 'pred': 'pred {0}', 'copy': '{0}',
-    'guard': 'guard {0}',
+    'guard': 'guard {0}', 'div': 'div {0} {1}', 'sqrt': 'sqrt {0}',
 }
 # The operations a straight-line program of Program.v has (Kairn.Program.instr).
 INSTR = {'add': 'Iadd', 'sub': 'Isub', 'neg': 'Ineg', 'fma': 'Ifma', 'fms': 'Ifms', 'prod': 'Iprod',
@@ -207,7 +214,8 @@ def has_program(k, kernels):
 
 def program_kernels(kernels):
     """The kernels printed as programs: those with an IEEE-model statement of the finite domain
-    (ieee:, ieee_finite:, ieee_finite_result:), and the kernels they call, in order."""
+    (ieee:, ieee_finite:, ieee_finite_result:), and the kernels they call, in order; of these,
+    those that are programs (a quotient or a square root is not one)."""
     wanted = set()
 
     def visit(k):
@@ -217,7 +225,7 @@ def program_kernels(kernels):
                 if st.is_call:
                     visit(kernels[st.op])
     for k in kernels.values():
-        if k.ieee or k.ieee_finite or k.ieee_finite_result:
+        if k.ieee or k.ieee_finite or k.ieee_finite_always or k.ieee_finite_result:
             visit(k)
     return [k for k in kernels.values() if k.name in wanted and has_program(k, kernels)]
 
@@ -257,6 +265,8 @@ def model(kernels):
              'Variable nan_abs : float -> nan_of.',
              'Variable nan_fma : float -> float -> float -> nan_of.',
              'Variable nan_mult : float -> float -> nan_of.',
+             'Variable nan_div : float -> float -> nan_of.',
+             'Variable nan_sqrt : float -> nan_of.',
              'Variable nan_const : nan_of.',
              '',
              '(* The operations of IeeeOperations.v, applied to the variables of this section. *)',
@@ -277,6 +287,8 @@ def model(kernels):
              'Local Notation succ := (IeeeOperations.succ prec emax).',
              'Local Notation pred := (IeeeOperations.pred prec emax).',
              'Local Notation guard := (IeeeOperations.guard prec emax nan_plus).',
+             'Local Notation div := (IeeeOperations.div prec emax nan_div).',
+             'Local Notation sqrt := (IeeeOperations.sqrt prec emax nan_sqrt).',
              'Local Notation const_of := (IeeeOperations.const_of prec emax).']
     done = set()
     for name, rname in sorted(cnames.items(), key=lambda kv: kv[1]):
@@ -391,6 +403,14 @@ def _normalized_ieee(limbs, k=None):
     return f'normalized_{len(limbs)} {EMIN} prec ' + ' '.join(f'(val {v})' for v in limbs)
 
 
+def _den(text):
+    """The divisor of the term tden eta / den of an error entry over the IEEE model, as
+    rocq._den writes it over the real one: |val a| for the limb a of an input, sqrt (val a) for
+    sqrt(a)."""
+    m = re.fullmatch(r'sqrt\(([a-z][a-z0-9_]*)\)', text)
+    return f'sqrt (val {m.group(1)})' if m else f'Rabs (val {text})'
+
+
 def _claim(e, k, t, outs):
     """One ensures entry of a kernel's real-model claims, over the IEEE model, with the output
     groups `outs` (name -> limbs, the core's names mapped to the full kernel's)."""
@@ -404,7 +424,7 @@ def _claim(e, k, t, outs):
         limbs = outs[e['of']]
         c, tt = expr.parse(e['c']), expr.parse(e['t'])
         zero = ('int', 0)
-        if c == zero and tt == zero:
+        if c == zero and tt == zero and 'tden' not in e:
             bound = f'{_val_sum(limbs)} = {value}'
         else:
             if e['form'] == 'R':
@@ -421,6 +441,9 @@ def _claim(e, k, t, outs):
                 terms.append(f'{rocq._term(c, lambda n: "u prec")} * u prec ^ {e["k"]} * {rho}')
             if tt != zero:
                 terms.append(f'{rocq._term(tt, None)} * eta {EMIN}')
+            if 'tden' in e:
+                # A quotient or a square root: tden eta / |den|, as in the real model.
+                terms.append(f'{rocq._term(expr.parse(e["tden"]), None)} * eta {EMIN} / {_den(e["den"])}')
             bound = f'Rabs ({_val_sum(limbs)} - {value}) <= {" + ".join(terms)}'
         if e['when'] == 'product_large':
             bound = (f'(({value} = 0 \\/ bpow radix2 (2 * prec - 1) * eta {EMIN} <= Rabs {value}) ->'
@@ -506,6 +529,12 @@ def _requires_finite(k, t):
             lines.append(f'  0 <= val {r[1]} ->')
         elif r[0] == 'count':
             lines.append(f'  (val {r[1]} = 0 \\/ 1 <= val {r[1]}) ->')
+        elif r[0] == 'nonzero':
+            lines.append(f'  {_val_sum(t.ins[r[1]].limbs)} <> 0 ->')
+        elif r[0] == 'positive':
+            lines.append(f'  0 < {_val_sum(t.ins[r[1]].limbs)} ->')
+        elif r[0] == 'format' and r[1] == 'roots':
+            lines.append(f'  ({EMIN[1:-1]} <= 2 - 2 * prec)%Z ->')
         else:
             raise PrintError(f'kernel {k.name}: no finite reading of {r[0]}')
     return lines
@@ -595,11 +624,17 @@ def _bridge_spec(k, kernels):
 
 
 def _threshold_spec(k, kernels, conditions, suffix):
+    """Under the threshold (the conditions; none for `ieee_finite: always`), every value of the
+    kernel's straight-line program and every output is finite; of a kernel that is not such a
+    program (a quotient or a square root: Program.v has no instruction for them), every output."""
     t = _Terms(k)
-    lines = _head(k, _all_nans()) + _requires_finite(k, t)
+    program = has_program(k, kernels)
+    lines = _head(k, _all_nans() if program else _used_nans(k, kernels)) + _requires_finite(k, t)
     lines += [f'  {_condition(c, t)} ->' for c in conditions]
     out = k.output_limbs
-    lines += [_run(k) + ' /\\', _let(k, kernels), '  ' + ' /\\ '.join(f'finite {v}' for v in out) + '.']
+    if program:
+        lines.append(_run(k) + ' /\\')
+    lines += [_let(k, kernels), '  ' + ' /\\ '.join(f'finite {v}' for v in out) + '.']
     return _statement(f'{k.name}_ieee_{suffix}_spec', _comment(k), lines)
 
 
@@ -626,6 +661,8 @@ def _hyps_extended(k, t):
             # The numbers below half the gap at the largest finite number that are at least a quarter
             # of it are integers (binary32 and binary64; not binary16).
             lines.append('  (2 * prec < emax)%Z ->')
+        elif r[0] == 'format' and r[1] == 'roots':
+            lines.append(f'  ({EMIN[1:-1]} <= 2 - 2 * prec)%Z ->')
         else:
             raise PrintError(f'kernel {k.name}: no extended reading of {r[0]}')
     return lines
@@ -637,7 +674,8 @@ def _ieee_op(op, args):
 
 
 def _full_spec(k, kernels, e):
-    """F1 to F5 of milestone1.md for a full kernel (extends)."""
+    """F1 to F5 of milestone1.md for a full kernel (extends); for a quotient or a square root
+    (lead div, sqrt), their variant (_quotient_or_root)."""
     core = kernels[e['core']]
     t = _Terms(k)
     nans = _used_nans(k, kernels)
@@ -657,10 +695,14 @@ def _full_spec(k, kernels, e):
     assumed = {r[1] for r in k.requires if r[0] == 'power_of_two'}
     leads = [g.limbs[0] for g in k.inputs if g.name not in assumed]
     outs = {core.outputs[0].name: w}
-    f2 = [f'finite {v}' for v in k.input_limbs if v not in assumed] + [f'finite {v}' for v in w[1:]]
-    f2 += [_claim(c, core, _Terms(core), outs) for c in core.ensures]
-    fin = ' -> '.join(f'finite {v}' for v in leads)
+    claims = [_claim(c, core, _Terms(core), outs) for c in core.ensures]
     lines.append(f'  canonical_2 {" ".join(w)} /\\')
+    if e['lead'] in ('div', 'sqrt'):
+        lines += _quotient_or_root(k, e, t, w, leads, claims)
+        return _statement(f'{k.name}_spec', _comment(k), lines)
+    f2 = [f'finite {v}' for v in k.input_limbs if v not in assumed] + [f'finite {v}' for v in w[1:]]
+    f2 += claims
+    fin = ' -> '.join(f'finite {v}' for v in leads)
     lines.append(f'  (finite {w[0]} ->\n   ' + ' /\\\n   '.join(f2) + ') /\\')
     conds = [_condition(c, t) for c in e['finite_when']]
     lines.append(f'  ({fin} ->\n   ' + ' ->\n   '.join(conds + [f'finite {w[0]}']) + ') /\\')
@@ -670,6 +712,38 @@ def _full_spec(k, kernels, e):
     notfin = f'~ ({conj})' if len(leads) > 1 else f'~ finite {leads[0]}'
     lines.append(f'  ({notfin} -> canonical_of t {" ".join(w)}).')
     return _statement(f'{k.name}_spec', _comment(k), lines)
+
+
+def _quotient_or_root(k, e, t, w, leads, claims):
+    """F2 to F5 of a full quotient or square root, the variant of milestone1.md ("Statement of a
+    full kernel, in the IEEE model"), after F1. The test of the operands, opok, is that the leading
+    limbs are finite and the divisor's is not zero (a square root: the radicand's is positive). It
+    is a hypothesis of F2, which concludes that the other limbs are finite: a finite w0 also comes
+    from an infinite divisor (x / inf is a zero). F5 says canonical_of_zero: t can be a zero there
+    (x / inf, sqrt(-0) = -0). A square root has no F3 and F4, and its F2 concludes that w0 is
+    finite: the square root of a finite positive number is."""
+    if len(leads) != (2 if e['lead'] == 'div' else 1):
+        raise PrintError(f'kernel {k.name}: lead={e["lead"]} with {len(leads)} operands')
+    if e['lead'] == 'div':
+        tests = [f'finite {leads[0]}', f'finite {leads[1]}', f'val {leads[1]} <> 0']
+    else:
+        tests = [f'finite {leads[0]}', f'0 < val {leads[0]}']
+    opok = ' -> '.join(tests)
+    others = [f'finite {v}' for v in k.input_limbs if v not in leads]
+    lines = []
+    if e['lead'] == 'div':
+        f2 = others + [f'finite {v}' for v in w[1:]] + claims
+        lines.append(f'  ({opok} -> finite {w[0]} ->\n   ' + ' /\\\n   '.join(f2) + ') /\\')
+        conds = [_condition(c, t) for c in e['finite_when']]
+        lines.append(f'  ({opok} ->\n   ' + ' ->\n   '.join(conds + [f'finite {w[0]}']) + ') /\\')
+        lines.append(f'  ({opok} -> ~ finite {w[0]} ->\n   {w[0]} = infinity prec emax (Rlt_bool {t.value()} 0) /\\ '
+                     f'{w[1]} = pos_zero prec emax) /\\')
+    else:
+        f2 = others + [f'finite {v}' for v in w] + claims
+        lines.append(f'  ({opok} ->\n   ' + ' /\\\n   '.join(f2) + ') /\\')
+    conj = ' /\\ '.join(tests)
+    lines.append(f'  (~ ({conj}) -> canonical_of_zero t {" ".join(w)}).')
+    return lines
 
 
 def _ball_args(limbs, r):
@@ -1685,7 +1759,7 @@ def statement_names(k):
         out.append(f'{k.name}_ieee_bridge_spec')
     if 'spec' in k.ieee:
         out.append(f'{k.name}_ieee_spec')
-    if k.ieee_finite:
+    if k.ieee_finite or k.ieee_finite_always:
         out.append(f'{k.name}_ieee_finite_spec')
     if k.ieee_finite_result:
         out.append(f'{k.name}_ieee_finite_result_spec')
@@ -1733,7 +1807,8 @@ def kernel_statements(k, kernels):
         out.append(_bridge_spec(k, kernels))
     if 'spec' in k.ieee:
         out.append(_finite_ieee_spec(k, kernels))
-    if k.ieee_finite:
+    if k.ieee_finite or k.ieee_finite_always:
+        # With `ieee_finite: always` the list of conditions is empty: no threshold.
         out.append(_threshold_spec(k, kernels, k.ieee_finite, 'finite'))
     if k.ieee_finite_result:
         out.append(_threshold_spec(k, kernels, k.ieee_finite_result, 'finite_result'))
@@ -1981,7 +2056,7 @@ def with_model(kernels):
         ('nan_plus', 'float -> float -> nan_of'), ('nan_minus', 'float -> float -> nan_of'),
         ('nan_opp', 'float -> nan_of'), ('nan_abs', 'float -> nan_of'),
         ('nan_fma', 'float -> float -> float -> nan_of'), ('nan_mult', 'float -> float -> nan_of'),
-        ('nan_const', 'nan_of'))]
+        ('nan_div', 'float -> float -> nan_of'), ('nan_sqrt', 'float -> nan_of'), ('nan_const', 'nan_of'))]
     lines += ['',
               '(* The operations of IeeeOperations.v, applied to the variables of this section, as in',
               '   IeeeModel.v, but for prod, guard and times_inf, which the listings take as arguments. *)',
@@ -1999,6 +2074,8 @@ def with_model(kernels):
               'Local Notation eq := (IeeeOperations.eq prec emax).',
               'Local Notation succ := (IeeeOperations.succ prec emax).',
               'Local Notation pred := (IeeeOperations.pred prec emax).',
+              'Local Notation div := (IeeeOperations.div prec emax nan_div).',
+              'Local Notation sqrt := (IeeeOperations.sqrt prec emax nan_sqrt).',
               '',
               '(* The three operations in constant evaluation, as the C++ of a kernel constexpr without',
               '   a variant computes them under __builtin_is_constant_evaluated() (cpp.py, SPELL_PLAIN):',
@@ -2230,7 +2307,7 @@ def fold_model(kernels):
         ('nan_plus', 'float -> float -> nan_of'), ('nan_minus', 'float -> float -> nan_of'),
         ('nan_opp', 'float -> nan_of'), ('nan_abs', 'float -> nan_of'),
         ('nan_fma', 'float -> float -> float -> nan_of'), ('nan_mult', 'float -> float -> nan_of'),
-        ('nan_const', 'nan_of'))]
+        ('nan_div', 'float -> float -> nan_of'), ('nan_sqrt', 'float -> nan_of'), ('nan_const', 'nan_of'))]
     lines += ['', 'Local Notation pzero := (IeeeOperations.pzero prec emax).']
     if bvs:
         lines.append('Local Notation pinf := (IeeeOperations.pinf prec emax).')

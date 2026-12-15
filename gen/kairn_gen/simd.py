@@ -50,6 +50,8 @@ AVX2 = {
         'fnma': '_mm256_fnmadd_{s}({0}, {1}, {2})',
         'prod': '_mm256_fmadd_{s}({0}, {1}, _mm256_setzero_{s}())',  # the opaque product
         'muladd': '_mm256_add_{s}(_mm256_mul_{s}({0}, {1}), {2})',   # the compiler may fuse it
+        'div': '_mm256_div_{s}({0}, {1})',                           # one rounding, as IEEE 754's
+        'sqrt': '_mm256_sqrt_{s}({0})',
         'lt': '_mm256_cmp_{s}({0}, {1}, _CMP_LT_OQ)',                 # false on NaN, as < is
         'le': '_mm256_cmp_{s}({0}, {1}, _CMP_LE_OQ)',
         'eq': '_mm256_cmp_{s}({0}, {1}, _CMP_EQ_OQ)',
@@ -93,6 +95,8 @@ NEON = {
         'fnma': 'vfmsq_{s}({2}, {0}, {1})',                # {2} - {0} {1}: fma_rn(-a, b, c)
         'prod': 'vfmaq_{s}(vdupq_n_{s}(0.0{f}), {0}, {1})',  # the opaque product
         'muladd': 'vaddq_{s}(vmulq_{s}({0}, {1}), {2})',   # the compiler may fuse it
+        'div': 'vdivq_{s}({0}, {1})',                      # one rounding, as IEEE 754's
+        'sqrt': 'vsqrtq_{s}({0})',
         'lt': 'vcltq_{s}({0}, {1})',
         'le': 'vcleq_{s}({0}, {1})',
         'eq': 'vceqq_{s}({0}, {1})',

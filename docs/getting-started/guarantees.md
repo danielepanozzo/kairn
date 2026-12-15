@@ -61,8 +61,9 @@ The kernels of the round-up intervals of two and of four limbs are all proved to
 ([proofs page](../proofs/index.md)), so none of their operations, their functions on arrays
 included, needs the marker ([below](#the-round-up-interval)), and so are those of any number of
 limbs at every number of limbs that their type allows. It is how the
-operations still to come (three and four limbs, division, square root) will ship before their
-proofs. The experimental header `kairn/experimental/expansion4.hpp` is the one place where UNVERIFIED
+operations still to come (three and four limbs, and the division and the square root of more than
+two limbs) will ship before their proofs; the division and the square root of two limbs shipped
+proved. The experimental header `kairn/experimental/expansion4.hpp` is the one place where UNVERIFIED
 kernels are called today (its product and square; its sum and difference are proved), through an
 opt-in of its own instead of the marker
 ([below](#the-experimental-header)); the experimental headers of earlier versions, which had no
@@ -85,6 +86,9 @@ and values may be infinite or NaN ([below](#overflow-and-non-finite-values)).
 | `square(x)` ([`sqr_2_full`](../reference/sqr_2_full.md)) | $z$ normalized, $\lvert z - x^2\rvert \le 3u^2x^2 + \eta$ | F1 to F5; finite when $x^2 \le 2^{e_{\max}-1}$ |
 | `x + a`, `a + x` ([`add_2_1_full`](../reference/add_2_1_full.md)) | $z$ normalized, $\lvert z - (x + a)\rvert \le 2u^2\lvert x + a\rvert$ | F1 to F5; finite when $\lvert x\rvert, \lvert a\rvert \le 2^{e_{\max}-2}$ |
 | `x * a`, `a * x` ([`mul_2_1_full_entry`](../reference/mul_2_1_full_entry.md)) | $z$ normalized, $\lvert z - xa\rvert \le 2u^2\lvert xa\rvert + \eta$ | F1 to F5; finite when $\lvert xa\rvert \le 2^{e_{\max}-1}$ |
+| `x / y`, `a / y`, `recip(y)` ([`div_2_2_full`](../reference/div_2_2_full.md), [`div_1_2_full`](../reference/div_1_2_full.md)) | for $y \ne 0$: $z$ normalized, $\lvert z - \frac{x}{y}\rvert \le (15 + 56u)\,u^2\lvert \frac{x}{y}\rvert + \eta + \frac{2\eta}{\lvert y_0\rvert}$ ($a$ for $x$, 1 for `recip`) | F1 to F5 for a quotient ([below](#overflow-and-non-finite-values)); finite when $\lvert x\rvert, \lvert \frac{x}{y}\rvert \le 2^{e_{\max}-1}$ |
+| `x / a` ([`div_2_1_full_entry`](../reference/div_2_1_full_entry.md)) | for $a \ne 0$: $z$ normalized, $\lvert z - \frac{x}{a}\rvert \le 3u^2\lvert \frac{x}{a}\rvert + \eta + \frac{2\eta}{\lvert a\rvert}$ | F1 to F5 for a quotient; finite when $\lvert x\rvert, \lvert \frac{x}{a}\rvert \le 2^{e_{\max}-1}$ |
+| `sqrt(x)` ([`sqrt_2_full`](../reference/sqrt_2_full.md)) | for $x > 0$: $z$ normalized, $\lvert z - \sqrt{x}\rvert \le \frac{25}{8}u^2\sqrt{x} + \tfrac12\eta + \frac{\eta}{2\sqrt{x_0}}$ | F1, F2, F5 for a square root: finite for every finite positive $x$; $\sqrt{\pm 0} = \pm 0$, a NaN below 0 |
 | `add_fast(x, y)` ([`add_fast_2_2_full`](../reference/add_fast_2_2_full.md)) | $z$ normalized, $\lvert z - (x + y)\rvert \le 3u^2(\lvert x\rvert + \lvert y\rvert)$ | F1 to F5; finite as for `x + y` |
 | `x - y`, `x - a`, `a - x` ([`sub_2_2_full`](../reference/sub_2_2_full.md), [`sub_2_1_full`](../reference/sub_2_1_full.md), [`sub_1_2_full`](../reference/sub_1_2_full.md)) | those of `x + y` and `x + a` | F1 to F5; finite as for `x + y` and `x + a` |
 | `ldexp(x, n)`, `half(x)` ([`mul_pow2_2_full`](../reference/mul_pow2_2_full.md)) | $z$ normalized, $\lvert z - 2^n x\rvert \le \eta$, when $2^n$ is a number of `T` ([below](#overflow-and-non-finite-values) for the other $n$) | F1 to F5; finite when $\lvert 2^n x\rvert \le 2^{e_{\max}-1}$ |
@@ -115,10 +119,20 @@ and values may be infinite or NaN ([below](#overflow-and-non-finite-values)).
 
 A one-limb operand next to a two-limb one is its limb: `x + y` with `y` an `Expansion<T, 1>` is
 `x + a`, through [`add_2_1_full`](../reference/add_2_1_full.md). The claims hold for every
-precision from the kernel's minimum on (at most 4), so for `float` and `double` alike. The constants of every row with an error bound,
-rounded up to `T`, are in `kairn::traits<kairn::Expansion<T, 2>>` (`add`, `add_limb`, `add_fast`,
-`sub`, `sub_limb`, `mul`, `mul_limb`, `ldexp`) and `kairn::traits<T>`: they are the bounds of the
-cores, which a result satisfies whenever it is finite.
+precision from the kernel's minimum on (at most 7, for the quotients by two limbs), so for `float`
+and `double` alike. The constants of every row with an error bound, rounded up to `T`, are in
+`kairn::traits<kairn::Expansion<T, 2>>` (`add`, `add_limb`, `add_fast`, `sub`, `sub_limb`, `mul`,
+`mul_limb`, `ldexp`, `div`, `div_limb`, `limb_div`, `recip`, `sqrt`) and `kairn::traits<T>`: they
+are the bounds of the cores, which a result satisfies whenever it is finite.
+
+**The quotients and the square root** have a third term in their bounds, $2\eta/\lvert y_0\rvert$
+(or $2\eta/\lvert a\rvert$, $\frac{\eta}{2\sqrt{x_0}}$): the rounding error of a remainder below
+$\eta$, divided by the divisor. It exceeds the relative term only when the dividend or the operand
+of the square root is below about $2^{-968}$ in magnitude for `double`, $2^{-101}$ for `float`
+([How to read a reference page](../reference/reading.md#notation)). The relative constants are the
+published ones: Joldes, Muller and Popescu's for the quotients (DWDivDW2 and DWDivFP3), Lefèvre,
+Louvet, Muller, Picot and Rideau's for the square root
+([the design](../developer/design/divsqrt.md)).
 
 ## Overflow and non-finite values
 
@@ -139,8 +153,19 @@ operands, with $w$ the result:
   leading limbs: $+\infty + 1 = +\infty$, $\infty - \infty = \mathrm{NaN}$,
   $0 \cdot \infty = \mathrm{NaN}$; which NaN is not specified.
 
-**`kairn::finite::`** is the opt-out: `add`, `sub`, `mul`, `add_fast` and `ldexp` on the same
-operand types as the operators, calling the cores without the fix-up. Their contract is the
+For a quotient and a square root, "every operand is finite" reads "the operands are *ordinary*":
+their leading limbs finite and the divisor's not zero, or the operand of the square root finite
+and positive. Outside, $w$ is again what `T` gives on the leading limbs, made canonical:
+$1/(\pm 0) = \pm\infty$, $0/0$ and $\infty/\infty$ a NaN, a finite number over an infinity a
+zero, $(t, +0)$ for a zero $t$; $\sqrt{-0} = -0$, $\sqrt{+\infty} = +\infty$, a NaN for a negative
+operand ([IEEE-like results](../developer/design/divsqrt.md#ieee-like-results)). A quotient may be
+an infinity, with the sign of the exact quotient, when the dividend or the quotient is above
+$2^{e_{\max}-1}$ in magnitude ($2^{1023}$ for `double`), though the quotient itself fits; the
+square root of a finite positive number is always finite.
+
+**`kairn::finite::`** is the opt-out: `add`, `sub`, `mul`, `div`, `recip`, `sqrt`, `add_fast` and
+`ldexp` on the same operand types as the operators, calling the cores without the fix-up (`div`
+and `recip` require a nonzero divisor, `sqrt` a positive operand). Their contract is the
 cores': either the leading limb of the result is not finite, or the result is normalized and
 within its bound; which non-finite pattern comes out (it may be $(+\infty, \mathrm{NaN})$) is not
 specified, and such a result is not canonical, so test it with `kairn::isfinite` before passing it
@@ -740,7 +765,7 @@ operation.
 `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include, holds `kairn::upward::Interval<T>`, an
 interval of one limb stored as its upper bound and its lower bound negated and computed under the
 rounding mode upward, its functions on arrays, and the scopes that set the mode
-([The round-up interval](../concepts/upward.md)). Each of its 24 kernels has a statement in the model
+([The round-up interval](../concepts/upward.md)). Each of its 42 kernels has a statement in the model
 of IEEE 754 only, with its sums and products rounded upward, toward $+\infty$, and the status that
 [the reference](../reference/index.md#the-round-up-interval) gives; in this version every one is
 proved. The arithmetic answers every special case as `Interval<T, 1>` does (the empty set,

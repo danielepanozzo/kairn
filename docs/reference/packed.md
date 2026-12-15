@@ -93,6 +93,10 @@ form).
 | `a - x` | `a - x` | [`sub_1_2_full`](sub_1_2_full.md) |
 | `x * y`, `x *= y` | `x * y` | [`mul_2_2_full`](mul_2_2_full.md) |
 | `x * a`, `a * x`, `x *= a` | `x * a` | [`mul_2_1_full`](mul_2_1_full.md) |
+| `x / y`, `x /= y` | `x / y` | [`div_2_2_full`](div_2_2_full.md) |
+| `x / a`, `x /= a` | `x / a` | [`div_2_1_full_entry`](div_2_1_full_entry.md) |
+| `a / x`, `recip(x)` | `a / x`, `recip(x)` (`a` = 1 in every lane) | [`div_1_2_full`](div_1_2_full.md) |
+| `sqrt(x)` | `sqrt(x)` | [`sqrt_2_full`](sqrt_2_full.md) |
 | `add_fast(x, y)` | `add_fast(x, y)` | [`add_fast_2_2_full`](add_fast_2_2_full.md) |
 | `ldexp(x, n)`, `half(x)` | `ldexp(x, n)`, `half(x)`, with the same `n` in every lane | [`mul_pow2_2_full`](mul_pow2_2_full.md) |
 | `-x`, `abs(x)` | `-x`, `abs(x)` | [`neg_2`](neg_2.md), [`abs_2`](abs_2.md) |
@@ -102,7 +106,7 @@ form).
 | `to_down(x)`, `to_up(x)`, `abs_upper(x)` | the same, a `Packed<T, 1>` | [`to_down_2`](to_down_2.md), [`to_up_2`](to_up_2.md), [`abs_upper_2`](abs_upper_2.md) |
 | `Packed<T, 2>(a)` (implicit) | `Expansion<T, 2>(a)` | [`make_2`](make_2.md) |
 | `load(x0, x1)`, `from_limbs(r0, r1)` | `Expansion<T, 2>::from_limbs` | [`make_2_limbs`](make_2_limbs.md) |
-| `finite::add`, `sub`, `mul` (each form above), `add_fast`, `ldexp` | the functions of `kairn::finite` | the cores [`add_2_2`](add_2_2.md), [`add_2_1`](add_2_1.md), [`sub_2_2`](sub_2_2.md), [`sub_2_1`](sub_2_1.md), [`sub_1_2`](sub_1_2.md), [`mul_2_2`](mul_2_2.md), [`mul_2_1`](mul_2_1.md), [`add_fast_2_2`](add_fast_2_2.md), [`mul_pow2_2`](mul_pow2_2.md) |
+| `finite::add`, `sub`, `mul`, `div` (each form above), `recip`, `sqrt`, `add_fast`, `ldexp` | the functions of `kairn::finite` | the cores [`add_2_2`](add_2_2.md), [`add_2_1`](add_2_1.md), [`sub_2_2`](sub_2_2.md), [`sub_2_1`](sub_2_1.md), [`sub_1_2`](sub_1_2.md), [`mul_2_2`](mul_2_2.md), [`mul_2_1`](mul_2_1.md), [`div_2_2`](div_2_2.md), [`div_2_1_entry`](div_2_1_entry.md), [`div_1_2`](div_1_2.md), [`sqrt_2`](sqrt_2.md), [`add_fast_2_2`](add_fast_2_2.md), [`mul_pow2_2`](mul_pow2_2.md) |
 
 The comparisons return a `PackedMask<T>`, whose lane $i$ is the comparison of lane $i$: as for
 `Expansion`, false when an operand is a NaN, and true for `!=`. As for `Expansion`, the operators

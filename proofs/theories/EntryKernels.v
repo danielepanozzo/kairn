@@ -16,11 +16,13 @@
      that sees a factor of a fused operation to be 1 fuses a product of the program into it,
      so the public products guard their operands too. two_prod_entry has the statement of
      two_prod, mul_down_entry and mul_up_entry those of mul_down_1 and mul_up_1, and
-     mul_2_1_entry, which guards its scalar, that of mul_2_1, by the same argument. *)
+     mul_2_1_entry, which guards its scalar, that of mul_2_1, by the same argument.
+   - div_2_1_entry, which guards its scalar for the same reason, has the statement of
+     div_2_1 (Div21.v), by the same argument. *)
 From Stdlib Require Import Reals ZArith Lia Lra.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
-From Kairn Require Import Format Guard EFT Directed DirectedProd Mul21.
+From Kairn Require Import Format Guard EFT Directed DirectedProd Mul21 Div21.
 Open Scope R_scope.
 
 (* next_up: the next number of the format above a. *)
@@ -98,4 +100,13 @@ intros emin prec Hp x0 x1 a Nx Fa. unfold mul_2_1_entry. cbv zeta.
 rewrite guard_real_any by assumption.
 generalize (mul_2_1_correct emin prec Hp x0 x1 a Nx Fa).
 destruct (mul_2_1 emin prec tie_even x0 x1 a) as [z0 z1]. trivial.
+Qed.
+
+(* div_2_1_entry: div_2_1 on its guarded scalar; x is a number of the library. *)
+Theorem div_2_1_entry_correct : div_2_1_entry_spec.
+Proof.
+intros emin prec Hp x0 x1 a Nx Fa Za. unfold div_2_1_entry. cbv zeta.
+rewrite guard_real_any by assumption.
+generalize (div_2_1_correct emin prec Hp x0 x1 a Nx Fa Za).
+destruct (div_2_1 emin prec tie_even x0 x1 a) as [z0 z1]. trivial.
 Qed.

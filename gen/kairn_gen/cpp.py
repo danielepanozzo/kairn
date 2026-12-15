@@ -21,7 +21,8 @@ library.md):
   with a +0 addend otherwise (the rule of the product, docs/developer/design/milestone2.md, "The
   two executions of a product"): as real numbers both are RN(a b), and as values of T they differ
   only in the sign of an exactly zero product. A kernel with another fused operation (fma, fms,
-  fnma) and no variant is not constexpr.
+  fnma) or a square root (std::sqrt is not constexpr in C++20, and sqrt_rn of prelude.hpp is not
+  either) and no variant is not constexpr. A quotient is `a / b`, constexpr.
 - Kernels of at most two limbs are force-inlined, but one that says `ordinary_inline:` (the largest
   listings: milestone2.md, "Inlining and compile time"), which is an ordinary inline function.
 - A mask is a bool, and select a conditional expression on values already computed, which
@@ -88,6 +89,8 @@ SPELL = {
     'fnma': 'fma_rn(-{0}, {1}, {2})',
     'prod': 'fma_rn({0}, {1}, {zero})',   # the opaque product
     'muladd': '{0} * {1} + {2}',         # the compiler may fuse it: the theorem covers both
+    'div': '{0} / {1}',                  # IEEE 754's quotient, one rounding; never contracted
+    'sqrt': 'sqrt_rn({0})',              # IEEE 754's square root, one rounding (prelude.hpp)
     # a < b written b > a, a <= b written b >= a: the same in IEEE 754, NaN included, but MSVC's
     # constant evaluator (19.52) takes < and <= with a NaN operand for true, and > and >= right.
     'lt': '{1} > {0}',
@@ -133,7 +136,7 @@ RESERVED = frozenset('''
     return short signed sizeof static static_assert static_cast struct switch template this
     thread_local throw true try typedef typeid typename union unsigned using virtual void volatile
     wchar_t while xor xor_eq final override import module
-    kairn gen std fma_rn abs_bits next_up_bits next_down_bits times_inf_ce in out fixup result
+    kairn gen std fma_rn sqrt_rn abs_bits next_up_bits next_down_bits times_inf_ce in out fixup result
     linux unix i386 major minor errno stdin stdout stderr assert
 '''.split())
 
@@ -174,12 +177,25 @@ class PrintError(Exception):
 
 def constexpr_kind(k, kernels):
     """'variant', 'plain', or None when the kernel cannot be constexpr: it has a fused operation
-    other than prod and no variant. A 'plain' kernel may have prods (the rule of the product)."""
-    if k.ce_variant:
-        return 'variant'
-    if any(p.op in ir.FUSED - {'prod'} for p in ir.prims(k, kernels)):
+    other than prod and no variant, or a square root (std::sqrt is not constexpr in C++20, and
+    sqrt_rn is not either; rules.consteval_variant refuses a variant for such a kernel). A 'plain'
+    kernel may have prods (the rule of the product)."""
+    if not_constexpr_reason(k, kernels):
         return None
-    return 'plain'
+    return 'variant' if k.ce_variant else 'plain'
+
+
+def not_constexpr_reason(k, kernels):
+    """Why a kernel cannot be constexpr, in words, or None when it can be: fused operations other
+    than prod with no constant-evaluation variant, or a square root, which C++20 does not evaluate
+    at compile time (std::sqrt is not constexpr, nor is any spelling of sqrt_rn), variant or not."""
+    ops = {p.op for p in ir.prims(k, kernels)}
+    reasons = []
+    if 'sqrt' in ops:
+        reasons.append('a square root, which C++20 does not evaluate at compile time')
+    if ops & (ir.FUSED - {'prod'}) and not k.ce_variant:
+        reasons.append('fused operations other than prod and no constant-evaluation variant')
+    return ', and '.join(reasons) or None
 
 
 def product_rule(k, kernels):
@@ -390,8 +406,7 @@ def _description(k, kernels):
     sig = f'{k.name}({", ".join(map(_group, k.inputs))}) -> {", ".join(map(_group, k.outputs))}'
     kind = constexpr_kind(k, kernels)
     when = {'variant': f'constexpr through {k.ce_variant}', 'plain': 'constexpr',
-            None: 'not constexpr: it has fused operations other than prod and no constant-evaluation '
-                  'variant'}[kind]
+            None: f'not constexpr: it has {not_constexpr_reason(k, kernels)}'}[kind]
     if product_rule(k, kernels):
         when = 'constexpr, each prod a plain product in constant evaluation'
     if not k.extended:
@@ -405,7 +420,7 @@ def _description(k, kernels):
 
 def _helpers(kernels):
     used = {p.op for k in kernels.values() for p in ir.prims(k, kernels)}
-    return used & {'abs', 'succ', 'pred', 'times_inf'}
+    return used & {'abs', 'succ', 'pred', 'times_inf', 'sqrt'}
 
 
 def uses_special(kernels):
@@ -503,6 +518,43 @@ def prelude(kernels):
                   f'    return {builtin}(a, b, c);',
                   '#endif',
                   '}']
+    if 'sqrt' in helpers:
+        lines += ['',
+                  '// The square root rounded once to nearest, IEEE 754\'s squareRoot: one instruction, with',
+                  '// no branch and no library call. Not std::sqrt or __builtin_sqrt: where errno is kept',
+                  '// (-fmath-errno, the default of GCC, of Clang on Linux and of clang-cl, and MSVC\'s',
+                  '// /fp:precise), they test the operand and call the library\'s sqrt for a negative one,',
+                  '// and at -O0 or under -frounding-math or /fp:strict they always call it. MSVC: the',
+                  '// intrinsic. Clang: __builtin_elementwise_sqrt, which keeps no errno on any target.',
+                  '// GCC: the builtin of the instruction of its x86 and AArch64 headers (gen/README.md, "The',
+                  '// square root", has the measurements). Never called in constant evaluation.']
+        for ctype, msvc, x86, arm in (
+                ('double', '_mm_cvtsd_f64(_mm_sqrt_sd(_mm_set_sd(a), _mm_set_sd(a)))',
+                 ['    typedef double v2df __attribute__((vector_size(16)));',
+                  '    return __builtin_ia32_sqrtsd(v2df{a, 0.0})[0];'],
+                 ['    return __builtin_aarch64_sqrtdf(a);']),
+                ('float', '_mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(a)))',
+                 ['    typedef float v4sf __attribute__((vector_size(16)));',
+                  '    return __builtin_ia32_sqrtss(v4sf{a, 0.0f, 0.0f, 0.0f})[0];'],
+                 ['    typedef float v2sf __attribute__((vector_size(8)));',
+                  '    return __builtin_aarch64_sqrtv2sf(v2sf{a, a})[0];'])):
+            lines += [f'KAIRN_GEN_FORCEINLINE {ctype} sqrt_rn({ctype} a) noexcept {{',
+                      '#if defined(_MSC_VER) && !defined(__clang__)',
+                      f'    return {msvc};',
+                      '#elif defined(__clang__)',
+                      '#if __has_builtin(__builtin_elementwise_sqrt)',
+                      '    return __builtin_elementwise_sqrt(a);',
+                      '#else',
+                      '    // An older Clang: the builtin of the C library\'s function, with no branch where errno',
+                      '    // is not kept (the default of Apple clang).',
+                      f'    return __builtin_sqrt{"f" if ctype == "float" else ""}(a);',
+                      '#endif',
+                      '#elif defined(__x86_64__) || defined(__i386__)'] + x86 + [
+                      '#elif defined(__aarch64__)'] + arm + [
+                      '#else',
+                      '#error "Kairn: no square root instruction has been chosen and measured for this compiler and target"',
+                      '#endif',
+                      '}']
     for ctype, utype, sign, inf, bits, neg_eta in (
             ('double', 'std::uint64_t', '0x7fffffffffffffffu', '0x7ff0000000000000u', 64, '0x8000000000000001u'),
             ('float', 'std::uint32_t', '0x7fffffffu', '0x7f800000u', 32, '0x80000001u')):

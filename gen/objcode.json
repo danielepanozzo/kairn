@@ -1104,6 +1104,46 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
+  "div_2_2": {
+   "scalar": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]},
+   "scalar_call": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]},
+   "packed": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]}
+  },
+  "div_1_2": {
+   "scalar": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]},
+   "scalar_call": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]},
+   "packed": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]}
+  },
+  "div_1_2_full": {
+   "scalar": {"double": [3, 3, 1, 1, 0, 0], "float": [3, 3, 1, 1, 0, 0]},
+   "scalar_call": {"double": [3, 3, 1, 1, 0, 0], "float": [3, 3, 1, 1, 0, 0]},
+   "packed": {"double": [3, 3, 1, 1, 0, 0], "float": [3, 3, 1, 1, 0, 0]}
+  },
+  "div_2_1": {
+   "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "scalar_call": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  },
+  "div_2_1_entry": {
+   "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "scalar_call": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  },
+  "div_2_1_full": {
+   "scalar": {"double": [2, 2, 1, 1, 0, 0], "float": [2, 2, 1, 1, 0, 0]},
+   "scalar_call": {"double": [2, 2, 1, 1, 0, 0], "float": [2, 2, 1, 1, 0, 0]},
+   "packed": {"double": [2, 2, 1, 1, 0, 0], "float": [2, 2, 1, 1, 0, 0]}
+  },
+  "div_2_1_full_entry": {
+   "scalar": {"double": [2, 2, 1, 1, 0, 0], "float": [2, 2, 1, 1, 0, 0]},
+   "scalar_call": {"double": [2, 2, 1, 1, 0, 0], "float": [2, 2, 1, 1, 0, 0]},
+   "packed": {"double": [2, 2, 1, 1, 0, 0], "float": [2, 2, 1, 1, 0, 0]}
+  },
+  "div_2_2_full": {
+   "scalar": {"double": [3, 3, 1, 1, 0, 0], "float": [3, 3, 1, 1, 0, 0]},
+   "scalar_call": {"double": [3, 3, 1, 1, 0, 0], "float": [3, 3, 1, 1, 0, 0]},
+   "packed": {"double": [3, 3, 1, 1, 0, 0], "float": [3, 3, 1, 1, 0, 0]}
+  },
   "dot_entry_step_2": {
    "scalar": {"double": [5, 5, 0, 0, 0, 0], "float": [5, 5, 0, 0, 0, 0]},
    "scalar_call": {"double": [5, 5, 0, 0, 0, 0], "float": [5, 5, 0, 0, 0, 0]},
@@ -1418,6 +1458,16 @@
    "scalar": {"double": [5, 4, 1, 1, 0, 0], "float": [5, 4, 1, 1, 0, 0]},
    "scalar_call": {"double": [5, 5, 1, 1, 0, 0], "float": [5, 5, 1, 1, 0, 0]},
    "packed": {"double": [5, 4, 1, 1, 0, 0], "float": [5, 4, 1, 1, 0, 0]}
+  },
+  "sqrt_2": {
+   "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "scalar_call": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  },
+  "sqrt_2_full": {
+   "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "scalar_call": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
   },
   "sub_1_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},

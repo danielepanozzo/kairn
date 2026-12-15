@@ -7,11 +7,14 @@
 //       double, bit for bit (a NaN against a NaN); exit 1 on any difference, with the first ones.
 //   selftest --ops FORMAT [--fault NAME]
 //       lines "OP A [B [C]]" on standard input, the result of each on standard output (a limb, a
-//       mask 0 or 1, or a decimal integer), OP one of add sub mul fma fms fnma prod neg abs
+//       mask 0 or 1, or a decimal integer), OP one of add sub mul div fma fms fnma prod neg abs sqrt
 //       next_up next_down lt le gt ge eq ne times_inf times_inf_ce to_size from_size pow2.
 //
 // --fault plants a fault in the rounding (number.hpp, plant_fault), which every comparison here
 // must catch: test_emulated.py runs each with each fault and fails if a run passes.
+#if defined(_MSC_VER) && !defined(__clang__) && (defined(_M_X64) || defined(_M_IX86))
+#include <immintrin.h>
+#endif
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -91,6 +94,55 @@ struct Layout {
 using L32 = Layout<float, std::uint32_t, 24, 8>;
 using L64 = Layout<double, std::uint64_t, 53, 11>;
 
+// volatile, so that no operation of the machine is contracted with another or evaluated at another
+// precision: each is one operation of T, stored.
+template <class T>
+T stored(T x) {
+    volatile T v = x;
+    return v;
+}
+
+// The machine's square root, rounded once to nearest: the instruction, spelled as sqrt_rn of
+// include/kairn/gen/prelude.hpp spells it (which this program does not include: that prelude
+// requires an FMA instruction, and this program does not), and std::sqrt on another target.
+double machine_sqrt(double a) {
+#if defined(_MSC_VER) && !defined(__clang__) && (defined(_M_X64) || defined(_M_IX86))
+    return _mm_cvtsd_f64(_mm_sqrt_sd(_mm_set_sd(a), _mm_set_sd(a)));
+#elif defined(__clang__)
+#if __has_builtin(__builtin_elementwise_sqrt)
+    return __builtin_elementwise_sqrt(a);
+#else
+    return __builtin_sqrt(a);
+#endif
+#elif defined(__x86_64__) || defined(__i386__)
+    typedef double v2df __attribute__((vector_size(16)));
+    return __builtin_ia32_sqrtsd(v2df{a, 0.0})[0];
+#elif defined(__aarch64__)
+    return __builtin_aarch64_sqrtdf(a);
+#else
+    return std::sqrt(a);
+#endif
+}
+float machine_sqrt(float a) {
+#if defined(_MSC_VER) && !defined(__clang__) && (defined(_M_X64) || defined(_M_IX86))
+    return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(a)));
+#elif defined(__clang__)
+#if __has_builtin(__builtin_elementwise_sqrt)
+    return __builtin_elementwise_sqrt(a);
+#else
+    return __builtin_sqrtf(a);
+#endif
+#elif defined(__x86_64__) || defined(__i386__)
+    typedef float v4sf __attribute__((vector_size(16)));
+    return __builtin_ia32_sqrtss(v4sf{a, 0.0f, 0.0f, 0.0f})[0];
+#elif defined(__aarch64__)
+    typedef float v2sf __attribute__((vector_size(8)));
+    return __builtin_aarch64_sqrtv2sf(v2sf{a, a})[0];
+#else
+    return std::sqrt(a);
+#endif
+}
+
 // Operands from strata, as bit patterns: every class of value and the corners of each operation.
 template <class L>
 struct Operands {
@@ -161,6 +213,50 @@ struct Operands {
         f = f < 0 ? 0 : f >= L::field_max ? L::field_max - 1 : f;
         return finite_with_field(f);
     }
+    // A divisor whose quotient of a falls at the top, near the smallest normal number, in the
+    // subnormal range or below it; or a short one, a power of two times 1, 3, 5 or 7 (exact
+    // quotients, and ties in the subnormal range).
+    T divisor(T a) {
+        if (r.coin()) {
+            const T odd[] = {T(1), T(3), T(5), T(7)};
+            const T d = std::ldexp(odd[r.below(4)], int(r.below(9)) - 4);
+            return r.coin() ? d : -d;
+        }
+        const U b = L::bits(a);
+        const int field = int((b >> (L::precision - 1)) & U(L::field_max));
+        const int targets[] = {L::field_max - 1, L::field_max, 1, 0, -L::precision, -2 * L::precision};
+        const int target = targets[r.below(6)] + int(r.below(5)) - 2;
+        int f = field - target + L::bias;
+        f = f < 0 ? 0 : f >= L::field_max ? L::field_max - 1 : f;
+        return finite_with_field(f);
+    }
+    // A dividend n and a divisor d whose quotient is next to the midpoint of a number c and the
+    // next one: n is c d plus half a place of c times d, rounded once.
+    void midpoint_quotient(T& n, T& d) {
+        const T c = finite_with_field(int(r.below(L::field_max))), m = std::fabs(c);
+        d = finite_with_field(int(r.below(L::field_max)));
+        const T half = stored((std::nextafter(m, std::numeric_limits<T>::infinity()) - m) / T(2));
+        n = stored(std::fma(c, d, stored(d * half)));
+    }
+    // A radicand: the square of a number of five significant bits or fewer (an exact root), or the
+    // product of a number c and the next one, which is the square of their midpoint less a
+    // quarter of a place of c squared, rounded once (a root next to that midpoint), or a place
+    // away from it.
+    T radicand() {
+        const int field = int(r.below(L::field_max));
+        if (r.coin()) {
+            const T s = L::value(L::make(false, field, U(r.below(16)) << (L::precision - 1 - 4)));
+            return stored(s * s);
+        }
+        const T inf = std::numeric_limits<T>::infinity();
+        const T c = L::value(L::make(false, field, frac()));
+        const T x = stored(c * std::nextafter(c, inf));
+        switch (r.below(3)) {
+        case 0: return x;
+        case 1: return std::nextafter(x, inf);
+        default: return std::nextafter(x, T(0));
+        }
+    }
 };
 
 struct Tally {
@@ -185,14 +281,6 @@ bool same(typename L::type hw, Number em) {
     return L::bits(hw) == L::from_number(em);
 }
 
-// volatile, so that no operation of the machine is contracted with another or evaluated at another
-// precision: each is one operation of T, stored.
-template <class T>
-T stored(T x) {
-    volatile T v = x;
-    return v;
-}
-
 template <class L>
 int hardware(long count, std::uint64_t seed) {
     using T = typename L::type;
@@ -204,6 +292,10 @@ int hardware(long count, std::uint64_t seed) {
     }
     Random r{seed};
     Operands<L> g{r};
+    // The quotients and the square roots draw from a generator of their own, so that the operands
+    // of the other operations do not depend on them.
+    Random rq{~seed};
+    Operands<L> gq{rq};
     Tally t;
     const T inf = std::numeric_limits<T>::infinity();
     std::map<int, long> strata;
@@ -270,6 +362,19 @@ int hardware(long count, std::uint64_t seed) {
                     "to_size " + text<L>(x));
         const int k = int(r.below(std::uint64_t(L::qmax - L::qmin + 2 * L::precision + 8))) + L::qmin - 4;
         t.check("pow2", same<L>(stored(std::ldexp(T(1), k)), kairn::emulated::pow2(k)), "pow2 " + std::to_string(k));
+        // The quotient of a by the second operand, by a divisor (divisor), or one next to a
+        // midpoint (midpoint_quotient); the square root of a or of a radicand (radicand).
+        T num = a, den = b;
+        switch (rq.below(3)) {
+        case 0: break;
+        case 1: den = gq.divisor(a); break;
+        default: gq.midpoint_quotient(num, den); break;
+        }
+        t.check("div", same<L>(stored(num / den), L::to_number(num) / L::to_number(den)),
+                "div " + text<L>(num) + " " + text<L>(den));
+        const T root = rq.coin() ? a : gq.radicand();
+        t.check("sqrt", same<L>(stored(machine_sqrt(root)), kairn::emulated::sqrt_rn(L::to_number(root))),
+                "sqrt " + text<L>(root));
     }
     long failures = 0, cases = 0;
     for (auto& [op, n] : t.cases) {
@@ -321,12 +426,14 @@ int ops(const std::string& name) {
         if (op == "add") limb(x[0] + x[1]);
         else if (op == "sub") limb(x[0] - x[1]);
         else if (op == "mul") limb(x[0] * x[1]);
+        else if (op == "div") limb(x[0] / x[1]);
         else if (op == "fma") limb(kairn::emulated::fma_rn(x[0], x[1], x[2]));
         else if (op == "fms") limb(kairn::emulated::fma_rn(x[0], x[1], -x[2]));
         else if (op == "fnma") limb(kairn::emulated::fma_rn(-x[0], x[1], x[2]));
         else if (op == "prod") limb(kairn::emulated::fma_rn(x[0], x[1], Number()));
         else if (op == "neg") limb(-x[0]);
         else if (op == "abs") limb(kairn::emulated::abs_bits(x[0]));
+        else if (op == "sqrt") limb(kairn::emulated::sqrt_rn(x[0]));
         else if (op == "next_up") limb(kairn::emulated::next_up_bits(x[0]));
         else if (op == "next_down") limb(kairn::emulated::next_down_bits(x[0]));
         else if (op == "times_inf") limb(x[0] * std::numeric_limits<Number>::infinity());

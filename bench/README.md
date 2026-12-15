@@ -203,7 +203,7 @@ file's own arrays and compares their bytes:
 
 | File | What it holds |
 |---|---|
-| `m2_soa.cpp` | `Packed<T, 2>`, `Packed<T, 1>` and the containers of `soa.hpp`, `double` (backend `m2v`) and `float` (`m2vf`): loops over arrays in structure-of-arrays form, in L1 (KIND `tp`, 512 elements) and in arrays that do not fit the last-level cache (KIND `mem`, 4 Mi elements of `double`, 8 Mi of `float`), time per element; compiled with the flags of packed code, its scalar loops too |
+| `m2_soa.cpp` | `Packed<T, 2>`, `Packed<T, 1>` and the containers of `soa.hpp`, `double` (backend `m2v`) and `float` (`m2vf`): loops over arrays in structure-of-arrays form, in L1 (KIND `tp`, 512 elements) and in arrays that do not fit the last-level cache (KIND `mem`, 4 Mi elements of `double`, 8 Mi of `float`), time per element; compiled with the flags of packed code, its scalar loops too; also the quotients and the square root ([below](#division-and-square-root)) |
 | `m2_soa_scalar.cpp` | the packed loops of `m2_soa.cpp` again in the scalar form of `Packed`, one lane (`m2v1`, `m2vf1`), checked against `m2v` and `m2vf` |
 | `m2_enc.cpp` | the enclosure interface of `Interval<T, k>` and `Ball<T, k>` (`m2e`, `m2ef`; the kernel's name starts with the type, `i1_`, `i2_`, `b1_`, `b2_`): predicates, member and subset tests, three-valued comparisons, the relations of IEEE 1788, hull, intersection, split, the midpoint and the radius, the conversions; loops (`tp`) and, for the operations that return a set, chains (`step`) |
 | `m2_run.cpp` | whole computations, time per call (`m2r`, KIND `run`): the bisection of `docs/tutorials/bisection.md` (its program included as it is) on four types and its two widths, and `kairn::self_test()` with its two parts |
@@ -551,6 +551,30 @@ taskset -c 5 build-bench/bench/kairn-bench-e4-O2 300 512 > results/expansion4/be
 The runs, their outputs as printed, are in `results/expansion4/bench/`;
 [Benchmarks, the experimental four-limb number](../docs/developer/results/bench-expansion4.md) gives
 their tables.
+
+## Division and square root
+
+The quotients and the square root of `Expansion<T, 2>` (`x / y`, `x / a`, `a / y`, `kairn::recip`,
+`kairn::sqrt`; [their design](../docs/developer/design/divsqrt.md)) are rows of `m2_soa.cpp`, next to
+`x + y`, `x * y` and `x * a` of the same file and the same arrays: kernels `div22`, `div21`, `div12`,
+`recip2` and `sqrt2` (the square root of the operands of `x` made positive), with the variants
+`kairn` (the generated full kernel on the limbs, the reference), `op` (the public operator on
+`Expansion<T, 2>`) and `packed` (`Packed<T, 2>`; `div22` also `view` and `aos`), for `double` and
+`float`; and `div11`, `sqrt11`, one division and one square root of `T` on the leading limbs, which
+are their own reference (no generated kernel of one limb divides or takes a root). The scalar form of
+`Packed` (`m2_soa_scalar.cpp`) has their packed loops too.
+
+```sh
+cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DKAIRN_BUILD_TESTS=OFF -DKAIRN_BUILD_BENCHMARKS=ON \
+      [-DCMAKE_CXX_COMPILER=g++]
+cmake --build build-bench --target kairn-bench-m2-O2
+taskset -c 5 build-bench/bench/kairn-bench-m2-O2 --cpu 5 --reps 31 --filter m2v/tp/,m2vf/tp/ \
+    --machine "..." --commit "$(git rev-parse --short HEAD)" --json results/divsqrt/bench/linux-gcc-O2-r1.json
+python3 bench/divsqrt_report.py results/divsqrt/bench
+```
+
+The runs are in `results/divsqrt/bench/`; [Benchmarks, division and square
+root](../docs/developer/results/bench-divsqrt.md) gives their tables, which `divsqrt_report.py` prints.
 
 ## Other costs
 

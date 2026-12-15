@@ -13043,6 +13043,430 @@ KAIRN_GEN_FORCEINLINE void ceil_2(__m256 x0, __m256 x1, __m256& z0_out, __m256& 
     z1_out = z1;
 }
 
+// div_2_2(x = (x0, x1), y = (y0, y1)) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void div_2_2(__m256d x0, __m256d x1, __m256d y0, __m256d y1, __m256d& z0_out, __m256d& z1_out) noexcept {
+    const __m256d th = _mm256_div_pd(x0, y0);
+    // (rh, rl) = mul_2_1(y0, y1, th)
+    // (rh_ch, rh_cl1) = two_prod(y0, th)
+    const __m256d rh_ch = _mm256_fmadd_pd(y0, th, _mm256_setzero_pd());
+    const __m256d rh_cl1 = _mm256_fmsub_pd(y0, th, rh_ch);
+    const __m256d rh_cl3 = _mm256_fmadd_pd(y1, th, rh_cl1);
+    // (rh, rl) = fast_two_sum(rh_ch, rh_cl3)
+    const __m256d rh = _mm256_add_pd(rh_ch, rh_cl3);
+    const __m256d rh_z = _mm256_sub_pd(rh, rh_ch);
+    const __m256d rl = _mm256_sub_pd(rh_cl3, rh_z);
+    const __m256d ph = _mm256_sub_pd(x0, rh);
+    const __m256d dl = _mm256_sub_pd(x1, rl);
+    const __m256d d = _mm256_add_pd(ph, dl);
+    const __m256d tl = _mm256_div_pd(d, y0);
+    // (z0, z1) = fast_two_sum(th, tl)
+    const __m256d z0 = _mm256_add_pd(th, tl);
+    const __m256d z0_z = _mm256_sub_pd(z0, th);
+    const __m256d z1 = _mm256_sub_pd(tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_2(__m256 x0, __m256 x1, __m256 y0, __m256 y1, __m256& z0_out, __m256& z1_out) noexcept {
+    const __m256 th = _mm256_div_ps(x0, y0);
+    // (rh, rl) = mul_2_1(y0, y1, th)
+    // (rh_ch, rh_cl1) = two_prod(y0, th)
+    const __m256 rh_ch = _mm256_fmadd_ps(y0, th, _mm256_setzero_ps());
+    const __m256 rh_cl1 = _mm256_fmsub_ps(y0, th, rh_ch);
+    const __m256 rh_cl3 = _mm256_fmadd_ps(y1, th, rh_cl1);
+    // (rh, rl) = fast_two_sum(rh_ch, rh_cl3)
+    const __m256 rh = _mm256_add_ps(rh_ch, rh_cl3);
+    const __m256 rh_z = _mm256_sub_ps(rh, rh_ch);
+    const __m256 rl = _mm256_sub_ps(rh_cl3, rh_z);
+    const __m256 ph = _mm256_sub_ps(x0, rh);
+    const __m256 dl = _mm256_sub_ps(x1, rl);
+    const __m256 d = _mm256_add_ps(ph, dl);
+    const __m256 tl = _mm256_div_ps(d, y0);
+    // (z0, z1) = fast_two_sum(th, tl)
+    const __m256 z0 = _mm256_add_ps(th, tl);
+    const __m256 z0_z = _mm256_sub_ps(z0, th);
+    const __m256 z1 = _mm256_sub_ps(tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_1_2(a, y = (y0, y1)) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void div_1_2(__m256d a, __m256d y0, __m256d y1, __m256d& z0_out, __m256d& z1_out) noexcept {
+    const __m256d ga = _mm256_add_pd(a, _mm256_setzero_pd());
+    // (z0, z1) = div_2_2(ga, 0, y0, y1)
+    const __m256d z0_th = _mm256_div_pd(ga, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const __m256d z0_rh_ch = _mm256_fmadd_pd(y0, z0_th, _mm256_setzero_pd());
+    const __m256d z0_rh_cl1 = _mm256_fmsub_pd(y0, z0_th, z0_rh_ch);
+    const __m256d z0_rh_cl3 = _mm256_fmadd_pd(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const __m256d z0_rh = _mm256_add_pd(z0_rh_ch, z0_rh_cl3);
+    const __m256d z0_rh_z = _mm256_sub_pd(z0_rh, z0_rh_ch);
+    const __m256d z0_rl = _mm256_sub_pd(z0_rh_cl3, z0_rh_z);
+    const __m256d z0_ph = _mm256_sub_pd(ga, z0_rh);
+    const __m256d z0_dl = _mm256_sub_pd(_mm256_setzero_pd(), z0_rl);
+    const __m256d z0_d = _mm256_add_pd(z0_ph, z0_dl);
+    const __m256d z0_tl = _mm256_div_pd(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256d z0 = _mm256_add_pd(z0_th, z0_tl);
+    const __m256d z0_z = _mm256_sub_pd(z0, z0_th);
+    const __m256d z1 = _mm256_sub_pd(z0_tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_1_2(__m256 a, __m256 y0, __m256 y1, __m256& z0_out, __m256& z1_out) noexcept {
+    const __m256 ga = _mm256_add_ps(a, _mm256_setzero_ps());
+    // (z0, z1) = div_2_2(ga, 0, y0, y1)
+    const __m256 z0_th = _mm256_div_ps(ga, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const __m256 z0_rh_ch = _mm256_fmadd_ps(y0, z0_th, _mm256_setzero_ps());
+    const __m256 z0_rh_cl1 = _mm256_fmsub_ps(y0, z0_th, z0_rh_ch);
+    const __m256 z0_rh_cl3 = _mm256_fmadd_ps(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const __m256 z0_rh = _mm256_add_ps(z0_rh_ch, z0_rh_cl3);
+    const __m256 z0_rh_z = _mm256_sub_ps(z0_rh, z0_rh_ch);
+    const __m256 z0_rl = _mm256_sub_ps(z0_rh_cl3, z0_rh_z);
+    const __m256 z0_ph = _mm256_sub_ps(ga, z0_rh);
+    const __m256 z0_dl = _mm256_sub_ps(_mm256_setzero_ps(), z0_rl);
+    const __m256 z0_d = _mm256_add_ps(z0_ph, z0_dl);
+    const __m256 z0_tl = _mm256_div_ps(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256 z0 = _mm256_add_ps(z0_th, z0_tl);
+    const __m256 z0_z = _mm256_sub_ps(z0, z0_th);
+    const __m256 z1 = _mm256_sub_ps(z0_tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_1_2_full(a, y = (y0, y1)) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void div_1_2_full(__m256d a, __m256d y0, __m256d y1, __m256d& w0_out, __m256d& w1_out) noexcept {
+    // (z0, z1) = div_1_2(a, y0, y1)
+    const __m256d z0_ga = _mm256_add_pd(a, _mm256_setzero_pd());
+    // (z0, z1) = div_2_2(z0_ga, 0, y0, y1)
+    const __m256d z0_th = _mm256_div_pd(z0_ga, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const __m256d z0_rh_ch = _mm256_fmadd_pd(y0, z0_th, _mm256_setzero_pd());
+    const __m256d z0_rh_cl1 = _mm256_fmsub_pd(y0, z0_th, z0_rh_ch);
+    const __m256d z0_rh_cl3 = _mm256_fmadd_pd(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const __m256d z0_rh = _mm256_add_pd(z0_rh_ch, z0_rh_cl3);
+    const __m256d z0_rh_z = _mm256_sub_pd(z0_rh, z0_rh_ch);
+    const __m256d z0_rl = _mm256_sub_pd(z0_rh_cl3, z0_rh_z);
+    const __m256d z0_ph = _mm256_sub_pd(z0_ga, z0_rh);
+    const __m256d z0_dl = _mm256_sub_pd(_mm256_setzero_pd(), z0_rl);
+    const __m256d z0_d = _mm256_add_pd(z0_ph, z0_dl);
+    const __m256d z0_tl = _mm256_div_pd(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256d z0 = _mm256_add_pd(z0_th, z0_tl);
+    const __m256d z0_z = _mm256_sub_pd(z0, z0_th);
+    const __m256d z1 = _mm256_sub_pd(z0_tl, z0_z);
+    const __m256d t = _mm256_div_pd(a, y0);
+    const __m256d az = _mm256_andnot_pd(_mm256_set1_pd(-0.0), z0);
+    const __m256d f = _mm256_cmp_pd(az, _mm256_set1_pd(std::numeric_limits<double>::infinity()), _CMP_LT_OQ);
+    const __m256d r0 = _mm256_mul_pd(t, _mm256_set1_pd(std::numeric_limits<double>::infinity()));
+    const __m256d tz = _mm256_cmp_pd(t, _mm256_setzero_pd(), _CMP_EQ_OQ);
+    const __m256d s0 = _mm256_blendv_pd(r0, t, tz);
+    const __m256d n = _mm256_cmp_pd(s0, s0, _CMP_EQ_OQ);
+    const __m256d s1 = _mm256_blendv_pd(s0, _mm256_setzero_pd(), n);
+    const __m256d w0 = _mm256_blendv_pd(s0, z0, f);
+    const __m256d w1 = _mm256_blendv_pd(s1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void div_1_2_full(__m256 a, __m256 y0, __m256 y1, __m256& w0_out, __m256& w1_out) noexcept {
+    // (z0, z1) = div_1_2(a, y0, y1)
+    const __m256 z0_ga = _mm256_add_ps(a, _mm256_setzero_ps());
+    // (z0, z1) = div_2_2(z0_ga, 0, y0, y1)
+    const __m256 z0_th = _mm256_div_ps(z0_ga, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const __m256 z0_rh_ch = _mm256_fmadd_ps(y0, z0_th, _mm256_setzero_ps());
+    const __m256 z0_rh_cl1 = _mm256_fmsub_ps(y0, z0_th, z0_rh_ch);
+    const __m256 z0_rh_cl3 = _mm256_fmadd_ps(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const __m256 z0_rh = _mm256_add_ps(z0_rh_ch, z0_rh_cl3);
+    const __m256 z0_rh_z = _mm256_sub_ps(z0_rh, z0_rh_ch);
+    const __m256 z0_rl = _mm256_sub_ps(z0_rh_cl3, z0_rh_z);
+    const __m256 z0_ph = _mm256_sub_ps(z0_ga, z0_rh);
+    const __m256 z0_dl = _mm256_sub_ps(_mm256_setzero_ps(), z0_rl);
+    const __m256 z0_d = _mm256_add_ps(z0_ph, z0_dl);
+    const __m256 z0_tl = _mm256_div_ps(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256 z0 = _mm256_add_ps(z0_th, z0_tl);
+    const __m256 z0_z = _mm256_sub_ps(z0, z0_th);
+    const __m256 z1 = _mm256_sub_ps(z0_tl, z0_z);
+    const __m256 t = _mm256_div_ps(a, y0);
+    const __m256 az = _mm256_andnot_ps(_mm256_set1_ps(-0.0f), z0);
+    const __m256 f = _mm256_cmp_ps(az, _mm256_set1_ps(std::numeric_limits<float>::infinity()), _CMP_LT_OQ);
+    const __m256 r0 = _mm256_mul_ps(t, _mm256_set1_ps(std::numeric_limits<float>::infinity()));
+    const __m256 tz = _mm256_cmp_ps(t, _mm256_setzero_ps(), _CMP_EQ_OQ);
+    const __m256 s0 = _mm256_blendv_ps(r0, t, tz);
+    const __m256 n = _mm256_cmp_ps(s0, s0, _CMP_EQ_OQ);
+    const __m256 s1 = _mm256_blendv_ps(s0, _mm256_setzero_ps(), n);
+    const __m256 w0 = _mm256_blendv_ps(s0, z0, f);
+    const __m256 w1 = _mm256_blendv_ps(s1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+
+// div_2_1(x = (x0, x1), a) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void div_2_1(__m256d x0, __m256d x1, __m256d a, __m256d& z0_out, __m256d& z1_out) noexcept {
+    const __m256d th = _mm256_div_pd(x0, a);
+    // (ph, pl) = two_prod(th, a)
+    const __m256d ph = _mm256_fmadd_pd(th, a, _mm256_setzero_pd());
+    const __m256d pl = _mm256_fmsub_pd(th, a, ph);
+    const __m256d dh = _mm256_sub_pd(x0, ph);
+    const __m256d dt = _mm256_sub_pd(dh, pl);
+    const __m256d d = _mm256_add_pd(dt, x1);
+    const __m256d tl = _mm256_div_pd(d, a);
+    // (z0, z1) = fast_two_sum(th, tl)
+    const __m256d z0 = _mm256_add_pd(th, tl);
+    const __m256d z0_z = _mm256_sub_pd(z0, th);
+    const __m256d z1 = _mm256_sub_pd(tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1(__m256 x0, __m256 x1, __m256 a, __m256& z0_out, __m256& z1_out) noexcept {
+    const __m256 th = _mm256_div_ps(x0, a);
+    // (ph, pl) = two_prod(th, a)
+    const __m256 ph = _mm256_fmadd_ps(th, a, _mm256_setzero_ps());
+    const __m256 pl = _mm256_fmsub_ps(th, a, ph);
+    const __m256 dh = _mm256_sub_ps(x0, ph);
+    const __m256 dt = _mm256_sub_ps(dh, pl);
+    const __m256 d = _mm256_add_ps(dt, x1);
+    const __m256 tl = _mm256_div_ps(d, a);
+    // (z0, z1) = fast_two_sum(th, tl)
+    const __m256 z0 = _mm256_add_ps(th, tl);
+    const __m256 z0_z = _mm256_sub_ps(z0, th);
+    const __m256 z1 = _mm256_sub_ps(tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_2_1_entry(x = (x0, x1), a) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void div_2_1_entry(__m256d x0, __m256d x1, __m256d a, __m256d& z0_out, __m256d& z1_out) noexcept {
+    const __m256d ga = _mm256_add_pd(a, _mm256_setzero_pd());
+    // (z0, z1) = div_2_1(x0, x1, ga)
+    const __m256d z0_th = _mm256_div_pd(x0, ga);
+    // (z0_ph, z0_pl) = two_prod(z0_th, ga)
+    const __m256d z0_ph = _mm256_fmadd_pd(z0_th, ga, _mm256_setzero_pd());
+    const __m256d z0_pl = _mm256_fmsub_pd(z0_th, ga, z0_ph);
+    const __m256d z0_dh = _mm256_sub_pd(x0, z0_ph);
+    const __m256d z0_dt = _mm256_sub_pd(z0_dh, z0_pl);
+    const __m256d z0_d = _mm256_add_pd(z0_dt, x1);
+    const __m256d z0_tl = _mm256_div_pd(z0_d, ga);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256d z0 = _mm256_add_pd(z0_th, z0_tl);
+    const __m256d z0_z = _mm256_sub_pd(z0, z0_th);
+    const __m256d z1 = _mm256_sub_pd(z0_tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1_entry(__m256 x0, __m256 x1, __m256 a, __m256& z0_out, __m256& z1_out) noexcept {
+    const __m256 ga = _mm256_add_ps(a, _mm256_setzero_ps());
+    // (z0, z1) = div_2_1(x0, x1, ga)
+    const __m256 z0_th = _mm256_div_ps(x0, ga);
+    // (z0_ph, z0_pl) = two_prod(z0_th, ga)
+    const __m256 z0_ph = _mm256_fmadd_ps(z0_th, ga, _mm256_setzero_ps());
+    const __m256 z0_pl = _mm256_fmsub_ps(z0_th, ga, z0_ph);
+    const __m256 z0_dh = _mm256_sub_ps(x0, z0_ph);
+    const __m256 z0_dt = _mm256_sub_ps(z0_dh, z0_pl);
+    const __m256 z0_d = _mm256_add_ps(z0_dt, x1);
+    const __m256 z0_tl = _mm256_div_ps(z0_d, ga);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256 z0 = _mm256_add_ps(z0_th, z0_tl);
+    const __m256 z0_z = _mm256_sub_ps(z0, z0_th);
+    const __m256 z1 = _mm256_sub_ps(z0_tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_2_1_full(x = (x0, x1), a) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void div_2_1_full(__m256d x0, __m256d x1, __m256d a, __m256d& w0_out, __m256d& w1_out) noexcept {
+    // (z0, z1) = div_2_1(x0, x1, a)
+    const __m256d z0_th = _mm256_div_pd(x0, a);
+    // (z0_ph, z0_pl) = two_prod(z0_th, a)
+    const __m256d z0_ph = _mm256_fmadd_pd(z0_th, a, _mm256_setzero_pd());
+    const __m256d z0_pl = _mm256_fmsub_pd(z0_th, a, z0_ph);
+    const __m256d z0_dh = _mm256_sub_pd(x0, z0_ph);
+    const __m256d z0_dt = _mm256_sub_pd(z0_dh, z0_pl);
+    const __m256d z0_d = _mm256_add_pd(z0_dt, x1);
+    const __m256d z0_tl = _mm256_div_pd(z0_d, a);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256d z0 = _mm256_add_pd(z0_th, z0_tl);
+    const __m256d z0_z = _mm256_sub_pd(z0, z0_th);
+    const __m256d z1 = _mm256_sub_pd(z0_tl, z0_z);
+    const __m256d t = _mm256_div_pd(x0, a);
+    const __m256d az = _mm256_andnot_pd(_mm256_set1_pd(-0.0), z0);
+    const __m256d f = _mm256_cmp_pd(az, _mm256_set1_pd(std::numeric_limits<double>::infinity()), _CMP_LT_OQ);
+    const __m256d r0 = _mm256_mul_pd(t, _mm256_set1_pd(std::numeric_limits<double>::infinity()));
+    const __m256d tz = _mm256_cmp_pd(t, _mm256_setzero_pd(), _CMP_EQ_OQ);
+    const __m256d s0 = _mm256_blendv_pd(r0, t, tz);
+    const __m256d n = _mm256_cmp_pd(s0, s0, _CMP_EQ_OQ);
+    const __m256d s1 = _mm256_blendv_pd(s0, _mm256_setzero_pd(), n);
+    const __m256d w0 = _mm256_blendv_pd(s0, z0, f);
+    const __m256d w1 = _mm256_blendv_pd(s1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1_full(__m256 x0, __m256 x1, __m256 a, __m256& w0_out, __m256& w1_out) noexcept {
+    // (z0, z1) = div_2_1(x0, x1, a)
+    const __m256 z0_th = _mm256_div_ps(x0, a);
+    // (z0_ph, z0_pl) = two_prod(z0_th, a)
+    const __m256 z0_ph = _mm256_fmadd_ps(z0_th, a, _mm256_setzero_ps());
+    const __m256 z0_pl = _mm256_fmsub_ps(z0_th, a, z0_ph);
+    const __m256 z0_dh = _mm256_sub_ps(x0, z0_ph);
+    const __m256 z0_dt = _mm256_sub_ps(z0_dh, z0_pl);
+    const __m256 z0_d = _mm256_add_ps(z0_dt, x1);
+    const __m256 z0_tl = _mm256_div_ps(z0_d, a);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256 z0 = _mm256_add_ps(z0_th, z0_tl);
+    const __m256 z0_z = _mm256_sub_ps(z0, z0_th);
+    const __m256 z1 = _mm256_sub_ps(z0_tl, z0_z);
+    const __m256 t = _mm256_div_ps(x0, a);
+    const __m256 az = _mm256_andnot_ps(_mm256_set1_ps(-0.0f), z0);
+    const __m256 f = _mm256_cmp_ps(az, _mm256_set1_ps(std::numeric_limits<float>::infinity()), _CMP_LT_OQ);
+    const __m256 r0 = _mm256_mul_ps(t, _mm256_set1_ps(std::numeric_limits<float>::infinity()));
+    const __m256 tz = _mm256_cmp_ps(t, _mm256_setzero_ps(), _CMP_EQ_OQ);
+    const __m256 s0 = _mm256_blendv_ps(r0, t, tz);
+    const __m256 n = _mm256_cmp_ps(s0, s0, _CMP_EQ_OQ);
+    const __m256 s1 = _mm256_blendv_ps(s0, _mm256_setzero_ps(), n);
+    const __m256 w0 = _mm256_blendv_ps(s0, z0, f);
+    const __m256 w1 = _mm256_blendv_ps(s1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+
+// div_2_1_full_entry(x = (x0, x1), a) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void div_2_1_full_entry(__m256d x0, __m256d x1, __m256d a, __m256d& w0_out, __m256d& w1_out) noexcept {
+    // (z0, z1) = div_2_1_entry(x0, x1, a)
+    const __m256d z0_ga = _mm256_add_pd(a, _mm256_setzero_pd());
+    // (z0, z1) = div_2_1(x0, x1, z0_ga)
+    const __m256d z0_th = _mm256_div_pd(x0, z0_ga);
+    // (z0_ph, z0_pl) = two_prod(z0_th, z0_ga)
+    const __m256d z0_ph = _mm256_fmadd_pd(z0_th, z0_ga, _mm256_setzero_pd());
+    const __m256d z0_pl = _mm256_fmsub_pd(z0_th, z0_ga, z0_ph);
+    const __m256d z0_dh = _mm256_sub_pd(x0, z0_ph);
+    const __m256d z0_dt = _mm256_sub_pd(z0_dh, z0_pl);
+    const __m256d z0_d = _mm256_add_pd(z0_dt, x1);
+    const __m256d z0_tl = _mm256_div_pd(z0_d, z0_ga);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256d z0 = _mm256_add_pd(z0_th, z0_tl);
+    const __m256d z0_z = _mm256_sub_pd(z0, z0_th);
+    const __m256d z1 = _mm256_sub_pd(z0_tl, z0_z);
+    const __m256d t = _mm256_div_pd(x0, a);
+    const __m256d az = _mm256_andnot_pd(_mm256_set1_pd(-0.0), z0);
+    const __m256d f = _mm256_cmp_pd(az, _mm256_set1_pd(std::numeric_limits<double>::infinity()), _CMP_LT_OQ);
+    const __m256d r0 = _mm256_mul_pd(t, _mm256_set1_pd(std::numeric_limits<double>::infinity()));
+    const __m256d tz = _mm256_cmp_pd(t, _mm256_setzero_pd(), _CMP_EQ_OQ);
+    const __m256d s0 = _mm256_blendv_pd(r0, t, tz);
+    const __m256d n = _mm256_cmp_pd(s0, s0, _CMP_EQ_OQ);
+    const __m256d s1 = _mm256_blendv_pd(s0, _mm256_setzero_pd(), n);
+    const __m256d w0 = _mm256_blendv_pd(s0, z0, f);
+    const __m256d w1 = _mm256_blendv_pd(s1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1_full_entry(__m256 x0, __m256 x1, __m256 a, __m256& w0_out, __m256& w1_out) noexcept {
+    // (z0, z1) = div_2_1_entry(x0, x1, a)
+    const __m256 z0_ga = _mm256_add_ps(a, _mm256_setzero_ps());
+    // (z0, z1) = div_2_1(x0, x1, z0_ga)
+    const __m256 z0_th = _mm256_div_ps(x0, z0_ga);
+    // (z0_ph, z0_pl) = two_prod(z0_th, z0_ga)
+    const __m256 z0_ph = _mm256_fmadd_ps(z0_th, z0_ga, _mm256_setzero_ps());
+    const __m256 z0_pl = _mm256_fmsub_ps(z0_th, z0_ga, z0_ph);
+    const __m256 z0_dh = _mm256_sub_ps(x0, z0_ph);
+    const __m256 z0_dt = _mm256_sub_ps(z0_dh, z0_pl);
+    const __m256 z0_d = _mm256_add_ps(z0_dt, x1);
+    const __m256 z0_tl = _mm256_div_ps(z0_d, z0_ga);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256 z0 = _mm256_add_ps(z0_th, z0_tl);
+    const __m256 z0_z = _mm256_sub_ps(z0, z0_th);
+    const __m256 z1 = _mm256_sub_ps(z0_tl, z0_z);
+    const __m256 t = _mm256_div_ps(x0, a);
+    const __m256 az = _mm256_andnot_ps(_mm256_set1_ps(-0.0f), z0);
+    const __m256 f = _mm256_cmp_ps(az, _mm256_set1_ps(std::numeric_limits<float>::infinity()), _CMP_LT_OQ);
+    const __m256 r0 = _mm256_mul_ps(t, _mm256_set1_ps(std::numeric_limits<float>::infinity()));
+    const __m256 tz = _mm256_cmp_ps(t, _mm256_setzero_ps(), _CMP_EQ_OQ);
+    const __m256 s0 = _mm256_blendv_ps(r0, t, tz);
+    const __m256 n = _mm256_cmp_ps(s0, s0, _CMP_EQ_OQ);
+    const __m256 s1 = _mm256_blendv_ps(s0, _mm256_setzero_ps(), n);
+    const __m256 w0 = _mm256_blendv_ps(s0, z0, f);
+    const __m256 w1 = _mm256_blendv_ps(s1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+
+// div_2_2_full(x = (x0, x1), y = (y0, y1)) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void div_2_2_full(__m256d x0, __m256d x1, __m256d y0, __m256d y1, __m256d& w0_out, __m256d& w1_out) noexcept {
+    // (z0, z1) = div_2_2(x0, x1, y0, y1)
+    const __m256d z0_th = _mm256_div_pd(x0, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const __m256d z0_rh_ch = _mm256_fmadd_pd(y0, z0_th, _mm256_setzero_pd());
+    const __m256d z0_rh_cl1 = _mm256_fmsub_pd(y0, z0_th, z0_rh_ch);
+    const __m256d z0_rh_cl3 = _mm256_fmadd_pd(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const __m256d z0_rh = _mm256_add_pd(z0_rh_ch, z0_rh_cl3);
+    const __m256d z0_rh_z = _mm256_sub_pd(z0_rh, z0_rh_ch);
+    const __m256d z0_rl = _mm256_sub_pd(z0_rh_cl3, z0_rh_z);
+    const __m256d z0_ph = _mm256_sub_pd(x0, z0_rh);
+    const __m256d z0_dl = _mm256_sub_pd(x1, z0_rl);
+    const __m256d z0_d = _mm256_add_pd(z0_ph, z0_dl);
+    const __m256d z0_tl = _mm256_div_pd(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256d z0 = _mm256_add_pd(z0_th, z0_tl);
+    const __m256d z0_z = _mm256_sub_pd(z0, z0_th);
+    const __m256d z1 = _mm256_sub_pd(z0_tl, z0_z);
+    const __m256d t = _mm256_div_pd(x0, y0);
+    const __m256d az = _mm256_andnot_pd(_mm256_set1_pd(-0.0), z0);
+    const __m256d f = _mm256_cmp_pd(az, _mm256_set1_pd(std::numeric_limits<double>::infinity()), _CMP_LT_OQ);
+    const __m256d r0 = _mm256_mul_pd(t, _mm256_set1_pd(std::numeric_limits<double>::infinity()));
+    const __m256d tz = _mm256_cmp_pd(t, _mm256_setzero_pd(), _CMP_EQ_OQ);
+    const __m256d s0 = _mm256_blendv_pd(r0, t, tz);
+    const __m256d n = _mm256_cmp_pd(s0, s0, _CMP_EQ_OQ);
+    const __m256d s1 = _mm256_blendv_pd(s0, _mm256_setzero_pd(), n);
+    const __m256d w0 = _mm256_blendv_pd(s0, z0, f);
+    const __m256d w1 = _mm256_blendv_pd(s1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_2_full(__m256 x0, __m256 x1, __m256 y0, __m256 y1, __m256& w0_out, __m256& w1_out) noexcept {
+    // (z0, z1) = div_2_2(x0, x1, y0, y1)
+    const __m256 z0_th = _mm256_div_ps(x0, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const __m256 z0_rh_ch = _mm256_fmadd_ps(y0, z0_th, _mm256_setzero_ps());
+    const __m256 z0_rh_cl1 = _mm256_fmsub_ps(y0, z0_th, z0_rh_ch);
+    const __m256 z0_rh_cl3 = _mm256_fmadd_ps(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const __m256 z0_rh = _mm256_add_ps(z0_rh_ch, z0_rh_cl3);
+    const __m256 z0_rh_z = _mm256_sub_ps(z0_rh, z0_rh_ch);
+    const __m256 z0_rl = _mm256_sub_ps(z0_rh_cl3, z0_rh_z);
+    const __m256 z0_ph = _mm256_sub_ps(x0, z0_rh);
+    const __m256 z0_dl = _mm256_sub_ps(x1, z0_rl);
+    const __m256 z0_d = _mm256_add_ps(z0_ph, z0_dl);
+    const __m256 z0_tl = _mm256_div_ps(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const __m256 z0 = _mm256_add_ps(z0_th, z0_tl);
+    const __m256 z0_z = _mm256_sub_ps(z0, z0_th);
+    const __m256 z1 = _mm256_sub_ps(z0_tl, z0_z);
+    const __m256 t = _mm256_div_ps(x0, y0);
+    const __m256 az = _mm256_andnot_ps(_mm256_set1_ps(-0.0f), z0);
+    const __m256 f = _mm256_cmp_ps(az, _mm256_set1_ps(std::numeric_limits<float>::infinity()), _CMP_LT_OQ);
+    const __m256 r0 = _mm256_mul_ps(t, _mm256_set1_ps(std::numeric_limits<float>::infinity()));
+    const __m256 tz = _mm256_cmp_ps(t, _mm256_setzero_ps(), _CMP_EQ_OQ);
+    const __m256 s0 = _mm256_blendv_ps(r0, t, tz);
+    const __m256 n = _mm256_cmp_ps(s0, s0, _CMP_EQ_OQ);
+    const __m256 s1 = _mm256_blendv_ps(s0, _mm256_setzero_ps(), n);
+    const __m256 w0 = _mm256_blendv_ps(s0, z0, f);
+    const __m256 w1 = _mm256_blendv_ps(s1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+
 // dot_entry_step_2(s = (s0, s1), x = (x0, x1), y = (y0, y1)) -> t = (t0, t1)
 KAIRN_GEN_FORCEINLINE void dot_entry_step_2(__m256d s0, __m256d s1, __m256d x0, __m256d x1, __m256d y0, __m256d y1, __m256d& t0_out, __m256d& t1_out) noexcept {
     const __m256d gx0 = _mm256_add_pd(x0, _mm256_setzero_pd());
@@ -19218,6 +19642,78 @@ KAIRN_GEN_FORCEINLINE void sqr_2_full(__m256 x0, __m256 x1, __m256& w0_out, __m2
     const __m256 n = _mm256_cmp_ps(r0, r0, _CMP_EQ_OQ);
     const __m256 r1 = _mm256_blendv_ps(r0, _mm256_setzero_ps(), n);
     const __m256 w0 = _mm256_blendv_ps(r0, z0, f);
+    const __m256 w1 = _mm256_blendv_ps(r1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+
+// sqrt_2(x = (x0, x1)) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void sqrt_2(__m256d x0, __m256d x1, __m256d& z0_out, __m256d& z1_out) noexcept {
+    const __m256d sh = _mm256_sqrt_pd(x0);
+    const __m256d e = _mm256_fmsub_pd(sh, sh, x0);
+    const __m256d r = _mm256_sub_pd(x1, e);
+    const __m256d h2 = _mm256_fmadd_pd(sh, _mm256_set1_pd(0x1p+1), _mm256_setzero_pd());
+    const __m256d sl = _mm256_div_pd(r, h2);
+    // (z0, z1) = fast_two_sum(sh, sl)
+    const __m256d z0 = _mm256_add_pd(sh, sl);
+    const __m256d z0_z = _mm256_sub_pd(z0, sh);
+    const __m256d z1 = _mm256_sub_pd(sl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void sqrt_2(__m256 x0, __m256 x1, __m256& z0_out, __m256& z1_out) noexcept {
+    const __m256 sh = _mm256_sqrt_ps(x0);
+    const __m256 e = _mm256_fmsub_ps(sh, sh, x0);
+    const __m256 r = _mm256_sub_ps(x1, e);
+    const __m256 h2 = _mm256_fmadd_ps(sh, _mm256_set1_ps(0x1p+1f), _mm256_setzero_ps());
+    const __m256 sl = _mm256_div_ps(r, h2);
+    // (z0, z1) = fast_two_sum(sh, sl)
+    const __m256 z0 = _mm256_add_ps(sh, sl);
+    const __m256 z0_z = _mm256_sub_ps(z0, sh);
+    const __m256 z1 = _mm256_sub_ps(sl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// sqrt_2_full(x = (x0, x1)) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void sqrt_2_full(__m256d x0, __m256d x1, __m256d& w0_out, __m256d& w1_out) noexcept {
+    // (z0, z1) = sqrt_2(x0, x1)
+    const __m256d z0_sh = _mm256_sqrt_pd(x0);
+    const __m256d z0_e = _mm256_fmsub_pd(z0_sh, z0_sh, x0);
+    const __m256d z0_r = _mm256_sub_pd(x1, z0_e);
+    const __m256d z0_h2 = _mm256_fmadd_pd(z0_sh, _mm256_set1_pd(0x1p+1), _mm256_setzero_pd());
+    const __m256d z0_sl = _mm256_div_pd(z0_r, z0_h2);
+    // (z0, z1) = fast_two_sum(z0_sh, z0_sl)
+    const __m256d z0 = _mm256_add_pd(z0_sh, z0_sl);
+    const __m256d z0_z = _mm256_sub_pd(z0, z0_sh);
+    const __m256d z1 = _mm256_sub_pd(z0_sl, z0_z);
+    const __m256d t = _mm256_sqrt_pd(x0);
+    const __m256d az = _mm256_andnot_pd(_mm256_set1_pd(-0.0), z0);
+    const __m256d f = _mm256_cmp_pd(az, _mm256_set1_pd(std::numeric_limits<double>::infinity()), _CMP_LT_OQ);
+    const __m256d n = _mm256_cmp_pd(t, t, _CMP_EQ_OQ);
+    const __m256d r1 = _mm256_blendv_pd(t, _mm256_setzero_pd(), n);
+    const __m256d w0 = _mm256_blendv_pd(t, z0, f);
+    const __m256d w1 = _mm256_blendv_pd(r1, z1, f);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void sqrt_2_full(__m256 x0, __m256 x1, __m256& w0_out, __m256& w1_out) noexcept {
+    // (z0, z1) = sqrt_2(x0, x1)
+    const __m256 z0_sh = _mm256_sqrt_ps(x0);
+    const __m256 z0_e = _mm256_fmsub_ps(z0_sh, z0_sh, x0);
+    const __m256 z0_r = _mm256_sub_ps(x1, z0_e);
+    const __m256 z0_h2 = _mm256_fmadd_ps(z0_sh, _mm256_set1_ps(0x1p+1f), _mm256_setzero_ps());
+    const __m256 z0_sl = _mm256_div_ps(z0_r, z0_h2);
+    // (z0, z1) = fast_two_sum(z0_sh, z0_sl)
+    const __m256 z0 = _mm256_add_ps(z0_sh, z0_sl);
+    const __m256 z0_z = _mm256_sub_ps(z0, z0_sh);
+    const __m256 z1 = _mm256_sub_ps(z0_sl, z0_z);
+    const __m256 t = _mm256_sqrt_ps(x0);
+    const __m256 az = _mm256_andnot_ps(_mm256_set1_ps(-0.0f), z0);
+    const __m256 f = _mm256_cmp_ps(az, _mm256_set1_ps(std::numeric_limits<float>::infinity()), _CMP_LT_OQ);
+    const __m256 n = _mm256_cmp_ps(t, t, _CMP_EQ_OQ);
+    const __m256 r1 = _mm256_blendv_ps(t, _mm256_setzero_ps(), n);
+    const __m256 w0 = _mm256_blendv_ps(t, z0, f);
     const __m256 w1 = _mm256_blendv_ps(r1, z1, f);
     w0_out = w0;
     w1_out = w1;

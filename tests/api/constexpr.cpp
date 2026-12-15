@@ -48,10 +48,10 @@
 // The test of a version, as a program writes it (version.hpp).
 #if !defined(KAIRN_VERSION_AT_LEAST)
 #error "version.hpp defines no KAIRN_VERSION_AT_LEAST"
-#elif !KAIRN_VERSION_AT_LEAST(0, 12, 0) || KAIRN_VERSION_AT_LEAST(0, 12, 1) || !KAIRN_VERSION_AT_LEAST(0, 11, 0)
-#error "KAIRN_VERSION_AT_LEAST disagrees with version 0.12.0"
+#elif !KAIRN_VERSION_AT_LEAST(0, 13, 0) || KAIRN_VERSION_AT_LEAST(0, 13, 1) || !KAIRN_VERSION_AT_LEAST(0, 12, 0)
+#error "KAIRN_VERSION_AT_LEAST disagrees with version 0.13.0"
 #endif
-static_assert(KAIRN_VERSION == 1200 && KAIRN_VERSION_AT_LEAST(0, 2, 0) && !KAIRN_VERSION_AT_LEAST(1, 0, 0));
+static_assert(KAIRN_VERSION == 1300 && KAIRN_VERSION_AT_LEAST(0, 2, 0) && !KAIRN_VERSION_AT_LEAST(1, 0, 0));
 
 // Under MSVC a limb that a constructor's guard must turn from -0 into +0 at run time is compared as
 // a zero, of either sign. MSVC removes the addition of zero where it moves two guarded values as one
@@ -76,6 +76,24 @@ constexpr double call_with_kairn_used() {
     return next_up(1.0);
 }
 static_assert(call_with_kairn_used() == 2.0);
+// Generic code that takes the square root of a T or of a two-limb number by one unqualified call:
+// std::sqrt for float and double, Kairn's, found by argument-dependent lookup, for Expansion<T, 2>.
+// kairn::sqrt takes nothing but a two-limb number, so it never competes with std::sqrt.
+template <class X>
+auto root_with_kairn_used(X x) {
+    using namespace kairn;
+    using std::sqrt;
+    return sqrt(x);
+}
+template <class X>
+auto root_with_std_used(X x) {
+    using namespace std;
+    using namespace kairn;
+    return sqrt(x);
+}
+static_assert(std::is_same_v<decltype(root_with_kairn_used(1.0)), double>);
+static_assert(std::is_same_v<decltype(root_with_kairn_used(1.0f)), float>);
+static_assert(std::is_same_v<decltype(root_with_std_used(2.0)), double> && std::is_same_v<decltype(root_with_std_used(2)), double>);
 }  // namespace program
 
 namespace {
@@ -89,6 +107,16 @@ template <class X, class Y>
 concept can_sub = requires(X x, Y y) { x - y; };
 template <class X, class Y>
 concept can_mul = requires(X x, Y y) { x * y; };
+template <class X, class Y>
+concept can_div = requires(X x, Y y) { x / y; };
+template <class X, class Y>
+concept can_div_assign = requires(X& x, Y y) { x /= y; };
+template <class X>
+concept can_recip = requires(X x) { kairn::recip(x); };
+template <class X>
+concept can_sqrt = requires(X x) { kairn::sqrt(x); };
+template <class X, class Y>
+concept can_finite_div = requires(X x, Y y) { kairn::finite::div(x, y); };
 template <class X, class Y>
 concept can_less = requires(X x, Y y) { x < y; };
 template <class X>
@@ -287,6 +315,19 @@ struct Checks {
     static_assert(can_sub<E2, E2> == bounds::sub_2_2_full<T>::proved && can_sub<E2, T> == bounds::sub_2_1_full<T>::proved);
     static_assert(can_sub<T, E2> == bounds::sub_1_2_full<T>::proved && can_sub<E1, E2> == bounds::sub_1_2_full<T>::proved);
     static_assert(can_mul<E2, E2> == bounds::mul_2_2_full<T>::proved && can_mul<T, E2> == bounds::mul_2_1_full<T>::proved);
+    static_assert(can_div<E2, E2> == bounds::div_2_2_full<T>::proved && can_div<E2, T> == bounds::div_2_1_full_entry<T>::proved);
+    static_assert(can_div<E2, E1> == bounds::div_2_1_full_entry<T>::proved && can_div<T, E2> == bounds::div_1_2_full<T>::proved);
+    static_assert(can_div<E1, E2> == bounds::div_1_2_full<T>::proved && can_div_assign<E2, E2> == bounds::div_2_2_full<T>::proved);
+    static_assert(can_div_assign<E2, T> == bounds::div_2_1_full_entry<T>::proved);
+    static_assert(can_recip<E2> == bounds::div_1_2_full<T>::proved && can_sqrt<E2> == bounds::sqrt_2_full<T>::proved);
+    static_assert(can_finite_div<E2, E2> == bounds::div_2_2<T>::proved && can_finite_div<T, E2> == bounds::div_1_2<T>::proved);
+    static_assert(can_finite_div<E2, T> == bounds::div_2_1_entry<T>::proved);
+    // Division and the square root are not operations of one limb (Expansion<T, 1> is T's own
+    // arithmetic), of a ball or of an interval: no form, marked or not.
+    static_assert(!can_div<E1, E1> && !can_div<E1, T> && !can_sqrt<E1> && !can_recip<E1> && !can_sqrt<T>);
+    static_assert(!can_div<B2, B2> && !can_div<B2, E2> && !can_sqrt<B2> && !can_recip<B1>);
+    static_assert(!can_div<kairn::Unverified<E1>, E1> && !can_sqrt<kairn::Unverified<B2>>);
+    static_assert(!can_div_assign<E2, B2> && !can_div<E2, B2>);
     static_assert(can_less<E2, E2> == bounds::lt_2_2<T>::proved && can_less<E2, T> == bounds::lt_2_1<T>::proved);
     static_assert(can_less<E2, E1> == bounds::lt_2_1<T>::proved && can_less<T, E2> == bounds::lt_1_2<T>::proved);
     static_assert(can_negate<E2> == bounds::neg_2<T>::proved && can_to_down<E2> == bounds::to_down_2<T>::proved);
@@ -306,8 +347,12 @@ struct Checks {
     static_assert(can_negate<E1> && can_less<E1, E1> && can_to_down<E1>);
     // With the marker, everything exists.
     static_assert(can_sub<kairn::Unverified<E2>, E2> && can_less<T, kairn::Unverified<E2>> && can_negate<kairn::Unverified<B2>>);
+    static_assert(can_div<kairn::Unverified<E2>, E2> && can_div<T, kairn::Unverified<E2>> && can_div<E2, kairn::Unverified<T>>);
+    static_assert(can_recip<kairn::Unverified<E2>> && can_sqrt<kairn::Unverified<E2>> && can_div_assign<E2, kairn::Unverified<E1>>);
+    static_assert(can_finite_div<kairn::Unverified<E2>, E2> && can_finite_div<kairn::Unverified<T>, E2>);
     // A marked left operand of a compound assignment would modify a copy: it does not compile.
     static_assert(!requires(kairn::Unverified<E2> m, E2 e) { m += e; });
+    static_assert(!requires(kairn::Unverified<E2> m, E2 e) { m /= e; });
 
     // traits: constants for proved kernels only, and the values of gen/bounds.hpp (the cores'
     // bounds, which the operators keep whenever their result is finite).
@@ -319,6 +364,22 @@ struct Checks {
     static_assert(TR::add.unit == bounds::add_2_2<T>::unit && TR::mul.tiny == bounds::mul_2_2<T>::tiny);
     static_assert(TR::mul_limb.unit_computed == bounds::mul_2_1<T>::unit_computed);
     static_assert(TR::add.reference == kairn::BoundForm::result);
+    // The quotients and the square root: the cores' constants, with the third term tiny_den / |den|
+    // (bounds.hpp's tden); every other entry has none.
+    static_assert(has_unit<decltype(TR::div)> == bounds::div_2_2<T>::proved);
+    static_assert(has_unit<decltype(TR::sqrt)> == bounds::sqrt_2<T>::proved);
+    static_assert(TR::add.denominator == kairn::BoundDenominator::none && TR::add.tiny_den == 0 && TR::mul.tiny_den_computed == 0);
+    static_assert(kairn::traits<E1>::mul.denominator == kairn::BoundDenominator::none);
+    static_assert(TR::div.unit == bounds::div_2_2<T>::unit && TR::div.tiny == bounds::div_2_2<T>::tiny);
+    static_assert(TR::div.tiny_den == bounds::div_2_2<T>::tiny_den && TR::div.tiny_den_computed == bounds::div_2_2<T>::tiny_den_computed);
+    static_assert(TR::div.denominator == kairn::BoundDenominator::divisor && TR::div.reference == kairn::BoundForm::result);
+    static_assert(TR::div_limb.unit == bounds::div_2_1_entry<T>::unit && TR::div_limb.tiny_den == bounds::div_2_1_entry<T>::tiny_den);
+    static_assert(TR::limb_div.unit == bounds::div_1_2<T>::unit && TR::limb_div.tiny_den == bounds::div_1_2<T>::tiny_den);
+    static_assert(TR::recip.unit == TR::limb_div.unit && TR::recip.denominator == kairn::BoundDenominator::divisor);
+    static_assert(TR::sqrt.unit == bounds::sqrt_2<T>::unit && TR::sqrt.unit_computed == bounds::sqrt_2<T>::unit_computed);
+    static_assert(TR::sqrt.tiny_den == bounds::sqrt_2<T>::tiny_den && TR::sqrt.denominator == kairn::BoundDenominator::root);
+    // 3 u^2 for x / a, 25/8 u^2 for the square root, (15 + 56u) u^2 for x / y.
+    static_assert(TR::div_limb.unit < TR::sqrt.unit && TR::sqrt.unit < TR::div.unit);
     static_assert(kairn::traits<T>::limbs == 1 && kairn::traits<E1>::add.verified == bounds::add_1_1<T>::proved);
     // axpy: the constants of its steps, relative to the two terms.
     static_assert(TR::axpy.unit == bounds::axpy_entry_step_2<T>::unit && TR::axpy.reference == kairn::BoundForm::terms);
@@ -384,6 +445,11 @@ struct adl_probe {};
 [[maybe_unused]] void next_up(adl_probe) {}
 template <class X>
 concept can_next_up_by_adl = requires(X x) { next_up(x); };
+// The same for sqrt: Kairn's is found by argument-dependent lookup for a two-limb number, marked or
+// not, and for nothing else.
+[[maybe_unused]] void sqrt(adl_probe) {}
+template <class X>
+concept can_sqrt_by_adl = requires(X x) { sqrt(x); };
 template <class X, class Y>
 concept can_two_sum = requires(X x, Y y) { kairn::two_sum(x, y); };
 template <class X>
@@ -464,6 +530,8 @@ struct Blocks {
     // Function templates of namespace kairn: not found for a T by argument-dependent lookup, and
     // with both operands of one type.
     static_assert(!can_next_up_by_adl<T> && can_next_up<T> && !can_next_up<int> && !can_next_up<E1>);
+    static_assert(!can_sqrt_by_adl<T> && !can_sqrt_by_adl<E1> && !can_sqrt_by_adl<B2>);
+    static_assert(can_sqrt_by_adl<E2> == kairn::gen::bounds::sqrt_2_full<T>::proved && can_sqrt_by_adl<kairn::Unverified<E2>>);
     static_assert(can_two_sum<T, T> && !can_two_sum<T, int> && can_two_sum<kairn::Unverified<T>, T>);
     static_assert(!can_two_sum<double, float> && !can_two_sum<E1, T>);
     static_assert(can_two_sum<T, T> == kairn::gen::bounds::two_sum_entry<T>::proved);

@@ -8,7 +8,7 @@ and that the code it ships is generated from the same description the proofs are
 ([report](developer/results/milestone1.md)), Milestone 2 is complete and was reviewed by the owner on 2026-11-23
 ([report](developer/results/milestone2.md#the-owners-review); [what each milestone adds](developer/design/phase0/plan.md#milestones)),
 and nothing in this repository should be relied on yet.** The public headers of this version have k-numbers of one
-and two limbs, balls and intervals around them with the interface the two share, the building
+and two limbs (of two limbs with a division and a square root, [proved](developer/design/divsqrt.md)), balls and intervals around them with the interface the two share, the building
 blocks on `float` and `double`, constants built at compile time from an integer or a fraction, and
 the accumulator of a sum or a dot product, all included by `kairn/kairn.hpp`; and, in headers of
 their own that it does not include, the packed SIMD type `Packed` and containers in
@@ -17,7 +17,7 @@ structure-of-arrays form (`kairn/packed.hpp`, `kairn/soa.hpp`), the functions on
 (`kairn/upward.hpp`), an interval of one limb computed under the rounding mode upward, for speed,
 which requires compiler options and the header's scopes ([The round-up interval](concepts/upward.md)),
 with its intervals of two and of four limbs of `double` (`kairn/upward2.hpp` and
-`kairn/upward4.hpp`, GCC and Clang only), whose 21 kernels each are proved
+`kairn/upward4.hpp`, GCC and Clang only), whose 27 kernels each are proved
 ([proofs page](proofs/index.md); [Two limbs](concepts/upward.md#two-limbs),
 [Four limbs](concepts/upward.md#four-limbs)); of four limbs, what is proved is that each result
 contains the exact one, and no statement bounds its width yet. Opt-in and **PARTLY VERIFIED**, the
@@ -128,17 +128,17 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   by the owner on 2026-11-27 ([design](developer/design/upward.md), [concept](concepts/upward.md),
   [measurements](developer/results/bench-upward.md)): the opt-in header
   `kairn/upward.hpp`, an interval of one limb computed under the rounding mode upward, for speed,
-  with its scopes, its functions on arrays and its self-check. Its 24 kernels are proved, in the
+  with its scopes, its functions on arrays and its self-check. Its 24 kernels (42 since 0.11.0) are proved, in the
   model of IEEE 754 with their sums and products rounded upward. Version 0.4.0.
 - **The round-up interval of two limbs**, not a milestone ([design](developer/design/upward-multi.md),
   [concept](concepts/upward.md#two-limbs)): the opt-in header `kairn/upward2.hpp`,
-  `kairn::upward::Interval<double, 2>` (and `float` since 0.8.0) and its functions on arrays, over 21 kernels generated from
+  `kairn::upward::Interval<double, 2>` (and `float` since 0.8.0) and its functions on arrays, over 21 kernels (27 since 0.11.0) generated from
   listings and proved in the model of IEEE 754 rounded upward (the
   [proofs page](proofs/index.md)); it replaces the experimental two-limb header. Version 0.6.0
   ([measurements](developer/results/bench-upward.md#two-limbs)).
 - **The round-up interval of four limbs**, not a milestone ([design](developer/design/upward-k.md),
   [concept](concepts/upward.md#four-limbs)): the opt-in header `kairn/upward4.hpp`,
-  `kairn::upward::Interval<double, 4>` (and `float` since 0.8.0) and its functions on arrays, over 21 kernels generated from
+  `kairn::upward::Interval<double, 4>` (and `float` since 0.8.0) and its functions on arrays, over 21 kernels (27 since 0.11.0) generated from
   listings written once for every number of limbs and proved in the model of IEEE 754 rounded
   upward, for `double` and `float`: each result is a canonical state that contains the exact one, on all values
   (the product and the square from a precision of 4 bits, which both meet); no statement bounds
@@ -169,8 +169,13 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   magnitude, the mignitude and the relations and tests of IEEE 1788 that were missing; on balls and on
   the round-up intervals of two and four limbs a part of them; each a proved kernel. On the
   experimental `Expansion<T, 4>` the same, tested and not verified. Of the same batch, version 0.12.0
-  proves the sum and the difference of the experimental `Expansion<T, 4>` (below). Division, square
-  root, text, constants and the elementary functions are the later stages.
+  proves the sum and the difference of the experimental `Expansion<T, 4>` (below). Version 0.13.0,
+  the first part of the second stage, proves the division, the reciprocal and the square root of
+  the number of two limbs ([Division and square root](concepts/expansions.md#division-and-square-root)):
+  within $(15 + 56u)u^2$, $3u^2$ (by a number) and $\frac{25}{8}u^2$ of the exact result, relatively,
+  with absolute terms for tiny operands. The rest of the second stage (`rsqrt`, `hypot`, `pown`,
+  `cbrt`, `fma`; four limbs tested), the division and the roots of the enclosures, text, constants
+  and the elementary functions are the later stages.
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on

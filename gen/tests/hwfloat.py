@@ -1,9 +1,11 @@
 """Kernels evaluated with the host's floating-point arithmetic, to check the interpreter against.
 
-binary64 is Python's float, with math.fma. binary32 is computed in double and rounded to float by
-struct (a C cast): products of two binary32 numbers are exact in double, and the one rounding of
-a binary32 sum or FMA is recovered from the double result and its exact error, so that no value is
-rounded twice. This shares no arithmetic with the interpreter, which works on integers.
+binary64 is Python's float, with math.fma, its quotient and math.sqrt. binary32 is computed in
+double and rounded to float by struct (a C cast): products of two binary32 numbers are exact in
+double, and the one rounding of a binary32 sum or FMA is recovered from the double result and its
+exact error, so that no value is rounded twice; a quotient and a square root rounded to double and
+then to float are rounded once in effect (div32). This shares no arithmetic with the interpreter,
+which works on integers.
 """
 import math
 import struct
@@ -23,6 +25,22 @@ def fma64(a, b, c):
         return math.copysign(INF, math.copysign(1.0, a) * math.copysign(1.0, b))
     except ValueError:
         return math.nan   # inf * 0, or inf - inf
+
+
+def div64(a, b):
+    """a / b in IEEE 754: Python's quotient of floats, except that Python raises where IEEE
+    divides by a zero (an infinity of the sign of the quotient, or a NaN for 0/0 and NaN/0)."""
+    if b == 0:
+        if a != a or a == 0:
+            return math.nan
+        return math.copysign(INF, math.copysign(1.0, a) * math.copysign(1.0, b))
+    return a / b
+
+
+def sqrt64(a):
+    """The square root in IEEE 754: math.sqrt, except that Python raises where IEEE returns a NaN
+    (a negative number or -inf); sqrt(-0) is -0 in both."""
+    return math.nan if a < 0 else math.sqrt(a)
 
 
 def next_up64(a):
@@ -50,6 +68,18 @@ def fma32(a, b, c):
         return r32(s)
     # s is a binary32 midpoint (or the overflow threshold): the error decides, and none is a tie.
     return up if err > 0 else down if err < 0 else r32(s)
+
+
+def div32(a, b):
+    """The binary32 quotient: the double quotient rounded to binary32, which rounds once in effect
+    (53 >= 2 * 24 + 2: a quotient rounded to double, then to float, is the quotient rounded to
+    float; Figueroa, "When is double rounding innocuous?", 1995)."""
+    return r32(div64(a, b))
+
+
+def sqrt32(a):
+    """The binary32 square root, from the double one as div32 (the same bound on precisions)."""
+    return r32(sqrt64(a))
 
 
 def next_up32(a):
@@ -105,10 +135,12 @@ class Arith:
         if fmt == 'binary64':
             self.fma, self.round, self.next_up = fma64, (lambda x: x), next_up64
             self.add = lambda x, y: x + y
+            self.div, self.sqrt = div64, sqrt64
             self.consts = {'splitter': 134217729.0}   # 2^27 + 1, written here independently
         else:
             self.fma, self.round, self.next_up = fma32, r32, next_up32
             self.add = lambda x, y: fma32(x, 1.0, y)
+            self.div, self.sqrt = div32, sqrt32
             self.consts = {'splitter': 4097.0}        # 2^12 + 1
         self.consts.update({'0': 0.0, 'inf': INF, 'nan': math.nan})
         self.kernels = kernels
@@ -135,6 +167,10 @@ class Arith:
             return f(-a[0], a[1], a[2])
         if op == 'muladd':
             return f(a[0], a[1], a[2]) if fused else self.add(self.round(a[0] * a[1]), a[2])
+        if op == 'div':
+            return self.div(a[0], a[1])
+        if op == 'sqrt':
+            return self.sqrt(a[0])
         if op == 'neg':
             return -a[0]
         if op == 'abs':

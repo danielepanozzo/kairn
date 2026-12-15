@@ -4,27 +4,29 @@ Rigorous floating-point expansions ("k-numbers") with interval and ball arithmet
 header-only C++20. Every error bound is meant to carry a machine-checked proof, and the shipped
 code is generated from the same source the proofs are about.
 
-**Status: pre-release (version 0.12.0). Phase 0 (specification and feasibility) and Milestone 1
+**Status: pre-release (version 0.13.0). Phase 0 (specification and feasibility) and Milestone 1
 are complete ([report](docs/developer/results/milestone1.md)); Milestone 2 is complete, and the
 changes decided at the owner's review of 2026-11-23 are made
 ([report](docs/developer/results/milestone2.md#the-owners-review)); the opt-in round-up interval
 is complete and was reviewed by the owner on 2026-11-27; its interval of two limbs, over generated
-kernels, all 21 proved, has replaced the experimental two-limb header, its interval of four
-limbs, over 21 generated kernels proved sound (no claim yet of how wide a result is), has replaced
+kernels, all 27 proved, has replaced the experimental two-limb header, its interval of four
+limbs, over 27 generated kernels proved sound (no claim yet of how wide a result is), has replaced
 the experimental four-limb header, and its interval of any number of limbs runs 7 generic kernels
 proved sound once for every number of limbs (the proofs of their kernels: the
 [proofs page](docs/proofs/index.md)); the experimental four-limb number `Expansion<T, 4>`, opt-in
 and **PARTLY VERIFIED** (its sum and difference proved; its product, its square and its operations
 written by hand not), is the first step of Milestone 4; the operations of a reference interval
 library are being brought to every type in stages, the first, the exact operations, done
-(version 0.11.0; the four-limb sum and difference proved in 0.12.0)
+(version 0.11.0; the four-limb sum and difference proved in 0.12.0; the division, the reciprocal
+and the square root of the two-limb number, proved, the first part of the second stage, in 0.13.0)
 ([plan and state](docs/developer/design/operation-list-plan.md)); Milestone 3 has not started ([what each milestone adds](#milestones)). Nothing here should be relied on yet.** The
 documentation is at <https://danielepanozzo.github.io/kairn/>.
 
 Public on `main`, for `T` = `float` or `double`:
 
 - in `kairn/kairn.hpp`: the numbers of one and two limbs, `kairn::Expansion<T, 1>` and
-  `kairn::Expansion<T, 2>`; the balls `kairn::Ball<T, k>` and the intervals `kairn::Interval<T, k>`
+  `kairn::Expansion<T, 2>`, with the division, the reciprocal and the square root of two limbs;
+  the balls `kairn::Ball<T, k>` and the intervals `kairn::Interval<T, k>`
   around them, with the enclosure interface the two share (predicates, three-valued comparisons,
   hull, intersection, split, midpoint and radius, the conversions between them); the building
   blocks on `T` (`two_sum`, `two_prod`, sums and products rounded down and up without changing the
@@ -44,12 +46,12 @@ Public on `main`, for `T` = `float` or `double`:
   ([The round-up interval](docs/concepts/upward.md));
 - in `kairn/upward2.hpp`, opt-in, for `float` and `double` and GCC and Clang only: the round-up
   interval of two limbs `kairn::upward::Interval<T, 2>`, each bound a sum of two `T`s computed under
-  the rounding mode upward, with its functions on arrays, over 21 generated kernels whose statements are
+  the rounding mode upward, with its functions on arrays, over 27 generated kernels whose statements are
   in the model of IEEE 754 rounded upward, all proved there ([proofs page](docs/proofs/index.md);
   [Two limbs](docs/concepts/upward.md#two-limbs)). The same options and scopes as one limb; MSVC is
   refused;
 - in `kairn/upward4.hpp`, opt-in, for `float` and `double` and GCC and Clang only: the round-up
-  interval of four limbs `kairn::upward::Interval<T, 4>`, with its functions on arrays, over 21 generated
+  interval of four limbs `kairn::upward::Interval<T, 4>`, with its functions on arrays, over 27 generated
   kernels whose statements are in the same model, all proved there: each result contains the exact
   range and is a valid state, on all values, the product of two intervals and the square from
   precision 4; **no statement claims how wide a sum or a product is**: the width bound of the sum
@@ -93,9 +95,9 @@ version 0.6.0 and four limbs `kairn/upward4.hpp` since 0.7.0, above
 containment of ball arithmetic in a model where nothing overflows; what happens at overflow and
 for infinities and NaN, every claim of the intervals and of the interface of the sets, and the
 loops over arrays for every length and order of summation, in a model of IEEE 754; and every claim
-of the 24 kernels of the round-up interval, in that model with their sums and products rounded
-upward, and of the 21 kernels of its interval of two limbs, in the same model (two of them with
-one property more of an operation that every machine form has), and the soundness of the 21
+of the 42 kernels of the round-up interval, in that model with their sums and products rounded
+upward, and of the 27 kernels of its interval of two limbs, in the same model (two of them with
+one property more of an operation that every machine form has), and the soundness of the 27
 kernels of its interval of four limbs, in the same model (containment, valid states, special
 values; two of the products from precision 4; no claim of width: the
 [proofs page](docs/proofs/index.md)). The operators return results like those of `T` at overflow and for infinities and NaN (a ball: the whole line or
@@ -142,10 +144,10 @@ documentation for what it added. The table with each milestone's exit criteria a
 | — | The `float` forms of the round-up intervals of two and four limbs, between Milestones 2 and 3 and not a milestone: `kairn::upward::Interval<float, 2>` and `Interval<float, 4>`, with their views and functions on arrays, the interface of the `double` types over the `float` forms of the same generated kernels; no operation mixes the formats. Asked for by the owner ("I want it anyway, schedule it after"; "can you start with the float two and four limb?"). No new proof: every statement is for every binary format from its kernel's minimum precision on (at most 7 bits), and the proofs' audit applies each theorem to binary32 as to binary64. Version 0.8.0 | complete, not yet reviewed by the owner: the types, their tests in the quick and full tiers on Linux and macOS (not with MSVC, which the headers refuse, or clang-cl) and their documentation ([Two limbs](docs/concepts/upward.md#two-limbs), [Four limbs](docs/concepts/upward.md#four-limbs)); measured against `double` ([results](docs/developer/results/bench-upward.md#float-limbs)): the functions on arrays 0.48 to 0.65 of its time, one operation at a time about its time, but the four-limb products 1.27 to 1.59 times on the AMD EPYC, where their lowest partial products fall in binary32's subnormal range |
 | — | The experimental number of four limbs, the first step of Milestone 4, **NOT VERIFIED** when it landed, **PARTLY VERIFIED** since its sum and difference were proved: the opt-in header `kairn/experimental/expansion4.hpp`, `kairn::Expansion<T, 4>` of `float` and `double` under rounding to nearest, its sum, difference, product, square, comparisons and conversions, over four kernels generated from descriptions (`add_4_4`, `sub_4_4`, `mul_4_4`, `sqr_4`: Zhang and Aiken's networks, the product's level 3 as one chain of fused operations) whose claims are UNVERIFIED: $8u^4$ (sum) and $256u^4$ (product) from the literature's automatic search, the square with no published bound, the terms in $\eta$ Kairn's; tested against exact arithmetic (2.2 million results in the quick tier, 21.6 million in each of four builds of the full tier), the largest errors seen $2.0u^4$, $11.0u^4$ and $3.50\eta$, $10.1u^4$ and $2.00\eta$. By the owner's decisions of 2026-12-11: rounding to nearest; experimental now, a looser proof after (a bound with a larger constant, relative to $\lvert x\rvert + \lvert y\rvert$ for the sum), the published constants staying as tested claims; of 2026-12-15: compact certificates first, Rocq's virtual machine in the trusted base, then the sum and the difference, the product, the square; of 2026-12-16: the certificates checked as decoded, with Rocq's built-in integers, strings and arrays in the trusted base of the sum and the difference. Ball, interval, arrays, `Packed`, division and square root of four limbs come later. Version 0.9.0 | step E1 complete, not yet reviewed by the owner: the header, its kernels and their reference pages, its tests in both tiers (exact checks, the oracle on the kernels and on the operators), its measurements ([results](docs/developer/results/bench-expansion4.md)) and its documentation ([concept](docs/concepts/experimental.md)); the sum and the difference proved (version 0.12.0), within $\frac{16}{1-2u}u^4\lvert x \pm y\rvert$ from precision 18, in the real and the IEEE models ([proofs](docs/proofs/index.md#the-four-limb-sum)); the product and the square not yet |
 | — | The round-up interval of any number of limbs, between Milestones 2 and 3 and not a milestone: `kairn::upward::Interval<T, K>` in `<kairn/upward_k.hpp>` for `float` and `double` and any `K >= 2` chosen at compile time, `K = 2` and `K = 4` the proved types above unchanged and every other `K` over generic kernels printed from one description for every `K`, the same description the Rocq model of their proofs is printed from; proved for every `K`, nothing unproved shipped; containment only for the generic product, no width claim; first the sum, difference, product and square, the operations with a number and the functions on arrays (the owner's decisions 25 to 28 of 2026-12-10); `K` at most `KAIRN_UPWARD_MAX_LIMBS`, 8 unless a program defines it larger (the owner's decision 29 of 2026-12-11). After a probe of the generic networks, their description and their proofs (`experiments/upward-generic/`); [design](docs/developer/design/upward-k.md#any-number-of-limbs). Version 0.10.0 | complete, not yet reviewed by the owner: the description and its two printers, the public type and its functions on arrays (loops of the scalar kernels; no SIMD form yet), its tests in the quick and full tiers on Linux and macOS (not with MSVC, which the header refuses, or clang-cl) and its documentation ([Any number of limbs](docs/concepts/upward.md#any-number-of-limbs)); its 7 generic kernels proved once for every number of limbs in the audited tree, the products where $4(K-1)^2 \le 2^p$, with a reference page each ([proofs page](docs/proofs/index.md)); its measurements against two and four limbs ([results](docs/developer/results/bench-upward.md#any-number-of-limbs)) |
-| — | The operations of a reference interval library on every Kairn type, between Milestones 2 and 3 and not a milestone, in a row of its own (the owner's decisions of 2026-12-14): the list of operations of the interval library TIGHT (GPL-3.0: only its list, whose names are those of IEEE 1788-2015 and of C, is used, no code) on the numbers `Expansion<T, 2>` and the experimental `Expansion<T, 4>`, on `Ball<T, 2>`, the default `Interval<T, 2>` and the round-up intervals of two and four limbs, for `float` and `double` (`double` first where the work is per format), without decorations, exception flags or the exchange format: division, roots, `fma`, the roundings to an integer, minimum and maximum, the width, magnitude, mignitude and relations of IEEE 1788, the cancellative operations, the two-output division, text, constants and the elementary functions. The numbers' algebraic operations get proved error bounds (at four limbs after the four-limb number's own proofs), the enclosures' operations proved containment; the elementary functions of the numbers are tested and marked unverified. In stages S0 to S7 ([plan and state](docs/developer/design/operation-list-plan.md)); stage S1, the exact operations, is version 0.11.0, and the four-limb sum and difference proved, an item of its batch, version 0.12.0 | S1 and the four-limb sum and difference done; what comes next and what remains: the [checklist](#the-operations-of-a-reference-interval-library-checklist) |
+| — | The operations of a reference interval library on every Kairn type, between Milestones 2 and 3 and not a milestone, in a row of its own (the owner's decisions of 2026-12-14): the list of operations of the interval library TIGHT (GPL-3.0: only its list, whose names are those of IEEE 1788-2015 and of C, is used, no code) on the numbers `Expansion<T, 2>` and the experimental `Expansion<T, 4>`, on `Ball<T, 2>`, the default `Interval<T, 2>` and the round-up intervals of two and four limbs, for `float` and `double` (`double` first where the work is per format), without decorations, exception flags or the exchange format: division, roots, `fma`, the roundings to an integer, minimum and maximum, the width, magnitude, mignitude and relations of IEEE 1788, the cancellative operations, the two-output division, text, constants and the elementary functions. The numbers' algebraic operations get proved error bounds (at four limbs after the four-limb number's own proofs), the enclosures' operations proved containment; the elementary functions of the numbers are tested and marked unverified. In stages S0 to S7 ([plan and state](docs/developer/design/operation-list-plan.md)); stage S1, the exact operations, is version 0.11.0, the four-limb sum and difference proved, an item of its batch, version 0.12.0, and the division, the reciprocal and the square root of two limbs, the first part of Milestone 5 and of stage S2: `x / y`, `x / a`, `a / y`, `recip` and `sqrt` of `Expansion<T, 2>` and `Packed<T, 2>` for `float` and `double`, over ten kernels proved in the real and IEEE models with the published bounds (about $15u^2$, $3u^2$, $\frac{25}{8}u^2$), tested against exact arithmetic in both tiers and on MSVC, measured at 1.5 to 2.4 times a product for a quotient and about one product for a square root, version 0.13.0 | S1, the four-limb sum and difference and the first part of S2 done; what comes next and what remains: the [checklist](#the-operations-of-a-reference-interval-library-checklist) |
 | 3 | The CUDA backend, for the kernels and loops that are proved today, with `float` limbs and with `double` limbs: the generated code for the device; the public operations callable from device code, element by element, with helpers for a program that spreads an array over the threads of a warp; a self-test on the device; the oracle's cross-checks run on the devices; and benchmarks of `float` against `double` on the GPUs. No new theorem is planned: by default CUDA's arithmetic is the IEEE arithmetic the proofs are about, which Phase 0 measured on three cards ([environment](docs/developer/design/phase0/environment.md#cuda)). To be measured there: what the device compiler does with a product the program passes in. The scope is the owner's decision of 2026-11-23; what this row held besides is in Milestone 4 | planned; not started |
 | 4 | Numbers of three and four limbs: the networks first, marked unverified, then their Rocq proofs. The highest proof risk of the plan. Moved here from Milestone 3 by the owner's decision of 2026-11-23: the conversions of numbers and balls between limb types (`double` limbs to `float` limbs with the enclosure kept, and back), which need a second number format in the generator, its Rocq model and the oracle, and with them the bounds of a ball or an interval as numbers of another limb type ([design](docs/developer/design/milestone2.md#limbs-of-another-type)): two `float` limbs hold 48 bits, fewer than one `double`, so numbers of `float` limbs pass `double` only with four; the Metal backend, with the proofs for flush-to-zero arithmetic that its devices need, its device code and its self-test; and the flush-to-zero variant of the exhaustive tests on emulated formats, which needs those statements to be judged against | planned |
-| 5 | Division and square root (two limbs from the existing proofs; three and four limbs by Newton iteration); matrix-vector and matrix-matrix products; dispatch to AVX-512. Division and square root of two and four limbs, of the numbers and of the enclosures, are now planned in the row of the reference interval library's operations above (the owner's decision of 2026-12-14 gives that work a row of its own) | planned |
+| 5 | Division and square root (two limbs from the existing proofs; three and four limbs by Newton iteration); matrix-vector and matrix-matrix products; dispatch to AVX-512. Division and square root of two and four limbs, of the numbers and of the enclosures, are now planned in the row of the reference interval library's operations above (the owner's decision of 2026-12-14 gives that work a row of its own) | planned; the division, the reciprocal and the square root of two limbs landed in that row as version 0.13.0 |
 | 6 | Eight limbs, and a number of limbs chosen at run time. Research: it ends with an algorithm that has an induction proof, or with a documented negative result | planned |
 | 7 | Decimal input and output; the elementary functions; a C interface and bindings. Text and the elementary functions of two and four limbs are now planned in the row of the reference interval library's operations above | planned |
 | 8 | Release hardening: benchmarks against QD, CAMPARY, MultiFloats.jl, CCCL fpmp2, MPFR and Arb; the full tutorials and the gallery | planned |
@@ -160,16 +162,16 @@ snapshots.
 Where the row of the reference interval library's operations stands. The details, the estimates (in
 agent-days) and the owner's decisions are on
 [its page](docs/developer/design/operation-list-plan.md). The work is paused after the batch that
-lands the first stage, the four-limb sum and difference and the item marked next (the owner's
-decision of 2026-12-15).
+lands the first stage, the four-limb sum and difference and the item that was marked next, the
+division, reciprocal and square root of the two-limb number (the owner's decision of 2026-12-15).
 
 - [x] S0, the probe: division, square root and `exp` on Kairn's types, measured and partly proved
   (outside the library, `experiments/t1-s0/` on the branch `t1-s0-probe`)
 - [x] S1, the exact operations, on every type: version 0.11.0
 - [x] The four-limb sum and difference proved: version 0.12.0 (the experimental header PARTLY
   VERIFIED; [state](docs/developer/design/operation-list-plan.md#the-four-limb-number))
-- [ ] Next, in progress: the division, reciprocal and square root of the two-limb number, proved
-  (the first part of S2, as 0.13.0)
+- [x] The division, reciprocal and square root of the two-limb number, proved: version 0.13.0
+  (the first part of S2; [state](docs/developer/design/operation-list-plan.md#the-division-and-the-square-root-of-two-limbs))
 - [ ] The rest of S2: `rsqrt`, `hypot`, `pown`, `cbrt` and `fma` of the numbers; the four-limb
   number's division and roots, tested
 - [ ] S3: division, roots and the operations of intervals only on the default intervals, the balls

@@ -13,16 +13,24 @@ kernel is described in one file, gen/kernels/NAME.kernel:
     input:         supplied y = h l   entry kernels: a multi-limb input whose limbs the program gives
     output:        z = z0 z1          (outputs likewise)
     value:         x+y                the exact real function the output approximates: names,
-                                      + - *, unary minus, abs( ), parentheses
+                                      + - * /, sqrt( ), unary minus, abs( ), parentheses
     requires:      normalized x       or: abs_ge a b, power_of_two c, nonneg r
     requires:      canonical x        (domain extended) or: ball cx rx
     requires:      count m            m is zero or at least 1 (a number of terms or additions)
+    requires:      nonzero y          the value of y is not zero (a divisor); or: positive x, the
+                                      value of x is positive (a radicand)
     requires:      format half        the format contains 1/2 (eta <= 1/2)
+    requires:      format roots       the square root of every positive number of the format is a
+                                      normal number (2 - 2p >= qmin), in both domains
     ensures:       normalized z       or: leading_rounded z
     ensures:       error z R c=3/(1-4*u) k=2 t=0 [when=product_large] [exact_when=CONDITIONS]
                                       the form: R, relative to |value|; A, to the sum of the
                                       magnitudes of the inputs; T, to the sum of the magnitudes of
                                       the terms of value (s+x*y: |s| + |x*y|)
+    ensures:       error z R c=3 k=2 t=1 tden=2 den=a
+                                      a quotient or a square root: the bound has the term
+                                      tden eta / |den| more, den the leading limb of an input
+                                      required nonzero (y0, a), or sqrt(x0) of one required positive
     ensures:       rounded t down [when=product_large]
                                       the mode: nearest, down or up
     ensures:       rounded b nearest value=a+abs(x[0])
@@ -163,7 +171,8 @@ kernel is described in one file, gen/kernels/NAME.kernel:
     ieee_finite:   abs_le(x0,-2);abs_le(y0,-2)
                                       optional, the finite domain only: conditions as in
                                       finite_when (over input names and limb names) under which
-                                      every value the kernel computes is finite
+                                      every value the kernel computes is finite; `always` for
+                                      none (sqrt_2)
     ieee_finite_result: abs_le(x+y,-2)
                                       optional: another such set of conditions
     guard_pending: a free text       optional: an entry kernel's input that is not guarded yet,
@@ -399,6 +408,10 @@ OPS = {
     'fms': ((LIMB, LIMB, LIMB), LIMB),
     'fnma': ((LIMB, LIMB, LIMB), LIMB),
     'prod': ((LIMB, LIMB), LIMB),
+    # The quotient and the square root of IEEE 754, each rounded once to nearest
+    # (docs/developer/design/divsqrt.md): neither is a fused operation, and neither is exact.
+    'div': ((LIMB, LIMB), LIMB),
+    'sqrt': ((LIMB,), LIMB),
     'muladd': ((LIMB, LIMB, LIMB), LIMB),
     'lt': ((LIMB, LIMB), MASK),
     'le': ((LIMB, LIMB), MASK),
@@ -593,6 +606,9 @@ class Kernel:
     ieee_all_limbs: bool = False
     ieee_finite: list = field(default_factory=list)          # conditions, as in finite_when
     ieee_finite_result: list = field(default_factory=list)
+    # `ieee_finite: always`: K_ieee_finite_spec with no condition (sqrt_2: every value it computes
+    # from finite operands that meet its requirements is finite).
+    ieee_finite_always: bool = False
     # Rule R3 (architecture.md, "The kernel IR").
     entry: bool = False
     stored: set = field(default_factory=set)       # one-limb input groups that are limbs of objects
@@ -1491,6 +1507,11 @@ def _ensures(words, where):
                 # of the scaling of a BallVector by a power of two): only where there is one.
                 entry['exact_flag'] = val
                 continue
+            if key in ('tden', 'den') and eq and val and key not in entry:
+                # The term tden eta / |den| of the quotients and the square root
+                # (docs/developer/design/divsqrt.md): only in the entries that have one.
+                entry[key] = val
+                continue
             if not eq or key not in ('c', 'k', 't', 'when') or entry[key] is not None:
                 raise DescriptionError(f'{where}: bad or repeated field {w!r} in error entry')
             entry[key] = val
@@ -1498,6 +1519,8 @@ def _ensures(words, where):
             if not re.fullmatch(r'[0-9]+', entry['k']):
                 raise DescriptionError(f'{where}: k must be an integer, got {entry["k"]!r}')
             entry['k'] = int(entry['k'])
+        if ('tden' in entry) != ('den' in entry):
+            raise DescriptionError(f'{where}: tden= and den= go together (the term tden eta / |den|)')
         return entry
     raise DescriptionError(f'{where}: cannot read ensures entry {" ".join(words)!r}')
 
@@ -1632,7 +1655,13 @@ def parse_kernel(text, path):
                 raise DescriptionError(f'{where}: expected "ieee_when: all_limbs_finite" (leave the line out '
                                        'for output limb 0)')
             k.ieee_all_limbs = True
+        elif key == 'ieee_finite' and val.strip() == 'always':
+            if k.ieee_finite or k.ieee_finite_always:
+                raise DescriptionError(f'{where}: ieee_finite is given once')
+            k.ieee_finite_always = True
         elif key in ('ieee_finite', 'ieee_finite_result'):
+            if key == 'ieee_finite' and k.ieee_finite_always:
+                raise DescriptionError(f'{where}: ieee_finite is given once')
             conditions = _finite_when(val.replace(' ', ''), where)
             if not conditions:
                 raise DescriptionError(f'{where}: {key} needs at least one condition')

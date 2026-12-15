@@ -1,0 +1,32 @@
+# DWDivDW2 with the product of line 2 by DWTimesFP3 (mul_2_1), as JMP17 allows when an FMA is
+# available (docs/developer/design/divsqrt.md): x / y for two double-word numbers. th approximates
+# x0/y0; r = y th, by mul_2_1; d = x - r, the remainder; tl = d/y0 corrects th. The term eta/|y0|
+# is the underflow of the remainder and of r: below |x| about 2^(emin + 2p) the relative accuracy
+# decreases.
+kernel:        div_2_2
+input:         x = x0 x1
+input:         y = y0 y1
+output:        z = z0 z1
+value:         x/y
+requires:      normalized x
+requires:      normalized y
+requires:      nonzero y
+ensures:       normalized z
+ensures:       error z R c=15+56*u k=2 t=1 tden=2 den=y0
+min_precision: 7
+theorem:       proofs/theories/Div22.v div_2_2_correct
+ieee_spec_theorem: proofs/theories/IeeeDiv22.v div_2_2_ieee_correct
+source:        JMP17 Alg. 17 (DWDivDW2) with JMP17 Alg. 9 (DWTimesFP3) at its line 2; bound from JMP17 Theorem 7.1
+license:       algorithm: published; proof: MIT
+status:        proved
+ieee:          spec
+ieee_finite:   abs_le(x,-1);abs_le(x/y,-1)
+entry:         yes
+
+th       = div(x0, y0)
+(rh, rl) = mul_2_1(y0, y1, th)
+ph       = sub(x0, rh)
+dl       = sub(x1, rl)
+d        = add(ph, dl)
+tl       = div(d, y0)
+(z0, z1) = fast_two_sum(th, tl)

@@ -47,9 +47,11 @@ ADDITIVE = {'add': (0, 1), 'sub': (0, 1), 'fma': (2,), 'fms': (2,), 'fnma': (2,)
 # Operations whose result is (up to sign) one of these operands: a product passes through them.
 FORWARDING = {'neg': (0,), 'abs': (0,), 'select': (1, 2), 'copy': (0,)}
 # R2: what a kernel output may be the result of. Never muladd. A mask cannot be contracted into
-# anything, so a mask output may be the result of any operation that makes a mask.
+# anything, so a mask output may be the result of any operation that makes a mask. A quotient or a
+# square root is one rounding, and no operation fuses one into another (there is no fused division
+# or square root), so it may be an output.
 OUTPUT_OPS = frozenset({'add', 'sub', 'fma', 'fms', 'fnma', 'prod', 'select', 'neg', 'abs',
-                        'succ', 'pred', 'copy', 'guard'})
+                        'succ', 'pred', 'copy', 'guard', 'div', 'sqrt'})
 MASK_OPS = frozenset(op for op, (_, result) in ir.OPS.items() if result == ir.MASK)
 # R2 in the upward family: an output may also be a rounded sum or product, or a maximum.
 UPWARD_OUTPUT_OPS = OUTPUT_OPS | {'add_ru', 'mul_ru', 'max_nl'}
@@ -58,28 +60,38 @@ UPWARD2_OUTPUT_OPS = UPWARD_OUTPUT_OPS | {'sub_ru', 'fma_ru', 'fms_ru', 'min_nl'
 # Rule 4: operations that map any non-finite operand to a non-finite result. Not select (it may
 # drop the operand), not succ/pred (succ(-inf) is finite), not comparisons.
 PROPAGATING = frozenset({'add', 'sub', 'fma', 'fms', 'fnma', 'prod', 'muladd', 'neg', 'abs', 'mul',
-                         'copy', 'guard', 'times_inf', 'add_ru', 'mul_ru', 'sub_ru', 'fma_ru', 'fms_ru'})
+                         'copy', 'guard', 'times_inf', 'add_ru', 'mul_ru', 'sub_ru', 'fma_ru', 'fms_ru',
+                         'sqrt'})
+# The operations that keep only their first operand's non-finite value non-finite: a quotient by an
+# infinity is a zero (gen/README.md, "The rules").
+PROPAGATING_FIRST = frozenset({'div'})
 # R1: the result of times_inf, a plain multiplication (exact), may only be compared or selected.
 TIMES_INF_USES = {'lt': (0, 1), 'le': (0, 1), 'eq': (0, 1), 'select': (1, 2)}
 # The closed vocabulary of the claims (architecture.md, "Claims", "Claims of the second wave" and
 # "Claims of the non-finite layer"): requirements and their number of operands.
 REQUIRES = {'normalized': 1, 'abs_ge': 2, 'power_of_two': 1, 'nonneg': 1, 'canonical': 1, 'ball': 2, 'count': 1,
-            'interval': 2, 'not_nan': 1}
-REQUIRES_FINITE = ('normalized', 'abs_ge', 'power_of_two', 'nonneg', 'count')
+            'interval': 2, 'not_nan': 1, 'nonzero': 1, 'positive': 1}
+REQUIRES_FINITE = ('normalized', 'abs_ge', 'power_of_two', 'nonneg', 'count', 'nonzero', 'positive')
 REQUIRES_EXTENDED = ('canonical', 'ball', 'power_of_two', 'nonneg', 'interval', 'not_nan')
 # Requirements about the format rather than an input (milestone2.md, "Additions to the claims"):
 # format half, the format contains 1/2, in the finite domain; format wide, 2 prec < emax (the
 # numbers below half the gap at the largest finite number that are at least a quarter of it are
 # integers), in the extended domain (the integer roundings of two limbs: architecture.md, "Claims
-# of the exact operations").
-FORMAT_REQUIRES = ('half', 'wide')
-FORMAT_REQUIRES_EXTENDED = ('wide',)
+# of the exact operations"); format roots, the square root of every positive number of the format
+# is a normal number, 2 - 2p >= qmin (sqrt_2 and sqrt_2_full), in both domains.
+FORMAT_REQUIRES = ('half', 'wide', 'roots')
+FORMAT_REQUIRES_FINITE = ('half', 'roots')
+FORMAT_REQUIRES_EXTENDED = ('wide', 'roots')
 # The expressions of the claims of Milestone 2 that name inputs and constants of the format: an
 # upper entry's own value, the operands of holds. Those of up(EXPR), with names.
 CONSTANT_TREES = {'int', 'name', 'add', 'sub', 'mul', 'div', 'neg', 'pow', 'call'}
 ROUNDING_MODES = ('nearest', 'down', 'up')
 RELATIONS = ('lt', 'le', 'eq')
-LEADS = ('add', 'sub', 'mul')
+# The leading operations of a full kernel (extends): the operation of T that its fix-up applies to
+# the leading limbs of its operands. A quotient has a finite_when (its core can overflow); a square
+# root has none (the square root of a finite positive number is finite), and one operand.
+LEADS = ('add', 'sub', 'mul', 'div', 'sqrt')
+LEAD_OPERANDS = {'sqrt': 1}
 SIDES = {'neighbor': ('up', 'down'), 'bound': ('below', 'above')}
 # The conditions of `when` (error, rounded): a closed vocabulary.
 WHEN = ('product_large',)
@@ -89,6 +101,10 @@ VALUE_TREES = {'name', 'add', 'sub', 'mul', 'neg', 'abs'}
 # with no real-model statement (ieee_only), whose claims are represents or rounded to nearest.
 FUNCTION_TREES = set(expr.INTEGERS) | set(expr.EXTREMES)
 FUNCTION_CLAIMS = ('represents', 'rounded')
+# The value of a kernel, and the conditions of finite_when of a full kernel and of ieee_finite: also
+# a quotient and a square root (the kernels of stage S2: x/y, x/a, a/y, sqrt(x)). Nowhere else:
+# the judges of the other claims (exact_when, sets, predicates, folds) have no division.
+QUOTIENT_TREES = VALUE_TREES | {'div', 'sqrt'}
 # The expression of a condition of exact_when: a value expression that may also name limbs; and
 # its threshold, an exact expression over u, eta and integers.
 EXACT_TREES = VALUE_TREES | {'limb'}
@@ -210,7 +226,7 @@ def ieee_printable(kernels):
     for k in kernels.values():
         missing = ieee.missing_operations(k, kernels)
         if missing:
-            if k.extended or k.ieee or k.ieee_finite or k.ieee_finite_result:
+            if k.extended or k.ieee or k.ieee_finite or k.ieee_finite_result or k.ieee_finite_always:
                 errs.append(RuleError(k.name, '-', DOMAIN, f'the IEEE model has no {", ".join(missing)}, '
                                       'and this kernel needs an IEEE-model statement'))
             continue
@@ -429,10 +445,10 @@ def nonfinite_cone(k, kernels):
     z0 = k.outputs[0].limbs[0]
     feeds, consumers = {}, {}
     for p in flat:
-        for a in p.args:
+        for i, a in enumerate(p.args):
             if not a.const:
                 consumers.setdefault(a.name, []).append(p.dst)
-                if p.op in PROPAGATING:
+                if p.op in PROPAGATING or (p.op in PROPAGATING_FIRST and i == 0):
                     feeds.setdefault(p.dst, []).append(a.name)
     reach, todo = {z0}, [z0]
     while todo:
@@ -844,7 +860,8 @@ def claims(k, kernels):
             err(f'{what}: unknown name {", ".join(sorted(extra))} in {text!r}')
             return None
         if trees is not None and not _only(tree, trees):
-            err(f'{what} {text!r}: only + - *, unary minus and abs( ) of names'
+            err(f'{what} {text!r}: only + - *' + (', /, sqrt( )' if 'div' in trees else '') +
+                ', unary minus and abs( ) of names'
                 + (f', and {", ".join(sorted(FUNCTION_TREES))}( )' if FUNCTION_TREES <= trees else ''))
             return None
         if trees is None and not _only(tree, {'int', 'name', 'add', 'sub', 'mul', 'div', 'neg'}):
@@ -1018,8 +1035,8 @@ def claims(k, kernels):
     elif not k.value:
         err('no value')
     else:
-        tree = parsed(k.value, limb_ins, 'value', VALUE_TREES | FUNCTION_TREES)
-        if tree is not None and not _only(tree, VALUE_TREES):
+        tree = parsed(k.value, limb_ins, 'value', QUOTIENT_TREES | FUNCTION_TREES)
+        if tree is not None and not _only(tree, QUOTIENT_TREES):
             # A rounding to an integer, a minimum or a maximum: an exact operation, whose statement
             # is about the IEEE model only (the real model has no reading of them).
             if not k.extended or not k.ieee_only:
@@ -1036,10 +1053,11 @@ def claims(k, kernels):
         if req[0] == 'format':
             if len(req) != 2 or req[1] not in FORMAT_REQUIRES:
                 err(f'requires {" ".join(req)!r}: the requirement on the format is "format half" or '
-                    '"format wide"')
-            elif k.extended != (req[1] in FORMAT_REQUIRES_EXTENDED):
-                err(f'requires format {req[1]}: a requirement of the '
-                    f'{"extended" if req[1] in FORMAT_REQUIRES_EXTENDED else "finite"} domain')
+                    '"format wide" or "format roots"')
+            elif k.extended and req[1] not in FORMAT_REQUIRES_EXTENDED:
+                err(f'requires format {req[1]}: a requirement of the finite domain')
+            elif not k.extended and req[1] not in FORMAT_REQUIRES_FINITE:
+                err(f'requires format {req[1]}: a requirement of the extended domain')
             continue
         if req[0] == 'at_most':
             # A one-limb input at most a positive integer (g of conv_radius, the exported bound of a
@@ -1072,8 +1090,9 @@ def claims(k, kernels):
                     'to be canonical (whose leading limb is then not a NaN)')
             continue
         err(f'requires {" ".join(req)!r}: the vocabulary is "normalized INPUT", "abs_ge INPUT INPUT", '
-            '"power_of_two INPUT", "nonneg INPUT", "count INPUT", "format half", and in the extended '
-            'domain "canonical INPUT", "ball CENTER RADIUS", "interval LOWER UPPER", "not_nan INPUT"')
+            '"power_of_two INPUT", "nonneg INPUT", "count INPUT", "nonzero INPUT", "positive INPUT", '
+            '"format half", "format roots", and in the extended domain "canonical INPUT", '
+            '"ball CENTER RADIUS", "interval LOWER UPPER", "not_nan INPUT"')
     if not any(e['kind'] in ABOUT_THE_VALUE for e in k.ensures):
         err(f'ensures says nothing about the value: it needs an entry of kind {", ".join(ABOUT_THE_VALUE)}')
     kinds = ENSURES_EXTENDED if k.extended else ENSURES_FINITE
@@ -1095,6 +1114,27 @@ def claims(k, kernels):
                 parsed(e['c'], {'u'}, 'c')
             if e['t'] is not None:
                 parsed(e['t'], set(), 't')
+            if 'tden' in e:
+                # The term tden eta / |den| of a quotient or a square root: tden a nonnegative
+                # constant, den the leading limb of an input required nonzero (a divisor) or
+                # sqrt( ) of the leading limb of one required positive (a radicand), so that den is
+                # not zero wherever the claim is made.
+                parsed(e['tden'], set(), 'tden')
+                m = re.fullmatch(r'(sqrt\()?([a-z][a-z0-9_]*)(\))?', e['den'])
+                root = bool(m and m.group(1) and m.group(3))
+                group = next((g for g in k.inputs if g.kind == ir.LIMB and g.limbs[0] == (m.group(2) if m else None)),
+                             None)
+                if m is None or bool(m.group(1)) != bool(m.group(3)) or group is None:
+                    err(f'error den={e["den"]!r}: the leading limb of an input, or sqrt( ) of one')
+                elif root and ('positive', group.name) not in k.requires:
+                    err(f'error den={e["den"]}: the square root of the leading limb of an input required '
+                        f'positive ("requires: positive {group.name}")')
+                elif not root and not {('nonzero', group.name), ('positive', group.name)} & set(k.requires):
+                    err(f'error den={e["den"]}: the leading limb of an input required nonzero ("requires: '
+                        f'nonzero {group.name}")')
+                elif len(group.limbs) > 1 and ('normalized', group.name) not in k.requires:
+                    err(f'error den={e["den"]}: the leading limb of an input required normalized, which is '
+                        'zero only when the input is')
             if e['when'] is not None and e['when'] not in WHEN:
                 err(f'when={e["when"]!r}: the vocabulary is {", ".join(WHEN)}')
             exact_when(e)
@@ -1319,11 +1359,29 @@ def _extends(e, k, kernels, ins, outs, parsed, err):
     # A square (sqr_2_full): one operand, whose leading limb the leading product takes twice.
     square = (len(operands) == 1 and e['lead'] == 'mul' and k.value is not None
               and expr.parse(k.value) == ('mul', ('name', operands[0]), ('name', operands[0])))
-    if len(operands) != 2 and not square:
+    # A square root: one operand (LEAD_OPERANDS); every other leading operation takes two.
+    if LEAD_OPERANDS.get(e['lead'], 2) == 1 and len(operands) != 1:
+        err(f'extends lead={e["lead"]}: the leading operation takes the leading limb of exactly one operand')
+    elif LEAD_OPERANDS.get(e['lead'], 2) == 2 and len(operands) != 2 and not square:
         err('extends: the leading operation takes the leading limbs of exactly two operands, or the '
             'leading limb of one operand twice (lead=mul, value x*x: a square)')
+    # A quotient's core can overflow where the quotient does not (its products near the top of the
+    # range), so the conditions are given; a square root of a finite positive number is finite.
+    if e['lead'] == 'div' and not e['finite_when']:
+        err('extends lead=div: the conditions under which the quotient is finite (finite_when) are given')
+    if e['lead'] == 'sqrt' and e['finite_when']:
+        err('extends lead=sqrt: no finite_when (the square root of a finite positive number is finite, and so '
+            'is the core\'s result)')
+    if e['lead'] in ('div', 'sqrt'):
+        try:
+            top = expr.parse(k.value or '')[0]
+        except expr.ExprError:
+            top = None
+        if top != e['lead']:
+            err(f'extends lead={e["lead"]}: the value is a {("quotient", "square root")[e["lead"] == "sqrt"]}, '
+                f'not {k.value!r}')
     for c in e['finite_when']:
-        parsed(c['abs_le'], limb_ins, 'finite_when', VALUE_TREES)
+        parsed(c['abs_le'], limb_ins, 'finite_when', QUOTIENT_TREES)
     core = kernels.get(e['core'])
     if core is None or core is k:
         err(f'extends core={e["core"]!r}: not another kernel')
@@ -1339,12 +1397,15 @@ def _extends(e, k, kernels, ins, outs, parsed, err):
     if core.min_precision != k.min_precision:
         err(f'extends core={core.name}: the minimum precision is the core\'s, {core.min_precision}')
     # format half is left out: every IEEE format has it (eta = 2^(3 - emax - prec) <= 1/2 from
-    # prec >= 2, as prec < emax), so the full kernel's statement needs no such hypothesis.
+    # prec >= 2, as prec < emax), so the full kernel's statement needs no such hypothesis. nonzero (a
+    # divisor) and positive (a radicand) are left out too: the full kernel's statement tests them on
+    # the leading limbs (milestone1.md, "IEEE-like results", the variant for a quotient and a square
+    # root).
     want = [('canonical',) + r[1:] if r[0] == 'normalized' else r for r in core.requires
-            if r != ('format', 'half')]
+            if r != ('format', 'half') and r[0] not in ('nonzero', 'positive')]
     if want != k.requires:
-        err(f'extends core={core.name}: the requirements are the core\'s with canonical for normalized '
-            '(and without format half): ' + ', '.join(' '.join(r) for r in want))
+        err(f'extends core={core.name}: the requirements are the core\'s with canonical for normalized, '
+            'without nonzero and positive (and without format half): ' + ', '.join(' '.join(r) for r in want))
     if ('format', 'half') in core.requires and (core.min_precision or 0) < 2:
         err(f'extends core={core.name}: a core that requires format half has a minimum precision of at '
             'least 2 (the IEEE formats of precision 1 do not contain 1/2)')
@@ -1371,7 +1432,7 @@ def domains(k, kernels):
     # The IEEE-model statements of a core (ieee.py): of the finite domain only (a kernel of the
     # extended domain has its own); a threshold or a bridge is about the values of the kernel's
     # straight-line program, so the kernel must be one.
-    if (k.ieee or k.ieee_finite or k.ieee_finite_result) and k.extended:
+    if (k.ieee or k.ieee_finite or k.ieee_finite_always or k.ieee_finite_result) and k.extended:
         err('-', 'ieee, ieee_finite and ieee_finite_result are about a kernel of the finite domain; one '
                  'of the extended domain has its IEEE-model statement from its claims')
     # ieee_when: all_limbs_finite replaces the hypothesis "output limb 0 is finite" of the statements
@@ -1385,9 +1446,12 @@ def domains(k, kernels):
                      'output limb 0 finite is enough, by rule 4)')
         if len(k.outputs) != 1 or any(kind != ir.LIMB for kind in k.output_kinds):
             err('-', 'ieee_when: all_limbs_finite needs one output group of limbs')
-    if ('bridge' in k.ieee or k.ieee_finite or k.ieee_finite_result) and not ieee.has_program(k, kernels):
-        err('-', 'a bridge or a threshold is about the values of a straight-line program, and this kernel '
-                 'is not one (an operation or a constant that Program.v has not)')
+    # A bridge is about the values of the kernel's straight-line program. A threshold too, where the
+    # kernel is one; otherwise (a quotient or a square root, which Program.v has no instruction for)
+    # it is about the kernel's outputs alone.
+    if 'bridge' in k.ieee and not ieee.has_program(k, kernels):
+        err('-', 'a bridge is about the values of a straight-line program, and this kernel is not one (an '
+                 'operation or a constant that Program.v has not)')
     names = {g.name for g in k.inputs if g.kind == ir.LIMB} | set(k.input_limbs)
     for key in ('ieee_finite', 'ieee_finite_result'):
         for c in getattr(k, key):
@@ -1399,8 +1463,8 @@ def domains(k, kernels):
             extra = expr.names(tree) - names
             if extra:
                 err('-', f'{key}: unknown name {", ".join(sorted(extra))} in {c["abs_le"]!r}')
-            elif not _only(tree, VALUE_TREES):
-                err('-', f'{key} {c["abs_le"]!r}: only + - *, unary minus and abs( ) of names')
+            elif not _only(tree, QUOTIENT_TREES):
+                err('-', f'{key} {c["abs_le"]!r}: only + - * /, sqrt( ), unary minus and abs( ) of names')
     if k.real_model:
         for st in k.body:
             if st.op == 'times_inf':
@@ -2006,6 +2070,11 @@ def consteval_variant(k, kernels):
         if p.op in ir.FUSED - {'prod'}:
             return err(p.dst, f'its variant {v.name} computes {p.dst} with {p.op}, and constant '
                               'evaluation has no FMA (only prod, as a plain product)')
+    for p in ir.prims(k, kernels):
+        if p.op == 'sqrt':
+            # The kernel is never constexpr (cpp.constexpr_kind), so a variant would never run.
+            return err(p.dst, f'it computes {p.dst} with a square root, which C++20 does not evaluate at '
+                              'compile time, so it cannot be constexpr and has no variant')
     return []
 
 

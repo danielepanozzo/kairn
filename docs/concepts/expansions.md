@@ -7,8 +7,8 @@ called a double-word or double-double number. Each of the two numbers is a *limb
 such numbers is a short, fixed sequence of ordinary operations of `T`, which computes the rounding
 errors of the main operations exactly (with *error-free transformations* such as TwoSum) and carries
 them in the second limb. This page says what such a number is, what
-"normalized" means and why it matters, and what the operators return when a value overflows or is
-not a number.
+"normalized" means and why it matters, what the operators return when a value overflows or is
+not a number, and what the quotient and the square root guarantee.
 
 ## An example to check by hand
 
@@ -139,7 +139,9 @@ $\infty - \infty = \mathrm{NaN}$, $0 \cdot \infty = \mathrm{NaN}$; which NaN is 
 program tests a result with `kairn::isfinite(x)`, which reads the leading limb.
 
 **`kairn::finite::`** is the same arithmetic without the step that makes infinities and NaN
-canonical: `add`, `sub`, `mul`, `add_fast` and `ldexp`, on the same operands as the operators.
+canonical: `add`, `sub`, `mul`, `div`, `recip`, `sqrt`, `add_fast` and `ldexp`, on the same
+operands as the operators (and a nonzero divisor for `div` and `recip`, a positive operand for
+`sqrt`; [below](#division-and-square-root)).
 Each is the operation's *core*, and its contract is the core's: either the leading limb of the
 result is not finite, or the result is normalized and within its bound. Which pattern of
 non-finite limbs comes out is not specified (it may be $(+\infty, \mathrm{NaN})$), so such a result
@@ -181,6 +183,70 @@ the maximum), non-finite operands included
 `std::numeric_limits<kairn::Expansion<T, 2>>` gives the properties of the type, `digits` $2p$
 (106 for `double`), the largest pair, and the smallest power of two from which every number of
 $2p$ bits is a pair, written in the header from the definition of a canonical pair.
+
+## Division and square root
+
+Two limbs also divide and take square roots: `x / y`, `x / a` and `a / y` (with `a` a `T` or an
+`Expansion<T, 1>`), `x /= y` and `x /= a`, `kairn::recip(y)` for $1/y$, and `kairn::sqrt(x)`:
+
+```cpp
+--8<-- "docs/examples/cpp/concepts_expansions.cpp:divsqrt"
+```
+
+```text
+--8<-- "docs/examples/cpp/concepts_expansions.txt:8:12"
+```
+
+`kairn::sqrt` is found by argument-dependent lookup, the way generic code calls a square root:
+after `using std::sqrt;`, `sqrt(x)` calls `kairn::sqrt` for a two-limb `x` and `std::sqrt` for a
+`double`, which Kairn leaves alone. One limb has neither operation: a program divides the values of
+`T` and calls `std::sqrt` on them.
+
+**The bounds** are the published ones of the algorithms the operations use, proved again in a
+format with subnormal numbers ([What holds today](../getting-started/guarantees.md#the-operations)
+has the table; [the design](../developer/design/divsqrt.md) the algorithms):
+
+- `x / y`, `a / y` and `recip(y)`: within $(15 + 56u)\,u^2$ of the exact quotient, relatively,
+  about $15u^2$ (Joldes, Muller and Popescu's DWDivDW2);
+- `x / a`: within $3u^2$ (their DWDivFP3);
+- `sqrt(x)`: within $\frac{25}{8}u^2$ (Lefèvre, Louvet, Muller, Picot and Rideau's SQRTDWtoDW).
+
+Over $10^6$ random operands of each kernel in `double` and in `float`, the largest errors observed
+were $7.5u^2$ for `x / y` and $4.9u^2$ for `a / y`, half their bound or less, and $2.9u^2$ for
+`x / a`, close to its $3u^2$; $2.7u^2$ for the square root, but a search for hard cases found
+$3.1249999999993u^2$ in `double`, just below $\frac{25}{8} = 3.125$: that bound cannot be made much
+smaller
+([Benchmarks, division and square root](../developer/results/bench-divsqrt.md#the-errors)).
+
+Each bound also has two **absolute terms**, which matter only for tiny numbers. The first is
+$\eta$, the smallest positive subnormal number ($2^{-1074}$ for `double`), as for the other
+operations ([Precision and magnitude](precision.md)). The second is new: $2\eta/\lvert y_0\rvert$
+for a quotient ($y_0$ the leading limb of the divisor, or $a$), $\frac12\eta/\sqrt{x_0}$ for a square
+root. Inside each algorithm a remainder is computed whose own rounding error is lost when it falls
+below $\eta$, and the last step divides that error by the divisor. Relative to the result, the term
+is about $\eta/\lvert x\rvert$, $x$ the dividend or the operand of the square root: it exceeds the
+relative bound only when $\lvert x\rvert$ is below about $2^{-968}$ for `double` and $2^{-101}$ for
+`float`. Above, the bound is the relative one plus $\eta$. `kairn::traits` gives the three
+constants of each bound (`tiny_den` is the factor of $\eta/\lvert y_0\rvert$; [How to read a reference
+page](../reference/reading.md#notation)).
+
+**Special values** are those of the IEEE 754 operation of `T` on the leading limbs, made canonical:
+a nonzero finite number divided by $\pm 0$ gives $(\pm\infty, 0)$ with the sign that `T` gives
+($1/(-0) = -\infty$); $0/0$ and $\infty/\infty$ give $(\mathrm{NaN}, \mathrm{NaN})$; a finite
+number divided by an infinity gives a zero; $\sqrt{-0} = -0$, the square root of a negative number
+or of $-\infty$ is $(\mathrm{NaN}, \mathrm{NaN})$, that of $+\infty$ is $(+\infty, 0)$.
+
+**An infinity for a finite quotient.** A quotient is finite whenever the dividend and the quotient
+are at most $2^{1023}$ in magnitude for `double` ($2^{127}$ for `float`), half the overflow
+threshold. Above that, a quotient that would fit may come out as an infinity, with the sign of the
+exact quotient: inside the algorithm, a product of the divisor and the first quotient can round
+above the largest number. The tests found such cases in small formats only; `double` and `float`
+are not known to have one. The square root of a finite positive number is always finite.
+
+**The cost.** In loops of independent operations, `x / y` took 1.5 to 2.4 times as long as a
+product `x * y` (`a / y` and `recip(y)` about as long as `x / y`), `x / a` 1.1 to 1.7 times, and
+`sqrt(x)` 0.9 to 1.8 times, on the two machines measured, in scalar code and with `Packed`
+([Benchmarks, division and square root](../developer/results/bench-divsqrt.md)).
 
 ## Where to go next
 

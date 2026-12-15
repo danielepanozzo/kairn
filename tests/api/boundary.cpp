@@ -142,6 +142,15 @@ PAIR(interval2_point_limb, I2, (I2 x, double a, double b), LIMB(c, a * b); retur
 PAIR(interval2_from_bounds_limb, I2, (I2 x, double a, double b), LIMB(c, a * b); return I2::from_bounds(c, c) + x,
      LIMB(c, a); return I2::from_bounds(c, c) + x)
 #undef LIMB
+// The quotients: a / y subtracts the numerator's leading limb (div_1_2 guards it), so a product of
+// the program as the numerator can be fused there; x / a multiplies the divisor, which
+// div_2_1_entry guards all the same. y is near the product, so that the remainder cancels.
+PAIR(rdivide, E2, (E2 y, double a, double b), return (a * b) / y, return a / y)
+PAIR(rdivide_one, E2, (E2 y, double a, double b), return E1(a * b) / y, return E1(a) / y)
+PAIR(finite_rdivide, E2, (E2 y, double a, double b), return kairn::finite::div(a * b, y), return kairn::finite::div(a, y))
+PAIR(divide, E2, (E2 x, double a, double b), return x / (a * b), return x / a)
+PAIR(divide_assign, E2, (E2 x, double a, double b), x /= a * b; return x, x /= a; return x)
+PAIR(finite_divide, E2, (E2 x, double a, double b), return kairn::finite::div(x, a * b), return kairn::finite::div(x, a))
 // Multiplicands: no guard, and none needed.
 PAIR(times, E2, (E2 x, double a, double b), return x * (a * b), return x * a)
 PAIR(ball2_scale, B2, (B2 y, double a, double b), return y * (a * b), return y * a)
@@ -206,6 +215,12 @@ KNOWN(k_times_one, X2(F) * X1(q))
 KNOWN(k_one_times, X1(q) * X2(F))
 KNOWN(k_finite_one, kairn::finite::mul(X2(F), X1(q)))
 KNOWN(k_one_one, X1(F) * X1(q))
+KNOWN(k_divide, X2(F) / q)
+KNOWN(k_rdivide, q / X2(F))
+KNOWN(k_divide_assign, [&] { X2 x(F); x /= q; return x; }())
+KNOWN(k_rdivide_one, X1(q) / X2(F))
+KNOWN(k_finite_divide, kairn::finite::div(X2(F), q))
+KNOWN(k_finite_rdivide, kairn::finite::div(q, X2(F)))
 KNOWN(k_two_prod, kairn::two_prod(q, F))
 KNOWN(k_two_prod_rev, kairn::two_prod(F, q))
 KNOWN(k_two_prod_error, kairn::two_prod(q, F).error)
@@ -246,6 +261,12 @@ const KnownForm known_forms[] = {
     KROW(k_one_times, "E1(a*b) * E2(F)"),
     KROW(k_finite_one, "finite::mul(E2(F), E1(a*b))"),
     KROW(k_one_one, "E1(F) * E1(a*b)"),
+    KROW(k_divide, "E2(F) / (a*b)"),
+    KROW(k_rdivide, "(a*b) / E2(F)"),
+    KROW(k_divide_assign, "x = E2(F); x /= a*b"),
+    KROW(k_rdivide_one, "E1(a*b) / E2(F)"),
+    KROW(k_finite_divide, "finite::div(E2(F), a*b)"),
+    KROW(k_finite_rdivide, "finite::div(a*b, E2(F))"),
     KROW(k_two_prod, "two_prod(a*b, F)"),
     KROW(k_two_prod_rev, "two_prod(F, a*b)"),
     KROW(k_two_prod_error, "two_prod(a*b, F).error"),
@@ -317,7 +338,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: boundary --expect none|some|report --factor none|some|report\n");
         return 2;
     }
-    enum { n_forms = 47 };
+    enum { n_forms = 53 };
     const char* names[n_forms] = {"x + a*b", "a*b + x", "x - a*b", "a*b - x", "x += a*b", "x -= a*b", "E2(a*b) + x",
                                   "from_limbs({a*b, 0}) + x", "E2(E1(a) * E1(b)) + x", "Ball2(a*b) + Y",
                                   "Ball2(E2(a*b), r) + Y", "Ball2(c, a*b) + Y", "Ball1(a*b) + Y",
@@ -332,7 +353,9 @@ int main(int argc, char** argv) {
                                   "Ball2::from_limbs({c, 0, a*b}) + Y", "Ball2({a*b, 0}, r) + Y",
                                   "Ball2({a*b, 0}) + Y", "Ball2(Constant{{a*b, 0}, r}) + Y", "Y + {a*b, 0} (Ball2)",
                                   "Interval2({a*b, 0}, {a*b, 0}) + X", "Interval2({a*b, 0}) + X",
-                                  "Interval2::from_bounds({a*b, 0}, {a*b, 0}) + X", "x * (a*b)", "Ball2 * (a*b)",
+                                  "Interval2::from_bounds({a*b, 0}, {a*b, 0}) + X", "(a*b) / y", "E1(a*b) / y",
+                                  "finite::div(a*b, y)", "x / (a*b)", "x /= a*b", "finite::div(x, a*b)",
+                                  "x * (a*b)", "Ball2 * (a*b)",
                                   "Ball1 * (a*b)", "Interval1.contains(a*b)", "Interval2.contains(a*b)"};
     bool multiplicand[n_forms] = {};
     for (int f = n_forms - 5; f < n_forms; ++f) multiplicand[f] = true;
@@ -396,6 +419,14 @@ int main(int argc, char** argv) {
         differ[f++] += !same(interval2_bounds_limb_inline(xi2, a, b), interval2_bounds_limb_ref(xi2, p, 1.0));
         differ[f++] += !same(interval2_point_limb_inline(xi2, a, b), interval2_point_limb_ref(xi2, p, 1.0));
         differ[f++] += !same(interval2_from_bounds_limb_inline(xi2, a, b), interval2_from_bounds_limb_ref(xi2, p, 1.0));
+        // A divisor near the product (y0 = p near, with a second limb), and a numerator near it.
+        const E2 yq = E2(p * near) + 0x1p-80, xq = E2(p * near);
+        differ[f++] += !same(rdivide_inline(yq, a, b), rdivide_ref(yq, p, 1.0));
+        differ[f++] += !same(rdivide_one_inline(yq, a, b), rdivide_one_ref(yq, p, 1.0));
+        differ[f++] += !same(finite_rdivide_inline(yq, a, b), finite_rdivide_ref(yq, p, 1.0));
+        differ[f++] += !same(divide_inline(xq, a, b), divide_ref(xq, p, 1.0));
+        differ[f++] += !same(divide_assign_inline(xq, a, b), divide_assign_ref(xq, p, 1.0));
+        differ[f++] += !same(finite_divide_inline(xq, a, b), finite_divide_ref(xq, p, 1.0));
         differ[f++] += !same(times_inline(xm, a, b), times_ref(xm, p, 1.0));
         differ[f++] += !same(ball2_scale_inline(y2, a, b), ball2_scale_ref(y2, p, 1.0));
         differ[f++] += !same(ball1_scale_inline(y1, a, b), ball1_scale_ref(y1, p, 1.0));

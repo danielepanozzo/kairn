@@ -71,7 +71,12 @@ lists:
   those of its operands are;
 - `proofs/theories/`, the proofs written by hand, one theorem `K_correct` per kernel `K` and the
   lemmas they share, the theorems about sums and dot products of arrays, which bound a sum
-  made in any order of its additions (`Folds.v`, `Summation.v`, `SummationKernels.v`), and the
+  made in any order of its additions (`Folds.v`, `Summation.v`, `SummationKernels.v`), the
+  quotients and the square root of two limbs over the real numbers, with gradual underflow and
+  the term $t_{\mathrm{den}}\,\eta / \lvert d\rvert$ of their bounds (`Div21.v`, `Div22.v`,
+  `Sqrt2.v`), and with overflow, infinities and NaN, their full kernels included (`IeeeDiv21.v`,
+  `IeeeDiv22.v`, `IeeeSqrt2.v`, `IeeeDivSqrt.v`, on the lemmas about IEEE 754's quotient and square
+  root of `IeeeDivSqrtOps.v`; [Division and square root](../developer/design/divsqrt.md)), and the
   first building blocks of Milestone 2: a sum and a product rounded down and up without a
   rounding mode, over the real numbers (`DirectedSum.v`, `DirectedProd.v`) and with overflow,
   infinities and NaN (`IeeeDirected.v`, `IeeeDirectedProd.v`), the neighbors of a number and the
@@ -153,16 +158,19 @@ lists:
   written by hand that they and the theorems rest on, `proofs/theories/IeeeUpwardOperations.v` (what
   the operations of the family mean: the sum and the product rounded upward, the test for a NaN, and
   the property `max_nl_ok` of a maximum), `IeeeUpwardVocabulary.v` (a state of the round-up
-  interval and its members), and the proofs of the 24 theorems and their lemmas
+  interval and its members), and the proofs of the 42 theorems and their lemmas
   (`IeeeUpwardMax.v`, the two machine forms of the maximum; `IeeeUpwardOps.v`, `IeeeUpwardRange.v`,
-  `IeeeUpwardProduct.v`, `IeeeUpwardArith.v`, `IeeeUpwardExact.v`, `IeeeUpwardPredicates.v`);
+  `IeeeUpwardProduct.v`, `IeeeUpwardArith.v`, `IeeeUpwardExact.v`, `IeeeUpwardPredicates.v`; and of
+  the exact operations of stage S1, `IeeeUpwardInteger.v`, the roundings to an integer,
+  `IeeeUpwardExtremes.v`, those built on the extremes of the members, `IeeeUpwardOrder.v`, the
+  tests of their order);
 - the round-up interval of two limbs, `kairn::upward::Interval<T, 2>` of `kairn/upward2.hpp`, `T`
   `float` or `double` (the plan and its decisions:
   [Two and four limbs rounded upward](../developer/design/upward-multi.md)), and its proofs.
-  `proofs/gen/Upward2Model.v` and `proofs/gen/Upward2Statements.v`, generated: its 21 kernels
+  `proofs/gen/Upward2Model.v` and `proofs/gen/Upward2Statements.v`, generated: its 27 kernels
   as functions of Flocq's binary floating-point numbers and one statement `K_spec` per kernel, in
   the vocabulary of `proofs/theories/IeeeUpwardVocabulary2.v`, written by hand (a state of two
-  upper pairs and its members). **All 21 kernels have the theorem of their statement**, in
+  upper pairs and its members). **All 27 kernels have the theorem of their statement**, in
   Flocq's model on all values, which `proofs/gen/Upward2Audit.v` checks: the sum,
   the difference, the negation, the sum with a number, the width and the radius
   (`IeeeUpward2Sum.v`, on the lemmas of `IeeeUpward2SumMag.v`, `IeeeUpward2SumLane.v` and
@@ -218,11 +226,11 @@ lists:
 - the round-up interval of four limbs, `kairn::upward::Interval<T, 4>` of `kairn/upward4.hpp`, `T`
   `float` or `double` (the plan and its decisions:
   [Four limbs rounded upward, proved for every number of limbs](../developer/design/upward-k.md)),
-  and its proofs. `proofs/gen/Upward4Model.v` and `proofs/gen/Upward4Statements.v`, generated: its 21
+  and its proofs. `proofs/gen/Upward4Model.v` and `proofs/gen/Upward4Statements.v`, generated: its 27
   kernels as functions of Flocq's binary floating-point numbers, each statement of a listing a named
   value (`Ulet.v`, which `UletWalk.v` walks one statement at a time), and one statement `K_spec` per
   kernel, in the vocabulary over lists of limbs of `proofs/theories/IeeeUpwardVocabularyK.v`, written
-  by hand. **All 21 kernels have the theorem of their statement**, in Flocq's model on all values,
+  by hand. **All 27 kernels have the theorem of their statement**, in Flocq's model on all values,
   which `proofs/gen/Upward4Audit.v` checks: the sum, the difference, the sum with a number, the width
   and the radius (`IeeeUpward4Sum.v`, on `IeeeUpward4SumSteps.v`, `IeeeUpward4SumLane.v` and
   `IeeeUpward4SumWalk.v`); the negation, the constructor, the conversions from and to the round-up
@@ -349,7 +357,7 @@ Then it runs the audit, in six steps, each of which stops the build on a failure
 Before these steps, it compiles the generated `proofs/gen/Upward2Audit.v` and
 `proofs/gen/Upward4Audit.v`, the same audit for the kernels of the round-up intervals of two and of
 four limbs, like step 2: `K_audit : K_spec := K_correct` and `Print Assumptions K_correct` for each
-of their 21 kernels, each of whose descriptions names its theorem (`ieee_theorem`). Each statement
+of their 27 kernels, each of whose descriptions names its theorem (`ieee_theorem`). Each statement
 is for every format from the kernel's minimum precision on; the audit also applies each theorem to
 the two formats the kernels are generated for, `K_binary64` at binary64 (`double`: prec = 53,
 emax = 1024) and `K_binary32` at binary32 (`float`: prec = 24, emax = 128), discharging the
@@ -395,7 +403,7 @@ What it prints, after the compilation lines, shortened where it says `...` (a ru
 == negative control: the primitives of the certificates are allowed to the listed theorems alone
   the listed theorem accepted, the listed one with an axiom and the unlisted one rejected, as they must be
 == text scan of the proof files
-  260 files: no Admitted, admit, Axiom or Parameter
+  268 files: no Admitted, admit, Axiom or Parameter
 == assumptions of every theorem that establishes a generated statement
   ok           acc_add_1_correct: 4 axioms
       allowed      ClassicalDedekindReals.sig_forall_dec
@@ -589,7 +597,7 @@ name ([The round-up interval: its kernels](../reference/upward.md)). What they d
 the compiled code computes the operations rounded upward: that is assumed
 ([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked)).
 
-**The round-up interval of two limbs: its 21 kernels are proved, two of them with one property
+**The round-up interval of two limbs: its 27 kernels are proved, two of them with one property
 more of an operation assumed, and one after a repair of its listing.**
 Its kernels have generated models and statements in Flocq's model (`proofs/gen/Upward2Model.v`,
 `Upward2Statements.v`), in the shape of the one-limb kernels' with a bound of each result's
@@ -662,7 +670,7 @@ operations the listings add are defined and their facts proved on all values, an
 of the real run reaches $2^{e_{\max}}$, the values in Flocq's model are finite and equal to
 those of the real model (`IeeeUpward2Glue.v` does it for the generated model of `upward_add_2`).
 
-**The round-up interval of four limbs: its 21 kernels are proved, for soundness (stage 1), two of
+**The round-up interval of four limbs: its 27 kernels are proved, for soundness (stage 1), two of
 them from precision 4.** Its kernels have generated models and statements in Flocq's model
 (`proofs/gen/Upward4Model.v`, `Upward4Statements.v`), and each has its theorem, with exactly the
 generated statement as its type, in Flocq's model on all values (finite limbs, zeros of both signs,

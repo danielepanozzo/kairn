@@ -1,0 +1,30 @@
+# div_2_1 for the quotients of the program by a number of the format, finite::div(x, a) and x / a
+# (rule R3, the factors of a fused operation: architecture.md): a passes through guard, then
+# div_2_1. div_2_1 multiplies a in the fms of its two_prod, a factor of a fused operation whose
+# addend is not zero, which R3 alone does not guard: a compiler that sees the other factor th to be
+# 1 rewrites fms(th, a, ph) as a - ph and could fuse a product a = y z of the program into it. a
+# is also the divisor of two quotients, into which nothing can be fused (there is no fused
+# division). x is a number of the library, its limbs written by kernels. After the guard a is a
+# number of the format. Its claims are those of div_2_1: the guard is the identity on numbers of
+# the format.
+kernel:        div_2_1_entry
+input:         x = x0 x1
+input:         a
+output:        z = z0 z1
+value:         x/a
+requires:      normalized x
+requires:      nonzero a
+ensures:       normalized z
+ensures:       error z R c=3 k=2 t=1 tden=2 den=a
+min_precision: 4
+theorem:       proofs/theories/EntryKernels.v div_2_1_entry_correct
+ieee_spec_theorem: proofs/theories/IeeeDiv21.v div_2_1_entry_ieee_correct
+source:        div_2_1 on its guarded scalar (rule R3, the factors of a fused operation)
+license:       algorithm: published; proof: MIT
+status:        proved
+ieee:          spec
+ieee_finite:   abs_le(x,-1);abs_le(x/a,-1)
+entry:         yes
+
+ga       = guard(a)
+(z0, z1) = div_2_1(x0, x1, ga)

@@ -84,6 +84,12 @@ is an input of the library, of the generator, or of the proofs.
   kernels of `bench/xk_type.cpp`) and their functions on arrays (`xd2a` ...); `bench/xk_report.py`
   prints the tables of the section "Any number of limbs" of `docs/developer/results/bench-upward.md`
   from them.
+- `divsqrt/bench/`: benchmark measurements of the division, the reciprocal and the square root of
+  two limbs, one JSON file per run of `kairn-bench-m2-O2 --filter m2v/tp/,m2vf/tp/` (`bench/m2_soa.cpp`,
+  its rows `div22`, `div21`, `div12`, `recip2`, `sqrt2`, `div11`, `sqrt11` next to `add22` and
+  `mul22`), named by the machine, the compiler, the optimization level and the run, three runs per
+  configuration; `bench/divsqrt_report.py` prints the tables of
+  `docs/developer/results/bench-divsqrt.md` from them.
 - `brute-code.json`: for every commit that a summary under `*/brute/` names as the code of its
   runs, the SHA-256 of the code and of the claims of every kernel and loop at that commit, written
   from the repository's history by `docs/tools/brute_code.py`. A kernel's reference page shows the

@@ -2571,3 +2571,25 @@ Definition add_sub_4_4_binary64_binary32 :=
       IeeeAdd44.sub_4_4_ieee_finite 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_fma
         (proj1 (Z.leb_le 18 24) eq_refl))).
 Print Assumptions add_sub_4_4_binary64_binary32.
+
+(* The quotients and the square root of two limbs (docs/developer/design/divsqrt.md): the
+   theorems of their thresholds, which no description names (K_ieee_finite_spec: with finite
+   operands, a nonzero divisor, |x| <= 2^(emax-1) and |x/y| <= 2^(emax-1), every limb of the
+   result is finite; for the square root, with a positive operand, always). *)
+From Kairn Require Import IeeeDiv21 IeeeDiv22 IeeeSqrt2.
+
+Definition div_2_1_ieee_finite_audit : div_2_1_ieee_finite_spec := div_2_1_ieee_finite.
+Print Assumptions div_2_1_ieee_finite.
+
+Definition div_2_1_entry_ieee_finite_audit : div_2_1_entry_ieee_finite_spec :=
+  div_2_1_entry_ieee_finite.
+Print Assumptions div_2_1_entry_ieee_finite.
+
+Definition div_2_2_ieee_finite_audit : div_2_2_ieee_finite_spec := div_2_2_ieee_finite.
+Print Assumptions div_2_2_ieee_finite.
+
+Definition div_1_2_ieee_finite_audit : div_1_2_ieee_finite_spec := div_1_2_ieee_finite.
+Print Assumptions div_1_2_ieee_finite.
+
+Definition sqrt_2_ieee_finite_audit : sqrt_2_ieee_finite_spec := sqrt_2_ieee_finite.
+Print Assumptions sqrt_2_ieee_finite.

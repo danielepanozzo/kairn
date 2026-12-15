@@ -1374,6 +1374,50 @@ Definition bv_scale_step_2_spec : Prop :=
   normalized_2 emin prec z0 z1 /\
   Rabs ((z0 + z1) - ((x0 + x1) * a)) <= 2 * u prec ^ 2 * Rabs ((x0 + x1) * a) + 1 * eta emin.
 
+(* div_2_2: JMP17 Alg. 17 (DWDivDW2) with JMP17 Alg. 9 (DWTimesFP3) at its line 2; bound from JMP17 Theorem 7.1. Status: proved. *)
+Definition div_2_2_spec : Prop :=
+  forall emin prec : Z, (7 <= prec)%Z ->
+  forall x0 x1 y0 y1 : R,
+  normalized_2 emin prec x0 x1 ->
+  normalized_2 emin prec y0 y1 ->
+  (y0 + y1) <> 0 ->
+  let '(z0, z1) := div_2_2 emin prec tie_even x0 x1 y0 y1 in
+  normalized_2 emin prec z0 z1 /\
+  Rabs ((z0 + z1) - ((x0 + x1) / (y0 + y1))) <= (15 + (56 * u prec)) * u prec ^ 2 * Rabs ((x0 + x1) / (y0 + y1)) + 1 * eta emin + 2 * eta emin / Rabs y0.
+
+(* div_1_2: div_2_2 (JMP17 Alg. 17 with Alg. 9) on (a, 0). Status: proved. *)
+Definition div_1_2_spec : Prop :=
+  forall emin prec : Z, (7 <= prec)%Z ->
+  forall a y0 y1 : R,
+  fmt emin prec a ->
+  normalized_2 emin prec y0 y1 ->
+  (y0 + y1) <> 0 ->
+  let '(z0, z1) := div_1_2 emin prec tie_even a y0 y1 in
+  normalized_2 emin prec z0 z1 /\
+  Rabs ((z0 + z1) - (a / (y0 + y1))) <= (15 + (56 * u prec)) * u prec ^ 2 * Rabs (a / (y0 + y1)) + 1 * eta emin + 2 * eta emin / Rabs y0.
+
+(* div_2_1: JMP17 Alg. 15 (DWDivFP3); bound 3u^2 from JMP17 Theorem 6.2, proved in MR22. Status: proved. *)
+Definition div_2_1_spec : Prop :=
+  forall emin prec : Z, (4 <= prec)%Z ->
+  forall x0 x1 a : R,
+  normalized_2 emin prec x0 x1 ->
+  fmt emin prec a ->
+  a <> 0 ->
+  let '(z0, z1) := div_2_1 emin prec tie_even x0 x1 a in
+  normalized_2 emin prec z0 z1 /\
+  Rabs ((z0 + z1) - ((x0 + x1) / a)) <= 3 * u prec ^ 2 * Rabs ((x0 + x1) / a) + 1 * eta emin + 2 * eta emin / Rabs a.
+
+(* div_2_1_entry: div_2_1 on its guarded scalar (rule R3, the factors of a fused operation). Status: proved. *)
+Definition div_2_1_entry_spec : Prop :=
+  forall emin prec : Z, (4 <= prec)%Z ->
+  forall x0 x1 a : R,
+  normalized_2 emin prec x0 x1 ->
+  fmt emin prec a ->
+  a <> 0 ->
+  let '(z0, z1) := div_2_1_entry emin prec tie_even x0 x1 a in
+  normalized_2 emin prec z0 z1 /\
+  Rabs ((z0 + z1) - ((x0 + x1) / a)) <= 3 * u prec ^ 2 * Rabs ((x0 + x1) / a) + 1 * eta emin + 2 * eta emin / Rabs a.
+
 (* dot_entry_step_2: dot_step_2 on the guarded limbs of the elements (rule R3, the factors of a fused operation); bounds from MR22. Status: proved. *)
 Definition dot_entry_step_2_spec : Prop :=
   forall emin prec : Z, (4 <= prec)%Z ->
@@ -1495,6 +1539,17 @@ Definition sqr_2_spec : Prop :=
   let '(z0, z1) := sqr_2 emin prec tie_even x0 x1 in
   normalized_2 emin prec z0 z1 /\
   Rabs ((z0 + z1) - ((x0 + x1) * (x0 + x1))) <= 3 * u prec ^ 2 * Rabs ((x0 + x1) * (x0 + x1)) + 1 * eta emin.
+
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. Status: proved. *)
+Definition sqrt_2_spec : Prop :=
+  forall emin prec : Z, (5 <= prec)%Z ->
+  forall x0 x1 : R,
+  normalized_2 emin prec x0 x1 ->
+  0 < (x0 + x1) ->
+  (emin <= 2 - 2 * prec)%Z ->
+  let '(z0, z1) := sqrt_2 emin prec tie_even x0 x1 in
+  normalized_2 emin prec z0 z1 /\
+  Rabs ((z0 + z1) - (sqrt (x0 + x1))) <= (25 / 8) * u prec ^ 2 * Rabs (sqrt (x0 + x1)) + (1 / 2) * eta emin + (1 / 2) * eta emin / sqrt x0.
 
 (* sub_1_2: add_2_1 (JMP17 Alg. 4) on -y and a. Status: proved. *)
 Definition sub_1_2_spec : Prop :=

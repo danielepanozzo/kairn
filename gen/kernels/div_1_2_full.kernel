@@ -1,0 +1,36 @@
+# a / y with IEEE-like results: div_1_2, then the fix-up. The core guards a itself (rule R3:
+# div_2_2 subtracts from its leading limb); t = div(a, y0) takes a as a dividend, into which
+# nothing can be fused (there is no fused division), so a needs no guard there.
+# The fix-up of a quotient (milestone1.md, "IEEE-like results", the variant for a quotient): t is
+# the IEEE quotient of the leading limbs. When the core's result is not finite, the result is the
+# canonical form of t, as in the other full kernels, with one difference: t may be a zero (a finite
+# dividend over an infinite divisor), which times_inf would turn into a NaN, so a zero t is kept as
+# it is (tz). r0 = times_inf(t) is exact, so not a fused operation; |z0| is named az.
+kernel:        div_1_2_full
+input:         a
+input:         y = y0 y1
+output:        w = w0 w1
+value:         a/y
+requires:      canonical y
+ensures:       extends w core=div_1_2 lead=div finite_when=abs_le(a,-1);abs_le(a/y,-1)
+min_precision: 7
+source:        div_1_2, then the fix-up of IEEE-like results for a quotient
+license:       core: as div_1_2; fix-up: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeDivSqrt.v div_1_2_full_correct
+entry:         yes
+cone_exempt:   the fix-up selects, after an explicit test that z0 is finite (f), between the core's result and the canonical form of t; F1 to F5 of milestone1.md, "IEEE-like results", in their variant for a quotient, state what comes out
+
+(z0, z1) = div_1_2(a, y0, y1)
+t        = div(a, y0)
+az       = abs(z0)
+f        = lt(az, const inf)
+r0       = times_inf(t)
+tz       = eq(t, 0)
+s0       = select(tz, t, r0)
+n        = eq(s0, s0)
+s1       = select(n, 0, s0)
+w0       = select(f, z0, s0)
+w1       = select(f, z1, s1)

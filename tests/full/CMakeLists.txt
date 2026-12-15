@@ -108,6 +108,12 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/gen/kairn-gen")
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   set_tests_properties(full.tools.kairn-gen.test PROPERTIES TIMEOUT 2700
     LABELS "full;tools;generator")
+  # Its oracle runs (test_upward.py) read the claims of this build (KAIRN_ORACLE_CLAIMS), as the
+  # cross-checks' guards below do.
+  if(KAIRN_ORACLE_CLAIMS)
+    set_tests_properties(full.tools.kairn-gen.test PROPERTIES
+      ENVIRONMENT "KAIRN_ORACLE_CLAIMS=${_oracle_claims}")
+  endif()
 endif()
 if(EXISTS "${PROJECT_SOURCE_DIR}/oracle/kairn-oracle")
   add_test(NAME full.tools.kairn-oracle.selftest

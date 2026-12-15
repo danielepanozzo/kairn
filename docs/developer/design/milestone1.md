@@ -155,6 +155,41 @@ finite power of two (nothing is stated for another `c`).
   $0 \cdot \infty = \mathrm{NaN}$. An infinity is followed by $+0$; which NaN is returned is not
   specified.
 
+*The variant for a quotient and a square root.* The full kernels whose `t` is a quotient or a
+square root (`lead` `div` or `sqrt`: `div_2_2_full`, `div_2_1_full`, `div_2_1_full_entry`,
+`div_1_2_full`, `sqrt_2_full`) state F2 to F5 otherwise. There $t$ can be a zero where an operand
+is not finite, $x / \infty = \pm 0$, and where the core claims nothing, $\sqrt{-0} = -0$; such a
+$t$ is its own canonical form, followed by $+0$. A finite $w_0$ then does not mean that every
+operand is finite, so the test of the operands becomes a hypothesis of F2 instead of one of its
+conclusions; and that test takes in what the core requires of the leading limbs. Say that the
+operands are *ordinary* when their leading limbs are finite and the divisor's is not zero
+($y_0 \ne 0$ for $x / y$ and $a / y$, $a \ne 0$ for $x / a$), or, for a square root, when $x_0$
+is finite and positive.
+
+- **F2.** If the operands are ordinary and $w_0$ is finite, then the other limbs of the operands
+  and $w_1$ are finite and $w$ satisfies the statement of the core, the term
+  $t_{\mathrm{den}}\,\eta / \lvert y_0 \rvert$ of its bound included ($\lvert a \rvert$ for
+  $x / a$). For a square root: if the
+  operand is ordinary, then $x_1$, $w_0$ and $w_1$ are finite and $w$ satisfies the statement of
+  the core (the term $\eta / \sqrt{x_0}$ included).
+- **F3, F4.** For a quotient, as above with "the operands are ordinary" for "every operand is
+  finite". A square root has neither: the square root of a finite positive number is finite, and
+  so is the core's result (`ieee_finite: always` of `sqrt_2`).
+- **F5.** If the operands are not ordinary, then $w$ is the canonical form of $t$, which for a
+  zero $t$ is $(t, +0)$, the sign of $t$ kept (`canonical_of_zero` of
+  `proofs/theories/IeeeVocabulary.v`): $1 / 0 = (+\infty, +0)$, $0 / 0$ and $\infty / \infty$ give
+  NaN, $1 / (-\infty) = (-0, +0)$, $\sqrt{-0} = (-0, +0)$, $\sqrt{-1}$ and $\sqrt{-\infty}$ give
+  NaN.
+
+Where the argument below does not reach, the listings do: a finite dividend over an infinite
+divisor gives a zero quotient of the leading limbs, which the core multiplies by the divisor
+($0 \cdot \infty = \mathrm{NaN}$), so that $z_0$ is not finite and the fix-up returns $t$,
+selected as it is rather than passed through `times_inf`; a zero divisor makes that quotient an
+infinity or a NaN, a zero radicand makes the core divide $0$ by $0$, and a negative one makes its
+square root a NaN, so that $z_0$ is not finite there either. With ordinary operands a zero $t$
+comes with a finite core result (a quotient that rounds to zero leaves nothing to overflow), so
+a finite $w_0$ is the core's.
+
 *Why it holds.* `f` is true exactly when $z_0$ is finite. By the bridge, a finite $z_0$
 means every value of the core was finite and equal to the real model's, which gives F2 for
 finite operands; and an operand that is not finite makes $z_0$ not finite, because the leading

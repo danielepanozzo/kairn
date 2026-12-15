@@ -44,6 +44,14 @@
      pred a       Bpred          the next number below a
      guard a      Bplus          a + (+0): the value of a; a zero comes out as +0, an
                                  infinity is unchanged, a NaN stays a NaN
+     div a b      Bdiv           a / b: the infinity of the sign of the quotient for a
+                                 nonzero a over a zero b and for an infinite a over a
+                                 number, the zero of that sign for a number over an
+                                 infinity, a NaN for 0 / 0, for an infinity over an
+                                 infinity and for a NaN operand
+     sqrt a       Bsqrt          the square root of a: a zero is its own square root, as is
+                                 +infinity; a NaN for a negative a, for -infinity and for
+                                 a NaN
      0            pzero          +0
      const inf    pinf           +infinity
      const nan    cnan           a NaN
@@ -70,6 +78,8 @@ Variable nan_opp : float -> nan_of.
 Variable nan_abs : float -> nan_of.
 Variable nan_fma : float -> float -> float -> nan_of.
 Variable nan_mult : float -> float -> nan_of.
+Variable nan_div : float -> float -> nan_of.
+Variable nan_sqrt : float -> nan_of.
 (* The NaN that `const nan` denotes. *)
 Variable nan_const : nan_of.
 
@@ -104,6 +114,10 @@ Definition succ (a : float) : float :=
 Definition pred (a : float) : float :=
   Bpred prec emax prec_gt_0_ prec_lt_emax_ a.
 Definition guard (a : float) : float := add a pzero.
+Definition div (a b : float) : float :=
+  Bdiv prec emax prec_gt_0_ prec_lt_emax_ nan_div BinarySingleNaN.mode_NE a b.
+Definition sqrt (a : float) : float :=
+  Bsqrt prec emax prec_gt_0_ prec_lt_emax_ nan_sqrt BinarySingleNaN.mode_NE a.
 
 (* The number of the format whose value is r, for a real number r that is one (r is a
    number of the format with no largest number, and below 2^emax in magnitude); for any

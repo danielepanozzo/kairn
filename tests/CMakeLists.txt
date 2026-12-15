@@ -887,6 +887,28 @@ set(_toy_kernel_floor_2 fp:5:-13:6)
 set(_toy_kernel_ceil_2 fp:5:-13:6)
 set(_toy_kernel_round_even_2 fp:5:-13:6)
 set(_toy_kernel_round_away_2 fp:5:-13:6)
+# The quotients and the square root of two limbs (stage S2; oracle/README.md, "Division and square
+# root"), in a format of the statements at their min_precision, fp:7:-12:1, where the square root
+# has format(roots) (q_min <= 2 - 2p): their shapes' formats above are below it (the quotients by
+# a pair need precision 7) or have no roots (_toy_2 is none). x and y on a few leading limbs each,
+# with zero for the full kernels (x/+-0, 0/0; each operand's -0, infinities and NaN come with the
+# enumeration), and random cases of the whole format beside (interp-sampled). The quotients by a
+# number keep their shapes' formats, fp:4:-4:2 and fp:4:-5:0.
+#
+#   inputs   kernels                                  format         cases
+#   2        sqrt_2                                   fp:7:-12:1     237 119
+#   2 2      div_2_2: x0 in {1, -1.015625, 1.484375,  fp:7:-12:1      87 584
+#            -1.984375}, y0 in six values of [1, 2)
+#   1 2      div_1_2: a in [1/4, 4), y0 in three      fp:7:-12:1      89 600
+#   2 2      div_2_2_full: x0 and y0 in five values,  fp:7:-12:1      63 423
+#            zero among them
+#   1 2      div_1_2_full: a in [1/4, 4), y0 in three fp:7:-12:1      60 255
+#            values, zero among them
+set(_toy_kernel_sqrt_2 fp:7:-12:1)
+set(_toy_kernel_div_2_2 fp:7:-12:1 "x.in=0x1p+0/-0x1.04p+0/0x1.7cp+0/-0x1.fcp+0,y.in=0x1p+0/0x1.04p+0/-0x1.3p+0/0x1.8p+0/-0x1.d4p+0/0x1.fcp+0")
+set(_toy_kernel_div_1_2 fp:7:-12:1 "a.lead=-2:1,y.in=0x1p+0/-0x1.7cp+0/0x1.fcp+0")
+set(_toy_kernel_div_2_2_full fp:7:-12:1 "x.in=0x0p+0/0x1p+0/-0x1.04p+0/0x1.7cp+0/-0x1.fcp+0,y.in=0x0p+0/0x1.04p+0/-0x1.3p+0/0x1.8p+0/0x1.fcp+0")
+set(_toy_kernel_div_1_2_full fp:7:-12:1 "a.lead=-2:1,y.in=0x0p+0/0x1p+0/-0x1.7cp+0")
 set(_toy_kernel_conv_radius fp:3:-4:4 "ma.in=0x0p+0/0x1p-4/0x1p-1/0x1p+0/0x1.8p+1/0x1.cp+6,mb.in=0x0p+0/0x1p-4/0x1p-1/0x1p+0/0x1.8p+1,rx.in=0x0p+0/0x1p-4/0x1p-2/0x1p+0,ry.in=0x0p+0/0x1p-4/0x1p-2/0x1p+0,m.in=0x0p+0/0x1p+0/0x1p+1/0x1.8p+1,g.in=0x0p+0/0x1p-3/0x1p-1/0x1p+0,t.in=0x0p+0/0x1p-4/0x1p+0")
 
 # The interval kernels of Milestone 2, in the extended domain: i1 and i2 an interval of one limb
@@ -1046,9 +1068,10 @@ list(APPEND _enclosure_kernels
 # or a NaN, as its listing's are (a NaN where ma*mb overflows and g or m is zero, 0 * inf; +inf
 # from small operands and a huge count).
 #
-# Both lists are empty: the oracle reads every claim of gen/claims.json, and configuring says that
-# none is left out. They stay, for the objects of a later stage whose claims the oracle cannot read
-# yet.
+# Both lists are empty. The quotients and the square root of two limbs left the kernels' list
+# when the oracle read and judged their claims: a value with / or sqrt( ), the term
+# tden eta / |den| of an error bound, the requirements nonzero, positive and format roots, and
+# lead=div and lead=sqrt (oracle/README.md, "Division and square root").
 #
 # Each list is written out in full here, the one place that says which (tests/brute/brute.py reads
 # them as written).
@@ -1073,7 +1096,10 @@ set(KAIRN_NOT_PUBLIC_YET_FOLDS)
 # predicates, comparisons, relations of IEEE 1788, set operations of a ball, conversions of two
 # limbs, runner.cpp mapping a public form to each; and the kernels of the ball vectors with
 # include/kairn/ball_vector.hpp: they are parts of the loops its operations call, judged through
-# those loops' forms, api/CMakeLists.txt, _api_loop_parts, sub_1_1 and neg_1 among them.)
+# those loops' forms, api/CMakeLists.txt, _api_loop_parts, sub_1_1 and neg_1 among them; and the
+# quotients and the square root of two limbs of stage S2 with the operators /, /= and the functions
+# recip and sqrt of include/kairn/expansion.hpp and packed.hpp, runner.cpp mapping a public form to
+# each entry kernel, div_2_1 and div_2_1_full as building blocks.)
 set(KAIRN_NOT_PUBLIC_YET axpy_step_1 axpy_step_2 axpy_step_2_1)
 
 # The folds (gen/claims.json, "folds"): random arrays through every compiled runner in the quick

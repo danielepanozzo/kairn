@@ -21,6 +21,8 @@ theories/Add21.v
 theories/Mul22.v
 theories/Sqr22.v
 theories/Mul21.v
+theories/Div21.v
+theories/Sqrt2.v
 theories/AddFast22.v
 theories/Split.v
 theories/TwoProdDekker.v
@@ -264,3 +266,9 @@ theories/Add44Top.v
 theories/NetProg.v
 theories/Add44.v
 theories/IeeeAdd44.v
+theories/Div22.v
+theories/IeeeDivSqrtOps.v
+theories/IeeeDiv21.v
+theories/IeeeDiv22.v
+theories/IeeeSqrt2.v
+theories/IeeeDivSqrt.v
