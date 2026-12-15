@@ -3672,6 +3672,52 @@ their limits with nothing wrong: "Linux arm64, GCC" of `build.yml` at 30 minutes
   MSVC" 27.7 of 45 (62%) and "Linux x86-64, GCC" 36.6 of 60 (61%); the generator's suite at most
   77.8 of 120 (65%), the proofs 29.3 of 45 (65%). None is above 80% of its limit, and none changes.
 
+### The first part of stage S2
+
+The division, the reciprocal and the square root of two limbs (version 0.13.0) add ten kernels and
+their tests. Measured on the Linux machine on 2026-12-15, the tree of 0.12.0 (`6b958bf0`) and that
+of 0.13.0 side by side, each on 16 pinned threads of a machine at a load average of 40 to 90, so
+that both saw the same load:
+
+- **Build** (GCC 13, the whole tree): 851 seconds before, 964 after (+13%); Clang 18, 841 after.
+- **The quick tier**: 2 030 tests before, 2 074 after (Clang 18 the same); the tests of the new
+  kernels took 45 to 61 seconds of test time of about 4 200 to 4 400 (1 to 1.4%). On the Mac,
+  2 057 tests, those of the new kernels 39 seconds of 1 673.
+- **The full tier**: 2 936 tests before, 3 012 after (3 015 with Clang); 28 060 seconds of test time
+  before, 28 310 after with GCC and 28 210 with Clang, 10 702 seconds of wall time before and
+  10 737 after. The 76 new tests took 345 seconds (1.2%); `full.kairn-gen.test` went from 1 102
+  to 1 196 seconds, `full.tools.kairn-oracle.selftest` from 419 to 468, and
+  `full.tools.docs.reference.test` from 676 to 713, within the noise of a machine so loaded. On the
+  Mac, 3 015 tests, the new ones 210 seconds of 14 568.
+- **The generator's tests without their C++** (`full.tools.kairn-gen.test`, limit 2 700): 1 887
+  seconds alone before and 1 901 after, 2 441 and 2 416 inside the full tier (four tests at a
+  time). The four classes of `full.kairn-gen.test` (limit 1 800): 966 seconds alone before, 1 043
+  after. Neither is split: the first part of S2 adds 14 and 77 seconds.
+- **The generator's whole suite** with its C++ tests (`--cxx g++`, as `generator.yml` runs it): 620
+  tests in 4 213 seconds before, 637 in 4 377 after (+3.9%).
+- **The proofs**: the new files take 47 seconds of one processor (`IeeeDiv22.v` 33 of them), the
+  audit of the IEEE-model theorems 368 seconds instead of 350; about one minute in all, against a
+  build and audit of about 48 to 54 minutes on four processes there. The workflow's 70 minutes
+  stay.
+- **The nightly enumerations**: the plan has 394 million indices more (3.34 billion, +13.4% on
+  0.12.0's 2.95 billion; 1.33 times the plan of `d1ce2f7b`, whose bins of 63 million took 69 to 111
+  minutes of the job's 240 in four nights), and the emulated part 1.4% more. Applied to those
+  nights, about 91 to 147 minutes. The quotients by two limbs at precision 8 were first planned in
+  their shapes' formats, 267 million indices each, which no bin finishes within its 12 000 seconds
+  (an enumeration counts only whole); they are enumerated with fewer exponents (the decisions log,
+  2026-12-15), so that the largest enumeration of the first part of S2 is 67 million, below the
+  plan's largest (140 million).
+
+Against the jobs of pull request 60 above, with the build 13% longer and the tests 1.5% longer:
+"Linux x86-64, Clang, 2 of 2" of `full.yml`, 93.2 minutes there (23.1 of them building), about 97
+of its 120 (81%) on runners as slow as that run's, about 46 on `main`'s (43.9 there); "Linux arm64,
+GCC" about 94 (79%); the MSVC shards of `full.yml` 2 to 3 minutes more, from about 36 to 48 to
+about 38 to 51 of 60; "Linux arm64, GCC" of `build.yml` from about 32 to about 35 of 45; the
+generator's suite from 77.8 to about 81 of 120; the proofs about a minute more. No limit and no
+shard changes: the largest of these estimates comes from a run twice as slow as `main`'s on the
+same job, and such differences from run to run on the hosted runners are larger than what this
+stage adds.
+
 ### The tools' tests leave the quick tier
 
 On the hosted runners the quick tier's ctest step took 128 to 202 seconds on Windows (167 and 172
@@ -4467,9 +4513,9 @@ system and processor, in `generator.yml`, which ran it already inside the whole 
 of the reference script also run in `checks.yml`, beside the pages they test, as before: they take
 seconds there, and that job is the one that reports on the documentation.
 
-**Failures that a rerun did not repeat.** Seven, all in the generator's suite on the hosted macOS
+**Failures that a rerun did not repeat.** Nine, all in the generator's suite on the hosted macOS
 runner, all in an x86-64 build of a test's runner run under Rosetta; those of 2026-11-22 at 05:18
-UTC, of 2026-12-10 and of 2026-12-11 are at the end of this paragraph. Of the other four, the first three were in
+UTC, of 2026-12-10, of 2026-12-11 and of 2026-12-15 are at the end of this paragraph. Of the other four, the first three were in
 the runner's own conversions between `float` and `double`, not in a kernel, the fourth not known. On
 2026-11-20, in the build `c++ -arch x86_64 -mavx2 -mfma -O0 -ffp-contract=off`, the scalar runner
 printed `nan` for one
@@ -4533,4 +4579,13 @@ Apple clang (scalar and NEON), 2 of 3") failed in `test_maps.Cxx.test_every_buil
 (`scale_2_entry`, `binary64`, `lanes:2`) differed from the interpreter. The job, run again on the
 same commit, passed. It too was in the scalar runner of `gen/tests/runner.cpp`, in its build at
 `-O0 -ffp-contract=off` (the sixth of the seven there, the second in `test_maps`); where its fault
-lies is not known. The tests are unchanged.
+lies is not known. The tests are unchanged. On 2026-12-15, in pull request 60 (stage S1, the run on
+`8e1bfd2c`), two jobs of one run failed, both in the build
+`c++ -arch x86_64 -mfma -O0 -ffp-contract=off` under Rosetta: "macOS arm64, Apple clang (scalar and
+NEON), 3 of 3" in `test_maps.Cxx.test_every_build`, where one case of `sub_1_entry`, `binary64`,
+`lanes:4` differed from the interpreter, and "macOS arm64, Apple clang (scalar and NEON), 1 of 3" in
+`test_bv.Cxx.test_every_build`, where one case of `bv_scale_2_entry`, `binary32`, `lanes:2`
+differed. Both jobs, run again on the same commit, passed. That build has no `-mavx2`, so both were
+in the scalar runner of `gen/tests/runner.cpp`, in its build at `-O0 -ffp-contract=off` (the
+seventh and the eighth of the nine there, the third in `test_maps` and the fifth in `test_bv`);
+where their faults lie is not known. The tests are unchanged.
