@@ -14,7 +14,7 @@
 //
 // The generated kernels for this type (tests/emulated/gen/kernels.hpp, written by
 // python3 gen/kairn-gen build through the printer of include/kairn/gen/scalar.hpp) use exactly the
-// operations declared here: + - * and the comparisons, fma_rn, abs_bits, next_up_bits,
+// operations declared here: + - * / and the comparisons, fma_rn, sqrt_rn, abs_bits, next_up_bits,
 // next_down_bits, times_inf_ce (and those of the round-up interval, tests/emulated/gen/upward.hpp:
 // add_ru, mul_ru, unord, max_nl), the constants of the format (constant), the test of constant
 // evaluation (constant_evaluation: a mode of the runner here, since nothing of this type is
@@ -36,8 +36,8 @@ struct Format {
     int qmax = 0;
 };
 
-// The largest precision held: a significand is a std::uint64_t and the product of two is computed
-// exactly in two words.
+// The largest precision held: a significand is a std::uint64_t, the product of two is computed
+// exactly in two words, and a division by a significand keeps its remainder, doubled, in one word.
 inline constexpr int max_precision = 62;
 
 // The format of every Number. It is a property of the program, as the format of double is, set
@@ -107,6 +107,12 @@ Number operator+(Number a, Number b) noexcept;
 Number operator-(Number a, Number b) noexcept;
 Number operator-(Number a) noexcept;           // exact: the sign flipped
 Number operator*(Number a, Number b) noexcept; // RN(ab): the plain product
+// RN(a / b), and IEEE 754's special values: a NaN for a NaN operand, 0/0 and inf/inf; for a zero
+// divisor and a dividend that is not zero, the infinity of the sign of the quotient (the exclusive
+// or of the operands' signs, a zero's included); the zero of that sign for a finite dividend and
+// an infinite divisor, the infinity for an infinite dividend and a finite divisor, the zero for a
+// zero dividend and a finite divisor that is not zero.
+Number operator/(Number a, Number b) noexcept;
 bool operator==(Number a, Number b) noexcept;  // IEEE comparisons: false with a NaN, the two zeros equal
 bool operator!=(Number a, Number b) noexcept;
 bool operator<(Number a, Number b) noexcept;
@@ -114,6 +120,9 @@ bool operator<=(Number a, Number b) noexcept;
 bool operator>(Number a, Number b) noexcept;
 bool operator>=(Number a, Number b) noexcept;
 Number fma_rn(Number a, Number b, Number c) noexcept;  // RN(ab + c), one rounding
+// RN(sqrt(a)), IEEE 754's squareRoot: sqrt(+-0) is the same zero, sqrt(+inf) +inf, and a NaN, -inf
+// or a negative number gives a NaN.
+Number sqrt_rn(Number a) noexcept;
 Number abs_bits(Number a) noexcept;                    // exact: the sign cleared
 Number next_up_bits(Number a) noexcept;                // IEEE 754 nextUp in the format
 Number next_down_bits(Number a) noexcept;              // IEEE 754 nextDown in the format

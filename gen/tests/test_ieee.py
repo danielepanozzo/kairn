@@ -15,12 +15,14 @@ import unittest
 import common
 from kairn_gen import claims, expr, ieee, ir, rocq, rules
 
-# The variables of the section of IeeeOperations.v, in their order.
+# The variables of the section of IeeeOperations.v, in their order: the NaN choices of the quotient
+# and of the square root come after nan_mult, before nan_const.
 SECTION = ['Variable prec emax : Z.', 'Context {prec_gt_0_ : Prec_gt_0 prec}.',
            'Context {prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax}.',
            'Variable nan_plus : float -> float -> nan_of.', 'Variable nan_minus : float -> float -> nan_of.',
            'Variable nan_opp : float -> nan_of.', 'Variable nan_abs : float -> nan_of.',
            'Variable nan_fma : float -> float -> float -> nan_of.', 'Variable nan_mult : float -> float -> nan_of.',
+           'Variable nan_div : float -> float -> nan_of.', 'Variable nan_sqrt : float -> nan_of.',
            'Variable nan_const : nan_of.']
 
 # The kernels that the proofs use as programs, and fast_two_sum_entry, which has an IEEE-model
@@ -76,6 +78,18 @@ class Model(unittest.TestCase):
     def test_the_section_is_that_of_the_draft(self):
         lines = [x for x in self.model.splitlines() if x.startswith(('Variable ', 'Context '))]
         self.assertEqual(lines, SECTION)
+        # The same variables, in the same order, as the section of IeeeOperations.v, which the
+        # operations of the model take; and ieee.NANS, the binders of the statements, in that order.
+        theory = read('proofs/theories/IeeeOperations.v')
+        self.assertEqual([x for x in theory.splitlines() if x.startswith(('Variable ', 'Context '))], SECTION)
+        self.assertEqual([n for n, _ in ieee.NANS], [x.split()[1] for x in SECTION[3:]])
+        # The quotient and the square root, as the operations of IeeeOperations.v are written.
+        self.assertIn('Definition div (a b : float) : float :=\n'
+                      '  Bdiv prec emax prec_gt_0_ prec_lt_emax_ nan_div BinarySingleNaN.mode_NE a b.\n', theory)
+        self.assertIn('Definition sqrt (a : float) : float :=\n'
+                      '  Bsqrt prec emax prec_gt_0_ prec_lt_emax_ nan_sqrt BinarySingleNaN.mode_NE a.\n', theory)
+        self.assertIn('Local Notation div := (IeeeOperations.div prec emax nan_div).', self.model)
+        self.assertIn('Local Notation sqrt := (IeeeOperations.sqrt prec emax nan_sqrt).', self.model)
 
     def test_every_kernel(self):
         self.assertEqual(set(ieee.in_model(self.ks)), set(self.ks))
@@ -146,6 +160,12 @@ class Model(unittest.TestCase):
                       '  ; Iadd 0 4    (*  5 z0_sh *)\n', self.model)
         self.assertIsNone(ieee.program(self.ks['ball_add_1'], self.ks))        # abs
         self.assertIsNone(ieee.program(self.ks['split'], self.ks))             # a constant
+        # Program.v has no instruction for a quotient or a square root: the kernels of the finite
+        # domain that compute one have IEEE-model statements and no program.
+        for name in ('div_2_2', 'div_2_1', 'div_2_1_entry', 'div_1_2', 'sqrt_2'):
+            self.assertTrue(self.ks[name].ieee)
+            self.assertIsNone(ieee.program(self.ks[name], self.ks))
+            self.assertNotIn(f'{name}_prog', definitions(self.model))
 
     def test_operations_the_model_has_not(self):
         # fnma, muladd and mul: a kernel that uses one (a test kernel) is left out, unless it
@@ -182,6 +202,13 @@ class Statements(unittest.TestCase):
         self.assertEqual(by['neg_2'], ['neg_2_ieee_spec'])
         self.assertEqual(by['make_2'], ['make_2_spec'])
         self.assertEqual(by['ball_add_1'], [])
+        # The quotients and the square root: no bridge (they are no programs); sqrt_2's threshold
+        # statement is `ieee_finite: always`, with no condition.
+        for name in ('div_2_2', 'div_2_1', 'div_2_1_entry', 'div_1_2', 'sqrt_2'):
+            self.assertEqual(by[name], [f'{name}_ieee_spec', f'{name}_ieee_finite_spec'])
+        self.assertTrue(self.ks['sqrt_2'].ieee_finite_always)
+        for name in ('div_2_2_full', 'div_2_1_full', 'div_2_1_full_entry', 'div_1_2_full', 'sqrt_2_full'):
+            self.assertEqual(by[name], [f'{name}_spec'])
 
     def statement(self, name):
         m = re.search(rf'^Definition {name} : Prop :=\n(.*?)\.\n', self.text, flags=re.M | re.S)
@@ -197,6 +224,172 @@ class Statements(unittest.TestCase):
         self.assertIn('  canonical_2 x0 x1 ->\n  finite c ->\n  (exists n : Z, val c = bpow radix2 n) ->\n', s)
         self.assertIn('  (~ finite x0 -> canonical_of t w0 w1)', s)
         self.assertIn('Rabs ((val x0 + val x1) * val c) <= bpow radix2 (emax - 1) ->', s)
+
+    def test_the_full_kernels_keep_their_shape(self):
+        """The full kernels of a sum, a difference or a product keep F1 to F5 as they were: F2 under
+        the finiteness of w0 alone, F5 with canonical_of. canonical_of_zero, and the test of the
+        operands as a hypothesis of F2, are the variant of the quotients and the square root."""
+        leads = {}
+        for k in self.ks.values():
+            e = next((e for e in k.ensures if e['kind'] == 'extends'), None)
+            if e is None:
+                continue
+            leads.setdefault(e['lead'], []).append(k.name)
+            s = self.statement(f'{k.name}_spec')
+            with self.subTest(kernel=k.name):
+                if e['lead'] in ('add', 'sub', 'mul'):
+                    self.assertIn('  canonical_2 w0 w1 /\\\n  (finite w0 ->\n   finite ', s)
+                    self.assertRegex(s, r'\n  \((~ finite \w+|~ \(finite \w+ /\\ finite \w+\)) -> '
+                                        r'canonical_of t w0 w1\)$')
+                    self.assertNotIn('canonical_of_zero', s)
+                    self.assertNotIn('<> 0', s)
+                else:
+                    self.assertIn(e['lead'], ('div', 'sqrt'))
+                    self.assertNotIn('  (finite w0 ->', s)
+                    self.assertTrue(s.endswith(') -> canonical_of_zero t w0 w1)'))
+        # mul: mul_2_2_full, mul_2_1_full, mul_2_1_full_entry, mul_pow2_2_full and S1's square sqr_2_full.
+        self.assertEqual({lead: len(v) for lead, v in leads.items()}, {'add': 3, 'sub': 3, 'mul': 5, 'div': 4, 'sqrt': 1})
+        self.assertEqual(sorted(leads['div']), ['div_1_2_full', 'div_2_1_full', 'div_2_1_full_entry', 'div_2_2_full'])
+        self.assertEqual(leads['sqrt'], ['sqrt_2_full'])
+
+    def test_the_full_quotients(self):
+        """The variant of F1 to F5 for a quotient (milestone1.md, "Statement of a full kernel, in the
+        IEEE model"): the test of the operands, the divisor's leading limb not zero, is a hypothesis
+        of F2, F3 and F4, F2 concludes that the other limbs are finite, and F5 under its negation is
+        canonical_of_zero; the error bound is the core's, with the term tden eta / |den|."""
+        s = self.statement('div_2_2_full_spec')
+        error = ('Rabs ((val w0 + val w1) - ((val x0 + val x1) / (val y0 + val y1))) <= (15 + (56 * u prec)) * '
+                 'u prec ^ 2 * Rabs ((val x0 + val x1) / (val y0 + val y1)) + 1 * eta (ieee_emin prec emax) + '
+                 '2 * eta (ieee_emin prec emax) / Rabs (val y0)')
+        self.assertTrue(s.endswith(
+            '  (7 <= prec)%Z ->\n'
+            '  forall x0 x1 y0 y1 : binary_float prec emax,\n'
+            '  canonical_2 x0 x1 ->\n'
+            '  canonical_2 y0 y1 ->\n'
+            '  let t := IeeeOperations.div prec emax nan_div x0 y0 in\n'
+            "  let '(w0, w1) := IeeeModel.div_2_2_full prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_mult "
+            'nan_div x0 x1 y0 y1 in\n'
+            '  canonical_2 w0 w1 /\\\n'
+            '  (finite x0 -> finite y0 -> val y0 <> 0 -> finite w0 ->\n'
+            '   finite x1 /\\\n'
+            '   finite y1 /\\\n'
+            '   finite w1 /\\\n'
+            '   normalized_2 (ieee_emin prec emax) prec (val w0) (val w1) /\\\n'
+            f'   {error}) /\\\n'
+            '  (finite x0 -> finite y0 -> val y0 <> 0 ->\n'
+            '   Rabs (val x0 + val x1) <= bpow radix2 (emax - 1) ->\n'
+            '   Rabs ((val x0 + val x1) / (val y0 + val y1)) <= bpow radix2 (emax - 1) ->\n'
+            '   finite w0) /\\\n'
+            '  (finite x0 -> finite y0 -> val y0 <> 0 -> ~ finite w0 ->\n'
+            '   w0 = infinity prec emax (Rlt_bool ((val x0 + val x1) / (val y0 + val y1)) 0) /\\ '
+            'w1 = pos_zero prec emax) /\\\n'
+            '  (~ (finite x0 /\\ finite y0 /\\ val y0 <> 0) -> canonical_of_zero t w0 w1)'), s)
+        # x / a: the one-limb operand is the divisor, its value the one tested.
+        for name in ('div_2_1_full', 'div_2_1_full_entry'):
+            s = self.statement(f'{name}_spec')
+            self.assertIn('  canonical_2 x0 x1 ->\n  let t := IeeeOperations.div prec emax nan_div x0 a in\n', s)
+            self.assertIn('  (finite x0 -> finite a -> val a <> 0 -> finite w0 ->\n   finite x1 /\\\n   finite w1 /\\\n',
+                          s)
+            self.assertIn(' + 2 * eta (ieee_emin prec emax) / Rabs (val a)) /\\\n', s)
+            self.assertIn('  (finite x0 -> finite a -> val a <> 0 ->\n   Rabs (val x0 + val x1) <= bpow radix2 (emax - 1) ->\n'
+                          '   Rabs ((val x0 + val x1) / val a) <= bpow radix2 (emax - 1) ->\n   finite w0) /\\\n', s)
+            self.assertIn('  (finite x0 -> finite a -> val a <> 0 -> ~ finite w0 ->\n', s)
+            self.assertTrue(s.endswith('  (~ (finite x0 /\\ finite a /\\ val a <> 0) -> canonical_of_zero t w0 w1)'))
+        # a / y: the one-limb operand is the dividend, finite and of any value.
+        s = self.statement('div_1_2_full_spec')
+        self.assertIn('  canonical_2 y0 y1 ->\n  let t := IeeeOperations.div prec emax nan_div a y0 in\n', s)
+        self.assertIn('  (finite a -> finite y0 -> val y0 <> 0 -> finite w0 ->\n   finite y1 /\\\n   finite w1 /\\\n', s)
+        self.assertIn('  (finite a -> finite y0 -> val y0 <> 0 ->\n   Rabs (val a) <= bpow radix2 (emax - 1) ->\n', s)
+        self.assertIn('  (finite a -> finite y0 -> val y0 <> 0 -> ~ finite w0 ->\n'
+                      '   w0 = infinity prec emax (Rlt_bool (val a / (val y0 + val y1)) 0) /\\ ', s)
+        self.assertTrue(s.endswith('  (~ (finite a /\\ finite y0 /\\ val y0 <> 0) -> canonical_of_zero t w0 w1)'))
+        # The vocabulary: canonical_of, or a zero t followed by +0.
+        vocabulary = read('proofs/theories/IeeeVocabulary.v')
+        self.assertIn('Definition canonical_of_zero (t w0 w1 : float) : Prop :=\n'
+                      '  canonical_of t w0 w1 \\/ (zero t /\\ w0 = t /\\ w1 = pos_zero).\n', vocabulary)
+        self.assertIn('Arguments canonical_of_zero {prec emax} t w0 w1.\n', vocabulary)
+
+    def test_the_full_square_root(self):
+        """The variant for a square root: the test of the operand, finite and positive, is the
+        hypothesis of F2, which concludes that w0 is finite too; no F3 or F4 (the square root of a
+        finite positive number is finite); F5 under its negation is canonical_of_zero."""
+        s = self.statement('sqrt_2_full_spec')
+        self.assertTrue(s.endswith(
+            '  forall x0 x1 : binary_float prec emax,\n'
+            '  canonical_2 x0 x1 ->\n'
+            '  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->\n'
+            '  let t := IeeeOperations.sqrt prec emax nan_sqrt x0 in\n'
+            "  let '(w0, w1) := IeeeModel.sqrt_2_full prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_div "
+            'nan_sqrt x0 x1 in\n'
+            '  canonical_2 w0 w1 /\\\n'
+            '  (finite x0 -> 0 < val x0 ->\n'
+            '   finite x1 /\\\n'
+            '   finite w0 /\\\n'
+            '   finite w1 /\\\n'
+            '   normalized_2 (ieee_emin prec emax) prec (val w0) (val w1) /\\\n'
+            '   Rabs ((val w0 + val w1) - (sqrt (val x0 + val x1))) <= (25 / 8) * u prec ^ 2 * '
+            'Rabs (sqrt (val x0 + val x1)) + (1 / 2) * eta (ieee_emin prec emax) + '
+            '(1 / 2) * eta (ieee_emin prec emax) / sqrt (val x0)) /\\\n'
+            '  (~ (finite x0 /\\ 0 < val x0) -> canonical_of_zero t w0 w1)'), s)
+        self.assertNotIn('infinity', s)
+        self.assertNotIn('bpow radix2 (emax', s)
+
+    def test_a_quotient_and_a_square_root_of_the_finite_domain(self):
+        """The cores: their requirements (a divisor not zero, a radicand positive, the format's
+        roots normal), the term tden eta / |den| of their error bounds, and their threshold
+        statements, about their outputs alone since they are no programs of Program.v, with no
+        threshold for sqrt_2 (`ieee_finite: always`)."""
+        s = self.statement('div_2_2_ieee_spec')
+        self.assertIn('  normalized_2 (ieee_emin prec emax) prec (val y0) (val y1) ->\n  (val y0 + val y1) <> 0 ->\n'
+                      "  let '(z0, z1) := IeeeModel.div_2_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div x0 x1 "
+                      'y0 y1 in\n', s)
+        self.assertTrue(s.endswith(' + 1 * eta (ieee_emin prec emax) + 2 * eta (ieee_emin prec emax) / Rabs (val y0)'))
+        s = self.statement('div_1_2_ieee_spec')
+        self.assertIn('  (val y0 + val y1) <> 0 ->\n', s)
+        self.assertTrue(s.endswith(' + 2 * eta (ieee_emin prec emax) / Rabs (val y0)'))
+        s = self.statement('div_2_1_entry_ieee_spec')
+        self.assertTrue(s.endswith(
+            '  finite x0 -> finite x1 -> finite a ->\n'
+            '  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->\n'
+            '  val a <> 0 ->\n'
+            "  let '(z0, z1) := IeeeModel.div_2_1_entry prec emax nan_plus nan_minus nan_opp nan_fma nan_div x0 x1 a in\n"
+            '  finite z0 ->\n'
+            '  finite z1 /\\\n'
+            '  normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\\\n'
+            '  Rabs ((val z0 + val z1) - ((val x0 + val x1) / val a)) <= 3 * u prec ^ 2 * '
+            'Rabs ((val x0 + val x1) / val a) + 1 * eta (ieee_emin prec emax) + '
+            '2 * eta (ieee_emin prec emax) / Rabs (val a)'), s)
+        s = self.statement('sqrt_2_ieee_spec')
+        self.assertIn('  0 < (val x0 + val x1) ->\n  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->\n', s)
+        self.assertTrue(s.endswith(' + (1 / 2) * eta (ieee_emin prec emax) + (1 / 2) * eta (ieee_emin prec emax) / '
+                                   'sqrt (val x0)'))
+        for name in ('div_2_2', 'div_2_1', 'div_2_1_entry', 'div_1_2', 'sqrt_2'):
+            s = self.statement(f'{name}_ieee_finite_spec')
+            with self.subTest(kernel=name):
+                self.assertNotIn('run', s)
+                self.assertNotIn('_prog', s)
+                self.assertIn('(nan_div : nan2 prec emax)', s)
+                self.assertRegex(s, rf"\n  let '\(z0, z1\) := IeeeModel\.{name} prec emax [^\n]* nan_div [^\n]* in\n"
+                                    r"  finite z0 /\\ finite z1$")
+        s = self.statement('div_2_1_entry_ieee_finite_spec')
+        self.assertTrue(s.endswith(
+            '  val a <> 0 ->\n'
+            '  Rabs (val x0 + val x1) <= bpow radix2 (emax - 1) ->\n'
+            '  Rabs ((val x0 + val x1) / val a) <= bpow radix2 (emax - 1) ->\n'
+            "  let '(z0, z1) := IeeeModel.div_2_1_entry prec emax nan_plus nan_minus nan_opp nan_fma nan_div x0 x1 a in\n"
+            '  finite z0 /\\ finite z1'), s)
+        s = self.statement('sqrt_2_ieee_finite_spec')
+        self.assertTrue(s.endswith(
+            '  (5 <= prec)%Z ->\n'
+            '  forall x0 x1 : binary_float prec emax,\n'
+            '  finite x0 -> finite x1 ->\n'
+            '  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->\n'
+            '  0 < (val x0 + val x1) ->\n'
+            '  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->\n'
+            "  let '(z0, z1) := IeeeModel.sqrt_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div nan_sqrt x0 x1 in\n"
+            '  finite z0 /\\ finite z1'), s)
+        # A kernel that is a program keeps the values of its program in that statement.
+        self.assertIn('IeeeModel.mul_2_1_prog', self.statement('mul_2_1_ieee_finite_spec'))
 
     def test_the_interval_kernels(self):
         # Statements of Milestone 2's interval work in their shapes (architecture.md, "Claims of the
@@ -541,8 +734,11 @@ class Statements(unittest.TestCase):
         # no two executions): 439. Then the interval kernels of stage S1: the statements of the 37
         # (37) and the two executions of the ten roundings of an interval to an integer, which guard
         # through the roundings of their bounds (10): 439 + 47. Then the sum and the difference of
-        # four limbs, add_4_4 and sub_4_4 (bridge and statement each): 4 more.
-        self.assertEqual(text.count('Print Assumptions'), 439 + 37 + 10 + 4)
+        # four limbs, add_4_4 and sub_4_4 (bridge and statement each): 4 more. Then the quotients and
+        # the square root of two limbs (stage S2), proved: the theorems of their five full kernels
+        # (ieee_theorem) and the IEEE-model statements of their five cores (ieee_spec_theorem): 10
+        # more.
+        self.assertEqual(text.count('Print Assumptions'), 439 + 37 + 10 + 4 + 10)
         self.assertEqual(text.count('Print Assumptions IeeeTwoExecutions.'), len(ieee.with_kernels(self.ks)))
         self.assertIn('Definition ball_from_interval_1_audit : ball_from_interval_1_spec := '
                       'ball_from_interval_1_correct.\nPrint Assumptions ball_from_interval_1_correct.', text)
@@ -723,8 +919,15 @@ class CheckedFiles(unittest.TestCase):
     # the four limbs of the result finite, ieee_when: all_limbs_finite, and the statement of no
     # overflow below 2^(emax-2), K_ieee_finite_spec) added, and the source line of their comments
     # changed; nothing else changed, and make -C proofs passed on these files.
-    DIGESTS = {'proofs/gen/IeeeModel.v': 'd84ecb4f59fdaea56854bf8e3c49f7fe34dcc764680fc8066348dafd4dd8696d',
-               'proofs/gen/IeeeStatements.v': 'bfb717d5c135b66769bd11a2ad95108f04485a776e894eac12bace641574bec2'}
+    # Then the quotients and the square root of two limbs (stage S2), div_2_2, div_2_1, div_2_1_entry,
+    # div_1_2, sqrt_2 and their five full kernels, proved: the section gains nan_div and nan_sqrt, as
+    # IeeeOperations.v's does, with its operations div and sqrt; their models and statements added
+    # (the threshold statements of the cores about their outputs alone, as they are no programs; the
+    # variant of F1 to F5 for the full kernels, with canonical_of_zero of IeeeVocabulary.v; the term
+    # tden eta / |den| of the bounds), every earlier definition and statement the same, byte for
+    # byte; make -C proofs passed on these files.
+    DIGESTS = {'proofs/gen/IeeeModel.v': '31f7745a62a705aba57efbf012ae37f7c356e7e45116ead7c50a0dbd6f22e2c5',
+               'proofs/gen/IeeeStatements.v': 'cf909347c2c3d0991b016d926f30b781b46b9542482aca85d25114ede7bbb714'}
 
 
     def test_the_checked_files(self):
@@ -980,6 +1183,22 @@ v        = add(x1, sl)
         self.assertEqual(k.ieee_finite, [{'abs_le': 'x0', 'exp': -2}, {'abs_le': 'a', 'exp': -2}])
         self.assertEqual(ieee.statement_names(k), ['k_ieee_bridge_spec', 'k_ieee_spec', 'k_ieee_finite_spec',
                                                    'k_ieee_finite_result_spec'])
+        # `ieee_finite: always`: the threshold statement with no condition, here of a kernel that is
+        # a program, whose values it is about.
+        k, errors = self.errors('ieee: spec\nieee_finite: always')
+        self.assertEqual(errors, [])
+        self.assertTrue(k.ieee_finite_always)
+        self.assertEqual(k.ieee_finite, [])
+        self.assertEqual(ieee.statement_names(k), ['k_ieee_spec', 'k_ieee_finite_spec'])
+        ks = dict(common.kernels())
+        ks['k'] = k
+        lines = ieee.kernel_statements(k, ir.ordered(ks))[1]
+        self.assertEqual(lines[1], 'Definition k_ieee_finite_spec : Prop :=')
+        self.assertEqual(lines[-5:-2], ['  finite x0 -> finite x1 -> finite a ->',
+                                        '  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->',
+                                        '  Forall finite (run (stepB prec emax nan_plus nan_minus nan_opp nan_fma)\n'
+                                        '                     IeeeModel.k_prog [x0; x1; a]) /\\'])
+        self.assertEqual(lines[-1], '  finite z0 /\\ finite z1.')
 
     def test_refused(self):
         with self.assertRaises(ir.DescriptionError):

@@ -144,7 +144,8 @@ class Claims(unittest.TestCase):
     # entry without them has the shape it had before.
     # exact_flag (of error) and unless, exact_when (of an upper entry with a value of its own): the
     # steps and the radius of the scaling of a BallVector by a power of two.
-    OPTIONAL = {'rounded': ['when', 'zero_factor', 'value'], 'error': ['exact_when', 'exact_flag'],
+    # tden and den (of error): the term tden eta / |den| of a quotient or a square root (stage S2).
+    OPTIONAL = {'rounded': ['when', 'zero_factor', 'value'], 'error': ['tden', 'den', 'exact_when', 'exact_flag'],
                 'encloses': ['exact_when'], 'upper': ['unless', 'exact_when'],
                 'bound': ['zero_factor'], 'outward': ['exact_when', 'zero_factor'],
                 'encloses_interval': ['bounded_exactly', 'zero_factor'], 'set_bound': ['tight'],
@@ -195,10 +196,12 @@ class Claims(unittest.TestCase):
                 if extended:
                     # format(wide): the roundings to an integer of two limbs (floor_2 and the others of stage S1).
                     self.assertRegex(r, r'^(canonical\(\w+\)|ball\(\w+, \w+\)|power_of_two\(\w+\)|nonneg\(\w+\)'
-                                        r'|interval\(\w+, \w+\)|not_nan\(\w+\)|format\(wide\))$')
+                                        r'|interval\(\w+, \w+\)|not_nan\(\w+\)|format\((?:wide|roots)\))$')
                 else:
+                    # nonzero, positive and format(roots): the quotients and the square root (stage S2)
                     self.assertRegex(r, r'^(normalized\(\w+\)|abs_ge\(\w+, \w+\)|power_of_two\(\w+\)|nonneg\(\w+\)'
-                                        r'|count\(\w+\)|format\(half\)|at_most\(\w+, [1-9][0-9]*\))$')
+                                        r'|count\(\w+\)|format\((half|roots)\)|at_most\(\w+, [1-9][0-9]*\)'
+                                        r'|nonzero\(\w+\)|positive\(\w+\))$')
             errors = [e for e in k['ensures'] if e['kind'] == 'error']
             for e in k['ensures']:
                 fields = self.FIELDS[e['kind']] + (['finite_when'] if e['kind'] == 'encloses' and extended else [])
@@ -219,6 +222,10 @@ class Claims(unittest.TestCase):
                         continue
                     self.assertIn(list(c), allowed + ((['zero'],) if e['kind'] == 'outward' else ()) +
                                   ((['mask'],) if e['kind'] == 'upper' else ()), k['name'])
+                if 'tden' in e:
+                    # An exact constant, and the leading limb of an input or its square root.
+                    self.assertGreater(Fraction(e['tden']), 0, k['name'])
+                    self.assertRegex(e['den'], r'^(\w+|sqrt\(\w+\))$', k['name'])
                 if 'exact_flag' in e:
                     # A mask output, named after the conditions of exactness it says hold.
                     self.assertIn({'name': e['exact_flag'], 'limbs': 1, 'type': 'mask'}, k['outputs'], k['name'])
@@ -285,9 +292,10 @@ class Claims(unittest.TestCase):
                 # there was one entry).
                 self.assertIsInstance(inst, list)
                 self.assertEqual(len(inst), len(errors))
-                for x in inst:
-                    self.assertEqual(set(x), {'rel', 'abs'})
-                    Fraction(x['rel']), Fraction(x['abs'])
+                for x, e in zip(inst, errors):
+                    # abs_den, tden eta, where the entry has a denominator (stage S2)
+                    self.assertEqual(set(x), {'rel', 'abs'} | ({'abs_den'} if 'tden' in e else set()))
+                    Fraction(x['rel']), Fraction(x['abs']), Fraction(x.get('abs_den', 0))
 
     def test_second_wave_entries(self):
         self.assertEqual(self.by['lt_2_1']['outputs'], [{'name': 'm', 'limbs': 1, 'type': 'mask'}])
@@ -400,7 +408,13 @@ class Claims(unittest.TestCase):
                 # radius is finite while both bounds are within a quarter of the threshold
                 # (ball_of_interval with finite_when).
                 'interval_mid_rad_2': [bound('xl', -2), bound('xu', -2)],
-                'interval_to_ball_2': [bound('xl', -2), bound('xu', -2)]}
+                'interval_to_ball_2': [bound('xl', -2), bound('xu', -2)],
+                # Stage S2: the quotients, finite while the dividend and the quotient are
+                # within half of the threshold; the square root has no condition and no F3.
+                'div_2_2_full': [bound('x', -1), bound('x/y', -1)],
+                'div_2_1_full': [bound('x', -1), bound('x/a', -1)],
+                'div_2_1_full_entry': [bound('x', -1), bound('x/a', -1)],
+                'div_1_2_full': [bound('a', -1), bound('a/y', -1)]}
         for k in self.doc['kernels']:
             for e in k['ensures']:
                 self.assertEqual(e.get('finite_when', []), want.get(k['name'], []), k['name'])
@@ -683,6 +697,8 @@ class Claims(unittest.TestCase):
         full |= {'mul_2_1_full_entry', 'ball_scale_2_full_entry'}
         # S1: the square of two limbs (sqr_2_full, which extends sqr_2)
         full |= {'sqr_2_full'}
+        # and the full kernels of the quotients and the square root (stage S2)
+        full |= {'div_2_2_full', 'div_2_1_full', 'div_2_1_full_entry', 'div_1_2_full', 'sqrt_2_full'}
         # and the finishes of the folds, which say what comes out when the state is not finite
         finishes = {'fold_finish_1', 'fold_finish_2', 'norm_finish_1', 'norm_finish_2'}
         # and the finish of the constructors of a BallVector (finite_or_nan with nonneg)

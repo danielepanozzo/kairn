@@ -857,6 +857,226 @@ w1 = select(f, z1, r1)
         self.assertEqual(self.errors(self.CORE, proved + 'ieee_theorem: proofs/theories/X.v full_ieee\n'), [])
 
 
+class DivSqrt(unittest.TestCase):
+    """The quotient and the square root (stage S2): the cone through a divisor, R1's doubling, R3
+    on an entry kernel's divisor and on a quotient of a program value, the requirements nonzero,
+    positive and format roots, the claims' tden and den, and lead=div and lead=sqrt."""
+    # div_2_1's listing with two_prod and fast_two_sum written out (JMP17 Alg. 15).
+    DIV = '''
+kernel:  dq
+input:   x = x0 x1
+input:   a
+output:  z = z0 z1
+value:   x/a
+requires: normalized x
+requires: nonzero a
+ensures: error z R c=3 k=2 t=1 tden=2 den=a
+min_precision: 4
+status:  unverified
+th = div(x0, a)
+ph = prod(th, a)
+pl = fms(th, a, ph)
+dh = sub(x0, ph)
+dt = sub(dh, pl)
+d  = add(dt, x1)
+tl = div(d, a)
+z0 = add(th, tl)
+s  = sub(z0, th)
+z1 = sub(tl, s)
+'''
+    # sqrt_2's (LLMPR23 Alg. 8).
+    SQRT = '''
+kernel:  sq
+input:   x = x0 x1
+output:  z = z0 z1
+value:   sqrt(x)
+requires: normalized x
+requires: positive x
+requires: format roots
+ensures: error z R c=25/8 k=2 t=1 tden=1 den=sqrt(x0)
+min_precision: 5
+status:  unverified
+cone_exempt: h2 divides rm only
+sh = sqrt(x0)
+e  = fms(sh, sh, x0)
+rm = sub(x1, e)
+h2 = prod(sh, const up(2))
+sl = div(rm, h2)
+z0 = add(sh, sl)
+s  = sub(z0, sh)
+z1 = sub(sl, s)
+'''
+    FULL = '''
+kernel:  dqf
+input:   x = x0 x1
+input:   a
+output:  w = w0 w1
+value:   x/a
+requires: canonical x
+ensures: extends w core=dq lead=div finite_when=abs_le(x,-1);abs_le(x/a,-1)
+min_precision: 4
+status:  unverified
+domain:  extended
+ieee_status: unverified
+cone_exempt: the fix-up selects
+(z0, z1) = dq(x0, x1, a)
+t  = div(x0, a)
+m  = abs(z0)
+f  = lt(m, const inf)
+n  = eq(t, t)
+r1 = select(n, 0, t)
+w0 = select(f, z0, t)
+w1 = select(f, z1, r1)
+'''
+    SQRT_FULL = '''
+kernel:  sqf
+input:   x = x0 x1
+output:  w = w0 w1
+value:   sqrt(x)
+requires: canonical x
+requires: format roots
+ensures: extends w core=sq lead=sqrt
+min_precision: 5
+status:  unverified
+domain:  extended
+ieee_status: unverified
+cone_exempt: the fix-up selects
+(z0, z1) = sq(x0, x1)
+t  = sqrt(x0)
+m  = abs(z0)
+f  = lt(m, const inf)
+n  = eq(t, t)
+r1 = select(n, 0, t)
+w0 = select(f, z0, t)
+w1 = select(f, z1, r1)
+'''
+
+    def errors(self, *texts):
+        return check(*texts)
+
+    def refused(self, words, *texts, rule=None, value=None):
+        errs = [e for e in check(*texts) if (rule is None or e.rule == rule) and (value is None or e.value == value)]
+        self.assertTrue(any(words in str(e) for e in errs), f'nothing mentions {words!r} in:\n' +
+                        ('\n'.join(map(str, check(*texts))) or 'accepted'))
+
+    def test_accepted_and_parsed(self):
+        self.assertEqual(check(self.DIV, self.SQRT, self.FULL, self.SQRT_FULL), [])
+        k = ir.parse_kernel(self.DIV, 't')
+        self.assertEqual(k.requires, [('normalized', 'x'), ('nonzero', 'a')])
+        self.assertEqual({key: k.ensures[0][key] for key in ('tden', 'den')}, {'tden': '2', 'den': 'a'})
+        r = ir.parse_kernel(self.SQRT, 't')
+        self.assertEqual(r.requires, [('normalized', 'x'), ('positive', 'x'), ('format', 'roots')])
+        self.assertEqual(r.ensures[0]['den'], 'sqrt(x0)')
+        self.assertEqual(ir.parse_kernel(self.SQRT_FULL, 't').ensures[0]['lead'], 'sqrt')
+
+    def test_a_divisor_only_divides(self):
+        # Rule 4, the cone: a quotient by an infinity is a zero, so a value that reaches output
+        # limb 0 only as a divisor does not carry a non-finite value there (the dividend does).
+        only = self.DIV.replace('ph = prod(th, a)\npl = fms(th, a, ph)\ndh = sub(x0, ph)\ndt = sub(dh, pl)\n'
+                                'd  = add(dt, x1)\n', 'd  = copy(x1)\n')
+        self.refused('does not reach output limb z', only, rule=rules.RULE_CONE, value='a')
+        # As the dividend it does: of a one-limb quotient, only the divisor is refused.
+        one = '''
+kernel:  d1
+input:   a
+input:   b
+output:  z
+value:   a/b
+requires: nonzero b
+ensures: error z R c=1 k=1 t=0
+status:  unverified
+z = div(a, b)
+'''
+        self.assertEqual([e.value for e in check(one)], ['b'])
+        self.assertEqual([e.value for e in check(one.replace('z = div(a, b)', 'z = div(b, a)')
+                                                     .replace('a/b', 'b/a').replace('nonzero b', 'nonzero a'))],
+                         ['a'])
+
+    def test_a_doubling_is_refused_and_an_opaque_one_accepted(self):
+        # R1: sh + sh is written sh * 2 by GCC and contracted; the description doubles by prod.
+        self.refused('adds a value to itself', self.SQRT.replace('h2 = prod(sh, const up(2))', 'h2 = add(sh, sh)'),
+                     rule=rules.RULE_R1)
+        self.assertEqual(check(self.SQRT), [])
+
+    def test_r3_a_divisor_of_an_entry_kernel(self):
+        # An entry kernel's one-limb input is a value of the program: as a factor of two_prod's fms it
+        # is refused (rules.factor_rule), and guarded first it is accepted (div_2_1_entry).
+        entry = self.DIV.replace('status:  unverified', 'status:  unverified\nentry:   yes')
+        self.refused('a factor of fms at pl', entry, rule=rules.RULE_R3, value='a')
+        guarded = entry.replace('th = div(x0, a)', 'ga = guard(a)\nth = div(x0, ga)') \
+            .replace('prod(th, a)', 'prod(th, ga)').replace('fms(th, a, ph)', 'fms(th, ga, ph)') \
+            .replace('div(d, a)', 'div(d, ga)')
+        self.assertEqual(check(guarded), [])
+        # A quotient is not a value of the program: one rounding ends what R3 follows, so a
+        # quotient of a program value may be added (there is no fused division to contract into).
+        head = R3.ENTRY.replace('value:    x+a', 'value:    x+1/a').replace('requires: normalized x',
+                                                                         'requires: normalized x\nrequires: nonzero a')
+        self.assertEqual([e for e in check(head + 'q = div(x1, a)\ns = add(x0, q)\n' + R3.END)
+                          if e.rule == rules.RULE_R3], [])
+        self.assertTrue([e for e in check(head + 's = add(x0, a)\n' + R3.END) if e.rule == rules.RULE_R3])
+
+    def test_r2_a_quotient_and_a_square_root_are_outputs(self):
+        self.assertIn('div', rules.OUTPUT_OPS)
+        self.assertIn('sqrt', rules.OUTPUT_OPS)
+        self.assertIn('sqrt', rules.PROPAGATING)
+        self.assertEqual(rules.PROPAGATING_FIRST, {'div'})
+
+    def test_requirements(self):
+        for old, new, words in (
+                ('requires: nonzero a', 'requires: nonzero a b', 'nonzero'),
+                ('requires: nonzero a', 'requires: nonzero b', 'nonzero'),
+                ('requires: nonzero a\n', '', 'required nonzero'),
+                ('min_precision: 4\n', 'min_precision: 4\nrequires: format cubes\n', 'format half'),
+                ('den=a', 'den=x1', 'the leading limb of an input'),
+                ('den=a', 'den=sqrt(a)', 'required positive'),
+                ('den=a', 'den=sqrt(a', 'the leading limb of an input'),
+                (' tden=2 den=a', ' tden=2', 'tden'),
+                (' tden=2 den=a', ' den=a', 'tden'),
+                (' tden=2 den=a', ' tden=u den=a', 'tden')):
+            with self.subTest(new=new):
+                try:
+                    self.refused(words, self.DIV.replace(old, new))
+                except ir.DescriptionError as err:
+                    self.assertIn(words, str(err))
+        self.refused('required positive', self.SQRT.replace('requires: positive x\n', ''))
+        # A leading limb is a denominator only of a normalized input, zero only when the input is.
+        self.refused('required normalized', self.DIV.replace('den=a', 'den=x0').replace('nonzero a', 'nonzero x')
+                     .replace('requires: normalized x\n', ''))
+        # format roots: in both domains (sqrt_2 and sqrt_2_full); format half only in the finite one.
+        self.refused('a requirement of the finite domain',
+                     self.SQRT_FULL.replace('requires: format roots', 'requires: format half'), self.SQRT)
+
+    def test_leads(self):
+        self.assertEqual(rules.LEADS, ('add', 'sub', 'mul', 'div', 'sqrt'))
+        for old, new, words in (
+                (' finite_when=abs_le(x,-1);abs_le(x/a,-1)', '', 'finite_when'),
+                ('value:   x/a', 'value:   x*a', 'the value is a quotient'),
+                ('lead=div', 'lead=sqrt', 'exactly one operand')):
+            with self.subTest(new=new):
+                self.refused(words, self.DIV, self.FULL.replace(old, new).replace('x*a\nrequires',
+                                                                                 'x*a\nrequires'))
+        self.refused('no finite_when', self.SQRT, self.SQRT_FULL.replace('lead=sqrt', 'lead=sqrt finite_when=abs_le(x,-1)'))
+        self.refused('exactly two operands', self.SQRT, self.SQRT_FULL.replace('lead=sqrt', 'lead=div finite_when=abs_le(x,-1)'))
+        # nonzero and positive are tested by the full kernel's statement, not required of it.
+        self.refused('without nonzero and positive', self.DIV,
+                     self.FULL.replace('requires: canonical x', 'requires: canonical x\nrequires: nonzero a'))
+
+    def test_no_constant_evaluation(self):
+        # A square root is never constexpr: a variant is refused, and the printer says why.
+        from kairn_gen import cpp
+        ks = common.kernels()
+        for name in ('sqrt_2', 'sqrt_2_full'):
+            self.assertIsNone(cpp.constexpr_kind(ks[name], ks))
+            self.assertIn('a square root', cpp.not_constexpr_reason(ks[name], ks))
+        for name in ('div_2_2', 'div_2_1', 'div_2_1_entry', 'div_1_2', 'div_2_2_full', 'div_2_1_full',
+                     'div_2_1_full_entry', 'div_1_2_full'):
+            self.assertIsNone(cpp.constexpr_kind(ks[name], ks), name)
+        variant = self.SQRT.replace('kernel:  sq', 'kernel:  sqv').replace('const up(2)', 'const up(2)')
+        self.refused('a square root', self.SQRT.replace('status:  unverified', 'status:  unverified\nce_variant: sqv'),
+                     variant.replace('sh = sqrt(x0)', 'sh = copy(x0)').replace('fms(sh, sh, x0)', 'prod(sh, sh)')
+                     .replace('cone_exempt: h2 divides rm only\n', ''), rule=rules.CONSTEVAL)
+
+
 class TimesInf(unittest.TestCase):
     """times_inf is a plain multiplication (by infinity, exact): its result may only be an
     operand of a comparison or of select, and an output only through select (rule R1)."""
@@ -1338,7 +1558,8 @@ class IntervalClaimsS1(unittest.TestCase):
         function = 'a function applies to names, and is the whole set'
         for bad in ('abs(x)+y', 'floor(x+y)', 'floor(floor(x))', 'min(x,x)', 'x+min(x,y)', '-abs(x)'):
             self.refused(function, self.MIN.replace('min(x,y)', bad))
-        self.refused("unexpected '('", self.MIN.replace('min(x,y)', 'sqrt(x)'))
+        # sqrt( ) is read since stage S2 (the value of a square root), and refused in a set.
+        self.refused("encloses_interval set 'sqrt(x)': only + - *", self.MIN.replace('min(x,y)', 'sqrt(x)'))
         self.refused('relation \'singleton\': it is lt, le, eq, member',
                      self.SINGLE.replace('certain m singleton x', 'trit m n singleton x').replace('output:  mask m\n',
                                                                                               'output:  mask m\noutput:  mask n\n')
@@ -1578,9 +1799,12 @@ class R3OfTheKernels(unittest.TestCase):
         # numbers the program gives (ball_make_2_entry, interval_make_2_entry); ball_make_2 and
         # interval_make_2, which the headers call on limbs a kernel wrote, stay entry kernels: they
         # guard the radius, and take the bounds a kernel wrote as they are.
+        # And the quotients and the square root of stage S2 (TheKernels.DIVSQRT_ENTRY), which the
+        # public headers call.
         self.assertEqual({n for n, k in ks.items() if k.entry},
                          self.CORES | self.BALL_CORES | self.full_entry() | self.WAVE_1 | self.FOLD_STEPS | wave_2 |
-                         TheKernels.CONSTRUCTOR_ENTRY | TheKernels.EXACT | TheKernels.SQUARE_FULL)
+                         TheKernels.CONSTRUCTOR_ENTRY | TheKernels.EXACT | TheKernels.SQUARE_FULL |
+                         TheKernels.DIVSQRT_ENTRY)
 
     def test_every_kernel_the_public_headers_call_is_an_entry_kernel(self):
         ks = common.kernels()
@@ -1602,7 +1826,8 @@ class R3OfTheKernels(unittest.TestCase):
         # interface: WAVE_2_CALLED, and those of stage B2: WAVE_2_B2); of the folds' stage, the maps
         # and the accumulator, the kernels of the accumulator (ARRAYS_CALLED), the other steps being
         # called inside the folds, which are not kernels, but three steps of one limb, which the
-        # arithmetic of Packed<T, 1> calls on their own (PACKED_ONE_LIMB_CALLED).
+        # arithmetic of Packed<T, 1> calls on their own (PACKED_ONE_LIMB_CALLED); and every entry
+        # kernel of the quotients and the square root of stage S2 (TheKernels.DIVSQRT_ENTRY).
         self.assertEqual(self.WAVE_1, self.WAVE_1_CALLED | self.POW2_CORES)
         self.assertEqual(TheKernels.WAVE_2_INTERVALS | TheKernels.WAVE_2_BALLS | TheKernels.WAVE_2_B1,
                          self.WAVE_2_CALLED)
@@ -1610,7 +1835,7 @@ class R3OfTheKernels(unittest.TestCase):
         self.assertEqual(called - exempt, self.CORES | self.full_entry() | self.WAVE_1_CALLED |
                          self.WAVE_2_CALLED | TheKernels.WAVE_2_B2 | self.ARRAYS_CALLED |
                          set(self.PACKED_ONE_LIMB_CALLED) | TheKernels.CONSTRUCTOR_ENTRY | TheKernels.SQUARE_FULL |
-                         TheKernels.S1_INTERVALS)
+                         TheKernels.S1_INTERVALS | TheKernels.DIVSQRT_ENTRY)
         self.assertTrue(set(self.PACKED_ONE_LIMB_CALLED) <= self.FOLD_STEPS)
         self.assertTrue(all(ks[n].entry for n in called - exempt))
         self.assertFalse(any(ks[n].entry for n in exempt))
@@ -1840,7 +2065,7 @@ class Claims(unittest.TestCase):
         self.refused(HEAD.replace('c=0', 'c=1/v'), 'unknown name')
         self.refused(HEAD.replace('t=0', 't=u'), 'unknown name')
         self.refused(HEAD.replace('c=0', 'c=1/0x2'), 'c:')
-        self.refused(HEAD.replace('value:   a+b', 'value:   a/b'), 'only + - *')
+        self.refused(HEAD.replace('value:   a+b', 'value:   a^2'), 'only + - *')
         self.refused(HEAD.replace('value:   a+b', 'value:   a+q'), 'unknown name')
         # A kernel whose claims say nothing about the value claims nothing (in the first wave
         # this was "no error entry"; the second wave has kernels without one).
@@ -2074,6 +2299,16 @@ class TheKernels(unittest.TestCase):
     SQUARE = {'sqr_2', 'sqr_2_full'}
     SQUARE_FULL = {'sqr_2_full'}
     EXPANSION4_PROVED = {'add_4_4', 'sub_4_4'}
+    # The quotients and the square root of two limbs (stage S2), proved: the cores of the finite
+    # domain with both statements (JMP17 Alg. 15 and 17, LLMPR23 Alg. 8; div_1_2 is div_2_2 on
+    # (a, 0)), the entry form of div_2_1 that guards the divisor first (rule R3, the factors of a
+    # fused operation: the divisor is a factor of two_prod's fms), and the full kernels with the
+    # IEEE-model statement only. Entry kernels: all but div_2_1 and div_2_1_full, whose entry forms
+    # are the ones the public headers call (expansion.hpp and packed.hpp call every entry kernel).
+    DIVSQRT_CORES = {'div_2_2', 'div_2_1', 'div_1_2', 'sqrt_2'}
+    DIVSQRT_FULL = {'div_2_2_full', 'div_2_1_full', 'div_2_1_full_entry', 'div_1_2_full', 'sqrt_2_full'}
+    DIVSQRT = DIVSQRT_CORES | DIVSQRT_FULL | {'div_2_1_entry'}
+    DIVSQRT_ENTRY = DIVSQRT - {'div_2_1', 'div_2_1_full'}
     # milestone2.md, "Interval kernels" and "One enclosure interface" (wave 2, first stage),
     # which were unverified until their proofs were about the generated text: the interval kernels of one
     # limb and the sum of two, with the IEEE-model statement only; mul_dir_1, of the extended domain
@@ -2156,7 +2391,7 @@ class TheKernels(unittest.TestCase):
     def test_kernel_names_are_those_of_the_listings(self):
         ks = common.kernels()
         self.assertEqual(set(ks), self.MILESTONE1 | self.WAVE_1 | self.FOLDS | self.WAVE_2 | self.FACTOR_ENTRY |
-                         self.CONSTRUCTOR_ENTRY | self.EXPANSION4 | self.EXACT | self.SQUARE)
+                         self.CONSTRUCTOR_ENTRY | self.EXPANSION4 | self.EXACT | self.SQUARE | self.DIVSQRT)
         body = {name: [(st.dsts, st.op, tuple(map(str, st.args))) for st in k.body] for name, k in ks.items()}
         self.assertEqual(body['two_sum'], [
             (('s',), 'add', ('a', 'b')), (('bb',), 'sub', ('s', 'a')), (('t0',), 'sub', ('s', 'bb')),
@@ -2188,14 +2423,17 @@ class TheKernels(unittest.TestCase):
         # The guarded constructors of two limbs, proved by reduction to their cores (IeeeMakeEntry.v).
         # The sum and the difference of four limbs, by certificates that Rocq's virtual machine
         # checks (Add44.v; the owner's decision of 2026-12-15 puts it in the trusted base).
+        # The quotients and the square root of stage S2: the cores and div_2_1_entry in the real model
+        # (Div21.v, Div22.v, Sqrt2.v, EntryKernels.v), the full kernels in the IEEE model
+        # (IeeeDivSqrt.v).
         self.assertEqual({name for name, k in ks.items() if k.status == 'proved'},
                          self.MILESTONE1 | self.WAVE_1 | (self.FOLDS - self.BV_UNVERIFIED) | self.WAVE_2_PROVED |
                          self.FACTOR_ENTRY | self.CONSTRUCTOR_ENTRY | self.EXACT_PROVED | self.SQUARE |
-                         self.EXPANSION4_PROVED)
+                         self.EXPANSION4_PROVED | self.DIVSQRT)
         # No other kernel is unverified but the product and the square of four limbs: the kernels of
         # wave 2 were, in both models, until their proofs were about the generated text, and so were
-        # those of the accumulator and the radius kernels of BallVector (BvRadius.v), and the sum and
-        # the difference of four limbs.
+        # those of the accumulator and the radius kernels of BallVector (BvRadius.v), the sum and
+        # the difference of four limbs, and the quotients and the square root of stage S2.
         self.assertEqual({name for name, k in ks.items() if k.status == 'unverified'},
                          (self.WAVE_2 - self.WAVE_2_PROVED) | self.BV_UNVERIFIED |
                          (self.EXPANSION4 - self.EXPANSION4_PROVED) | (self.EXACT - self.EXACT_PROVED))
@@ -2206,12 +2444,14 @@ class TheKernels(unittest.TestCase):
         wave_2_ieee_only |= self.S1_INTERVALS       # stage S1's interval kernels: the IEEE-model statement only
         self.assertEqual({name for name, k in ks.items() if not k.real_model},
                          self.NON_FINITE | self.WAVE_1_FULL | self.FOLDS_FINISH | self.NORM_FINISH | wave_2_ieee_only |
-                         self.FACTOR_ENTRY_IEEE_ONLY | self.CONSTRUCTOR_ENTRY | self.EXACT | self.SQUARE_FULL)
+                         self.FACTOR_ENTRY_IEEE_ONLY | self.CONSTRUCTOR_ENTRY | self.EXACT | self.SQUARE_FULL |
+                         self.DIVSQRT_FULL)
         self.assertEqual({name for name, k in ks.items() if k.extended},
                          self.NON_FINITE | self.NO_FIX_UP | self.BALL_NEG | self.WAVE_1_EXTENDED | self.WAVE_1_FULL |
                          self.FOLDS_FINISH | self.NORM_FINISH | wave_2_ieee_only | {'mul_dir_1'} |
                          {'bv_center_2', 'bv_center_entry_2'} |
-                         self.FACTOR_ENTRY_EXTENDED | self.CONSTRUCTOR_ENTRY | self.EXACT | self.SQUARE_FULL)
+                         self.FACTOR_ENTRY_EXTENDED | self.CONSTRUCTOR_ENTRY | self.EXACT | self.SQUARE_FULL |
+                         self.DIVSQRT_FULL)
         # (bv_center_2, the copy of the constructor of a BallVector, has both statements, as neg_2, and
         # so has bv_center_entry_2, the same copy on the guarded limbs.)
         self.assertEqual({name: k.ieee_status for name, k in ks.items() if k.extended},
@@ -2220,7 +2460,7 @@ class TheKernels(unittest.TestCase):
                                             | ((self.NORM_FINISH | {'bv_center_2', 'bv_center_entry_2'}) - self.BV_IEEE_UNVERIFIED)
                                             | (self.WAVE_2_PROVED - self.WAVE_2_CORES)
                                             | self.FACTOR_ENTRY_EXTENDED | self.CONSTRUCTOR_ENTRY
-                                            | self.EXACT_PROVED | self.SQUARE_FULL, 'proved'),
+                                            | self.EXACT_PROVED | self.SQUARE_FULL | self.DIVSQRT_FULL, 'proved'),
                               **dict.fromkeys(((wave_2_ieee_only | {'mul_dir_1'}) - self.WAVE_2_PROVED)
                                               | self.BV_IEEE_UNVERIFIED | (self.EXACT - self.EXACT_PROVED),
                                               'unverified')))
@@ -2231,7 +2471,7 @@ class TheKernels(unittest.TestCase):
                          | self.WAVE_1_FULL | self.FOLDS_FINISH
                          | ((self.NORM_FINISH | {'bv_center_2', 'bv_center_entry_2'}) - self.BV_IEEE_UNVERIFIED)
                          | (self.WAVE_2_PROVED - self.WAVE_2_CORES) | self.FACTOR_ENTRY_EXTENDED
-                         | self.CONSTRUCTOR_ENTRY | self.EXACT_PROVED | self.SQUARE_FULL)
+                         | self.CONSTRUCTOR_ENTRY | self.EXACT_PROVED | self.SQUARE_FULL | self.DIVSQRT_FULL)
         # The minimum precision of a full kernel is that of its core, and so is a full Ball kernel's
         # with a 2-limb center; with a one-limb center it is 2, from which the constants G and H
         # of the radius are below the overflow threshold (IeeeExtStatementsDraft.v). A
@@ -2302,7 +2542,10 @@ class TheKernels(unittest.TestCase):
             # from 3, as the probe chose (experiments/expansion4/README.md, which found nothing failing
             # at 2 either); the sum and the difference from 18, where they are proved (Add44.v: one
             # fact of the proof needs it, experiments/expansion4/README.md, section 10).
-            'add_4_4': 18, 'sub_4_4': 18, 'mul_4_4': 3, 'sqr_4': 3})
+            'add_4_4': 18, 'sub_4_4': 18, 'mul_4_4': 3, 'sqr_4': 3,
+            # The quotients and the square root of stage S2, from the precisions their proofs need:
+            # 4 (div_2_1, the bound of JMP17 Theorem 6.2), 7 (div_2_2 and div_1_2) and 5 (sqrt_2).
+            'div_2_1': 4, 'div_2_1_entry': 4, 'div_2_2': 7, 'div_1_2': 7, 'sqrt_2': 5})
         # And of the interval kernels: none for the constructor, the negation and the product of one
         # limb (their theorems are for every precision), 2 for the sum and the difference, 3 for the
         # sum of two limbs; 2 for the bounds of a ball, the ball from an interval and the narrowing.

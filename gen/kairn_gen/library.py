@@ -8,7 +8,12 @@ tiny_computed >= tiny / (1 - unit), where unit and tiny inside the quotients are
 each printed as the smallest number of the limb type not below the exact rational, and the form
 (relative to the exact result, R; to the operands, A; to the terms of the exact value, T: |s| +
 |x y| for s + x y, the steps of the dot products). A form other than R has no computed variants:
-a bound relative to the operands or to the terms gives none relative to the computed value. An
+a bound relative to the operands or to the terms gives none relative to the computed value. A
+kernel whose bound has a term divided by a denominator (an error entry with tden= and den=: the
+quotients and the square roots) has two more: tiny_den >= tden eta (and, for the form R,
+tiny_den_computed >= tiny_den / (1 - unit)), the numerator of the term tiny_den / |den|, and
+denominator, what den is: the leading limb of the divisor (`divisor`) or the square root of the
+leading limb of the operand (`root`); no other kernel has them. An
 unverified kernel gets no constants at all: the library cannot export a bound that is only a
 target, because there is none to read.
 What is proved changes as proofs land, so the library takes it from here, never from its own text.
@@ -74,7 +79,23 @@ def constants(k, ctype):
         # A bound relative to the operands, or to the terms, gives none relative to the computed value.
         out['unit_computed'] = _up(unit / (1 - unit), ctype)
         out['tiny_computed'] = _up(tiny / (1 - unit), ctype)
+    if e.get('tden') is not None:
+        # The term tden eta / |den| of a quotient's or a square root's bound.
+        tiny_den = expr.evaluate(expr.parse(e['tden']), {}) * Fraction(2) ** qmin
+        if tiny_den < 0:
+            raise LibraryError(f'kernel {k.name} in {ctype}: needs tiny_den >= 0')
+        out['tiny_den'] = _up(tiny_den, ctype)
+        if e['form'] == 'R':
+            out['tiny_den_computed'] = _up(tiny_den / (1 - unit), ctype)
+        out['denominator'] = denominator(e)
     return out
+
+
+def denominator(e):
+    """What the den of an error entry is: 'root' for sqrt(LIMB), the square root of the operand's
+    leading limb, 'divisor' for a limb, the divisor's leading limb (rules.py checks which limbs
+    may be one)."""
+    return 'root' if e['den'].startswith('sqrt(') else 'divisor'
 
 
 def proved_for(k, ctype):
@@ -88,6 +109,8 @@ def _claim_text(k):
     for e in k.ensures:
         if e['kind'] == 'error':
             text = f'error, form {e["form"]}, c = {e["c"]}, k = {e["k"]}, t = {e["t"]}'
+            if e.get('tden') is not None:
+                text += f', tden = {e["tden"]}, den = {e["den"]}'
             kinds.append(text + (f' when {e["when"]}' if e['when'] else ''))
         else:
             kinds.append(e['kind'])
@@ -111,12 +134,21 @@ def bounds(kernels):
              '//                  the smallest numbers of T not below unit / (1 - unit) and tiny / (1 - unit),',
              '//                  with unit and tiny exact: |computed - exact| <= unit_computed |computed| +',
              '//                  tiny_computed (docs/developer/design/phase0/operations.md, "Exported',
-             '//                  constants").',
+             '//                  constants");',
+             '// and, only when that claim has a term divided by a denominator (a quotient, a square root),',
+             '//   tiny_den       the smallest number of T not below tden eta: the bound has the term',
+             '//                  tiny_den / |den| more (tiny_den_computed, form result only: the smallest',
+             '//                  number of T not below tiny_den / (1 - unit), with both exact);',
+             '//   denominator    what den is: divisor, the leading limb of the divisor; root, the square',
+             '//                  root of the leading limb of the operand.',
              '// An unverified kernel has no constants here at all: a target is not a bound.',
              '#pragma once', '',
              'namespace kairn::gen::bounds {', '',
              '// What an error bound is relative to.',
-             'enum class Form { result, operands, terms };']
+             'enum class Form { result, operands, terms };',
+             '',
+             '// What the denominator of a term tiny_den / |den| of an error bound is.',
+             'enum class Denominator { divisor, root };']
     for k in kernels.values():
         status = 'proved' if k.status == 'proved' else 'UNVERIFIED'
         lines += ['', f'// {k.name}: {status}. Claims: {_claim_text(k)}.',
@@ -134,9 +166,11 @@ def bounds(kernels):
             lines += [f'template <> struct {k.name}<{ctype}> {{', '    static constexpr bool proved = true;']
             if c is not None:
                 lines.append(f'    static constexpr Form form = Form::{FORMS[c["form"]]};')
-                for name in ('unit', 'tiny', 'unit_computed', 'tiny_computed'):
+                for name in ('unit', 'tiny', 'unit_computed', 'tiny_computed', 'tiny_den', 'tiny_den_computed'):
                     if name in c:
                         lines.append(f'    static constexpr {ctype} {name} = {_literal(c[name], ctype)};')
+                if 'denominator' in c:
+                    lines.append(f'    static constexpr Denominator denominator = Denominator::{c["denominator"]};')
             lines.append('};')
     lines += loop_lines(kernels)
     lines += ['', '}  // namespace kairn::gen::bounds']
@@ -252,6 +286,9 @@ def selftest_case(k, kernels, f):
          if e['kind'] in ('makes_ball', 'makes_interval') and 'lower' in e['from']]
     pow2 = {r[0] for r in req.get('power_of_two', [])}
     counts = {r[0] for r in req.get('count', [])}
+    # A radicand (positive) has a positive leading limb; a divisor (nonzero) is never zero, since
+    # every number drawn here has a full significand.
+    positive = {r[0] for r in req.get('positive', [])}
     smaller = {r[1] for r in req.get('abs_ge', [])}
     # An input at most a positive integer (at_most): drawn at most 2^-16, below every such integer.
     at_most = {r[0] for r in req.get('at_most', [])}
@@ -285,9 +322,10 @@ def selftest_case(k, kernels, f):
             inputs += limbs
         elif len(g.limbs) == 1:
             # The smaller operand of an abs_ge requirement sits well below the larger one.
-            inputs.append(_number(f, rng, -12, -8) if g.name in smaller else _number(f, rng, -3, 3))
+            inputs.append(_number(f, rng, -12, -8) if g.name in smaller else
+                          _number(f, rng, -3, 3, positive=g.name in positive))
         else:
-            limbs = [_number(f, rng, -3, 3)]
+            limbs = [_number(f, rng, -3, 3, positive=g.name in positive)]
             for _ in range(len(g.limbs) - 1):   # each limb a tail of the one before (normalized)
                 limbs.append(_tail(f, rng, limbs[-1]))
             inputs += limbs

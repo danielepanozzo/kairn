@@ -19,6 +19,8 @@ Closing the section abstracts each definition over the section variables it uses
 (lt_2_2 uses none and takes four reals). `section_args` follows the same rule, so that a statement
 applies each kernel to exactly the arguments it has.
 """
+import re
+
 from . import consts, expr, ir
 
 # Logical paths: proofs/_CoqProject maps proofs/theories to Kairn; proofs/gen is Kairn.Gen.
@@ -36,6 +38,8 @@ SPELL = {
     'fms': 'rnd ({0} * {1} + - {2})',
     'fnma': 'rnd (- ({0} * {1}) + {2})',
     'prod': 'rnd ({0} * {1} + 0)',                     # C++: fma(a, b, +0.0)
+    'div': 'rnd ({0} / {1})',                          # one rounding
+    'sqrt': 'rnd (sqrt {0})',
     'muladd': 'if {f} then rnd ({0} * {1} + {2}) else rnd (rnd ({0} * {1}) + {2})',
     'lt': 'Rlt_bool {0} {1}',
     'le': 'Rle_bool {0} {1}',
@@ -51,7 +55,7 @@ SPELL = {
 }
 
 # The section variables each operation uses: those of rnd, or of the format alone.
-USES = dict.fromkeys(('add', 'sub', 'fma', 'fms', 'fnma', 'prod', 'muladd', 'guard'),
+USES = dict.fromkeys(('add', 'sub', 'fma', 'fms', 'fnma', 'prod', 'div', 'sqrt', 'muladd', 'guard'),
                      ('emin', 'prec', 'choice'))
 USES.update(succ=('emin', 'prec'), pred=('emin', 'prec'))
 SECTION = ('emin', 'prec', 'choice')
@@ -324,6 +328,8 @@ def _term(tree, name, call=None, limb=None, up=None):
         if ' ' in inner and not inner.startswith('('):
             inner = f'({inner})'
         return f'(Rabs {inner})'
+    if kind == 'sqrt':
+        return f'(sqrt {t(tree[1])})'
     if kind == 'pow':
         base = f'({t(tree[1])} ^ {abs(tree[2])})'
         return base if tree[2] >= 0 else f'(/ {base})'
@@ -463,11 +469,18 @@ def _exact_condition(e, s):
                            lambda text: _term(expr.parse(text), lambda n: {'u': 'u prec', 'eta': 'eta emin'}[n]))
 
 
+def _den(text, s):
+    """The divisor of the term tden eta / den of an error entry: |a| for the limb a of an input,
+    sqrt a for sqrt(a) (docs/developer/design/divsqrt.md)."""
+    m = re.fullmatch(r'sqrt\(([a-z][a-z0-9_]*)\)', text)
+    return f'sqrt {m.group(1)}' if m else f'Rabs {text}'
+
+
 def _claim_error(e, s):
     limbs, value = s.outs[e['of']].limbs, s.value
     c, t = expr.parse(e['c']), expr.parse(e['t'])
     zero = ('int', 0)
-    if c == zero and t == zero:
+    if c == zero and t == zero and 'tden' not in e:
         bound = f'{_sum(limbs)} = {value}'   # an error bound of zero is an equality
     else:
         if e['form'] == 'R':
@@ -483,6 +496,8 @@ def _claim_error(e, s):
             parts.append(f'{_term(c, lambda n: "u prec")} * u prec ^ {e["k"]} * {rho}')
         if t != zero:
             parts.append(f'{_term(t, None)} * eta emin')
+        if 'tden' in e:
+            parts.append(f'{_term(expr.parse(e["tden"]), None)} * eta emin / {_den(e["den"], s)}')
         bound = f'Rabs ({_sum(limbs)} - {value}) <= {" + ".join(parts)}'
     if e['when'] == 'product_large':
         bound = (f'(({value} = 0 \\/ bpow radix2 (2 * prec - 1) * eta emin <= Rabs {value}) ->'
@@ -654,10 +669,16 @@ def _hypotheses(k, ins):
             hyps.append(f'0 <= {r[2]}')
         elif r[0] == 'count':
             hyps.append(f'({r[1]} = 0 \\/ 1 <= {r[1]})')
+        elif r[0] == 'format' and r[1] == 'roots':   # the square root of eta is a normal number
+            hyps.append('(emin <= 2 - 2 * prec)%Z')
         elif r[0] == 'format' and r[1] == 'half':     # the format contains 1/2
             hyps.append('eta emin <= / 2')
         elif r[0] == 'format':           # format wide is about emax, which the real model has not
             pass
+        elif r[0] == 'nonzero':
+            hyps.append(f'{_sum(ins[r[1]].limbs)} <> 0')
+        elif r[0] == 'positive':
+            hyps.append(f'0 < {_sum(ins[r[1]].limbs)}')
         elif r[0] == 'at_most':          # at most a positive integer (g of conv_radius)
             hyps.append(f'{r[1]} <= {r[2]}')
     return hyps

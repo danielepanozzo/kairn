@@ -24,6 +24,8 @@ From Kairn Require Import Directed.
 From Kairn Require Import Directed2.
 From Kairn Require Import DirectedProd.
 From Kairn Require Import DirectedSum.
+From Kairn Require Import Div21.
+From Kairn Require Import Div22.
 From Kairn Require Import EFT.
 From Kairn Require Import EntryKernels.
 From Kairn Require Import FoldConv.
@@ -38,6 +40,7 @@ From Kairn Require Import OneLimb.
 From Kairn Require Import Sign.
 From Kairn Require Import Split.
 From Kairn Require Import Sqr22.
+From Kairn Require Import Sqrt2.
 From Kairn Require Import StepKernels.
 From Kairn Require Import TwoProdDekker.
 
@@ -377,6 +380,18 @@ Print Assumptions scale_step_2_correct.
 Definition bv_scale_step_2_audit : bv_scale_step_2_spec := bv_scale_step_2_correct.
 Print Assumptions bv_scale_step_2_correct.
 
+Definition div_2_2_audit : div_2_2_spec := div_2_2_correct.
+Print Assumptions div_2_2_correct.
+
+Definition div_1_2_audit : div_1_2_spec := div_1_2_correct.
+Print Assumptions div_1_2_correct.
+
+Definition div_2_1_audit : div_2_1_spec := div_2_1_correct.
+Print Assumptions div_2_1_correct.
+
+Definition div_2_1_entry_audit : div_2_1_entry_spec := div_2_1_entry_correct.
+Print Assumptions div_2_1_entry_correct.
+
 Definition dot_entry_step_2_audit : dot_entry_step_2_spec := dot_entry_step_2_correct.
 Print Assumptions dot_entry_step_2_correct.
 
@@ -409,6 +424,9 @@ Print Assumptions scale_entry_step_2_correct.
 
 Definition sqr_2_audit : sqr_2_spec := sqr_2_correct.
 Print Assumptions sqr_2_correct.
+
+Definition sqrt_2_audit : sqrt_2_spec := sqrt_2_correct.
+Print Assumptions sqrt_2_correct.
 
 Definition sub_1_2_audit : sub_1_2_spec := sub_1_2_correct.
 Print Assumptions sub_1_2_correct.

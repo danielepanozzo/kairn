@@ -27,6 +27,8 @@ Variable nan_opp : float -> nan_of.
 Variable nan_abs : float -> nan_of.
 Variable nan_fma : float -> float -> float -> nan_of.
 Variable nan_mult : float -> float -> nan_of.
+Variable nan_div : float -> float -> nan_of.
+Variable nan_sqrt : float -> nan_of.
 Variable nan_const : nan_of.
 
 Local Notation pzero := (IeeeOperations.pzero prec emax).

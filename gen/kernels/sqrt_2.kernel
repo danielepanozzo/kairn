@@ -1,0 +1,30 @@
+# SQRTDWtoDW: the square root of a positive double-word number (docs/developer/design/divsqrt.md).
+# sh approximates sqrt(x0); e = sh sh - x0 is exact when x0 is far enough from the underflow range;
+# r = x1 - e = x - sh^2, rounded; sl = r / (2 sh) corrects sh. The term eta/sqrt(x0) is the
+# underflow of e: below x about 2^(emin + 2p) the relative accuracy decreases.
+kernel:        sqrt_2
+input:         x = x0 x1
+output:        z = z0 z1
+value:         sqrt(x)
+requires:      normalized x
+requires:      positive x
+requires:      format roots
+ensures:       normalized z
+ensures:       error z R c=25/8 k=2 t=1/2 tden=1/2 den=sqrt(x0)
+min_precision: 5
+theorem:       proofs/theories/Sqrt2.v sqrt_2_correct
+ieee_spec_theorem: proofs/theories/IeeeSqrt2.v sqrt_2_ieee_correct
+source:        LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6
+license:       algorithm: published; proof: MIT
+status:        proved
+ieee:          spec
+ieee_finite:   always
+entry:         yes
+cone_exempt:   h2 = 2 sh divides r and does not reach z0 through an operation that keeps a non-finite value non-finite (a quotient by an infinity is a zero); it is finite whenever x0 is, since sh is at most the square root of the largest number
+
+sh       = sqrt(x0)
+e        = fms(sh, sh, x0)
+r        = sub(x1, e)
+h2       = prod(sh, const up(2))
+sl       = div(r, h2)
+(z0, z1) = fast_two_sum(sh, sl)

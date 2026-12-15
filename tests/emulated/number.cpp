@@ -7,6 +7,14 @@
 // exponent above qmax is an overflow to the infinity of the sign. Nothing is ever truncated before
 // that one rounding: the operands are aligned exactly, which is why N can be thousands of bits wide
 // for binary64 and one word for the formats of the exhaustive tier.
+//
+// A quotient or a square root is in general no such N 2^e. Each is formed from Q, the integer part
+// of the exact value scaled by a power of two chosen so that Q >= 2^(p + 1) (divide, square_root):
+// N = 2Q + 1 when the scaled value is not an integer (a nonzero remainder) and 2Q when it is, the
+// last bit a sticky bit. N has p + 3 bits or more, so the rounding drops the sticky bit and at
+// least two bits of Q, and the bits it drops are above half a place, half of one or below it
+// exactly when those of the exact value 2Q + 2f (0 <= f < 1) are: N rounds as the exact value
+// does, through the same round, the faults planted in it included.
 #include "number.hpp"
 
 #include <bit>
@@ -158,6 +166,58 @@ std::uint64_t bits_from(const Wide& a, int lo) noexcept {
     std::uint64_t v = a.w[words] >> bits;
     if (bits && words + 1 < a.size) v |= a.w[words + 1] << (64 - bits);
     return v;
+}
+
+// a = a 2^s + v, 0 < s < 64, v < 2^s.
+void shift_in(Wide& a, int s, std::uint64_t v) noexcept {
+    if (a.size + 1 > Wide::capacity) {
+        std::fprintf(stderr, "kairn::emulated: an exact result is wider than %d bits\n", 64 * Wide::capacity);
+        std::abort();
+    }
+    std::uint64_t carry = v;
+    for (int i = 0; i < a.size; ++i) {
+        const std::uint64_t x = a.w[i];
+        a.w[i] = (x << s) | carry;
+        carry = x >> (64 - s);
+    }
+    a.w[a.size] = carry;
+    ++a.size;
+    a.trim();
+}
+
+// q = floor(n / d), and whether the division is exact, for 0 < d < 2^63: one bit of the quotient at
+// a time from the top of n, the remainder below d in one word (twice it plus a bit stays below
+// 2^64).
+void divide(const Wide& n, std::uint64_t d, Wide& q, bool& exact) noexcept {
+    std::uint64_t r = 0;
+    q.size = 0;
+    for (int i = n.bits() - 1; i >= 0; --i) {
+        r = 2 * r + (bit(n, i) ? 1 : 0);
+        const bool one = r >= d;
+        if (one) r -= d;
+        shift_in(q, 1, one ? 1 : 0);
+    }
+    exact = r == 0;
+}
+
+// root = floor(sqrt(n)), and whether n is its square: one bit of the root for each pair of bits of
+// n from the top. With n' the pairs taken so far, root is floor(sqrt(n')) and rem = n' - root^2;
+// the next pair makes n' 4n' + pair, whose root is 2 root + 1 when 4 rem + pair >= 4 root + 1, and
+// 2 root otherwise.
+void square_root(const Wide& n, Wide& root, bool& exact) noexcept {
+    Wide rem, trial;
+    rem.size = 0;
+    root.size = 0;
+    for (int i = (n.bits() + 1) / 2 - 1; i >= 0; --i) {
+        shift_in(rem, 2, (bit(n, 2 * i + 1) ? 2 : 0) + (bit(n, 2 * i) ? 1 : 0));
+        shift_left(root, 2, trial);
+        if (trial.size == 0) trial.set(1);
+        else trial.w[0] |= 1;
+        const bool one = compare(rem, trial) >= 0;
+        if (one) sub(rem, trial, rem);
+        shift_in(root, 1, one ? 1 : 0);
+    }
+    exact = rem.size == 0;
 }
 
 // --- One rounding ---------------------------------------------------------------------------------
@@ -379,6 +439,26 @@ Number operator*(Number a, Number b) noexcept {
     return round(negative, n, a.exponent() + b.exponent());
 }
 
+Number operator/(Number a, Number b) noexcept {
+    if (a.is_nan() || b.is_nan()) return Number::nan();
+    const bool negative = a.negative() != b.negative();
+    if (a.kind() == Number::Kind::infinite)
+        return b.kind() == Number::Kind::infinite ? Number::nan() : Number::infinity(negative);
+    if (b.kind() == Number::Kind::infinite) return zero(negative);
+    if (b.is_zero()) return a.is_zero() ? Number::nan() : Number::infinity(negative);
+    if (a.is_zero()) return zero(negative);
+    // ma 2^qa / (mb 2^qb) = (ma 2^k / mb) 2^(qa - qb - k), with ma 2^k / mb >= 2^(p + 1) for
+    // k = p + 2 + bits(mb) - bits(ma) (at least 3): Q = floor(ma 2^k / mb), then the sticky bit.
+    const std::uint64_t ma = a.significand(), mb = b.significand();
+    const int k = current.p + 2 + int(std::bit_width(mb)) - int(std::bit_width(ma));
+    Wide n, q;
+    shift_left(wide(ma), k, n);
+    bool exact = false;
+    divide(n, mb, q, exact);
+    shift_in(q, 1, exact ? 0 : 1);
+    return round(negative, q, a.exponent() - b.exponent() - k - 1);
+}
+
 Number fma_rn(Number a, Number b, Number c) noexcept {
     if (a.is_nan() || b.is_nan() || c.is_nan()) return Number::nan();
     const bool sp = a.negative() != b.negative();
@@ -394,6 +474,26 @@ Number fma_rn(Number a, Number b, Number c) noexcept {
     const int e = a.exponent() + b.exponent();
     if (c.is_zero()) return round(sp, n, e);
     return round_sum(sp, n, e, c.negative(), wide(c.significand()), c.exponent());
+}
+
+Number sqrt_rn(Number a) noexcept {
+    if (a.is_nan()) return Number::nan();
+    if (a.is_zero()) return a;                           // the zero of a's sign
+    if (a.negative()) return Number::nan();              // -inf and the negative numbers
+    if (a.kind() == Number::Kind::infinite) return a;
+    // m 2^q = (m 2^t) 2^(q - t) with q - t even and m 2^t of 2p + 4 bits or more, so that
+    // Q = floor(sqrt(m 2^t)) >= 2^(p + 1); the root is Q 2^((q - t) / 2), then the sticky bit.
+    const std::uint64_t m = a.significand();
+    const int q = a.exponent();
+    const int odd = q % 2 != 0 ? 1 : 0;
+    const int need = 2 * current.p + 4 - int(std::bit_width(m)) - odd;   // at least p + 3
+    const int t = odd + (need + 1) / 2 * 2;
+    Wide n, root;
+    shift_left(wide(m), t, n);
+    bool exact = false;
+    square_root(n, root, exact);
+    shift_in(root, 1, exact ? 0 : 1);
+    return round(false, root, (q - t) / 2 - 1);
 }
 
 bool operator==(Number a, Number b) noexcept { return !a.is_nan() && !b.is_nan() && compare_values(a, b) == 0; }
@@ -573,9 +673,18 @@ bool parse(const std::string& text, Number& out, std::string* why) {
     std::size_t last = digits.find_last_not_of('0');
     long long e = exp + 4LL * (long long)(digits.size() - 1 - last);
     digits = digits.substr(first, last - first + 1);
-    // More than 16 significant digits cannot be a number of any format held (p <= 62).
-    if (digits.size() > 16) return refuse(text + " is not a number of the format");
-    std::uint64_t m = std::stoull(digits, nullptr, 16);
+    // The significant bits: those of the first digit, four of each other, less the trailing zero
+    // bits of the last (0x1. and 16 digits is a significand of 62 bits or fewer). More than 64
+    // cannot be a number of any format held (p <= 62).
+    const auto value = [](char c) { return unsigned(c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10); };
+    const unsigned tail = value(digits.back());
+    const int tz = std::countr_zero(tail);
+    if (int(std::bit_width(value(digits.front()))) + 4LL * (long long)(digits.size() - 1) - tz > 64)
+        return refuse(text + " is not a number of the format");
+    std::uint64_t m = 0;
+    for (std::size_t k = 0; k + 1 < digits.size(); ++k) m = (m << 4) | value(digits[k]);
+    m = (m << (4 - tz)) | (tail >> tz);
+    e += tz;
     if (e < -2000000 || e > 2000000) return refuse(text + " is not a number of the format");
     Number v;
     if (!Number::make(negative, m, int(e), v)) return refuse(text + " is not a number of the format");

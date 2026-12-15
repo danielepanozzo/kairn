@@ -179,6 +179,10 @@ class Samples(unittest.TestCase):
         self.assertEqual(p.count(f).external, [])
         self.assertTrue(disasm.allowed_external('___stack_chk_fail'))
         self.assertFalse(disasm.allowed_external('fma'))
+        # The library's square root, which std::sqrt and __builtin_sqrt call where errno is kept
+        # (gen/README.md, "The square root"): a call that cannot be counted, refused.
+        for name in ('sqrt', 'sqrtf', '_sqrt', '_sqrtf'):
+            self.assertFalse(disasm.allowed_external(name))
         # Darwin's stack probe, called through a register loaded from the GOT (adrp, ldr, blr x16):
         # the call is to that symbol, and the probe computes nothing.
         p = program('llvm-macho-arm64-O0.txt')
@@ -264,7 +268,13 @@ class Mnemonics(unittest.TestCase):
             'call': ['call', 'callq', 'bl', 'blr'],
             'jump': ['jmp', 'jbe', 'jne', 'jp', 'b', 'b.ge', 'b.eq', 'cbz', 'cbnz', 'tbz', 'tbnz', 'br'],
             None: ['madd', 'msub', 'mul', 'imul', 'mulx', 'vpmuludq', 'pmulld', 'bit', 'bif', 'bsl',
-                   'bic', 'vaddsd', 'fadd', 'fadd.2d', 'vblendvpd', 'vandpd', 'fcsel', 'ret', 'movi.2d'],
+                   'bic', 'vaddsd', 'fadd', 'fadd.2d', 'vblendvpd', 'vandpd', 'fcsel', 'ret', 'movi.2d',
+                   # The quotients and the square roots (div, sqrt): one rounding each, neither a
+                   # product nor fused, so neither counted (a quotient rewritten as a product by a
+                   # reciprocal would be a plain multiplication more; a square root through the
+                   # library, a call outside the object).
+                   'divsd', 'vdivsd', 'vdivpd', 'vdivps', 'divss', 'fdiv', 'fdiv.2d', 'fdiv.4s',
+                   'sqrtsd', 'vsqrtsd', 'vsqrtss', 'vsqrtpd', 'vsqrtps', 'fsqrt', 'fsqrt.2d', 'fsqrt.4s'],
         }
         for kind, mnemonics in table.items():
             for m in mnemonics:

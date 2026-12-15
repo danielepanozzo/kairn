@@ -15,7 +15,7 @@
 // the first arms of its selects need come first; when the masks are true the outputs are
 // those arms; otherwise the rest of the listing runs (docs/developer/design/milestone1.md,
 // "Emission").
-// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, mul_dir_1, interval_mul_1, mul_down_1, mul_up_1, interval_sqr_1, mul_down_entry, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, dot_entry_step_2, interval_add_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, interval_sqr_2, sub_down_2_2, sub_up_2_2, interval_sub_2, interval_width_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, sqr_2, sqr_2_full, mul_4_4, sqr_4.
+// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, mul_dir_1, interval_mul_1, mul_down_1, mul_up_1, interval_sqr_1, mul_down_entry, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, div_2_2, div_1_2, div_1_2_full, div_2_1, div_2_1_entry, div_2_1_full, div_2_1_full_entry, div_2_2_full, dot_entry_step_2, interval_add_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, interval_sqr_2, sub_down_2_2, sub_up_2_2, interval_sub_2, interval_width_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, sqr_2, sqr_2_full, sqrt_2, sqrt_2_full, mul_4_4, sqr_4.
 #pragma once
 
 #include <cstddef>
@@ -8187,6 +8187,338 @@ KAIRN_GEN_FORCEINLINE void ceil_2(kairn::emulated::Number x0, kairn::emulated::N
     }
 }
 
+// div_2_2(x = (x0, x1), y = (y0, y1)) -> z = (z0, z1)
+// JMP17 Alg. 17 (DWDivDW2) with JMP17 Alg. 9 (DWTimesFP3) at its line 2; bound from JMP17 Theorem 7.1. Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void div_2_2(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number y0, kairn::emulated::Number y1, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out) noexcept {
+    const kairn::emulated::Number th = x0 / y0;
+    // (rh, rl) = mul_2_1(y0, y1, th)
+    // (rh_ch, rh_cl1) = two_prod(y0, th)
+    const kairn::emulated::Number rh_ch = fma_rn(y0, th, kairn::emulated::constant(0));
+    const kairn::emulated::Number rh_cl1 = fma_rn(y0, th, -rh_ch);
+    const kairn::emulated::Number rh_cl3 = fma_rn(y1, th, rh_cl1);
+    // (rh, rl) = fast_two_sum(rh_ch, rh_cl3)
+    const kairn::emulated::Number rh = rh_ch + rh_cl3;
+    const kairn::emulated::Number rh_z = rh - rh_ch;
+    const kairn::emulated::Number rl = rh_cl3 - rh_z;
+    const kairn::emulated::Number ph = x0 - rh;
+    const kairn::emulated::Number dl = x1 - rl;
+    const kairn::emulated::Number d = ph + dl;
+    const kairn::emulated::Number tl = d / y0;
+    // (z0, z1) = fast_two_sum(th, tl)
+    const kairn::emulated::Number z0 = th + tl;
+    const kairn::emulated::Number z0_z = z0 - th;
+    const kairn::emulated::Number z1 = tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_1_2(a, y = (y0, y1)) -> z = (z0, z1)
+// div_2_2 (JMP17 Alg. 17 with Alg. 9) on (a, 0). Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void div_1_2(kairn::emulated::Number a, kairn::emulated::Number y0, kairn::emulated::Number y1, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out) noexcept {
+    const kairn::emulated::Number ga = a + kairn::emulated::constant(0);
+    // (z0, z1) = div_2_2(ga, 0, y0, y1)
+    const kairn::emulated::Number z0_th = ga / y0;
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const kairn::emulated::Number z0_rh_ch = fma_rn(y0, z0_th, kairn::emulated::constant(0));
+    const kairn::emulated::Number z0_rh_cl1 = fma_rn(y0, z0_th, -z0_rh_ch);
+    const kairn::emulated::Number z0_rh_cl3 = fma_rn(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const kairn::emulated::Number z0_rh = z0_rh_ch + z0_rh_cl3;
+    const kairn::emulated::Number z0_rh_z = z0_rh - z0_rh_ch;
+    const kairn::emulated::Number z0_rl = z0_rh_cl3 - z0_rh_z;
+    const kairn::emulated::Number z0_ph = ga - z0_rh;
+    const kairn::emulated::Number z0_dl = kairn::emulated::constant(0) - z0_rl;
+    const kairn::emulated::Number z0_d = z0_ph + z0_dl;
+    const kairn::emulated::Number z0_tl = z0_d / y0;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const kairn::emulated::Number z0 = z0_th + z0_tl;
+    const kairn::emulated::Number z0_z = z0 - z0_th;
+    const kairn::emulated::Number z1 = z0_tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_1_2_full(a, y = (y0, y1)) -> w = (w0, w1)
+// div_1_2, then the fix-up of IEEE-like results for a quotient. Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<kairn::emulated::Number, 2> div_1_2_full(kairn::emulated::Number a, kairn::emulated::Number y0, kairn::emulated::Number z0, kairn::emulated::Number z1, bool f) noexcept {
+    const kairn::emulated::Number t = a / y0;
+    const kairn::emulated::Number r0 = t * std::numeric_limits<kairn::emulated::Number>::infinity();
+    const bool tz = t == kairn::emulated::constant(0);
+    const kairn::emulated::Number s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const kairn::emulated::Number s1 = n ? kairn::emulated::constant(0) : s0;
+    const kairn::emulated::Number w0 = f ? z0 : s0;
+    const kairn::emulated::Number w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void div_1_2_full(kairn::emulated::Number a, kairn::emulated::Number y0, kairn::emulated::Number y1, kairn::emulated::Number& w0_out, kairn::emulated::Number& w1_out) noexcept {
+    // (z0, z1) = div_1_2(a, y0, y1)
+    const kairn::emulated::Number z0_ga = a + kairn::emulated::constant(0);
+    // (z0, z1) = div_2_2(z0_ga, 0, y0, y1)
+    const kairn::emulated::Number z0_th = z0_ga / y0;
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const kairn::emulated::Number z0_rh_ch = fma_rn(y0, z0_th, kairn::emulated::constant(0));
+    const kairn::emulated::Number z0_rh_cl1 = fma_rn(y0, z0_th, -z0_rh_ch);
+    const kairn::emulated::Number z0_rh_cl3 = fma_rn(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const kairn::emulated::Number z0_rh = z0_rh_ch + z0_rh_cl3;
+    const kairn::emulated::Number z0_rh_z = z0_rh - z0_rh_ch;
+    const kairn::emulated::Number z0_rl = z0_rh_cl3 - z0_rh_z;
+    const kairn::emulated::Number z0_ph = z0_ga - z0_rh;
+    const kairn::emulated::Number z0_dl = kairn::emulated::constant(0) - z0_rl;
+    const kairn::emulated::Number z0_d = z0_ph + z0_dl;
+    const kairn::emulated::Number z0_tl = z0_d / y0;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const kairn::emulated::Number z0 = z0_th + z0_tl;
+    const kairn::emulated::Number z0_z = z0 - z0_th;
+    const kairn::emulated::Number z1 = z0_tl - z0_z;
+    const kairn::emulated::Number az = abs_bits(z0);
+    const bool f = std::numeric_limits<kairn::emulated::Number>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<kairn::emulated::Number, 2> fixed_ = fixup::div_1_2_full(a, y0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const kairn::emulated::Number t = a / y0;
+        const kairn::emulated::Number r0 = t * std::numeric_limits<kairn::emulated::Number>::infinity();
+        const bool tz = t == kairn::emulated::constant(0);
+        const kairn::emulated::Number s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const kairn::emulated::Number s1 = n ? kairn::emulated::constant(0) : s0;
+        const kairn::emulated::Number w0 = f ? z0 : s0;
+        const kairn::emulated::Number w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
+// div_2_1(x = (x0, x1), a) -> z = (z0, z1)
+// JMP17 Alg. 15 (DWDivFP3); bound 3u^2 from JMP17 Theorem 6.2, proved in MR22. Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void div_2_1(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number a, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out) noexcept {
+    const kairn::emulated::Number th = x0 / a;
+    // (ph, pl) = two_prod(th, a)
+    const kairn::emulated::Number ph = fma_rn(th, a, kairn::emulated::constant(0));
+    const kairn::emulated::Number pl = fma_rn(th, a, -ph);
+    const kairn::emulated::Number dh = x0 - ph;
+    const kairn::emulated::Number dt = dh - pl;
+    const kairn::emulated::Number d = dt + x1;
+    const kairn::emulated::Number tl = d / a;
+    // (z0, z1) = fast_two_sum(th, tl)
+    const kairn::emulated::Number z0 = th + tl;
+    const kairn::emulated::Number z0_z = z0 - th;
+    const kairn::emulated::Number z1 = tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_2_1_entry(x = (x0, x1), a) -> z = (z0, z1)
+// div_2_1 on its guarded scalar (rule R3, the factors of a fused operation). Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void div_2_1_entry(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number a, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out) noexcept {
+    const kairn::emulated::Number ga = a + kairn::emulated::constant(0);
+    // (z0, z1) = div_2_1(x0, x1, ga)
+    const kairn::emulated::Number z0_th = x0 / ga;
+    // (z0_ph, z0_pl) = two_prod(z0_th, ga)
+    const kairn::emulated::Number z0_ph = fma_rn(z0_th, ga, kairn::emulated::constant(0));
+    const kairn::emulated::Number z0_pl = fma_rn(z0_th, ga, -z0_ph);
+    const kairn::emulated::Number z0_dh = x0 - z0_ph;
+    const kairn::emulated::Number z0_dt = z0_dh - z0_pl;
+    const kairn::emulated::Number z0_d = z0_dt + x1;
+    const kairn::emulated::Number z0_tl = z0_d / ga;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const kairn::emulated::Number z0 = z0_th + z0_tl;
+    const kairn::emulated::Number z0_z = z0 - z0_th;
+    const kairn::emulated::Number z1 = z0_tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_2_1_full(x = (x0, x1), a) -> w = (w0, w1)
+// div_2_1, then the fix-up of IEEE-like results for a quotient. Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<kairn::emulated::Number, 2> div_2_1_full(kairn::emulated::Number x0, kairn::emulated::Number a, kairn::emulated::Number z0, kairn::emulated::Number z1, bool f) noexcept {
+    const kairn::emulated::Number t = x0 / a;
+    const kairn::emulated::Number r0 = t * std::numeric_limits<kairn::emulated::Number>::infinity();
+    const bool tz = t == kairn::emulated::constant(0);
+    const kairn::emulated::Number s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const kairn::emulated::Number s1 = n ? kairn::emulated::constant(0) : s0;
+    const kairn::emulated::Number w0 = f ? z0 : s0;
+    const kairn::emulated::Number w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void div_2_1_full(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number a, kairn::emulated::Number& w0_out, kairn::emulated::Number& w1_out) noexcept {
+    // (z0, z1) = div_2_1(x0, x1, a)
+    const kairn::emulated::Number z0_th = x0 / a;
+    // (z0_ph, z0_pl) = two_prod(z0_th, a)
+    const kairn::emulated::Number z0_ph = fma_rn(z0_th, a, kairn::emulated::constant(0));
+    const kairn::emulated::Number z0_pl = fma_rn(z0_th, a, -z0_ph);
+    const kairn::emulated::Number z0_dh = x0 - z0_ph;
+    const kairn::emulated::Number z0_dt = z0_dh - z0_pl;
+    const kairn::emulated::Number z0_d = z0_dt + x1;
+    const kairn::emulated::Number z0_tl = z0_d / a;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const kairn::emulated::Number z0 = z0_th + z0_tl;
+    const kairn::emulated::Number z0_z = z0 - z0_th;
+    const kairn::emulated::Number z1 = z0_tl - z0_z;
+    const kairn::emulated::Number az = abs_bits(z0);
+    const bool f = std::numeric_limits<kairn::emulated::Number>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<kairn::emulated::Number, 2> fixed_ = fixup::div_2_1_full(x0, a, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const kairn::emulated::Number t = x0 / a;
+        const kairn::emulated::Number r0 = t * std::numeric_limits<kairn::emulated::Number>::infinity();
+        const bool tz = t == kairn::emulated::constant(0);
+        const kairn::emulated::Number s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const kairn::emulated::Number s1 = n ? kairn::emulated::constant(0) : s0;
+        const kairn::emulated::Number w0 = f ? z0 : s0;
+        const kairn::emulated::Number w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
+// div_2_1_full_entry(x = (x0, x1), a) -> w = (w0, w1)
+// div_2_1_entry, then the fix-up of IEEE-like results for a quotient (rule R3, the factors of a fused operation). Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<kairn::emulated::Number, 2> div_2_1_full_entry(kairn::emulated::Number x0, kairn::emulated::Number a, kairn::emulated::Number z0, kairn::emulated::Number z1, bool f) noexcept {
+    const kairn::emulated::Number t = x0 / a;
+    const kairn::emulated::Number r0 = t * std::numeric_limits<kairn::emulated::Number>::infinity();
+    const bool tz = t == kairn::emulated::constant(0);
+    const kairn::emulated::Number s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const kairn::emulated::Number s1 = n ? kairn::emulated::constant(0) : s0;
+    const kairn::emulated::Number w0 = f ? z0 : s0;
+    const kairn::emulated::Number w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void div_2_1_full_entry(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number a, kairn::emulated::Number& w0_out, kairn::emulated::Number& w1_out) noexcept {
+    // (z0, z1) = div_2_1_entry(x0, x1, a)
+    const kairn::emulated::Number z0_ga = a + kairn::emulated::constant(0);
+    // (z0, z1) = div_2_1(x0, x1, z0_ga)
+    const kairn::emulated::Number z0_th = x0 / z0_ga;
+    // (z0_ph, z0_pl) = two_prod(z0_th, z0_ga)
+    const kairn::emulated::Number z0_ph = fma_rn(z0_th, z0_ga, kairn::emulated::constant(0));
+    const kairn::emulated::Number z0_pl = fma_rn(z0_th, z0_ga, -z0_ph);
+    const kairn::emulated::Number z0_dh = x0 - z0_ph;
+    const kairn::emulated::Number z0_dt = z0_dh - z0_pl;
+    const kairn::emulated::Number z0_d = z0_dt + x1;
+    const kairn::emulated::Number z0_tl = z0_d / z0_ga;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const kairn::emulated::Number z0 = z0_th + z0_tl;
+    const kairn::emulated::Number z0_z = z0 - z0_th;
+    const kairn::emulated::Number z1 = z0_tl - z0_z;
+    const kairn::emulated::Number az = abs_bits(z0);
+    const bool f = std::numeric_limits<kairn::emulated::Number>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<kairn::emulated::Number, 2> fixed_ = fixup::div_2_1_full_entry(x0, a, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const kairn::emulated::Number t = x0 / a;
+        const kairn::emulated::Number r0 = t * std::numeric_limits<kairn::emulated::Number>::infinity();
+        const bool tz = t == kairn::emulated::constant(0);
+        const kairn::emulated::Number s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const kairn::emulated::Number s1 = n ? kairn::emulated::constant(0) : s0;
+        const kairn::emulated::Number w0 = f ? z0 : s0;
+        const kairn::emulated::Number w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
+// div_2_2_full(x = (x0, x1), y = (y0, y1)) -> w = (w0, w1)
+// div_2_2, then the fix-up of IEEE-like results for a quotient. Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<kairn::emulated::Number, 2> div_2_2_full(kairn::emulated::Number x0, kairn::emulated::Number y0, kairn::emulated::Number z0, kairn::emulated::Number z1, bool f) noexcept {
+    const kairn::emulated::Number t = x0 / y0;
+    const kairn::emulated::Number r0 = t * std::numeric_limits<kairn::emulated::Number>::infinity();
+    const bool tz = t == kairn::emulated::constant(0);
+    const kairn::emulated::Number s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const kairn::emulated::Number s1 = n ? kairn::emulated::constant(0) : s0;
+    const kairn::emulated::Number w0 = f ? z0 : s0;
+    const kairn::emulated::Number w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void div_2_2_full(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number y0, kairn::emulated::Number y1, kairn::emulated::Number& w0_out, kairn::emulated::Number& w1_out) noexcept {
+    // (z0, z1) = div_2_2(x0, x1, y0, y1)
+    const kairn::emulated::Number z0_th = x0 / y0;
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const kairn::emulated::Number z0_rh_ch = fma_rn(y0, z0_th, kairn::emulated::constant(0));
+    const kairn::emulated::Number z0_rh_cl1 = fma_rn(y0, z0_th, -z0_rh_ch);
+    const kairn::emulated::Number z0_rh_cl3 = fma_rn(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const kairn::emulated::Number z0_rh = z0_rh_ch + z0_rh_cl3;
+    const kairn::emulated::Number z0_rh_z = z0_rh - z0_rh_ch;
+    const kairn::emulated::Number z0_rl = z0_rh_cl3 - z0_rh_z;
+    const kairn::emulated::Number z0_ph = x0 - z0_rh;
+    const kairn::emulated::Number z0_dl = x1 - z0_rl;
+    const kairn::emulated::Number z0_d = z0_ph + z0_dl;
+    const kairn::emulated::Number z0_tl = z0_d / y0;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const kairn::emulated::Number z0 = z0_th + z0_tl;
+    const kairn::emulated::Number z0_z = z0 - z0_th;
+    const kairn::emulated::Number z1 = z0_tl - z0_z;
+    const kairn::emulated::Number az = abs_bits(z0);
+    const bool f = std::numeric_limits<kairn::emulated::Number>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<kairn::emulated::Number, 2> fixed_ = fixup::div_2_2_full(x0, y0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const kairn::emulated::Number t = x0 / y0;
+        const kairn::emulated::Number r0 = t * std::numeric_limits<kairn::emulated::Number>::infinity();
+        const bool tz = t == kairn::emulated::constant(0);
+        const kairn::emulated::Number s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const kairn::emulated::Number s1 = n ? kairn::emulated::constant(0) : s0;
+        const kairn::emulated::Number w0 = f ? z0 : s0;
+        const kairn::emulated::Number w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
 // dot_entry_step_2(s = (s0, s1), x = (x0, x1), y = (y0, y1)) -> t = (t0, t1)
 // dot_step_2 on the guarded limbs of the elements (rule R3, the factors of a fused operation); bounds from MR22. Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 KAIRN_GEN_FORCEINLINE void dot_entry_step_2(kairn::emulated::Number s0, kairn::emulated::Number s1, kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number y0, kairn::emulated::Number y1, kairn::emulated::Number& t0_out, kairn::emulated::Number& t1_out) noexcept {
@@ -12089,6 +12421,69 @@ KAIRN_GEN_FORCEINLINE void sqr_2_full(kairn::emulated::Number x0, kairn::emulate
         const bool n = r0 == r0;
         const kairn::emulated::Number r1 = n ? kairn::emulated::constant(0) : r0;
         const kairn::emulated::Number w0 = f ? z0 : r0;
+        const kairn::emulated::Number w1 = f ? z1 : r1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
+// sqrt_2(x = (x0, x1)) -> z = (z0, z1)
+// LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. Status: proved; not constexpr: it has a square root, which C++20 does not evaluate at compile time, and fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void sqrt_2(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out) noexcept {
+    const kairn::emulated::Number sh = sqrt_rn(x0);
+    const kairn::emulated::Number e = fma_rn(sh, sh, -x0);
+    const kairn::emulated::Number r = x1 - e;
+    const kairn::emulated::Number h2 = fma_rn(sh, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const kairn::emulated::Number sl = r / h2;
+    // (z0, z1) = fast_two_sum(sh, sl)
+    const kairn::emulated::Number z0 = sh + sl;
+    const kairn::emulated::Number z0_z = z0 - sh;
+    const kairn::emulated::Number z1 = sl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// sqrt_2_full(x = (x0, x1)) -> w = (w0, w1)
+// sqrt_2, then the fix-up of IEEE-like results for a square root. Status: proved (IEEE model only); not constexpr: it has a square root, which C++20 does not evaluate at compile time, and fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<kairn::emulated::Number, 2> sqrt_2_full(kairn::emulated::Number x0, kairn::emulated::Number z0, kairn::emulated::Number z1, bool f) noexcept {
+    const kairn::emulated::Number t = sqrt_rn(x0);
+    const bool n = t == t;
+    const kairn::emulated::Number r1 = n ? kairn::emulated::constant(0) : t;
+    const kairn::emulated::Number w0 = f ? z0 : t;
+    const kairn::emulated::Number w1 = f ? z1 : r1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void sqrt_2_full(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number& w0_out, kairn::emulated::Number& w1_out) noexcept {
+    // (z0, z1) = sqrt_2(x0, x1)
+    const kairn::emulated::Number z0_sh = sqrt_rn(x0);
+    const kairn::emulated::Number z0_e = fma_rn(z0_sh, z0_sh, -x0);
+    const kairn::emulated::Number z0_r = x1 - z0_e;
+    const kairn::emulated::Number z0_h2 = fma_rn(z0_sh, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const kairn::emulated::Number z0_sl = z0_r / z0_h2;
+    // (z0, z1) = fast_two_sum(z0_sh, z0_sl)
+    const kairn::emulated::Number z0 = z0_sh + z0_sl;
+    const kairn::emulated::Number z0_z = z0 - z0_sh;
+    const kairn::emulated::Number z1 = z0_sl - z0_z;
+    const kairn::emulated::Number az = abs_bits(z0);
+    const bool f = std::numeric_limits<kairn::emulated::Number>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<kairn::emulated::Number, 2> fixed_ = fixup::sqrt_2_full(x0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const kairn::emulated::Number t = sqrt_rn(x0);
+        const bool n = t == t;
+        const kairn::emulated::Number r1 = n ? kairn::emulated::constant(0) : t;
+        const kairn::emulated::Number w0 = f ? z0 : t;
         const kairn::emulated::Number w1 = f ? z1 : r1;
         w0_out = w0;
         w1_out = w1;
@@ -21064,7 +21459,7 @@ inline constexpr FormatConstants formats[format_count] = {
 // The kernels that have no path of constant evaluation (a fused operation other than prod
 // and no constant-evaluation variant): the runner refuses them with --ce, as the
 // interpreter does with --ce, and every fold.
-inline constexpr int not_constexpr_count = 82;
+inline constexpr int not_constexpr_count = 92;
 inline constexpr const char* not_constexpr[not_constexpr_count + 1] = {
     "acc_mul_1",
     "acc_mul_entry_1",
@@ -21128,6 +21523,14 @@ inline constexpr const char* not_constexpr[not_constexpr_count + 1] = {
     "ball_sub_2_full",
     "scale_step_2",
     "bv_scale_step_2",
+    "div_2_2",
+    "div_1_2",
+    "div_1_2_full",
+    "div_2_1",
+    "div_2_1_entry",
+    "div_2_1_full",
+    "div_2_1_full_entry",
+    "div_2_2_full",
     "dot_entry_step_2",
     "interval_add_2",
     "mul_ball_2_2",
@@ -21146,6 +21549,8 @@ inline constexpr const char* not_constexpr[not_constexpr_count + 1] = {
     "scale_entry_step_2",
     "sqr_2",
     "sqr_2_full",
+    "sqrt_2",
+    "sqrt_2_full",
     "mul_4_4",
     "sqr_4",
     nullptr,

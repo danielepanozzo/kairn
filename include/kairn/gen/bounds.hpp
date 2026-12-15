@@ -16,7 +16,13 @@
 //                  the smallest numbers of T not below unit / (1 - unit) and tiny / (1 - unit),
 //                  with unit and tiny exact: |computed - exact| <= unit_computed |computed| +
 //                  tiny_computed (docs/developer/design/phase0/operations.md, "Exported
-//                  constants").
+//                  constants");
+// and, only when that claim has a term divided by a denominator (a quotient, a square root),
+//   tiny_den       the smallest number of T not below tden eta: the bound has the term
+//                  tiny_den / |den| more (tiny_den_computed, form result only: the smallest
+//                  number of T not below tiny_den / (1 - unit), with both exact);
+//   denominator    what den is: divisor, the leading limb of the divisor; root, the square
+//                  root of the leading limb of the operand.
 // An unverified kernel has no constants here at all: a target is not a bound.
 #pragma once
 
@@ -24,6 +30,9 @@ namespace kairn::gen::bounds {
 
 // What an error bound is relative to.
 enum class Form { result, operands, terms };
+
+// What the denominator of a term tiny_den / |den| of an error bound is.
+enum class Denominator { divisor, root };
 
 // acc_add_1: proved. Claims: rounded; error, form R, c = 1/(1+u), k = 1, t = 0; rounded.
 template <class T> struct acc_add_1;
@@ -2447,6 +2456,142 @@ template <> struct ceil_2<float> {
     static constexpr bool proved = true;
 };
 
+// div_2_2: proved. Claims: normalized; error, form R, c = 15+56*u, k = 2, t = 1, tden = 2, den = y0.
+template <class T> struct div_2_2;
+template <> struct div_2_2<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.e000000000004p-103;
+    static constexpr double tiny = 0x1p-1074;
+    static constexpr double unit_computed = 0x1.e000000000004p-103;
+    static constexpr double tiny_computed = 0x1p-1073;
+    static constexpr double tiny_den = 0x1p-1073;
+    static constexpr double tiny_den_computed = 0x1.8p-1073;
+    static constexpr Denominator denominator = Denominator::divisor;
+};
+template <> struct div_2_2<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.e00008p-45f;
+    static constexpr float tiny = 0x1p-149f;
+    static constexpr float unit_computed = 0x1.e00008p-45f;
+    static constexpr float tiny_computed = 0x1p-148f;
+    static constexpr float tiny_den = 0x1p-148f;
+    static constexpr float tiny_den_computed = 0x1.8p-148f;
+    static constexpr Denominator denominator = Denominator::divisor;
+};
+
+// div_1_2: proved. Claims: normalized; error, form R, c = 15+56*u, k = 2, t = 1, tden = 2, den = y0.
+template <class T> struct div_1_2;
+template <> struct div_1_2<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.e000000000004p-103;
+    static constexpr double tiny = 0x1p-1074;
+    static constexpr double unit_computed = 0x1.e000000000004p-103;
+    static constexpr double tiny_computed = 0x1p-1073;
+    static constexpr double tiny_den = 0x1p-1073;
+    static constexpr double tiny_den_computed = 0x1.8p-1073;
+    static constexpr Denominator denominator = Denominator::divisor;
+};
+template <> struct div_1_2<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.e00008p-45f;
+    static constexpr float tiny = 0x1p-149f;
+    static constexpr float unit_computed = 0x1.e00008p-45f;
+    static constexpr float tiny_computed = 0x1p-148f;
+    static constexpr float tiny_den = 0x1p-148f;
+    static constexpr float tiny_den_computed = 0x1.8p-148f;
+    static constexpr Denominator denominator = Denominator::divisor;
+};
+
+// div_1_2_full: proved. Claims: extends.
+template <class T> struct div_1_2_full;
+template <> struct div_1_2_full<double> {
+    static constexpr bool proved = true;
+};
+template <> struct div_1_2_full<float> {
+    static constexpr bool proved = true;
+};
+
+// div_2_1: proved. Claims: normalized; error, form R, c = 3, k = 2, t = 1, tden = 2, den = a.
+template <class T> struct div_2_1;
+template <> struct div_2_1<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.8p-105;
+    static constexpr double tiny = 0x1p-1074;
+    static constexpr double unit_computed = 0x1.8000000000001p-105;
+    static constexpr double tiny_computed = 0x1p-1073;
+    static constexpr double tiny_den = 0x1p-1073;
+    static constexpr double tiny_den_computed = 0x1.8p-1073;
+    static constexpr Denominator denominator = Denominator::divisor;
+};
+template <> struct div_2_1<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.8p-47f;
+    static constexpr float tiny = 0x1p-149f;
+    static constexpr float unit_computed = 0x1.800002p-47f;
+    static constexpr float tiny_computed = 0x1p-148f;
+    static constexpr float tiny_den = 0x1p-148f;
+    static constexpr float tiny_den_computed = 0x1.8p-148f;
+    static constexpr Denominator denominator = Denominator::divisor;
+};
+
+// div_2_1_entry: proved. Claims: normalized; error, form R, c = 3, k = 2, t = 1, tden = 2, den = a.
+template <class T> struct div_2_1_entry;
+template <> struct div_2_1_entry<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.8p-105;
+    static constexpr double tiny = 0x1p-1074;
+    static constexpr double unit_computed = 0x1.8000000000001p-105;
+    static constexpr double tiny_computed = 0x1p-1073;
+    static constexpr double tiny_den = 0x1p-1073;
+    static constexpr double tiny_den_computed = 0x1.8p-1073;
+    static constexpr Denominator denominator = Denominator::divisor;
+};
+template <> struct div_2_1_entry<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.8p-47f;
+    static constexpr float tiny = 0x1p-149f;
+    static constexpr float unit_computed = 0x1.800002p-47f;
+    static constexpr float tiny_computed = 0x1p-148f;
+    static constexpr float tiny_den = 0x1p-148f;
+    static constexpr float tiny_den_computed = 0x1.8p-148f;
+    static constexpr Denominator denominator = Denominator::divisor;
+};
+
+// div_2_1_full: proved. Claims: extends.
+template <class T> struct div_2_1_full;
+template <> struct div_2_1_full<double> {
+    static constexpr bool proved = true;
+};
+template <> struct div_2_1_full<float> {
+    static constexpr bool proved = true;
+};
+
+// div_2_1_full_entry: proved. Claims: extends.
+template <class T> struct div_2_1_full_entry;
+template <> struct div_2_1_full_entry<double> {
+    static constexpr bool proved = true;
+};
+template <> struct div_2_1_full_entry<float> {
+    static constexpr bool proved = true;
+};
+
+// div_2_2_full: proved. Claims: extends.
+template <class T> struct div_2_2_full;
+template <> struct div_2_2_full<double> {
+    static constexpr bool proved = true;
+};
+template <> struct div_2_2_full<float> {
+    static constexpr bool proved = true;
+};
+
 // dot_entry_step_2: proved. Claims: normalized; error, form T, c = 3*(1+4*u*u)/(1-4*u)+4, k = 2, t = 2.
 template <class T> struct dot_entry_step_2;
 template <> struct dot_entry_step_2<double> {
@@ -3067,6 +3212,40 @@ template <> struct sqr_2_full<double> {
     static constexpr bool proved = true;
 };
 template <> struct sqr_2_full<float> {
+    static constexpr bool proved = true;
+};
+
+// sqrt_2: proved. Claims: normalized; error, form R, c = 25/8, k = 2, t = 1/2, tden = 1/2, den = sqrt(x0).
+template <class T> struct sqrt_2;
+template <> struct sqrt_2<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.9p-105;
+    static constexpr double tiny = 0x1p-1074;
+    static constexpr double unit_computed = 0x1.9000000000001p-105;
+    static constexpr double tiny_computed = 0x1p-1074;
+    static constexpr double tiny_den = 0x1p-1074;
+    static constexpr double tiny_den_computed = 0x1p-1074;
+    static constexpr Denominator denominator = Denominator::root;
+};
+template <> struct sqrt_2<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.9p-47f;
+    static constexpr float tiny = 0x1p-149f;
+    static constexpr float unit_computed = 0x1.900002p-47f;
+    static constexpr float tiny_computed = 0x1p-149f;
+    static constexpr float tiny_den = 0x1p-149f;
+    static constexpr float tiny_den_computed = 0x1p-149f;
+    static constexpr Denominator denominator = Denominator::root;
+};
+
+// sqrt_2_full: proved. Claims: extends.
+template <class T> struct sqrt_2_full;
+template <> struct sqrt_2_full<double> {
+    static constexpr bool proved = true;
+};
+template <> struct sqrt_2_full<float> {
     static constexpr bool proved = true;
 };
 

@@ -29,6 +29,8 @@ Variable nan_opp : float -> nan_of.
 Variable nan_abs : float -> nan_of.
 Variable nan_fma : float -> float -> float -> nan_of.
 Variable nan_mult : float -> float -> nan_of.
+Variable nan_div : float -> float -> nan_of.
+Variable nan_sqrt : float -> nan_of.
 Variable nan_const : nan_of.
 
 (* The operations of IeeeOperations.v, applied to the variables of this section. *)
@@ -49,6 +51,8 @@ Local Notation eq := (IeeeOperations.eq prec emax).
 Local Notation succ := (IeeeOperations.succ prec emax).
 Local Notation pred := (IeeeOperations.pred prec emax).
 Local Notation guard := (IeeeOperations.guard prec emax nan_plus).
+Local Notation div := (IeeeOperations.div prec emax nan_div).
+Local Notation sqrt := (IeeeOperations.sqrt prec emax nan_sqrt).
 Local Notation const_of := (IeeeOperations.const_of prec emax).
 
 (* splitter, as a number of the format. *)
@@ -2566,6 +2570,100 @@ Definition ceil_2 (x0 x1 : float) : float * float :=
   let z1 := if f then e else x1 in
   (z0, z1).
 
+(* div_2_2: JMP17 Alg. 17 (DWDivDW2) with JMP17 Alg. 9 (DWTimesFP3) at its line 2; bound from JMP17 Theorem 7.1. *)
+Definition div_2_2 (x0 x1 y0 y1 : float) : float * float :=
+  let th := div x0 y0 in
+  let '(rh, rl) := mul_2_1 y0 y1 th in
+  let ph := sub x0 rh in
+  let dl := sub x1 rl in
+  let d := add ph dl in
+  let tl := div d y0 in
+  let '(z0, z1) := fast_two_sum th tl in
+  (z0, z1).
+
+(* div_1_2: div_2_2 (JMP17 Alg. 17 with Alg. 9) on (a, 0). *)
+Definition div_1_2 (a y0 y1 : float) : float * float :=
+  let ga := guard a in
+  let '(z0, z1) := div_2_2 ga pzero y0 y1 in
+  (z0, z1).
+
+(* div_1_2_full: div_1_2, then the fix-up of IEEE-like results for a quotient. *)
+Definition div_1_2_full (a y0 y1 : float) : float * float :=
+  let '(z0, z1) := div_1_2 a y0 y1 in
+  let t := div a y0 in
+  let az := abs z0 in
+  let f := lt az pinf in
+  let r0 := times_inf t in
+  let tz := eq t pzero in
+  let s0 := if tz then t else r0 in
+  let n := eq s0 s0 in
+  let s1 := if n then pzero else s0 in
+  let w0 := if f then z0 else s0 in
+  let w1 := if f then z1 else s1 in
+  (w0, w1).
+
+(* div_2_1: JMP17 Alg. 15 (DWDivFP3); bound 3u^2 from JMP17 Theorem 6.2, proved in MR22. *)
+Definition div_2_1 (x0 x1 a : float) : float * float :=
+  let th := div x0 a in
+  let '(ph, pl) := two_prod th a in
+  let dh := sub x0 ph in
+  let dt := sub dh pl in
+  let d := add dt x1 in
+  let tl := div d a in
+  let '(z0, z1) := fast_two_sum th tl in
+  (z0, z1).
+
+(* div_2_1_entry: div_2_1 on its guarded scalar (rule R3, the factors of a fused operation). *)
+Definition div_2_1_entry (x0 x1 a : float) : float * float :=
+  let ga := guard a in
+  let '(z0, z1) := div_2_1 x0 x1 ga in
+  (z0, z1).
+
+(* div_2_1_full: div_2_1, then the fix-up of IEEE-like results for a quotient. *)
+Definition div_2_1_full (x0 x1 a : float) : float * float :=
+  let '(z0, z1) := div_2_1 x0 x1 a in
+  let t := div x0 a in
+  let az := abs z0 in
+  let f := lt az pinf in
+  let r0 := times_inf t in
+  let tz := eq t pzero in
+  let s0 := if tz then t else r0 in
+  let n := eq s0 s0 in
+  let s1 := if n then pzero else s0 in
+  let w0 := if f then z0 else s0 in
+  let w1 := if f then z1 else s1 in
+  (w0, w1).
+
+(* div_2_1_full_entry: div_2_1_entry, then the fix-up of IEEE-like results for a quotient (rule R3, the factors of a fused operation). *)
+Definition div_2_1_full_entry (x0 x1 a : float) : float * float :=
+  let '(z0, z1) := div_2_1_entry x0 x1 a in
+  let t := div x0 a in
+  let az := abs z0 in
+  let f := lt az pinf in
+  let r0 := times_inf t in
+  let tz := eq t pzero in
+  let s0 := if tz then t else r0 in
+  let n := eq s0 s0 in
+  let s1 := if n then pzero else s0 in
+  let w0 := if f then z0 else s0 in
+  let w1 := if f then z1 else s1 in
+  (w0, w1).
+
+(* div_2_2_full: div_2_2, then the fix-up of IEEE-like results for a quotient. *)
+Definition div_2_2_full (x0 x1 y0 y1 : float) : float * float :=
+  let '(z0, z1) := div_2_2 x0 x1 y0 y1 in
+  let t := div x0 y0 in
+  let az := abs z0 in
+  let f := lt az pinf in
+  let r0 := times_inf t in
+  let tz := eq t pzero in
+  let s0 := if tz then t else r0 in
+  let n := eq s0 s0 in
+  let s1 := if n then pzero else s0 in
+  let w0 := if f then z0 else s0 in
+  let w1 := if f then z1 else s1 in
+  (w0, w1).
+
 (* dot_entry_step_2: dot_step_2 on the guarded limbs of the elements (rule R3, the factors of a fused operation); bounds from MR22. *)
 Definition dot_entry_step_2 (s0 s1 x0 x1 y0 y1 : float) : float * float :=
   let gx0 := guard x0 in
@@ -3407,6 +3505,28 @@ Definition sqr_2_full (x0 x1 : float) : float * float :=
   let n := eq r0 r0 in
   let r1 := if n then pzero else r0 in
   let w0 := if f then z0 else r0 in
+  let w1 := if f then z1 else r1 in
+  (w0, w1).
+
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. *)
+Definition sqrt_2 (x0 x1 : float) : float * float :=
+  let sh := sqrt x0 in
+  let e := fms sh sh x0 in
+  let r := sub x1 e in
+  let h2 := prod sh up_bound_dot_1_2 in
+  let sl := div r h2 in
+  let '(z0, z1) := fast_two_sum sh sl in
+  (z0, z1).
+
+(* sqrt_2_full: sqrt_2, then the fix-up of IEEE-like results for a square root. *)
+Definition sqrt_2_full (x0 x1 : float) : float * float :=
+  let '(z0, z1) := sqrt_2 x0 x1 in
+  let t := sqrt x0 in
+  let az := abs z0 in
+  let f := lt az pinf in
+  let n := eq t t in
+  let r1 := if n then pzero else t in
+  let w0 := if f then z0 else t in
   let w1 := if f then z1 else r1 in
   (w0, w1).
 

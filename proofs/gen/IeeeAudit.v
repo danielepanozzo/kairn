@@ -28,6 +28,9 @@ From Kairn Require Import IeeeBvNegMake.
 From Kairn Require Import IeeeBvPow2.
 From Kairn Require Import IeeeDirected.
 From Kairn Require Import IeeeDirectedProd.
+From Kairn Require Import IeeeDiv21.
+From Kairn Require Import IeeeDiv22.
+From Kairn Require Import IeeeDivSqrt.
 From Kairn Require Import IeeeEntry.
 From Kairn Require Import IeeeExactOne.
 From Kairn Require Import IeeeExactTwo.
@@ -55,6 +58,7 @@ From Kairn Require Import IeeeMake.
 From Kairn Require Import IeeeMakeEntry.
 From Kairn Require Import IeeeMapSteps.
 From Kairn Require Import IeeeSqr22.
+From Kairn Require Import IeeeSqrt2.
 From Kairn Require Import IeeeSteps.
 
 Definition add_down_1_ieee_audit : add_down_1_ieee_spec := add_down_1_ieee_correct.
@@ -483,6 +487,18 @@ Print Assumptions bv_center_entry_2_ieee_correct.
 Definition ceil_2_audit : ceil_2_spec := ceil_2_correct.
 Print Assumptions ceil_2_correct.
 
+Definition div_1_2_full_audit : div_1_2_full_spec := div_1_2_full_correct.
+Print Assumptions div_1_2_full_correct.
+
+Definition div_2_1_full_audit : div_2_1_full_spec := div_2_1_full_correct.
+Print Assumptions div_2_1_full_correct.
+
+Definition div_2_1_full_entry_audit : div_2_1_full_entry_spec := div_2_1_full_entry_correct.
+Print Assumptions div_2_1_full_entry_correct.
+
+Definition div_2_2_full_audit : div_2_2_full_spec := div_2_2_full_correct.
+Print Assumptions div_2_2_full_correct.
+
 Definition floor_2_audit : floor_2_spec := floor_2_correct.
 Print Assumptions floor_2_correct.
 
@@ -642,6 +658,9 @@ Print Assumptions mul_pow2_2_full_correct.
 Definition sqr_2_full_audit : sqr_2_full_spec := sqr_2_full_correct.
 Print Assumptions sqr_2_full_correct.
 
+Definition sqrt_2_full_audit : sqrt_2_full_spec := sqrt_2_full_correct.
+Print Assumptions sqrt_2_full_correct.
+
 Definition sub_1_2_full_audit : sub_1_2_full_spec := sub_1_2_full_correct.
 Print Assumptions sub_1_2_full_correct.
 
@@ -785,6 +804,18 @@ Print Assumptions bv_scale_step_2_ieee_bridge.
 Definition bv_scale_step_2_ieee_audit : bv_scale_step_2_ieee_spec := bv_scale_step_2_ieee_correct.
 Print Assumptions bv_scale_step_2_ieee_correct.
 
+Definition div_2_2_ieee_audit : div_2_2_ieee_spec := div_2_2_ieee_correct.
+Print Assumptions div_2_2_ieee_correct.
+
+Definition div_1_2_ieee_audit : div_1_2_ieee_spec := div_1_2_ieee_correct.
+Print Assumptions div_1_2_ieee_correct.
+
+Definition div_2_1_ieee_audit : div_2_1_ieee_spec := div_2_1_ieee_correct.
+Print Assumptions div_2_1_ieee_correct.
+
+Definition div_2_1_entry_ieee_audit : div_2_1_entry_ieee_spec := div_2_1_entry_ieee_correct.
+Print Assumptions div_2_1_entry_ieee_correct.
+
 Definition dot_entry_step_2_ieee_bridge_audit : dot_entry_step_2_ieee_bridge_spec := dot_entry_step_2_ieee_bridge.
 Print Assumptions dot_entry_step_2_ieee_bridge.
 
@@ -808,6 +839,9 @@ Print Assumptions scale_entry_step_2_ieee_bridge.
 
 Definition scale_entry_step_2_ieee_audit : scale_entry_step_2_ieee_spec := scale_entry_step_2_ieee_correct.
 Print Assumptions scale_entry_step_2_ieee_correct.
+
+Definition sqrt_2_ieee_audit : sqrt_2_ieee_spec := sqrt_2_ieee_correct.
+Print Assumptions sqrt_2_ieee_correct.
 
 Definition sub_entry_step_2_ieee_bridge_audit : sub_entry_step_2_ieee_bridge_spec := sub_entry_step_2_ieee_bridge.
 Print Assumptions sub_entry_step_2_ieee_bridge.

@@ -18,11 +18,16 @@ def _requires(r):
 
 
 def instance(entry, fmt):
-    """rel = c u^k and abs = t eta of one error entry, in format fmt, as exact fractions."""
+    """rel = c u^k and abs = t eta of one error entry, in format fmt, as exact fractions, and for
+    an entry with a denominator (tden=, den=: a quotient or a square root) abs_den = tden eta, the
+    numerator of the term abs_den / |den| of its bound."""
     u = Fraction(1, 2 ** fmt.p)
     eta = Fraction(2) ** fmt.qmin
     rel = expr.evaluate(expr.parse(entry['c']), {'u': u}) * u ** entry['k']
-    return {'rel': str(rel), 'abs': str(expr.evaluate(expr.parse(entry['t']), {}) * eta)}
+    out = {'rel': str(rel), 'abs': str(expr.evaluate(expr.parse(entry['t']), {}) * eta)}
+    if entry.get('tden') is not None:
+        out['abs_den'] = str(expr.evaluate(expr.parse(entry['tden']), {}) * eta)
+    return out
 
 
 def _group(g):

@@ -3429,6 +3429,230 @@ Definition ceil_2_spec : Prop :=
   canonical_2 z0 z1 /\
   xval_2 z0 z1 = xint Zceil (xval_2 x0 x1).
 
+(* div_2_2: JMP17 Alg. 17 (DWDivDW2) with JMP17 Alg. 9 (DWTimesFP3) at its line 2; bound from JMP17 Theorem 7.1. IEEE-model status: proved. *)
+Definition div_2_2_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (7 <= prec)%Z ->
+  forall x0 x1 y0 y1 : binary_float prec emax,
+  finite x0 -> finite x1 -> finite y0 -> finite y1 ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  normalized_2 (ieee_emin prec emax) prec (val y0) (val y1) ->
+  (val y0 + val y1) <> 0 ->
+  let '(z0, z1) := IeeeModel.div_2_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div x0 x1 y0 y1 in
+  finite z0 ->
+  finite z1 /\
+  normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\
+  Rabs ((val z0 + val z1) - ((val x0 + val x1) / (val y0 + val y1))) <= (15 + (56 * u prec)) * u prec ^ 2 * Rabs ((val x0 + val x1) / (val y0 + val y1)) + 1 * eta (ieee_emin prec emax) + 2 * eta (ieee_emin prec emax) / Rabs (val y0).
+
+(* div_2_2: JMP17 Alg. 17 (DWDivDW2) with JMP17 Alg. 9 (DWTimesFP3) at its line 2; bound from JMP17 Theorem 7.1. IEEE-model status: unverified. *)
+Definition div_2_2_ieee_finite_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (7 <= prec)%Z ->
+  forall x0 x1 y0 y1 : binary_float prec emax,
+  finite x0 -> finite x1 -> finite y0 -> finite y1 ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  normalized_2 (ieee_emin prec emax) prec (val y0) (val y1) ->
+  (val y0 + val y1) <> 0 ->
+  Rabs (val x0 + val x1) <= bpow radix2 (emax - 1) ->
+  Rabs ((val x0 + val x1) / (val y0 + val y1)) <= bpow radix2 (emax - 1) ->
+  let '(z0, z1) := IeeeModel.div_2_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div x0 x1 y0 y1 in
+  finite z0 /\ finite z1.
+
+(* div_1_2: div_2_2 (JMP17 Alg. 17 with Alg. 9) on (a, 0). IEEE-model status: proved. *)
+Definition div_1_2_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (7 <= prec)%Z ->
+  forall a y0 y1 : binary_float prec emax,
+  finite a -> finite y0 -> finite y1 ->
+  normalized_2 (ieee_emin prec emax) prec (val y0) (val y1) ->
+  (val y0 + val y1) <> 0 ->
+  let '(z0, z1) := IeeeModel.div_1_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div a y0 y1 in
+  finite z0 ->
+  finite z1 /\
+  normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\
+  Rabs ((val z0 + val z1) - (val a / (val y0 + val y1))) <= (15 + (56 * u prec)) * u prec ^ 2 * Rabs (val a / (val y0 + val y1)) + 1 * eta (ieee_emin prec emax) + 2 * eta (ieee_emin prec emax) / Rabs (val y0).
+
+(* div_1_2: div_2_2 (JMP17 Alg. 17 with Alg. 9) on (a, 0). IEEE-model status: unverified. *)
+Definition div_1_2_ieee_finite_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (7 <= prec)%Z ->
+  forall a y0 y1 : binary_float prec emax,
+  finite a -> finite y0 -> finite y1 ->
+  normalized_2 (ieee_emin prec emax) prec (val y0) (val y1) ->
+  (val y0 + val y1) <> 0 ->
+  Rabs (val a) <= bpow radix2 (emax - 1) ->
+  Rabs (val a / (val y0 + val y1)) <= bpow radix2 (emax - 1) ->
+  let '(z0, z1) := IeeeModel.div_1_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div a y0 y1 in
+  finite z0 /\ finite z1.
+
+(* div_1_2_full: div_1_2, then the fix-up of IEEE-like results for a quotient. IEEE-model status: proved. *)
+Definition div_1_2_full_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_mult nan_div : nan2 prec emax),
+  (7 <= prec)%Z ->
+  forall a y0 y1 : binary_float prec emax,
+  canonical_2 y0 y1 ->
+  let t := IeeeOperations.div prec emax nan_div a y0 in
+  let '(w0, w1) := IeeeModel.div_1_2_full prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_mult nan_div a y0 y1 in
+  canonical_2 w0 w1 /\
+  (finite a -> finite y0 -> val y0 <> 0 -> finite w0 ->
+   finite y1 /\
+   finite w1 /\
+   normalized_2 (ieee_emin prec emax) prec (val w0) (val w1) /\
+   Rabs ((val w0 + val w1) - (val a / (val y0 + val y1))) <= (15 + (56 * u prec)) * u prec ^ 2 * Rabs (val a / (val y0 + val y1)) + 1 * eta (ieee_emin prec emax) + 2 * eta (ieee_emin prec emax) / Rabs (val y0)) /\
+  (finite a -> finite y0 -> val y0 <> 0 ->
+   Rabs (val a) <= bpow radix2 (emax - 1) ->
+   Rabs (val a / (val y0 + val y1)) <= bpow radix2 (emax - 1) ->
+   finite w0) /\
+  (finite a -> finite y0 -> val y0 <> 0 -> ~ finite w0 ->
+   w0 = infinity prec emax (Rlt_bool (val a / (val y0 + val y1)) 0) /\ w1 = pos_zero prec emax) /\
+  (~ (finite a /\ finite y0 /\ val y0 <> 0) -> canonical_of_zero t w0 w1).
+
+(* div_2_1: JMP17 Alg. 15 (DWDivFP3); bound 3u^2 from JMP17 Theorem 6.2, proved in MR22. IEEE-model status: proved. *)
+Definition div_2_1_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (4 <= prec)%Z ->
+  forall x0 x1 a : binary_float prec emax,
+  finite x0 -> finite x1 -> finite a ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  val a <> 0 ->
+  let '(z0, z1) := IeeeModel.div_2_1 prec emax nan_plus nan_minus nan_opp nan_fma nan_div x0 x1 a in
+  finite z0 ->
+  finite z1 /\
+  normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\
+  Rabs ((val z0 + val z1) - ((val x0 + val x1) / val a)) <= 3 * u prec ^ 2 * Rabs ((val x0 + val x1) / val a) + 1 * eta (ieee_emin prec emax) + 2 * eta (ieee_emin prec emax) / Rabs (val a).
+
+(* div_2_1: JMP17 Alg. 15 (DWDivFP3); bound 3u^2 from JMP17 Theorem 6.2, proved in MR22. IEEE-model status: unverified. *)
+Definition div_2_1_ieee_finite_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (4 <= prec)%Z ->
+  forall x0 x1 a : binary_float prec emax,
+  finite x0 -> finite x1 -> finite a ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  val a <> 0 ->
+  Rabs (val x0 + val x1) <= bpow radix2 (emax - 1) ->
+  Rabs ((val x0 + val x1) / val a) <= bpow radix2 (emax - 1) ->
+  let '(z0, z1) := IeeeModel.div_2_1 prec emax nan_plus nan_minus nan_opp nan_fma nan_div x0 x1 a in
+  finite z0 /\ finite z1.
+
+(* div_2_1_entry: div_2_1 on its guarded scalar (rule R3, the factors of a fused operation). IEEE-model status: proved. *)
+Definition div_2_1_entry_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (4 <= prec)%Z ->
+  forall x0 x1 a : binary_float prec emax,
+  finite x0 -> finite x1 -> finite a ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  val a <> 0 ->
+  let '(z0, z1) := IeeeModel.div_2_1_entry prec emax nan_plus nan_minus nan_opp nan_fma nan_div x0 x1 a in
+  finite z0 ->
+  finite z1 /\
+  normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\
+  Rabs ((val z0 + val z1) - ((val x0 + val x1) / val a)) <= 3 * u prec ^ 2 * Rabs ((val x0 + val x1) / val a) + 1 * eta (ieee_emin prec emax) + 2 * eta (ieee_emin prec emax) / Rabs (val a).
+
+(* div_2_1_entry: div_2_1 on its guarded scalar (rule R3, the factors of a fused operation). IEEE-model status: unverified. *)
+Definition div_2_1_entry_ieee_finite_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (4 <= prec)%Z ->
+  forall x0 x1 a : binary_float prec emax,
+  finite x0 -> finite x1 -> finite a ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  val a <> 0 ->
+  Rabs (val x0 + val x1) <= bpow radix2 (emax - 1) ->
+  Rabs ((val x0 + val x1) / val a) <= bpow radix2 (emax - 1) ->
+  let '(z0, z1) := IeeeModel.div_2_1_entry prec emax nan_plus nan_minus nan_opp nan_fma nan_div x0 x1 a in
+  finite z0 /\ finite z1.
+
+(* div_2_1_full: div_2_1, then the fix-up of IEEE-like results for a quotient. IEEE-model status: proved. *)
+Definition div_2_1_full_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_mult nan_div : nan2 prec emax),
+  (4 <= prec)%Z ->
+  forall x0 x1 a : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  let t := IeeeOperations.div prec emax nan_div x0 a in
+  let '(w0, w1) := IeeeModel.div_2_1_full prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_mult nan_div x0 x1 a in
+  canonical_2 w0 w1 /\
+  (finite x0 -> finite a -> val a <> 0 -> finite w0 ->
+   finite x1 /\
+   finite w1 /\
+   normalized_2 (ieee_emin prec emax) prec (val w0) (val w1) /\
+   Rabs ((val w0 + val w1) - ((val x0 + val x1) / val a)) <= 3 * u prec ^ 2 * Rabs ((val x0 + val x1) / val a) + 1 * eta (ieee_emin prec emax) + 2 * eta (ieee_emin prec emax) / Rabs (val a)) /\
+  (finite x0 -> finite a -> val a <> 0 ->
+   Rabs (val x0 + val x1) <= bpow radix2 (emax - 1) ->
+   Rabs ((val x0 + val x1) / val a) <= bpow radix2 (emax - 1) ->
+   finite w0) /\
+  (finite x0 -> finite a -> val a <> 0 -> ~ finite w0 ->
+   w0 = infinity prec emax (Rlt_bool ((val x0 + val x1) / val a) 0) /\ w1 = pos_zero prec emax) /\
+  (~ (finite x0 /\ finite a /\ val a <> 0) -> canonical_of_zero t w0 w1).
+
+(* div_2_1_full_entry: div_2_1_entry, then the fix-up of IEEE-like results for a quotient (rule R3, the factors of a fused operation). IEEE-model status: proved. *)
+Definition div_2_1_full_entry_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_mult nan_div : nan2 prec emax),
+  (4 <= prec)%Z ->
+  forall x0 x1 a : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  let t := IeeeOperations.div prec emax nan_div x0 a in
+  let '(w0, w1) := IeeeModel.div_2_1_full_entry prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_mult nan_div x0 x1 a in
+  canonical_2 w0 w1 /\
+  (finite x0 -> finite a -> val a <> 0 -> finite w0 ->
+   finite x1 /\
+   finite w1 /\
+   normalized_2 (ieee_emin prec emax) prec (val w0) (val w1) /\
+   Rabs ((val w0 + val w1) - ((val x0 + val x1) / val a)) <= 3 * u prec ^ 2 * Rabs ((val x0 + val x1) / val a) + 1 * eta (ieee_emin prec emax) + 2 * eta (ieee_emin prec emax) / Rabs (val a)) /\
+  (finite x0 -> finite a -> val a <> 0 ->
+   Rabs (val x0 + val x1) <= bpow radix2 (emax - 1) ->
+   Rabs ((val x0 + val x1) / val a) <= bpow radix2 (emax - 1) ->
+   finite w0) /\
+  (finite x0 -> finite a -> val a <> 0 -> ~ finite w0 ->
+   w0 = infinity prec emax (Rlt_bool ((val x0 + val x1) / val a) 0) /\ w1 = pos_zero prec emax) /\
+  (~ (finite x0 /\ finite a /\ val a <> 0) -> canonical_of_zero t w0 w1).
+
+(* div_2_2_full: div_2_2, then the fix-up of IEEE-like results for a quotient. IEEE-model status: proved. *)
+Definition div_2_2_full_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_mult nan_div : nan2 prec emax),
+  (7 <= prec)%Z ->
+  forall x0 x1 y0 y1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  canonical_2 y0 y1 ->
+  let t := IeeeOperations.div prec emax nan_div x0 y0 in
+  let '(w0, w1) := IeeeModel.div_2_2_full prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_mult nan_div x0 x1 y0 y1 in
+  canonical_2 w0 w1 /\
+  (finite x0 -> finite y0 -> val y0 <> 0 -> finite w0 ->
+   finite x1 /\
+   finite y1 /\
+   finite w1 /\
+   normalized_2 (ieee_emin prec emax) prec (val w0) (val w1) /\
+   Rabs ((val w0 + val w1) - ((val x0 + val x1) / (val y0 + val y1))) <= (15 + (56 * u prec)) * u prec ^ 2 * Rabs ((val x0 + val x1) / (val y0 + val y1)) + 1 * eta (ieee_emin prec emax) + 2 * eta (ieee_emin prec emax) / Rabs (val y0)) /\
+  (finite x0 -> finite y0 -> val y0 <> 0 ->
+   Rabs (val x0 + val x1) <= bpow radix2 (emax - 1) ->
+   Rabs ((val x0 + val x1) / (val y0 + val y1)) <= bpow radix2 (emax - 1) ->
+   finite w0) /\
+  (finite x0 -> finite y0 -> val y0 <> 0 -> ~ finite w0 ->
+   w0 = infinity prec emax (Rlt_bool ((val x0 + val x1) / (val y0 + val y1)) 0) /\ w1 = pos_zero prec emax) /\
+  (~ (finite x0 /\ finite y0 /\ val y0 <> 0) -> canonical_of_zero t w0 w1).
+
 (* dot_entry_step_2: dot_step_2 on the guarded limbs of the elements (rule R3, the factors of a fused operation); bounds from MR22. IEEE-model status: proved. *)
 Definition dot_entry_step_2_ieee_bridge_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -4514,6 +4738,57 @@ Definition sqr_2_full_spec : Prop :=
   (finite x0 -> ~ finite w0 ->
    w0 = infinity prec emax (Rlt_bool ((val x0 + val x1) * (val x0 + val x1)) 0) /\ w1 = pos_zero prec emax) /\
   (~ finite x0 -> canonical_of t w0 w1).
+
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. IEEE-model status: proved. *)
+Definition sqrt_2_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax) (nan_sqrt : nan1 prec emax),
+  (5 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  finite x0 -> finite x1 ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  0 < (val x0 + val x1) ->
+  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->
+  let '(z0, z1) := IeeeModel.sqrt_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div nan_sqrt x0 x1 in
+  finite z0 ->
+  finite z1 /\
+  normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\
+  Rabs ((val z0 + val z1) - (sqrt (val x0 + val x1))) <= (25 / 8) * u prec ^ 2 * Rabs (sqrt (val x0 + val x1)) + (1 / 2) * eta (ieee_emin prec emax) + (1 / 2) * eta (ieee_emin prec emax) / sqrt (val x0).
+
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. IEEE-model status: unverified. *)
+Definition sqrt_2_ieee_finite_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax) (nan_sqrt : nan1 prec emax),
+  (5 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  finite x0 -> finite x1 ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  0 < (val x0 + val x1) ->
+  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->
+  let '(z0, z1) := IeeeModel.sqrt_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div nan_sqrt x0 x1 in
+  finite z0 /\ finite z1.
+
+(* sqrt_2_full: sqrt_2, then the fix-up of IEEE-like results for a square root. IEEE-model status: proved. *)
+Definition sqrt_2_full_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax) (nan_sqrt : nan1 prec emax),
+  (5 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->
+  let t := IeeeOperations.sqrt prec emax nan_sqrt x0 in
+  let '(w0, w1) := IeeeModel.sqrt_2_full prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_div nan_sqrt x0 x1 in
+  canonical_2 w0 w1 /\
+  (finite x0 -> 0 < val x0 ->
+   finite x1 /\
+   finite w0 /\
+   finite w1 /\
+   normalized_2 (ieee_emin prec emax) prec (val w0) (val w1) /\
+   Rabs ((val w0 + val w1) - (sqrt (val x0 + val x1))) <= (25 / 8) * u prec ^ 2 * Rabs (sqrt (val x0 + val x1)) + (1 / 2) * eta (ieee_emin prec emax) + (1 / 2) * eta (ieee_emin prec emax) / sqrt (val x0)) /\
+  (~ (finite x0 /\ 0 < val x0) -> canonical_of_zero t w0 w1).
 
 (* sub_1_2: add_2_1 (JMP17 Alg. 4) on -y and a. IEEE-model status: unverified. *)
 Definition sub_1_2_ieee_bridge_spec : Prop :=

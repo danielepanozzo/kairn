@@ -213,6 +213,98 @@ class ToyRounding(unittest.TestCase):
                 self.assertEqual(Toy.value(interp.fma(toy.f, a, b, c)), toy.rn(exact, zero_neg),
                                  (name, a, b, c))
 
+    def test_div_and_sqrt(self):
+        # Every pair (every operand) of each toy format against the exact quotient (square root)
+        # rounded once by Toy.rn: a quotient is a Fraction; a square root is irrational unless the
+        # operand is the square of a rational, and Toy.rn of a value between two numbers of the
+        # line needs only where it lies, so it is bracketed by integer square roots fine enough to
+        # fall strictly between the line's midpoints. IEEE's special values: x/0 an infinity of
+        # the sign of the quotient (signed zeros counted), 0/0 NaN, sqrt(-0) = -0, NaN below zero.
+        for name in TOY:
+            toy = Toy(name)
+            vals = [(n, x, Toy.make(n, x)) for n, x in toy.values]
+            for (an, ax, a), (bn, bx, b) in itertools.product(vals, repeat=2):
+                got = Toy.value(interp.div(toy.f, a, b))
+                if bx == 0:
+                    want = (False, 'nan') if ax == 0 else (an != bn, 'inf')
+                else:
+                    want = toy.rn(signed(an, ax) / signed(bn, bx), an != bn)
+                self.assertEqual(got, want, (name, a, b))
+            for an, ax, a in vals:
+                got = Toy.value(interp.sqrt(toy.f, a))
+                if ax == 0:
+                    self.assertEqual(got, (an, Fraction(0)), (name, a))
+                    continue
+                if an:
+                    self.assertEqual(got, (False, 'nan'), (name, a))
+                    continue
+                n, d = ax.numerator, ax.denominator
+                r = math.isqrt(n * d * 4 ** 80)
+                lo, hi = Fraction(r, d * 2 ** 80), Fraction(r + 1, d * 2 ** 80)
+                if r * r == n * d * 4 ** 80:
+                    want = toy.rn(lo)
+                else:
+                    want = toy.rn(lo)
+                    self.assertEqual(toy.rn(hi), want, (name, a, 'bracket too wide'))
+                self.assertEqual(got, want, (name, a))
+
+    def test_div_and_sqrt_cases(self):
+        # Chosen cases: ties of a quotient both ways, gradual underflow, overflow, the largest
+        # square root, in binary64 (whose values Python's float computes the same way).
+        f = interp.parse_format('binary64')
+        v = common.to_value
+
+        def q(a, b):
+            return interp.div(f, v(a), v(b))
+
+        self.assertEqual(q(1.0, 3.0), v(1.0 / 3.0))
+        self.assertEqual(q(-7.0, 2.0), v(-3.5))
+        # Ties: in fp:3, 9/8 and 11/8 are halfway; through a quotient: (9/4)/2 and (11/4)/2.
+        t = interp.parse_format('fp:3:-4:3')
+        nine, eleven, two = interp.canon(False, 9, -2), interp.canon(False, 11, -2), interp.canon(False, 2, 0)
+        self.assertEqual(Toy.value(interp.div(t, nine, two)), (False, Fraction(1)))       # to even, down
+        self.assertEqual(Toy.value(interp.div(t, eleven, two)), (False, Fraction(3, 2)))  # to even, up
+        # Gradual underflow: the smallest subnormal over 2 is a tie, to +0; over 3/2, rounded up.
+        tiny = interp.canon(False, 1, -1074)
+        self.assertEqual(interp.div(f, tiny, v(2.0)), v(0.0))
+        self.assertEqual(interp.div(f, tiny, v(1.5)), tiny)
+        self.assertEqual(q(2.0 ** -1000, 2.0 ** 60), v(2.0 ** -1060))
+        self.assertEqual(q(-(2.0 ** -1060), 3.0), v(-(2.0 ** -1060) / 3.0))
+        # Overflow: to the infinity of the quotient's sign.
+        self.assertEqual(q(1e300, 1e-300), (interp.INF, False))
+        self.assertEqual(q(-1e300, 1e-300), (interp.INF, True))
+        self.assertEqual(q(1.0, -0.0), (interp.INF, True))
+        self.assertEqual(q(-0.0, 5.0), v(-0.0))
+        self.assertEqual(interp.div(f, (interp.INF, True), v(-2.0)), (interp.INF, False))
+        self.assertEqual(interp.div(f, v(2.0), (interp.INF, True)), v(-0.0))
+        self.assertEqual(interp.div(f, (interp.INF, False), (interp.INF, False)), interp.NaN)
+        self.assertEqual(interp.div(f, interp.NaN, v(1.0)), interp.NaN)
+        top = interp.largest(f, False)
+        self.assertEqual(interp.sqrt(f, top), v(math.sqrt(1.7976931348623157e308)))
+        self.assertEqual(interp.sqrt(f, tiny), v(2.0 ** -537))
+        self.assertEqual(interp.sqrt(f, v(2.0)), v(math.sqrt(2.0)))
+        self.assertEqual(interp.sqrt(f, v(-0.0)), v(-0.0))
+        self.assertEqual(interp.sqrt(f, (interp.INF, False)), (interp.INF, False))
+        self.assertEqual(interp.sqrt(f, (interp.INF, True)), interp.NaN)
+        self.assertEqual(interp.sqrt(f, v(-1.0)), interp.NaN)
+        self.assertEqual(interp.sqrt(f, interp.canon(True, 1, -1074)), interp.NaN)
+
+    def test_div_and_sqrt_against_hardware(self):
+        # Random bit patterns of binary64 and binary32 (every class: subnormal, normal, zero,
+        # infinite, NaN) against the host's division and square root through hwfloat.py, bit for
+        # bit, NaN as any NaN.
+        rng = random.Random(7)
+        for fmt, code, bits, div, sqrt in (('binary64', '<d', '<Q', hwfloat.div64, hwfloat.sqrt64),
+                                           ('binary32', '<f', '<I', hwfloat.div32, hwfloat.sqrt32)):
+            f = interp.parse_format(fmt)
+            width = 8 * struct.calcsize(bits)
+            for _ in range(common.size(20000, 400000)):
+                xa, xb = (struct.unpack(code, struct.pack(bits, rng.getrandbits(width)))[0] for _ in range(2))
+                a, b = common.to_value(xa), common.to_value(xb)
+                for op, got, want in (('div', interp.div(f, a, b), div(xa, xb)),
+                                      ('sqrt', interp.sqrt(f, a), sqrt(xa))):
+                    self.assertTrue(common.same(common.to_float(got), want), (fmt, op, xa, xb, got, want))
+
     def test_succ_pred_member(self):
         for name in TOY:
             toy = Toy(name)
@@ -412,9 +504,9 @@ class Specials(unittest.TestCase):
         # (which computes the midpoint itself). The experimental four-limb square: the 2 of its
         # doublings. The exact operations: 1 and 2^(p-1) of floor_1, ceil_1 and trunc_1, 2^(p-1) of
         # round_even_1, 2^(p-1), 1/2 and 2 of round_away_1, 1/2 of round_even_2 and of round_away_2.
-        # S1: the 2 of the doubling of sqr_2.
+        # S1: the 2 of the doubling of sqr_2. Stage S2: the 2 of the doubling of sqrt_2.
         self.assertEqual(seen, 2 * (3 * 6 + 1 + 2 + 2 + 5 + 5 + 7 + 7 + 3 * 2 + 1 + 2 + 1 + 6 + 3 * 4 + 3 + 2
-                                    + 2 + 1 + 1 + 1 + 3 * 2 + 1 + 3 + 1 + 1 + 1))
+                                    + 2 + 1 + 1 + 1 + 3 * 2 + 1 + 3 + 1 + 1 + 1 + 1))
         # The constant of tm in bound_dot_k, (1 + u)^2 (tiny + eta) of milestone2.md, is subnormal: it
         # holds the smallest normal number besides, as H does (1 + 5/2 eta or 3/2 eta, rounded up).
         for name, more in (('bound_dot_1', 2), ('bound_dot_2', 3)):

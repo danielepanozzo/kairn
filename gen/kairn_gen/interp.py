@@ -3,7 +3,9 @@
 A format is (p, qmin, qmax): its numbers are m 2^q with integers |m| < 2^p and qmin <= q <= qmax
 (architecture.md, "Number formats"). Every operation is computed exactly on integers and rounded
 once, to nearest with ties to even, with gradual underflow, and to infinity when the rounding in
-unbounded range exceeds the largest finite number. Signed zeros, infinities and NaN follow IEEE 754.
+unbounded range exceeds the largest finite number; the quotient and the square root (div, sqrt)
+from an integer quotient or square root and a sticky bit. Signed zeros, infinities and NaN follow
+IEEE 754.
 The operations of the round-up interval (docs/developer/design/upward.md, "The operations of the
 IR") round toward +infinity instead (rnd_up, add_ru, mul_ru), and max_nl is computed in the machine
 form the Machine is given: MAXPD's (max_sel) or FMAXNM's on quiet NaNs (max_num). Those of its
@@ -20,6 +22,7 @@ A mask is a Python bool.
 Kernels are evaluated as written, calls included, as the Rocq model reads them; the C++ printer
 inlines calls, so comparing the two also tests the inlining.
 """
+import math
 import re
 from dataclasses import dataclass
 
@@ -165,6 +168,57 @@ def mul(f, a, b):
         return NaN if _is_zero(a) or _is_zero(b) else (INF, n)
     m = a[2] * b[2]
     return (NUM, n, 0, 0) if m == 0 else rnd(f, n, m, a[3] + b[3])
+
+
+def _inexact(f, neg, m, e, rest):
+    """RN((-1)^neg (m + d) 2^e) for an integer m >= 2^p and an unknown 0 <= d < 1 that is 0
+    exactly when `rest` is false: m with a sticky bit below it, rounded once. 2m + sticky has at
+    least p + 2 bits, so the rounding drops at least two of them, and an inexact value and 2m + 1
+    lie strictly between the same two consecutive even numbers (times 2^(e-1)), where every
+    midpoint and every number of the format is: they round alike."""
+    return rnd(f, neg, 2 * m + (1 if rest else 0), e - 1)
+
+
+def div(f, x, y):
+    """RN(x / y) with one rounding, and IEEE 754's special cases: a NaN operand, 0/0 and inf/inf
+    give a NaN; x/(+-0) with x not zero and inf/y an infinity, x/inf with x finite a zero, each of
+    the sign of the quotient (the exclusive or of the operands' signs)."""
+    if x[0] == NAN or y[0] == NAN:
+        return NaN
+    n = x[1] != y[1]
+    if x[0] == INF:
+        return NaN if y[0] == INF else (INF, n)
+    if y[0] == INF:
+        return (NUM, n, 0, 0)
+    if y[2] == 0:
+        return NaN if x[2] == 0 else (INF, n)
+    if x[2] == 0:
+        return (NUM, n, 0, 0)
+    # The quotient of the significands with at least p + 2 bits: s more bits of x's.
+    a, b = x[2], y[2]
+    s = max(0, f.p + 2 + b.bit_length() - a.bit_length())
+    q, r = divmod(a << s, b)
+    return _inexact(f, n, q, x[3] - y[3] - s, r != 0)
+
+
+def sqrt(f, x):
+    """RN(sqrt(x)) with one rounding, and IEEE 754's special cases: sqrt(+-0) is the same zero,
+    sqrt(+inf) is +inf, and a NaN, -inf or a negative number gives a NaN."""
+    if x[0] == NAN:
+        return NaN
+    if x[0] == INF:
+        return NaN if x[1] else x
+    if x[2] == 0:
+        return x
+    if x[1]:
+        return NaN
+    # m 2^e = (m 2^s) 2^(e - s) with e - s even and m 2^s of at least 2p + 2 bits, so that its
+    # integer square root has at least p + 1.
+    m, e = x[2], x[3]
+    s = max(0, 2 * f.p + 2 - m.bit_length())
+    s += (e - s) % 2
+    r = math.isqrt(m << s)
+    return _inexact(f, False, r, (e - s) // 2, r * r != m << s)
 
 
 def absolute(x):
@@ -488,7 +542,8 @@ class Machine:
     """Evaluates kernels. fused: how muladd executes. consteval: as in C++ constant evaluation,
     where a kernel with a variant runs the variant, prod is a plain product (also in a kernel
     without a variant: the rule of the product), muladd is unfused, guard returns its operand, and
-    a kernel without a variant must contain no fused operation but prod. max_form: how each max_nl
+    a kernel without a variant must contain no fused operation but prod and no square root (div
+    is the quotient there as at run time). max_form: how each max_nl
     of the round-up interval executes, 'sel' (MAXPD's, the default) or 'nm' (FMAXNM's on quiet
     NaNs); the kernels of that family are those of the set's `upward` (ir.KernelSet). The two-limb
     kernels (the set's `upward2`) have more machine forms: min_form, of min_nl ('sel' or 'nm', by
@@ -555,6 +610,10 @@ class Machine:
                 if fused:
                     raise InterpError(f'{name} has no constant-evaluation path: {fused[0]} is a '
                                       'fused operation other than prod and the kernel names no variant')
+                roots = [p.dst for p in ir.prims(k, self.kernels) if p.op == 'sqrt']
+                if roots:
+                    raise InterpError(f'{name} has no constant-evaluation path: {roots[0]} is a square root, '
+                                      'which C++20 does not evaluate in constant expressions')
             plain = True
         return self._eval(k, f, list(inputs), plain)
 
@@ -863,6 +922,12 @@ class Machine:
             return fma(f, neg(a[0]), a[1], a[2])
         if op == 'muladd':
             return fma(f, a[0], a[1], a[2]) if self.fused else add(f, mul(f, a[0], a[1]), a[2])
+        if op == 'div':
+            return div(f, a[0], a[1])
+        if op == 'sqrt':
+            if plain:
+                raise InterpError('sqrt in constant evaluation')
+            return sqrt(f, a[0])
         if op == 'neg':
             return neg(a[0])
         if op == 'abs':

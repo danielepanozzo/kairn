@@ -34,11 +34,11 @@ python3 gen/kairn-gen interp    # the exact interpreter, as a runner of the line
 | `proofs/gen/UpwardAudit.v` | For each kernel of the upward family whose `ieee_status` is proved, checks its `ieee_theorem` against its statement and prints its assumptions |
 | `proofs/gen/FoldModel.v` | Per fold, its step and combination over tuples of reals and its two orders, `fold_seq` and `fold_lanes` of `proofs/theories/Folds.v` |
 | `proofs/gen/FoldStatements.v` | `Definition F_seq_spec : Prop` and `F_lanes_spec` per fold, from its claims; the proofs `F_seq_correct` and `F_lanes_correct` must have these types |
-| `include/kairn/gen/prelude.hpp` | The force-inline macro, the FMA primitive per compiler, `abs_bits`, `next_up_bits`, `next_down_bits`, the form of the scalar fix-ups per compiler (`KAIRN_GEN_FIXUP_CALL`), the pragmas that every header puts around its declarations so that a program's globals of the same names raise no warning (`KAIRN_GEN_PUSH_WARNINGS`, `KAIRN_GEN_POP_WARNINGS`); refuses x86 without hardware FMA |
+| `include/kairn/gen/prelude.hpp` | The force-inline macro, the FMA primitive per compiler, the correctly rounded square root per compiler and target (`sqrt_rn`, written only when a kernel takes a square root: "The square root" below), `abs_bits`, `next_up_bits`, `next_down_bits`, the form of the scalar fix-ups per compiler (`KAIRN_GEN_FIXUP_CALL`), the pragmas that every header puts around its declarations so that a program's globals of the same names raise no warning (`KAIRN_GEN_PUSH_WARNINGS`, `KAIRN_GEN_POP_WARNINGS`); refuses x86 without hardware FMA |
 | `include/kairn/gen/scalar.hpp` | Every kernel for `double` and `float`, in `kairn::gen`; where the fix-up is a function of its own, that function, in `kairn::gen::fixup`; then every fold, `F_seq` and `F_lanes` |
 | `include/kairn/gen/avx2.hpp` | Every kernel for `__m256d` and `__m256` (4 doubles, 8 floats), then every fold's `F_packed`; refuses a target without AVX2 and FMA |
 | `include/kairn/gen/neon.hpp` | Every kernel for `float64x2_t` and `float32x4_t` (2 doubles, 4 floats), then every fold's `F_packed`; AArch64 only |
-| `include/kairn/gen/bounds.hpp` | Per kernel and limb type, whether it is proved and, only then, the constants of its error claim rounded up (`unit`, `tiny`, and for the form relative to the result `unit_computed`, `tiny_computed`) and its form: `result` (R), `operands` (A) or `terms` (T, the terms of the value: `dot_step_2`); what the public headers gate on and export through `kairn::traits`; then, in `kairn::gen::bounds::loops`, per loop and limb type whether it is proved (its own status and minimum precision, and every kernel it runs), what the functions on arrays gate on |
+| `include/kairn/gen/bounds.hpp` | Per kernel and limb type, whether it is proved and, only then, the constants of its error claim rounded up (`unit`, `tiny`, and for the form relative to the result `unit_computed`, `tiny_computed`; for a quotient or a square root also `tiny_den`, $\mathit{tden}\,\eta$ rounded up, `tiny_den_computed` for the form R, and `denominator`: `divisor`, the leading limb of the divisor, or `root`, the square root of the leading limb of the operand) and its form: `result` (R), `operands` (A) or `terms` (T, the terms of the value: `dot_step_2`); what the public headers gate on and export through `kairn::traits`; then, in `kairn::gen::bounds::loops`, per loop and limb type whether it is proved (its own status and minimum precision, and every kernel it runs), what the functions on arrays gate on |
 | `include/kairn/gen/selftest.hpp` | Every kernel on fixed operands, with the results the interpreter computes: the stored bit patterns of `kairn::self_test()` |
 | `include/kairn/gen/upward.hpp` | The round-up interval ([below](#the-round-up-interval)), in `kairn::gen::upward`: every kernel of the upward family for `double` and `float` in the form `KAIRN_UPWARD_FORM` chooses (one register: `__m128d` and `__m128` on x86-64, `float64x2_t` and `float32x2_t` on arm64; two numbers on any target, or when it is `KAIRN_UPWARD_FORM_NUMBERS`), the barriers and the pin of `include/kairn/upward.hpp` on its values; the array forms of the six kernels the functions on arrays run (AVX2, NEON, or a loop); the status of each kernel; the tables of `kairn::upward::self_test()`. Included by `include/kairn/upward.hpp` after its barriers; requires the mode upward set by `kairn::upward::Scope` and the options of `docs/concepts/upward.md` |
 | `tests/emulated/gen/upward.hpp` | The kernels of the upward family in the two-number form for the emulated limb type (`kairn::emulated::Number` with its operations rounded upward: no mode, no scope), `max_nl` in the form the runner sets; for `gen/tests/upward_runner.cpp` built with `KAIRN_UPWARD_RUNNER_EMULATED`. A test file, not shipped |
@@ -48,6 +48,29 @@ python3 gen/kairn-gen interp    # the exact interpreter, as a runner of the line
 | `gen/objcode.json` | Per kernel, form of its C++ (scalar with the fix-up inline, scalar with the fix-up a function of its own, packed) and limb type, the fused multiply-adds and plain multiplications its code asks for; per fold, form and limb type, those of each part of its loop: the expectations of the object-code check (`tests/objcode/`) |
 | `gen/tests/runner_kernels.inc` | The table of kernels and folds of the C++ runners `gen/tests/runner.cpp` and `packed_runner.cpp` |
 | `tests/emulated/gen/kernels.hpp` | Every kernel and fold of `scalar.hpp` for the emulated limb type of the tests, `kairn::emulated::Number` (`tests/emulated/number.hpp`, a format chosen at run time, integer arithmetic), printed by `cpp.scalar` with that type; then the tables of its runner: the constants by index, their exact values in `binary64`, `binary32` and the formats of the statements of precision 8 to 11 (`emulated.FORMATS`), the kernels without a path of constant evaluation, the variants. A test file, not shipped (docs/developer/testing.md, "The emulated formats") |
+
+The claims of a quotient or a square root (stage S2) have, besides what architecture.md
+("Claims") describes, a value with `/` or `sqrt( )`, the requirements `nonzero(NAME)`,
+`positive(NAME)` and `format(roots)`, two fields more in an `error` entry, `tden` (an exact
+constant, like `t`) and `den` (the leading limb of an input, or `sqrt(` of one `)`), and in each
+of its instances `abs_den`, $\mathit{tden}\,\eta$ as an exact fraction; and `lead` `div` or `sqrt`
+in an `extends` entry, with `finite_when` conditions over a quotient:
+
+```json
+{"name": "div_2_2", "value": "x/y", "requires": ["normalized(x)", "normalized(y)", "nonzero(y)"],
+ "ensures": [{"kind": "normalized", "of": "z"},
+             {"kind": "error", "of": "z", "form": "R", "c": "15+56*u", "k": 2, "t": "1", "when": null,
+              "tden": "2", "den": "y0"}],
+ "instances": {"binary64": [{"rel": "...", "abs": "...", "abs_den": "..."}], "binary32": [...]}}
+{"name": "sqrt_2", "value": "sqrt(x)", "requires": ["normalized(x)", "positive(x)", "format(roots)"],
+ "ensures": [..., {"kind": "error", ..., "t": "1/2", "tden": "1/2", "den": "sqrt(x0)"}]}
+{"name": "div_2_2_full", "ensures": [{"kind": "extends", "of": "w", "core": "div_2_2", "lead": "div",
+  "finite_when": [{"abs_le": "x", "exp": -1}, {"abs_le": "x/y", "exp": -1}]}]}
+```
+
+The bound is then $\lvert z - v\rvert \le c\,u^k\,\lvert v\rvert + t\,\eta +
+\mathit{tden}\,\eta / \lvert \mathit{den}\rvert$, with $\mathit{den} = y_0$ or $\sqrt{x_0}$. The
+oracle judges these claims as the others (`oracle/README.md`, "Division and square root").
 
 `Model.v`, `Statements.v` and `Audit.v` are the real model only. The full kernels and the
 constructors of the non-finite layer have no real-model statement and are not in them; a kernel of
@@ -220,6 +243,21 @@ t        = add(x0, y0)
   E an integer at most 0); the empty set gives a NaN. The cancellative subtraction of IEEE 1788:
   `ensures: interval_cancel zl zu x=xl,xu y=yl,yu tight=rounded`, bounds of one limb, X the
   minuend.
+- The quotients and the square root (stage S2; the operations `div` and `sqrt`, "The operations"
+  below): `requires: nonzero y` (a divisor: its value is not zero) and `requires: positive x` (a
+  radicand: its value is positive), both of the finite domain; `requires: format roots`
+  ($q_{\min} \le 2 - 2p$: the square root of every positive number of the format is a normal
+  number, true of every IEEE format with $q_{\max} \ge 1$; in both domains); a value with `/` and
+  `sqrt( )` (`x/y`, `x/a`, `a/y`, `sqrt(x)`); `error z R c=... k=2 t=1 tden=2 den=y0`, a bound with
+  the term $\mathit{tden}\,\eta / |\mathit{den}|$ more, `den` the leading limb of an input required
+  nonzero (and normalized if it has more limbs) or `sqrt(x0)`, the square root of the leading limb
+  of one required positive (`tden` and `den` go together); a full kernel with `lead=div` (which has
+  a `finite_when`: its core can overflow below the quotient's own overflow) or `lead=sqrt` (one
+  operand, no `finite_when`), whose statements are the variant of F1 to F5 for a quotient and a
+  square root (milestone1.md, "IEEE-like results"; the full kernel does not require nonzero or
+  positive, its statements test them); and `ieee_finite: always`, a core's IEEE-model finiteness
+  statement with no condition (`sqrt_2`). A full kernel of a quotient has the core's requirements
+  with canonical for normalized and without nonzero.
 - `guard_pending: a REASON`: an input of an entry kernel whose guard is not written yet (only
   `add_2_1`, whose guard changes the formal model of a proved kernel and lands with its proof).
 - The folds' stage (architecture.md, "Claims of Milestone 2"): `requires: count m` ($m = 0$ or
@@ -490,6 +528,8 @@ have two lengths and two radii (`interp.complete_conv`), and so does the compile
 | `fnma a b c` | RN(−ab + c) | `rnd (- (a * b) + c)` | `fma_rn(-a, b, c)` | `_mm256_fnmadd_pd` | `vfmsq(c, a, b)` |
 | `prod a b` | RN(ab + 0); RN(ab), the plain product, in constant evaluation | `rnd (a * b + 0)` | `fma_rn(a, b, 0.0)`; in a kernel `constexpr` by the rule of the product `__builtin_is_constant_evaluated() ? a * b : fma_rn(a, b, 0.0)` | `fmadd` with `setzero` | `vfmaq` with `+0.0` |
 | `muladd a b c` | RN(ab + c) or RN(RN(ab) + c), by `--muladd` | `if fuse_V then … else …` | `a * b + c` | `add(mul(a, b), c)` | `vaddq(vmulq(a, b), c)` |
+| `div a b` | RN(a / b): an exact integer quotient with a sticky bit, rounded once; IEEE's specials (x/±0 = ±∞ for x ≠ 0, 0/0 and ∞/∞ NaN, x/±∞ = ±0) | `rnd (a / b)` | `a / b` | `_mm256_div_pd` | `vdivq_f64` |
+| `sqrt a` | RN(√a): an exact integer square root with a sticky bit, rounded once; √(±0) = ±0, √+∞ = +∞, NaN below zero; refused in constant evaluation | `rnd (sqrt a)` | `sqrt_rn(a)` (below, "The square root") | `_mm256_sqrt_pd` | `vsqrtq_f64` |
 | `lt`, `le`, `eq` | IEEE comparisons | `Rlt_bool`, `Rle_bool`, `Req_bool` | `lt(a, b)` as `b > a`, `le(a, b)` as `b >= a` (MSVC's constant evaluator takes `<`, `<=` with a NaN for true), `==` | `_mm256_cmp_pd`, `_CMP_*_OQ` | `vcltq`, `vcleq`, `vceqq` |
 | `and`, `or`, `not` | on masks | `andb`, `orb`, `negb` | `&`, `\|`, `!` | `and`, `or`, `not_mask` | `vandq_u64`, `vorrq_u64`, `not_mask` |
 | `select m a b` | a if m else b | `if m then a else b` | `m ? a : b` | `_mm256_blendv_pd(b, a, m)` | `vbslq(m, a, b)` |
@@ -505,6 +545,61 @@ have two lengths and two radii (`interp.complete_conv`), and so does the compile
 | `add_ru a b`, `mul_ru a b` | RU(a + b), RU(ab): rounded toward +∞ in the format with overflow (`interp.rnd_up`) | `add_ru a b`, `mul_ru a b` of `UpwardModel.v`: `Bplus`, `Bmult` with `mode_UP` | the upward family only: the design page, "The printers" | the same | the same |
 | `unord a b` | a or b is a NaN | `unord a b`: `orb (is_nan a) (is_nan b)` | the same | the same | the same |
 | `max_nl a b` | MAXPD's `a > b ? a : b` (`--max sel`, the default) or FMAXNM's on quiet NaNs (`--max nm`) | `max_nl a b`, a variable of the section, with the hypothesis `max_nl_ok` | the same | the same | the same |
+
+Neither `div` nor `sqrt` is fused or contractible: each is one operation of IEEE 754 rounded once,
+nothing is folded into it, and the object-code check counts neither (below, "The counts of the
+object-code check"). The interpreter computes both exactly (`interp.div`, `interp.sqrt`: a
+quotient or an integer square root with `p + 2` bits or more, and whether a remainder is left,
+then `rnd` once), so that double rounding cannot happen; `gen/tests/hwfloat.py` checks them
+against the machine's double and float.
+
+### The square root
+
+`sqrt_rn` (`prelude.hpp`, double and float) is the correctly rounded square root, one instruction
+with no branch and no call, chosen per compiler and target by measurement (2026-12, the compilers
+of CI: GCC 13 and Clang 18 on x86-64 Linux, Apple clang 21 and GCC 16 on arm64 macOS, Clang 18 for
+AArch64 Linux, clang-cl 18 and MSVC 19.52 for x64; GCC and Clang each in 54 settings: `-O0`,
+`-O2`, `-O3` by the default, `-fmath-errno` and `-fno-math-errno`, by `-ffp-contract=off`, `on`,
+`fast`, with and without `-frounding-math`; MSVC at `/O2` and `/Od` by `/fp:precise`, `contract`
+and `strict`; the object code disassembled):
+
+- `std::sqrt` and `__builtin_sqrt` are not it. Where the library sets `errno` (`-fmath-errno`, the
+  default of GCC on every target, of Clang on Linux and of clang-cl; MSVC's `/fp:precise`) they
+  compile to the instruction, a comparison and a branch to the library's `sqrt` for a negative
+  operand (GCC 13 at `-O2`: `vucomisd`, `ja`, `vsqrtsd`, and `jmp sqrt`; Clang 18 a conditional
+  tail call `jb sqrt`; GCC 16 on arm64 `fcmp`, `b.pl`, `b _sqrt`); at `-O0`, under
+  `-frounding-math` and with MSVC's `/fp:strict` a plain call of the library (GCC calls it at `-O0`
+  even under `-fno-math-errno`). A call outside the object fails the object-code check, and the
+  library's square root is a function whose rounding nothing here controls. Only Apple clang, whose
+  default keeps no `errno`, gives the instruction alone, and not at `-O0` for float.
+- What gives the instruction alone in every setting: with MSVC `_mm_sqrt_sd` and `_mm_sqrt_ss`
+  (`<immintrin.h>`, which the prelude includes for MSVC already; at `/Od`, where MSVC inlines no
+  `__forceinline`, a call of `sqrt_rn` inside the object, as for `fma_rn`); with Clang (18, Apple
+  clang 21, clang-cl 18, x86-64 and AArch64) `__builtin_elementwise_sqrt`, which keeps no `errno`
+  whatever the options, and which GCC does not have; with GCC on x86-64 `__builtin_ia32_sqrtsd`
+  and `__builtin_ia32_sqrtss`, and on AArch64 `__builtin_aarch64_sqrtdf` and
+  `__builtin_aarch64_sqrtv2sf`, the builtins of GCC's own `<arm_neon.h>` (`vsqrt_f64`,
+  `vsqrt_f32`), with no header. The prelude uses these; a Clang without
+  `__builtin_elementwise_sqrt` takes `__builtin_sqrt`, and another compiler or target is a
+  compile error, never a silent call. GCC's AArch64 builtins were measured with GCC 16 only.
+- Values: 13 special operands per type (±0, ±∞, NaN, −1, a negative subnormal, the smallest
+  subnormal, the largest number, 1 + 2u, 2 and 4) and 10^6 random operands per type gave the same
+  bits from every spelling on every platform that ran them (all above but the AArch64 Linux and
+  clang-cl objects, only compiled), equal to Python's correctly rounded `math.sqrt`, NaN payloads
+  included.
+- Cost: no header for GCC and Clang; `<cmath>` would add 6 000 to 25 000 lines to every
+  translation unit, `<arm_neon.h>` 16 000 to 29 000.
+- The printed prelude with MSVC 19.52 (x64, `/W4 /WX /arch:AVX2`, at `/O2` under `/fp:precise`,
+  `/fp:contract` and `/fp:strict`, and at `/Od`): `gen/tests/runner.cpp` with `scalar.hpp` compiles
+  without a warning, and the ten kernels of the quotients and the square root, on 123 184 lines
+  (random, edge and non-finite operands, both types), give the interpreter's bits in all four.
+
+The square root is not evaluated at compile time: `std::sqrt` is not `constexpr` in C++20, and none
+of these spellings is a constant expression. A kernel with a `sqrt` is therefore not `constexpr`,
+and the generator says so (`cpp.not_constexpr_reason`: "it has a square root"); `interp --ce`
+refuses to run one, and in a constant-evaluation variant the operation is refused. No kernel with
+a `div` is `constexpr` either for now: the quotients' cores use `fma` (`DWTimesFP3`), with no
+variant.
 
 A mask is a `bool` in Rocq and in scalar C++, a lane mask (every bit of a lane set or clear) in
 the packed code: `__m256d`/`__m256` for AVX2, `uint64x2_t`/`uint32x4_t` for NEON. In the line
@@ -635,8 +730,11 @@ rule:
    with its calls inlined, through copies): GCC 13 writes `a + a` as `a * 2` and contracts it into
    the addition that follows under `-ffp-contract=fast`; a doubling is `prod(a, const up(2))`.
 3. R2: no output is the result of a `muladd`, or an input (an input is returned through `copy`).
+   A quotient and a square root may be outputs: each is one rounding, which no compiler fuses
+   with what follows.
 4. The non-finite cone: every limb value reaches output limb 0 through operations that keep a
-   non-finite operand non-finite (not `select`, `succ`, `pred` or comparisons), unless it is
+   non-finite operand non-finite (not `select`, `succ`, `pred` or comparisons; `sqrt` does; `div`
+   only through its dividend, since a number over an infinity is a zero), unless it is
    computed from output limb 0. A kernel that cannot comply declares `cone_exempt:` with the
    reason and what stands in for the check (`two_prod_dekker`; in the second wave, every kernel
    that selects, steps to a neighbor, returns a mask, or computes a radius; `add_4_4` and
@@ -679,7 +777,12 @@ rule:
    compiler that sees the other factor to be 1 rewrites `fma(x, 1, s)` as `x + s` and fuses the
    program's product into it. A factor of `prod`, `fma(a, b, +0)`, is accepted: its fusion is the
    product's own rounding (docs/developer/architecture.md, "R3", the factors of a fused
-   operation).
+   operation). A quotient and a square root end what R3 follows: `div` and `sqrt` round once and
+   nothing is fused into them (there is no fused division, nor a contraction of one), so a value
+   of the program may be a dividend, a divisor or a radicand, and what they compute is not the
+   program's value. The divisor of a quotient may still be a factor elsewhere: `div_2_1`'s divisor
+   is a factor of two_prod's `fms`, so its entry form `div_2_1_entry` guards it first, as
+   `mul_2_1_entry` does.
 7. No value is the negation of the result of a fused operation (`fma`, `fms`, `fnma`, `prod`),
    callees inlined: `sub_down_1(x, d)` and `sub_up_1(x, d)` negate `d`. Nor is it the negation of a
    `select` one of whose arms is such a result (or a `select` or `copy` of one, through any number
@@ -860,6 +963,23 @@ statement uses too is `Model.v`'s, under one name: the doubling of `ball_from_in
   the bound of `dot` for its own number of terms; the compiled `F_seq` bit for bit against the
   interpreter on every pair of lengths up to 5 and random ones; the line protocol with two lengths;
   `conv_terms` of the model against its definition; the printers.
+- the quotients and the square root (stage S2), in the suites above: `div` and `sqrt` in the
+  interpreter on every pair (every operand) of the toy formats against the exact value rounded by
+  enumeration, IEEE's special values, ties both ways, gradual underflow and overflow, and random bit
+  patterns of `binary64` and `binary32` against the host's (`test_interp.py`); the test kernel
+  `ops_divsqrt` through every compiled runner against the interpreter (`test_cxx.py`); the claims of
+  the cores in exact arithmetic (`test_statements.py`: the term $\mathit{tden}\,\eta/|\mathit{den}|$,
+  a square root bracketed by integer square roots, the requirements nonzero, positive and format
+  roots, on the formats of `FORMATS` that meet them and on `ROOT_FORMATS` of precision 6 to 8); the
+  full kernels on every special operand of formats of the IEEE shape that meet format roots, the
+  divisor's zeros among them, by the variant of F1 to F5 (`test_nonfinite.py`); the rules
+  (`test_rules.DivSqrt`: a divisor that only divides is outside the cone, a doubling refused, the
+  divisor of an entry kernel's `fms` refused unguarded, a quotient of a program value accepted as an
+  addend, the requirements, `tden` and `den`, `lead=div` and `lead=sqrt`, no variant for a kernel
+  with a square root); `tiny_den` and `denominator` of `bounds.hpp` (`test_library.py`); the
+  instructions `div*`, `vdiv*`, `fdiv`, `sqrt*`, `vsqrt*`, `fsqrt` counted as neither kind and the
+  library's `sqrt` refused as a call outside the object (`tests/objcode/test_objcode.py`); the
+  IEEE-model statements (`test_ieee.py`).
 
 - the round-up interval (`test_upward.py`): the family and its descriptions, each listing the
   design page's statement for statement and each carrying the mark; a refusal of each rule U1 to U7

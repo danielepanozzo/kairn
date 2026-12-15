@@ -13031,6 +13031,430 @@ KAIRN_GEN_FORCEINLINE void ceil_2(float32x4_t x0, float32x4_t x1, float32x4_t& z
     z1_out = z1;
 }
 
+// div_2_2(x = (x0, x1), y = (y0, y1)) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void div_2_2(float64x2_t x0, float64x2_t x1, float64x2_t y0, float64x2_t y1, float64x2_t& z0_out, float64x2_t& z1_out) noexcept {
+    const float64x2_t th = vdivq_f64(x0, y0);
+    // (rh, rl) = mul_2_1(y0, y1, th)
+    // (rh_ch, rh_cl1) = two_prod(y0, th)
+    const float64x2_t rh_ch = vfmaq_f64(vdupq_n_f64(0.0), y0, th);
+    const float64x2_t rh_cl1 = vfmaq_f64(vnegq_f64(rh_ch), y0, th);
+    const float64x2_t rh_cl3 = vfmaq_f64(rh_cl1, y1, th);
+    // (rh, rl) = fast_two_sum(rh_ch, rh_cl3)
+    const float64x2_t rh = vaddq_f64(rh_ch, rh_cl3);
+    const float64x2_t rh_z = vsubq_f64(rh, rh_ch);
+    const float64x2_t rl = vsubq_f64(rh_cl3, rh_z);
+    const float64x2_t ph = vsubq_f64(x0, rh);
+    const float64x2_t dl = vsubq_f64(x1, rl);
+    const float64x2_t d = vaddq_f64(ph, dl);
+    const float64x2_t tl = vdivq_f64(d, y0);
+    // (z0, z1) = fast_two_sum(th, tl)
+    const float64x2_t z0 = vaddq_f64(th, tl);
+    const float64x2_t z0_z = vsubq_f64(z0, th);
+    const float64x2_t z1 = vsubq_f64(tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_2(float32x4_t x0, float32x4_t x1, float32x4_t y0, float32x4_t y1, float32x4_t& z0_out, float32x4_t& z1_out) noexcept {
+    const float32x4_t th = vdivq_f32(x0, y0);
+    // (rh, rl) = mul_2_1(y0, y1, th)
+    // (rh_ch, rh_cl1) = two_prod(y0, th)
+    const float32x4_t rh_ch = vfmaq_f32(vdupq_n_f32(0.0f), y0, th);
+    const float32x4_t rh_cl1 = vfmaq_f32(vnegq_f32(rh_ch), y0, th);
+    const float32x4_t rh_cl3 = vfmaq_f32(rh_cl1, y1, th);
+    // (rh, rl) = fast_two_sum(rh_ch, rh_cl3)
+    const float32x4_t rh = vaddq_f32(rh_ch, rh_cl3);
+    const float32x4_t rh_z = vsubq_f32(rh, rh_ch);
+    const float32x4_t rl = vsubq_f32(rh_cl3, rh_z);
+    const float32x4_t ph = vsubq_f32(x0, rh);
+    const float32x4_t dl = vsubq_f32(x1, rl);
+    const float32x4_t d = vaddq_f32(ph, dl);
+    const float32x4_t tl = vdivq_f32(d, y0);
+    // (z0, z1) = fast_two_sum(th, tl)
+    const float32x4_t z0 = vaddq_f32(th, tl);
+    const float32x4_t z0_z = vsubq_f32(z0, th);
+    const float32x4_t z1 = vsubq_f32(tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_1_2(a, y = (y0, y1)) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void div_1_2(float64x2_t a, float64x2_t y0, float64x2_t y1, float64x2_t& z0_out, float64x2_t& z1_out) noexcept {
+    const float64x2_t ga = vaddq_f64(a, vdupq_n_f64(0.0));
+    // (z0, z1) = div_2_2(ga, 0, y0, y1)
+    const float64x2_t z0_th = vdivq_f64(ga, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const float64x2_t z0_rh_ch = vfmaq_f64(vdupq_n_f64(0.0), y0, z0_th);
+    const float64x2_t z0_rh_cl1 = vfmaq_f64(vnegq_f64(z0_rh_ch), y0, z0_th);
+    const float64x2_t z0_rh_cl3 = vfmaq_f64(z0_rh_cl1, y1, z0_th);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const float64x2_t z0_rh = vaddq_f64(z0_rh_ch, z0_rh_cl3);
+    const float64x2_t z0_rh_z = vsubq_f64(z0_rh, z0_rh_ch);
+    const float64x2_t z0_rl = vsubq_f64(z0_rh_cl3, z0_rh_z);
+    const float64x2_t z0_ph = vsubq_f64(ga, z0_rh);
+    const float64x2_t z0_dl = vsubq_f64(vdupq_n_f64(0.0), z0_rl);
+    const float64x2_t z0_d = vaddq_f64(z0_ph, z0_dl);
+    const float64x2_t z0_tl = vdivq_f64(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float64x2_t z0 = vaddq_f64(z0_th, z0_tl);
+    const float64x2_t z0_z = vsubq_f64(z0, z0_th);
+    const float64x2_t z1 = vsubq_f64(z0_tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_1_2(float32x4_t a, float32x4_t y0, float32x4_t y1, float32x4_t& z0_out, float32x4_t& z1_out) noexcept {
+    const float32x4_t ga = vaddq_f32(a, vdupq_n_f32(0.0f));
+    // (z0, z1) = div_2_2(ga, 0, y0, y1)
+    const float32x4_t z0_th = vdivq_f32(ga, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const float32x4_t z0_rh_ch = vfmaq_f32(vdupq_n_f32(0.0f), y0, z0_th);
+    const float32x4_t z0_rh_cl1 = vfmaq_f32(vnegq_f32(z0_rh_ch), y0, z0_th);
+    const float32x4_t z0_rh_cl3 = vfmaq_f32(z0_rh_cl1, y1, z0_th);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const float32x4_t z0_rh = vaddq_f32(z0_rh_ch, z0_rh_cl3);
+    const float32x4_t z0_rh_z = vsubq_f32(z0_rh, z0_rh_ch);
+    const float32x4_t z0_rl = vsubq_f32(z0_rh_cl3, z0_rh_z);
+    const float32x4_t z0_ph = vsubq_f32(ga, z0_rh);
+    const float32x4_t z0_dl = vsubq_f32(vdupq_n_f32(0.0f), z0_rl);
+    const float32x4_t z0_d = vaddq_f32(z0_ph, z0_dl);
+    const float32x4_t z0_tl = vdivq_f32(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float32x4_t z0 = vaddq_f32(z0_th, z0_tl);
+    const float32x4_t z0_z = vsubq_f32(z0, z0_th);
+    const float32x4_t z1 = vsubq_f32(z0_tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_1_2_full(a, y = (y0, y1)) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void div_1_2_full(float64x2_t a, float64x2_t y0, float64x2_t y1, float64x2_t& w0_out, float64x2_t& w1_out) noexcept {
+    // (z0, z1) = div_1_2(a, y0, y1)
+    const float64x2_t z0_ga = vaddq_f64(a, vdupq_n_f64(0.0));
+    // (z0, z1) = div_2_2(z0_ga, 0, y0, y1)
+    const float64x2_t z0_th = vdivq_f64(z0_ga, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const float64x2_t z0_rh_ch = vfmaq_f64(vdupq_n_f64(0.0), y0, z0_th);
+    const float64x2_t z0_rh_cl1 = vfmaq_f64(vnegq_f64(z0_rh_ch), y0, z0_th);
+    const float64x2_t z0_rh_cl3 = vfmaq_f64(z0_rh_cl1, y1, z0_th);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const float64x2_t z0_rh = vaddq_f64(z0_rh_ch, z0_rh_cl3);
+    const float64x2_t z0_rh_z = vsubq_f64(z0_rh, z0_rh_ch);
+    const float64x2_t z0_rl = vsubq_f64(z0_rh_cl3, z0_rh_z);
+    const float64x2_t z0_ph = vsubq_f64(z0_ga, z0_rh);
+    const float64x2_t z0_dl = vsubq_f64(vdupq_n_f64(0.0), z0_rl);
+    const float64x2_t z0_d = vaddq_f64(z0_ph, z0_dl);
+    const float64x2_t z0_tl = vdivq_f64(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float64x2_t z0 = vaddq_f64(z0_th, z0_tl);
+    const float64x2_t z0_z = vsubq_f64(z0, z0_th);
+    const float64x2_t z1 = vsubq_f64(z0_tl, z0_z);
+    const float64x2_t t = vdivq_f64(a, y0);
+    const float64x2_t az = vabsq_f64(z0);
+    const uint64x2_t f = vcltq_f64(az, vdupq_n_f64(std::numeric_limits<double>::infinity()));
+    const float64x2_t r0 = vmulq_f64(t, vdupq_n_f64(std::numeric_limits<double>::infinity()));
+    const uint64x2_t tz = vceqq_f64(t, vdupq_n_f64(0.0));
+    const float64x2_t s0 = vbslq_f64(tz, t, r0);
+    const uint64x2_t n = vceqq_f64(s0, s0);
+    const float64x2_t s1 = vbslq_f64(n, vdupq_n_f64(0.0), s0);
+    const float64x2_t w0 = vbslq_f64(f, z0, s0);
+    const float64x2_t w1 = vbslq_f64(f, z1, s1);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void div_1_2_full(float32x4_t a, float32x4_t y0, float32x4_t y1, float32x4_t& w0_out, float32x4_t& w1_out) noexcept {
+    // (z0, z1) = div_1_2(a, y0, y1)
+    const float32x4_t z0_ga = vaddq_f32(a, vdupq_n_f32(0.0f));
+    // (z0, z1) = div_2_2(z0_ga, 0, y0, y1)
+    const float32x4_t z0_th = vdivq_f32(z0_ga, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const float32x4_t z0_rh_ch = vfmaq_f32(vdupq_n_f32(0.0f), y0, z0_th);
+    const float32x4_t z0_rh_cl1 = vfmaq_f32(vnegq_f32(z0_rh_ch), y0, z0_th);
+    const float32x4_t z0_rh_cl3 = vfmaq_f32(z0_rh_cl1, y1, z0_th);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const float32x4_t z0_rh = vaddq_f32(z0_rh_ch, z0_rh_cl3);
+    const float32x4_t z0_rh_z = vsubq_f32(z0_rh, z0_rh_ch);
+    const float32x4_t z0_rl = vsubq_f32(z0_rh_cl3, z0_rh_z);
+    const float32x4_t z0_ph = vsubq_f32(z0_ga, z0_rh);
+    const float32x4_t z0_dl = vsubq_f32(vdupq_n_f32(0.0f), z0_rl);
+    const float32x4_t z0_d = vaddq_f32(z0_ph, z0_dl);
+    const float32x4_t z0_tl = vdivq_f32(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float32x4_t z0 = vaddq_f32(z0_th, z0_tl);
+    const float32x4_t z0_z = vsubq_f32(z0, z0_th);
+    const float32x4_t z1 = vsubq_f32(z0_tl, z0_z);
+    const float32x4_t t = vdivq_f32(a, y0);
+    const float32x4_t az = vabsq_f32(z0);
+    const uint32x4_t f = vcltq_f32(az, vdupq_n_f32(std::numeric_limits<float>::infinity()));
+    const float32x4_t r0 = vmulq_f32(t, vdupq_n_f32(std::numeric_limits<float>::infinity()));
+    const uint32x4_t tz = vceqq_f32(t, vdupq_n_f32(0.0f));
+    const float32x4_t s0 = vbslq_f32(tz, t, r0);
+    const uint32x4_t n = vceqq_f32(s0, s0);
+    const float32x4_t s1 = vbslq_f32(n, vdupq_n_f32(0.0f), s0);
+    const float32x4_t w0 = vbslq_f32(f, z0, s0);
+    const float32x4_t w1 = vbslq_f32(f, z1, s1);
+    w0_out = w0;
+    w1_out = w1;
+}
+
+// div_2_1(x = (x0, x1), a) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void div_2_1(float64x2_t x0, float64x2_t x1, float64x2_t a, float64x2_t& z0_out, float64x2_t& z1_out) noexcept {
+    const float64x2_t th = vdivq_f64(x0, a);
+    // (ph, pl) = two_prod(th, a)
+    const float64x2_t ph = vfmaq_f64(vdupq_n_f64(0.0), th, a);
+    const float64x2_t pl = vfmaq_f64(vnegq_f64(ph), th, a);
+    const float64x2_t dh = vsubq_f64(x0, ph);
+    const float64x2_t dt = vsubq_f64(dh, pl);
+    const float64x2_t d = vaddq_f64(dt, x1);
+    const float64x2_t tl = vdivq_f64(d, a);
+    // (z0, z1) = fast_two_sum(th, tl)
+    const float64x2_t z0 = vaddq_f64(th, tl);
+    const float64x2_t z0_z = vsubq_f64(z0, th);
+    const float64x2_t z1 = vsubq_f64(tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1(float32x4_t x0, float32x4_t x1, float32x4_t a, float32x4_t& z0_out, float32x4_t& z1_out) noexcept {
+    const float32x4_t th = vdivq_f32(x0, a);
+    // (ph, pl) = two_prod(th, a)
+    const float32x4_t ph = vfmaq_f32(vdupq_n_f32(0.0f), th, a);
+    const float32x4_t pl = vfmaq_f32(vnegq_f32(ph), th, a);
+    const float32x4_t dh = vsubq_f32(x0, ph);
+    const float32x4_t dt = vsubq_f32(dh, pl);
+    const float32x4_t d = vaddq_f32(dt, x1);
+    const float32x4_t tl = vdivq_f32(d, a);
+    // (z0, z1) = fast_two_sum(th, tl)
+    const float32x4_t z0 = vaddq_f32(th, tl);
+    const float32x4_t z0_z = vsubq_f32(z0, th);
+    const float32x4_t z1 = vsubq_f32(tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_2_1_entry(x = (x0, x1), a) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void div_2_1_entry(float64x2_t x0, float64x2_t x1, float64x2_t a, float64x2_t& z0_out, float64x2_t& z1_out) noexcept {
+    const float64x2_t ga = vaddq_f64(a, vdupq_n_f64(0.0));
+    // (z0, z1) = div_2_1(x0, x1, ga)
+    const float64x2_t z0_th = vdivq_f64(x0, ga);
+    // (z0_ph, z0_pl) = two_prod(z0_th, ga)
+    const float64x2_t z0_ph = vfmaq_f64(vdupq_n_f64(0.0), z0_th, ga);
+    const float64x2_t z0_pl = vfmaq_f64(vnegq_f64(z0_ph), z0_th, ga);
+    const float64x2_t z0_dh = vsubq_f64(x0, z0_ph);
+    const float64x2_t z0_dt = vsubq_f64(z0_dh, z0_pl);
+    const float64x2_t z0_d = vaddq_f64(z0_dt, x1);
+    const float64x2_t z0_tl = vdivq_f64(z0_d, ga);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float64x2_t z0 = vaddq_f64(z0_th, z0_tl);
+    const float64x2_t z0_z = vsubq_f64(z0, z0_th);
+    const float64x2_t z1 = vsubq_f64(z0_tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1_entry(float32x4_t x0, float32x4_t x1, float32x4_t a, float32x4_t& z0_out, float32x4_t& z1_out) noexcept {
+    const float32x4_t ga = vaddq_f32(a, vdupq_n_f32(0.0f));
+    // (z0, z1) = div_2_1(x0, x1, ga)
+    const float32x4_t z0_th = vdivq_f32(x0, ga);
+    // (z0_ph, z0_pl) = two_prod(z0_th, ga)
+    const float32x4_t z0_ph = vfmaq_f32(vdupq_n_f32(0.0f), z0_th, ga);
+    const float32x4_t z0_pl = vfmaq_f32(vnegq_f32(z0_ph), z0_th, ga);
+    const float32x4_t z0_dh = vsubq_f32(x0, z0_ph);
+    const float32x4_t z0_dt = vsubq_f32(z0_dh, z0_pl);
+    const float32x4_t z0_d = vaddq_f32(z0_dt, x1);
+    const float32x4_t z0_tl = vdivq_f32(z0_d, ga);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float32x4_t z0 = vaddq_f32(z0_th, z0_tl);
+    const float32x4_t z0_z = vsubq_f32(z0, z0_th);
+    const float32x4_t z1 = vsubq_f32(z0_tl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_2_1_full(x = (x0, x1), a) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void div_2_1_full(float64x2_t x0, float64x2_t x1, float64x2_t a, float64x2_t& w0_out, float64x2_t& w1_out) noexcept {
+    // (z0, z1) = div_2_1(x0, x1, a)
+    const float64x2_t z0_th = vdivq_f64(x0, a);
+    // (z0_ph, z0_pl) = two_prod(z0_th, a)
+    const float64x2_t z0_ph = vfmaq_f64(vdupq_n_f64(0.0), z0_th, a);
+    const float64x2_t z0_pl = vfmaq_f64(vnegq_f64(z0_ph), z0_th, a);
+    const float64x2_t z0_dh = vsubq_f64(x0, z0_ph);
+    const float64x2_t z0_dt = vsubq_f64(z0_dh, z0_pl);
+    const float64x2_t z0_d = vaddq_f64(z0_dt, x1);
+    const float64x2_t z0_tl = vdivq_f64(z0_d, a);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float64x2_t z0 = vaddq_f64(z0_th, z0_tl);
+    const float64x2_t z0_z = vsubq_f64(z0, z0_th);
+    const float64x2_t z1 = vsubq_f64(z0_tl, z0_z);
+    const float64x2_t t = vdivq_f64(x0, a);
+    const float64x2_t az = vabsq_f64(z0);
+    const uint64x2_t f = vcltq_f64(az, vdupq_n_f64(std::numeric_limits<double>::infinity()));
+    const float64x2_t r0 = vmulq_f64(t, vdupq_n_f64(std::numeric_limits<double>::infinity()));
+    const uint64x2_t tz = vceqq_f64(t, vdupq_n_f64(0.0));
+    const float64x2_t s0 = vbslq_f64(tz, t, r0);
+    const uint64x2_t n = vceqq_f64(s0, s0);
+    const float64x2_t s1 = vbslq_f64(n, vdupq_n_f64(0.0), s0);
+    const float64x2_t w0 = vbslq_f64(f, z0, s0);
+    const float64x2_t w1 = vbslq_f64(f, z1, s1);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1_full(float32x4_t x0, float32x4_t x1, float32x4_t a, float32x4_t& w0_out, float32x4_t& w1_out) noexcept {
+    // (z0, z1) = div_2_1(x0, x1, a)
+    const float32x4_t z0_th = vdivq_f32(x0, a);
+    // (z0_ph, z0_pl) = two_prod(z0_th, a)
+    const float32x4_t z0_ph = vfmaq_f32(vdupq_n_f32(0.0f), z0_th, a);
+    const float32x4_t z0_pl = vfmaq_f32(vnegq_f32(z0_ph), z0_th, a);
+    const float32x4_t z0_dh = vsubq_f32(x0, z0_ph);
+    const float32x4_t z0_dt = vsubq_f32(z0_dh, z0_pl);
+    const float32x4_t z0_d = vaddq_f32(z0_dt, x1);
+    const float32x4_t z0_tl = vdivq_f32(z0_d, a);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float32x4_t z0 = vaddq_f32(z0_th, z0_tl);
+    const float32x4_t z0_z = vsubq_f32(z0, z0_th);
+    const float32x4_t z1 = vsubq_f32(z0_tl, z0_z);
+    const float32x4_t t = vdivq_f32(x0, a);
+    const float32x4_t az = vabsq_f32(z0);
+    const uint32x4_t f = vcltq_f32(az, vdupq_n_f32(std::numeric_limits<float>::infinity()));
+    const float32x4_t r0 = vmulq_f32(t, vdupq_n_f32(std::numeric_limits<float>::infinity()));
+    const uint32x4_t tz = vceqq_f32(t, vdupq_n_f32(0.0f));
+    const float32x4_t s0 = vbslq_f32(tz, t, r0);
+    const uint32x4_t n = vceqq_f32(s0, s0);
+    const float32x4_t s1 = vbslq_f32(n, vdupq_n_f32(0.0f), s0);
+    const float32x4_t w0 = vbslq_f32(f, z0, s0);
+    const float32x4_t w1 = vbslq_f32(f, z1, s1);
+    w0_out = w0;
+    w1_out = w1;
+}
+
+// div_2_1_full_entry(x = (x0, x1), a) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void div_2_1_full_entry(float64x2_t x0, float64x2_t x1, float64x2_t a, float64x2_t& w0_out, float64x2_t& w1_out) noexcept {
+    // (z0, z1) = div_2_1_entry(x0, x1, a)
+    const float64x2_t z0_ga = vaddq_f64(a, vdupq_n_f64(0.0));
+    // (z0, z1) = div_2_1(x0, x1, z0_ga)
+    const float64x2_t z0_th = vdivq_f64(x0, z0_ga);
+    // (z0_ph, z0_pl) = two_prod(z0_th, z0_ga)
+    const float64x2_t z0_ph = vfmaq_f64(vdupq_n_f64(0.0), z0_th, z0_ga);
+    const float64x2_t z0_pl = vfmaq_f64(vnegq_f64(z0_ph), z0_th, z0_ga);
+    const float64x2_t z0_dh = vsubq_f64(x0, z0_ph);
+    const float64x2_t z0_dt = vsubq_f64(z0_dh, z0_pl);
+    const float64x2_t z0_d = vaddq_f64(z0_dt, x1);
+    const float64x2_t z0_tl = vdivq_f64(z0_d, z0_ga);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float64x2_t z0 = vaddq_f64(z0_th, z0_tl);
+    const float64x2_t z0_z = vsubq_f64(z0, z0_th);
+    const float64x2_t z1 = vsubq_f64(z0_tl, z0_z);
+    const float64x2_t t = vdivq_f64(x0, a);
+    const float64x2_t az = vabsq_f64(z0);
+    const uint64x2_t f = vcltq_f64(az, vdupq_n_f64(std::numeric_limits<double>::infinity()));
+    const float64x2_t r0 = vmulq_f64(t, vdupq_n_f64(std::numeric_limits<double>::infinity()));
+    const uint64x2_t tz = vceqq_f64(t, vdupq_n_f64(0.0));
+    const float64x2_t s0 = vbslq_f64(tz, t, r0);
+    const uint64x2_t n = vceqq_f64(s0, s0);
+    const float64x2_t s1 = vbslq_f64(n, vdupq_n_f64(0.0), s0);
+    const float64x2_t w0 = vbslq_f64(f, z0, s0);
+    const float64x2_t w1 = vbslq_f64(f, z1, s1);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1_full_entry(float32x4_t x0, float32x4_t x1, float32x4_t a, float32x4_t& w0_out, float32x4_t& w1_out) noexcept {
+    // (z0, z1) = div_2_1_entry(x0, x1, a)
+    const float32x4_t z0_ga = vaddq_f32(a, vdupq_n_f32(0.0f));
+    // (z0, z1) = div_2_1(x0, x1, z0_ga)
+    const float32x4_t z0_th = vdivq_f32(x0, z0_ga);
+    // (z0_ph, z0_pl) = two_prod(z0_th, z0_ga)
+    const float32x4_t z0_ph = vfmaq_f32(vdupq_n_f32(0.0f), z0_th, z0_ga);
+    const float32x4_t z0_pl = vfmaq_f32(vnegq_f32(z0_ph), z0_th, z0_ga);
+    const float32x4_t z0_dh = vsubq_f32(x0, z0_ph);
+    const float32x4_t z0_dt = vsubq_f32(z0_dh, z0_pl);
+    const float32x4_t z0_d = vaddq_f32(z0_dt, x1);
+    const float32x4_t z0_tl = vdivq_f32(z0_d, z0_ga);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float32x4_t z0 = vaddq_f32(z0_th, z0_tl);
+    const float32x4_t z0_z = vsubq_f32(z0, z0_th);
+    const float32x4_t z1 = vsubq_f32(z0_tl, z0_z);
+    const float32x4_t t = vdivq_f32(x0, a);
+    const float32x4_t az = vabsq_f32(z0);
+    const uint32x4_t f = vcltq_f32(az, vdupq_n_f32(std::numeric_limits<float>::infinity()));
+    const float32x4_t r0 = vmulq_f32(t, vdupq_n_f32(std::numeric_limits<float>::infinity()));
+    const uint32x4_t tz = vceqq_f32(t, vdupq_n_f32(0.0f));
+    const float32x4_t s0 = vbslq_f32(tz, t, r0);
+    const uint32x4_t n = vceqq_f32(s0, s0);
+    const float32x4_t s1 = vbslq_f32(n, vdupq_n_f32(0.0f), s0);
+    const float32x4_t w0 = vbslq_f32(f, z0, s0);
+    const float32x4_t w1 = vbslq_f32(f, z1, s1);
+    w0_out = w0;
+    w1_out = w1;
+}
+
+// div_2_2_full(x = (x0, x1), y = (y0, y1)) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void div_2_2_full(float64x2_t x0, float64x2_t x1, float64x2_t y0, float64x2_t y1, float64x2_t& w0_out, float64x2_t& w1_out) noexcept {
+    // (z0, z1) = div_2_2(x0, x1, y0, y1)
+    const float64x2_t z0_th = vdivq_f64(x0, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const float64x2_t z0_rh_ch = vfmaq_f64(vdupq_n_f64(0.0), y0, z0_th);
+    const float64x2_t z0_rh_cl1 = vfmaq_f64(vnegq_f64(z0_rh_ch), y0, z0_th);
+    const float64x2_t z0_rh_cl3 = vfmaq_f64(z0_rh_cl1, y1, z0_th);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const float64x2_t z0_rh = vaddq_f64(z0_rh_ch, z0_rh_cl3);
+    const float64x2_t z0_rh_z = vsubq_f64(z0_rh, z0_rh_ch);
+    const float64x2_t z0_rl = vsubq_f64(z0_rh_cl3, z0_rh_z);
+    const float64x2_t z0_ph = vsubq_f64(x0, z0_rh);
+    const float64x2_t z0_dl = vsubq_f64(x1, z0_rl);
+    const float64x2_t z0_d = vaddq_f64(z0_ph, z0_dl);
+    const float64x2_t z0_tl = vdivq_f64(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float64x2_t z0 = vaddq_f64(z0_th, z0_tl);
+    const float64x2_t z0_z = vsubq_f64(z0, z0_th);
+    const float64x2_t z1 = vsubq_f64(z0_tl, z0_z);
+    const float64x2_t t = vdivq_f64(x0, y0);
+    const float64x2_t az = vabsq_f64(z0);
+    const uint64x2_t f = vcltq_f64(az, vdupq_n_f64(std::numeric_limits<double>::infinity()));
+    const float64x2_t r0 = vmulq_f64(t, vdupq_n_f64(std::numeric_limits<double>::infinity()));
+    const uint64x2_t tz = vceqq_f64(t, vdupq_n_f64(0.0));
+    const float64x2_t s0 = vbslq_f64(tz, t, r0);
+    const uint64x2_t n = vceqq_f64(s0, s0);
+    const float64x2_t s1 = vbslq_f64(n, vdupq_n_f64(0.0), s0);
+    const float64x2_t w0 = vbslq_f64(f, z0, s0);
+    const float64x2_t w1 = vbslq_f64(f, z1, s1);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_2_full(float32x4_t x0, float32x4_t x1, float32x4_t y0, float32x4_t y1, float32x4_t& w0_out, float32x4_t& w1_out) noexcept {
+    // (z0, z1) = div_2_2(x0, x1, y0, y1)
+    const float32x4_t z0_th = vdivq_f32(x0, y0);
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const float32x4_t z0_rh_ch = vfmaq_f32(vdupq_n_f32(0.0f), y0, z0_th);
+    const float32x4_t z0_rh_cl1 = vfmaq_f32(vnegq_f32(z0_rh_ch), y0, z0_th);
+    const float32x4_t z0_rh_cl3 = vfmaq_f32(z0_rh_cl1, y1, z0_th);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const float32x4_t z0_rh = vaddq_f32(z0_rh_ch, z0_rh_cl3);
+    const float32x4_t z0_rh_z = vsubq_f32(z0_rh, z0_rh_ch);
+    const float32x4_t z0_rl = vsubq_f32(z0_rh_cl3, z0_rh_z);
+    const float32x4_t z0_ph = vsubq_f32(x0, z0_rh);
+    const float32x4_t z0_dl = vsubq_f32(x1, z0_rl);
+    const float32x4_t z0_d = vaddq_f32(z0_ph, z0_dl);
+    const float32x4_t z0_tl = vdivq_f32(z0_d, y0);
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float32x4_t z0 = vaddq_f32(z0_th, z0_tl);
+    const float32x4_t z0_z = vsubq_f32(z0, z0_th);
+    const float32x4_t z1 = vsubq_f32(z0_tl, z0_z);
+    const float32x4_t t = vdivq_f32(x0, y0);
+    const float32x4_t az = vabsq_f32(z0);
+    const uint32x4_t f = vcltq_f32(az, vdupq_n_f32(std::numeric_limits<float>::infinity()));
+    const float32x4_t r0 = vmulq_f32(t, vdupq_n_f32(std::numeric_limits<float>::infinity()));
+    const uint32x4_t tz = vceqq_f32(t, vdupq_n_f32(0.0f));
+    const float32x4_t s0 = vbslq_f32(tz, t, r0);
+    const uint32x4_t n = vceqq_f32(s0, s0);
+    const float32x4_t s1 = vbslq_f32(n, vdupq_n_f32(0.0f), s0);
+    const float32x4_t w0 = vbslq_f32(f, z0, s0);
+    const float32x4_t w1 = vbslq_f32(f, z1, s1);
+    w0_out = w0;
+    w1_out = w1;
+}
+
 // dot_entry_step_2(s = (s0, s1), x = (x0, x1), y = (y0, y1)) -> t = (t0, t1)
 KAIRN_GEN_FORCEINLINE void dot_entry_step_2(float64x2_t s0, float64x2_t s1, float64x2_t x0, float64x2_t x1, float64x2_t y0, float64x2_t y1, float64x2_t& t0_out, float64x2_t& t1_out) noexcept {
     const float64x2_t gx0 = vaddq_f64(x0, vdupq_n_f64(0.0));
@@ -19206,6 +19630,78 @@ KAIRN_GEN_FORCEINLINE void sqr_2_full(float32x4_t x0, float32x4_t x1, float32x4_
     const uint32x4_t n = vceqq_f32(r0, r0);
     const float32x4_t r1 = vbslq_f32(n, vdupq_n_f32(0.0f), r0);
     const float32x4_t w0 = vbslq_f32(f, z0, r0);
+    const float32x4_t w1 = vbslq_f32(f, z1, r1);
+    w0_out = w0;
+    w1_out = w1;
+}
+
+// sqrt_2(x = (x0, x1)) -> z = (z0, z1)
+KAIRN_GEN_FORCEINLINE void sqrt_2(float64x2_t x0, float64x2_t x1, float64x2_t& z0_out, float64x2_t& z1_out) noexcept {
+    const float64x2_t sh = vsqrtq_f64(x0);
+    const float64x2_t e = vfmaq_f64(vnegq_f64(x0), sh, sh);
+    const float64x2_t r = vsubq_f64(x1, e);
+    const float64x2_t h2 = vfmaq_f64(vdupq_n_f64(0.0), sh, vdupq_n_f64(0x1p+1));
+    const float64x2_t sl = vdivq_f64(r, h2);
+    // (z0, z1) = fast_two_sum(sh, sl)
+    const float64x2_t z0 = vaddq_f64(sh, sl);
+    const float64x2_t z0_z = vsubq_f64(z0, sh);
+    const float64x2_t z1 = vsubq_f64(sl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void sqrt_2(float32x4_t x0, float32x4_t x1, float32x4_t& z0_out, float32x4_t& z1_out) noexcept {
+    const float32x4_t sh = vsqrtq_f32(x0);
+    const float32x4_t e = vfmaq_f32(vnegq_f32(x0), sh, sh);
+    const float32x4_t r = vsubq_f32(x1, e);
+    const float32x4_t h2 = vfmaq_f32(vdupq_n_f32(0.0f), sh, vdupq_n_f32(0x1p+1f));
+    const float32x4_t sl = vdivq_f32(r, h2);
+    // (z0, z1) = fast_two_sum(sh, sl)
+    const float32x4_t z0 = vaddq_f32(sh, sl);
+    const float32x4_t z0_z = vsubq_f32(z0, sh);
+    const float32x4_t z1 = vsubq_f32(sl, z0_z);
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// sqrt_2_full(x = (x0, x1)) -> w = (w0, w1)
+KAIRN_GEN_FORCEINLINE void sqrt_2_full(float64x2_t x0, float64x2_t x1, float64x2_t& w0_out, float64x2_t& w1_out) noexcept {
+    // (z0, z1) = sqrt_2(x0, x1)
+    const float64x2_t z0_sh = vsqrtq_f64(x0);
+    const float64x2_t z0_e = vfmaq_f64(vnegq_f64(x0), z0_sh, z0_sh);
+    const float64x2_t z0_r = vsubq_f64(x1, z0_e);
+    const float64x2_t z0_h2 = vfmaq_f64(vdupq_n_f64(0.0), z0_sh, vdupq_n_f64(0x1p+1));
+    const float64x2_t z0_sl = vdivq_f64(z0_r, z0_h2);
+    // (z0, z1) = fast_two_sum(z0_sh, z0_sl)
+    const float64x2_t z0 = vaddq_f64(z0_sh, z0_sl);
+    const float64x2_t z0_z = vsubq_f64(z0, z0_sh);
+    const float64x2_t z1 = vsubq_f64(z0_sl, z0_z);
+    const float64x2_t t = vsqrtq_f64(x0);
+    const float64x2_t az = vabsq_f64(z0);
+    const uint64x2_t f = vcltq_f64(az, vdupq_n_f64(std::numeric_limits<double>::infinity()));
+    const uint64x2_t n = vceqq_f64(t, t);
+    const float64x2_t r1 = vbslq_f64(n, vdupq_n_f64(0.0), t);
+    const float64x2_t w0 = vbslq_f64(f, z0, t);
+    const float64x2_t w1 = vbslq_f64(f, z1, r1);
+    w0_out = w0;
+    w1_out = w1;
+}
+KAIRN_GEN_FORCEINLINE void sqrt_2_full(float32x4_t x0, float32x4_t x1, float32x4_t& w0_out, float32x4_t& w1_out) noexcept {
+    // (z0, z1) = sqrt_2(x0, x1)
+    const float32x4_t z0_sh = vsqrtq_f32(x0);
+    const float32x4_t z0_e = vfmaq_f32(vnegq_f32(x0), z0_sh, z0_sh);
+    const float32x4_t z0_r = vsubq_f32(x1, z0_e);
+    const float32x4_t z0_h2 = vfmaq_f32(vdupq_n_f32(0.0f), z0_sh, vdupq_n_f32(0x1p+1f));
+    const float32x4_t z0_sl = vdivq_f32(z0_r, z0_h2);
+    // (z0, z1) = fast_two_sum(z0_sh, z0_sl)
+    const float32x4_t z0 = vaddq_f32(z0_sh, z0_sl);
+    const float32x4_t z0_z = vsubq_f32(z0, z0_sh);
+    const float32x4_t z1 = vsubq_f32(z0_sl, z0_z);
+    const float32x4_t t = vsqrtq_f32(x0);
+    const float32x4_t az = vabsq_f32(z0);
+    const uint32x4_t f = vcltq_f32(az, vdupq_n_f32(std::numeric_limits<float>::infinity()));
+    const uint32x4_t n = vceqq_f32(t, t);
+    const float32x4_t r1 = vbslq_f32(n, vdupq_n_f32(0.0f), t);
+    const float32x4_t w0 = vbslq_f32(f, z0, t);
     const float32x4_t w1 = vbslq_f32(f, z1, r1);
     w0_out = w0;
     w1_out = w1;

@@ -9,7 +9,7 @@
 // the first arms of its selects need come first; when the masks are true the outputs are
 // those arms; otherwise the rest of the listing runs (docs/developer/design/milestone1.md,
 // "Emission").
-// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, mul_dir_1, interval_mul_1, mul_down_1, mul_up_1, interval_sqr_1, mul_down_entry, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, dot_entry_step_2, interval_add_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, interval_sqr_2, sub_down_2_2, sub_up_2_2, interval_sub_2, interval_width_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, sqr_2, sqr_2_full, mul_4_4, sqr_4.
+// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, mul_dir_1, interval_mul_1, mul_down_1, mul_up_1, interval_sqr_1, mul_down_entry, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, div_2_2, div_1_2, div_1_2_full, div_2_1, div_2_1_entry, div_2_1_full, div_2_1_full_entry, div_2_2_full, dot_entry_step_2, interval_add_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, interval_sqr_2, sub_down_2_2, sub_up_2_2, interval_sub_2, interval_width_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, sqr_2, sqr_2_full, sqrt_2, sqrt_2_full, mul_4_4, sqr_4.
 #pragma once
 
 #include <cstddef>
@@ -15471,6 +15471,630 @@ KAIRN_GEN_FORCEINLINE constexpr void ceil_2(float x0, float x1, float& z0_out, f
     }
 }
 
+// div_2_2(x = (x0, x1), y = (y0, y1)) -> z = (z0, z1)
+// JMP17 Alg. 17 (DWDivDW2) with JMP17 Alg. 9 (DWTimesFP3) at its line 2; bound from JMP17 Theorem 7.1. Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void div_2_2(double x0, double x1, double y0, double y1, double& z0_out, double& z1_out) noexcept {
+    const double th = x0 / y0;
+    // (rh, rl) = mul_2_1(y0, y1, th)
+    // (rh_ch, rh_cl1) = two_prod(y0, th)
+    const double rh_ch = fma_rn(y0, th, 0.0);
+    const double rh_cl1 = fma_rn(y0, th, -rh_ch);
+    const double rh_cl3 = fma_rn(y1, th, rh_cl1);
+    // (rh, rl) = fast_two_sum(rh_ch, rh_cl3)
+    const double rh = rh_ch + rh_cl3;
+    const double rh_z = rh - rh_ch;
+    const double rl = rh_cl3 - rh_z;
+    const double ph = x0 - rh;
+    const double dl = x1 - rl;
+    const double d = ph + dl;
+    const double tl = d / y0;
+    // (z0, z1) = fast_two_sum(th, tl)
+    const double z0 = th + tl;
+    const double z0_z = z0 - th;
+    const double z1 = tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_2(float x0, float x1, float y0, float y1, float& z0_out, float& z1_out) noexcept {
+    const float th = x0 / y0;
+    // (rh, rl) = mul_2_1(y0, y1, th)
+    // (rh_ch, rh_cl1) = two_prod(y0, th)
+    const float rh_ch = fma_rn(y0, th, 0.0f);
+    const float rh_cl1 = fma_rn(y0, th, -rh_ch);
+    const float rh_cl3 = fma_rn(y1, th, rh_cl1);
+    // (rh, rl) = fast_two_sum(rh_ch, rh_cl3)
+    const float rh = rh_ch + rh_cl3;
+    const float rh_z = rh - rh_ch;
+    const float rl = rh_cl3 - rh_z;
+    const float ph = x0 - rh;
+    const float dl = x1 - rl;
+    const float d = ph + dl;
+    const float tl = d / y0;
+    // (z0, z1) = fast_two_sum(th, tl)
+    const float z0 = th + tl;
+    const float z0_z = z0 - th;
+    const float z1 = tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_1_2(a, y = (y0, y1)) -> z = (z0, z1)
+// div_2_2 (JMP17 Alg. 17 with Alg. 9) on (a, 0). Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void div_1_2(double a, double y0, double y1, double& z0_out, double& z1_out) noexcept {
+    const double ga = a + 0.0;
+    // (z0, z1) = div_2_2(ga, 0, y0, y1)
+    const double z0_th = ga / y0;
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const double z0_rh_ch = fma_rn(y0, z0_th, 0.0);
+    const double z0_rh_cl1 = fma_rn(y0, z0_th, -z0_rh_ch);
+    const double z0_rh_cl3 = fma_rn(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const double z0_rh = z0_rh_ch + z0_rh_cl3;
+    const double z0_rh_z = z0_rh - z0_rh_ch;
+    const double z0_rl = z0_rh_cl3 - z0_rh_z;
+    const double z0_ph = ga - z0_rh;
+    const double z0_dl = 0.0 - z0_rl;
+    const double z0_d = z0_ph + z0_dl;
+    const double z0_tl = z0_d / y0;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const double z0 = z0_th + z0_tl;
+    const double z0_z = z0 - z0_th;
+    const double z1 = z0_tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_1_2(float a, float y0, float y1, float& z0_out, float& z1_out) noexcept {
+    const float ga = a + 0.0f;
+    // (z0, z1) = div_2_2(ga, 0, y0, y1)
+    const float z0_th = ga / y0;
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const float z0_rh_ch = fma_rn(y0, z0_th, 0.0f);
+    const float z0_rh_cl1 = fma_rn(y0, z0_th, -z0_rh_ch);
+    const float z0_rh_cl3 = fma_rn(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const float z0_rh = z0_rh_ch + z0_rh_cl3;
+    const float z0_rh_z = z0_rh - z0_rh_ch;
+    const float z0_rl = z0_rh_cl3 - z0_rh_z;
+    const float z0_ph = ga - z0_rh;
+    const float z0_dl = 0.0f - z0_rl;
+    const float z0_d = z0_ph + z0_dl;
+    const float z0_tl = z0_d / y0;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float z0 = z0_th + z0_tl;
+    const float z0_z = z0 - z0_th;
+    const float z1 = z0_tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_1_2_full(a, y = (y0, y1)) -> w = (w0, w1)
+// div_1_2, then the fix-up of IEEE-like results for a quotient. Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 2> div_1_2_full(double a, double y0, double z0, double z1, bool f) noexcept {
+    const double t = a / y0;
+    const double r0 = t * std::numeric_limits<double>::infinity();
+    const bool tz = t == 0.0;
+    const double s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const double s1 = n ? 0.0 : s0;
+    const double w0 = f ? z0 : s0;
+    const double w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+KAIRN_GEN_COLD result<float, 2> div_1_2_full(float a, float y0, float z0, float z1, bool f) noexcept {
+    const float t = a / y0;
+    const float r0 = t * std::numeric_limits<float>::infinity();
+    const bool tz = t == 0.0f;
+    const float s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const float s1 = n ? 0.0f : s0;
+    const float w0 = f ? z0 : s0;
+    const float w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void div_1_2_full(double a, double y0, double y1, double& w0_out, double& w1_out) noexcept {
+    // (z0, z1) = div_1_2(a, y0, y1)
+    const double z0_ga = a + 0.0;
+    // (z0, z1) = div_2_2(z0_ga, 0, y0, y1)
+    const double z0_th = z0_ga / y0;
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const double z0_rh_ch = fma_rn(y0, z0_th, 0.0);
+    const double z0_rh_cl1 = fma_rn(y0, z0_th, -z0_rh_ch);
+    const double z0_rh_cl3 = fma_rn(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const double z0_rh = z0_rh_ch + z0_rh_cl3;
+    const double z0_rh_z = z0_rh - z0_rh_ch;
+    const double z0_rl = z0_rh_cl3 - z0_rh_z;
+    const double z0_ph = z0_ga - z0_rh;
+    const double z0_dl = 0.0 - z0_rl;
+    const double z0_d = z0_ph + z0_dl;
+    const double z0_tl = z0_d / y0;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const double z0 = z0_th + z0_tl;
+    const double z0_z = z0 - z0_th;
+    const double z1 = z0_tl - z0_z;
+    const double az = abs_bits(z0);
+    const bool f = std::numeric_limits<double>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::div_1_2_full(a, y0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const double t = a / y0;
+        const double r0 = t * std::numeric_limits<double>::infinity();
+        const bool tz = t == 0.0;
+        const double s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const double s1 = n ? 0.0 : s0;
+        const double w0 = f ? z0 : s0;
+        const double w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void div_1_2_full(float a, float y0, float y1, float& w0_out, float& w1_out) noexcept {
+    // (z0, z1) = div_1_2(a, y0, y1)
+    const float z0_ga = a + 0.0f;
+    // (z0, z1) = div_2_2(z0_ga, 0, y0, y1)
+    const float z0_th = z0_ga / y0;
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const float z0_rh_ch = fma_rn(y0, z0_th, 0.0f);
+    const float z0_rh_cl1 = fma_rn(y0, z0_th, -z0_rh_ch);
+    const float z0_rh_cl3 = fma_rn(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const float z0_rh = z0_rh_ch + z0_rh_cl3;
+    const float z0_rh_z = z0_rh - z0_rh_ch;
+    const float z0_rl = z0_rh_cl3 - z0_rh_z;
+    const float z0_ph = z0_ga - z0_rh;
+    const float z0_dl = 0.0f - z0_rl;
+    const float z0_d = z0_ph + z0_dl;
+    const float z0_tl = z0_d / y0;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float z0 = z0_th + z0_tl;
+    const float z0_z = z0 - z0_th;
+    const float z1 = z0_tl - z0_z;
+    const float az = abs_bits(z0);
+    const bool f = std::numeric_limits<float>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::div_1_2_full(a, y0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const float t = a / y0;
+        const float r0 = t * std::numeric_limits<float>::infinity();
+        const bool tz = t == 0.0f;
+        const float s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const float s1 = n ? 0.0f : s0;
+        const float w0 = f ? z0 : s0;
+        const float w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
+// div_2_1(x = (x0, x1), a) -> z = (z0, z1)
+// JMP17 Alg. 15 (DWDivFP3); bound 3u^2 from JMP17 Theorem 6.2, proved in MR22. Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void div_2_1(double x0, double x1, double a, double& z0_out, double& z1_out) noexcept {
+    const double th = x0 / a;
+    // (ph, pl) = two_prod(th, a)
+    const double ph = fma_rn(th, a, 0.0);
+    const double pl = fma_rn(th, a, -ph);
+    const double dh = x0 - ph;
+    const double dt = dh - pl;
+    const double d = dt + x1;
+    const double tl = d / a;
+    // (z0, z1) = fast_two_sum(th, tl)
+    const double z0 = th + tl;
+    const double z0_z = z0 - th;
+    const double z1 = tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1(float x0, float x1, float a, float& z0_out, float& z1_out) noexcept {
+    const float th = x0 / a;
+    // (ph, pl) = two_prod(th, a)
+    const float ph = fma_rn(th, a, 0.0f);
+    const float pl = fma_rn(th, a, -ph);
+    const float dh = x0 - ph;
+    const float dt = dh - pl;
+    const float d = dt + x1;
+    const float tl = d / a;
+    // (z0, z1) = fast_two_sum(th, tl)
+    const float z0 = th + tl;
+    const float z0_z = z0 - th;
+    const float z1 = tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_2_1_entry(x = (x0, x1), a) -> z = (z0, z1)
+// div_2_1 on its guarded scalar (rule R3, the factors of a fused operation). Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void div_2_1_entry(double x0, double x1, double a, double& z0_out, double& z1_out) noexcept {
+    const double ga = a + 0.0;
+    // (z0, z1) = div_2_1(x0, x1, ga)
+    const double z0_th = x0 / ga;
+    // (z0_ph, z0_pl) = two_prod(z0_th, ga)
+    const double z0_ph = fma_rn(z0_th, ga, 0.0);
+    const double z0_pl = fma_rn(z0_th, ga, -z0_ph);
+    const double z0_dh = x0 - z0_ph;
+    const double z0_dt = z0_dh - z0_pl;
+    const double z0_d = z0_dt + x1;
+    const double z0_tl = z0_d / ga;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const double z0 = z0_th + z0_tl;
+    const double z0_z = z0 - z0_th;
+    const double z1 = z0_tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void div_2_1_entry(float x0, float x1, float a, float& z0_out, float& z1_out) noexcept {
+    const float ga = a + 0.0f;
+    // (z0, z1) = div_2_1(x0, x1, ga)
+    const float z0_th = x0 / ga;
+    // (z0_ph, z0_pl) = two_prod(z0_th, ga)
+    const float z0_ph = fma_rn(z0_th, ga, 0.0f);
+    const float z0_pl = fma_rn(z0_th, ga, -z0_ph);
+    const float z0_dh = x0 - z0_ph;
+    const float z0_dt = z0_dh - z0_pl;
+    const float z0_d = z0_dt + x1;
+    const float z0_tl = z0_d / ga;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float z0 = z0_th + z0_tl;
+    const float z0_z = z0 - z0_th;
+    const float z1 = z0_tl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// div_2_1_full(x = (x0, x1), a) -> w = (w0, w1)
+// div_2_1, then the fix-up of IEEE-like results for a quotient. Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 2> div_2_1_full(double x0, double a, double z0, double z1, bool f) noexcept {
+    const double t = x0 / a;
+    const double r0 = t * std::numeric_limits<double>::infinity();
+    const bool tz = t == 0.0;
+    const double s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const double s1 = n ? 0.0 : s0;
+    const double w0 = f ? z0 : s0;
+    const double w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+KAIRN_GEN_COLD result<float, 2> div_2_1_full(float x0, float a, float z0, float z1, bool f) noexcept {
+    const float t = x0 / a;
+    const float r0 = t * std::numeric_limits<float>::infinity();
+    const bool tz = t == 0.0f;
+    const float s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const float s1 = n ? 0.0f : s0;
+    const float w0 = f ? z0 : s0;
+    const float w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void div_2_1_full(double x0, double x1, double a, double& w0_out, double& w1_out) noexcept {
+    // (z0, z1) = div_2_1(x0, x1, a)
+    const double z0_th = x0 / a;
+    // (z0_ph, z0_pl) = two_prod(z0_th, a)
+    const double z0_ph = fma_rn(z0_th, a, 0.0);
+    const double z0_pl = fma_rn(z0_th, a, -z0_ph);
+    const double z0_dh = x0 - z0_ph;
+    const double z0_dt = z0_dh - z0_pl;
+    const double z0_d = z0_dt + x1;
+    const double z0_tl = z0_d / a;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const double z0 = z0_th + z0_tl;
+    const double z0_z = z0 - z0_th;
+    const double z1 = z0_tl - z0_z;
+    const double az = abs_bits(z0);
+    const bool f = std::numeric_limits<double>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::div_2_1_full(x0, a, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const double t = x0 / a;
+        const double r0 = t * std::numeric_limits<double>::infinity();
+        const bool tz = t == 0.0;
+        const double s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const double s1 = n ? 0.0 : s0;
+        const double w0 = f ? z0 : s0;
+        const double w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void div_2_1_full(float x0, float x1, float a, float& w0_out, float& w1_out) noexcept {
+    // (z0, z1) = div_2_1(x0, x1, a)
+    const float z0_th = x0 / a;
+    // (z0_ph, z0_pl) = two_prod(z0_th, a)
+    const float z0_ph = fma_rn(z0_th, a, 0.0f);
+    const float z0_pl = fma_rn(z0_th, a, -z0_ph);
+    const float z0_dh = x0 - z0_ph;
+    const float z0_dt = z0_dh - z0_pl;
+    const float z0_d = z0_dt + x1;
+    const float z0_tl = z0_d / a;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float z0 = z0_th + z0_tl;
+    const float z0_z = z0 - z0_th;
+    const float z1 = z0_tl - z0_z;
+    const float az = abs_bits(z0);
+    const bool f = std::numeric_limits<float>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::div_2_1_full(x0, a, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const float t = x0 / a;
+        const float r0 = t * std::numeric_limits<float>::infinity();
+        const bool tz = t == 0.0f;
+        const float s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const float s1 = n ? 0.0f : s0;
+        const float w0 = f ? z0 : s0;
+        const float w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
+// div_2_1_full_entry(x = (x0, x1), a) -> w = (w0, w1)
+// div_2_1_entry, then the fix-up of IEEE-like results for a quotient (rule R3, the factors of a fused operation). Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 2> div_2_1_full_entry(double x0, double a, double z0, double z1, bool f) noexcept {
+    const double t = x0 / a;
+    const double r0 = t * std::numeric_limits<double>::infinity();
+    const bool tz = t == 0.0;
+    const double s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const double s1 = n ? 0.0 : s0;
+    const double w0 = f ? z0 : s0;
+    const double w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+KAIRN_GEN_COLD result<float, 2> div_2_1_full_entry(float x0, float a, float z0, float z1, bool f) noexcept {
+    const float t = x0 / a;
+    const float r0 = t * std::numeric_limits<float>::infinity();
+    const bool tz = t == 0.0f;
+    const float s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const float s1 = n ? 0.0f : s0;
+    const float w0 = f ? z0 : s0;
+    const float w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void div_2_1_full_entry(double x0, double x1, double a, double& w0_out, double& w1_out) noexcept {
+    // (z0, z1) = div_2_1_entry(x0, x1, a)
+    const double z0_ga = a + 0.0;
+    // (z0, z1) = div_2_1(x0, x1, z0_ga)
+    const double z0_th = x0 / z0_ga;
+    // (z0_ph, z0_pl) = two_prod(z0_th, z0_ga)
+    const double z0_ph = fma_rn(z0_th, z0_ga, 0.0);
+    const double z0_pl = fma_rn(z0_th, z0_ga, -z0_ph);
+    const double z0_dh = x0 - z0_ph;
+    const double z0_dt = z0_dh - z0_pl;
+    const double z0_d = z0_dt + x1;
+    const double z0_tl = z0_d / z0_ga;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const double z0 = z0_th + z0_tl;
+    const double z0_z = z0 - z0_th;
+    const double z1 = z0_tl - z0_z;
+    const double az = abs_bits(z0);
+    const bool f = std::numeric_limits<double>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::div_2_1_full_entry(x0, a, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const double t = x0 / a;
+        const double r0 = t * std::numeric_limits<double>::infinity();
+        const bool tz = t == 0.0;
+        const double s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const double s1 = n ? 0.0 : s0;
+        const double w0 = f ? z0 : s0;
+        const double w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void div_2_1_full_entry(float x0, float x1, float a, float& w0_out, float& w1_out) noexcept {
+    // (z0, z1) = div_2_1_entry(x0, x1, a)
+    const float z0_ga = a + 0.0f;
+    // (z0, z1) = div_2_1(x0, x1, z0_ga)
+    const float z0_th = x0 / z0_ga;
+    // (z0_ph, z0_pl) = two_prod(z0_th, z0_ga)
+    const float z0_ph = fma_rn(z0_th, z0_ga, 0.0f);
+    const float z0_pl = fma_rn(z0_th, z0_ga, -z0_ph);
+    const float z0_dh = x0 - z0_ph;
+    const float z0_dt = z0_dh - z0_pl;
+    const float z0_d = z0_dt + x1;
+    const float z0_tl = z0_d / z0_ga;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float z0 = z0_th + z0_tl;
+    const float z0_z = z0 - z0_th;
+    const float z1 = z0_tl - z0_z;
+    const float az = abs_bits(z0);
+    const bool f = std::numeric_limits<float>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::div_2_1_full_entry(x0, a, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const float t = x0 / a;
+        const float r0 = t * std::numeric_limits<float>::infinity();
+        const bool tz = t == 0.0f;
+        const float s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const float s1 = n ? 0.0f : s0;
+        const float w0 = f ? z0 : s0;
+        const float w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
+// div_2_2_full(x = (x0, x1), y = (y0, y1)) -> w = (w0, w1)
+// div_2_2, then the fix-up of IEEE-like results for a quotient. Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 2> div_2_2_full(double x0, double y0, double z0, double z1, bool f) noexcept {
+    const double t = x0 / y0;
+    const double r0 = t * std::numeric_limits<double>::infinity();
+    const bool tz = t == 0.0;
+    const double s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const double s1 = n ? 0.0 : s0;
+    const double w0 = f ? z0 : s0;
+    const double w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+KAIRN_GEN_COLD result<float, 2> div_2_2_full(float x0, float y0, float z0, float z1, bool f) noexcept {
+    const float t = x0 / y0;
+    const float r0 = t * std::numeric_limits<float>::infinity();
+    const bool tz = t == 0.0f;
+    const float s0 = tz ? t : r0;
+    const bool n = s0 == s0;
+    const float s1 = n ? 0.0f : s0;
+    const float w0 = f ? z0 : s0;
+    const float w1 = f ? z1 : s1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void div_2_2_full(double x0, double x1, double y0, double y1, double& w0_out, double& w1_out) noexcept {
+    // (z0, z1) = div_2_2(x0, x1, y0, y1)
+    const double z0_th = x0 / y0;
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const double z0_rh_ch = fma_rn(y0, z0_th, 0.0);
+    const double z0_rh_cl1 = fma_rn(y0, z0_th, -z0_rh_ch);
+    const double z0_rh_cl3 = fma_rn(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const double z0_rh = z0_rh_ch + z0_rh_cl3;
+    const double z0_rh_z = z0_rh - z0_rh_ch;
+    const double z0_rl = z0_rh_cl3 - z0_rh_z;
+    const double z0_ph = x0 - z0_rh;
+    const double z0_dl = x1 - z0_rl;
+    const double z0_d = z0_ph + z0_dl;
+    const double z0_tl = z0_d / y0;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const double z0 = z0_th + z0_tl;
+    const double z0_z = z0 - z0_th;
+    const double z1 = z0_tl - z0_z;
+    const double az = abs_bits(z0);
+    const bool f = std::numeric_limits<double>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::div_2_2_full(x0, y0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const double t = x0 / y0;
+        const double r0 = t * std::numeric_limits<double>::infinity();
+        const bool tz = t == 0.0;
+        const double s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const double s1 = n ? 0.0 : s0;
+        const double w0 = f ? z0 : s0;
+        const double w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void div_2_2_full(float x0, float x1, float y0, float y1, float& w0_out, float& w1_out) noexcept {
+    // (z0, z1) = div_2_2(x0, x1, y0, y1)
+    const float z0_th = x0 / y0;
+    // (z0_rh, z0_rl) = mul_2_1(y0, y1, z0_th)
+    // (z0_rh_ch, z0_rh_cl1) = two_prod(y0, z0_th)
+    const float z0_rh_ch = fma_rn(y0, z0_th, 0.0f);
+    const float z0_rh_cl1 = fma_rn(y0, z0_th, -z0_rh_ch);
+    const float z0_rh_cl3 = fma_rn(y1, z0_th, z0_rh_cl1);
+    // (z0_rh, z0_rl) = fast_two_sum(z0_rh_ch, z0_rh_cl3)
+    const float z0_rh = z0_rh_ch + z0_rh_cl3;
+    const float z0_rh_z = z0_rh - z0_rh_ch;
+    const float z0_rl = z0_rh_cl3 - z0_rh_z;
+    const float z0_ph = x0 - z0_rh;
+    const float z0_dl = x1 - z0_rl;
+    const float z0_d = z0_ph + z0_dl;
+    const float z0_tl = z0_d / y0;
+    // (z0, z1) = fast_two_sum(z0_th, z0_tl)
+    const float z0 = z0_th + z0_tl;
+    const float z0_z = z0 - z0_th;
+    const float z1 = z0_tl - z0_z;
+    const float az = abs_bits(z0);
+    const bool f = std::numeric_limits<float>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::div_2_2_full(x0, y0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const float t = x0 / y0;
+        const float r0 = t * std::numeric_limits<float>::infinity();
+        const bool tz = t == 0.0f;
+        const float s0 = tz ? t : r0;
+        const bool n = s0 == s0;
+        const float s1 = n ? 0.0f : s0;
+        const float w0 = f ? z0 : s0;
+        const float w1 = f ? z1 : s1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
 // dot_entry_step_2(s = (s0, s1), x = (x0, x1), y = (y0, y1)) -> t = (t0, t1)
 // dot_step_2 on the guarded limbs of the elements (rule R3, the factors of a fused operation); bounds from MR22. Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 KAIRN_GEN_FORCEINLINE void dot_entry_step_2(double s0, double s1, double x0, double x1, double y0, double y1, double& t0_out, double& t1_out) noexcept {
@@ -22985,6 +23609,122 @@ KAIRN_GEN_FORCEINLINE void sqr_2_full(float x0, float x1, float& w0_out, float& 
         const bool n = r0 == r0;
         const float r1 = n ? 0.0f : r0;
         const float w0 = f ? z0 : r0;
+        const float w1 = f ? z1 : r1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+
+// sqrt_2(x = (x0, x1)) -> z = (z0, z1)
+// LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. Status: proved; not constexpr: it has a square root, which C++20 does not evaluate at compile time, and fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void sqrt_2(double x0, double x1, double& z0_out, double& z1_out) noexcept {
+    const double sh = sqrt_rn(x0);
+    const double e = fma_rn(sh, sh, -x0);
+    const double r = x1 - e;
+    const double h2 = fma_rn(sh, 0x1p+1, 0.0);
+    const double sl = r / h2;
+    // (z0, z1) = fast_two_sum(sh, sl)
+    const double z0 = sh + sl;
+    const double z0_z = z0 - sh;
+    const double z1 = sl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void sqrt_2(float x0, float x1, float& z0_out, float& z1_out) noexcept {
+    const float sh = sqrt_rn(x0);
+    const float e = fma_rn(sh, sh, -x0);
+    const float r = x1 - e;
+    const float h2 = fma_rn(sh, 0x1p+1f, 0.0f);
+    const float sl = r / h2;
+    // (z0, z1) = fast_two_sum(sh, sl)
+    const float z0 = sh + sl;
+    const float z0_z = z0 - sh;
+    const float z1 = sl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// sqrt_2_full(x = (x0, x1)) -> w = (w0, w1)
+// sqrt_2, then the fix-up of IEEE-like results for a square root. Status: proved (IEEE model only); not constexpr: it has a square root, which C++20 does not evaluate at compile time, and fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 2> sqrt_2_full(double x0, double z0, double z1, bool f) noexcept {
+    const double t = sqrt_rn(x0);
+    const bool n = t == t;
+    const double r1 = n ? 0.0 : t;
+    const double w0 = f ? z0 : t;
+    const double w1 = f ? z1 : r1;
+    return {{w0, w1}};
+}
+KAIRN_GEN_COLD result<float, 2> sqrt_2_full(float x0, float z0, float z1, bool f) noexcept {
+    const float t = sqrt_rn(x0);
+    const bool n = t == t;
+    const float r1 = n ? 0.0f : t;
+    const float w0 = f ? z0 : t;
+    const float w1 = f ? z1 : r1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void sqrt_2_full(double x0, double x1, double& w0_out, double& w1_out) noexcept {
+    // (z0, z1) = sqrt_2(x0, x1)
+    const double z0_sh = sqrt_rn(x0);
+    const double z0_e = fma_rn(z0_sh, z0_sh, -x0);
+    const double z0_r = x1 - z0_e;
+    const double z0_h2 = fma_rn(z0_sh, 0x1p+1, 0.0);
+    const double z0_sl = z0_r / z0_h2;
+    // (z0, z1) = fast_two_sum(z0_sh, z0_sl)
+    const double z0 = z0_sh + z0_sl;
+    const double z0_z = z0 - z0_sh;
+    const double z1 = z0_sl - z0_z;
+    const double az = abs_bits(z0);
+    const bool f = std::numeric_limits<double>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::sqrt_2_full(x0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const double t = sqrt_rn(x0);
+        const bool n = t == t;
+        const double r1 = n ? 0.0 : t;
+        const double w0 = f ? z0 : t;
+        const double w1 = f ? z1 : r1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void sqrt_2_full(float x0, float x1, float& w0_out, float& w1_out) noexcept {
+    // (z0, z1) = sqrt_2(x0, x1)
+    const float z0_sh = sqrt_rn(x0);
+    const float z0_e = fma_rn(z0_sh, z0_sh, -x0);
+    const float z0_r = x1 - z0_e;
+    const float z0_h2 = fma_rn(z0_sh, 0x1p+1f, 0.0f);
+    const float z0_sl = z0_r / z0_h2;
+    // (z0, z1) = fast_two_sum(z0_sh, z0_sl)
+    const float z0 = z0_sh + z0_sl;
+    const float z0_z = z0 - z0_sh;
+    const float z1 = z0_sl - z0_z;
+    const float az = abs_bits(z0);
+    const bool f = std::numeric_limits<float>::infinity() > az;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::sqrt_2_full(x0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const float t = sqrt_rn(x0);
+        const bool n = t == t;
+        const float r1 = n ? 0.0f : t;
+        const float w0 = f ? z0 : t;
         const float w1 = f ? z1 : r1;
         w0_out = w0;
         w1_out = w1;

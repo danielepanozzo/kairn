@@ -35,6 +35,8 @@ Variable nan_opp : float -> nan_of.
 Variable nan_abs : float -> nan_of.
 Variable nan_fma : float -> float -> float -> nan_of.
 Variable nan_mult : float -> float -> nan_of.
+Variable nan_div : float -> float -> nan_of.
+Variable nan_sqrt : float -> nan_of.
 Variable nan_const : nan_of.
 
 (* The operations of IeeeOperations.v, applied to the variables of this section, as in
@@ -53,6 +55,8 @@ Local Notation le := (IeeeOperations.le prec emax).
 Local Notation eq := (IeeeOperations.eq prec emax).
 Local Notation succ := (IeeeOperations.succ prec emax).
 Local Notation pred := (IeeeOperations.pred prec emax).
+Local Notation div := (IeeeOperations.div prec emax nan_div).
+Local Notation sqrt := (IeeeOperations.sqrt prec emax nan_sqrt).
 
 (* The three operations in constant evaluation, as the C++ of a kernel constexpr without
    a variant computes them under __builtin_is_constant_evaluated() (cpp.py, SPELL_PLAIN):

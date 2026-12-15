@@ -27,6 +27,7 @@ which have no real-model statement, are judged in test_nonfinite.py.
 """
 import bisect
 import itertools
+import math
 import os
 import random
 import re
@@ -44,6 +45,31 @@ FORMATS = [(1, -3, 3), (2, -4, 3), (3, -5, 4), (4, -6, 4), (5, -8, 5), (6, -8, 5
 # are proved (proofs/theories/Add44.v). The oracle judges them on random cases, in binary64 and
 # binary32 and at precision 18 (tests/CMakeLists.txt, _toy_sampled_only_kernel_K).
 ABOVE_FORMATS = {'add_4_4', 'sub_4_4'}
+# For the kernels with a quotient or a square root, besides: their minimum precisions go up to 7
+# (div_2_2, div_1_2), above every format of FORMATS, and the square root requires format roots,
+# emin <= 2 - 2p, which of FORMATS from its minimum precision 5 on only (5, -8, 5) meets.
+ROOT_FORMATS = [(6, -12, 5), (7, -14, 5), (8, -16, 5)]
+
+
+def meets(fmt, requirement):
+    """Whether the format (p, qmin, qmax) meets a requirement `format NAME`: half, 1/2 is a number
+    of it (qmin <= -1); roots, emin = qmin <= 2 - 2p, the square root's; wide, 2p < e_max, e_max
+    = qmax + p (qmax > p)."""
+    p, qmin, qmax = fmt
+    if requirement == 'half':
+        return qmin <= -1
+    if requirement == 'wide':
+        return qmax > p
+    return qmin <= 2 - 2 * p
+
+
+def formats_of(k, kernels):
+    """The formats a kernel is judged on: from its minimum precision on, those that meet its
+    requirements `format`, with ROOT_FORMATS for a kernel that divides or takes a square root."""
+    divides = any(p.op in ('div', 'sqrt') for p in ir.prims(k, kernels))
+    return [f for f in FORMATS + (ROOT_FORMATS if divides else [])
+            if not (k.min_precision and f[0] < k.min_precision)
+            and all(meets(f, r[1]) for r in k.requires if r[0] == 'format')]
 EXHAUSTIVE = common.size(20000, 300000)   # all operand combinations up to this many
 SAMPLE = common.size(3000, 60000)         # otherwise a random sample of this many
 
@@ -135,6 +161,10 @@ class Space:
             vals = [v for x in fmt.line for v in signs(x)]
             if 'nonneg' in want:
                 vals = [v for v in vals if not v[0] or v[1] == 0]
+            if 'nonzero' in want:        # a divisor
+                vals = [v for v in vals if v[1] != 0]
+            if 'positive' in want:       # a radicand
+                vals = [v for v in vals if not v[0] and v[1] != 0]
             if 'count' in want:          # a number of terms or of additions: zero, or at least 1
                 vals = [v for v in vals if v[1] == 0 or (not v[0] and v[1] >= 1)]
             if 'power_of_two' in want:   # a reduced fraction of two powers of two is one
@@ -145,10 +175,14 @@ class Space:
                     vals = [v for v in vals if signed(v) <= int(w[len('at_most:'):])]
             self.kind, self.items = 'list', [(v,) for v in vals]
         elif len(g.limbs) == 2 and want & {'normalized', 'canonical'}:
-            # x1 lies within half a gap of x0 on either side: a range of the sorted numbers.
+            # x1 lies within half a gap of x0 on either side: a range of the sorted numbers. A
+            # divisor (nonzero) has x0 != 0, a radicand (positive) x0 > 0: the value of a
+            # normalized pair has the sign of its leading limb, and is zero only when it is.
             self.kind, self.ranges = 'pairs', []
             line = fmt.line
             for i, x0 in enumerate(line):
+                if ('nonzero' in want and x0 == 0) or ('positive' in want and x0 <= 0):
+                    continue
                 # Beyond the largest number, the next one is 2^(qmax + p): a gap of 2^qmax.
                 up = line[i + 1] - x0 if i + 1 < len(line) else F(2) ** fmt.qmax
                 down = x0 - line[i - 1] if i > 0 else F(2) ** fmt.qmax
@@ -229,8 +263,8 @@ def cases(fmt, kernel, seed):
     """Operands that satisfy the requirements: the one-group ones by construction, abs_ge after."""
     req = {}
     for r in kernel.requires:
-        if r[0] == 'format':    # format half: every format here contains 1/2 (qmin <= -1)
-            assert r[1] == 'half' and fmt.qmin <= -1, (kernel.name, r)
+        if r[0] == 'format':    # half or roots: formats_of judges only on the formats that meet it
+            assert meets((fmt.p, fmt.qmin, fmt.qmax), r[1]), (kernel.name, r)
             continue
         if r[0] == 'ball':      # in the real model: a normalized center and a nonnegative radius
             req.setdefault(r[1], set()).add('normalized')
@@ -311,6 +345,78 @@ def interval(tree, env):
     raise AssertionError(kind)
 
 
+def sqrt_bracket(q, bits=256):
+    """(lo, hi) with lo <= sqrt(q) <= hi, Fractions, for a Fraction q >= 0: equal when sqrt(q) is
+    rational, otherwise hi - lo = 2^-bits / denominator(q)."""
+    n, d = q.numerator, q.denominator
+    r = math.isqrt(n * d * 4 ** bits)
+    lo = F(r, d * 2 ** bits)
+    return (lo, lo) if r * r == n * d * 4 ** bits else (lo, F(r + 1, d * 2 ** bits))
+
+
+def bracket(tree, env):
+    """(lo, hi) around the exact value of an expression that may have square roots (the value of
+    sqrt_2, the denominator sqrt(x0) of its bound): interval arithmetic over sqrt_bracket, exact
+    (lo == hi) wherever every square root is of a square."""
+    kind = tree[0]
+    if kind == 'sqrt':
+        lo, hi = bracket(tree[1], env)
+        assert lo >= 0, tree
+        return sqrt_bracket(lo)[0], sqrt_bracket(hi)[1]
+    if kind in ('int', 'name', 'limb'):
+        v = expr.evaluate(tree, env)
+        return v, v
+    if kind == 'neg':
+        lo, hi = bracket(tree[1], env)
+        return -hi, -lo
+    if kind == 'abs':
+        lo, hi = bracket(tree[1], env)
+        return (F(0) if lo <= 0 <= hi else min(abs(lo), abs(hi))), max(abs(lo), abs(hi))
+    (a, b), (c, d) = bracket(tree[1], env), bracket(tree[2], env)
+    if kind == 'add':
+        return a + c, b + d
+    if kind == 'sub':
+        return a - d, b - c
+    if kind in ('mul', 'div'):
+        if kind == 'div':
+            assert c > 0 or d < 0, tree
+            c, d = 1 / d, 1 / c
+        ps = [a * c, a * d, b * c, b * d]
+        return min(ps), max(ps)
+    raise AssertionError(kind)
+
+
+def has_sqrt(tree):
+    return tree[0] == 'sqrt' or any(isinstance(x, tuple) and has_sqrt(x) for x in tree[1:])
+
+
+def error_with_roots(e, k, fmt, ins, outs, limbs):
+    """An error entry whose value or denominator has a square root, judged exactly by brackets
+    wide enough to decide: |sum(out) - value| <= c u^k |value| + t eta + tden eta / |den|. A case
+    that the brackets cannot decide (an equality with an irrational value cannot happen) is an
+    error of the judge."""
+    env = dict(ins, **(limbs or {}))
+    v_lo, v_hi = bracket(expr.parse(k.value), env)
+    z = sum(outs[e['of']])
+    c = expr.evaluate(expr.parse(e['c']), {'u': fmt.u}) * fmt.u ** e['k']
+    t = expr.evaluate(expr.parse(e['t']), {}) * fmt.eta
+    assert e['form'] == 'R', e
+    rho_lo, rho_hi = bracket(('abs', expr.parse(k.value)), env)
+    lo_bound, hi_bound = c * rho_lo + t, c * rho_hi + t
+    if e.get('tden') is not None:
+        tden = expr.evaluate(expr.parse(e['tden']), {}) * fmt.eta
+        d_lo, d_hi = bracket(('abs', expr.parse(e['den'])), env)
+        assert d_lo > 0, (k.name, e['den'])
+        lo_bound, hi_bound = lo_bound + tden / d_hi, hi_bound + tden / d_lo
+    far = max(abs(z - v_lo), abs(z - v_hi))
+    near = F(0) if v_lo <= z <= v_hi else min(abs(z - v_lo), abs(z - v_hi))
+    if far <= lo_bound:
+        return True
+    if near > hi_bound:
+        return False
+    raise AssertionError(f'{k.name}: the brackets do not decide its error claim')
+
+
 def exact_conditions(e, fmt, ins, limbs, conditions=None):
     """Whether every condition of the entry's exact_when holds: EXPR = 0 or |EXPR| > K (>= K),
     EXPR over the inputs' values and limbs, K over u and eta; or EXPR = 0 (zero, Milestone 2)."""
@@ -362,9 +468,13 @@ def claim_constant(text, fmt):
 def holds(e, k, fmt, ins, outs, limbs=None, kernels=None):
     """Whether the entry holds; `limbs` gives each input limb's value under expr.limb_key, for the
     conditions of exact_when; `kernels`, the constants unit(K) and tiny(K) of the claims of the
-    bound kernels."""
-    value = expr.evaluate(expr.parse(k.value), ins) if k.value is not None else None
+    bound kernels. A value with a square root (sqrt_2) is not a Fraction: its kernel's entries,
+    normalized and error, are judged without it, the error by error_with_roots."""
+    roots = k.value is not None and has_sqrt(expr.parse(k.value))
+    value = expr.evaluate(expr.parse(k.value), ins) if k.value is not None and not roots else None
     kind = e['kind']
+    if roots:
+        assert kind in ('normalized', 'error') and 'exact_when' not in e and e.get('when') is None, (k.name, e)
     if kind == 'holds':
         # Under its mask: the relation between the two expressions, exactly.
         if not outs[e['if']][0]:
@@ -449,6 +559,12 @@ def holds(e, k, fmt, ins, outs, limbs=None, kernels=None):
             return False     # the mask output is true exactly when the conditions hold
         if e['when'] == 'product_large' and not product_large(fmt, value):
             return True
+        if roots or e.get('tden') is not None:
+            # A quotient's term tden eta / |den| as well: den is a limb of an input, nonzero by the
+            # requirements.
+            if not all(isinstance(x, F) for x in out):
+                return False
+            return error_with_roots(e, k, fmt, ins, outs, limbs)
         c = expr.evaluate(expr.parse(e['c']), {'u': fmt.u}) * fmt.u ** e['k']
         t = expr.evaluate(expr.parse(e['t']), {}) * fmt.eta
         if e['form'] == 'R':
@@ -478,6 +594,9 @@ def judge(job):
             ins[g.name] = group[0] if g.kind == ir.MASK else sum(signed(v) for v in group)
             if g.kind != ir.MASK:
                 limbs.update({expr.limb_key(g.name, i): signed(v) for i, v in enumerate(group)})
+                # And by the names of the limbs, as the denominator of an error entry names one
+                # (den=y0, den=sqrt(x0)).
+                limbs.update({n: signed(v) for n, v in zip(g.limbs, group)})
         for reading, judged in (('statement', wide), ('claims file', fmt)):
             f = interp.Format(judged.name, judged.p, judged.qmin, judged.qmax)
             try:
@@ -519,9 +638,7 @@ def run_all(directory, names, seed):
     jobs = []
     ks = common.kernels(directory)
     for name in names:
-        for fmt in FORMATS:
-            if ks[name].min_precision and fmt[0] < ks[name].min_precision:
-                continue
+        for fmt in formats_of(ks[name], ks):
             jobs.append((directory, name, fmt, seed))
     with ProcessPoolExecutor(max_workers=common.workers()) as ex:
         return list(ex.map(judge, jobs))
@@ -574,7 +691,7 @@ class Statements(unittest.TestCase):
         self.assertEqual({n: v[:3] for n, v in bad.items()}, {})
         judged = {name for name, _, _ in self.results}
         self.assertEqual(judged, set(self.ks) - ABOVE_FORMATS)
-        top = max(p for p, _, _ in FORMATS)
+        top = max(p for p, _, _ in FORMATS + ROOT_FORMATS)
         self.assertEqual({n for n, k in self.ks.items() if (k.min_precision or 1) > top}, ABOVE_FORMATS)
 
     def test_the_claims_hold_in_the_format(self):
@@ -689,6 +806,33 @@ class Statements(unittest.TestCase):
         self.assertEqual(fmt.pred(-fmt.top), -F(64))
         self.assertEqual(Format(1, -3, 3).round(F(3, 2), 'nearest'), F(2))
         self.assertEqual(Format(1, -3, 3).round(F(3, 4), 'nearest'), one)
+
+    def test_the_judge_of_quotients_and_square_roots(self):
+        # The term tden eta / |den| of a quotient's bound, and a value with a square root, judged
+        # by brackets (stage S2): right results pass, wrong ones fail, on outputs of the
+        # interpreter in fp:7:-14:5.
+        self.assertEqual(sqrt_bracket(F(4)), (F(2), F(2)))
+        self.assertEqual(sqrt_bracket(F(9, 4)), (F(3, 2), F(3, 2)))
+        lo, hi = sqrt_bracket(F(2))
+        self.assertTrue(lo < hi and lo * lo < 2 < hi * hi and hi - lo <= F(1, 2 ** 256))
+        self.assertEqual(bracket(expr.parse('sqrt(x)/y'), {'x': F(9), 'y': F(-2)}), (F(-3, 2), F(-3, 2)))
+        fmt = Format(7, -14, 5)
+        f = interp.Format(fmt.name, 7, -14, 5)
+        m = interp.Machine(common.kernels())
+        for name, ins, values in (('div_2_2', {'x': F(1), 'y': F(3)}, [F(1), F(0), F(3), F(0)]),
+                                  ('div_2_1', {'x': F(5), 'a': F(-7)}, [F(5), F(0), F(-7)]),
+                                  ('div_1_2', {'a': F(2), 'y': F(-3)}, [F(2), F(-3), F(0)]),
+                                  ('sqrt_2', {'x': F(2)}, [F(2), F(0)])):
+            k = self.ks[name]
+            e = next(x for x in k.ensures if x['kind'] == 'error')
+            limbs = {n: v for g in k.inputs for n, v in zip(g.limbs, values[sum(len(h.limbs) for h in
+                                                                               k.inputs[:k.inputs.index(g)]):])}
+            got = m.run(name, f, [value_of(signs(v)[0]) for v in values])
+            z = [exact(v) for v in got]
+            with self.subTest(kernel=name):
+                self.assertTrue(holds(e, k, fmt, ins, {'z': z}, limbs))
+                self.assertFalse(holds(e, k, fmt, ins, {'z': [z[0], F(0)]}, limbs))
+                self.assertFalse(holds(e, k, fmt, ins, {'z': [fmt.succ(z[0]), z[1]]}, limbs))
 
 
 if __name__ == '__main__':

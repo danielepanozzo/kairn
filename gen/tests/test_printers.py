@@ -84,8 +84,8 @@ ATOM = r'(?:[a-z][a-z0-9_]*|0x1(?:\.[0-9a-f]+)?p[-+][0-9]+f?|0\.0f?|' \
 # One operation, written over atoms: what "one operation per statement" allows (a bare atom is a
 # copy, which is none).
 ONE_OPERATION = re.compile(
-    rf'(?:-{ATOM}|!{ATOM}|{ATOM} (?:[-+*<>&|]|<=|>=|==) {ATOM}|{ATOM} \? {ATOM} : {ATOM}|'
-    rf'fma_rn\(-?{ATOM}, {ATOM}, -?{ATOM}\)|(?:abs_bits|next_up_bits|next_down_bits)\({ATOM}\)|'
+    rf'(?:-{ATOM}|!{ATOM}|{ATOM} (?:[-+*/<>&|]|<=|>=|==) {ATOM}|{ATOM} \? {ATOM} : {ATOM}|'
+    rf'fma_rn\(-?{ATOM}, {ATOM}, -?{ATOM}\)|(?:abs_bits|next_up_bits|next_down_bits|sqrt_rn)\({ATOM}\)|'
     rf'{ATOM} \* {ATOM} \+ {ATOM}|{ATOM}|'
     # guard in a constexpr kernel: its operand in constant evaluation, one addition at run time;
     # times_inf: comparisons in constant evaluation (times_inf_ce), one multiplication at run time;
@@ -165,6 +165,9 @@ BRANCHED.update({f'{op}_1': ('sm',) for op in ('floor', 'ceil', 'trunc', 'round_
 BRANCHED.update({f'{op}_2': ('f',) for op in ('floor', 'ceil', 'trunc', 'round_even', 'round_away')})
 # S1: the square of two limbs, whose fix-up is that of the full products (f).
 BRANCHED.update(sqr_2_full=('f',))
+# Stage S2: the full kernels of the quotients and the square root, on f as the other full kernels.
+BRANCHED.update({k: ('f',) for k in ('div_2_2_full', 'div_2_1_full', 'div_2_1_full_entry', 'div_1_2_full',
+                                     'sqrt_2_full')})
 
 
 class Cpp(unittest.TestCase):
@@ -297,6 +300,10 @@ class Cpp(unittest.TestCase):
     # Stage S1: the square of an interval, through the directed products of one limb (two_prod's
     # fms) and mul_ext_2_2 of two, and the width of an interval of two limbs, through sub_up_2_2.
     NOT_CONSTEXPR |= {'interval_sqr_1', 'interval_sqr_2', 'interval_width_2'}
+    # Stage S2: the quotients, whose cores have the fmas of DWTimesFP3 and no variant, and
+    # the square root, which C++20 does not evaluate at compile time; with their full and entry forms.
+    NOT_CONSTEXPR |= {'div_2_2', 'div_2_1', 'div_2_1_entry', 'div_1_2', 'sqrt_2', 'div_2_2_full', 'div_2_1_full',
+                      'div_2_1_full_entry', 'div_1_2_full', 'sqrt_2_full'}
     # The kernels whose only fused operations are prod, constexpr by the rule of the product
     # (milestone2.md, "The two executions of a product"); in Milestone 2 the ball made from an
     # interval, which halves its bounds and doubles the halves with prod.
@@ -1080,10 +1087,12 @@ class Rocq(unittest.TestCase):
     # Then the interval kernels of stage S1, of the IEEE model only, whose square calls mul_up_1:
     # mul_up_1 is printed before mul_down_entry and mul_pow2_step_1 in the three files, which hold
     # the same lines as before, in another order. Then add_4_4 and sub_4_4 proved (Add44.v): their
-    # minimum precision 18 in their statements, and their audit lines added.
-    DIGESTS = {'Model.v': 'e70d82b961f7ab3e1c29587537e9befcfeac17938e9d4e33ea9bf788149e6270',
-               'Statements.v': 'a9baaf4590944fb4925a41d01821409ad98c206365d2407adbac10fcf8c7e139',
-               'Audit.v': '97017d62428ac7f5d7ca425a77b973eeb76833e1cb2d39e6a801878e09ce3085'}
+    # minimum precision 18 in their statements, and their audit lines added. Then the five cores of
+    # the quotients and the square root of stage S2, div_2_2, div_2_1, div_2_1_entry, div_1_2 and
+    # sqrt_2, proved: their models, statements and audit lines added, every earlier line kept.
+    DIGESTS = {'Model.v': '790b7626b39bf3061cfae49188ffefdad0c223be087e3a0d2602965f7cb001c7',
+               'Statements.v': '1bdbc90a11e8a214e6ad1a5e461f3d0f017b162d0ff67d821df959c900c0952c',
+               'Audit.v': '339989ae73f062e25e252b818b91c216a7c19bbb631df2fd1fdb14a8a6e693fd'}
 
 
     def test_the_non_finite_layer_leaves_the_real_model_as_it_was(self):
@@ -1126,8 +1135,10 @@ class Rocq(unittest.TestCase):
         # and dot_entry_step_2; and bv_scale_step_2 and bv_scale_radius_entry_2; and bv_center_entry_2;
         # and the four experimental kernels of four limbs (UNVERIFIED); and the two steps of the sums
         # of the magnitudes, sum_abs_entry_step_1 and sum_abs_entry_step_2 (S1); and S1's sqr_2, the
-        # core of the square of two limbs.
-        self.assertEqual(len(finite), 60 + 9 + 15 + 3 + 8 + 8 + 4 + 3 + 2 + 3 + 1 + 2 + 4 + 1 + 1 + 1 + 2 + 1 + 4 + 2 + 1)
+        # core of the square of two limbs; and the five cores of the quotients and the square root of
+        # stage S2.
+        self.assertEqual(len(finite), 60 + 9 + 15 + 3 + 8 + 8 + 4 + 3 + 2 + 3 + 1 + 2 + 4 + 1 + 1 + 1 + 2 + 1 + 4 + 2 + 1
+                         + 5)
         self.assertTrue(any(k.extended for k in self.all.values() if k.real_model))
         for file, printer in printers.items():
             text = printer(self.all)

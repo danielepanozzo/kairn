@@ -14110,6 +14110,520 @@
       }
     },
     {
+      "name": "div_2_2",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        },
+        {
+          "name": "y",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "x/y",
+      "requires": [
+        "normalized(x)",
+        "normalized(y)",
+        "nonzero(y)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "15+56*u",
+          "k": 2,
+          "t": "1",
+          "when": null,
+          "tden": "2",
+          "den": "y0"
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/Div22.v",
+        "name": "div_2_2_correct"
+      },
+      "source": {
+        "cite": "JMP17 Alg. 17 (DWDivDW2) with JMP17 Alg. 9 (DWTimesFP3) at its line 2; bound from JMP17 Theorem 7.1",
+        "license": "algorithm: published; proof: MIT"
+      },
+      "flops": 12,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "16888498602639367/91343852333181432387730302044767688728495783936",
+            "abs": "1/202402253307310618352495346718917307049556649764142118356901358027430339567995346891960383701437124495187077864316811911389808737385793476867013399940738509921517424276566361364466907742093216341239767678472745068562007483424692698618103355649159556340810056512358769552333414615230502532186327508646006263307707741093494784",
+            "abs_den": "1/101201126653655309176247673359458653524778324882071059178450679013715169783997673445980191850718562247593538932158405955694904368692896738433506699970369254960758712138283180682233453871046608170619883839236372534281003741712346349309051677824579778170405028256179384776166707307615251266093163754323003131653853870546747392"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "31457287/590295810358705651712",
+            "abs": "1/713623846352979940529142984724747568191373312",
+            "abs_den": "1/356811923176489970264571492362373784095686656"
+          }
+        ]
+      }
+    },
+    {
+      "name": "div_1_2",
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        },
+        {
+          "name": "y",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "a/y",
+      "requires": [
+        "normalized(y)",
+        "nonzero(y)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "15+56*u",
+          "k": 2,
+          "t": "1",
+          "when": null,
+          "tden": "2",
+          "den": "y0"
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/Div22.v",
+        "name": "div_1_2_correct"
+      },
+      "source": {
+        "cite": "div_2_2 (JMP17 Alg. 17 with Alg. 9) on (a, 0)",
+        "license": "algorithm: published; proof: MIT"
+      },
+      "flops": 13,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "16888498602639367/91343852333181432387730302044767688728495783936",
+            "abs": "1/202402253307310618352495346718917307049556649764142118356901358027430339567995346891960383701437124495187077864316811911389808737385793476867013399940738509921517424276566361364466907742093216341239767678472745068562007483424692698618103355649159556340810056512358769552333414615230502532186327508646006263307707741093494784",
+            "abs_den": "1/101201126653655309176247673359458653524778324882071059178450679013715169783997673445980191850718562247593538932158405955694904368692896738433506699970369254960758712138283180682233453871046608170619883839236372534281003741712346349309051677824579778170405028256179384776166707307615251266093163754323003131653853870546747392"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "31457287/590295810358705651712",
+            "abs": "1/713623846352979940529142984724747568191373312",
+            "abs_den": "1/356811923176489970264571492362373784095686656"
+          }
+        ]
+      }
+    },
+    {
+      "name": "div_1_2_full",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        },
+        {
+          "name": "y",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 2
+        }
+      ],
+      "value": "a/y",
+      "requires": [
+        "canonical(y)"
+      ],
+      "ensures": [
+        {
+          "kind": "extends",
+          "of": "w",
+          "core": "div_1_2",
+          "lead": "div",
+          "finite_when": [
+            {
+              "abs_le": "a",
+              "exp": -1
+            },
+            {
+              "abs_le": "a/y",
+              "exp": -1
+            }
+          ]
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeDivSqrt.v",
+        "name": "div_1_2_full_correct"
+      },
+      "source": {
+        "cite": "div_1_2, then the fix-up of IEEE-like results for a quotient",
+        "license": "core: as div_1_2; fix-up: MIT"
+      },
+      "flops": 14,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "div_2_1",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        },
+        {
+          "name": "a",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "x/a",
+      "requires": [
+        "normalized(x)",
+        "nonzero(a)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "3",
+          "k": 2,
+          "t": "1",
+          "when": null,
+          "tden": "2",
+          "den": "a"
+        }
+      ],
+      "min_precision": 4,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/Div21.v",
+        "name": "div_2_1_correct"
+      },
+      "source": {
+        "cite": "JMP17 Alg. 15 (DWDivFP3); bound 3u^2 from JMP17 Theorem 6.2, proved in MR22",
+        "license": "algorithm: published; proof: MIT"
+      },
+      "flops": 8,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "3/81129638414606681695789005144064",
+            "abs": "1/202402253307310618352495346718917307049556649764142118356901358027430339567995346891960383701437124495187077864316811911389808737385793476867013399940738509921517424276566361364466907742093216341239767678472745068562007483424692698618103355649159556340810056512358769552333414615230502532186327508646006263307707741093494784",
+            "abs_den": "1/101201126653655309176247673359458653524778324882071059178450679013715169783997673445980191850718562247593538932158405955694904368692896738433506699970369254960758712138283180682233453871046608170619883839236372534281003741712346349309051677824579778170405028256179384776166707307615251266093163754323003131653853870546747392"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "3/281474976710656",
+            "abs": "1/713623846352979940529142984724747568191373312",
+            "abs_den": "1/356811923176489970264571492362373784095686656"
+          }
+        ]
+      }
+    },
+    {
+      "name": "div_2_1_entry",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        },
+        {
+          "name": "a",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "x/a",
+      "requires": [
+        "normalized(x)",
+        "nonzero(a)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "3",
+          "k": 2,
+          "t": "1",
+          "when": null,
+          "tden": "2",
+          "den": "a"
+        }
+      ],
+      "min_precision": 4,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/EntryKernels.v",
+        "name": "div_2_1_entry_correct"
+      },
+      "source": {
+        "cite": "div_2_1 on its guarded scalar (rule R3, the factors of a fused operation)",
+        "license": "algorithm: published; proof: MIT"
+      },
+      "flops": 9,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "3/81129638414606681695789005144064",
+            "abs": "1/202402253307310618352495346718917307049556649764142118356901358027430339567995346891960383701437124495187077864316811911389808737385793476867013399940738509921517424276566361364466907742093216341239767678472745068562007483424692698618103355649159556340810056512358769552333414615230502532186327508646006263307707741093494784",
+            "abs_den": "1/101201126653655309176247673359458653524778324882071059178450679013715169783997673445980191850718562247593538932158405955694904368692896738433506699970369254960758712138283180682233453871046608170619883839236372534281003741712346349309051677824579778170405028256179384776166707307615251266093163754323003131653853870546747392"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "3/281474976710656",
+            "abs": "1/713623846352979940529142984724747568191373312",
+            "abs_den": "1/356811923176489970264571492362373784095686656"
+          }
+        ]
+      }
+    },
+    {
+      "name": "div_2_1_full",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        },
+        {
+          "name": "a",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 2
+        }
+      ],
+      "value": "x/a",
+      "requires": [
+        "canonical(x)"
+      ],
+      "ensures": [
+        {
+          "kind": "extends",
+          "of": "w",
+          "core": "div_2_1",
+          "lead": "div",
+          "finite_when": [
+            {
+              "abs_le": "x",
+              "exp": -1
+            },
+            {
+              "abs_le": "x/a",
+              "exp": -1
+            }
+          ]
+        }
+      ],
+      "min_precision": 4,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeDivSqrt.v",
+        "name": "div_2_1_full_correct"
+      },
+      "source": {
+        "cite": "div_2_1, then the fix-up of IEEE-like results for a quotient",
+        "license": "core: as div_2_1; fix-up: MIT"
+      },
+      "flops": 9,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "div_2_1_full_entry",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        },
+        {
+          "name": "a",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 2
+        }
+      ],
+      "value": "x/a",
+      "requires": [
+        "canonical(x)"
+      ],
+      "ensures": [
+        {
+          "kind": "extends",
+          "of": "w",
+          "core": "div_2_1_entry",
+          "lead": "div",
+          "finite_when": [
+            {
+              "abs_le": "x",
+              "exp": -1
+            },
+            {
+              "abs_le": "x/a",
+              "exp": -1
+            }
+          ]
+        }
+      ],
+      "min_precision": 4,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeDivSqrt.v",
+        "name": "div_2_1_full_entry_correct"
+      },
+      "source": {
+        "cite": "div_2_1_entry, then the fix-up of IEEE-like results for a quotient (rule R3, the factors of a fused operation)",
+        "license": "core: as div_2_1; fix-up: MIT"
+      },
+      "flops": 10,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "div_2_2_full",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        },
+        {
+          "name": "y",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 2
+        }
+      ],
+      "value": "x/y",
+      "requires": [
+        "canonical(x)",
+        "canonical(y)"
+      ],
+      "ensures": [
+        {
+          "kind": "extends",
+          "of": "w",
+          "core": "div_2_2",
+          "lead": "div",
+          "finite_when": [
+            {
+              "abs_le": "x",
+              "exp": -1
+            },
+            {
+              "abs_le": "x/y",
+              "exp": -1
+            }
+          ]
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeDivSqrt.v",
+        "name": "div_2_2_full_correct"
+      },
+      "source": {
+        "cite": "div_2_2, then the fix-up of IEEE-like results for a quotient",
+        "license": "core: as div_2_2; fix-up: MIT"
+      },
+      "flops": 13,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "dot_entry_step_2",
       "inputs": [
         {
@@ -18173,6 +18687,119 @@
         "license": "core: as sqr_2; fix-up: MIT"
       },
       "flops": 9,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "sqrt_2",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "sqrt(x)",
+      "requires": [
+        "normalized(x)",
+        "positive(x)",
+        "format(roots)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "25/8",
+          "k": 2,
+          "t": "1/2",
+          "when": null,
+          "tden": "1/2",
+          "den": "sqrt(x0)"
+        }
+      ],
+      "min_precision": 5,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/Sqrt2.v",
+        "name": "sqrt_2_correct"
+      },
+      "source": {
+        "cite": "LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6",
+        "license": "algorithm: published; proof: MIT"
+      },
+      "flops": 6,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "25/649037107316853453566312041152512",
+            "abs": "1/404804506614621236704990693437834614099113299528284236713802716054860679135990693783920767402874248990374155728633623822779617474771586953734026799881477019843034848553132722728933815484186432682479535356945490137124014966849385397236206711298319112681620113024717539104666829230461005064372655017292012526615415482186989568",
+            "abs_den": "1/404804506614621236704990693437834614099113299528284236713802716054860679135990693783920767402874248990374155728633623822779617474771586953734026799881477019843034848553132722728933815484186432682479535356945490137124014966849385397236206711298319112681620113024717539104666829230461005064372655017292012526615415482186989568"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "25/2251799813685248",
+            "abs": "1/1427247692705959881058285969449495136382746624",
+            "abs_den": "1/1427247692705959881058285969449495136382746624"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sqrt_2_full",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 2
+        }
+      ],
+      "value": "sqrt(x)",
+      "requires": [
+        "canonical(x)",
+        "format(roots)"
+      ],
+      "ensures": [
+        {
+          "kind": "extends",
+          "of": "w",
+          "core": "sqrt_2",
+          "lead": "sqrt",
+          "finite_when": []
+        }
+      ],
+      "min_precision": 5,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeDivSqrt.v",
+        "name": "sqrt_2_full_correct"
+      },
+      "source": {
+        "cite": "sqrt_2, then the fix-up of IEEE-like results for a square root",
+        "license": "core: as sqrt_2; fix-up: MIT"
+      },
+      "flops": 6,
       "instances": {
         "binary64": [],
         "binary32": []

@@ -111,6 +111,56 @@ KAIRN_GEN_FORCEINLINE float fma_rn(float a, float b, float c) noexcept {
 #endif
 }
 
+// The square root rounded once to nearest, IEEE 754's squareRoot: one instruction, with
+// no branch and no library call. Not std::sqrt or __builtin_sqrt: where errno is kept
+// (-fmath-errno, the default of GCC, of Clang on Linux and of clang-cl, and MSVC's
+// /fp:precise), they test the operand and call the library's sqrt for a negative one,
+// and at -O0 or under -frounding-math or /fp:strict they always call it. MSVC: the
+// intrinsic. Clang: __builtin_elementwise_sqrt, which keeps no errno on any target.
+// GCC: the builtin of the instruction of its x86 and AArch64 headers (gen/README.md, "The
+// square root", has the measurements). Never called in constant evaluation.
+KAIRN_GEN_FORCEINLINE double sqrt_rn(double a) noexcept {
+#if defined(_MSC_VER) && !defined(__clang__)
+    return _mm_cvtsd_f64(_mm_sqrt_sd(_mm_set_sd(a), _mm_set_sd(a)));
+#elif defined(__clang__)
+#if __has_builtin(__builtin_elementwise_sqrt)
+    return __builtin_elementwise_sqrt(a);
+#else
+    // An older Clang: the builtin of the C library's function, with no branch where errno
+    // is not kept (the default of Apple clang).
+    return __builtin_sqrt(a);
+#endif
+#elif defined(__x86_64__) || defined(__i386__)
+    typedef double v2df __attribute__((vector_size(16)));
+    return __builtin_ia32_sqrtsd(v2df{a, 0.0})[0];
+#elif defined(__aarch64__)
+    return __builtin_aarch64_sqrtdf(a);
+#else
+#error "Kairn: no square root instruction has been chosen and measured for this compiler and target"
+#endif
+}
+KAIRN_GEN_FORCEINLINE float sqrt_rn(float a) noexcept {
+#if defined(_MSC_VER) && !defined(__clang__)
+    return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(a)));
+#elif defined(__clang__)
+#if __has_builtin(__builtin_elementwise_sqrt)
+    return __builtin_elementwise_sqrt(a);
+#else
+    // An older Clang: the builtin of the C library's function, with no branch where errno
+    // is not kept (the default of Apple clang).
+    return __builtin_sqrtf(a);
+#endif
+#elif defined(__x86_64__) || defined(__i386__)
+    typedef float v4sf __attribute__((vector_size(16)));
+    return __builtin_ia32_sqrtss(v4sf{a, 0.0f, 0.0f, 0.0f})[0];
+#elif defined(__aarch64__)
+    typedef float v2sf __attribute__((vector_size(8)));
+    return __builtin_aarch64_sqrtv2sf(v2sf{a, a})[0];
+#else
+#error "Kairn: no square root instruction has been chosen and measured for this compiler and target"
+#endif
+}
+
 // |a|, exactly, by clearing the sign bit (std::fabs is not constexpr in C++20).
 KAIRN_GEN_FORCEINLINE constexpr double abs_bits(double a) noexcept {
     return std::bit_cast<double>(std::bit_cast<std::uint64_t>(a) & 0x7fffffffffffffffu);

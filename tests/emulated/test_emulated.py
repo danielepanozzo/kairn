@@ -10,8 +10,10 @@ EXE is the program tests/emulated/selftest.cpp. Two parts:
 - oracle: every operation of the emulated type in toy formats, against the reference arithmetic of
   the oracle (oracle/kairn_oracle/refrun.py, Arith, and fmt.py: the rounding, succ and pred of
   oracle/README.md), which is written apart from both the emulated type and the generator's
-  interpreter. Every pair of operands of formats of one to four bits, and every triple for the
-  fused operations of those of one and two, finite, infinite and NaN; random operands of the
+  interpreter; the quotient and the square root, which Arith has not, are fmt.py's rounding of
+  their exact values here (quotient, root). Every pair of operands of formats of one to four bits
+  and of ROOTS (where square roots fall in the subnormal range and on ties), and every triple for
+  the fused operations of those of one and two, finite, infinite and NaN; random operands of the
   formats of the exhaustive tier, fp:8:-14:1 to fp:11:-20:1, drawn from every binade, the
   subnormal ones and the top, with the special values. Values are compared, and the class of a
   value that is not finite; the sign of a zero is not (the oracle's fixed values have none), and
@@ -26,6 +28,7 @@ do not see fails this test.
 Python's standard library and the oracle's modules only; nothing of the generator.
 """
 import argparse
+import math
 import os
 import random
 import subprocess
@@ -45,6 +48,11 @@ FAULTS = ("tie-away", "subnormal-trunc")
 # subnormal range and overflow within reach of every operation.
 EXHAUSTIVE = ["fp:1:-3:3", "fp:2:-3:2", "fp:3:-4:2", "fp:4:-6:3"]
 EXHAUSTIVE_TRIPLES = EXHAUSTIVE[:2]
+# A format of every pair in which square roots fall in the subnormal range (qmin > 2 - 2p) and on
+# ties (qmin >= 2: the root of 2^(2 qmin - 2) is half the smallest number), as in no other format
+# here: elsewhere a root is never a tie and never subnormal, and neither fault planted in the
+# rounding changes one. In each size, and in the faults' runs.
+ROOTS = "fp:3:2:6"
 # The formats of the exhaustive tier (formats of the statements, qmax = 1, qmin = 3 - qmax - 2p),
 # and one of a wider range, on random operands.
 SAMPLED = ["fp:8:-14:1", "fp:9:-16:1", "fp:10:-18:1", "fp:11:-20:1", "fp:8:-22:9"]
@@ -119,6 +127,59 @@ def sample_values(f, rng, n):
     return out
 
 
+def rounded(f, negative, q, inexact, s):
+    """RN of an exact value v = (q + g) 2^s, 0 <= g < 1, from its integer part q >= 2^(p + 1) at the
+    scale 2^s and whether it is inexact (g > 0), negated if negative: n = 2q plus a sticky bit,
+    rounded at the scale 2^(s - 1). fmt.rn drops the sticky bit and two bits of q or more, and the
+    bits it drops are above half a place, half of one or below it exactly when those of
+    2v = 2q + 2g are."""
+    n = 2 * q + (1 if inexact else 0)
+    return expected(F.rn(f, -n if negative else n, s - 1))
+
+
+def quotient(f, a, b):
+    """RN(a / b) of the oracle's values, with IEEE 754's special values: a NaN for a NaN, 0/0 and
+    inf/inf; the infinity of the quotient's sign for a zero divisor or an infinite dividend, the
+    zero for an infinite divisor or a zero dividend (a zero of the oracle is +0: its literal is
+    0x0p+0)."""
+    if a != a or b != b:
+        return ("nan",)
+    sign = -1 if (a < 0) != (b < 0) else 1
+    if type(a) is not int:
+        return ("nan",) if type(b) is not int else ("inf", sign)
+    if type(b) is not int:
+        return ("num", 0)
+    if b == 0:
+        return ("nan",) if a == 0 else ("inf", sign)
+    if a == 0:
+        return ("num", 0)
+    # |a| / |b| (the factor 2^qmin of the fixed values cancels) = (q + g) 2^s with
+    # q = floor(|a| 2^-s / |b|) >= 2^(bits(a) - bits(b) - 1 - s) = 2^(p + 1).
+    x, y = abs(a), abs(b)
+    s = x.bit_length() - y.bit_length() - f.p - 2
+    num, den = (x << -s, y) if s < 0 else (x, y << s)
+    q, r = divmod(num, den)
+    return rounded(f, sign < 0, q, r != 0, s)
+
+
+def root(f, a):
+    """RN(sqrt a) of an oracle's value, with IEEE 754's special values: sqrt(0) = 0, sqrt(+inf) =
+    +inf, and a NaN for a NaN, -inf and a negative number."""
+    if a != a or a < 0:
+        return ("nan",)
+    if type(a) is not int:
+        return ("inf", 1)
+    if a == 0:
+        return ("num", 0)
+    # a 2^qmin = x 2^e with e even, and x 2^(2k) of 2p + 4 bits or more: q = isqrt(x 2^(2k)) is at
+    # least 2^(p + 1), and the root is (q + g) 2^(e/2 - k).
+    x, e = (a, f.qmin) if f.qmin % 2 == 0 else (2 * a, f.qmin - 1)
+    k = max(0, (2 * f.p + 5 - x.bit_length()) // 2)
+    n = x << (2 * k)
+    q = math.isqrt(n)
+    return rounded(f, False, q, q * q != n, e // 2 - k)
+
+
 def reference(f, ar, op, xs):
     """The oracle's answer for one operation: a value (as expected()) or a mask or an integer."""
     a = xs[0] if xs else None
@@ -132,6 +193,10 @@ def reference(f, ar, op, xs):
         if all(fin):
             return expected(F.rn(f, a * b, 2 * f.qmin))
         return expected(ar.prod(a, b))
+    if op == "div":
+        return quotient(f, a, b)
+    if op == "sqrt":
+        return root(f, a)
     if op in ("neg", "abs"):
         if a != a:
             return ("nan",)
@@ -172,8 +237,8 @@ def run_ops(exe, f, lines, fault):
     return p.stdout.split("\n")[:len(lines)]
 
 
-UNARY = ["neg", "abs", "next_up", "next_down", "times_inf", "times_inf_ce", "to_size"]
-BINARY = ["add", "sub", "mul", "prod", "lt", "le", "gt", "ge", "eq", "ne"]
+UNARY = ["neg", "abs", "sqrt", "next_up", "next_down", "times_inf", "times_inf_ce", "to_size"]
+BINARY = ["add", "sub", "mul", "div", "prod", "lt", "le", "gt", "ge", "eq", "ne"]
 TERNARY = ["fma", "fms", "fnma"]
 
 
@@ -225,14 +290,15 @@ def compare_format(exe, name, rng, sampled, triples, fault):
 
 
 def oracle_part(exe, size, fault):
-    """size: full (the formats of one to four bits, every triple of the first two, 2 000 random
-    pairs and triples in each sampled format), quick (the formats of one to three bits, every
-    triple of the first, 500 random cases in each sampled format) or fault (fp:3:-4:2 and
-    fp:8:-14:1 only)."""
+    """size: full (the formats of one to four bits and ROOTS, every triple of the first two, 2 000
+    random pairs and triples in each sampled format), quick (the formats of one to three bits and
+    ROOTS, every triple of the first, 500 random cases in each sampled format) or fault
+    (fp:3:-4:2, ROOTS and fp:8:-14:1 only)."""
     rng = random.Random(20261121)
     total, n = 0, 0
     shown = []
-    exhaustive = {"full": EXHAUSTIVE[:4], "quick": EXHAUSTIVE[:3], "fault": ["fp:3:-4:2"]}[size]
+    exhaustive = {"full": EXHAUSTIVE[:4] + [ROOTS], "quick": EXHAUSTIVE[:3] + [ROOTS],
+                  "fault": ["fp:3:-4:2", ROOTS]}[size]
     triples = {"full": EXHAUSTIVE_TRIPLES[:2], "quick": EXHAUSTIVE_TRIPLES[:1], "fault": []}[size]
     sampled = {"full": SAMPLED, "quick": SAMPLED, "fault": SAMPLED[:1]}[size]
     for name in exhaustive:

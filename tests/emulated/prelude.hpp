@@ -2,7 +2,8 @@
 // itself, in place of include/kairn/gen/prelude.hpp, which is the double and float version: the
 // macros the printer writes and the result of a fix-up that is a function of its own. Nothing here
 // is about the machine's floating point: the emulated type computes with integers, so there is no
-// FMA to require, no contraction to prevent and no inlining to force (the kernels are ordinary
+// FMA to require, no square root instruction to choose (fma_rn and sqrt_rn are the type's own,
+// number.hpp), no contraction to prevent and no inlining to force (the kernels are ordinary
 // inline functions, which keeps the compilation of 223 of them short). What the shipped prelude
 // keeps out of line stays out of line here too: a fix-up that is a function of its own and the end
 // of a ball vector are never inlined, as in include/kairn/gen/prelude.hpp.
