@@ -12,12 +12,45 @@
       what compiling it printed. Fails if any theorem depends on an assumption that is not
       listed in ALLOWED, if a theorem's report is missing, or if the output contains
       anything this script does not understand. A theorem closed with Admitted shows up
-      here as an axiom named after itself.
+      here as an axiom named after itself. One exception, theorem by theorem: those that
+      CERTIFICATE_THEOREMS (below) names for AUDIT.v may also depend on the primitives of
+      CERTIFICATE_PRIMITIVES, and on nothing else, and must depend on one of them.
 
 Exit status: 0 when the audit passes, 1 when it fails, 2 on a usage error.
 """
+import os
 import re
 import sys
+
+# The owner's decision of 2026-12-16: the sum and the difference of four limbs rest on certificates
+# (proofs/theories/certs/) that Rocq's virtual machine decodes and checks in one computation, so that
+# the decoder (proofs/theories/DlDecode.v) is in their proofs, and with it the built-in primitives it
+# uses: 63-bit integers, strings and arrays, which Rocq's kernel and its virtual machine implement
+# and Print Assumptions lists beside the axioms. These are the primitives observed, by name, and no
+# others; they are allowed only to the theorems of CERTIFICATE_THEOREMS.
+CERTIFICATE_PRIMITIVES = frozenset({
+    "PrimInt63.int", "PrimInt63.add", "PrimInt63.sub", "PrimInt63.mul", "PrimInt63.eqb",
+    "PrimInt63.ltb", "PrimInt63.land", "PrimInt63.lor", "PrimInt63.lxor", "PrimInt63.lsl",
+    "PrimInt63.lsr",
+    "PrimString.string", "PrimString.length", "PrimString.get",
+    "PrimArray.array", "PrimArray.make", "PrimArray.get", "PrimArray.set",
+})
+
+# The theorems that rest on those certificates, by audit file (relative to proofs/) and by the name
+# the file gives to Print Assumptions. A name listed here that its file does not audit, or whose
+# theorem depends on none of those primitives, is an error, so that the list names exactly the
+# theorems that need it and cannot outlive them. Every other theorem of every audit file has
+# ALLOWED alone. (The bridges add_4_4_ieee_bridge and sub_4_4_ieee_bridge rest on no certificate.)
+CERTIFICATE_THEOREMS = {
+    "gen/Audit.v": frozenset({"add_4_4_correct", "sub_4_4_correct"}),
+    "gen/IeeeAudit.v": frozenset({"add_4_4_ieee_correct", "sub_4_4_ieee_correct"}),
+    "audit/HandAudit.v": frozenset({"IeeeAdd44.add_4_4_ieee_finite", "IeeeAdd44.sub_4_4_ieee_finite",
+                                    "add_sub_4_4_binary64_binary32"}),
+    # The negative control of this exception (audit/BadPrimitives.v, not part of the library): two
+    # theorems listed, one not, which the Makefile expects accepted, rejected and rejected.
+    "audit/BadPrimitives.v": frozenset({"listed_primitives_only", "listed_extra_axiom"}),
+}
+PROOFS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 FORBIDDEN = re.compile(
     r"(?<![\w'])(Admitted|admit|Axiom|Axioms|Parameter|Parameters|Conjecture|Conjectures|give_up)(?![\w'])")
@@ -106,15 +139,27 @@ def assumptions(source, output, allowed_path):
     if len(blocks) != len(theorems) or not theorems:
         failed = True
         print(f"  MISMATCH     {len(theorems)} theorems audited in {source}, {len(blocks)} reports in {output}")
+    listed = CERTIFICATE_THEOREMS.get(os.path.relpath(os.path.abspath(source), PROOFS).replace(os.sep, "/"),
+                                      frozenset())
+    for name in sorted(listed - set(theorems)):
+        failed = True
+        print(f"  MISSING      {name}: listed in CERTIFICATE_THEOREMS for {source}, not audited there")
     for name, axioms in zip(theorems, blocks):
-        bad = sorted(a for a in axioms if a not in allowed)
-        if bad:
+        primitives = CERTIFICATE_PRIMITIVES if name in listed else frozenset()
+        bad = sorted(a for a in axioms if a not in allowed and a not in primitives)
+        unneeded = name in listed and not any(a in primitives for a in axioms)
+        if bad or unneeded:
             failed = True
-        status = "REJECTED" if bad else "ok      "
+        status = "REJECTED" if bad else "UNNEEDED" if unneeded else "ok      "
         detail = "closed under the global context" if not axioms else f"{len(axioms)} axioms"
+        if unneeded:
+            detail += " (listed in CERTIFICATE_THEOREMS, but depends on none of its primitives)"
+        elif name in listed:
+            detail += " (a theorem of the certificates: their primitives allowed)"
         print(f"  {status}     {name}: {detail}")
         for a in sorted(axioms):
-            print(f"      {'allowed    ' if a in allowed else 'NOT ALLOWED'}  {a}")
+            verdict = "allowed    " if a in allowed else "primitive  " if a in primitives else "NOT ALLOWED"
+            print(f"      {verdict}  {a}")
     return 1 if failed else 0
 
 

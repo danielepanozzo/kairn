@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Untrusted: write the certificate files of the theorem of add_4_4 (proofs/theories/Add44Top.v):
    one file Add44Cert_NAME.v per goal, holding the string written by cpp/e3pack.cpp, the certificate
-   that proofs/theories/DlDecode.v writes out from it, and the lemma it proves.
+   that proofs/theories/DlDecode.v decodes from it, and the lemma that checks it.
    e3mkcert.py PROBDIR CERTDIR : reads PROBDIR/summary.txt (pmin) and PROBDIR/NAME.pack (the
    strings); writes CERTDIR/Add44Cert_NAME.v (CERTDIR: proofs/theories/certs); prints the names."""
 import re
@@ -37,16 +37,19 @@ for name, goal in goals:
     with open('%s/Add44Cert_%s.v' % (certdir, name), 'w') as f:
         f.write('(* The certificate of the goal %s of the sum add_4_4 (proofs/theories/Add44Top.v), written by\n'
                 '   experiments/expansion4/py/e3mkcert.py from the solver\'s certificate\n'
-                '   (experiments/expansion4/cpp/run_e3.sh). The string is untrusted data: DlDecode.decode writes\n'
-                '   out from it, with the virtual machine, the certificate cert_%s (a plain list of steps),\n'
-                '   and the lemma checks that certificate with DlCheck.check, proved sound. The string and the\n'
-                '   decoder do not occur in the lemma\'s proof. *)\n' % (name, name))
+                '   (experiments/expansion4/cpp/run_e3.sh). The string and the decoder are untrusted: cert_%s\n'
+                '   is the list of steps that DlDecode.decode makes of the string, and the lemma checks it with\n'
+                '   DlCheck.check, proved sound, whatever that list is. Rocq\'s virtual machine runs the decoder\n'
+                '   and the checker in one computation (vm_cast_no_check), so that the proof holds the string\n'
+                '   and the decoder, and its assumptions list Rocq\'s primitive integers, strings and arrays\n'
+                '   beside the four axioms (the owner\'s decision of 2026-12-16: proofs/audit/audit.py, and\n'
+                '   docs/getting-started/guarantees.md). *)\n' % (name, name))
         f.write('From Stdlib Require Import ZArith List.\nFrom Corelib Require PrimString.\n'
                 'Import PrimString.PStringNotations.\nFrom Kairn Require Import DlCheck AbsClauses AbsRefute DlDecode.\n\n')
         f.write('Definition data_%s : PrimString.string := "\n%s\n"%%pstring.\n\n' % (name, '\n'.join(data)))
-        f.write('Definition cert_%s : list (list step) :=\n  Eval vm_compute in chunks 400 (decode (intern base_cls (%s)) data_%s).\n\n'
+        f.write('Definition cert_%s : list step := decode (intern base_cls (%s)) data_%s.\n\n'
                 % (name, goal, name))
         f.write('Lemma %s_ok : exists c, refutes base_cls %d (%s) c = true.\n' % (name, pmin[name], goal))
-        f.write('Proof. exists (concat cert_%s). vm_cast_no_check (eq_refl true). Qed.\n' % name)
+        f.write('Proof. exists cert_%s. vm_cast_no_check (eq_refl true). Qed.\n' % name)
     mods.append('Add44Cert_' + name)
 print(' '.join(mods))

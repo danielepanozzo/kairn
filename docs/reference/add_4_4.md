@@ -50,7 +50,7 @@ Proved for every binary format with a precision of at least 18 bits, rounding to
 
 ## Status
 
-**Proved.** Rocq checks the theorem `add_4_4_correct`, in [`proofs/theories/Add44.v`](https://github.com/danielepanozzo/kairn/blob/main/proofs/theories/Add44.v), against `add_4_4_spec`, the statement the generator prints from these claims into [`proofs/gen/Statements.v`](https://github.com/danielepanozzo/kairn/blob/main/proofs/gen/Statements.v); the audit of `make -C proofs` prints the axioms its proof depends on (`Print Assumptions add_4_4_correct`, in [`proofs/gen/Audit.v`](https://github.com/danielepanozzo/kairn/blob/main/proofs/gen/Audit.v)) and finds none beyond the four allowed ([Axioms](#axioms)).
+**Proved.** Rocq checks the theorem `add_4_4_correct`, in [`proofs/theories/Add44.v`](https://github.com/danielepanozzo/kairn/blob/main/proofs/theories/Add44.v), against `add_4_4_spec`, the statement the generator prints from these claims into [`proofs/gen/Statements.v`](https://github.com/danielepanozzo/kairn/blob/main/proofs/gen/Statements.v); the audit of `make -C proofs` prints the axioms its proof depends on (`Print Assumptions add_4_4_correct`, in [`proofs/gen/Audit.v`](https://github.com/danielepanozzo/kairn/blob/main/proofs/gen/Audit.v)) and finds none beyond the four allowed and the 18 built-in primitives of Rocq that it allows to the theorems that rest on the certificates of the four-limb sum ([Axioms](#axioms)).
 
 The statement, as Rocq reads it (the vocabulary, `fmt`, `RN`, `u`, `eta` and `normalized_4`, is defined at the top of the same file; `emin` is the exponent of $\eta$ and `prec` the precision):
 
@@ -73,6 +73,10 @@ The audit accepts a proof only if every axiom it depends on is one of the four l
 - `ClassicalDedekindReals.sig_not_dec`
 - `FunctionalExtensionality.functional_extensionality_dep`
 - `Classical_Prop.classic`
+
+The proof of `add_4_4_correct` rests on certificates that Rocq's virtual machine decodes and checks ([Proofs](../proofs/index.md#the-four-limb-sum)), and so depends also on built-in primitives of Rocq, which the decoder uses. By the owner's decision of 2026-12-16 the audit allows the 18 that `CERTIFICATE_PRIMITIVES` of [`proofs/audit/audit.py`](https://github.com/danielepanozzo/kairn/blob/main/proofs/audit/audit.py) names, and only to the theorems that its `CERTIFICATE_THEOREMS` names, this one among them:
+
+`PrimArray.array`, `PrimArray.get`, `PrimArray.make`, `PrimArray.set`, `PrimInt63.add`, `PrimInt63.eqb`, `PrimInt63.int`, `PrimInt63.land`, `PrimInt63.lor`, `PrimInt63.lsl`, `PrimInt63.lsr`, `PrimInt63.ltb`, `PrimInt63.lxor`, `PrimInt63.mul`, `PrimInt63.sub`, `PrimString.get`, `PrimString.length`, `PrimString.string`.
 
 Which of them the proof of `add_4_4_correct` depends on is not copied here: only a run of Rocq computes it. The CI prints it for every push to `main` and every pull request, and keeps what the audit printed as the artifact `proof-audit` of each run of the [Proofs workflow](https://github.com/danielepanozzo/kairn/actions/workflows/proofs.yml).
 

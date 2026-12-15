@@ -1,9 +1,12 @@
 (* The certificate of the goal o2r_27_0 of the sum add_4_4 (proofs/theories/Add44Top.v), written by
    experiments/expansion4/py/e3mkcert.py from the solver's certificate
-   (experiments/expansion4/cpp/run_e3.sh). The string is untrusted data: DlDecode.decode writes
-   out from it, with the virtual machine, the certificate cert_o2r_27_0 (a plain list of steps),
-   and the lemma checks that certificate with DlCheck.check, proved sound. The string and the
-   decoder do not occur in the lemma's proof. *)
+   (experiments/expansion4/cpp/run_e3.sh). The string and the decoder are untrusted: cert_o2r_27_0
+   is the list of steps that DlDecode.decode makes of the string, and the lemma checks it with
+   DlCheck.check, proved sound, whatever that list is. Rocq's virtual machine runs the decoder
+   and the checker in one computation (vm_cast_no_check), so that the proof holds the string
+   and the decoder, and its assumptions list Rocq's primitive integers, strings and arrays
+   beside the four axioms (the owner's decision of 2026-12-16: proofs/audit/audit.py, and
+   docs/getting-started/guarantees.md). *)
 From Stdlib Require Import ZArith List.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.
@@ -4334,8 +4337,7 @@ PB7`39n`^gW?Y@P_INITn2n>1LBaF3YLkRSV745VHUZ\M9:O6^@Ca=dYENl]UeAJiP6M=4WJ0j4:UfXD
 oiCa2C7RiXhi^3PjcBKKX9M_5^93PndR<JlgGQKA>gW@:Zjc_MBSCn_9an^bbnE<le00
 "%pstring.
 
-Definition cert_o2r_27_0 : list (list step) :=
-  Eval vm_compute in chunks 400 (decode (intern base_cls (o2r_goal 88 90 (0))) data_o2r_27_0).
+Definition cert_o2r_27_0 : list step := decode (intern base_cls (o2r_goal 88 90 (0))) data_o2r_27_0.
 
 Lemma o2r_27_0_ok : exists c, refutes base_cls 16 (o2r_goal 88 90 (0)) c = true.
-Proof. exists (concat cert_o2r_27_0). vm_cast_no_check (eq_refl true). Qed.
+Proof. exists cert_o2r_27_0. vm_cast_no_check (eq_refl true). Qed.

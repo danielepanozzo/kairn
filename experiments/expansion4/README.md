@@ -129,6 +129,7 @@ non-normalized result, special values as IEEE does them on the heads). In plain 
 | `proofs/theories/Add44Run.v`, `Add44Top.v` (from `rocq/E3Run.v`, `rocq/E3Top.v`) | step E3: the run with TwoSum gates, the theorems |
 | `proofs/theories/DlDecode.v`, `proofs/theories/certs/Add44Cert_*.v`, `cpp/e3pack.cpp`, `py/e3mkcert.py` | step E4 ([section 11](#11-step-e4-compact-certificates-and-the-sum-landed)): the compact certificates, their decoder (untrusted), the packer and the writer of the certificate files |
 | `proofs/theories/NetProg.v`, `Add44.v`, `IeeeAdd44.v` | step E4: the network tied to the generated model and program, the generated statements proved, the IEEE layer |
+| `proofs/audit/audit.py` (`CERTIFICATE_PRIMITIVES`, `CERTIFICATE_THEOREMS`), `proofs/audit/BadPrimitives.v` | step E4b ([section 11.5](#115-step-e4b-the-certificates-checked-as-decoded)): the primitives the audit allows to the theorems of the certificates alone, and the negative control of that allowance |
 | `py/e3gen.py`, `cpp/e3sat.cpp`, `cpp/run_e3.sh`, `py/e3sound.py`, `py/e3listing.py` | steps E3 and E4, untrusted: the clauses, the solver, the script that makes the certificate files again (and checks that they are reproduced), a random test of the clauses, the Rocq network against the library's listing |
 
 Two transcriptions agree: 4800 lines of the emulator (precisions 3, 5, 8, all four kernels) and
@@ -826,7 +827,9 @@ chain, and `cpp/run_e3.sh --check DIR J` makes the 21 files again and compares t
 committed ones (on 21 processes of the shared Linux machine, 5 min 18 s and 1,794 s of processor
 time: the same bytes, *measured*).
 
-In each file, `DlDecode.decode` (untrusted, in Rocq, with the kernel's primitive strings, arrays and
+In each file, as step E4 landed it (step E4b replaced this form: [section
+11.5](#115-step-e4b-the-certificates-checked-as-decoded)), `DlDecode.decode` (untrusted, in Rocq,
+with the kernel's primitive strings, arrays and
 63-bit integers) writes the full certificate out in Rocq's virtual machine, as a plain list of steps
 (`Definition cert_NAME := Eval vm_compute in ...`), and the lemma checks that list with the proved
 checker (`vm_cast_no_check`). The string and the decoder do not occur in the lemma's proof, so its
@@ -899,4 +902,77 @@ options, measured on the same 21 certificates, for the owner:
   workflow from about half an hour to about three hours.
 
 In the landed form the time is that of writing out the full certificate, whatever the encoding of
-the committed string: a smaller string would not make it faster.
+the committed string: a smaller string would not make it faster. The owner chose the first option
+on 2026-12-16 (section 11.5).
+
+### 11.5 Step E4b: the certificates checked as decoded
+
+Step E4b (2026-12-16) followed the owner's decisions of that day, taken in the question dialog after
+step E4: (1) **"fast check, wider trust"**: each certificate is checked as decoded (the first option
+of section 11.4), and the audit of the theorems that rest on the certificates may list Rocq's
+built-in primitives beside the four axioms, on an explicit allow-list per theorem, documented;
+(2) **the statement as proved is acceptable**: the result finite when the leading limbs of the
+operands are at most 2^(emax-2), never a wrong finite value above; the minimum precision 18; and the
+testing that enumerates small formats reduced as step E4 reduced it (the decisions log, row of
+2026-12-15, (h)).
+
+- **The form.** Each file `proofs/theories/certs/Add44Cert_NAME.v` defines `cert_NAME := decode
+  (intern base_cls GOAL) data_NAME`, a term that is not computed when it is defined, and proves
+  `exists c, refutes base_cls pmin GOAL c = true` by `exists cert_NAME. vm_cast_no_check (eq_refl
+  true)`: the virtual machine runs the decoder and the checker in one computation when Rocq's
+  kernel checks the proof, and nothing is written out. `py/e3mkcert.py` writes this form; the
+  strings are those of step E4, byte for byte, and `cpp/run_e3.sh --check` makes the 21 files
+  again and finds them identical (*measured*: on 12 processes of the shared Linux machine, 4 min and 1,485 s
+  of processor time). `DlDecode.chunks`, which only the written-out form
+  used, is gone.
+- **What is trusted, exactly.** The decoder is now in the proof, and with it the primitives it uses:
+  `Print Assumptions add_4_4_correct` lists, beside the four axioms, `PrimInt63.int`, `add`, `sub`,
+  `mul`, `eqb`, `ltb`, `land`, `lor`, `lxor`, `lsl`, `lsr`, `PrimString.string`, `length`, `get`,
+  `PrimArray.array`, `make`, `get`, `set` (*measured*; the same 18 for each of the seven theorems
+  that rest on the certificates). They are no axioms of a library: each is a type or an operation
+  declared with `Primitive`, computed by Rocq's kernel and its virtual machine. So the trusted base
+  of `add_4_4` and `sub_4_4` is Rocq's kernel, its virtual machine (trusted since decision (2) of
+  step E4), the implementation of these primitives in both, and the four axioms. The decoder
+  itself is not trusted: the soundness theorem of the checker (`refutes_sound`) covers whatever
+  list the decoder returns, since that list is what the virtual machine checks; a wrong decoding
+  makes the build fail.
+- **The audit** (`proofs/audit/audit.py`; nothing else of the audit changed): `CERTIFICATE_PRIMITIVES`
+  names the 18 primitives; `CERTIFICATE_THEOREMS` names, per audit file, the seven theorems that
+  depend on them (`add_4_4_correct`, `sub_4_4_correct` in `gen/Audit.v`; `add_4_4_ieee_correct`,
+  `sub_4_4_ieee_correct` in `gen/IeeeAudit.v`; `IeeeAdd44.add_4_4_ieee_finite`,
+  `IeeeAdd44.sub_4_4_ieee_finite`, `add_sub_4_4_binary64_binary32` in `audit/HandAudit.v`; the
+  bridges `add_4_4_ieee_bridge` and `sub_4_4_ieee_bridge` rest on no certificate and keep the four
+  axioms) and the two theorems of the negative control; every other theorem keeps
+  `allowed_axioms.txt` alone; a listed theorem with any other assumption is rejected; a listed name
+  that its audit file does not audit (`MISSING`), or whose theorem depends on none of the
+  primitives (`UNNEEDED`), fails the audit, so that the list names exactly the theorems that need
+  it and cannot outlive them; the report marks each allowed primitive `primitive`. A fourth negative control,
+  `proofs/audit/BadPrimitives.v` (the Makefile's `audit-primitives`): three theorems with the same
+  two primitives, `PrimInt63.int` and `PrimInt63.add`; the one listed is accepted, the one listed
+  that also uses an axiom not allowed is rejected, the one not listed is rejected, and the target
+  fails unless the check fails and gives these three verdicts. `audit/BadCertificate.v` checks `cert_NAME`
+  directly. The reference pages of `add_4_4` and `sub_4_4` name the primitives, read from the
+  script (`docs/tools/reference.py`).
+- **The cost** (*measured*, the same machine and container as section 11.3, under a load of 30 to
+  60 from other users):
+
+  | part | step E4 (written out) | step E4b (checked as decoded) |
+  |---|---|---|
+  | the 21 certificates, processor time | 8,708 to 9,514 s | 1,358 s |
+  | the largest certificate | 2,368 to 2,869 s, 12.7 GB (`o3_1`) | 288 s (`o3_1`); at most 1.9 GB (`crit24`) |
+  | the smallest | 9.4 s | 9.2 s (`crit5`) |
+  | the IEEE layer `IeeeAdd44.v` | 15 s, 1.7 GB | 11 s, 0.5 GB |
+  | the whole build, 246 files, processor time | 10,696 s | 3,373 s |
+
+  The whole build and the audit on four processes (`make -j4`, as the CI's runner has), run side by
+  side: 2,762 s (46 min) and 5,176 s of processor time, against 2,384 s (40 min) and 3,621 s for
+  the commit before step E3's files came in (`main` at version 0.10.0), so a sixth more time and
+  43% more processor time. The certificates now run in parallel with the rest; the audit, which
+  runs its files one after the other, is most of the difference in time. The largest memory of
+  the build, 11.2 GB, is that of a file of the round-up interval (`IeeeIntervalConvert2.v`), the
+  same before.
+- **The CI.** The proofs workflow builds everything in one step again, as before step E4 (the
+  serial step of the certificates is gone), with a limit of 60 minutes: its build and audit took
+  26.6 minutes on the hosted runner for `main` at version 0.10.0 (27.7 and 34.3 for two other
+  commits of that day); a sixth more gives about 31 minutes, and 43% more on the slowest of the
+  three, the bound if the runner's time grew as the processor time, about 49.

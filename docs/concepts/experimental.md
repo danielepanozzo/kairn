@@ -8,7 +8,9 @@
     its proofs**, so that programs can use numbers of four limbs while the proofs are worked on.
     **Proved**: the sum and the difference, within $\frac{16}{1-2u}u^4\lvert x \pm y\rvert$, from
     a precision of 18 bits (`float` and `double` both), with Rocq's virtual machine in the trusted
-    base of that proof by the owner's decision of 2026-12-15
+    base of that proof by the owner's decision of 2026-12-15, and Rocq's built-in integers, strings
+    and arrays, which its certificates' decoder uses, by the owner's decision of 2026-12-16, so that
+    the certificates are checked in 23 minutes of processor time rather than about 2.5 hours
     ([Guarantees](../getting-started/guarantees.md#the-experimental-header)). **Not proved**: the
     product, $256u^4\lvert xy\rvert + 5\eta$, Zhang and Aiken's published constant for another form
     of its network, the square, $256u^4x^2 + 3\eta$, Kairn's, and the operations written by hand in

@@ -181,7 +181,8 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   `kairn/experimental/expansion4.hpp`, a number of four limbs of `float` or `double` under rounding
   to nearest, over four generated kernels. The sum and the difference are proved, within
   $\frac{16}{1-2u}u^4\lvert x \pm y\rvert$ from a precision of 18 bits, with Rocq's virtual machine
-  in the trusted base of their proof (the owner's decision of 2026-12-15); the claims of the product
+  and its built-in integers, strings and arrays in the trusted base of their proof (the owner's
+  decisions of 2026-12-15 and 2026-12-16); the claims of the product
   and the square are UNVERIFIED (the literature's constant for the product, Kairn's for the square
   and the terms in $\eta$), tested by exact checks and by the oracle in both tiers. Their proofs are
   the next step. Its exact operations (`floor`, `min`, `ldexp`, `std::numeric_limits`, ...), written

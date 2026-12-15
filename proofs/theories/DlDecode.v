@@ -1,14 +1,16 @@
 (* The decoder of the compact certificates of the sum add_4_4 (certs/Add44Cert_NAME.v). UNTRUSTED:
-   nothing here is part of what has to be believed. A certificate file holds a string; there,
-   Eval vm_compute runs decode on it, which writes out a certificate in the format of DlCheck.v (a list
-   of theory and RUP steps, with all the hints), and that written-out certificate, a plain term of
-   lists and numbers, is the definition cert_NAME; the lemma of the file checks it with
-   DlCheck.check, proved sound (AbsRefute.refutes_sound). Whatever this file computes, right or wrong,
-   the lemma depends only on the written-out certificate and on the checker: the string, the decoder
-   and the primitive strings, arrays and 63-bit integers it uses do not occur in its proof, and so
-   are not among the assumptions of the theorems (Print Assumptions). Rocq's virtual machine computes
-   the decoding and checks the certificate (vm_compute, vm_cast_no_check): it is in the trusted base
-   of these proofs (docs/concepts/guarantees.md).
+   nothing here is part of what has to be believed. A certificate file holds a string, and its
+   definition cert_NAME is decode applied to it: a certificate in the format of DlCheck.v (a list of
+   theory and RUP steps, with all the hints). The lemma of the file checks that list with
+   DlCheck.check, proved sound (AbsRefute.refutes_sound), whatever this file computes, right or
+   wrong: a wrong decoding makes the check fail, it cannot prove a false goal. Rocq's virtual
+   machine runs the decoder and the checker in one computation (vm_cast_no_check), and nothing is
+   written out, so that the string, the decoder and the primitive strings, arrays and 63-bit
+   integers it uses occur in the proof: Print Assumptions lists those primitives beside the four
+   axioms, and the audit allows them for the theorems that rest on the certificates alone
+   (proofs/audit/audit.py). The virtual machine and the primitives' implementation in Rocq's kernel
+   are in the trusted base of these proofs (the owner's decisions of 2026-12-15 and 2026-12-16;
+   docs/getting-started/guarantees.md).
 
    What the string holds (written by experiments/expansion4/cpp/e3pack.cpp):
    - the steps of the solver's certificate, in order, with the hints of the RUP steps left out and the
@@ -440,18 +442,3 @@ Definition decode (prob : list atom * list (list Z)) (s : pstring) : list step :
                (amake nid []) (amake nl []) (amake (na + 1) 0) 0 0 in
   let (d1, id) := load_cls fuel cls d0 1 in
   dsteps (to_nat nsteps) (ENV adj fuel pt) st1 d1 id [].
-
-(* The certificate in pieces of at most n steps, so that no term Rocq writes out or checks is a list
-   tens of thousands deep (its recursive functions would run out of stack). *)
-Fixpoint chunks_go (k : nat) (n : nat) (l : list step) (cur : list step) (acc : list (list step))
-    : list (list step) :=
-  match l with
-  | [] => rev (rev cur :: acc)
-  | x :: r =>
-      match k with
-      | O => chunks_go (Nat.pred n) n r [x] (rev cur :: acc)
-      | S k' => chunks_go k' n r (x :: cur) acc
-      end
-  end.
-
-Definition chunks (n : nat) (l : list step) : list (list step) := chunks_go n n l [] [].

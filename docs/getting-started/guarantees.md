@@ -873,13 +873,28 @@ Three things are weaker than for two limbs, and said plainly:
   operand whose leading limb is the largest finite number shows it), and the result is then
   infinite (by the fix-up), never a finite wrong value.
 
-**The trusted base grows**, by the owner's decision of 2026-12-15: the proof of the sum checks
-certificates written by an untrusted solver for an abstraction of the network (21 goals, each
-refuted by a certificate, `proofs/theories/certs/`), and Rocq checks them by computation with its
-virtual machine (`vm_compute`, `vm_cast_no_check`), which is therefore trusted for these two
-kernels, beside Rocq's kernel and the four axioms; no other proof of Kairn uses it. The audit's
-`Print Assumptions` still finds no axiom beyond the four allowed. How the certificates are made and
-checked is on the [proofs page](../proofs/index.md#the-four-limb-sum).
+**The trusted base grows**, for these two kernels alone, by the owner's decisions of 2026-12-15
+and 2026-12-16. Their proof rests on certificates written by an untrusted solver for an abstraction
+of the network (21 goals, each refuted by a certificate, `proofs/theories/certs/`). A certificate is
+stored compressed; an untrusted decoder, written in Rocq, expands it, and a checker proved sound
+checks what the decoder returns; Rocq computes both in one run of its virtual machine
+(`vm_cast_no_check`). So these two kernels trust, beside Rocq's kernel and the four axioms:
+
+- **Rocq's virtual machine**, which runs that computation (2026-12-15);
+- **Rocq's built-in 63-bit integers, strings and arrays**, which the decoder uses: they are not
+  axioms but types and operations built into Rocq, computed by its kernel and its virtual machine,
+  whose implementation is therefore trusted (2026-12-16). The audit's `Print Assumptions` lists 18
+  of them beside the four axioms for the theorems of these two kernels, and the audit allows them
+  to those theorems alone, named one by one; every other theorem of Kairn is still held to the four
+  axioms ([The primitives of the four-limb sum](../proofs/index.md#the-primitives-of-the-four-limb-sum)).
+
+Why: checking each certificate as it is decoded takes 23 minutes of processor time for the 21, at
+most 2 GB of memory each; the form that first wrote each certificate out as a plain term, which
+kept the primitives out of the proof, took 2.4 to 2.6 hours of processor time and up to 12.7 GB for
+one file, too much for the machines of the CI. The decoder adds nothing to trust: a
+wrong decoding only makes the build fail, since the proved checker accepts only a certificate that
+refutes its goal. How the certificates are made and checked is on the
+[proofs page](../proofs/index.md#the-four-limb-sum).
 
 **The product and the square, not proved.** The constant 256 is the one Zhang and Aiken's automatic
 search published for the product (their check covers their form of it, not the chain of fused

@@ -2530,9 +2530,10 @@ Print Assumptions IeeeUpwardKMul.num_k_main.
    below a threshold (K_ieee_finite_spec of proofs/gen/IeeeStatements.v, which no description
    names), and the theorems of both kernels at binary64 (prec = 53, emax = 1024) and binary32
    (prec = 24, emax = 128), where the precision condition, 18 <= prec, is discharged. Their
-   proofs rest on the certificates of proofs/theories/certs/, checked by Rocq's virtual machine
-   (docs/proofs/index.md, "The four-limb sum"); the instances are gathered in one definition,
-   so that their assumptions are printed once. *)
+   proofs rest on the certificates of proofs/theories/certs/, decoded and checked by Rocq's virtual
+   machine (docs/proofs/index.md, "The four-limb sum"), so that their assumptions include the
+   primitives that audit/audit.py allows to these three names alone (CERTIFICATE_THEOREMS); the
+   instances are gathered in one definition, so that their assumptions are printed once. *)
 From Stdlib Require Import ZArith.
 From Kairn Require IeeeAdd44.
 

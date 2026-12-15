@@ -3,7 +3,6 @@
 # make -C proofs audit    audit only (builds first)
 # make -C proofs gen      only the generated model and statement files and what they import
 # make -C proofs certificates   only the certificates of the four-limb sum and what they import
-#                               (up to 13 GB of memory each: run it with -j1 on a machine of 16 GB)
 # make -C proofs clean
 #
 # Needs `rocq` (Rocq 9.x) with Flocq 4.2 on the PATH, and python3.
@@ -66,8 +65,7 @@ gen: Makefile.rocq
 	+$(MAKE) --no-print-directory -f Makefile.rocq $(GENERATED)
 
 # The certificates of the sum and the difference of four limbs (docs/proofs/index.md, "The
-# four-limb sum"): most of the build's time, and up to 13 GB of memory each while Rocq writes one
-# out, so that the CI builds them first, one at a time (.github/workflows/proofs.yml).
+# four-limb sum"), 21 files that Rocq's virtual machine decodes and checks.
 CERTIFICATES := $(patsubst %.v,%.vo,$(filter theories/certs/%,$(VFILES)))
 certificates: Makefile.rocq
 	+$(MAKE) --no-print-directory -f Makefile.rocq $(CERTIFICATES)
@@ -133,3 +131,21 @@ audit-certificates: build
 	@$(ROCQ) compile $(LIBS) -Q audit KairnAudit audit/BadCertificate.v > audit/BadCertificate.out
 	@echo "  two certificates accepted, five wrong ones refused, as they must be"
 .PHONY: audit-certificates
+
+# The negative control of the primitives that the assumption check allows to the theorems of those
+# certificates alone (audit/audit.py, CERTIFICATE_PRIMITIVES and CERTIFICATE_THEOREMS), a
+# prerequisite of audit: of three theorems with the same two primitives, the one listed is accepted,
+# the one listed with an axiom not allowed is rejected, and the one not listed is rejected.
+audit: audit-primitives
+audit-primitives:
+	@echo "== negative control: the primitives of the certificates are allowed to the listed theorems alone"
+	@$(ROCQ) compile -Q audit KairnAudit audit/BadPrimitives.v > audit/BadPrimitives.out
+	@if $(PYTHON) $(AUDIT) assumptions audit/BadPrimitives.v audit/BadPrimitives.out $(ALLOWED) \
+	    > audit/BadPrimitives.audit.out; \
+	  then echo "  ERROR: the assumption check accepted audit/BadPrimitives.v"; exit 1; fi
+	@if grep -Eq '^  ok +listed_primitives_only:' audit/BadPrimitives.audit.out \
+	    && grep -Eq '^  REJECTED +listed_extra_axiom:' audit/BadPrimitives.audit.out \
+	    && grep -Eq '^  REJECTED +unlisted_primitive:' audit/BadPrimitives.audit.out; \
+	  then echo "  the listed theorem accepted, the listed one with an axiom and the unlisted one rejected, as they must be"; \
+	  else echo "  ERROR: not the three verdicts expected"; cat audit/BadPrimitives.audit.out; exit 1; fi
+.PHONY: audit-primitives
