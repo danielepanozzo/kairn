@@ -182,6 +182,36 @@ Definition sum_2_entry_lanes (W : nat) (xs : list (float * float)) : float * flo
   let s := fold_lanes sum_2_entry_step sum_2_entry_combine (pzero, pzero) W xs in
   IeeeModel.fold_finish_2 prec emax nan_abs nan_const (fst s) (snd s).
 
+(* sum_abs_1_entry: step sum_abs_entry_step_1, combination add_1_1, finish fold_finish_1. *)
+Definition sum_abs_1_entry_step (s : float) (x : float) : float :=
+  IeeeModel.sum_abs_entry_step_1 prec emax nan_plus nan_abs s x.
+
+Definition sum_abs_1_entry_combine (a b : float) : float :=
+  IeeeModel.add_1_1 prec emax nan_plus a b.
+
+Definition sum_abs_1_entry_seq (xs : list float) : float * bool :=
+  let s := fold_seq sum_abs_1_entry_step pzero xs in
+  IeeeModel.fold_finish_1 prec emax nan_abs nan_const s.
+
+Definition sum_abs_1_entry_lanes (W : nat) (xs : list float) : float * bool :=
+  let s := fold_lanes sum_abs_1_entry_step sum_abs_1_entry_combine pzero W xs in
+  IeeeModel.fold_finish_1 prec emax nan_abs nan_const s.
+
+(* sum_abs_2_entry: step sum_abs_entry_step_2, combination add_2_2, finish fold_finish_2. *)
+Definition sum_abs_2_entry_step (s : float * float) (x : float * float) : float * float :=
+  IeeeModel.sum_abs_entry_step_2 prec emax nan_plus nan_minus nan_opp (fst s) (snd s) (fst x) (snd x).
+
+Definition sum_abs_2_entry_combine (a b : float * float) : float * float :=
+  IeeeModel.add_2_2 prec emax nan_plus nan_minus (fst a) (snd a) (fst b) (snd b).
+
+Definition sum_abs_2_entry_seq (xs : list (float * float)) : float * float * bool :=
+  let s := fold_seq sum_abs_2_entry_step (pzero, pzero) xs in
+  IeeeModel.fold_finish_2 prec emax nan_abs nan_const (fst s) (snd s).
+
+Definition sum_abs_2_entry_lanes (W : nat) (xs : list (float * float)) : float * float * bool :=
+  let s := fold_lanes sum_abs_2_entry_step sum_abs_2_entry_combine (pzero, pzero) W xs in
+  IeeeModel.fold_finish_2 prec emax nan_abs nan_const (fst s) (snd s).
+
 (* sum_fast_2: step add_fast_2_2, combination add_fast_2_2, finish fold_finish_2. *)
 Definition sum_fast_2_step (s : float * float) (x : float * float) : float * float :=
   IeeeModel.add_fast_2_2 prec emax nan_plus nan_minus (fst s) (snd s) (fst x) (snd x).

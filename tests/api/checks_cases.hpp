@@ -400,6 +400,19 @@ inline const Operation operations[] = {
     {"e1.add_fast", Kind::rounds, [](Bits& b) { put(b, kairn::add_fast(unverified(E1(v_a)), E1(v_c))); }},
     {"e1.ldexp", Kind::rounds, [](Bits& b) { put(b, kairn::ldexp(unverified(E1(v_a)), 3)); }},
     {"e1.half", Kind::rounds, [](Bits& b) { put(b, kairn::half(unverified(E1(v_a)))); }},
+    {"e1.square", Kind::rounds, [](Bits& b) { put(b, kairn::square(unverified(E1(v_a)))); }},
+    // The roundings to an integer round inside (a sum with 2^(p-1)).
+    {"e1.floor", Kind::rounds, [](Bits& b) { put(b, kairn::floor(unverified(E1(v_a)))); }},
+    {"e1.ceil", Kind::rounds, [](Bits& b) { put(b, kairn::ceil(unverified(E1(v_a)))); }},
+    {"e1.trunc", Kind::rounds, [](Bits& b) { put(b, kairn::trunc(unverified(E1(v_a)))); }},
+    {"e1.round", Kind::rounds, [](Bits& b) { put(b, kairn::round(unverified(E1(v_a)))); }},
+    {"e1.roundeven", Kind::rounds, [](Bits& b) { put(b, kairn::roundeven(unverified(E1(v_a)))); }},
+    {"e2.floor", Kind::rounds, [](Bits& b) { put(b, kairn::floor(unverified(o.x))); }},
+    {"e2.ceil", Kind::rounds, [](Bits& b) { put(b, kairn::ceil(unverified(o.x))); }},
+    {"e2.trunc", Kind::rounds, [](Bits& b) { put(b, kairn::trunc(unverified(o.x))); }},
+    {"e2.round", Kind::rounds, [](Bits& b) { put(b, kairn::round(unverified(o.x))); }},
+    {"e2.roundeven", Kind::rounds, [](Bits& b) { put(b, kairn::roundeven(unverified(o.x))); }},
+    {"e2.square", Kind::rounds, [](Bits& b) { put(b, kairn::square(unverified(o.x))); }},
     // Two limbs, the arithmetic.
     {"e2.add", Kind::rounds, [](Bits& b) { put(b, unverified(o.x) + o.y); }},
     {"e2.add_limb", Kind::rounds, [](Bits& b) { put(b, unverified(o.x) + double(v_c)); }},
@@ -606,6 +619,26 @@ inline const Operation operations[] = {
     {"batch.sum_fast_sequential", Kind::rounds, [](Bits& b) {
          const Arrays a(o.x);
          put(b, kairn::sum_fast(kairn::sequential, kairn::SoAView<const double, 2>(a.h, a.l, 16)).value);
+     }},
+    {"batch.sum_abs", Kind::rounds, [](Bits& b) {
+         const Arrays a(o.x);
+         put(b, kairn::sum_abs(kairn::SoAView<const double, 2>(a.h, a.l, 16)).value);
+     }},
+    {"batch.sum_abs_sequential", Kind::rounds, [](Bits& b) {
+         const Arrays a(o.y);
+         put(b, kairn::sum_abs(kairn::sequential, kairn::SoAView<const double, 2>(a.h, a.l, 16)).value);
+     }},
+    {"batch.sum_abs_one_limb", Kind::rounds, [](Bits& b) {
+         const Arrays a(o.x);
+         put(b, kairn::sum_abs(kairn::SoAView<const double, 1>(a.h, 16)).value);
+     }},
+    {"batch.sum_square", Kind::rounds, [](Bits& b) {
+         const Arrays a(o.x);
+         put(b, kairn::sum_square(kairn::SoAView<const double, 2>(a.h, a.l, 16)).value);
+     }},
+    {"batch.sum_square_sequential", Kind::rounds, [](Bits& b) {
+         const Arrays a(o.y);
+         put(b, kairn::sum_square(kairn::sequential, kairn::SoAView<const double, 1>(a.h, 16)).value);
      }},
     {"batch.dot", Kind::rounds, [](Bits& b) {
          const Arrays a(o.x), c(o.y);
@@ -816,6 +849,64 @@ inline const Operation operations[] = {
                      compare(out, unverified(x), X(a));
                      compare(out, X(a), unverified(x));
                  }
+         });
+     }},
+    {"e1.sign", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             using X = kairn::Expansion<std::decay_t<decltype(c.one[0])>, 1>;
+             for (auto a : c.one) put(out, kairn::sign(X(a)));
+         });
+     }},
+    {"e2.sign", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             for (const auto& x : c.two) put(out, kairn::sign(x));
+         });
+     }},
+    {"e1.order", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             using X = kairn::Expansion<std::decay_t<decltype(c.one[0])>, 1>;
+             for (auto a : c.one)
+                 for (auto d : c.one) {
+                     const std::partial_ordering r = X(a) <=> X(d);
+                     put(out, int(r < 0) + 2 * int(r == 0) + 4 * int(r > 0));
+                 }
+         });
+     }},
+    {"e2.order", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             for (const auto& x : c.two)
+                 for (const auto& y : c.two) {
+                     const std::partial_ordering r = x <=> y;
+                     put(out, int(r < 0) + 2 * int(r == 0) + 4 * int(r > 0));
+                 }
+         });
+     }},
+    // IEEE 754's minimum and maximum: the one-limb ones guard their result, whose zero may lose its
+    // sign under the rounding mode downward (put_value); the two-limb ones copy an operand.
+    {"e1.min", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             using X = kairn::Expansion<std::decay_t<decltype(c.one[0])>, 1>;
+             for (auto a : c.one)
+                 for (auto d : c.one) put_value(out, kairn::min(unverified(X(a)), X(d)));
+         });
+     }},
+    {"e1.max", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             using X = kairn::Expansion<std::decay_t<decltype(c.one[0])>, 1>;
+             for (auto a : c.one)
+                 for (auto d : c.one) put_value(out, kairn::max(unverified(X(a)), X(d)));
+         });
+     }},
+    {"e2.min", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             for (const auto& x : c.two)
+                 for (const auto& y : c.two) put(out, kairn::min(unverified(x), y));
+         });
+     }},
+    {"e2.max", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             for (const auto& x : c.two)
+                 for (const auto& y : c.two) put(out, kairn::max(unverified(x), y));
          });
      }},
     {"e2.conversions", Kind::exact, [](Bits& b) {
@@ -1231,17 +1322,21 @@ inline const Operation operations[] = {
              }
          });
      }},
-    {"sign_isfinite", Kind::unchecked, [](Bits& b) {
+    {"isfinite", Kind::unchecked, [](Bits& b) {
          for_both(b, [](Bits& out, const auto& c) {
              using X = kairn::Expansion<std::decay_t<decltype(c.one[0])>, 1>;
              for (auto a : c.one) {
-                 put(out, kairn::sign(X(a)));
                  put(out, kairn::isfinite(X(a)));
+                 put(out, kairn::isnan(X(a)));
+                 put(out, kairn::isinf(X(a)));
+                 put(out, kairn::signbit(X(a)));
                  put(out, kairn::is_normalized(X(a)));
              }
              for (const auto& x : c.two) {
-                 put(out, kairn::sign(x));
                  put(out, kairn::isfinite(x));
+                 put(out, kairn::isnan(x));
+                 put(out, kairn::isinf(x));
+                 put(out, kairn::signbit(x));
              }
          });
      }},
@@ -1274,12 +1369,10 @@ inline const Operation operations[] = {
                  put(out, x.upper());
                  put(out, x.template lower_as<T>());
                  put(out, x.template upper_as<T>());
-                 put(out, x.is_finite());
              }
              for (const auto& x : c.intervals2) {
                  put(out, x.lower());
                  put(out, x.upper());
-                 put(out, x.is_finite());
              }
              put(out, kairn::Interval<T, 1>());
              put(out, kairn::Interval<T, 2>::empty());
@@ -1357,6 +1450,145 @@ inline const Operation operations[] = {
                  }
          });
      }},
+    // The functions of a set of stage S1 that do not round (abs, min, max), the relations less,
+    // strictLess, precedes and strictPrecedes of IEEE 1788, and the tests and numbers of one interval
+    // that do not round (is_singleton, is_common, is_finite, magnitude, mignitude), under each name,
+    // on the whole corpus: comparisons, selects and changes of sign.
+    {"interval1.s1_exact", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             for (const auto& x : c.intervals1) {
+                 put(out, kairn::abs(unverified(x)));
+                 put(out, kairn::ieee1788::abs(x));
+                 put(out, x.magnitude());
+                 put(out, x.mignitude());
+                 put(out, kairn::ieee1788::mag(x));
+                 put(out, kairn::ieee1788::mig(unverified(x)));
+                 put(out, x.is_singleton());
+                 put(out, x.is_common());
+                 put(out, x.is_finite());
+                 put(out, kairn::ieee1788::isSingleton(x));
+                 put(out, kairn::ieee1788::isCommonInterval(unverified(x)));
+                 put(out, kairn::ieee1788::isEmpty(x));
+                 put(out, kairn::ieee1788::isEntire(x));
+             }
+         });
+     }},
+    {"interval2.s1_exact", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             for (const auto& x : c.intervals2) {
+                 put(out, kairn::abs(x));
+                 put(out, kairn::ieee1788::abs(unverified(x)));
+                 put(out, x.magnitude());
+                 put(out, x.mignitude());
+                 put(out, kairn::ieee1788::mag(unverified(x)));
+                 put(out, kairn::ieee1788::mig(x));
+                 put(out, x.is_singleton());
+                 put(out, x.is_common());
+                 put(out, x.is_finite());
+                 put(out, kairn::ieee1788::isSingleton(unverified(x)));
+                 put(out, kairn::ieee1788::isCommonInterval(x));
+                 put(out, kairn::ieee1788::isEmpty(x));
+                 put(out, kairn::ieee1788::isEntire(x));
+             }
+         });
+     }},
+    {"interval1.s1_compare", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             for (const auto& x : c.intervals1)
+                 for (const auto& y : c.intervals1) {
+                     put(out, (kairn::min)(unverified(x), y));
+                     put(out, (kairn::max)(x, y));
+                     put(out, (kairn::ieee1788::min)(x, y));
+                     put(out, (kairn::ieee1788::max)(x, unverified(y)));
+                     put(out, kairn::ieee1788::less(x, y));
+                     put(out, kairn::ieee1788::strictLess(unverified(x), y));
+                     put(out, kairn::ieee1788::precedes(x, y));
+                     put(out, kairn::ieee1788::strictPrecedes(x, unverified(y)));
+                 }
+         });
+     }},
+    {"interval2.s1_compare", Kind::exact, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             for (const auto& x : c.intervals2)
+                 for (const auto& y : c.intervals2) {
+                     put(out, (kairn::min)(x, y));
+                     put(out, (kairn::max)(unverified(x), y));
+                     put(out, (kairn::ieee1788::min)(x, unverified(y)));
+                     put(out, (kairn::ieee1788::max)(x, y));
+                     put(out, kairn::ieee1788::less(unverified(x), y));
+                     put(out, kairn::ieee1788::strictLess(x, y));
+                     put(out, kairn::ieee1788::precedes(x, unverified(y)));
+                     put(out, kairn::ieee1788::strictPrecedes(x, y));
+                 }
+         });
+     }},
+    // The bounds under the standard's names, inf and sup: the bounds as stored, no kernel, no check.
+    {"interval.s1_inf_sup", Kind::unchecked, [](Bits& b) {
+         for_both(b, [](Bits& out, const auto& c) {
+             for (const auto& x : c.intervals1) {
+                 put(out, kairn::ieee1788::inf(x));
+                 put(out, kairn::ieee1788::sup(x));
+             }
+             for (const auto& x : c.intervals2) {
+                 put(out, kairn::ieee1788::inf(x));
+                 put(out, kairn::ieee1788::sup(x));
+             }
+         });
+     }},
+    // What rounds: the roundings to an integer (a sum with 2^(p-1) inside), sqr, the width, and the
+    // cancellative difference and sum of one limb, each under each of its names.
+    {"interval1.floor", Kind::rounds, [](Bits& b) { put(b, kairn::floor(unverified(o.ix))); }},
+    {"interval1.ceil", Kind::rounds, [](Bits& b) { put(b, kairn::ceil(unverified(o.ix))); }},
+    {"interval1.trunc", Kind::rounds, [](Bits& b) { put(b, kairn::trunc(unverified(o.ix))); }},
+    {"interval1.round", Kind::rounds, [](Bits& b) { put(b, kairn::round(unverified(o.ix))); }},
+    {"interval1.roundeven", Kind::rounds, [](Bits& b) { put(b, kairn::roundeven(unverified(o.ix))); }},
+    {"interval1.ieee1788_floor", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::floor(o.iy)); }},
+    {"interval1.ieee1788_ceil", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::ceil(o.iy)); }},
+    {"interval1.ieee1788_trunc", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::trunc(o.iy)); }},
+    {"interval1.round_ties_to_away", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::roundTiesToAway(o.iy)); }},
+    {"interval1.round_ties_to_even", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::roundTiesToEven(o.iy)); }},
+    {"interval1.sqr", Kind::rounds, [](Bits& b) { put(b, kairn::sqr(unverified(o.ix))); }},
+    {"interval1.ieee1788_sqr", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::sqr(o.iy)); }},
+    {"interval1.width", Kind::rounds, [](Bits& b) { put(b, o.ix.width()); }},
+    {"interval1.wid", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::wid(unverified(o.iy))); }},
+    {"interval1.cancel_minus", Kind::rounds, [](Bits& b) { put(b, kairn::cancel_minus(unverified(o.ix), o.iy)); }},
+    {"interval1.cancel_plus", Kind::rounds, [](Bits& b) { put(b, kairn::cancel_plus(o.ix, unverified(o.iy))); }},
+    {"interval1.cancel_minus_ieee1788", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::cancelMinus(o.iy, o.ix)); }},
+    {"interval1.cancel_plus_ieee1788", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::cancelPlus(o.iy, o.ix)); }},
+    {"interval2.floor", Kind::rounds, [](Bits& b) { put(b, kairn::floor(unverified(o.jy))); }},
+    {"interval2.ceil", Kind::rounds, [](Bits& b) { put(b, kairn::ceil(unverified(o.jy))); }},
+    {"interval2.trunc", Kind::rounds, [](Bits& b) { put(b, kairn::trunc(unverified(o.jy))); }},
+    {"interval2.round", Kind::rounds, [](Bits& b) { put(b, kairn::round(unverified(o.jy))); }},
+    {"interval2.roundeven", Kind::rounds, [](Bits& b) { put(b, kairn::roundeven(unverified(o.jy))); }},
+    {"interval2.ieee1788_floor", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::floor(o.jx)); }},
+    {"interval2.ieee1788_ceil", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::ceil(o.jx)); }},
+    {"interval2.ieee1788_trunc", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::trunc(o.jx)); }},
+    {"interval2.round_ties_to_away", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::roundTiesToAway(o.jx)); }},
+    {"interval2.round_ties_to_even", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::roundTiesToEven(o.jx)); }},
+    {"interval2.sqr", Kind::rounds, [](Bits& b) { put(b, kairn::sqr(unverified(o.jy))); }},
+    {"interval2.ieee1788_sqr", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::sqr(o.jx)); }},
+    {"interval2.width", Kind::rounds, [](Bits& b) { put(b, o.jy.width()); }},
+    {"interval2.wid", Kind::rounds, [](Bits& b) { put(b, kairn::ieee1788::wid(unverified(o.jx))); }},
+    // The functions of a set of stage S1 on a ball, through its interval: each converts the ball
+    // to its interval first, which rounds.
+    {"ball1.abs", Kind::rounds, [](Bits& b) { put(b, kairn::abs(unverified(o.p))); }},
+    {"ball1.min", Kind::rounds, [](Bits& b) { put(b, (kairn::min)(o.p, unverified(o.q))); }},
+    {"ball1.max", Kind::rounds, [](Bits& b) { put(b, (kairn::max)(unverified(o.p), o.q)); }},
+    {"ball1.sqr", Kind::rounds, [](Bits& b) { put(b, kairn::sqr(unverified(o.p))); }},
+    {"ball1.floor", Kind::rounds, [](Bits& b) { put(b, kairn::floor(o.p)); }},
+    {"ball1.ceil", Kind::rounds, [](Bits& b) { put(b, kairn::ceil(unverified(o.p))); }},
+    {"ball1.trunc", Kind::rounds, [](Bits& b) { put(b, kairn::trunc(o.p)); }},
+    {"ball1.round", Kind::rounds, [](Bits& b) { put(b, kairn::round(unverified(o.p))); }},
+    {"ball1.roundeven", Kind::rounds, [](Bits& b) { put(b, kairn::roundeven(o.p)); }},
+    {"ball2.abs", Kind::rounds, [](Bits& b) { put(b, kairn::abs(o.bp)); }},
+    {"ball2.min", Kind::rounds, [](Bits& b) { put(b, (kairn::min)(unverified(o.bp), o.bq)); }},
+    {"ball2.max", Kind::rounds, [](Bits& b) { put(b, (kairn::max)(o.bp, unverified(o.bq))); }},
+    {"ball2.sqr", Kind::rounds, [](Bits& b) { put(b, kairn::sqr(o.bp)); }},
+    {"ball2.floor", Kind::rounds, [](Bits& b) { put(b, kairn::floor(unverified(o.bp))); }},
+    {"ball2.ceil", Kind::rounds, [](Bits& b) { put(b, kairn::ceil(o.bp)); }},
+    {"ball2.trunc", Kind::rounds, [](Bits& b) { put(b, kairn::trunc(unverified(o.bp))); }},
+    {"ball2.round", Kind::rounds, [](Bits& b) { put(b, kairn::round(o.bp)); }},
+    {"ball2.roundeven", Kind::rounds, [](Bits& b) { put(b, kairn::roundeven(unverified(o.bp))); }},
     // What rounds: the midpoint and radius together of one limb; for two limbs the midpoint, the
     // radius, the split and the conversions; of a ball the member and subset tests, the
     // comparisons, the hull, the intersection, the split, the bounds of two limbs and the ball from

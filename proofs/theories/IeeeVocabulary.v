@@ -28,6 +28,9 @@
                                   numbers: a NaN for a NaN operand, inf - inf and 0 inf
      xfma                         the fused multiply-add of IEEE 754 on extended real
                                   numbers, a b + c: the product, then the sum
+     xint f a                     a rounded to an integer by f (Zfloor, Zceil, Ztrunc,
+                                  ZnearestE, ZnearestA); an infinity or a NaN unchanged
+     xminimum, xmaximum           IEEE 754's minimum and maximum: a NaN for a NaN operand
      overflow_of r, xround g x    a real result as an operation of T returns it: itself
                                   below 2^emax in magnitude, the infinity of its sign
                                   otherwise; and g applied that way to a finite x
@@ -212,6 +215,30 @@ Definition xmul (a b : xreal) : xreal :=
    plus the infinity of the other sign; otherwise an infinity when the product or c is one
    (both of the same sign when both are); otherwise the exact real a b + c. *)
 Definition xfma (a b c : xreal) : xreal := xadd (xmul a b) c.
+
+(* A rounding to an integer of an extended real number, by an integer function f of the reals
+   (Flocq's Zfloor, Zceil, Ztrunc, ZnearestE: to nearest, ties to even, ZnearestA: to nearest,
+   ties away from zero): IEEE 754's roundToIntegral operations on the values. An infinity or a
+   NaN is unchanged. *)
+Definition xint (f : R -> Z) (a : xreal) : xreal :=
+  match a with
+  | XFin r => XFin (IZR (f r))
+  | _ => a
+  end.
+
+(* IEEE 754's minimum and maximum on the values (IEEE 754-2019, 9.6): a NaN when an operand is
+   a NaN; otherwise the smaller, or the larger, of the two (an infinity among them). *)
+Definition xminimum (a b : xreal) : xreal :=
+  match a, b with
+  | XNaN, _ | _, XNaN => XNaN
+  | _, _ => if xlt b a then b else a
+  end.
+
+Definition xmaximum (a b : xreal) : xreal :=
+  match a, b with
+  | XNaN, _ | _, XNaN => XNaN
+  | _, _ => if xlt a b then b else a
+  end.
 
 Section ExtVocabulary.
 Variable prec emax : Z.

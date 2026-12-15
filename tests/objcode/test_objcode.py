@@ -358,7 +358,7 @@ class Upward(unittest.TestCase):
 
     def test_the_expectations(self):
         expected = objcode.load_upward_expected(os.path.join(objcode.ROOT, 'gen', 'objcode.json'))
-        self.assertEqual(len(expected), 24)
+        self.assertEqual(len(expected), 42)    # 24, and the 18 of stage S1 (version 0.11.0)
         arrays = {'upward_add_1', 'upward_sub_1', 'upward_mul_1', 'upward_neg_1', 'upward_add_num_1', 'upward_mul_num_1'}
         for k, forms in expected.items():
             want = {'sse2', 'neon', 'numbers'} | ({'avx2', 'neon_arrays'} if k in arrays else set())
@@ -373,6 +373,10 @@ class Upward(unittest.TestCase):
                          [{'part': 'packed', 'least': 1, 'mul': 8, 'max': 6, 'fmax': 2},
                           {'part': 'tail', 'least': 1, 'mul': 4, 'max': 3, 'fmax': 1}])
         self.assertEqual(expected['upward_intersection_1']['neon']['double']['fmax'], 1)
+        # A max_nl of two scalars (the magnitude): FMAXNM on arm64, counted; a > b ? a : b on x86-64,
+        # a MAXSD, which is not.
+        self.assertEqual(expected['upward_magnitude_1']['neon']['double'], {'mul': 0, 'max': 1, 'fmax': 0})
+        self.assertEqual(expected['upward_magnitude_1']['sse2']['double'], {'mul': 0, 'max': 0, 'fmax': 0})
         # FMAX only where a kernel tests two operands for a NaN (unord): never on x86-64, never in the
         # two-number form, and in no kernel without such a test.
         for k, forms in expected.items():
@@ -382,7 +386,7 @@ class Upward(unittest.TestCase):
                         if form not in ('neon', 'neon_arrays'):
                             self.assertEqual(part['fmax'], 0, (k, form, t))
         self.assertEqual(sorted(k for k, forms in expected.items() if forms['neon']['double']['fmax']),
-                         ['upward_intersection_1', 'upward_mul_1'])
+                         ['upward_intersection_1', 'upward_max_1', 'upward_min_1', 'upward_mul_1'])
         for family in ('gnu', 'msvc', 'clang-cl'):
             full = objcode.upward_configurations(family, 'full')
             for c in objcode.upward_configurations(family, 'quick'):

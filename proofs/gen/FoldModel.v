@@ -483,6 +483,32 @@ Definition sum_2_entry_seq (xs : list (R * R)) : R * R :=
 Definition sum_2_entry_lanes (W : nat) (xs : list (R * R)) : R * R :=
   fold_lanes sum_2_entry_step sum_2_entry_combine (0, 0) W xs.
 
+(* sum_abs_1_entry: arrays supplied x; state s of 1 limb; step sum_abs_entry_step_1, combination add_1_1. *)
+Definition sum_abs_1_entry_step (s : R) (x : R) : R :=
+  sum_abs_entry_step_1 emin prec choice s x.
+
+Definition sum_abs_1_entry_combine (a b : R) : R :=
+  add_1_1 emin prec choice a b.
+
+Definition sum_abs_1_entry_seq (xs : list R) : R :=
+  fold_seq sum_abs_1_entry_step 0 xs.
+
+Definition sum_abs_1_entry_lanes (W : nat) (xs : list R) : R :=
+  fold_lanes sum_abs_1_entry_step sum_abs_1_entry_combine 0 W xs.
+
+(* sum_abs_2_entry: arrays supplied x; state s of 2 limbs; step sum_abs_entry_step_2, combination add_2_2. *)
+Definition sum_abs_2_entry_step (s : R * R) (x : R * R) : R * R :=
+  sum_abs_entry_step_2 emin prec choice (fst s) (snd s) (fst x) (snd x).
+
+Definition sum_abs_2_entry_combine (a b : R * R) : R * R :=
+  add_2_2 emin prec choice (fst a) (snd a) (fst b) (snd b).
+
+Definition sum_abs_2_entry_seq (xs : list (R * R)) : R * R :=
+  fold_seq sum_abs_2_entry_step (0, 0) xs.
+
+Definition sum_abs_2_entry_lanes (W : nat) (xs : list (R * R)) : R * R :=
+  fold_lanes sum_abs_2_entry_step sum_abs_2_entry_combine (0, 0) W xs.
+
 (* sum_fast_2: arrays stored x; state s of 2 limbs; step add_fast_2_2, combination add_fast_2_2. *)
 Definition sum_fast_2_step (s : R * R) (x : R * R) : R * R :=
   add_fast_2_2 emin prec choice (fst s) (snd s) (fst x) (snd x).

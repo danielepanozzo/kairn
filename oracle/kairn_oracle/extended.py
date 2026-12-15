@@ -86,8 +86,21 @@ def ext_eval(tree, leaf):
     if k == "abs":
         v, s = ext_eval(tree[1], leaf)
         return x_abs(v), s
+    if k in EX.INTEGERS:
+        # IEEE 754's roundToIntegral: an infinity or a NaN is unchanged.
+        v, s = ext_eval(tree[1], leaf)
+        return (EX.rounded_integer(k, v, -s) if type(v) is int else v), s
     a, sa = ext_eval(tree[1], leaf)
     b, sb = ext_eval(tree[2], leaf)
+    if k in EX.EXTREMES:
+        # IEEE 754's minimum and maximum: a NaN for a NaN operand; a finite result at the scale
+        # of a sum, min(sa, sb).
+        s = min(sa, sb)
+        c = x_cmp(a, sa, b, sb)
+        if c is None:
+            return NAN, s
+        v, sv = (b, sb) if (c > 0) == (k == "min") and c != 0 else (a, sa)
+        return (v << (sv - s) if type(v) is int else v), s
     if k == "*":
         return x_mul(a, b), sa + sb
     if k == "-":
@@ -216,9 +229,8 @@ class ExtPlan:
                 for ce, cc in zip(e.core.ensures, cp.entries):
                     self.extra.append(("F2, core %s: %s" % (e.core.name, ce.label), ce.kind,
                                        cc.get("source")))
-                ops = [nm for nm in k.input_names if nm not in k.masks]
                 it["lead"] = e.lead
-                it["lead_at"] = [pl.in_slices[nm][0] for nm in ops]
+                it["lead_at"] = [pl.in_slices[nm][0] for nm in e.lead_ops]
             elif e.kind == "encloses":
                 inball = {nm for b in e.balls.values() for nm in b}
                 it["scalars"] = [i for nm in sorted(set(EX.names(e.set_tree)))

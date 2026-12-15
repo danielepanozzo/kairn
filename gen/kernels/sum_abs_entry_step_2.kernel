@@ -1,0 +1,25 @@
+# The step of the sum of the magnitudes of an array of two limbs that the program supplies: both
+# limbs of the element pass through guard, rule R3, then abs_2 (exact) and add_2_2. Its claims are
+# those of add_2_2 with the operand |x|.
+kernel:        sum_abs_entry_step_2
+input:         s = s0 s1
+input:         supplied x = x0 x1
+output:        t = t0 t1
+value:         s+abs(x)
+requires:      normalized s
+requires:      normalized x
+ensures:       normalized t
+ensures:       error t R c=3/(1-4*u) k=2 t=0
+min_precision: 3
+theorem:       proofs/theories/StepKernels.v sum_abs_entry_step_2_correct
+ieee_lead_theorem: proofs/theories/IeeeFolds.v sum_abs_entry_step_2_ieee_lead
+source:        abs_2, then add_2_2, on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22
+license:       algorithm: published; proof: MIT
+status:        proved
+entry:         yes
+cone_exempt:   the limbs of the element reach add_2_2 through the selects of abs_2; each limb of |x| is a limb of x up to sign, so it is non-finite exactly when that limb is, and the sum after it keeps a non-finite operand non-finite (of the leading limbs in the IEEE model: sum_abs_entry_step_2_ieee_lead)
+
+g0       = guard(x0)
+g1       = guard(x1)
+(a0, a1) = abs_2(g0, g1)
+(t0, t1) = add_2_2(s0, s1, a0, a1)

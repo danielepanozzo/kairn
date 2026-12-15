@@ -17,7 +17,10 @@
 #   build's flags, on KAIRN_EXPERIMENTAL_QUICK_CASES cases of each class of operands, seed 1: every
 #   result of the operators and functions, with float and double limbs, against the exact result
 #   computed in integer arithmetic; the special values; the comparisons against the exact sign of
-#   the difference, two normalized forms of one value included; the conversions.
+#   the difference, two normalized forms of one value included, with <=>, min and max; the
+#   conversions; the exact operations (the integer roundings, sign, ldexp and half, to_down and
+#   to_up, the classification functions), on a quarter of the cases, against the exact results;
+#   the constants of std::numeric_limits.
 # - experimental.headers (headers.cmake): every header of include/kairn/experimental/ starts with
 #   the banner and the guard of the opt-in; nothing of the library includes one or defines the
 #   opt-in; every kernel such a header calls that no other header calls is unverified in

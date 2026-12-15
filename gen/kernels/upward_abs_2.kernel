@@ -1,0 +1,37 @@
+# The absolute value of an interval of two limbs rounded upward, IEEE 1788 abs
+# (docs/developer/design/upward-multi.md, "The exact operations of stage S1"): the image
+# {|t| : t in X} = [mig X, mag X], stored as (max(U, N), min(U, N, 0)) where U = (uh, ul) and
+# N = (nh, nl) are the two bounds; the greater and the lesser of two bounds are those of the
+# lexicographic order of their limbs, which is the order of their values (upper_normalized_order),
+# and a bound is above 0 exactly when its head is. Exact, in every rounding mode; the empty set
+# stays empty. Requires the rounding mode upward set by kairn::upward::Scope and the options of
+# docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_abs_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xuh xul xnh xnl
+ensures:       encloses_interval zuh,zul znh,znl abs(x) x=xuh,xul,xnh,xnl tight=exact bounded_when=abs_le(abs(x),omega) bounded_exactly
+min_precision: 1
+source:        the bounds compared lexicographically, the greater and the lesser of the two selected, and the lesser raised to 0 (the listing of the round-up interval, upward_abs_1, on pairs of limbs)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Order.v upward_abs_2_correct
+entry:         yes
+cone_exempt:   the limbs are selected among the limbs of the operand and 0, a bound whole (both its limbs), a NaN head passing through every select; encloses_interval states what comes out for every canonical state
+
+chu = lt(xuh, xnh)               | chn = lt(xnh, xuh)               # the heads: U below N | N below U
+ehu = eq(xuh, xnh)               | ehn = eq(xnh, xuh)               # the heads equal
+clu = lt(xul, xnl)               | cln = lt(xnl, xul)               # the second limbs
+ceu = and(ehu, clu)              | cen = and(ehn, cln)
+cu  = or(chu, ceu)               | cn  = or(chn, cen)               # (U < N, N < U): the order of the values
+ghu = select(cu, xnh, xuh)       | ghn = select(cn, xnh, xuh)       # (max(U, N), min(U, N)): the heads
+glu = select(cu, xnl, xul)       | gln = select(cn, xnl, xul)       # and the second limbs
+qu  = lt(const inf, ghu)         | qn  = lt(0, ghn)                 # (never, 0 below min(U, N))
+zuh = select(qu, const inf, ghu) | znh = select(qn, 0, ghn)         # (max(U, N), min(U, N, 0))
+zul = select(qu, 0, glu)         | znl = select(qn, 0, gln)

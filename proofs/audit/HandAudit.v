@@ -33,8 +33,8 @@
      claims say, the error of a rounded product and the sign of the error term of
      two_prod, what mul_dir_1 returns beside its generated statements, the rectangle
      lemma of the product of intervals, the two executions of a product, and the lemmas
-     of the two executions of the 66 kernels whose C++ computes an operation otherwise in
-     constant evaluation (the thirty whose only fused operations are products, and 36
+     of the two executions of the 68 kernels whose C++ computes an operation otherwise in
+     constant evaluation (the thirty whose only fused operations are products, and 38
      without a product that compute a guard or times_inf: the operations of constant
      evaluation against those of run time, the listings of proofs/gen/IeeeWith.v against the
      generated kernels, and in lockstep), whose theorems proofs/gen/IeeeAudit.v checks
@@ -619,6 +619,7 @@ Print Assumptions radd_entry_with_prod.
 Print Assumptions sub_down_entry_with_prod.
 Print Assumptions sub_entry_step_1_with_prod.
 Print Assumptions sub_up_entry_with_prod.
+Print Assumptions sum_abs_entry_step_1_with_prod.
 Print Assumptions sum_entry_step_1_with_prod.
 Print Assumptions two_sum_entry_with_prod.
 Print Assumptions acc_add_2_with_prod.
@@ -638,6 +639,7 @@ Print Assumptions sub_2_1_with_prod.
 Print Assumptions sub_2_1_full_with_prod.
 Print Assumptions sub_2_2_full_with_prod.
 Print Assumptions sub_entry_step_2_with_prod.
+Print Assumptions sum_abs_entry_step_2_with_prod.
 Print Assumptions sum_entry_step_2_with_prod.
 Print Assumptions sum_fast_entry_step_2_with_prod.
 
@@ -711,6 +713,7 @@ Print Assumptions radd_entry_same.
 Print Assumptions sub_down_entry_same.
 Print Assumptions sub_entry_step_1_same.
 Print Assumptions sub_up_entry_same.
+Print Assumptions sum_abs_entry_step_1_same.
 Print Assumptions sum_entry_step_1_same.
 Print Assumptions two_sum_entry_same.
 Print Assumptions acc_add_2_same.
@@ -730,6 +733,7 @@ Print Assumptions sub_2_1_same.
 Print Assumptions sub_2_1_full_same.
 Print Assumptions sub_2_2_full_same.
 Print Assumptions sub_entry_step_2_same.
+Print Assumptions sum_abs_entry_step_2_same.
 Print Assumptions sum_entry_step_2_same.
 Print Assumptions sum_fast_entry_step_2_same.
 
@@ -1254,10 +1258,14 @@ Print Assumptions sum_1_seq_bound.
 Print Assumptions sum_1_lanes_bound.
 Print Assumptions sum_1_entry_seq_bound.
 Print Assumptions sum_1_entry_lanes_bound.
+Print Assumptions sum_abs_1_entry_seq_bound.
+Print Assumptions sum_abs_1_entry_lanes_bound.
 Print Assumptions sum_2_seq_bound.
 Print Assumptions sum_2_lanes_bound.
 Print Assumptions sum_2_entry_seq_bound.
 Print Assumptions sum_2_entry_lanes_bound.
+Print Assumptions sum_abs_2_entry_seq_bound.
+Print Assumptions sum_abs_2_entry_lanes_bound.
 Print Assumptions sum_fast_2_seq_bound.
 Print Assumptions sum_fast_2_lanes_bound.
 Print Assumptions sum_fast_2_entry_seq_bound.
@@ -1282,6 +1290,8 @@ Print Assumptions add_1_1_dead.
 Print Assumptions add_1_1_live.
 Print Assumptions sum_entry_step_1_dead.
 Print Assumptions sum_entry_step_1_live.
+Print Assumptions sum_abs_entry_step_1_dead.
+Print Assumptions sum_abs_entry_step_1_live.
 Print Assumptions dot_step_1_dead.
 Print Assumptions dot_step_1_live.
 Print Assumptions dot_entry_step_1_dead.
@@ -1294,6 +1304,10 @@ Print Assumptions mul22i_lead.
 Print Assumptions mul22i_live.
 Print Assumptions sum_2_entry_step_ieee_live.
 Print Assumptions sum_fast_2_entry_step_ieee_live.
+Print Assumptions abs2i_lead.
+Print Assumptions abs2i_live.
+Print Assumptions sum_abs_2_entry_step_ieee_dead.
+Print Assumptions sum_abs_2_entry_step_ieee_live.
 Print Assumptions dot_2_step_ieee_dead.
 Print Assumptions dot_2_step_ieee_live.
 Print Assumptions dot_2_entry_step_ieee_dead.
@@ -1309,10 +1323,12 @@ Print Assumptions lanes_2.
    state after every element was finite (and a normalized pair, for two limbs). *)
 Print Assumptions sum_1_seq_ieee_facts.
 Print Assumptions sum_1_entry_seq_ieee_facts.
+Print Assumptions sum_abs_1_entry_seq_ieee_facts.
 Print Assumptions dot_1_seq_ieee_facts.
 Print Assumptions dot_1_entry_seq_ieee_facts.
 Print Assumptions sum_2_seq_ieee_facts.
 Print Assumptions sum_2_entry_seq_ieee_facts.
+Print Assumptions sum_abs_2_entry_seq_ieee_facts.
 Print Assumptions sum_fast_2_seq_ieee_facts.
 Print Assumptions sum_fast_2_entry_seq_ieee_facts.
 Print Assumptions dot_2_seq_ieee_facts.

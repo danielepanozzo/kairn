@@ -75,6 +75,21 @@ KAIRN_DETAIL_ENCLOSURE Interval<T, 2> mul(const Interval<T, 2>& x, const Interva
     return Interval<T, 2>(kernel_result, l, h);
 }
 
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 1> sqr(const Interval<T, 1>& x) noexcept {
+    check_interval(x);
+    T l = T(0), h = T(0);
+    gen::interval_sqr_1(x.lower().limb[0], x.upper().limb[0], l, h);
+    return Interval<T, 1>(kernel_result, Expansion<T, 1>(l), Expansion<T, 1>(h));
+}
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 2> sqr(const Interval<T, 2>& x) noexcept {
+    check_interval(x);
+    Expansion<T, 2> l, h;
+    gen::interval_sqr_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0], x.upper().limb[1], l.limb[0], l.limb[1],
+                        h.limb[0], h.limb[1]);
+    return Interval<T, 2>(kernel_result, l, h);
+}
 KAIRN_DETAIL_ENCLOSURE_END
 }  // namespace kairn::detail
 KAIRN_GEN_POP_WARNINGS

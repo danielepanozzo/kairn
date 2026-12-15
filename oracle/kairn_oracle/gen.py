@@ -481,11 +481,14 @@ def valid(fmt, kernel, vals):
 
 
 def check_format(kernel, fmt):
-    """A kernel that requires format(half) is not generated in a format without 1/2."""
+    """A kernel that requires format(half) is not generated in a format without 1/2, nor one
+    that requires format(wide) in a format with qmax <= p."""
     for prop in getattr(kernel, "format_requires", ()):
         if prop == "half" and fmt.qmin > -1:
             raise GenError("%s requires format(half): %s does not contain 1/2" % (kernel.name,
                                                                                   fmt.name))
+        if prop == "wide" and fmt.qmax <= fmt.p:
+            raise GenError("%s requires format(wide): %s has qmax <= p" % (kernel.name, fmt.name))
 
 
 def limb_text(fmt, v, neg):

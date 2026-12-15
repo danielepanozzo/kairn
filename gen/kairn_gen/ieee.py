@@ -338,8 +338,9 @@ class _Terms:
         return self.term(self.k.value)
 
     def xterm(self, text, top=False):
-        """An expression of the claims over extended real numbers (names, neg, abs, and the sum,
-        difference and product of IEEE 754 on the values), in parentheses unless `top`."""
+        """An expression of the claims over extended real numbers (names, neg, abs, the sum,
+        difference and product of IEEE 754 on the values, the roundings to an integer and IEEE 754's
+        minimum and maximum), in parentheses unless `top`."""
         def x(t):
             if t[0] == 'name':
                 g = _limbs(self.k, self.ins[t[1]].limbs, f'the value of {t[1]}', (1, 2))
@@ -354,6 +355,12 @@ class _Terms:
                 return f'xadd ({x(t[1])}) (xopp ({x(t[2])}))'
             if t[0] == 'mul':
                 return f'xmul ({x(t[1])}) ({x(t[2])})'
+            if t[0] in rocq.INTEGER_FUNCTIONS:
+                # A rounding to an integer: an infinity and a NaN are their own (xint).
+                return f'xint {rocq.INTEGER_FUNCTIONS[t[0]]} ({x(t[1])})'
+            if t[0] in ('min', 'max'):
+                # IEEE 754's minimum and maximum: a NaN for a NaN operand (xminimum, xmaximum).
+                return f'x{t[0]}imum ({x(t[1])}) ({x(t[2])})'
             raise PrintError(f'kernel {self.k.name}: {t[0]} has no extended reading')
         term = x(expr.parse(text))
         return term if top else f'({term})'
@@ -604,6 +611,10 @@ def _hyps_extended(k, t):
         elif r[0] == 'not_nan':
             # A canonical value of several limbs is a NaN exactly when its leading limb is.
             lines.append(f'  ~ nan {t.ins[r[1]].limbs[0]} ->')
+        elif r[0] == 'format' and r[1] == 'wide':
+            # The numbers below half the gap at the largest finite number that are at least a quarter
+            # of it are integers (binary32 and binary64; not binary16).
+            lines.append('  (2 * prec < emax)%Z ->')
         else:
             raise PrintError(f'kernel {k.name}: no extended reading of {r[0]}')
     return lines
@@ -706,7 +717,10 @@ def _represents_spec(k, kernels, e):
             raise PrintError(f'kernel {k.name}: represents goes with nothing but normalized and an exact '
                              'error of the same output')
     t = _Terms(k)
-    lines = (_head(k, _used_nans(k, kernels), precision=bool(others)) + _hyps_extended(k, t) +
+    # The exact operations (a value with a rounding to an integer, a minimum or a maximum) have
+    # their minimum precision too.
+    exact_op = expr.uses_any(expr.parse(k.value), expr.INTEGERS + expr.EXTREMES) if k.value else False
+    lines = (_head(k, _used_nans(k, kernels), precision=bool(others) or exact_op) + _hyps_extended(k, t) +
              [_let(k, kernels)])
     out = t.outs[e['of']].limbs
     claims = [f'canonical_2 {" ".join(_limbs(k, out, e["of"]))}', f'xval_2 {" ".join(out)} = {t.xterm(k.value, top=True)}']
@@ -1293,7 +1307,23 @@ class _Sets:
             return self.empty(x)
         if rel == 'entire':
             return f'(forall z : R, {self.member(x, "z")})'
+        # Stage S1 (architecture.md, "Claims of the interval kernels of stage S1"): one member and
+        # only one; a member, and every member within some bound; and the orders of IEEE 1788, of
+        # the members (less: every member of x at most some member of y, and every member of y at
+        # least some member of x; precedes: every member of x at most every member of y).
+        if rel == 'singleton':
+            return f'(exists z : R, forall w : R, {self.member(x, "w")} <-> w = z)'
+        if rel == 'common':
+            return (f'((exists z : R, {self.member(x, "z")}) /\\\n    '
+                    f'(exists d : R, forall z : R, {self.member(x, "z")} -> Rabs z <= d))')
         y = args[1]
+        if rel in ('less', 'strict_less'):
+            op = '<=' if rel == 'less' else '<'
+            return (f'((forall z : R, {self.member(x, "z")} -> exists w : R, {self.member(y, "w")} /\\ z {op} w) /\\\n'
+                    f'    (forall w : R, {self.member(y, "w")} -> exists z : R, {self.member(x, "z")} /\\ z {op} w))')
+        if rel in ('precedes', 'strict_precedes'):
+            op = '<=' if rel == 'precedes' else '<'
+            return f'(forall z w : R, {self.member(x, "z")} -> {self.member(y, "w")} -> z {op} w)'
         if rel == 'subset':
             return f'(forall z : R, {self.member(x, "z")} -> {self.member(y, "z")})'
         if rel == 'equal':
@@ -1396,6 +1426,94 @@ def _set_predicate_spec(k, kernels, e):
         if 'exact_when' in e:
             cond = t.exact_condition(e['exact_when'])
             claims.append(f'({s.all_finite()} -> {cond} ->\n   {both})')
+    lines.append('  ' + ' /\\\n  '.join(claims) + '.')
+    return _statement(f'{k.name}_spec', _comment(k), lines)
+
+
+def _stage_s1_names(k, bound):
+    """Stage S1: the names a statement binds may be no name of the kernel's inputs and outputs."""
+    taken = set(k.input_limbs) | set(k.output_limbs) | {g.name for g in k.inputs + k.outputs}
+    if taken & set(bound):
+        raise PrintError(f'kernel {k.name}: {", ".join(sorted(bound))} are bound in its statement')
+
+
+def _interval_number_spec(k, kernels, e):
+    """A number of an interval (stage S1: architecture.md, "Claims of the interval kernels of stage
+    S1"): a NaN for the empty set; for a nonempty set X, the bound v of a set of reals as an
+    extended real (range_upper of the magnitudes |t| for the magnitude, range_lower of them for the
+    mignitude, range_upper of the differences t - s of two members for the width), and the output
+    v exactly (tight=exact; of two limbs, canonical), its directed rounding with overflow
+    (tight=rounded; up, and down for the mignitude), or (tight=outward, above) at least v and, when
+    v is a real W at most 2^(emax + E), finite and at most RU(W + A W + B)."""
+    t = _Terms(k)
+    _stage_s1_names(k, ('v', 'W', 's', 't'))
+    lines = _head(k, _used_nans(k, kernels), precision=_interval_precision(k)) + _hyps_extended(k, t) + \
+        [_let(k, kernels)]
+    (b,) = e['intervals'].values()
+    lo, hi = t.ins[b['lower']].limbs, t.ins[b['upper']].limbs
+    n = len(_limbs(k, lo, b['lower'], (1, 2)))
+    x = ' '.join(lo + hi)
+    out = _limbs(k, t.outs[e['of']].limbs, e['of'], (1, 2))
+    member = f'(in_interval_{n} {x})'
+    fn = e['function']
+    if fn == 'width':
+        S = f'(range_2 (fun s t : R => t - s) {member} {member})'
+    else:
+        S = f'(range_1 (fun t : R => Rabs t) {member})'
+    below = fn == 'mignitude'
+    tight = e['tight']
+    if tight['kind'] == 'exact':
+        claim = f'canonical_2 {" ".join(out)} /\\ {_xv(out)} = v' if len(out) == 2 else f'{_xv(out)} = v'
+    elif tight['kind'] == 'rounded':
+        claim = f'{_xv(out)} = {"xrd" if below else "xru"} prec emax v'
+    else:
+        rel = rocq.claim_constant_term(tight['rel'], kernels, EMIN)
+        absolute = rocq.claim_constant_term(tight['abs'], kernels, EMIN)
+        f = tight['finite']
+        limit = 'bpow radix2 ' + ('emax' if f == 0 else f'(emax - {-f})')
+        w = out[0]
+        claim = (f'xle v ({_xv(out)}) = true /\\\n   (forall W : R, v = XFin W -> W <= {limit} ->\n'
+                 f'    finite {w} /\\ val {w} <= RU {EMIN} prec (W + {rel} * W + {absolute}))')
+    claims = [f'(interval_empty_{n} {x} -> nan {out[0]})',
+              f'(interval_nonempty_{n} {x} ->\n   forall v : xreal, {"range_lower" if below else "range_upper"} '
+              f'{S} v ->\n   {claim})']
+    lines.append('  ' + ' /\\\n  '.join(claims) + '.')
+    return _statement(f'{k.name}_spec', _comment(k), lines)
+
+
+def _interval_cancel_spec(k, kernels, e):
+    """The cancellative subtraction of IEEE 1788 (stage S1: architecture.md, "Claims of the interval
+    kernels of stage S1"), the inner difference of X and Y (S. M. Markov, "On directed interval
+    arithmetic and its applications", J. UCS 1(7), 1995): S t says that t + b is a member of X for
+    every member b of Y. The result is an interval; the empty set when X is empty and Y empty or
+    bounded; the whole line when X is nonempty and Y empty, when an operand is nonempty and
+    unbounded, and for bounded operands when no real t has S t; otherwise every t with S t is a
+    member of the result, whose bounds are the directed roundings, with overflow, of the least and
+    the greatest such t."""
+    t = _Terms(k)
+    _stage_s1_names(k, ('t', 'b', 'lo', 'hi'))
+    lines = _head(k, _used_nans(k, kernels), precision=_interval_precision(k)) + _hyps_extended(k, t) + \
+        [_let(k, kernels)]
+    zl = _limbs(k, t.outs[e['lower']].limbs, e['lower'], (1,))
+    zu = _limbs(k, t.outs[e['upper']].limbs, e['upper'], (1,))
+    z = ' '.join(zl + zu)
+    (xb, yb) = e['intervals'].values()
+    x = ' '.join(t.ins[xb['lower']].limbs + t.ins[xb['upper']].limbs)
+    y = ' '.join(t.ins[yb['lower']].limbs + t.ins[yb['upper']].limbs)
+    # S t, written out where it is applied, and as a function where range_lower and range_upper take it.
+    body = f'forall b : R, in_interval_1 {y} b -> in_interval_1 {x} (t + b)'
+    S = f'(fun t : R => {body})'
+    whole = f'{_xv(zl)} = XInf true /\\ {_xv(zu)} = XInf false'
+    claims = [f'interval_1 {z}',
+              f'(interval_empty_1 {x} -> (interval_empty_1 {y} \\/ interval_bounded_1 {y}) -> interval_empty_1 {z})',
+              f'(interval_nonempty_1 {x} -> interval_empty_1 {y} -> {whole})',
+              f'((interval_nonempty_1 {x} /\\ ~ interval_bounded_1 {x}) \\/\n'
+              f'   (interval_nonempty_1 {y} /\\ ~ interval_bounded_1 {y}) ->\n   {whole})',
+              f'(interval_bounded_1 {x} -> interval_bounded_1 {y} ->\n   ~ (exists t : R, {body}) ->\n   {whole})',
+              f'(interval_bounded_1 {x} -> interval_bounded_1 {y} ->\n   (exists t : R, {body}) ->\n'
+              f'   (forall t : R, ({body}) -> in_interval_1 {z} t) /\\\n'
+              f'   forall lo hi : xreal,\n   range_lower {S} lo ->\n   range_upper {S} hi ->\n'
+              f'   {_xv(zl)} = xrd prec emax lo /\\ {_xv(zu)} = xru prec emax hi)']
     lines.append('  ' + ' /\\\n  '.join(claims) + '.')
     return _statement(f'{k.name}_spec', _comment(k), lines)
 
@@ -1586,7 +1704,9 @@ def kernel_statements(k, kernels):
         for kind, printer in (('interval_set', _interval_set_spec), ('ball_of_interval', _ball_of_interval_spec),
                               ('interval_of_ball', _interval_of_ball_spec), ('splits', _splits_spec),
                               ('certain', _set_predicate_spec), ('trit', _set_predicate_spec),
-                              ('ball_set', _ball_set_spec), ('ball_splits', _ball_splits_spec)):
+                              ('ball_set', _ball_set_spec), ('ball_splits', _ball_splits_spec),
+                              ('interval_number', _interval_number_spec),
+                              ('interval_cancel', _interval_cancel_spec)):
             if kind in kinds:
                 if len(k.ensures) != 1:
                     raise PrintError(f'kernel {k.name}: {kind} goes with no other claim')

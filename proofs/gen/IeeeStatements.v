@@ -868,6 +868,16 @@ Definition bv_mul_pow2_step_1_ieee_spec : Prop :=
    val z = (val x * val c)) /\
   (e = true <-> ((val x * val c) = 0 \/ (eta (ieee_emin prec emax) / (2 * u prec)) < Rabs (val x * val c))).
 
+(* ceil_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 up where it rounded down (the listing of the exact operations). IEEE-model status: proved. *)
+Definition ceil_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall a : binary_float prec emax,
+  let t := IeeeModel.ceil_1 prec emax nan_plus nan_minus nan_opp nan_abs a in
+  xval t = xround emax (RN (ieee_emin prec emax) prec) (xint Zceil (xval a)).
+
 (* dot_entry_step_1: dot_step_1 on the guarded elements (rule R3, the factors of a fused operation). IEEE-model status: proved. *)
 Definition dot_entry_step_1_ieee_bridge_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -914,6 +924,39 @@ Definition fast_two_sum_entry_ieee_spec : Prop :=
   (val s + val e) = (val a + val b) /\
   normalized_2 (ieee_emin prec emax) prec (val s) (val e).
 
+(* floor_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where it rounded up (the listing of the exact operations). IEEE-model status: proved. *)
+Definition floor_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall a : binary_float prec emax,
+  let t := IeeeModel.floor_1 prec emax nan_plus nan_minus nan_opp nan_abs a in
+  xval t = xround emax (RN (ieee_emin prec emax) prec) (xint Zfloor (xval a)).
+
+(* interval_abs_1: the magnitudes of the bounds compared and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_abs_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp nan_abs : nan1 prec emax),
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let '(zl, zu) := IeeeModel.interval_abs_1 prec emax nan_opp nan_abs xl xu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> interval_empty_1 xl xu) /\
+  (forall x : R, in_interval_1 xl xu x ->
+   in_interval_1 zl zu (Rabs x)) /\
+  (interval_nonempty_1 xl xu ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => Rabs x) (in_interval_1 xl xu)) lo ->
+   range_upper (range_1 (fun x : R => Rabs x) (in_interval_1 xl xu)) hi ->
+   xval zl = lo /\ xval zu = hi) /\
+  (interval_bounded_1 xl xu ->
+   (interval_bounded_1 zl zu <->
+    forall z : R,
+    range_1 (fun x : R => Rabs x) (in_interval_1 xl xu) z ->
+    Rabs z <= omega prec emax)).
+
 (* interval_add_1: directed sums of the bounds (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_add_1_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -938,6 +981,69 @@ Definition interval_add_1_spec : Prop :=
     forall z : R,
     range_2 (fun x y : R => x + y) (in_interval_1 xl xu) (in_interval_1 yl yu) z ->
     Rabs z <= omega prec emax)).
+
+(* interval_cancel_minus_1: the inner difference of Markov (1995), its condition decided with error-free sums, Fast2Sum of ordered operands (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_cancel_minus_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu yl yu : binary_float prec emax,
+  interval_1 xl xu ->
+  interval_1 yl yu ->
+  let '(zl, zu) := IeeeModel.interval_cancel_minus_1 prec emax nan_plus nan_minus nan_opp nan_abs xl xu yl yu in
+  interval_1 zl zu /\
+  (interval_empty_1 xl xu -> (interval_empty_1 yl yu \/ interval_bounded_1 yl yu) -> interval_empty_1 zl zu) /\
+  (interval_nonempty_1 xl xu -> interval_empty_1 yl yu -> xval zl = XInf true /\ xval zu = XInf false) /\
+  ((interval_nonempty_1 xl xu /\ ~ interval_bounded_1 xl xu) \/
+   (interval_nonempty_1 yl yu /\ ~ interval_bounded_1 yl yu) ->
+   xval zl = XInf true /\ xval zu = XInf false) /\
+  (interval_bounded_1 xl xu -> interval_bounded_1 yl yu ->
+   ~ (exists t : R, forall b : R, in_interval_1 yl yu b -> in_interval_1 xl xu (t + b)) ->
+   xval zl = XInf true /\ xval zu = XInf false) /\
+  (interval_bounded_1 xl xu -> interval_bounded_1 yl yu ->
+   (exists t : R, forall b : R, in_interval_1 yl yu b -> in_interval_1 xl xu (t + b)) ->
+   (forall t : R, (forall b : R, in_interval_1 yl yu b -> in_interval_1 xl xu (t + b)) -> in_interval_1 zl zu t) /\
+   forall lo hi : xreal,
+   range_lower (fun t : R => forall b : R, in_interval_1 yl yu b -> in_interval_1 xl xu (t + b)) lo ->
+   range_upper (fun t : R => forall b : R, in_interval_1 yl yu b -> in_interval_1 xl xu (t + b)) hi ->
+   xval zl = xrd prec emax lo /\ xval zu = xru prec emax hi).
+
+(* interval_ceil_1: ceil_1 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_ceil_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let '(zl, zu) := IeeeModel.interval_ceil_1 prec emax nan_plus nan_minus nan_opp nan_abs xl xu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> interval_empty_1 xl xu) /\
+  (forall x : R, in_interval_1 xl xu x ->
+   in_interval_1 zl zu (IZR (Zceil x))) /\
+  (interval_nonempty_1 xl xu ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (Zceil x)) (in_interval_1 xl xu)) lo ->
+   range_upper (range_1 (fun x : R => IZR (Zceil x)) (in_interval_1 xl xu)) hi ->
+   xval zl = lo /\ xval zu = hi) /\
+  (interval_bounded_1 xl xu ->
+   (interval_bounded_1 zl zu <->
+    forall z : R,
+    range_1 (fun x : R => IZR (Zceil x)) (in_interval_1 xl xu) z ->
+    Rabs z <= omega prec emax)).
+
+(* interval_common_1: the bounds tested for finiteness (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_common_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_abs : nan1 prec emax),
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let m := IeeeModel.interval_common_1 prec emax nan_abs xl xu in
+  (m = true <->
+    ((exists z : R, in_interval_1 xl xu z) /\
+    (exists d : R, forall z : R, in_interval_1 xl xu z -> Rabs z <= d))).
 
 (* interval_contains_1: the bounds compared with the point, and a test that the point is finite (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_contains_1_spec : Prop :=
@@ -986,6 +1092,30 @@ Definition interval_equal_1_spec : Prop :=
     interval_nonempty_1 xl xu /\ interval_nonempty_1 yl yu /\
     (forall x y : R, in_interval_1 xl xu x -> in_interval_1 yl yu y -> ~ (x = y))) /\
   ~ (yes = true /\ no = true).
+
+(* interval_floor_1: floor_1 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_floor_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let '(zl, zu) := IeeeModel.interval_floor_1 prec emax nan_plus nan_minus nan_opp nan_abs xl xu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> interval_empty_1 xl xu) /\
+  (forall x : R, in_interval_1 xl xu x ->
+   in_interval_1 zl zu (IZR (Zfloor x))) /\
+  (interval_nonempty_1 xl xu ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (Zfloor x)) (in_interval_1 xl xu)) lo ->
+   range_upper (range_1 (fun x : R => IZR (Zfloor x)) (in_interval_1 xl xu)) hi ->
+   xval zl = lo /\ xval zu = hi) /\
+  (interval_bounded_1 xl xu ->
+   (interval_bounded_1 zl zu <->
+    forall z : R,
+    range_1 (fun x : R => IZR (Zfloor x)) (in_interval_1 xl xu) z ->
+    Rabs z <= omega prec emax)).
 
 (* interval_intersection_1: the larger lower bound and the smaller upper bound, the empty set if they cross (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_intersection_1_spec : Prop :=
@@ -1037,6 +1167,19 @@ Definition interval_less_equal_1_spec : Prop :=
     (forall x y : R, in_interval_1 xl xu x -> in_interval_1 yl yu y -> ~ (x <= y))) /\
   ~ (yes = true /\ no = true).
 
+(* interval_magnitude_1: the magnitudes of the bounds compared and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_magnitude_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_abs : nan1 prec emax),
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let m := IeeeModel.interval_magnitude_1 prec emax nan_plus nan_abs xl xu in
+  (interval_empty_1 xl xu -> nan m) /\
+  (interval_nonempty_1 xl xu ->
+   forall v : xreal, range_upper (range_1 (fun t : R => Rabs t) (in_interval_1 xl xu)) v ->
+   xval m = v).
+
 (* interval_make_1: constructor of an interval (Milestone 2 listing; equal infinities the whole line, 2026-11-20). IEEE-model status: proved. *)
 Definition interval_make_1_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -1049,6 +1192,67 @@ Definition interval_make_1_spec : Prop :=
   (nan lo \/ nan hi \/ (exists s : bool, xval lo = XInf s /\ xval hi = XInf s) ->
    zl = infinity prec emax true /\ zu = infinity prec emax false) /\
   (xlt (xval hi) (xval lo) = true -> interval_empty_1 zl zu).
+
+(* interval_max_1: the bounds compared and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_max_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xl xu yl yu : binary_float prec emax,
+  interval_1 xl xu ->
+  interval_1 yl yu ->
+  let '(zl, zu) := IeeeModel.interval_max_1 prec emax nan_opp xl xu yl yu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> interval_empty_1 xl xu \/ interval_empty_1 yl yu) /\
+  (forall x y : R, in_interval_1 xl xu x -> in_interval_1 yl yu y ->
+   in_interval_1 zl zu (Rmax x y)) /\
+  (interval_nonempty_1 xl xu -> interval_nonempty_1 yl yu ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmax x y) (in_interval_1 xl xu) (in_interval_1 yl yu)) lo ->
+   range_upper (range_2 (fun x y : R => Rmax x y) (in_interval_1 xl xu) (in_interval_1 yl yu)) hi ->
+   xval zl = lo /\ xval zu = hi) /\
+  (interval_bounded_1 xl xu -> interval_bounded_1 yl yu ->
+   (interval_bounded_1 zl zu <->
+    forall z : R,
+    range_2 (fun x y : R => Rmax x y) (in_interval_1 xl xu) (in_interval_1 yl yu) z ->
+    Rabs z <= omega prec emax)).
+
+(* interval_mignitude_1: the bounds compared with zero and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_mignitude_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_opp : nan1 prec emax),
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let m := IeeeModel.interval_mignitude_1 prec emax nan_plus nan_opp xl xu in
+  (interval_empty_1 xl xu -> nan m) /\
+  (interval_nonempty_1 xl xu ->
+   forall v : xreal, range_lower (range_1 (fun t : R => Rabs t) (in_interval_1 xl xu)) v ->
+   xval m = v).
+
+(* interval_min_1: the bounds compared and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_min_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xl xu yl yu : binary_float prec emax,
+  interval_1 xl xu ->
+  interval_1 yl yu ->
+  let '(zl, zu) := IeeeModel.interval_min_1 prec emax nan_opp xl xu yl yu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> interval_empty_1 xl xu \/ interval_empty_1 yl yu) /\
+  (forall x y : R, in_interval_1 xl xu x -> in_interval_1 yl yu y ->
+   in_interval_1 zl zu (Rmin x y)) /\
+  (interval_nonempty_1 xl xu -> interval_nonempty_1 yl yu ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmin x y) (in_interval_1 xl xu) (in_interval_1 yl yu)) lo ->
+   range_upper (range_2 (fun x y : R => Rmin x y) (in_interval_1 xl xu) (in_interval_1 yl yu)) hi ->
+   xval zl = lo /\ xval zu = hi) /\
+  (interval_bounded_1 xl xu -> interval_bounded_1 yl yu ->
+   (interval_bounded_1 zl zu <->
+    forall z : R,
+    range_2 (fun x y : R => Rmin x y) (in_interval_1 xl xu) (in_interval_1 yl yu) z ->
+    Rabs z <= omega prec emax)).
 
 (* two_prod: TwoProd with an FMA (folklore; see JMP17). IEEE-model status: unverified. *)
 Definition two_prod_ieee_spec : Prop :=
@@ -1213,6 +1417,131 @@ Definition interval_rel_interior_1_spec : Prop :=
     (forall z : R, in_interval_1 xl xu z ->
     exists d : R, 0 < d /\ (forall w : R, Rabs (w - z) < d -> in_interval_1 yl yu w))).
 
+(* interval_rel_less_1: the bounds compared (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_rel_less_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xl xu yl yu : binary_float prec emax,
+  interval_1 xl xu ->
+  interval_1 yl yu ->
+  let m := IeeeModel.interval_rel_less_1 prec emax xl xu yl yu in
+  (m = true <->
+    ((forall z : R, in_interval_1 xl xu z -> exists w : R, in_interval_1 yl yu w /\ z <= w) /\
+    (forall w : R, in_interval_1 yl yu w -> exists z : R, in_interval_1 xl xu z /\ z <= w))).
+
+(* interval_rel_precedes_1: the bounds compared (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_rel_precedes_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xl xu yl yu : binary_float prec emax,
+  interval_1 xl xu ->
+  interval_1 yl yu ->
+  let m := IeeeModel.interval_rel_precedes_1 prec emax xl xu yl yu in
+  (m = true <->
+    (forall z w : R, in_interval_1 xl xu z -> in_interval_1 yl yu w -> z <= w)).
+
+(* interval_rel_strict_less_1: the bounds compared, and tests of emptiness (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_rel_strict_less_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xl xu yl yu : binary_float prec emax,
+  interval_1 xl xu ->
+  interval_1 yl yu ->
+  let m := IeeeModel.interval_rel_strict_less_1 prec emax nan_opp xl xu yl yu in
+  (m = true <->
+    ((forall z : R, in_interval_1 xl xu z -> exists w : R, in_interval_1 yl yu w /\ z < w) /\
+    (forall w : R, in_interval_1 yl yu w -> exists z : R, in_interval_1 xl xu z /\ z < w))).
+
+(* interval_rel_strict_precedes_1: the bounds compared, and tests of emptiness (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_rel_strict_precedes_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xl xu yl yu : binary_float prec emax,
+  interval_1 xl xu ->
+  interval_1 yl yu ->
+  let m := IeeeModel.interval_rel_strict_precedes_1 prec emax xl xu yl yu in
+  (m = true <->
+    (forall z w : R, in_interval_1 xl xu z -> in_interval_1 yl yu w -> z < w)).
+
+(* round_away_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then the tie moved away from zero (the listing of the exact operations). IEEE-model status: proved. *)
+Definition round_away_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (2 <= prec)%Z ->
+  forall a : binary_float prec emax,
+  let t := IeeeModel.round_away_1 prec emax nan_plus nan_minus nan_opp nan_abs nan_fma a in
+  xval t = xround emax (RN (ieee_emin prec emax) prec) (xint ZnearestA (xval a)).
+
+(* interval_round_away_1: round_away_1 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_round_away_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let '(zl, zu) := IeeeModel.interval_round_away_1 prec emax nan_plus nan_minus nan_opp nan_abs nan_fma xl xu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> interval_empty_1 xl xu) /\
+  (forall x : R, in_interval_1 xl xu x ->
+   in_interval_1 zl zu (IZR (ZnearestA x))) /\
+  (interval_nonempty_1 xl xu ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (ZnearestA x)) (in_interval_1 xl xu)) lo ->
+   range_upper (range_1 (fun x : R => IZR (ZnearestA x)) (in_interval_1 xl xu)) hi ->
+   xval zl = lo /\ xval zu = hi) /\
+  (interval_bounded_1 xl xu ->
+   (interval_bounded_1 zl zu <->
+    forall z : R,
+    range_1 (fun x : R => IZR (ZnearestA x)) (in_interval_1 xl xu) z ->
+    Rabs z <= omega prec emax)).
+
+(* round_even_1: the sum with 2^(p-1) rounded to nearest and the subtraction of it (the classical trick of a sum with a constant whose numbers are the integers; J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4). IEEE-model status: proved. *)
+Definition round_even_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall a : binary_float prec emax,
+  let t := IeeeModel.round_even_1 prec emax nan_plus nan_minus nan_opp nan_abs a in
+  xval t = xround emax (RN (ieee_emin prec emax) prec) (xint ZnearestE (xval a)).
+
+(* interval_round_even_1: round_even_1 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_round_even_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let '(zl, zu) := IeeeModel.interval_round_even_1 prec emax nan_plus nan_minus nan_opp nan_abs xl xu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> interval_empty_1 xl xu) /\
+  (forall x : R, in_interval_1 xl xu x ->
+   in_interval_1 zl zu (IZR (ZnearestE x))) /\
+  (interval_nonempty_1 xl xu ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (ZnearestE x)) (in_interval_1 xl xu)) lo ->
+   range_upper (range_1 (fun x : R => IZR (ZnearestE x)) (in_interval_1 xl xu)) hi ->
+   xval zl = lo /\ xval zu = hi) /\
+  (interval_bounded_1 xl xu ->
+   (interval_bounded_1 zl zu <->
+    forall z : R,
+    range_1 (fun x : R => IZR (ZnearestE x)) (in_interval_1 xl xu) z ->
+    Rabs z <= omega prec emax)).
+
+(* interval_singleton_1: the bounds compared (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_singleton_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let m := IeeeModel.interval_singleton_1 prec emax xl xu in
+  (m = true <->
+    (exists z : R, forall w : R, in_interval_1 xl xu w <-> w = z)).
+
 (* interval_split_1: the bounds and the midpoint of interval_mid_rad_1 (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_split_1_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -1228,6 +1557,72 @@ Definition interval_split_1_spec : Prop :=
   (interval_nonempty_1 xl xu ->
    interval_nonempty_1 al au /\ interval_nonempty_1 bl bu /\
    xval al = xval xl /\ xval bu = xval xu /\ xval au = xval bl).
+
+(* mul_down_1: two_prod and the sign of its error term (Milestone 2 listing). IEEE-model status: proved. *)
+Definition mul_down_1_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (2 <= prec)%Z ->
+  forall a b : binary_float prec emax,
+  let r := IeeeModel.mul_down_1 prec emax nan_opp nan_abs nan_fma a b in
+  (finite a /\ finite b ->
+   xle (xval r) (xmul (xval a) (xval b)) = true /\ xle (xpred prec emax (xrd prec emax (xmul (xval a) (xval b)))) (xval r) = true) /\
+  (~ (finite a /\ finite b) -> xval r = (xmul (xval a) (xval b))) /\
+  ((finite a /\ finite b ->
+    (val a * val b) = 0 \/ bpow radix2 (2 * prec - 1) * eta (ieee_emin prec emax) <= Rabs (val a * val b)) ->
+   xval r = xrd prec emax (xmul (xval a) (xval b))).
+
+(* mul_up_1: two_prod and the sign of its error term (Milestone 2 listing). IEEE-model status: proved. *)
+Definition mul_up_1_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (2 <= prec)%Z ->
+  forall a b : binary_float prec emax,
+  let r := IeeeModel.mul_up_1 prec emax nan_opp nan_abs nan_fma a b in
+  (finite a /\ finite b ->
+   xle (xmul (xval a) (xval b)) (xval r) = true /\ xle (xval r) (xsucc prec emax (xru prec emax (xmul (xval a) (xval b)))) = true) /\
+  (~ (finite a /\ finite b) -> xval r = (xmul (xval a) (xval b))) /\
+  ((finite a /\ finite b ->
+    (val a * val b) = 0 \/ bpow radix2 (2 * prec - 1) * eta (ieee_emin prec emax) <= Rabs (val a * val b)) ->
+   xval r = xru prec emax (xmul (xval a) (xval b))).
+
+(* interval_sqr_1: the least and the greatest magnitude of a member, squared by mul_down_1 and mul_up_1 (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_sqr_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let '(zl, zu) := IeeeModel.interval_sqr_1 prec emax nan_opp nan_abs nan_fma xl xu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> interval_empty_1 xl xu) /\
+  (forall x : R, in_interval_1 xl xu x ->
+   in_interval_1 zl zu (x * x)) /\
+  (interval_nonempty_1 xl xu ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => x * x) (in_interval_1 xl xu)) lo ->
+   range_upper (range_1 (fun x : R => x * x) (in_interval_1 xl xu)) hi ->
+   xle (xpred prec emax (xrd prec emax lo)) (xval zl) = true /\
+   xle (xval zl) (xrd prec emax lo) = true /\
+   xle (xru prec emax hi) (xval zu) = true /\
+   xle (xval zu) (xsucc prec emax (xru prec emax hi)) = true /\
+   ((finite xl /\ finite xl ->
+    val xl * val xl = 0 \/ bpow radix2 (2 * prec - 1) * eta (ieee_emin prec emax) <= Rabs (val xl * val xl)) ->
+   (finite xl /\ finite xu ->
+    val xl * val xu = 0 \/ bpow radix2 (2 * prec - 1) * eta (ieee_emin prec emax) <= Rabs (val xl * val xu)) ->
+   (finite xu /\ finite xl ->
+    val xu * val xl = 0 \/ bpow radix2 (2 * prec - 1) * eta (ieee_emin prec emax) <= Rabs (val xu * val xl)) ->
+   (finite xu /\ finite xu ->
+    val xu * val xu = 0 \/ bpow radix2 (2 * prec - 1) * eta (ieee_emin prec emax) <= Rabs (val xu * val xu)) ->
+   xval zl = xrd prec emax lo /\ xval zu = xru prec emax hi)) /\
+  (interval_bounded_1 xl xu ->
+   (interval_bounded_1 zl zu <->
+    forall z : R,
+    range_1 (fun x : R => x * x) (in_interval_1 xl xu) z ->
+    Rabs z <= omega prec emax)).
 
 (* interval_sub_1: directed differences of the bounds (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_sub_1_spec : Prop :=
@@ -1265,6 +1660,54 @@ Definition interval_subset_1_spec : Prop :=
   (m = true <->
     (forall z : R, in_interval_1 xl xu z -> in_interval_1 yl yu z)).
 
+(* trunc_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 toward zero where it rounded away from zero (the listing of the exact operations). IEEE-model status: proved. *)
+Definition trunc_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall a : binary_float prec emax,
+  let t := IeeeModel.trunc_1 prec emax nan_plus nan_minus nan_opp nan_abs a in
+  xval t = xround emax (RN (ieee_emin prec emax) prec) (xint Ztrunc (xval a)).
+
+(* interval_trunc_1: trunc_1 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_trunc_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let '(zl, zu) := IeeeModel.interval_trunc_1 prec emax nan_plus nan_minus nan_opp nan_abs xl xu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> interval_empty_1 xl xu) /\
+  (forall x : R, in_interval_1 xl xu x ->
+   in_interval_1 zl zu (IZR (Ztrunc x))) /\
+  (interval_nonempty_1 xl xu ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (Ztrunc x)) (in_interval_1 xl xu)) lo ->
+   range_upper (range_1 (fun x : R => IZR (Ztrunc x)) (in_interval_1 xl xu)) hi ->
+   xval zl = lo /\ xval zu = hi) /\
+  (interval_bounded_1 xl xu ->
+   (interval_bounded_1 zl zu <->
+    forall z : R,
+    range_1 (fun x : R => IZR (Ztrunc x)) (in_interval_1 xl xu) z ->
+    Rabs z <= omega prec emax)).
+
+(* interval_width_1: the directed difference of the bounds (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_width_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let w := IeeeModel.interval_width_1 prec emax nan_plus nan_minus nan_opp nan_abs xl xu in
+  (interval_empty_1 xl xu -> nan w) /\
+  (interval_nonempty_1 xl xu ->
+   forall v : xreal, range_upper (range_2 (fun s t : R => t - s) (in_interval_1 xl xu) (in_interval_1 xl xu)) v ->
+   xval w = xru prec emax v).
+
 (* interval_zero_1: the bounds compared with 0 (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_zero_1_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -1286,20 +1729,25 @@ Definition make_2_spec : Prop :=
   canonical_2 x0 x1 /\
   xval_2 x0 x1 = xval a.
 
-(* mul_down_1: two_prod and the sign of its error term (Milestone 2 listing). IEEE-model status: proved. *)
-Definition mul_down_1_ieee_spec : Prop :=
+(* max_1_1: a comparison and a selection (the listing of the exact operations). IEEE-model status: proved. *)
+Definition max_1_1_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
          (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
-         (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
-  (2 <= prec)%Z ->
+         (nan_plus : nan2 prec emax),
+  (1 <= prec)%Z ->
   forall a b : binary_float prec emax,
-  let r := IeeeModel.mul_down_1 prec emax nan_opp nan_abs nan_fma a b in
-  (finite a /\ finite b ->
-   xle (xval r) (xmul (xval a) (xval b)) = true /\ xle (xpred prec emax (xrd prec emax (xmul (xval a) (xval b)))) (xval r) = true) /\
-  (~ (finite a /\ finite b) -> xval r = (xmul (xval a) (xval b))) /\
-  ((finite a /\ finite b ->
-    (val a * val b) = 0 \/ bpow radix2 (2 * prec - 1) * eta (ieee_emin prec emax) <= Rabs (val a * val b)) ->
-   xval r = xrd prec emax (xmul (xval a) (xval b))).
+  let t := IeeeModel.max_1_1 prec emax nan_plus a b in
+  xval t = xround emax (RN (ieee_emin prec emax) prec) (xmaximum (xval a) (xval b)).
+
+(* min_1_1: a comparison and a selection (the listing of the exact operations). IEEE-model status: proved. *)
+Definition min_1_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax),
+  (1 <= prec)%Z ->
+  forall a b : binary_float prec emax,
+  let t := IeeeModel.min_1_1 prec emax nan_plus a b in
+  xval t = xround emax (RN (ieee_emin prec emax) prec) (xminimum (xval a) (xval b)).
 
 (* mul_down_entry: mul_down_1 on its guarded operands (rule R3, the factors of a fused operation). IEEE-model status: proved. *)
 Definition mul_down_entry_ieee_spec : Prop :=
@@ -1331,21 +1779,6 @@ Definition mul_pow2_step_1_ieee_bridge_spec : Prop :=
                      IeeeModel.mul_pow2_step_1_prog [x; c]) /\
   (val z)
   = mul_pow2_step_1 (ieee_emin prec emax) prec tie_even (val x) (val c).
-
-(* mul_up_1: two_prod and the sign of its error term (Milestone 2 listing). IEEE-model status: proved. *)
-Definition mul_up_1_ieee_spec : Prop :=
-  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
-         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
-         (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
-  (2 <= prec)%Z ->
-  forall a b : binary_float prec emax,
-  let r := IeeeModel.mul_up_1 prec emax nan_opp nan_abs nan_fma a b in
-  (finite a /\ finite b ->
-   xle (xmul (xval a) (xval b)) (xval r) = true /\ xle (xval r) (xsucc prec emax (xru prec emax (xmul (xval a) (xval b)))) = true) /\
-  (~ (finite a /\ finite b) -> xval r = (xmul (xval a) (xval b))) /\
-  ((finite a /\ finite b ->
-    (val a * val b) = 0 \/ bpow radix2 (2 * prec - 1) * eta (ieee_emin prec emax) <= Rabs (val a * val b)) ->
-   xval r = xru prec emax (xmul (xval a) (xval b))).
 
 (* mul_up_entry: mul_up_1 on its guarded operands (rule R3, the factors of a fused operation). IEEE-model status: proved. *)
 Definition mul_up_entry_ieee_spec : Prop :=
@@ -2983,6 +3416,19 @@ Definition bv_scale_step_2_ieee_spec : Prop :=
   normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\
   Rabs ((val z0 + val z1) - ((val x0 + val x1) * val a)) <= 2 * u prec ^ 2 * Rabs ((val x0 + val x1) * val a) + 1 * eta (ieee_emin prec emax).
 
+(* ceil_2: ceil_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and ceil(x1) where x0 is an integer (the listing of the exact operations). IEEE-model status: proved. *)
+Definition ceil_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  (2 * prec < emax)%Z ->
+  let '(z0, z1) := IeeeModel.ceil_2 prec emax nan_plus nan_minus nan_opp nan_abs x0 x1 in
+  canonical_2 z0 z1 /\
+  xval_2 z0 z1 = xint Zceil (xval_2 x0 x1).
+
 (* dot_entry_step_2: dot_step_2 on the guarded limbs of the elements (rule R3, the factors of a fused operation); bounds from MR22. IEEE-model status: proved. *)
 Definition dot_entry_step_2_ieee_bridge_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -3019,6 +3465,19 @@ Definition dot_entry_step_2_ieee_spec : Prop :=
   normalized_2 (ieee_emin prec emax) prec (val t0) (val t1) /\
   Rabs ((val t0 + val t1) - ((val s0 + val s1) + ((val x0 + val x1) * (val y0 + val y1)))) <= (((3 * (1 + ((4 * u prec) * u prec))) / (1 - (4 * u prec))) + 4) * u prec ^ 2 * (Rabs (val s0 + val s1) + Rabs ((val x0 + val x1) * (val y0 + val y1))) + 2 * eta (ieee_emin prec emax).
 
+(* floor_2: floor_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and floor(x1) where x0 is an integer (the listing of the exact operations). IEEE-model status: proved. *)
+Definition floor_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  (2 * prec < emax)%Z ->
+  let '(z0, z1) := IeeeModel.floor_2 prec emax nan_plus nan_minus nan_opp nan_abs x0 x1 in
+  canonical_2 z0 z1 /\
+  xval_2 z0 z1 = xint Zfloor (xval_2 x0 x1).
+
 (* fold_finish_2: the finish of a fold: the state or the canonical NaN (milestone2.md). IEEE-model status: proved. *)
 Definition fold_finish_2_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -3029,6 +3488,29 @@ Definition fold_finish_2_spec : Prop :=
   (flag = true <-> finite s0) /\
   (flag = true -> r0 = s0 /\ r1 = s1) /\
   (flag = false -> nan r0 /\ nan r1).
+
+(* interval_abs_2: the magnitudes of the bounds compared and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_abs_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_abs_2 prec emax nan_opp xl0 xl1 xu0 xu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> interval_empty_2 xl0 xl1 xu0 xu1) /\
+  (forall x : R, in_interval_2 xl0 xl1 xu0 xu1 x ->
+   in_interval_2 zl0 zl1 zu0 zu1 (Rabs x)) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => Rabs x) (in_interval_2 xl0 xl1 xu0 xu1)) lo ->
+   range_upper (range_1 (fun x : R => Rabs x) (in_interval_2 xl0 xl1 xu0 xu1)) hi ->
+   xval_2 zl0 zl1 = lo /\ xval_2 zu0 zu1 = hi) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 <->
+    forall z : R,
+    range_1 (fun x : R => Rabs x) (in_interval_2 xl0 xl1 xu0 xu1) z ->
+    Rabs z <= bpow radix2 emax)).
 
 (* interval_add_2: the directed sums of two limbs, an infinite or empty result selected (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_add_2_spec : Prop :=
@@ -3061,6 +3543,43 @@ Definition interval_add_2_spec : Prop :=
     range_2 (fun x y : R => x + y) (in_interval_2 xl0 xl1 xu0 xu1) (in_interval_2 yl0 yl1 yu0 yu1) z ->
     Rabs z <= bpow radix2 (emax - 2)) ->
    interval_bounded_2 zl0 zl1 zu0 zu1).
+
+(* interval_ceil_2: ceil_2 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_ceil_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  (2 * prec < emax)%Z ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_ceil_2 prec emax nan_plus nan_minus nan_opp nan_abs xl0 xl1 xu0 xu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> interval_empty_2 xl0 xl1 xu0 xu1) /\
+  (forall x : R, in_interval_2 xl0 xl1 xu0 xu1 x ->
+   in_interval_2 zl0 zl1 zu0 zu1 (IZR (Zceil x))) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (Zceil x)) (in_interval_2 xl0 xl1 xu0 xu1)) lo ->
+   range_upper (range_1 (fun x : R => IZR (Zceil x)) (in_interval_2 xl0 xl1 xu0 xu1)) hi ->
+   xval_2 zl0 zl1 = lo /\ xval_2 zu0 zu1 = hi) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 <->
+    forall z : R,
+    range_1 (fun x : R => IZR (Zceil x)) (in_interval_2 xl0 xl1 xu0 xu1) z ->
+    Rabs z <= bpow radix2 emax)).
+
+(* interval_common_2: the bounds tested for finiteness (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_common_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_abs : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  let m := IeeeModel.interval_common_2 prec emax nan_abs xl0 xl1 xu0 xu1 in
+  (m = true <->
+    ((exists z : R, in_interval_2 xl0 xl1 xu0 xu1 z) /\
+    (exists d : R, forall z : R, in_interval_2 xl0 xl1 xu0 xu1 z -> Rabs z <= d))).
 
 (* interval_contains_2: the bounds compared with the point by le_2_2, and a test that the point is finite (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_contains_2_spec : Prop :=
@@ -3111,6 +3630,31 @@ Definition interval_equal_2_spec : Prop :=
     (forall x y : R, in_interval_2 xl0 xl1 xu0 xu1 x -> in_interval_2 yl0 yl1 yu0 yu1 y -> ~ (x = y))) /\
   ~ (yes = true /\ no = true).
 
+(* interval_floor_2: floor_2 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_floor_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  (2 * prec < emax)%Z ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_floor_2 prec emax nan_plus nan_minus nan_opp nan_abs xl0 xl1 xu0 xu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> interval_empty_2 xl0 xl1 xu0 xu1) /\
+  (forall x : R, in_interval_2 xl0 xl1 xu0 xu1 x ->
+   in_interval_2 zl0 zl1 zu0 zu1 (IZR (Zfloor x))) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (Zfloor x)) (in_interval_2 xl0 xl1 xu0 xu1)) lo ->
+   range_upper (range_1 (fun x : R => IZR (Zfloor x)) (in_interval_2 xl0 xl1 xu0 xu1)) hi ->
+   xval_2 zl0 zl1 = lo /\ xval_2 zu0 zu1 = hi) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 <->
+    forall z : R,
+    range_1 (fun x : R => IZR (Zfloor x)) (in_interval_2 xl0 xl1 xu0 xu1) z ->
+    Rabs z <= bpow radix2 emax)).
+
 (* interval_less_2: the bounds compared, and a test of emptiness (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_less_2_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -3143,6 +3687,19 @@ Definition interval_less_equal_2_spec : Prop :=
     (forall x y : R, in_interval_2 xl0 xl1 xu0 xu1 x -> in_interval_2 yl0 yl1 yu0 yu1 y -> ~ (x <= y))) /\
   ~ (yes = true /\ no = true).
 
+(* interval_magnitude_2: the magnitudes of the bounds compared and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_magnitude_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_opp : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  let '(m0, m1) := IeeeModel.interval_magnitude_2 prec emax nan_plus nan_opp xl0 xl1 xu0 xu1 in
+  (interval_empty_2 xl0 xl1 xu0 xu1 -> nan m0) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   forall v : xreal, range_upper (range_1 (fun t : R => Rabs t) (in_interval_2 xl0 xl1 xu0 xu1)) v ->
+   canonical_2 m0 m1 /\ xval_2 m0 m1 = v).
+
 (* interval_make_2: constructor of an interval of two limbs (Milestone 2 listing; equal infinities the whole line, 2026-11-20). IEEE-model status: proved. *)
 Definition interval_make_2_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -3172,6 +3729,67 @@ Definition interval_make_2_entry_spec : Prop :=
   (nan lo0 \/ nan hi0 \/ (exists s : bool, xval_2 lo0 lo1 = XInf s /\ xval_2 hi0 hi1 = XInf s) ->
    zl0 = infinity prec emax true /\ zu0 = infinity prec emax false /\ zero zl1 /\ zero zu1) /\
   (xlt (xval_2 hi0 hi1) (xval_2 lo0 lo1) = true -> interval_empty_2 zl0 zl1 zu0 zu1).
+
+(* interval_max_2: the bounds compared and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_max_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  interval_2 yl0 yl1 yu0 yu1 ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_max_2 prec emax nan_opp xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> interval_empty_2 xl0 xl1 xu0 xu1 \/ interval_empty_2 yl0 yl1 yu0 yu1) /\
+  (forall x y : R, in_interval_2 xl0 xl1 xu0 xu1 x -> in_interval_2 yl0 yl1 yu0 yu1 y ->
+   in_interval_2 zl0 zl1 zu0 zu1 (Rmax x y)) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 -> interval_nonempty_2 yl0 yl1 yu0 yu1 ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmax x y) (in_interval_2 xl0 xl1 xu0 xu1) (in_interval_2 yl0 yl1 yu0 yu1)) lo ->
+   range_upper (range_2 (fun x y : R => Rmax x y) (in_interval_2 xl0 xl1 xu0 xu1) (in_interval_2 yl0 yl1 yu0 yu1)) hi ->
+   xval_2 zl0 zl1 = lo /\ xval_2 zu0 zu1 = hi) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 -> interval_bounded_2 yl0 yl1 yu0 yu1 ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 <->
+    forall z : R,
+    range_2 (fun x y : R => Rmax x y) (in_interval_2 xl0 xl1 xu0 xu1) (in_interval_2 yl0 yl1 yu0 yu1) z ->
+    Rabs z <= bpow radix2 emax)).
+
+(* interval_mignitude_2: the bounds compared with zero and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_mignitude_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_opp : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  let '(m0, m1) := IeeeModel.interval_mignitude_2 prec emax nan_plus nan_opp xl0 xl1 xu0 xu1 in
+  (interval_empty_2 xl0 xl1 xu0 xu1 -> nan m0) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   forall v : xreal, range_lower (range_1 (fun t : R => Rabs t) (in_interval_2 xl0 xl1 xu0 xu1)) v ->
+   canonical_2 m0 m1 /\ xval_2 m0 m1 = v).
+
+(* interval_min_2: the bounds compared and selected (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_min_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  interval_2 yl0 yl1 yu0 yu1 ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_min_2 prec emax nan_opp xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> interval_empty_2 xl0 xl1 xu0 xu1 \/ interval_empty_2 yl0 yl1 yu0 yu1) /\
+  (forall x y : R, in_interval_2 xl0 xl1 xu0 xu1 x -> in_interval_2 yl0 yl1 yu0 yu1 y ->
+   in_interval_2 zl0 zl1 zu0 zu1 (Rmin x y)) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 -> interval_nonempty_2 yl0 yl1 yu0 yu1 ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmin x y) (in_interval_2 xl0 xl1 xu0 xu1) (in_interval_2 yl0 yl1 yu0 yu1)) lo ->
+   range_upper (range_2 (fun x y : R => Rmin x y) (in_interval_2 xl0 xl1 xu0 xu1) (in_interval_2 yl0 yl1 yu0 yu1)) hi ->
+   xval_2 zl0 zl1 = lo /\ xval_2 zu0 zu1 = hi) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 -> interval_bounded_2 yl0 yl1 yu0 yu1 ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 <->
+    forall z : R,
+    range_2 (fun x y : R => Rmin x y) (in_interval_2 xl0 xl1 xu0 xu1) (in_interval_2 yl0 yl1 yu0 yu1) z ->
+    Rabs z <= bpow radix2 emax)).
 
 (* mul_ext_2_2: mul_dir_2_2, with the products of a zero and of an infinity selected (Milestone 2 listing). IEEE-model status: proved. *)
 Definition mul_ext_2_2_spec : Prop :=
@@ -3323,6 +3941,139 @@ Definition interval_rel_interior_2_spec : Prop :=
     (forall z : R, in_interval_2 xl0 xl1 xu0 xu1 z ->
     exists d : R, 0 < d /\ (forall w : R, Rabs (w - z) < d -> in_interval_2 yl0 yl1 yu0 yu1 w))).
 
+(* interval_rel_less_2: the bounds compared (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_rel_less_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  interval_2 yl0 yl1 yu0 yu1 ->
+  let m := IeeeModel.interval_rel_less_2 prec emax xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 in
+  (m = true <->
+    ((forall z : R, in_interval_2 xl0 xl1 xu0 xu1 z -> exists w : R, in_interval_2 yl0 yl1 yu0 yu1 w /\ z <= w) /\
+    (forall w : R, in_interval_2 yl0 yl1 yu0 yu1 w -> exists z : R, in_interval_2 xl0 xl1 xu0 xu1 z /\ z <= w))).
+
+(* interval_rel_precedes_2: the bounds compared (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_rel_precedes_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  interval_2 yl0 yl1 yu0 yu1 ->
+  let m := IeeeModel.interval_rel_precedes_2 prec emax xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 in
+  (m = true <->
+    (forall z w : R, in_interval_2 xl0 xl1 xu0 xu1 z -> in_interval_2 yl0 yl1 yu0 yu1 w -> z <= w)).
+
+(* interval_rel_strict_less_2: the bounds compared, and tests of emptiness (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_rel_strict_less_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  interval_2 yl0 yl1 yu0 yu1 ->
+  let m := IeeeModel.interval_rel_strict_less_2 prec emax nan_opp xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 in
+  (m = true <->
+    ((forall z : R, in_interval_2 xl0 xl1 xu0 xu1 z -> exists w : R, in_interval_2 yl0 yl1 yu0 yu1 w /\ z < w) /\
+    (forall w : R, in_interval_2 yl0 yl1 yu0 yu1 w -> exists z : R, in_interval_2 xl0 xl1 xu0 xu1 z /\ z < w))).
+
+(* interval_rel_strict_precedes_2: the bounds compared, and tests of emptiness (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_rel_strict_precedes_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  interval_2 yl0 yl1 yu0 yu1 ->
+  let m := IeeeModel.interval_rel_strict_precedes_2 prec emax xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 in
+  (m = true <->
+    (forall z w : R, in_interval_2 xl0 xl1 xu0 xu1 z -> in_interval_2 yl0 yl1 yu0 yu1 w -> z < w)).
+
+(* round_away_2: round_away_1 on each limb, the halfway cases by the signs of the limbs, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). IEEE-model status: proved. *)
+Definition round_away_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (2 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  (2 * prec < emax)%Z ->
+  let '(z0, z1) := IeeeModel.round_away_2 prec emax nan_plus nan_minus nan_opp nan_abs nan_fma x0 x1 in
+  canonical_2 z0 z1 /\
+  xval_2 z0 z1 = xint ZnearestA (xval_2 x0 x1).
+
+(* interval_round_away_2: round_away_2 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_round_away_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (2 <= prec)%Z ->
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  (2 * prec < emax)%Z ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_round_away_2 prec emax nan_plus nan_minus nan_opp nan_abs nan_fma xl0 xl1 xu0 xu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> interval_empty_2 xl0 xl1 xu0 xu1) /\
+  (forall x : R, in_interval_2 xl0 xl1 xu0 xu1 x ->
+   in_interval_2 zl0 zl1 zu0 zu1 (IZR (ZnearestA x))) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (ZnearestA x)) (in_interval_2 xl0 xl1 xu0 xu1)) lo ->
+   range_upper (range_1 (fun x : R => IZR (ZnearestA x)) (in_interval_2 xl0 xl1 xu0 xu1)) hi ->
+   xval_2 zl0 zl1 = lo /\ xval_2 zu0 zu1 = hi) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 <->
+    forall z : R,
+    range_1 (fun x : R => IZR (ZnearestA x)) (in_interval_2 xl0 xl1 xu0 xu1) z ->
+    Rabs z <= bpow radix2 emax)).
+
+(* round_even_2: round_even_1 on each limb, the halfway case of x0 by the sign of x1, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). IEEE-model status: proved. *)
+Definition round_even_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  (2 * prec < emax)%Z ->
+  let '(z0, z1) := IeeeModel.round_even_2 prec emax nan_plus nan_minus nan_opp nan_abs x0 x1 in
+  canonical_2 z0 z1 /\
+  xval_2 z0 z1 = xint ZnearestE (xval_2 x0 x1).
+
+(* interval_round_even_2: round_even_2 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_round_even_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  (2 * prec < emax)%Z ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_round_even_2 prec emax nan_plus nan_minus nan_opp nan_abs xl0 xl1 xu0 xu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> interval_empty_2 xl0 xl1 xu0 xu1) /\
+  (forall x : R, in_interval_2 xl0 xl1 xu0 xu1 x ->
+   in_interval_2 zl0 zl1 zu0 zu1 (IZR (ZnearestE x))) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (ZnearestE x)) (in_interval_2 xl0 xl1 xu0 xu1)) lo ->
+   range_upper (range_1 (fun x : R => IZR (ZnearestE x)) (in_interval_2 xl0 xl1 xu0 xu1)) hi ->
+   xval_2 zl0 zl1 = lo /\ xval_2 zu0 zu1 = hi) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 <->
+    forall z : R,
+    range_1 (fun x : R => IZR (ZnearestE x)) (in_interval_2 xl0 xl1 xu0 xu1) z ->
+    Rabs z <= bpow radix2 emax)).
+
+(* interval_singleton_2: the bounds compared (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_singleton_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  let m := IeeeModel.interval_singleton_2 prec emax xl0 xl1 xu0 xu1 in
+  (m = true <->
+    (exists z : R, forall w : R, in_interval_2 xl0 xl1 xu0 xu1 w <-> w = z)).
+
 (* interval_split_2: the bounds and the midpoint of interval_mid_rad_2, moved into the interval (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_split_2_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -3338,6 +4089,38 @@ Definition interval_split_2_spec : Prop :=
   (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
    interval_nonempty_2 al0 al1 au0 au1 /\ interval_nonempty_2 bl0 bl1 bu0 bu1 /\
    xval_2 al0 al1 = xval_2 xl0 xl1 /\ xval_2 bu0 bu1 = xval_2 xu0 xu1 /\ xval_2 au0 au1 = xval_2 bl0 bl1).
+
+(* interval_sqr_2: the least and the greatest magnitude of a member, squared by mul_ext_2_2 (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_sqr_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (4 <= prec)%Z ->
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_sqr_2 prec emax nan_plus nan_minus nan_opp nan_abs nan_fma xl0 xl1 xu0 xu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> interval_empty_2 xl0 xl1 xu0 xu1) /\
+  (forall x : R, in_interval_2 xl0 xl1 xu0 xu1 x ->
+   in_interval_2 zl0 zl1 zu0 zu1 (x * x)) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   forall lo hi : R,
+   range_lower (range_1 (fun x : R => x * x) (in_interval_2 xl0 xl1 xu0 xu1)) (XFin lo) ->
+   range_upper (range_1 (fun x : R => x * x) (in_interval_2 xl0 xl1 xu0 xu1)) (XFin hi) ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 ->
+    lo - (val zl0 + val zl1) <= ((((((2 * ((1 + u prec) ^ 3)) * up_ball_mul_2_1 (ieee_emin prec emax) prec) * up_ball_mul_2_0 (ieee_emin prec emax) prec) + (2 * (u prec ^ 2))) * (1 + (4 * u prec ^ 2))) / (1 - u prec)) * Rabs lo + ((((2 * ((1 + u prec) ^ 2)) * ((((/ 2) * up_ball_mul_2_1 (ieee_emin prec emax) prec) * eta (ieee_emin prec emax)) + up_ball_mul_2_2 (ieee_emin prec emax) prec)) + eta (ieee_emin prec emax)) + ((((((2 * ((1 + u prec) ^ 3)) * up_ball_mul_2_1 (ieee_emin prec emax) prec) * up_ball_mul_2_0 (ieee_emin prec emax) prec) + (2 * (u prec ^ 2))) / (1 - u prec)) * ((3 / 2) * eta (ieee_emin prec emax)))) /\
+    (val zu0 + val zu1) - hi <= ((((((2 * ((1 + u prec) ^ 3)) * up_ball_mul_2_1 (ieee_emin prec emax) prec) * up_ball_mul_2_0 (ieee_emin prec emax) prec) + (2 * (u prec ^ 2))) * (1 + (4 * u prec ^ 2))) / (1 - u prec)) * Rabs hi + ((((2 * ((1 + u prec) ^ 2)) * ((((/ 2) * up_ball_mul_2_1 (ieee_emin prec emax) prec) * eta (ieee_emin prec emax)) + up_ball_mul_2_2 (ieee_emin prec emax) prec)) + eta (ieee_emin prec emax)) + ((((((2 * ((1 + u prec) ^ 3)) * up_ball_mul_2_1 (ieee_emin prec emax) prec) * up_ball_mul_2_0 (ieee_emin prec emax) prec) + (2 * (u prec ^ 2))) / (1 - u prec)) * ((3 / 2) * eta (ieee_emin prec emax)))))) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   (range_lower (range_1 (fun x : R => x * x) (in_interval_2 xl0 xl1 xu0 xu1)) (XInf true) -> xval_2 zl0 zl1 = XInf true) /\
+   (range_upper (range_1 (fun x : R => x * x) (in_interval_2 xl0 xl1 xu0 xu1)) (XInf false) -> xval_2 zu0 zu1 = XInf false)) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   (zero xl0 /\ zero xu0) ->
+   zero zl0 /\ zero zl1 /\ zero zu0 /\ zero zu1) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   (forall z : R,
+    range_1 (fun x : R => x * x) (in_interval_2 xl0 xl1 xu0 xu1) z ->
+    Rabs z <= bpow radix2 (emax - 2)) ->
+   interval_bounded_2 zl0 zl1 zu0 zu1).
 
 (* interval_sub_2: the directed differences of two limbs, an infinite or empty result selected (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_sub_2_spec : Prop :=
@@ -3382,6 +4165,59 @@ Definition interval_subset_2_spec : Prop :=
   (m = true <->
     (forall z : R, in_interval_2 xl0 xl1 xu0 xu1 z -> in_interval_2 yl0 yl1 yu0 yu1 z)).
 
+(* trunc_2: trunc_1 on x0, floor_1 or ceil_1 on x1 by the sign of x0, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). IEEE-model status: proved. *)
+Definition trunc_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  let '(z0, z1) := IeeeModel.trunc_2 prec emax nan_plus nan_minus nan_opp nan_abs x0 x1 in
+  canonical_2 z0 z1 /\
+  xval_2 z0 z1 = xint Ztrunc (xval_2 x0 x1).
+
+(* interval_trunc_2: trunc_2 on each bound (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_trunc_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  (2 * prec < emax)%Z ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_trunc_2 prec emax nan_plus nan_minus nan_opp nan_abs xl0 xl1 xu0 xu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> interval_empty_2 xl0 xl1 xu0 xu1) /\
+  (forall x : R, in_interval_2 xl0 xl1 xu0 xu1 x ->
+   in_interval_2 zl0 zl1 zu0 zu1 (IZR (Ztrunc x))) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (Ztrunc x)) (in_interval_2 xl0 xl1 xu0 xu1)) lo ->
+   range_upper (range_1 (fun x : R => IZR (Ztrunc x)) (in_interval_2 xl0 xl1 xu0 xu1)) hi ->
+   xval_2 zl0 zl1 = lo /\ xval_2 zu0 zu1 = hi) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 <->
+    forall z : R,
+    range_1 (fun x : R => IZR (Ztrunc x)) (in_interval_2 xl0 xl1 xu0 xu1) z ->
+    Rabs z <= bpow radix2 emax)).
+
+(* interval_width_2: the directed difference of two limbs of the bounds, rounded up to one limb (stage S1 listing). IEEE-model status: proved. *)
+Definition interval_width_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (3 <= prec)%Z ->
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  let w := IeeeModel.interval_width_2 prec emax nan_plus nan_minus nan_opp nan_abs nan_fma xl0 xl1 xu0 xu1 in
+  (interval_empty_2 xl0 xl1 xu0 xu1 -> nan w) /\
+  (interval_nonempty_2 xl0 xl1 xu0 xu1 ->
+   forall v : xreal, range_upper (range_2 (fun s t : R => t - s) (in_interval_2 xl0 xl1 xu0 xu1) (in_interval_2 xl0 xl1 xu0 xu1)) v ->
+   xle v (xval w) = true /\
+   (forall W : R, v = XFin W -> W <= bpow radix2 (emax - 2) ->
+    finite w /\ val w <= RU (ieee_emin prec emax) prec (W + ((((((2 * ((1 + u prec) ^ 3)) * up_ball_add_1_1 (ieee_emin prec emax) prec) * up_ball_add_2_0 (ieee_emin prec emax) prec) + (2 * (u prec ^ 2))) * (1 + ((3 / (1 - (4 * u prec))) * u prec ^ 2))) / (1 - u prec)) * W + ((((2 * ((1 + u prec) ^ 2)) * ((((/ 2) * up_ball_add_1_1 (ieee_emin prec emax) prec) * eta (ieee_emin prec emax)) + up_ball_add_1_2 (ieee_emin prec emax) prec)) + eta (ieee_emin prec emax)) + ((((((2 * ((1 + u prec) ^ 3)) * up_ball_add_1_1 (ieee_emin prec emax) prec) * up_ball_add_2_0 (ieee_emin prec emax) prec) + (2 * (u prec ^ 2))) / (1 - u prec)) * 0))))).
+
 (* interval_zero_2: the leading limbs of the bounds compared with 0 (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_zero_2_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -3414,6 +4250,30 @@ Definition make_2_limbs_spec : Prop :=
   canonical_2 x0 x1 /\
   xval_2 x0 x1 = xval_2 h l /\
   (finite h -> val x0 = val h /\ val x1 = val l).
+
+(* max_2_2: lt_2_2 and a selection (the listing of the exact operations). IEEE-model status: proved. *)
+Definition max_2_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  (1 <= prec)%Z ->
+  forall x0 x1 y0 y1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  canonical_2 y0 y1 ->
+  let '(z0, z1) := IeeeModel.max_2_2 prec emax x0 x1 y0 y1 in
+  canonical_2 z0 z1 /\
+  xval_2 z0 z1 = xmaximum (xval_2 x0 x1) (xval_2 y0 y1).
+
+(* min_2_2: lt_2_2 and a selection (the listing of the exact operations). IEEE-model status: proved. *)
+Definition min_2_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  (1 <= prec)%Z ->
+  forall x0 x1 y0 y1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  canonical_2 y0 y1 ->
+  let '(z0, z1) := IeeeModel.min_2_2 prec emax x0 x1 y0 y1 in
+  canonical_2 z0 z1 /\
+  xval_2 z0 z1 = xminimum (xval_2 x0 x1) (xval_2 y0 y1).
 
 (* mul_2_1_entry: mul_2_1 on its guarded scalar (rule R3, the factors of a fused operation). IEEE-model status: proved. *)
 Definition mul_2_1_entry_ieee_bridge_spec : Prop :=
@@ -3630,6 +4490,30 @@ Definition scale_entry_step_2_ieee_spec : Prop :=
   finite z1 /\
   normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\
   Rabs ((val z0 + val z1) - ((val x0 + val x1) * val a)) <= 2 * u prec ^ 2 * Rabs ((val x0 + val x1) * val a) + 1 * eta (ieee_emin prec emax).
+
+(* sqr_2_full: sqr_2, then the fix-up of IEEE-like results (Milestone 1 listing). IEEE-model status: proved. *)
+Definition sqr_2_full_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_mult : nan2 prec emax),
+  (4 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  canonical_2 x0 x1 ->
+  let t := IeeeOperations.prod prec emax nan_fma x0 x0 in
+  let '(w0, w1) := IeeeModel.sqr_2_full prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_mult x0 x1 in
+  canonical_2 w0 w1 /\
+  (finite w0 ->
+   finite x0 /\
+   finite x1 /\
+   finite w1 /\
+   normalized_2 (ieee_emin prec emax) prec (val w0) (val w1) /\
+   Rabs ((val w0 + val w1) - ((val x0 + val x1) * (val x0 + val x1))) <= 3 * u prec ^ 2 * Rabs ((val x0 + val x1) * (val x0 + val x1)) + 1 * eta (ieee_emin prec emax)) /\
+  (finite x0 ->
+   Rabs ((val x0 + val x1) * (val x0 + val x1)) <= bpow radix2 (emax - 1) ->
+   finite w0) /\
+  (finite x0 -> ~ finite w0 ->
+   w0 = infinity prec emax (Rlt_bool ((val x0 + val x1) * (val x0 + val x1)) 0) /\ w1 = pos_zero prec emax) /\
+  (~ finite x0 -> canonical_of t w0 w1).
 
 (* sub_1_2: add_2_1 (JMP17 Alg. 4) on -y and a. IEEE-model status: unverified. *)
 Definition sub_1_2_ieee_bridge_spec : Prop :=

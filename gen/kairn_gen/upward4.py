@@ -494,14 +494,17 @@ def _holds(k, e, sets):
         return sets[x].empty()
     if rel == 'entire':
         return f'(forall z : R, {sets[x].member("z")})'
-    raise PrintError(f'kernel {k.name}: no reading of the relation {rel} in the four-limb round-up interval')
+    text = upward2.s1_relation(rel, args, sets)
+    if text is None:
+        raise PrintError(f'kernel {k.name}: no reading of the relation {rel} in the four-limb round-up interval')
+    return text
 
 
 def _predicate_spec(k, family, e):
     if not e.get('exact') or e['kind'] != 'certain':
         raise PrintError(f'kernel {k.name}: the predicates of the four-limb round-up interval are certain and exact')
     sets = {x: _Set(k, b) for x, b in e['intervals'].items()}
-    _bound(k, list(sets) + ['z'])
+    _bound(k, list(sets) + ['z', 'w', 'd'])
     lines = _head(k, family) + _hypotheses(k) + _let(k, family)
     lines.append(f'  ({e["of"]} = true <->\n    {_holds(k, e, sets)}).')
     return _statement(k, lines)

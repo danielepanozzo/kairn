@@ -595,18 +595,6 @@ Definition mul_down_1 (a b : R) : R :=
   let r := if zz then p else d in
   r.
 
-(* mul_down_entry: mul_down_1 on its guarded operands (rule R3, the factors of a fused operation). *)
-Definition mul_down_entry (a b : R) : R :=
-  let ga := rnd (a + 0) in
-  let gb := rnd (b + 0) in
-  let r := mul_down_1 ga gb in
-  r.
-
-(* mul_pow2_step_1: one rounding to nearest of a product by a power of two. *)
-Definition mul_pow2_step_1 (x c : R) : R :=
-  let z := rnd (x * c + 0) in
-  z.
-
 (* mul_up_1: two_prod and the sign of its error term (Milestone 2 listing). *)
 Definition mul_up_1 (a b : R) : R :=
   let '(p, e) := two_prod a b in
@@ -623,6 +611,18 @@ Definition mul_up_1 (a b : R) : R :=
   let zz := orb za zb in
   let r := if zz then p else v in
   r.
+
+(* mul_down_entry: mul_down_1 on its guarded operands (rule R3, the factors of a fused operation). *)
+Definition mul_down_entry (a b : R) : R :=
+  let ga := rnd (a + 0) in
+  let gb := rnd (b + 0) in
+  let r := mul_down_1 ga gb in
+  r.
+
+(* mul_pow2_step_1: one rounding to nearest of a product by a power of two. *)
+Definition mul_pow2_step_1 (x c : R) : R :=
+  let z := rnd (x * c + 0) in
+  z.
 
 (* mul_up_entry: mul_up_1 on its guarded operands (rule R3, the factors of a fused operation). *)
 Definition mul_up_entry (a b : R) : R :=
@@ -717,6 +717,13 @@ Definition sub_up_entry (a b : R) : R :=
   let gb := rnd (b + 0) in
   let r := sub_up_1 ga gb in
   r.
+
+(* sum_abs_entry_step_1: add_1_1 on the magnitude of a guarded element (rule R3). *)
+Definition sum_abs_entry_step_1 (s x : R) : R :=
+  let g := rnd (x + 0) in
+  let a := Rabs g in
+  let t := rnd (s + a) in
+  t.
 
 (* sum_entry_step_1: add_1_1 on a guarded element (rule R3). *)
 Definition sum_entry_step_1 (s x : R) : R :=
@@ -1154,6 +1161,14 @@ Definition scale_entry_step_2 (x0 x1 a : R) : R * R :=
   let '(z0, z1) := scale_step_2 gx0 gx1 ga in
   (z0, z1).
 
+(* sqr_2: the square of a double-word number: JMP17's DWTimesDW with y = x, the cross products one FMA (as the double-double square of Hida, Li and Bailey's QD library, 2001), x1 x1 left out (JMP17 Algs. 10, 11); bound proved by Kairn. *)
+Definition sqr_2 (x0 x1 : R) : R * R :=
+  let '(ch, cl1) := two_prod x0 x0 in
+  let d := rnd (x1 * up_bound_dot_1_2 + 0) in
+  let cl2 := rnd (x0 * d + cl1) in
+  let '(z0, z1) := fast_two_sum ch cl2 in
+  (z0, z1).
+
 (* sub_1_2: add_2_1 (JMP17 Alg. 4) on -y and a. *)
 Definition sub_1_2 (a y0 y1 : R) : R * R :=
   let n0 := - y0 in
@@ -1182,6 +1197,14 @@ Definition sub_entry_step_2 (x0 x1 y0 y1 : R) : R * R :=
   let gy1 := rnd (y1 + 0) in
   let '(z0, z1) := sub_2_2 gx0 gx1 gy0 gy1 in
   (z0, z1).
+
+(* sum_abs_entry_step_2: abs_2, then add_2_2, on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. *)
+Definition sum_abs_entry_step_2 (s0 s1 x0 x1 : R) : R * R :=
+  let g0 := rnd (x0 + 0) in
+  let g1 := rnd (x1 + 0) in
+  let '(a0, a1) := abs_2 g0 g1 in
+  let '(t0, t1) := add_2_2 s0 s1 a0 a1 in
+  (t0, t1).
 
 (* sum_entry_step_2: add_2_2 on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. *)
 Definition sum_entry_step_2 (s0 s1 x0 x1 : R) : R * R :=

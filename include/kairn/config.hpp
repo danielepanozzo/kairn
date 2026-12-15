@@ -80,11 +80,11 @@
 ///
 /// An operand that fails prints a message and calls std::abort(); an environment that fails calls
 /// KAIRN_ENVIRONMENT_FAILURE. 0 for no checks, but one: the batch entries, the functions on arrays of
-/// batch.hpp (sum, sum_fast, dot, add, sub, scale, mul_pow2, axpy, conv, norm_upper) and the
-/// operations of ball_vector.hpp on whole ball vectors (their constructors from centers and a
-/// radius, the negation, the sum, the difference, the scalings, ldexp, half, axpy, the product of
-/// polynomials, norm_upper, and the operators that call them), check the environment in every
-/// build, as this check does it with KAIRN_CHECKS 1, the same reading of the control register and
+/// batch.hpp (sum, sum_fast, sum_abs, dot, sum_square, add, sub, scale, mul_pow2, axpy, conv,
+/// norm_upper) and the operations of ball_vector.hpp on whole ball vectors (their constructors from
+/// centers and a radius, the negation, the sum, the difference, the scalings, ldexp, half, axpy, the
+/// product of polynomials, norm_upper, and the operators that call them), check the environment in
+/// every build, as this check does it with KAIRN_CHECKS 1, the same reading of the control register and
 /// the same KAIRN_ENVIRONMENT_FAILURE: the default environment is their documented precondition
 /// (docs/developer/design/brief.md, "Floating-point environment": at every batch-API entry; for the
 /// scalar operations, in debug builds). The norm_upper of batch.hpp and the negation of a ball
@@ -112,7 +112,9 @@
 /// - the negation of an Interval, its hull and its intersection (comparisons and selects), and
 ///   the bounds of an interval of two limbs as numbers of T, lower_as and upper_as (to_down and
 ///   to_up of a bound);
-/// - the predicates of an Interval (is_empty, is_whole, the signs), its member and subset tests
+/// - the predicates of an Interval (is_empty, is_whole, the signs; since stage S1 is_singleton,
+///   is_common and is_finite, the same as is_common), its abs, min, max, magnitude and mignitude
+///   (comparisons, selects and changes of sign), its member and subset tests
 ///   (contains, kairn::member; for a point of T of two limbs the guard of make_2, whose value is
 ///   the point), its three-valued comparisons (kairn::less, less_equal, equal and their mirrors)
 ///   and the relations of IEEE 1788 (kairn::ieee1788): comparisons and selects;
@@ -133,8 +135,8 @@
 ///   Expansion<T, 1>::from_limbs), Ball::empty(), Ball::whole(), the accessors center(), radius(),
 ///   midpoint() and mid_rad() and the tests is_finite(), is_whole(), is_empty() of a Ball,
 ///   kairn::certainly and kairn::possibly of a Trit, Interval(),
-///   Interval::empty(), Interval::whole(), the accessors lower() and upper() and the test
-///   is_finite() of an Interval and,
+///   Interval::empty(), Interval::whole(), the accessors lower() and upper() of an Interval
+///   (and kairn::ieee1788::inf and sup, which return them) and,
 ///   for one limb, lower_as and upper_as, the constants of kairn::traits, and kairn::rational
 ///   (rational.hpp).
 /// Every other function rounds and is checked as above: the arithmetic, ldexp and half (of numbers
@@ -153,8 +155,8 @@
 /// upper_as, lower and upper), and the narrowing of a Ball to one limb; of a Ball the member and
 /// subset tests, the three-valued comparisons, the hull, the intersection and the split, which
 /// compute a difference of centers or the conversions to intervals and back; and the functions on
-/// arrays of batch.hpp but norm_upper (sum, sum_fast, dot, the maps, conv), which also check the
-/// lengths and the arrays that alias, and their elements as an operator does.
+/// arrays of batch.hpp but norm_upper (sum, sum_fast, sum_abs, dot, sum_square, the maps, conv),
+/// which also check the lengths and the arrays that alias, and their elements as an operator does.
 #if !defined(KAIRN_CHECKS)
 #if defined(NDEBUG)
 #define KAIRN_CHECKS 0

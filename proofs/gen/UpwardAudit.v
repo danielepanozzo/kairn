@@ -6,13 +6,25 @@
 From Kairn.Gen Require Import UpwardStatements.
 From Kairn Require Import IeeeUpwardArith.
 From Kairn Require Import IeeeUpwardExact.
+From Kairn Require Import IeeeUpwardExtremes.
+From Kairn Require Import IeeeUpwardInteger.
+From Kairn Require Import IeeeUpwardOrder.
 From Kairn Require Import IeeeUpwardPredicates.
+
+Definition upward_abs_1_audit : upward_abs_1_spec := upward_abs_1_correct.
+Print Assumptions upward_abs_1_correct.
 
 Definition upward_add_1_audit : upward_add_1_spec := upward_add_1_correct.
 Print Assumptions upward_add_1_correct.
 
 Definition upward_add_num_1_audit : upward_add_num_1_spec := upward_add_num_1_correct.
 Print Assumptions upward_add_num_1_correct.
+
+Definition upward_ceil_1_audit : upward_ceil_1_spec := upward_ceil_1_correct.
+Print Assumptions upward_ceil_1_correct.
+
+Definition upward_common_1_audit : upward_common_1_spec := upward_common_1_correct.
+Print Assumptions upward_common_1_correct.
 
 Definition upward_contains_1_audit : upward_contains_1_spec := upward_contains_1_correct.
 Print Assumptions upward_contains_1_correct.
@@ -25,6 +37,9 @@ Print Assumptions upward_entire_1_correct.
 
 Definition upward_equal_1_audit : upward_equal_1_spec := upward_equal_1_correct.
 Print Assumptions upward_equal_1_correct.
+
+Definition upward_floor_1_audit : upward_floor_1_spec := upward_floor_1_correct.
+Print Assumptions upward_floor_1_correct.
 
 Definition upward_from_interval_1_audit : upward_from_interval_1_spec := upward_from_interval_1_correct.
 Print Assumptions upward_from_interval_1_correct.
@@ -41,8 +56,20 @@ Print Assumptions upward_less_1_correct.
 Definition upward_less_equal_1_audit : upward_less_equal_1_spec := upward_less_equal_1_correct.
 Print Assumptions upward_less_equal_1_correct.
 
+Definition upward_magnitude_1_audit : upward_magnitude_1_spec := upward_magnitude_1_correct.
+Print Assumptions upward_magnitude_1_correct.
+
 Definition upward_make_1_audit : upward_make_1_spec := upward_make_1_correct.
 Print Assumptions upward_make_1_correct.
+
+Definition upward_max_1_audit : upward_max_1_spec := upward_max_1_correct.
+Print Assumptions upward_max_1_correct.
+
+Definition upward_mignitude_1_audit : upward_mignitude_1_spec := upward_mignitude_1_correct.
+Print Assumptions upward_mignitude_1_correct.
+
+Definition upward_min_1_audit : upward_min_1_spec := upward_min_1_correct.
+Print Assumptions upward_min_1_correct.
 
 Definition upward_mul_1_audit : upward_mul_1_spec := upward_mul_1_correct.
 Print Assumptions upward_mul_1_correct.
@@ -68,6 +95,30 @@ Print Assumptions upward_rel_equal_1_correct.
 Definition upward_rel_interior_1_audit : upward_rel_interior_1_spec := upward_rel_interior_1_correct.
 Print Assumptions upward_rel_interior_1_correct.
 
+Definition upward_rel_less_1_audit : upward_rel_less_1_spec := upward_rel_less_1_correct.
+Print Assumptions upward_rel_less_1_correct.
+
+Definition upward_rel_precedes_1_audit : upward_rel_precedes_1_spec := upward_rel_precedes_1_correct.
+Print Assumptions upward_rel_precedes_1_correct.
+
+Definition upward_rel_strict_less_1_audit : upward_rel_strict_less_1_spec := upward_rel_strict_less_1_correct.
+Print Assumptions upward_rel_strict_less_1_correct.
+
+Definition upward_rel_strict_precedes_1_audit : upward_rel_strict_precedes_1_spec := upward_rel_strict_precedes_1_correct.
+Print Assumptions upward_rel_strict_precedes_1_correct.
+
+Definition upward_round_away_1_audit : upward_round_away_1_spec := upward_round_away_1_correct.
+Print Assumptions upward_round_away_1_correct.
+
+Definition upward_round_even_1_audit : upward_round_even_1_spec := upward_round_even_1_correct.
+Print Assumptions upward_round_even_1_correct.
+
+Definition upward_singleton_1_audit : upward_singleton_1_spec := upward_singleton_1_correct.
+Print Assumptions upward_singleton_1_correct.
+
+Definition upward_sqr_1_audit : upward_sqr_1_spec := upward_sqr_1_correct.
+Print Assumptions upward_sqr_1_correct.
+
 Definition upward_sub_1_audit : upward_sub_1_spec := upward_sub_1_correct.
 Print Assumptions upward_sub_1_correct.
 
@@ -76,6 +127,12 @@ Print Assumptions upward_subset_1_correct.
 
 Definition upward_to_interval_1_audit : upward_to_interval_1_spec := upward_to_interval_1_correct.
 Print Assumptions upward_to_interval_1_correct.
+
+Definition upward_trunc_1_audit : upward_trunc_1_spec := upward_trunc_1_correct.
+Print Assumptions upward_trunc_1_correct.
+
+Definition upward_width_1_audit : upward_width_1_spec := upward_width_1_correct.
+Print Assumptions upward_width_1_correct.
 
 Definition upward_zero_1_audit : upward_zero_1_spec := upward_zero_1_correct.
 Print Assumptions upward_zero_1_correct.

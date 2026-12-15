@@ -14,7 +14,7 @@ A number of several limbs stands for their exact sum: $x = x_0 + x_1$, $y = y_0 
 
 ## C++
 
-No public operation computes this kernel on its own. It is part of [`interval_mul_2`](interval_mul_2.md).
+No public operation computes this kernel on its own. It is part of [`interval_mul_2`](interval_mul_2.md), [`interval_sqr_2`](interval_sqr_2.md).
 
 ## Requires
 
@@ -40,7 +40,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - If an operand is infinite and none is a zero: $h = x y$ as `T` computes it on the leading limbs, the infinity of the sign of the product.
 - If every operand is finite: $h \ge x y$ (an infinite $h$ is $+\infty$), and when $h$ is finite, $\lvert h - (x y)\rvert \le A\,\lvert x y\rvert + B$, with the constants $A$ and $B$ below.
 
-The constants of the bound, from `gen/claims.json`: $A$ is `(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)*(1+unit(mul_2_2))/(1-u)` and $B$ is `2*(1+u)^2*(1/2*up((1+u)^6)*eta+up((1+u)*(2*(1+u)^5*eta+tiny(mul_2_2)/(1-unit(mul_2_2))+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)/(1-u)*tiny(mul_2_2)`, where `up( )` is a constant as `T` rounds it up (the $E$, $G$, $H$ of a radius) and `unit( )`, `tiny( )` are the constants of the center's kernel; $N$ is the smallest normal number of `T`:
+The constants of the bound, from `gen/claims.json`: $A$ is `(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)*(1+unit(mul_2_2))/(1-u)` and $B$ is `2*(1+u)^2*(1/2*up((1+u)^6)*eta+up((1+u)*(2*(1+u)^5*eta+tiny(mul_2_2)/(1-unit(mul_2_2))+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)/(1-u)*tiny(mul_2_2)`, where `up( )` is a constant as `T` rounds it up and `unit( )`, `tiny( )` are the constants of the bound of the kernel they name (its relative and absolute terms); $N$ is the smallest normal number of `T`:
 
 | | `double` | `float` |
 |---|---|---|

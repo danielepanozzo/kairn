@@ -180,8 +180,10 @@ is written, and tested, often in exact arithmetic:
   when a mask of its kernels is false or a value is not finite (no bound, never a finite one the
   theorem does not give) ([The bound as a function of the length](../reference/batch.md#the-bound-as-a-function-of-the-length),
   [The accumulator](../reference/accumulator.md#what-the-header-adds-which-is-not-machine-checked)).
-- **Tests of bit patterns written by hand**, with no kernel: `sign`, `isfinite`, `is_normalized`,
-  the states of a ball (`is_finite()`, `is_whole()`, `is_empty()`), `is_finite()` of an interval
+- **Tests of bit patterns written by hand**, with no kernel: `isfinite`, `isnan`, `isinf`,
+  `signbit`, `is_normalized`, `sign` of one limb (the comparisons of `T` with zero), the
+  constants of `std::numeric_limits` of a number of two limbs (derived from the definition of a
+  canonical pair, [Expansions](expansions.md)), the states of a ball (`is_finite()`, `is_whole()`, `is_empty()`), `is_finite()` of an interval
   (both bounds finite, tested on the bit patterns of their leading limbs), and the limbs of a number
   and the bounds of an interval, read as stored.
 - **Thresholds sharper than those stated**: a condition under which a result is claimed finite is

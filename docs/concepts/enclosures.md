@@ -92,6 +92,41 @@ table; in short:
   contains what it must; the tightest interval of a product of one limb in the underflow range, or of
   any operation of two limbs; the sign of a zero bound.
 
+The functions of an interval of stage S1 read the same way:
+
+- **Exact**, for one limb and for two: `abs`, `min`, `max`, the roundings to an integer (`floor`,
+  `ceil`, `trunc`, `round`, `roundeven`), `magnitude()` and `mignitude()`, the relations `less`,
+  `strictLess`, `precedes` and `strictPrecedes` of `kairn::ieee1788`, and the tests
+  `is_singleton()` and `is_common()` (also `is_finite()`). Each result is the image of the members,
+  or the true answer about them. The roundings of two limbs need a format with $2p < e_{\max}$,
+  which `float` and `double` are.
+- **Rounded**: `sqr(X)` rounds as the product does, but its range is
+  $[\mathrm{mig}(X)^2, \mathrm{mag}(X)^2]$, tighter than `X * X` when $X$ contains 0. For one limb
+  its bounds are the exact ones rounded down and up where each product of two bounds is zero or at
+  least $2^{2p-1}\eta$ in magnitude, and at most one number of `T` beyond otherwise; for two limbs
+  each bound is within $A\lvert v\rvert + B$ of the exact one $v$, with the constants of the
+  product. `width()` is the width rounded up for one limb; for two limbs it is a number of `T` at
+  least the width $W$ and at most $W + AW + B$ rounded up, with the constants of the difference of
+  two limbs.
+- **The cancellative difference** `cancel_minus(X, Y)` (`cancelMinus` of IEEE 1788), and
+  `cancel_plus(X, Y)`, which is `cancel_minus(X, -Y)`, exist for one limb only. Whether the inner
+  difference exists, $\mathrm{wid}(Y) \le \mathrm{wid}(X)$, is decided exactly; its bounds are
+  rounded outward, and where it does not exist the result is the whole line. There is none of two
+  limbs: deciding that condition exactly takes the sign of a sum of eight numbers of `T`, and no
+  proved kernel computes it.
+
+A ball has `abs`, `min`, `max`, `sqr` and the roundings to an integer too, of one limb and of two,
+with no kernel of its own: each converts the ball to its interval, applies the function of the
+interval and converts the result back, `Ball(f(Interval(X)))`. Each of the three kernels is proved
+to contain what it is given, so the result contains the image of the members (for the roundings,
+its hull): a **proved containment by composition**, not one statement. `abs`, `min` and `max`
+return an operand itself (or $-X$ for `abs`) where the order of the members is certain, which the
+relation precedes of the intervals decides; otherwise the result is wider than the image by the
+two conversions. For two limbs each conversion widens a bound by a few $u^2$ even where the bound
+is a number of two limbs, so a rounding of a ball whose bound is an integer may gain the next
+integer (`ceil` of the ball of center 3 and radius 1 is $[2, 5]$ rather than $[2, 4]$). The width,
+the magnitude, the mignitude and the relations of stage S1 are of the interval only.
+
 The three-valued comparisons return a `kairn::Trit`, *yes*, *no* or *unknown*, which converts to no
 `bool`: a program writes `kairn::certainly(less(x, y))` or `kairn::possibly(...)`, and the sets have
 no comparison operators ([Three-valued answers](../reference/enclosure.md#three-valued-answers)).

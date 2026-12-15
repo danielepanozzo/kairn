@@ -64,6 +64,55 @@ Local Notation unord := (IeeeUpwardOperations.unord prec emax).
 Definition up_half : float :=
   IeeeOperations.const_of prec emax (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (1 / 2)).
 
+(* upward_abs_4: gen/kairn_gen/upward_k.py: lexless of the bounds against each other, the bounds selected whole (upward_abs_1 on expansions). *)
+Definition upward_abs_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : float) : float * float * float * float * float * float * float * float :=
+  ulet (lt xu0 xn0) (fun ca1u =>
+  ulet (lt xn0 xu0) (fun ca1n =>
+  ulet (lt xu1 xn1) (fun ca2u =>
+  ulet (lt xn1 xu1) (fun ca2n =>
+  ulet (lt xu2 xn2) (fun ca3u =>
+  ulet (lt xn2 xu2) (fun ca3n =>
+  ulet (lt xu3 xn3) (fun ca4u =>
+  ulet (lt xn3 xu3) (fun ca4n =>
+  ulet (eq xu0 xn0) (fun ca5u =>
+  ulet (eq xn0 xu0) (fun ca5n =>
+  ulet (eq xu1 xn1) (fun ca6u =>
+  ulet (eq xn1 xu1) (fun ca6n =>
+  ulet (eq xu2 xn2) (fun ca7u =>
+  ulet (eq xn2 xu2) (fun ca7n =>
+  ulet (andb ca7u ca4u) (fun ca8u =>
+  ulet (andb ca7n ca4n) (fun ca8n =>
+  ulet (orb ca3u ca8u) (fun ca9u =>
+  ulet (orb ca3n ca8n) (fun ca9n =>
+  ulet (andb ca6u ca9u) (fun ca10u =>
+  ulet (andb ca6n ca9n) (fun ca10n =>
+  ulet (orb ca2u ca10u) (fun ca11u =>
+  ulet (orb ca2n ca10n) (fun ca11n =>
+  ulet (andb ca5u ca11u) (fun ca12u =>
+  ulet (andb ca5n ca11n) (fun ca12n =>
+  ulet (orb ca1u ca12u) (fun ca13u =>
+  ulet (orb ca1n ca12n) (fun ca13n =>
+  ulet (if ca13u then xn0 else xu0) (fun ga1u =>
+  ulet (if ca13n then xn0 else xu0) (fun ga1n =>
+  ulet (if ca13u then xn1 else xu1) (fun ga2u =>
+  ulet (if ca13n then xn1 else xu1) (fun ga2n =>
+  ulet (if ca13u then xn2 else xu2) (fun ga3u =>
+  ulet (if ca13n then xn2 else xu2) (fun ga3n =>
+  ulet (if ca13u then xn3 else xu3) (fun ga4u =>
+  ulet (if ca13n then xn3 else xu3) (fun ga4n =>
+  ulet (lt pinf ga1u) (fun qa1u =>
+  ulet (lt pzero ga1n) (fun qa1n =>
+  ulet (if qa1u then pinf else ga1u) (fun zu0 =>
+  ulet (if qa1n then pzero else ga1n) (fun zn0 =>
+  ulet (if qa1u then pzero else ga2u) (fun zu1 =>
+  ulet (if qa1n then pzero else ga2n) (fun zn1 =>
+  ulet (if qa1u then pzero else ga3u) (fun zu2 =>
+  ulet (if qa1n then pzero else ga3n) (fun zn2 =>
+  ulet (if qa1u then pzero else ga4u) (fun zu3 =>
+  ulet (if qa1n then pzero else ga4n) (fun zn3 =>
+  (zu0, zu1, zu2, zu3, zn0, zn1, zn2, zn3)
+  )))))))))))))))))))))))))))))))))))))))))))).
+
 (* upward_add_4: gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3), the guard and the specials. *)
 Definition upward_add_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : float) : float * float * float * float * float * float * float * float :=
   ulet (add_ru xu0 yu0) (fun hd1u =>
@@ -995,6 +1044,14 @@ Definition upward_bounds_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : float) : float * f
   (zl, zu)
   ))))).
 
+(* upward_common_4: gen/kairn_gen/upward_k.py: the heads (upward_common_1 on the heads). *)
+Definition upward_common_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : float) : bool :=
+  ulet (lt xu0 pinf) (fun hu =>
+  ulet (lt xn0 pinf) (fun hn =>
+  ulet (andb hu hn) (fun m =>
+  m
+  ))).
+
 (* upward_empty_4: gen/kairn_gen/upward_k.py: the upper head. *)
 Definition upward_empty_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : float) : bool :=
   ulet (unord xu0 xu0) (fun m =>
@@ -1055,6 +1112,136 @@ Definition upward_make_4 (lo hi : float) : float * float * float * float * float
   ulet (if v then pzero else oln) (fun zn3 =>
   (zu0, zu1, zu2, zu3, zn0, zn1, zn2, zn3)
   )))))))))))))))))))))).
+
+(* upward_max_4: gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_max_1 on expansions). *)
+Definition upward_max_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : float) : float * float * float * float * float * float * float * float :=
+  ulet xu0 (fun s1u =>
+  ulet (neg xn0) (fun s1n =>
+  ulet xu1 (fun s2u =>
+  ulet (neg xn1) (fun s2n =>
+  ulet xu2 (fun s3u =>
+  ulet (neg xn2) (fun s3n =>
+  ulet xu3 (fun s4u =>
+  ulet (neg xn3) (fun s4n =>
+  ulet yu0 (fun t1u =>
+  ulet (neg yn0) (fun t1n =>
+  ulet yu1 (fun t2u =>
+  ulet (neg yn1) (fun t2n =>
+  ulet yu2 (fun t3u =>
+  ulet (neg yn2) (fun t3n =>
+  ulet yu3 (fun t4u =>
+  ulet (neg yn3) (fun t4n =>
+  ulet (lt s1u t1u) (fun c1u =>
+  ulet (lt s1n t1n) (fun c1n =>
+  ulet (lt s2u t2u) (fun c2u =>
+  ulet (lt s2n t2n) (fun c2n =>
+  ulet (lt s3u t3u) (fun c3u =>
+  ulet (lt s3n t3n) (fun c3n =>
+  ulet (lt s4u t4u) (fun c4u =>
+  ulet (lt s4n t4n) (fun c4n =>
+  ulet (eq s1u t1u) (fun c5u =>
+  ulet (eq s1n t1n) (fun c5n =>
+  ulet (eq s2u t2u) (fun c6u =>
+  ulet (eq s2n t2n) (fun c6n =>
+  ulet (eq s3u t3u) (fun c7u =>
+  ulet (eq s3n t3n) (fun c7n =>
+  ulet (andb c7u c4u) (fun c8u =>
+  ulet (andb c7n c4n) (fun c8n =>
+  ulet (orb c3u c8u) (fun c9u =>
+  ulet (orb c3n c8n) (fun c9n =>
+  ulet (andb c6u c9u) (fun c10u =>
+  ulet (andb c6n c9n) (fun c10n =>
+  ulet (orb c2u c10u) (fun c11u =>
+  ulet (orb c2n c10n) (fun c11n =>
+  ulet (andb c5u c11u) (fun c12u =>
+  ulet (andb c5n c11n) (fun c12n =>
+  ulet (orb c1u c12u) (fun c13u =>
+  ulet (orb c1n c12n) (fun c13n =>
+  ulet (if c13u then yu0 else xu0) (fun w1u =>
+  ulet (if c13n then yn0 else xn0) (fun w1n =>
+  ulet (if c13u then yu1 else xu1) (fun w2u =>
+  ulet (if c13n then yn1 else xn1) (fun w2n =>
+  ulet (if c13u then yu2 else xu2) (fun w3u =>
+  ulet (if c13n then yn2 else xn2) (fun w3n =>
+  ulet (if c13u then yu3 else xu3) (fun w4u =>
+  ulet (if c13n then yn3 else xn3) (fun w4n =>
+  ulet (unord xu0 yu0) (fun eu =>
+  ulet (unord xn0 yn0) (fun en =>
+  ulet (if eu then cnan else w1u) (fun zu0 =>
+  ulet (if en then cnan else w1n) (fun zn0 =>
+  ulet (if eu then pzero else w2u) (fun zu1 =>
+  ulet (if en then pzero else w2n) (fun zn1 =>
+  ulet (if eu then pzero else w3u) (fun zu2 =>
+  ulet (if en then pzero else w3n) (fun zn2 =>
+  ulet (if eu then pzero else w4u) (fun zu3 =>
+  ulet (if en then pzero else w4n) (fun zn3 =>
+  (zu0, zu1, zu2, zu3, zn0, zn1, zn2, zn3)
+  )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))).
+
+(* upward_min_4: gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_min_1 on expansions). *)
+Definition upward_min_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : float) : float * float * float * float * float * float * float * float :=
+  ulet xu0 (fun s1u =>
+  ulet (neg xn0) (fun s1n =>
+  ulet xu1 (fun s2u =>
+  ulet (neg xn1) (fun s2n =>
+  ulet xu2 (fun s3u =>
+  ulet (neg xn2) (fun s3n =>
+  ulet xu3 (fun s4u =>
+  ulet (neg xn3) (fun s4n =>
+  ulet yu0 (fun t1u =>
+  ulet (neg yn0) (fun t1n =>
+  ulet yu1 (fun t2u =>
+  ulet (neg yn1) (fun t2n =>
+  ulet yu2 (fun t3u =>
+  ulet (neg yn2) (fun t3n =>
+  ulet yu3 (fun t4u =>
+  ulet (neg yn3) (fun t4n =>
+  ulet (lt s1u t1u) (fun c1u =>
+  ulet (lt s1n t1n) (fun c1n =>
+  ulet (lt s2u t2u) (fun c2u =>
+  ulet (lt s2n t2n) (fun c2n =>
+  ulet (lt s3u t3u) (fun c3u =>
+  ulet (lt s3n t3n) (fun c3n =>
+  ulet (lt s4u t4u) (fun c4u =>
+  ulet (lt s4n t4n) (fun c4n =>
+  ulet (eq s1u t1u) (fun c5u =>
+  ulet (eq s1n t1n) (fun c5n =>
+  ulet (eq s2u t2u) (fun c6u =>
+  ulet (eq s2n t2n) (fun c6n =>
+  ulet (eq s3u t3u) (fun c7u =>
+  ulet (eq s3n t3n) (fun c7n =>
+  ulet (andb c7u c4u) (fun c8u =>
+  ulet (andb c7n c4n) (fun c8n =>
+  ulet (orb c3u c8u) (fun c9u =>
+  ulet (orb c3n c8n) (fun c9n =>
+  ulet (andb c6u c9u) (fun c10u =>
+  ulet (andb c6n c9n) (fun c10n =>
+  ulet (orb c2u c10u) (fun c11u =>
+  ulet (orb c2n c10n) (fun c11n =>
+  ulet (andb c5u c11u) (fun c12u =>
+  ulet (andb c5n c11n) (fun c12n =>
+  ulet (orb c1u c12u) (fun c13u =>
+  ulet (orb c1n c12n) (fun c13n =>
+  ulet (if c13u then xu0 else yu0) (fun w1u =>
+  ulet (if c13n then xn0 else yn0) (fun w1n =>
+  ulet (if c13u then xu1 else yu1) (fun w2u =>
+  ulet (if c13n then xn1 else yn1) (fun w2n =>
+  ulet (if c13u then xu2 else yu2) (fun w3u =>
+  ulet (if c13n then xn2 else yn2) (fun w3n =>
+  ulet (if c13u then xu3 else yu3) (fun w4u =>
+  ulet (if c13n then xn3 else yn3) (fun w4n =>
+  ulet (unord xu0 yu0) (fun eu =>
+  ulet (unord xn0 yn0) (fun en =>
+  ulet (if eu then cnan else w1u) (fun zu0 =>
+  ulet (if en then cnan else w1n) (fun zn0 =>
+  ulet (if eu then pzero else w2u) (fun zu1 =>
+  ulet (if en then pzero else w2n) (fun zn1 =>
+  ulet (if eu then pzero else w3u) (fun zu2 =>
+  ulet (if en then pzero else w3n) (fun zn2 =>
+  ulet (if eu then pzero else w4u) (fun zu3 =>
+  ulet (if en then pzero else w4n) (fun zn3 =>
+  (zu0, zu1, zu2, zu3, zn0, zn1, zn2, zn3)
+  )))))))))))))))))))))))))))))))))))))))))))))))))))))))))))).
 
 (* upward_mul_special_4: gen/kairn_gen/upward_k.py: upward_mul_1 on the heads, padded with later limbs +0. *)
 Definition upward_mul_special_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : float) : float * float * float * float * float * float * float * float :=
@@ -3029,6 +3216,114 @@ Definition upward_radius_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : float) : float :=
   ulet (mul_ru wu0 up_half) (fun r =>
   r
   )).
+
+(* upward_rel_less_4: gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), and tests of emptiness (upward_rel_less_1 on expansions). *)
+Definition upward_rel_less_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : float) : bool :=
+  ulet xu0 (fun s1u =>
+  ulet (neg xn0) (fun s1n =>
+  ulet xu1 (fun s2u =>
+  ulet (neg xn1) (fun s2n =>
+  ulet xu2 (fun s3u =>
+  ulet (neg xn2) (fun s3n =>
+  ulet xu3 (fun s4u =>
+  ulet (neg xn3) (fun s4n =>
+  ulet yu0 (fun t1u =>
+  ulet (neg yn0) (fun t1n =>
+  ulet yu1 (fun t2u =>
+  ulet (neg yn1) (fun t2n =>
+  ulet yu2 (fun t3u =>
+  ulet (neg yn2) (fun t3n =>
+  ulet yu3 (fun t4u =>
+  ulet (neg yn3) (fun t4n =>
+  ulet (lt s1u t1u) (fun g1u =>
+  ulet (lt s1n t1n) (fun g1n =>
+  ulet (lt s2u t2u) (fun g2u =>
+  ulet (lt s2n t2n) (fun g2n =>
+  ulet (lt s3u t3u) (fun g3u =>
+  ulet (lt s3n t3n) (fun g3n =>
+  ulet (le s4u t4u) (fun g4u =>
+  ulet (le s4n t4n) (fun g4n =>
+  ulet (eq s1u t1u) (fun g5u =>
+  ulet (eq s1n t1n) (fun g5n =>
+  ulet (eq s2u t2u) (fun g6u =>
+  ulet (eq s2n t2n) (fun g6n =>
+  ulet (eq s3u t3u) (fun g7u =>
+  ulet (eq s3n t3n) (fun g7n =>
+  ulet (andb g7u g4u) (fun g8u =>
+  ulet (andb g7n g4n) (fun g8n =>
+  ulet (orb g3u g8u) (fun g9u =>
+  ulet (orb g3n g8n) (fun g9n =>
+  ulet (andb g6u g9u) (fun g10u =>
+  ulet (andb g6n g9n) (fun g10n =>
+  ulet (orb g2u g10u) (fun g11u =>
+  ulet (orb g2n g10n) (fun g11n =>
+  ulet (andb g5u g11u) (fun g12u =>
+  ulet (andb g5n g11n) (fun g12n =>
+  ulet (orb g1u g12u) (fun g13u =>
+  ulet (orb g1n g12n) (fun g13n =>
+  ulet (andb g13u g13n) (fun bo =>
+  ulet (unord xu0 xu0) (fun ex =>
+  ulet (unord yu0 yu0) (fun ey =>
+  ulet (andb ex ey) (fun ee =>
+  ulet (orb bo ee) (fun m =>
+  m
+  ))))))))))))))))))))))))))))))))))))))))))))))).
+
+(* upward_rel_strict_less_4: gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), tests of the infinite bounds and of emptiness (upward_rel_strict_less_1 on expansions). *)
+Definition upward_rel_strict_less_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : float) : bool :=
+  ulet xu0 (fun s1u =>
+  ulet (neg xn0) (fun s1n =>
+  ulet xu1 (fun s2u =>
+  ulet (neg xn1) (fun s2n =>
+  ulet xu2 (fun s3u =>
+  ulet (neg xn2) (fun s3n =>
+  ulet xu3 (fun s4u =>
+  ulet (neg xn3) (fun s4n =>
+  ulet yu0 (fun t1u =>
+  ulet (neg yn0) (fun t1n =>
+  ulet yu1 (fun t2u =>
+  ulet (neg yn1) (fun t2n =>
+  ulet yu2 (fun t3u =>
+  ulet (neg yn2) (fun t3n =>
+  ulet yu3 (fun t4u =>
+  ulet (neg yn3) (fun t4n =>
+  ulet (lt s1u t1u) (fun g1u =>
+  ulet (lt s1n t1n) (fun g1n =>
+  ulet (lt s2u t2u) (fun g2u =>
+  ulet (lt s2n t2n) (fun g2n =>
+  ulet (lt s3u t3u) (fun g3u =>
+  ulet (lt s3n t3n) (fun g3n =>
+  ulet (lt s4u t4u) (fun g4u =>
+  ulet (lt s4n t4n) (fun g4n =>
+  ulet (eq s1u t1u) (fun g5u =>
+  ulet (eq s1n t1n) (fun g5n =>
+  ulet (eq s2u t2u) (fun g6u =>
+  ulet (eq s2n t2n) (fun g6n =>
+  ulet (eq s3u t3u) (fun g7u =>
+  ulet (eq s3n t3n) (fun g7n =>
+  ulet (andb g7u g4u) (fun g8u =>
+  ulet (andb g7n g4n) (fun g8n =>
+  ulet (orb g3u g8u) (fun g9u =>
+  ulet (orb g3n g8n) (fun g9n =>
+  ulet (andb g6u g9u) (fun g10u =>
+  ulet (andb g6n g9n) (fun g10n =>
+  ulet (orb g2u g10u) (fun g11u =>
+  ulet (orb g2n g10n) (fun g11n =>
+  ulet (andb g5u g11u) (fun g12u =>
+  ulet (andb g5n g11n) (fun g12n =>
+  ulet (orb g1u g12u) (fun g13u =>
+  ulet (orb g1n g12n) (fun g13n =>
+  ulet (eq yu0 pinf) (fun ju =>
+  ulet (eq xn0 pinf) (fun jn =>
+  ulet (orb g13u ju) (fun hu =>
+  ulet (orb g13n jn) (fun hn =>
+  ulet (andb hu hn) (fun bo =>
+  ulet (unord xu0 xu0) (fun ex =>
+  ulet (unord yu0 yu0) (fun ey =>
+  ulet (andb ex ey) (fun ee =>
+  ulet (orb bo ee) (fun m =>
+  m
+  ))))))))))))))))))))))))))))))))))))))))))))))))))).
 
 (* upward_sqr_4: gen/kairn_gen/upward_k.py: mul_k (k = 4) of (M, m) by (M, -m), the guard and the clamp; the slow path upward_mul_special_4. *)
 Definition upward_sqr_4 (xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : float) : float * float * float * float * float * float * float * float :=

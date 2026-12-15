@@ -41,7 +41,8 @@ full forms, the same claims of `neighbor` and of the products in the finite doma
 domain as `mul_down_bound_real`, and `mul_pow2_2` with an `exact_when` on its error) and
 `oracle/selftest/claims-wave5.json` (the folds' stage of Milestone 2: the eight folds, their steps,
 finishes and bounds, and the kernels whose bounds they name, frozen from the claims of
-2026-11-20), `oracle/selftest/claims-wave6.json` (the 33 interval kernels of Milestone 2 and
+2026-11-20; and the two sums of the magnitudes and their steps, added from those of 2026-12-14,
+status unverified as the others), `oracle/selftest/claims-wave6.json` (the 33 interval kernels of Milestone 2 and
 `add_2_2` and `mul_2_2`, whose bounds their constants name, frozen from the claims of
 2026-11-20) and `oracle/selftest/claims-wave7.json` (stage B: the eighteen maps and their
 steps, the folds of maxima and their kernels, the convolutions, and the kernels and folds
@@ -146,7 +147,8 @@ The kernels of the folds' stage of Milestone 2 ([Folds](#folds)) get families of
 (`gen5.py`), chosen from claims that no earlier kernel has, each with the common strata read for
 its shape and strata of its own; the steps of the sums of supplied arrays (`sum_entry_step_k`,
 `sum_fast_entry_step_2`) claim what `add_1_1`, `add_2_2` and `add_fast_2_2` claim and keep their
-families:
+families, and those of the sums of the magnitudes (`sum_abs_entry_step_k`, value `s+abs(x)`) have
+the family `unary` of `gen2.py`, as `add_1_1` has:
 
 | Family | Kernels | Strata of its own |
 |---|---|---|
@@ -517,6 +519,22 @@ Readings chosen where the documents leave a choice:
   `u`, `eta`, `unit` and `tiny` may not be the name of an input or output.
 - `finite_or_nan` compares limb for limb by value: a NaN for a NaN, the same infinity, numbers
   equal (zeros of either sign).
+
+### The functions of the exact operations
+
+The exact operations of numbers (architecture.md, "Claims of the exact operations") have no kind of
+their own: `represents` and `rounded ... nearest` of a `value` that uses `floor(E)`, `ceil(E)`,
+`trunc(E)`, `round_even(E)`, `round_away(E)`, `min(E, E)` or `max(E, E)` (`expr.py`, `INTEGERS`
+and `EXTREMES`). The compiled form of an expression computes each at its scale, exactly, with
+integers (`rounded_integer`: a value $v\,2^{-k}$ of integer $v$ rounded to an integer by a shift,
+a tie decided by the parity of the quotient or by the sign); in the extended domain (`extended.py`)
+an infinity and a NaN go through the roundings unchanged, and `min` and `max` give a NaN when an
+operand is one, IEEE 754-2019's minimum and maximum, not C's `fmin` and `fmax`.
+
+- **`format(wide)`** (a requirement that names no input, the extended domain): $2p < e_{\max}$, in
+  the oracle's terms $q_{\max} > p$ ($e_{\max} = q_{\max} + p$). `gen` refuses a format without it
+  for such a kernel, and `check` puts out of scope, with the reason, every line of one, as for
+  `format(half)`.
 
 ### The kinds of the interval kernels
 
@@ -932,6 +950,19 @@ Readings chosen where the page leaves a choice:
   test reads the given limbs as bounds).
 - `same_set` is read for sets of one limb only.
 
+**Stage S1** (upward.md, "The exact operations of stage S1"): the kernels of one limb take the
+vocabulary of the default intervals' stage S1 over stored pairs. `encloses_interval`'s `set` may
+be a function of a state, `abs(x)`, `min(x,y)`, `max(x,y)`, `floor(x)`, `ceil(x)`, `trunc(x)`,
+`round_away(x)` and `round_even(x)`, each the hull of the image, exact; `x*x` is the square, its
+lower bound never $-\infty$. `certain` takes the relations `singleton` and `common` of one state
+and `less`, `strict_less`, `precedes` and `strict_precedes` of two, IEEE 1788's. **`interval_number`**
+(`of`: a one-limb output, `function` `width`, `magnitude` or `mignitude`, one state in `intervals`):
+a NaN for the empty set; the width $b - a$ rounded up (`tight` `rounded`, $+\infty$ when unbounded),
+the magnitude and the mignitude exactly (`tight` `exact`). Counted as the default intervals' are:
+`X: empty`, `X: nonempty, unbounded`, `X: bounded`, `value zero`, `value a number of the format`,
+`value not a number of the format`, `value beyond Omega`, and `output the value exactly` or
+`output at the directed rounding` when it passes (`upward.read_number`, `upward.k_number`).
+
 **Strata.** A kernel of the round-up interval (`upward.is_upward_kernel`: `rounding`, an
 `upward()` requirement or a stored pair in an entry) has the family `upward` of `genup.py`, chosen
 before every other. A stored pair is one operand, written as its lanes; the bounds of
@@ -1256,7 +1287,10 @@ kairn-oracle gen sum_1 fp:3:-3:0 --exhaustive --max-length 3                # ev
 ```
 
 A fold (architecture.md, "Folds") is a loop of kernels along arrays: `sum_1`, `sum_1_entry`,
-`sum_2`, `sum_2_entry`, `sum_fast_2`, `sum_fast_2_entry`, `dot_1` and `dot_2` so far. Its claims
+`sum_2`, `sum_2_entry`, `sum_fast_2`, `sum_fast_2_entry`, `dot_1` and `dot_2` so far, and the sums
+of the magnitudes `sum_abs_1_entry` and `sum_abs_2_entry` (value `abs(x)`: the generator writes
+their arrays as those of a sum, `genfold.py`, and a sum of magnitudes cannot cancel, so that the
+cross-checks' guards ask no case of heavy cancellation of them). Its claims
 are in the list `"folds"` of `gen/claims.json` (`folds.py` reads them: arrays with their limbs
 and roles, outputs, `value` over the arrays' names, `requires` (`canonical()` of every array of
 two limbs), `ensures` of the kinds `normalized`, `fold_error` and `finite_or_nan`, `orders`,
@@ -2149,12 +2183,15 @@ off where the scaling is exact, the radius widened to keep the set enclosed) and
 `pow2-scale-eta` (`mul_pow2_2` with $\eta$ more in its second limb where its products are exact,
 within its bound of $\eta$).
 
-**The folds' stage.** `refrun` runs the eight folds of architecture.md, "Folds", in both orders as
+**The folds' stage.** `refrun` runs the eight folds of architecture.md, "Folds" (and the two sums
+of the magnitudes), in both orders as
 defined there (the step from the zero state element after element; or the first $W\lfloor
 n/W\rfloor$ elements dealt to $W$ lanes, each folded from the zero state, the lanes combined from
 lane 0 upward, the remainder folded in; $W \le 1$ the sequential order), with the steps
 `dot_step_1` (one FMA), `dot_step_2` (`mul_2_2` then `add_2_2`), `sum_entry_step_k` and
-`sum_fast_entry_step_2` (the guarded operands, then the addition), the finishes (the state and a
+`sum_fast_entry_step_2` (the guarded operands, then the addition), `sum_abs_entry_step_k` (the
+magnitude of the guarded operand, `abs_2` for two limbs, then the addition; the folds
+`sum_abs_1_entry` and `sum_abs_2_entry`, combined by `add_1_1` and `add_2_2`), the finishes (the state and a
 true flag when its leading limb is finite, otherwise every limb a NaN and a false flag) and the
 bounds `bound_sum_k` and `bound_dot_k` as milestone2.md's listing writes them, with the constants
 `up( )` computed exactly from `unit(K)` and `tiny(K)` of the claims (`--bound-claims`, the
@@ -2499,6 +2536,7 @@ follows from both parts being canonical.
 | `up_definition` | the result of the definitions, computed in the test with Fractions from the numbers of the format taken in order (the tightest interval around the exact range with $0 \cdot \infty = 0$, the empty set exactly for an empty operand, the table of the constructor, the conversions, the relations over the members), failing; any other output passing: every pair of lanes (numbers, $-0$, $\pm\infty$, NaN) on every input of `fp:1:0:1`, and on inputs of `fp:1:-1:1` and `fp:2:-2:1` (the last without `--quick`) and on special values of `binary64` and `binary32` the outputs near it (a lane one step off, a NaN lane, a lane $-\infty$, the lanes exchanged, the empty set, the whole line, $(-\infty, -\infty)$, the other answers of a mask); 0.9 million lines (0.5 with `--quick`) |
 | `up_planted` | a planted fault (`refrun` variants `up-*`, below) not caught in the kernels it changes in `binary64`, `binary32` and `fp:4:-6:1`, caught in a statement it is not about, seen as invalid or suspicious; a line whose values it changes passing; the output of a kernel it is not about changed; `up-zero-signs` (every zero written $-0$) failing a line; `up-hull-one-select` failing with the `FMAXNM` form |
 | `up_judge` | one of 129 hand-written lines judged otherwise than worked out by hand, each failure in its statement: right answers in each spelling of a zero; one NaN lane, a lane $-\infty$, crossed lanes and $(-\infty, -\infty)$ for the empty set failing I1 with their defect; a lower bound read without its negation; a product of bounds below $P$ one number wider (I4, no slack); $t = +\infty$ treated as a point; $0 \cdot \infty$; overflow both ways; the constructor on each kind of given bounds; the conversions; the predicates and comparisons; lines outside `upward()` and `interval()` invalid |
+| `up_judge_s1` | one of 63 hand-written lines of the 18 exact operations of one limb of stage S1 (`claims-upward-s1.json`, their entries as the generator wrote them: `abs`, `min`, `max`, the integer roundings, `sqr`, `width`, the magnitude, the mignitude, the tests and the order relations) judged otherwise than worked out by hand from the definitions of IEEE 1788: right answers in either spelling of a zero passing, each wrong one failing, a lane $-\infty$ invalid |
 | `up_gen` | case $i$ alone not case $i$ of its run, a seed not mattering, an invalid case, a stratum of the header without a case, a stratum whose cases have what it is for in fewer than three quarters (the empty set, the whole line, a half-line, a point, a zero bound, a bound near $\Omega$, a subnormal bound, lanes crossing near zero, a zero against an infinity, products about $P$, a special number), zeros of one sign only, in every kernel in `binary64` and `fp:4:-6:1`; the generator's, the checker's and the definitions' readings of `upward()` disagreeing on a pair of lanes of three tiny formats; an enumeration's size other than the definition's count; a restriction dropping NaN, $+\infty$ or the empty set |
 | `up_merging` | the merge of the summaries of two halves of streams of six kernels of the round-up interval differs from the whole |
 

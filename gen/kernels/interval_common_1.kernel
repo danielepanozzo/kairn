@@ -1,0 +1,24 @@
+# Whether an interval with one-limb bounds is a common interval (IEEE 1788, isCommonInterval):
+# nonempty and bounded, both bounds finite (the empty set has two infinite bounds). Exact. For
+# every precision.
+kernel:        interval_common_1
+input:         stored xl
+input:         stored xu
+output:        mask m
+requires:      interval xl xu
+ensures:       certain m common x x=xl,xu exact
+min_precision: 1
+source:        the bounds tested for finiteness (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Relations.v interval_common_1_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+
+a  = abs(xl)
+b  = abs(xu)
+fa = lt(a, const inf)
+fb = lt(b, const inf)
+m  = and(fa, fb)

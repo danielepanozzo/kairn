@@ -223,7 +223,7 @@ the operation of `Expansion` it is, whose bound the reference page of its kernel
   one and says what can be claimed about it: each operation's bound, per lane, and nothing about
   an order the program did not choose.
 - **The functions on arrays** of [`kairn/batch.hpp`](../reference/batch.md): `sum`, `sum_fast`,
-  `dot`, the maps `add`, `sub`, `scale`, `mul_pow2` and `axpy`, the convolution `conv` and
+  `sum_abs`, `sum_square`, `dot`, the maps `add`, `sub`, `scale`, `mul_pow2` and `axpy`, the convolution `conv` and
   `norm_upper`, on views of the program's arrays. Each is a generated loop of this kind, packed
   where the target has SIMD, with a statement proved for the whole loop, for every length and
   every number of lanes, and `kairn::traits<X>::sum(n)` and `dot(n)` give the bound of a sum and of
@@ -531,7 +531,7 @@ C++20, and there is nothing to compile. Its headers today:
 | `kairn/rational.hpp` | `kairn::rational`, `kairn::integer` and `kairn::Constant` ([above](#constants-from-fractions)). |
 | `kairn/packed.hpp` | `kairn::Packed<T, k>` and `kairn::PackedMask<T>`, numbers in SIMD registers ([Vector loops](#vector-loops)); not included by `kairn/kairn.hpp`. |
 | `kairn/soa.hpp` | `kairn::SoA<T, k>` and its views, numbers stored as one array per limb ([Vector loops](#vector-loops)); not included by `kairn/kairn.hpp`. |
-| `kairn/batch.hpp` | The functions on arrays: `sum`, `sum_fast`, `dot`, `add`, `sub`, `scale`, `mul_pow2`, `axpy`, `conv`, `norm_upper` ([Functions on arrays](../reference/batch.md)); not included by `kairn/kairn.hpp`. |
+| `kairn/batch.hpp` | The functions on arrays: `sum`, `sum_fast`, `sum_abs`, `sum_square`, `dot`, `add`, `sub`, `scale`, `mul_pow2`, `axpy`, `conv`, `norm_upper` ([Functions on arrays](../reference/batch.md)); not included by `kairn/kairn.hpp`. |
 | `kairn/ball_vector.hpp` | `kairn::BallVector<T, k, N>` and `kairn::BallVectorView<T, k>`, N centers and one radius ([Ball vectors](#ball-vectors)); not included by `kairn/kairn.hpp`. |
 | `kairn/upward.hpp` | The opt-in round-up interval, in namespace `kairn::upward`: `Interval<T>`, an interval of one limb computed under the rounding mode upward, its functions on arrays on views `View<T>`, the scopes `Scope` and `NearestScope`, `pass()` and `self_test()`; requires `-frounding-math` (GCC and Clang) or `/fp:strict` (MSVC), which the target `kairn::upward` adds ([below](#the-round-up-interval)); not included by `kairn/kairn.hpp`. |
 | `kairn/accumulator.hpp` | `kairn::Accumulator<T, k>`, a sum or a dot product built term by term, with its error bound ([The accumulator](../reference/accumulator.md)); included by `kairn/kairn.hpp`. |
@@ -795,7 +795,8 @@ canonical pair, $x_0 + x_1 = x_0$). They are:
 | Functions | Why the rounding mode cannot change them |
 |---|---|
 | `-x` and `kairn::abs(x)`, one and two limbs | a sign bit; for two limbs a comparison and a select |
-| `<`, `<=`, `>`, `>=`, `==`, `!=`, one and two limbs, with a `T` or a one-limb number on either side | comparisons of limbs |
+| `<`, `<=`, `>`, `>=`, `==`, `!=`, `<=>`, one and two limbs, with a `T` or a one-limb number on either side, and `kairn::sign` | comparisons of limbs |
+| `kairn::min`, `kairn::max`, one and two limbs | comparisons and a select; of one limb the guard of the result, as below |
 | `kairn::to_nearest`, `kairn::to_down`, `kairn::to_up`, `kairn::abs_upper`, one and two limbs, and the narrowing `Expansion<T, 1>(x)` | a limb; or a comparison, a step of the bit pattern and a select |
 | `-X` for a `Ball` | sign bits, and the radius as it is |
 | `X.certainly_positive()`, `X.certainly_negative()`, `X.certainly_zero()` for a `Ball` | comparisons of the radius with the center |
@@ -805,10 +806,11 @@ canonical pair, $x_0 + x_1 = x_0$). They are:
 | the constructors of an `Interval`: from two bounds or a point of one limb, from a `T` of two limbs, from numbers of two limbs, and `Interval<T, k>::from_bounds(lo, hi)`, the constructor from two bounds under that name | the guards, as above; for numbers of two limbs comparisons and selects |
 | of an `Interval`: `X.is_empty()`, `X.is_whole()`, the signs, `X.contains(t)`, `X.contains(Y)`, `kairn::member`, the three-valued comparisons (`kairn::less` and the others) and the relations `kairn::ieee1788::equal`, `subset`, `interior`, `disjoint` | comparisons and selects of bounds; for a point of `T` of two limbs the guard of `make_2`, as above |
 | `kairn::next_up`, `kairn::next_down` | integer operations on the bit pattern, which no state of the environment changes: they check nothing at all |
-| `kairn::sign`, `kairn::isfinite`, `kairn::is_normalized` of one limb, `X.center()`, `X.radius()`, `X.midpoint()`, `X.mid_rad()`, `X.is_finite()`, `X.is_whole()`, `X.is_empty()` of a `Ball`, `kairn::certainly` and `kairn::possibly` of a `Trit`, `Ball::empty()`, `Ball::whole()`, `Interval()`, `Interval::empty()`, `Interval::whole()`, `X.lower()`, `X.upper()` and `X.is_finite()` of an interval, and `X.lower_as<T>()`, `X.upper_as<T>()` of an interval of one limb, the constants of `kairn::traits`, `kairn::rational`; the constructors of two limbs from a `T` or a one-limb number and `from_limbs_unchecked` (their guard, as above) | tests of bit patterns, stored values and data, integer arithmetic; these check nothing at all, as before |
+| `kairn::isfinite`, `kairn::isnan`, `kairn::isinf`, `kairn::signbit`, and `kairn::is_normalized` of one limb, `X.center()`, `X.radius()`, `X.midpoint()`, `X.mid_rad()`, `X.is_finite()`, `X.is_whole()`, `X.is_empty()` of a `Ball`, `kairn::certainly` and `kairn::possibly` of a `Trit`, `Ball::empty()`, `Ball::whole()`, `Interval()`, `Interval::empty()`, `Interval::whole()`, `X.lower()`, `X.upper()` and `X.is_finite()` of an interval, and `X.lower_as<T>()`, `X.upper_as<T>()` of an interval of one limb, the constants of `kairn::traits`, `kairn::rational`; the constructors of two limbs from a `T` or a one-limb number and `from_limbs_unchecked` (their guard, as above) | tests of bit patterns, stored values and data, integer arithmetic; these check nothing at all, as before |
 
-Every other function rounds and checks the rounding mode: the arithmetic, `ldexp` and `half` (of
-numbers and of balls), the functions of `kairn::finite::`, the [building blocks](#building-blocks)
+Every other function rounds and checks the rounding mode: the arithmetic, `kairn::square`, the
+roundings to an integer `kairn::floor`, `ceil`, `trunc`, `round`, `roundeven` (a sum with
+$2^{p-1}$ inside), `ldexp` and `half` (of numbers and of balls), the functions of `kairn::finite::`, the [building blocks](#building-blocks)
 but `next_up` and `next_down` (the directed bounds among them: they compute under rounding to
 nearest what rounding down or up gives), `from_limbs` and `kairn::is_normalized` of two limbs (both
 test $x_0 + x_1 = x_0$), `from_limbs` of an interval or a ball of one limb and of two, the constructors of `Ball<T, 2>` from a center of two limbs or a

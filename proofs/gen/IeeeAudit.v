@@ -28,6 +28,8 @@ From Kairn Require Import IeeeBvPow2.
 From Kairn Require Import IeeeDirected.
 From Kairn Require Import IeeeDirectedProd.
 From Kairn Require Import IeeeEntry.
+From Kairn Require Import IeeeExactOne.
+From Kairn Require Import IeeeExactTwo.
 From Kairn Require Import IeeeExt.
 From Kairn Require Import IeeeFoldConv.
 From Kairn Require Import IeeeFoldFinish.
@@ -42,10 +44,16 @@ From Kairn Require Import IeeeIntervalConvert2.
 From Kairn Require Import IeeeIntervalExact.
 From Kairn Require Import IeeeIntervalMul2.
 From Kairn Require Import IeeeIntervalPredicates.
+From Kairn Require Import IeeeIntervalS1Cancel.
+From Kairn Require Import IeeeIntervalS1Relations.
+From Kairn Require Import IeeeIntervalS1Round.
+From Kairn Require Import IeeeIntervalS1Select.
+From Kairn Require Import IeeeIntervalS1SqrWidth.
 From Kairn Require Import IeeeIntervalSub2.
 From Kairn Require Import IeeeMake.
 From Kairn Require Import IeeeMakeEntry.
 From Kairn Require Import IeeeMapSteps.
+From Kairn Require Import IeeeSqr22.
 From Kairn Require Import IeeeSteps.
 
 Definition add_down_1_ieee_audit : add_down_1_ieee_spec := add_down_1_ieee_correct.
@@ -168,8 +176,26 @@ Print Assumptions bv_conv_finish_correct.
 Definition bv_make_finish_audit : bv_make_finish_spec := bv_make_finish_correct.
 Print Assumptions bv_make_finish_correct.
 
+Definition ceil_1_audit : ceil_1_spec := ceil_1_correct.
+Print Assumptions ceil_1_correct.
+
+Definition floor_1_audit : floor_1_spec := floor_1_correct.
+Print Assumptions floor_1_correct.
+
+Definition interval_abs_1_audit : interval_abs_1_spec := interval_abs_1_correct.
+Print Assumptions interval_abs_1_correct.
+
 Definition interval_add_1_audit : interval_add_1_spec := interval_add_1_correct.
 Print Assumptions interval_add_1_correct.
+
+Definition interval_cancel_minus_1_audit : interval_cancel_minus_1_spec := interval_cancel_minus_1_correct.
+Print Assumptions interval_cancel_minus_1_correct.
+
+Definition interval_ceil_1_audit : interval_ceil_1_spec := interval_ceil_1_correct.
+Print Assumptions interval_ceil_1_correct.
+
+Definition interval_common_1_audit : interval_common_1_spec := interval_common_1_correct.
+Print Assumptions interval_common_1_correct.
 
 Definition interval_contains_1_audit : interval_contains_1_spec := interval_contains_1_correct.
 Print Assumptions interval_contains_1_correct.
@@ -183,6 +209,9 @@ Print Assumptions interval_entire_1_correct.
 Definition interval_equal_1_audit : interval_equal_1_spec := interval_equal_1_correct.
 Print Assumptions interval_equal_1_correct.
 
+Definition interval_floor_1_audit : interval_floor_1_spec := interval_floor_1_correct.
+Print Assumptions interval_floor_1_correct.
+
 Definition interval_intersection_1_audit : interval_intersection_1_spec := interval_intersection_1_correct.
 Print Assumptions interval_intersection_1_correct.
 
@@ -192,8 +221,20 @@ Print Assumptions interval_less_1_correct.
 Definition interval_less_equal_1_audit : interval_less_equal_1_spec := interval_less_equal_1_correct.
 Print Assumptions interval_less_equal_1_correct.
 
+Definition interval_magnitude_1_audit : interval_magnitude_1_spec := interval_magnitude_1_correct.
+Print Assumptions interval_magnitude_1_correct.
+
 Definition interval_make_1_audit : interval_make_1_spec := interval_make_1_correct.
 Print Assumptions interval_make_1_correct.
+
+Definition interval_max_1_audit : interval_max_1_spec := interval_max_1_correct.
+Print Assumptions interval_max_1_correct.
+
+Definition interval_mignitude_1_audit : interval_mignitude_1_spec := interval_mignitude_1_correct.
+Print Assumptions interval_mignitude_1_correct.
+
+Definition interval_min_1_audit : interval_min_1_spec := interval_min_1_correct.
+Print Assumptions interval_min_1_correct.
 
 Definition mul_dir_1_ieee_audit : mul_dir_1_ieee_spec := mul_dir_1_ieee_correct.
 Print Assumptions mul_dir_1_ieee_correct.
@@ -219,8 +260,44 @@ Print Assumptions interval_rel_equal_1_correct.
 Definition interval_rel_interior_1_audit : interval_rel_interior_1_spec := interval_rel_interior_1_correct.
 Print Assumptions interval_rel_interior_1_correct.
 
+Definition interval_rel_less_1_audit : interval_rel_less_1_spec := interval_rel_less_1_correct.
+Print Assumptions interval_rel_less_1_correct.
+
+Definition interval_rel_precedes_1_audit : interval_rel_precedes_1_spec := interval_rel_precedes_1_correct.
+Print Assumptions interval_rel_precedes_1_correct.
+
+Definition interval_rel_strict_less_1_audit : interval_rel_strict_less_1_spec := interval_rel_strict_less_1_correct.
+Print Assumptions interval_rel_strict_less_1_correct.
+
+Definition interval_rel_strict_precedes_1_audit : interval_rel_strict_precedes_1_spec := interval_rel_strict_precedes_1_correct.
+Print Assumptions interval_rel_strict_precedes_1_correct.
+
+Definition round_away_1_audit : round_away_1_spec := round_away_1_correct.
+Print Assumptions round_away_1_correct.
+
+Definition interval_round_away_1_audit : interval_round_away_1_spec := interval_round_away_1_correct.
+Print Assumptions interval_round_away_1_correct.
+
+Definition round_even_1_audit : round_even_1_spec := round_even_1_correct.
+Print Assumptions round_even_1_correct.
+
+Definition interval_round_even_1_audit : interval_round_even_1_spec := interval_round_even_1_correct.
+Print Assumptions interval_round_even_1_correct.
+
+Definition interval_singleton_1_audit : interval_singleton_1_spec := interval_singleton_1_correct.
+Print Assumptions interval_singleton_1_correct.
+
 Definition interval_split_1_audit : interval_split_1_spec := interval_split_1_correct.
 Print Assumptions interval_split_1_correct.
+
+Definition mul_down_1_ieee_audit : mul_down_1_ieee_spec := mul_down_1_ieee_correct.
+Print Assumptions mul_down_1_ieee_correct.
+
+Definition mul_up_1_ieee_audit : mul_up_1_ieee_spec := mul_up_1_ieee_correct.
+Print Assumptions mul_up_1_ieee_correct.
+
+Definition interval_sqr_1_audit : interval_sqr_1_spec := interval_sqr_1_correct.
+Print Assumptions interval_sqr_1_correct.
 
 Definition interval_sub_1_audit : interval_sub_1_spec := interval_sub_1_correct.
 Print Assumptions interval_sub_1_correct.
@@ -228,20 +305,29 @@ Print Assumptions interval_sub_1_correct.
 Definition interval_subset_1_audit : interval_subset_1_spec := interval_subset_1_correct.
 Print Assumptions interval_subset_1_correct.
 
+Definition trunc_1_audit : trunc_1_spec := trunc_1_correct.
+Print Assumptions trunc_1_correct.
+
+Definition interval_trunc_1_audit : interval_trunc_1_spec := interval_trunc_1_correct.
+Print Assumptions interval_trunc_1_correct.
+
+Definition interval_width_1_audit : interval_width_1_spec := interval_width_1_correct.
+Print Assumptions interval_width_1_correct.
+
 Definition interval_zero_1_audit : interval_zero_1_spec := interval_zero_1_correct.
 Print Assumptions interval_zero_1_correct.
 
 Definition make_2_audit : make_2_spec := make_2_correct.
 Print Assumptions make_2_correct.
 
-Definition mul_down_1_ieee_audit : mul_down_1_ieee_spec := mul_down_1_ieee_correct.
-Print Assumptions mul_down_1_ieee_correct.
+Definition max_1_1_audit : max_1_1_spec := max_1_1_correct.
+Print Assumptions max_1_1_correct.
+
+Definition min_1_1_audit : min_1_1_spec := min_1_1_correct.
+Print Assumptions min_1_1_correct.
 
 Definition mul_down_entry_ieee_audit : mul_down_entry_ieee_spec := mul_down_entry_ieee_correct.
 Print Assumptions mul_down_entry_ieee_correct.
-
-Definition mul_up_1_ieee_audit : mul_up_1_ieee_spec := mul_up_1_ieee_correct.
-Print Assumptions mul_up_1_ieee_correct.
 
 Definition mul_up_entry_ieee_audit : mul_up_entry_ieee_spec := mul_up_entry_ieee_correct.
 Print Assumptions mul_up_entry_ieee_correct.
@@ -393,11 +479,26 @@ Print Assumptions bv_center_2_ieee_correct.
 Definition bv_center_entry_2_ieee_audit : bv_center_entry_2_ieee_spec := bv_center_entry_2_ieee_correct.
 Print Assumptions bv_center_entry_2_ieee_correct.
 
+Definition ceil_2_audit : ceil_2_spec := ceil_2_correct.
+Print Assumptions ceil_2_correct.
+
+Definition floor_2_audit : floor_2_spec := floor_2_correct.
+Print Assumptions floor_2_correct.
+
 Definition fold_finish_2_audit : fold_finish_2_spec := fold_finish_2_correct.
 Print Assumptions fold_finish_2_correct.
 
+Definition interval_abs_2_audit : interval_abs_2_spec := interval_abs_2_correct.
+Print Assumptions interval_abs_2_correct.
+
 Definition interval_add_2_audit : interval_add_2_spec := interval_add_2_correct.
 Print Assumptions interval_add_2_correct.
+
+Definition interval_ceil_2_audit : interval_ceil_2_spec := interval_ceil_2_correct.
+Print Assumptions interval_ceil_2_correct.
+
+Definition interval_common_2_audit : interval_common_2_spec := interval_common_2_correct.
+Print Assumptions interval_common_2_correct.
 
 Definition interval_contains_2_audit : interval_contains_2_spec := interval_contains_2_correct.
 Print Assumptions interval_contains_2_correct.
@@ -411,17 +512,32 @@ Print Assumptions interval_entire_2_correct.
 Definition interval_equal_2_audit : interval_equal_2_spec := interval_equal_2_correct.
 Print Assumptions interval_equal_2_correct.
 
+Definition interval_floor_2_audit : interval_floor_2_spec := interval_floor_2_correct.
+Print Assumptions interval_floor_2_correct.
+
 Definition interval_less_2_audit : interval_less_2_spec := interval_less_2_correct.
 Print Assumptions interval_less_2_correct.
 
 Definition interval_less_equal_2_audit : interval_less_equal_2_spec := interval_less_equal_2_correct.
 Print Assumptions interval_less_equal_2_correct.
 
+Definition interval_magnitude_2_audit : interval_magnitude_2_spec := interval_magnitude_2_correct.
+Print Assumptions interval_magnitude_2_correct.
+
 Definition interval_make_2_audit : interval_make_2_spec := interval_make_2_correct.
 Print Assumptions interval_make_2_correct.
 
 Definition interval_make_2_entry_audit : interval_make_2_entry_spec := interval_make_2_entry_correct.
 Print Assumptions interval_make_2_entry_correct.
+
+Definition interval_max_2_audit : interval_max_2_spec := interval_max_2_correct.
+Print Assumptions interval_max_2_correct.
+
+Definition interval_mignitude_2_audit : interval_mignitude_2_spec := interval_mignitude_2_correct.
+Print Assumptions interval_mignitude_2_correct.
+
+Definition interval_min_2_audit : interval_min_2_spec := interval_min_2_correct.
+Print Assumptions interval_min_2_correct.
 
 Definition mul_ext_2_2_audit : mul_ext_2_2_spec := mul_ext_2_2_correct.
 Print Assumptions mul_ext_2_2_correct.
@@ -447,14 +563,53 @@ Print Assumptions interval_rel_equal_2_correct.
 Definition interval_rel_interior_2_audit : interval_rel_interior_2_spec := interval_rel_interior_2_correct.
 Print Assumptions interval_rel_interior_2_correct.
 
+Definition interval_rel_less_2_audit : interval_rel_less_2_spec := interval_rel_less_2_correct.
+Print Assumptions interval_rel_less_2_correct.
+
+Definition interval_rel_precedes_2_audit : interval_rel_precedes_2_spec := interval_rel_precedes_2_correct.
+Print Assumptions interval_rel_precedes_2_correct.
+
+Definition interval_rel_strict_less_2_audit : interval_rel_strict_less_2_spec := interval_rel_strict_less_2_correct.
+Print Assumptions interval_rel_strict_less_2_correct.
+
+Definition interval_rel_strict_precedes_2_audit : interval_rel_strict_precedes_2_spec := interval_rel_strict_precedes_2_correct.
+Print Assumptions interval_rel_strict_precedes_2_correct.
+
+Definition round_away_2_audit : round_away_2_spec := round_away_2_correct.
+Print Assumptions round_away_2_correct.
+
+Definition interval_round_away_2_audit : interval_round_away_2_spec := interval_round_away_2_correct.
+Print Assumptions interval_round_away_2_correct.
+
+Definition round_even_2_audit : round_even_2_spec := round_even_2_correct.
+Print Assumptions round_even_2_correct.
+
+Definition interval_round_even_2_audit : interval_round_even_2_spec := interval_round_even_2_correct.
+Print Assumptions interval_round_even_2_correct.
+
+Definition interval_singleton_2_audit : interval_singleton_2_spec := interval_singleton_2_correct.
+Print Assumptions interval_singleton_2_correct.
+
 Definition interval_split_2_audit : interval_split_2_spec := interval_split_2_correct.
 Print Assumptions interval_split_2_correct.
+
+Definition interval_sqr_2_audit : interval_sqr_2_spec := interval_sqr_2_correct.
+Print Assumptions interval_sqr_2_correct.
 
 Definition interval_sub_2_audit : interval_sub_2_spec := interval_sub_2_correct.
 Print Assumptions interval_sub_2_correct.
 
 Definition interval_subset_2_audit : interval_subset_2_spec := interval_subset_2_correct.
 Print Assumptions interval_subset_2_correct.
+
+Definition trunc_2_audit : trunc_2_spec := trunc_2_correct.
+Print Assumptions trunc_2_correct.
+
+Definition interval_trunc_2_audit : interval_trunc_2_spec := interval_trunc_2_correct.
+Print Assumptions interval_trunc_2_correct.
+
+Definition interval_width_2_audit : interval_width_2_spec := interval_width_2_correct.
+Print Assumptions interval_width_2_correct.
 
 Definition interval_zero_2_audit : interval_zero_2_spec := interval_zero_2_correct.
 Print Assumptions interval_zero_2_correct.
@@ -464,6 +619,12 @@ Print Assumptions le_1_2_ieee_correct.
 
 Definition make_2_limbs_audit : make_2_limbs_spec := make_2_limbs_correct.
 Print Assumptions make_2_limbs_correct.
+
+Definition max_2_2_audit : max_2_2_spec := max_2_2_correct.
+Print Assumptions max_2_2_correct.
+
+Definition min_2_2_audit : min_2_2_spec := min_2_2_correct.
+Print Assumptions min_2_2_correct.
 
 Definition mul_2_1_full_audit : mul_2_1_full_spec := mul_2_1_full_correct.
 Print Assumptions mul_2_1_full_correct.
@@ -476,6 +637,9 @@ Print Assumptions mul_2_2_full_correct.
 
 Definition mul_pow2_2_full_audit : mul_pow2_2_full_spec := mul_pow2_2_full_correct.
 Print Assumptions mul_pow2_2_full_correct.
+
+Definition sqr_2_full_audit : sqr_2_full_spec := sqr_2_full_correct.
+Print Assumptions sqr_2_full_correct.
 
 Definition sub_1_2_full_audit : sub_1_2_full_spec := sub_1_2_full_correct.
 Print Assumptions sub_1_2_full_correct.
@@ -701,6 +865,9 @@ Print Assumptions sub_1_1_ieee_lead.
 Definition sub_entry_step_1_ieee_lead_audit : sub_entry_step_1_ieee_lead_spec := sub_entry_step_1_ieee_lead.
 Print Assumptions sub_entry_step_1_ieee_lead.
 
+Definition sum_abs_entry_step_1_ieee_lead_audit : sum_abs_entry_step_1_ieee_lead_spec := sum_abs_entry_step_1_ieee_lead.
+Print Assumptions sum_abs_entry_step_1_ieee_lead.
+
 Definition sum_entry_step_1_ieee_lead_audit : sum_entry_step_1_ieee_lead_spec := sum_entry_step_1_ieee_lead.
 Print Assumptions sum_entry_step_1_ieee_lead.
 
@@ -760,6 +927,9 @@ Print Assumptions sub_2_2_ieee_lead.
 
 Definition sub_entry_step_2_ieee_lead_audit : sub_entry_step_2_ieee_lead_spec := sub_entry_step_2_ieee_lead.
 Print Assumptions sub_entry_step_2_ieee_lead.
+
+Definition sum_abs_entry_step_2_ieee_lead_audit : sum_abs_entry_step_2_ieee_lead_spec := sum_abs_entry_step_2_ieee_lead.
+Print Assumptions sum_abs_entry_step_2_ieee_lead.
 
 Definition sum_entry_step_2_ieee_lead_audit : sum_entry_step_2_ieee_lead_spec := sum_entry_step_2_ieee_lead.
 Print Assumptions sum_entry_step_2_ieee_lead.
@@ -838,6 +1008,18 @@ Print Assumptions sum_2_entry_seq_ieee_correct.
 
 Definition sum_2_entry_lanes_ieee_audit : sum_2_entry_lanes_ieee_spec := sum_2_entry_lanes_ieee_correct.
 Print Assumptions sum_2_entry_lanes_ieee_correct.
+
+Definition sum_abs_1_entry_seq_ieee_audit : sum_abs_1_entry_seq_ieee_spec := sum_abs_1_entry_seq_ieee_correct.
+Print Assumptions sum_abs_1_entry_seq_ieee_correct.
+
+Definition sum_abs_1_entry_lanes_ieee_audit : sum_abs_1_entry_lanes_ieee_spec := sum_abs_1_entry_lanes_ieee_correct.
+Print Assumptions sum_abs_1_entry_lanes_ieee_correct.
+
+Definition sum_abs_2_entry_seq_ieee_audit : sum_abs_2_entry_seq_ieee_spec := sum_abs_2_entry_seq_ieee_correct.
+Print Assumptions sum_abs_2_entry_seq_ieee_correct.
+
+Definition sum_abs_2_entry_lanes_ieee_audit : sum_abs_2_entry_lanes_ieee_spec := sum_abs_2_entry_lanes_ieee_correct.
+Print Assumptions sum_abs_2_entry_lanes_ieee_correct.
 
 Definition sum_fast_2_seq_ieee_audit : sum_fast_2_seq_ieee_spec := sum_fast_2_seq_ieee_correct.
 Print Assumptions sum_fast_2_seq_ieee_correct.
@@ -1146,17 +1328,53 @@ Print Assumptions IeeeTwoExecutions.bv_mul_pow2_radius_two_executions.
 Definition bv_mul_pow2_step_1_two_executions_audit : bv_mul_pow2_step_1_two_executions_spec := IeeeTwoExecutions.bv_mul_pow2_step_1_two_executions.
 Print Assumptions IeeeTwoExecutions.bv_mul_pow2_step_1_two_executions.
 
+Definition ceil_1_two_executions_audit : ceil_1_two_executions_spec := IeeeTwoExecutions.ceil_1_two_executions.
+Print Assumptions IeeeTwoExecutions.ceil_1_two_executions.
+
 Definition fast_two_sum_entry_two_executions_audit : fast_two_sum_entry_two_executions_spec := IeeeTwoExecutions.fast_two_sum_entry_two_executions.
 Print Assumptions IeeeTwoExecutions.fast_two_sum_entry_two_executions.
+
+Definition floor_1_two_executions_audit : floor_1_two_executions_spec := IeeeTwoExecutions.floor_1_two_executions.
+Print Assumptions IeeeTwoExecutions.floor_1_two_executions.
+
+Definition interval_ceil_1_two_executions_audit : interval_ceil_1_two_executions_spec := IeeeTwoExecutions.interval_ceil_1_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_ceil_1_two_executions.
+
+Definition interval_floor_1_two_executions_audit : interval_floor_1_two_executions_spec := IeeeTwoExecutions.interval_floor_1_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_floor_1_two_executions.
 
 Definition interval_make_1_two_executions_audit : interval_make_1_two_executions_spec := IeeeTwoExecutions.interval_make_1_two_executions.
 Print Assumptions IeeeTwoExecutions.interval_make_1_two_executions.
 
+Definition round_away_1_two_executions_audit : round_away_1_two_executions_spec := IeeeTwoExecutions.round_away_1_two_executions.
+Print Assumptions IeeeTwoExecutions.round_away_1_two_executions.
+
+Definition interval_round_away_1_two_executions_audit : interval_round_away_1_two_executions_spec := IeeeTwoExecutions.interval_round_away_1_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_round_away_1_two_executions.
+
+Definition round_even_1_two_executions_audit : round_even_1_two_executions_spec := IeeeTwoExecutions.round_even_1_two_executions.
+Print Assumptions IeeeTwoExecutions.round_even_1_two_executions.
+
+Definition interval_round_even_1_two_executions_audit : interval_round_even_1_two_executions_spec := IeeeTwoExecutions.interval_round_even_1_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_round_even_1_two_executions.
+
 Definition interval_split_1_two_executions_audit : interval_split_1_two_executions_spec := IeeeTwoExecutions.interval_split_1_two_executions.
 Print Assumptions IeeeTwoExecutions.interval_split_1_two_executions.
 
+Definition trunc_1_two_executions_audit : trunc_1_two_executions_spec := IeeeTwoExecutions.trunc_1_two_executions.
+Print Assumptions IeeeTwoExecutions.trunc_1_two_executions.
+
+Definition interval_trunc_1_two_executions_audit : interval_trunc_1_two_executions_spec := IeeeTwoExecutions.interval_trunc_1_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_trunc_1_two_executions.
+
 Definition make_2_two_executions_audit : make_2_two_executions_spec := IeeeTwoExecutions.make_2_two_executions.
 Print Assumptions IeeeTwoExecutions.make_2_two_executions.
+
+Definition max_1_1_two_executions_audit : max_1_1_two_executions_spec := IeeeTwoExecutions.max_1_1_two_executions.
+Print Assumptions IeeeTwoExecutions.max_1_1_two_executions.
+
+Definition min_1_1_two_executions_audit : min_1_1_two_executions_spec := IeeeTwoExecutions.min_1_1_two_executions.
+Print Assumptions IeeeTwoExecutions.min_1_1_two_executions.
 
 Definition mul_pow2_step_1_two_executions_audit : mul_pow2_step_1_two_executions_spec := IeeeTwoExecutions.mul_pow2_step_1_two_executions.
 Print Assumptions IeeeTwoExecutions.mul_pow2_step_1_two_executions.
@@ -1181,6 +1399,9 @@ Print Assumptions IeeeTwoExecutions.sub_entry_step_1_two_executions.
 
 Definition sub_up_entry_two_executions_audit : sub_up_entry_two_executions_spec := IeeeTwoExecutions.sub_up_entry_two_executions.
 Print Assumptions IeeeTwoExecutions.sub_up_entry_two_executions.
+
+Definition sum_abs_entry_step_1_two_executions_audit : sum_abs_entry_step_1_two_executions_spec := IeeeTwoExecutions.sum_abs_entry_step_1_two_executions.
+Print Assumptions IeeeTwoExecutions.sum_abs_entry_step_1_two_executions.
 
 Definition sum_entry_step_1_two_executions_audit : sum_entry_step_1_two_executions_spec := IeeeTwoExecutions.sum_entry_step_1_two_executions.
 Print Assumptions IeeeTwoExecutions.sum_entry_step_1_two_executions.
@@ -1230,11 +1451,41 @@ Print Assumptions IeeeTwoExecutions.bv_center_entry_2_two_executions.
 Definition bv_mul_pow2_step_2_two_executions_audit : bv_mul_pow2_step_2_two_executions_spec := IeeeTwoExecutions.bv_mul_pow2_step_2_two_executions.
 Print Assumptions IeeeTwoExecutions.bv_mul_pow2_step_2_two_executions.
 
+Definition ceil_2_two_executions_audit : ceil_2_two_executions_spec := IeeeTwoExecutions.ceil_2_two_executions.
+Print Assumptions IeeeTwoExecutions.ceil_2_two_executions.
+
+Definition floor_2_two_executions_audit : floor_2_two_executions_spec := IeeeTwoExecutions.floor_2_two_executions.
+Print Assumptions IeeeTwoExecutions.floor_2_two_executions.
+
+Definition interval_ceil_2_two_executions_audit : interval_ceil_2_two_executions_spec := IeeeTwoExecutions.interval_ceil_2_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_ceil_2_two_executions.
+
+Definition interval_floor_2_two_executions_audit : interval_floor_2_two_executions_spec := IeeeTwoExecutions.interval_floor_2_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_floor_2_two_executions.
+
 Definition interval_make_2_entry_two_executions_audit : interval_make_2_entry_two_executions_spec := IeeeTwoExecutions.interval_make_2_entry_two_executions.
 Print Assumptions IeeeTwoExecutions.interval_make_2_entry_two_executions.
 
+Definition round_away_2_two_executions_audit : round_away_2_two_executions_spec := IeeeTwoExecutions.round_away_2_two_executions.
+Print Assumptions IeeeTwoExecutions.round_away_2_two_executions.
+
+Definition interval_round_away_2_two_executions_audit : interval_round_away_2_two_executions_spec := IeeeTwoExecutions.interval_round_away_2_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_round_away_2_two_executions.
+
+Definition round_even_2_two_executions_audit : round_even_2_two_executions_spec := IeeeTwoExecutions.round_even_2_two_executions.
+Print Assumptions IeeeTwoExecutions.round_even_2_two_executions.
+
+Definition interval_round_even_2_two_executions_audit : interval_round_even_2_two_executions_spec := IeeeTwoExecutions.interval_round_even_2_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_round_even_2_two_executions.
+
 Definition interval_split_2_two_executions_audit : interval_split_2_two_executions_spec := IeeeTwoExecutions.interval_split_2_two_executions.
 Print Assumptions IeeeTwoExecutions.interval_split_2_two_executions.
+
+Definition trunc_2_two_executions_audit : trunc_2_two_executions_spec := IeeeTwoExecutions.trunc_2_two_executions.
+Print Assumptions IeeeTwoExecutions.trunc_2_two_executions.
+
+Definition interval_trunc_2_two_executions_audit : interval_trunc_2_two_executions_spec := IeeeTwoExecutions.interval_trunc_2_two_executions.
+Print Assumptions IeeeTwoExecutions.interval_trunc_2_two_executions.
 
 Definition make_2_limbs_two_executions_audit : make_2_limbs_two_executions_spec := IeeeTwoExecutions.make_2_limbs_two_executions.
 Print Assumptions IeeeTwoExecutions.make_2_limbs_two_executions.
@@ -1262,6 +1513,9 @@ Print Assumptions IeeeTwoExecutions.sub_2_2_full_two_executions.
 
 Definition sub_entry_step_2_two_executions_audit : sub_entry_step_2_two_executions_spec := IeeeTwoExecutions.sub_entry_step_2_two_executions.
 Print Assumptions IeeeTwoExecutions.sub_entry_step_2_two_executions.
+
+Definition sum_abs_entry_step_2_two_executions_audit : sum_abs_entry_step_2_two_executions_spec := IeeeTwoExecutions.sum_abs_entry_step_2_two_executions.
+Print Assumptions IeeeTwoExecutions.sum_abs_entry_step_2_two_executions.
 
 Definition sum_entry_step_2_two_executions_audit : sum_entry_step_2_two_executions_spec := IeeeTwoExecutions.sum_entry_step_2_two_executions.
 Print Assumptions IeeeTwoExecutions.sum_entry_step_2_two_executions.

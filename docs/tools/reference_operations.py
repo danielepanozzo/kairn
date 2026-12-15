@@ -73,6 +73,10 @@ GROUPS = [
      "`kairn::finite::`: the finite cores of the operators of two limbs, without the fix-up that makes "
      "infinities and NaN canonical; for one limb, the operators themselves."),
     ("comparisons", "Comparisons", "Whether one value is below, at most, or equal to another."),
+    ("integers", "Roundings to an integer, minimum and maximum",
+     "The exact operations of numbers: `floor`, `ceil`, `trunc`, `round` (ties away from zero) and `roundeven` (ties "
+     "to even), whose result is an integer of the number's own type, and IEEE 754's minimum and maximum, a NaN when "
+     "an operand is one. Each result is exact."),
     ("conversions", "Conversions to one limb", "A two-limb number rounded to a value of `T`."),
     ("scaling", "Scaling by a power of two", "`ldexp` and `half`, of numbers and of balls; for a ball exact when "
      "nothing underflows, unlike the scaling `X * a` by a `T`, whose radius grows even when `a` is a power of two."),
@@ -231,6 +235,9 @@ PACKED_ONE_LIMB = ("`kairn/packed.hpp`, in each lane; both operands guarded, so 
 PACKED_PRODUCT = ("`kairn/packed.hpp`, in each lane, $a$ being `y`; the opaque product, so an exact zero product is "
                   "$+0$ ([Packed](packed.md#one-limb)); not `constexpr`; rounds")
 STEP_ORDER = STEP + "; in the lane order of the build, or, with `kairn::sequential`, in the sequential order"
+# (S1) kairn::sum_square(x) is kairn::dot(x, x), the forms on the dot product's pages.
+SUM_SQUARE = ("`dot(x, x)`: the dot product's loop with `x` as both factors, its claims with $y = x$, the term "
+              "$\\tau$ included; " + STEP_ORDER)
 # The notes of the building blocks on T: whether constant evaluation has them, with what, and that
 # they round.
 SAME_BITS = "`constexpr`, with the same bits in constant evaluation; rounds"
@@ -243,6 +250,14 @@ POINT = "the point is the ball of radius 0 its constructor makes"
 NOT_CONSTEXPR_INTERVAL = "rounds; not `constexpr`: its code is where `KAIRN_ENCLOSURE_CODE` puts it"
 EXACT_INTERVAL = "`constexpr`; does not round"
 ROUNDS_CONSTEXPR = "`constexpr`; rounds, and is preceded by the debug build's check of the rounding mode"
+# The exact operations of numbers (S1): the roundings to an integer round inside, a sum with 2^(p-1).
+INTEGER_ONE = ("`constexpr` for a finite $x$ (of an infinity or a NaN a step may compute a NaN, which compilers "
+               "refuse in constant evaluation); rounds inside, and is preceded by the debug build's check of the "
+               "rounding mode")
+INTEGER_TWO = INTEGER_ONE
+EXTREME_ONE = ("`constexpr`; its only rounded operation is the guard of the result, whose value is the operand under "
+               "every rounding mode (only the sign of a zero depends on the mode)")
+EXTREME_TWO = "`constexpr`; does not round: the result is an operand, copied"
 TO_TWO_LIMBS = "each value of `T` converted to `Expansion<T, 2>` first, exactly (`make_2`)"
 # The constructors of two limbs from numbers of two limbs the program gives, which guard every limb
 # (ball_make_2_entry, interval_make_2_entry: rule R3, the owner's decision of 2026-11-23 for the ball).
@@ -306,6 +321,20 @@ UPWARD_ARRAYS = ("a function on arrays, called by its qualified name (`kairn::up
                  "kernel's form on arrays; it holds its own scope, so it may be called where the mode is to nearest; "
                  "the views have the same length; `z` has, for each view read, the same two arrays (in place) or "
                  "none that overlaps them, and its own two do not overlap ([The functions on arrays](" + UPWARD_CONCEPT_PAGE + "#the-functions-on-arrays)); not `constexpr`")
+
+# The functions of a set of stage S1 on a ball (interval.hpp): through the interval of the ball,
+# Ball(f(Interval(X))), each conversion a proved kernel.
+def ball_through(k, select=False, constexpr=True):
+    text = ("of a ball: through its interval, between [`ball_to_interval_%d`](ball_to_interval_%d.md) and "
+            "[`interval_to_ball_%d`](interval_to_ball_%d.md); contains the image of the members by composition of "
+            "proved kernels, not one statement" % (k, k, k, k))
+    if select:
+        text += ("; an operand itself (for `abs`, $X$ or $-X$) where the order is certain, decided by "
+                 "[`interval_rel_precedes_%d`](interval_rel_precedes_%d.md)" % (k, k))
+    if k == 2:
+        text += "; the conversions of two limbs widen each bound by a few $u^2$, so a rounding may gain an integer"
+    return text + "; rounds (the conversions); " + ("`constexpr`" if k == 1 and constexpr else "not `constexpr`")
+
 
 KERNELS = {
     # --- Constructors ---------------------------------------------------------------------------
@@ -391,6 +420,7 @@ KERNELS = {
         "arithmetic", "Product, one limb",
         form("a * b", E1, E1, result=E1),
         form("a *= b", E1, E1, result=E1),
+        form("square(a)", E1, result=E1, note="$a \\cdot a$: both operands $a$"),
         form("a * b", E1, T, result=E1, note=CONVERTED),
         form("a * b", T, E1, result=E1, note=CONVERTED),
         form("ldexp(a, n)", E1, "int", result=E1, group="scaling",
@@ -443,6 +473,13 @@ KERNELS = {
         form("x * y", E2, E2, result=E2),
         form("x *= y", E2, E2, result=E2),
     ),
+    # Stage S1: square.
+    "sqr_2_full": page(
+        "arithmetic", "Square of a two-limb number",
+        form("square(x)", E2, result=E2, note="not `constexpr`; a kernel of its own: one rounding below the "
+             "leading product where `x * x` has four"),
+    ),
+    "sqr_2": page("building-blocks", "Square of a two-limb number, the core of `square(x)`"),
     "mul_2_1_full_entry": page(
         "arithmetic", "Product of a two-limb number and a limb",
         form("x * a", E2, T, result=E2),
@@ -463,6 +500,63 @@ KERNELS = {
     "abs_2": page(
         "arithmetic", "Absolute value, two limbs",
         form("abs(x)", E2, result=E2),
+    ),
+    # Stage S1: the roundings to an integer, the minimum and the maximum.
+    "floor_1": page(
+        "integers", "Floor, one limb",
+        form("floor(x)", E1, result=E1, note=INTEGER_ONE),
+    ),
+    "floor_2": page(
+        "integers", "Floor, two limbs",
+        form("floor(x)", E2, result=E2, note=INTEGER_TWO),
+    ),
+    "ceil_1": page(
+        "integers", "Ceiling, one limb",
+        form("ceil(x)", E1, result=E1, note=INTEGER_ONE),
+    ),
+    "ceil_2": page(
+        "integers", "Ceiling, two limbs",
+        form("ceil(x)", E2, result=E2, note=INTEGER_TWO),
+    ),
+    "trunc_1": page(
+        "integers", "Truncation, one limb",
+        form("trunc(x)", E1, result=E1, note=INTEGER_ONE),
+    ),
+    "trunc_2": page(
+        "integers", "Truncation, two limbs",
+        form("trunc(x)", E2, result=E2, note=INTEGER_TWO),
+    ),
+    "round_away_1": page(
+        "integers", "Rounding to the nearest integer, ties away from zero, one limb",
+        form("round(x)", E1, result=E1, note=INTEGER_ONE),
+    ),
+    "round_away_2": page(
+        "integers", "Rounding to the nearest integer, ties away from zero, two limbs",
+        form("round(x)", E2, result=E2, note=INTEGER_TWO),
+    ),
+    "round_even_1": page(
+        "integers", "Rounding to the nearest integer, ties to even, one limb",
+        form("roundeven(x)", E1, result=E1, note=INTEGER_ONE),
+    ),
+    "round_even_2": page(
+        "integers", "Rounding to the nearest integer, ties to even, two limbs",
+        form("roundeven(x)", E2, result=E2, note=INTEGER_TWO),
+    ),
+    "min_1_1": page(
+        "integers", "Minimum, one limb",
+        form("min(x, y)", E1, E1, result=E1, note=EXTREME_ONE),
+    ),
+    "max_1_1": page(
+        "integers", "Maximum, one limb",
+        form("max(x, y)", E1, E1, result=E1, note=EXTREME_ONE),
+    ),
+    "min_2_2": page(
+        "integers", "Minimum, two limbs",
+        form("min(x, y)", E2, E2, result=E2, note=EXTREME_TWO),
+    ),
+    "max_2_2": page(
+        "integers", "Maximum, two limbs",
+        form("max(x, y)", E2, E2, result=E2, note=EXTREME_TWO),
     ),
     # --- Two limbs: the finite cores, kairn::finite ---------------------------------------------
     "add_2_2": page(
@@ -524,6 +618,9 @@ KERNELS = {
         "comparisons", "Less than, two two-limb numbers",
         form("x < y", E2, E2, result="bool"),
         form("y > x", E2, E2, result="bool"),
+        form("x <=> y", E2, E2, result="std::partial_ordering",
+             note="less where `x < y`, greater where `y < x`, equivalent where `x == y` (`eq_2_2`), unordered "
+                  "otherwise, which is when an operand is a NaN"),
     ),
     "le_2_2": page(
         "comparisons", "At most, two two-limb numbers",
@@ -534,6 +631,8 @@ KERNELS = {
         "comparisons", "Equality, two two-limb numbers",
         form("x == y", E2, E2, result="bool"),
         form("x != y", E2, E2, result="bool", note="the negation of `x == y`"),
+        form("x <=> y", E2, E2, result="std::partial_ordering",
+             note="equivalent where `x == y`, after `x < y` and `y < x` (`lt_2_2`)"),
     ),
     "lt_2_1": page(
         "comparisons", "A two-limb number less than a limb",
@@ -541,6 +640,8 @@ KERNELS = {
         form("a > x", T, E2, result="bool"),
         form("x < y", E2, E1, result="bool", note=ONE),
         form("y > x", E1, E2, result="bool", note=ONE),
+        form("sign(x)", E2, result="int", note="$a = 0$: $-1$ where $x < 0$, after $0 < x$ (`lt_1_2`); $0$ for a "
+                                                "zero and a NaN"),
     ),
     "le_2_1": page(
         "comparisons", "A two-limb number at most a limb",
@@ -566,6 +667,8 @@ KERNELS = {
         form("y > a", E2, T, result="bool"),
         form("x < y", E1, E2, result="bool", note="the limb of the `Expansion<T, 1>` operand is the limb $a$"),
         form("y > x", E2, E1, result="bool", note="the limb of the `Expansion<T, 1>` operand is the limb $a$"),
+        form("sign(y)", E2, result="int", note="$a = 0$: $+1$ where $0 < y$, and $-1$ where $y < 0$ (`lt_2_1`); $0$ "
+                                                "for a zero and a NaN"),
     ),
     "le_1_2": page(
         "comparisons", "A limb at most a two-limb number",
@@ -1008,6 +1111,192 @@ KERNELS = {
                                     form("ieee1788::interior(X, Y)", I2, I2, result="bool", note=EXACT_INTERVAL)),
     "interval_rel_disjoint_2": page("intervals", "The relation disjoint of IEEE 1788, two-limb bounds",
                                     form("ieee1788::disjoint(X, Y)", I2, I2, result="bool", note=EXACT_INTERVAL)),
+    # Stage S1: the functions of a set (abs, min, max, the roundings to an integer, sqr, and the
+    # cancellative difference and sum of one limb), the relations less, strictLess, precedes and
+    # strictPrecedes of IEEE 1788, and the tests and numbers of one interval (is_singleton,
+    # is_common, is_finite, width, magnitude, mignitude): each under its name in kairn and the
+    # standard's in kairn::ieee1788, which forwards to it. Each form takes kairn::unverified on an
+    # operand while its kernel is unverified.
+    "interval_abs_1": page(
+        "intervals", "The absolute value of an interval, one-limb bounds",
+        form("abs(X)", I1, result=I1, note="$[\\mathrm{mig}(X), \\mathrm{mag}(X)]$; " + EXACT_INTERVAL),
+        form("ieee1788::abs(X)", I1, result=I1, note="the standard's name of `abs(X)`; " + EXACT_INTERVAL),
+        form("abs(X)", B1, result=B1, note="$\\{\\lvert x\\rvert : x \\in X\\}$; " + ball_through(1, select=True))),
+    "interval_abs_2": page(
+        "intervals", "The absolute value of an interval, two-limb bounds",
+        form("abs(X)", I2, result=I2, note="$[\\mathrm{mig}(X), \\mathrm{mag}(X)]$; " + EXACT_INTERVAL),
+        form("ieee1788::abs(X)", I2, result=I2, note="the standard's name of `abs(X)`; " + EXACT_INTERVAL),
+        form("abs(X)", B2, result=B2, note="$\\{\\lvert x\\rvert : x \\in X\\}$; " + ball_through(2, select=True))),
+    "interval_min_1": page(
+        "intervals", "The minimum of two intervals, one-limb bounds",
+        form("min(X, Y)", I1, I1, result=I1, note="written `(kairn::min)(X, Y)` where a macro `min` may be "
+             "defined; " + EXACT_INTERVAL),
+        form("ieee1788::min(X, Y)", I1, I1, result=I1, note="the standard's name of `min(X, Y)`; " + EXACT_INTERVAL),
+        form("min(X, Y)", B1, B1, result=B1, note="$\\{\\min(x, y)\\}$, written `(kairn::min)(X, Y)` where a macro `min` may be defined; " + ball_through(1, select=True))),
+    "interval_min_2": page(
+        "intervals", "The minimum of two intervals, two-limb bounds",
+        form("min(X, Y)", I2, I2, result=I2, note="written `(kairn::min)(X, Y)` where a macro `min` may be "
+             "defined; " + EXACT_INTERVAL),
+        form("ieee1788::min(X, Y)", I2, I2, result=I2, note="the standard's name of `min(X, Y)`; " + EXACT_INTERVAL),
+        form("min(X, Y)", B2, B2, result=B2, note="$\\{\\min(x, y)\\}$, written `(kairn::min)(X, Y)` where a macro `min` may be defined; " + ball_through(2, select=True))),
+    "interval_max_1": page(
+        "intervals", "The maximum of two intervals, one-limb bounds",
+        form("max(X, Y)", I1, I1, result=I1, note="written `(kairn::max)(X, Y)` where a macro `max` may be "
+             "defined; " + EXACT_INTERVAL),
+        form("ieee1788::max(X, Y)", I1, I1, result=I1, note="the standard's name of `max(X, Y)`; " + EXACT_INTERVAL),
+        form("max(X, Y)", B1, B1, result=B1, note="$\\{\\max(x, y)\\}$, written `(kairn::max)(X, Y)` where a macro `max` may be defined; " + ball_through(1, select=True))),
+    "interval_max_2": page(
+        "intervals", "The maximum of two intervals, two-limb bounds",
+        form("max(X, Y)", I2, I2, result=I2, note="written `(kairn::max)(X, Y)` where a macro `max` may be "
+             "defined; " + EXACT_INTERVAL),
+        form("ieee1788::max(X, Y)", I2, I2, result=I2, note="the standard's name of `max(X, Y)`; " + EXACT_INTERVAL),
+        form("max(X, Y)", B2, B2, result=B2, note="$\\{\\max(x, y)\\}$, written `(kairn::max)(X, Y)` where a macro `max` may be defined; " + ball_through(2, select=True))),
+    "interval_floor_1": page(
+        "intervals", "An interval rounded down to integers (floor), one-limb bounds",
+        form("floor(X)", I1, result=I1, note="$[\\lfloor l \\rfloor, \\lfloor h \\rfloor]$; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::floor(X)", I1, result=I1, note="the standard's name of `floor(X)`; " + ROUNDS_CONSTEXPR),
+        form("floor(X)", B1, result=B1, note="the hull of $\\{\\lfloor x \\rfloor\\}$; " + ball_through(1))),
+    "interval_floor_2": page(
+        "intervals", "An interval rounded down to integers (floor), two-limb bounds",
+        form("floor(X)", I2, result=I2, note="$[\\lfloor l \\rfloor, \\lfloor h \\rfloor]$; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::floor(X)", I2, result=I2, note="the standard's name of `floor(X)`; " + ROUNDS_CONSTEXPR),
+        form("floor(X)", B2, result=B2, note="the hull of $\\{\\lfloor x \\rfloor\\}$; " + ball_through(2))),
+    "interval_ceil_1": page(
+        "intervals", "An interval rounded up to integers (ceil), one-limb bounds",
+        form("ceil(X)", I1, result=I1, note="$[\\lceil l \\rceil, \\lceil h \\rceil]$; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::ceil(X)", I1, result=I1, note="the standard's name of `ceil(X)`; " + ROUNDS_CONSTEXPR),
+        form("ceil(X)", B1, result=B1, note="the hull of $\\{\\lceil x \\rceil\\}$; " + ball_through(1))),
+    "interval_ceil_2": page(
+        "intervals", "An interval rounded up to integers (ceil), two-limb bounds",
+        form("ceil(X)", I2, result=I2, note="$[\\lceil l \\rceil, \\lceil h \\rceil]$; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::ceil(X)", I2, result=I2, note="the standard's name of `ceil(X)`; " + ROUNDS_CONSTEXPR),
+        form("ceil(X)", B2, result=B2, note="the hull of $\\{\\lceil x \\rceil\\}$; " + ball_through(2))),
+    "interval_trunc_1": page(
+        "intervals", "An interval rounded toward zero to integers (trunc), one-limb bounds",
+        form("trunc(X)", I1, result=I1, note="the bounds rounded toward zero; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::trunc(X)", I1, result=I1, note="the standard's name of `trunc(X)`; " + ROUNDS_CONSTEXPR),
+        form("trunc(X)", B1, result=B1, note="the hull of the truncations; " + ball_through(1))),
+    "interval_trunc_2": page(
+        "intervals", "An interval rounded toward zero to integers (trunc), two-limb bounds",
+        form("trunc(X)", I2, result=I2, note="the bounds rounded toward zero; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::trunc(X)", I2, result=I2, note="the standard's name of `trunc(X)`; " + ROUNDS_CONSTEXPR),
+        form("trunc(X)", B2, result=B2, note="the hull of the truncations; " + ball_through(2))),
+    "interval_round_even_1": page(
+        "intervals", "An interval rounded to the nearest integers, ties to even, one-limb bounds",
+        form("roundeven(X)", I1, result=I1, note="as C23 `roundeven` on each bound; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::roundTiesToEven(X)", I1, result=I1, note="the standard's name of `roundeven(X)`; " +
+             ROUNDS_CONSTEXPR),
+        form("roundeven(X)", B1, result=B1, note="the hull of the roundings ties to even; " + ball_through(1))),
+    "interval_round_even_2": page(
+        "intervals", "An interval rounded to the nearest integers, ties to even, two-limb bounds",
+        form("roundeven(X)", I2, result=I2, note="as C23 `roundeven` on each bound; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::roundTiesToEven(X)", I2, result=I2, note="the standard's name of `roundeven(X)`; " +
+             ROUNDS_CONSTEXPR),
+        form("roundeven(X)", B2, result=B2, note="the hull of the roundings ties to even; " + ball_through(2))),
+    "interval_round_away_1": page(
+        "intervals", "An interval rounded to the nearest integers, ties away from zero, one-limb bounds",
+        form("round(X)", I1, result=I1, note="as `std::round` on each bound; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::roundTiesToAway(X)", I1, result=I1, note="the standard's name of `round(X)`; " +
+             ROUNDS_CONSTEXPR),
+        form("round(X)", B1, result=B1, note="the hull of the roundings ties away from zero; " + ball_through(1))),
+    "interval_round_away_2": page(
+        "intervals", "An interval rounded to the nearest integers, ties away from zero, two-limb bounds",
+        form("round(X)", I2, result=I2, note="as `std::round` on each bound; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::roundTiesToAway(X)", I2, result=I2, note="the standard's name of `round(X)`; " +
+             ROUNDS_CONSTEXPR),
+        form("round(X)", B2, result=B2, note="the hull of the roundings ties away from zero; " + ball_through(2))),
+    "interval_sqr_1": page(
+        "intervals", "The square of an interval, one-limb bounds",
+        form("sqr(X)", I1, result=I1, note="$\\{x^2 : x \\in X\\}$, tighter than `X * X` when $X$ contains 0; " +
+             NOT_CONSTEXPR_INTERVAL),
+        form("ieee1788::sqr(X)", I1, result=I1, note="the standard's name of `sqr(X)`; " + NOT_CONSTEXPR_INTERVAL),
+        form("sqr(X)", B1, result=B1, note="$\\{x^2 : x \\in X\\}$, tighter than `X * X` when $X$ contains 0; " + ball_through(1, constexpr=False))),
+    "interval_sqr_2": page(
+        "intervals", "The square of an interval, two-limb bounds",
+        form("sqr(X)", I2, result=I2, note="$\\{x^2 : x \\in X\\}$, tighter than `X * X` when $X$ contains 0; " +
+             NOT_CONSTEXPR_INTERVAL),
+        form("ieee1788::sqr(X)", I2, result=I2, note="the standard's name of `sqr(X)`; " + NOT_CONSTEXPR_INTERVAL),
+        form("sqr(X)", B2, result=B2, note="$\\{x^2 : x \\in X\\}$, tighter than `X * X` when $X$ contains 0; " + ball_through(2, constexpr=False))),
+    "interval_width_1": page(
+        "intervals", "The width of an interval, one-limb bounds",
+        form("X.width()", I1, result=T, note="$\\mathrm{RU}(h - l)$; a NaN for the empty set; " + ROUNDS_CONSTEXPR),
+        form("ieee1788::wid(X)", I1, result=T, note="the standard's name of `X.width()`; " + ROUNDS_CONSTEXPR)),
+    "interval_width_2": page(
+        "intervals", "The width of an interval, two-limb bounds",
+        form("X.width()", I2, result=T, note="a number of `T` not below $h - l$; a NaN for the empty set; rounds, "
+             "and is preceded by the debug build's check of the rounding mode; not usable in constant evaluation: "
+             "its kernel has fused operations"),
+        form("ieee1788::wid(X)", I2, result=T, note="the standard's name of `X.width()`; rounds; not usable in "
+             "constant evaluation")),
+    "interval_magnitude_1": page(
+        "intervals", "The magnitude of an interval, one-limb bounds",
+        form("X.magnitude()", I1, result=E1, note="$\\max(|l|, |h|)$; a NaN for the empty set; " + EXACT_INTERVAL),
+        form("ieee1788::mag(X)", I1, result=E1, note="the standard's name of `X.magnitude()`; " + EXACT_INTERVAL)),
+    "interval_magnitude_2": page(
+        "intervals", "The magnitude of an interval, two-limb bounds",
+        form("X.magnitude()", I2, result=E2, note="$\\max(|l|, |h|)$; a NaN for the empty set; " + EXACT_INTERVAL),
+        form("ieee1788::mag(X)", I2, result=E2, note="the standard's name of `X.magnitude()`; " + EXACT_INTERVAL)),
+    "interval_mignitude_1": page(
+        "intervals", "The mignitude of an interval, one-limb bounds",
+        form("X.mignitude()", I1, result=E1, note="0 when $X$ contains 0, otherwise $\\min(|l|, |h|)$; a NaN for the "
+             "empty set; " + EXACT_INTERVAL),
+        form("ieee1788::mig(X)", I1, result=E1, note="the standard's name of `X.mignitude()`; " + EXACT_INTERVAL)),
+    "interval_mignitude_2": page(
+        "intervals", "The mignitude of an interval, two-limb bounds",
+        form("X.mignitude()", I2, result=E2, note="0 when $X$ contains 0, otherwise $\\min(|l|, |h|)$; a NaN for the "
+             "empty set; " + EXACT_INTERVAL),
+        form("ieee1788::mig(X)", I2, result=E2, note="the standard's name of `X.mignitude()`; " + EXACT_INTERVAL)),
+    "interval_singleton_1": page(
+        "intervals", "Whether an interval has exactly one member, one-limb bounds",
+        form("X.is_singleton()", I1, result="bool", note=EXACT_INTERVAL),
+        form("ieee1788::isSingleton(X)", I1, result="bool", note="the standard's name; " + EXACT_INTERVAL)),
+    "interval_singleton_2": page(
+        "intervals", "Whether an interval has exactly one member, two-limb bounds",
+        form("X.is_singleton()", I2, result="bool", note=EXACT_INTERVAL),
+        form("ieee1788::isSingleton(X)", I2, result="bool", note="the standard's name; " + EXACT_INTERVAL)),
+    "interval_common_1": page(
+        "intervals", "Whether an interval is nonempty and bounded, one-limb bounds",
+        form("X.is_common()", I1, result="bool", note="a common interval of IEEE 1788; " + EXACT_INTERVAL),
+        form("X.is_finite()", I1, result="bool", note="the same question, the meaning of a ball's `is_finite()`; " +
+             EXACT_INTERVAL),
+        form("ieee1788::isCommonInterval(X)", I1, result="bool", note="the standard's name; " + EXACT_INTERVAL)),
+    "interval_common_2": page(
+        "intervals", "Whether an interval is nonempty and bounded, two-limb bounds",
+        form("X.is_common()", I2, result="bool", note="a common interval of IEEE 1788; " + EXACT_INTERVAL),
+        form("X.is_finite()", I2, result="bool", note="the same question, the meaning of a ball's `is_finite()`; " +
+             EXACT_INTERVAL),
+        form("ieee1788::isCommonInterval(X)", I2, result="bool", note="the standard's name; " + EXACT_INTERVAL)),
+    "interval_rel_less_1": page("intervals", "The relation less of IEEE 1788, one-limb bounds",
+                                form("ieee1788::less(X, Y)", I1, I1, result="bool", note=EXACT_INTERVAL)),
+    "interval_rel_less_2": page("intervals", "The relation less of IEEE 1788, two-limb bounds",
+                                form("ieee1788::less(X, Y)", I2, I2, result="bool", note=EXACT_INTERVAL)),
+    "interval_rel_strict_less_1": page("intervals", "The relation strictLess of IEEE 1788, one-limb bounds",
+                                       form("ieee1788::strictLess(X, Y)", I1, I1, result="bool", note=EXACT_INTERVAL)),
+    "interval_rel_strict_less_2": page("intervals", "The relation strictLess of IEEE 1788, two-limb bounds",
+                                       form("ieee1788::strictLess(X, Y)", I2, I2, result="bool", note=EXACT_INTERVAL)),
+    "interval_rel_precedes_1": page("intervals", "The relation precedes of IEEE 1788, one-limb bounds",
+                                    form("ieee1788::precedes(X, Y)", I1, I1, result="bool", note=EXACT_INTERVAL)),
+    "interval_rel_precedes_2": page("intervals", "The relation precedes of IEEE 1788, two-limb bounds",
+                                    form("ieee1788::precedes(X, Y)", I2, I2, result="bool", note=EXACT_INTERVAL)),
+    "interval_rel_strict_precedes_1": page(
+        "intervals", "The relation strictPrecedes of IEEE 1788, one-limb bounds",
+        form("ieee1788::strictPrecedes(X, Y)", I1, I1, result="bool", note=EXACT_INTERVAL)),
+    "interval_rel_strict_precedes_2": page(
+        "intervals", "The relation strictPrecedes of IEEE 1788, two-limb bounds",
+        form("ieee1788::strictPrecedes(X, Y)", I2, I2, result="bool", note=EXACT_INTERVAL)),
+    "interval_cancel_minus_1": page(
+        "intervals", "The cancellative difference of two intervals, one-limb bounds",
+        form("cancel_minus(X, Y)", I1, I1, result=I1, note="the inner difference: the $t$ with $t + Y \\subseteq X$; "
+             + ROUNDS_CONSTEXPR),
+        form("cancel_plus(X, Y)", I1, I1, result=I1, note="`cancel_minus(X, -Y)`, the negation exact "
+             "([`interval_neg_1`](interval_neg_1.md)): a composition of two proved kernels, not one statement; " +
+             ROUNDS_CONSTEXPR),
+        form("ieee1788::cancelMinus(X, Y)", I1, I1, result=I1, note="the standard's name of `cancel_minus(X, Y)`; " +
+             ROUNDS_CONSTEXPR),
+        form("ieee1788::cancelPlus(X, Y)", I1, I1, result=I1, note="the standard's name of `cancel_plus(X, Y)`; " +
+             ROUNDS_CONSTEXPR),
+        note="There is none of two limbs: deciding exactly whether $\\mathrm{wid}(Y) \\le \\mathrm{wid}(X)$ "
+             "takes the sign of a sum of eight numbers of `T`, for which no proved kernel exists."),
     # The conversions of two limbs, the ball from an interval of one limb, and the hull and the
     # intersection of balls of two limbs.
     "interval_mid_rad_2": page(
@@ -1136,7 +1425,10 @@ KERNELS = {
                                   "factor guarded, rule R3 on the factors of a fused operation)"),
                              form("dot(sequential, x, y)", SEQ, V1, V1, result=R1),
                              form("conv(x, y, z)", V1, V1, W1, result="bool", note="each coefficient a sequential "
-                                  "`dot_1_entry` (loop `conv_1_entry`; each factor guarded)")),
+                                  "`dot_1_entry` (loop `conv_1_entry`; each factor guarded)"),
+                             # (S1) kairn::sum_square is dot(x, x): the same loop, x twice.
+                             form("sum_square(x)", V1, result=R1, note=SUM_SQUARE),
+                             form("sum_square(sequential, x)", SEQ, V1, result=R1)),
     "dot_step_2": page("arrays", "The step of a dot product of two limbs, on stored arrays (the centers of `bv_conv_2`)"),
     "dot_entry_step_2": page("arrays", "The step of a dot product of two limbs, on arrays of the program: the "
                              "product and the sum of the guarded elements",
@@ -1144,7 +1436,10 @@ KERNELS = {
                                   "limb of each factor guarded, rule R3 on the factors of a fused operation)"),
                              form("dot(sequential, x, y)", SEQ, V2, V2, result=R2),
                              form("conv(x, y, z)", V2, V2, W2, result="bool", note="each coefficient a sequential "
-                                  "`dot_2_entry` (loop `conv_2_entry`; every limb of each factor guarded)")),
+                                  "`dot_2_entry` (loop `conv_2_entry`; every limb of each factor guarded)"),
+                             # (S1) kairn::sum_square is dot(x, x): the same loop, x twice.
+                             form("sum_square(x)", V2, result=R2, note=SUM_SQUARE),
+                             form("sum_square(sequential, x)", SEQ, V2, result=R2)),
     "sum_entry_step_1": page("arrays", "The step of a sum of one limb, on an array of the program",
                              form("sum(x)", V1, result=R1, note=STEP_ORDER + " (loop `sum_1_entry`)"),
                              form("sum(sequential, x)", SEQ, V1, result=R1),
@@ -1156,6 +1451,15 @@ KERNELS = {
                                             "the program",
                                   form("sum_fast(x)", V2, result=R2, note=STEP_ORDER + " (loop `sum_fast_2_entry`)"),
                                   form("sum_fast(sequential, x)", SEQ, V2, result=R2)),
+    # Stage S1: arrays.
+    "sum_abs_entry_step_1": page("arrays", "The step of a sum of magnitudes of one limb, on an array of the program: "
+                                           "the magnitude of the guarded element, added",
+                                 form("sum_abs(x)", V1, result=R1, note=STEP_ORDER + " (loop `sum_abs_1_entry`)"),
+                                 form("sum_abs(sequential, x)", SEQ, V1, result=R1)),
+    "sum_abs_entry_step_2": page("arrays", "The step of a sum of magnitudes of two limbs, on an array of the "
+                                           "program: the magnitude of the guarded element, added",
+                                 form("sum_abs(x)", V2, result=R2, note=STEP_ORDER + " (loop `sum_abs_2_entry`)"),
+                                 form("sum_abs(sequential, x)", SEQ, V2, result=R2)),
     "fold_finish_1": page("arrays", "The result of a fold of one limb: the state, or NaN",
                           form("A.sum()", A1, result=R1, note="the running sum of an accumulator, canonical; "
                                "the finish of the loops of `kairn/batch.hpp` too")),
@@ -1499,10 +1803,19 @@ EXACT = [
           form("pass(v)", "T, upward::Interval<T> or Interval<T, 1>", result="the same type")),
     exact("upward", "the self-check of the file that calls it ([The self-check](../concepts/upward.md#the-self-check))",
           form("self_test()", result="Status"), kernel="every kernel of the family, on fixed operands"),
-    exact("construction", "$-1$, $0$ or $+1$, from the leading limb; $0$ for NaN",
-          form("sign(x)", "Expansion<T, K>", result="int")),
+    exact("construction", "$-1$, $0$ or $+1$: the comparisons of `T` with zero; $0$ for a zero and for NaN",
+          form("sign(x)", E1, result="int")),
+    exact("comparisons", "the order of `T`: exact, unordered when an operand is NaN",
+          form("x <=> y", E1, E1, result="std::partial_ordering")),
     exact("construction", "whether the leading limb is finite",
           form("isfinite(x)", "Expansion<T, K>", result="bool")),
+    exact("construction", "whether the leading limb is a NaN, or an infinity (a canonical number is then (NaN, NaN), "
+          "or $(\\pm\\infty, 0)$); and its sign bit, which tells the sign of a value that is not a zero or a NaN",
+          form("isnan(x), isinf(x), signbit(x)", "Expansion<T, K>", result="bool")),
+    exact("construction", "the properties of the type: those of `T` for one limb; for two, written by hand from the "
+          "definition of a canonical pair ($2p$ digits, the largest canonical pair, $2u^2$, ...), with no kernel and no "
+          "statement",
+          form("std::numeric_limits<X>::max() ...", result="X")),
     exact("construction", "whether every limb is finite and, for two limbs, $x_0 + x_1$ rounds to $x_0$",
           form("is_normalized(x)", "Expansion<T, K>", result="bool")),
     exact("ball", "the center and the radius together, for code written for intervals and balls alike",
@@ -1564,6 +1877,32 @@ EXACT = [
           form("v[i], v.get(i), v.set(i, x), v.load(i), v.store(i, p)", "SoAView<T, K>", "std::size_t",
                result="Expansion<T, K>"),
           kernel="`make_2_limbs` (a read), or none"),
+]
+
+# Stage S1 added to kairn::ieee1788 the standard's names of operations whose kernels had pages before
+# (isEmpty, isEntire, isMember, mid, rad), and inf and sup, which call no kernel; and X.is_finite()
+# of an interval now calls interval_common_1 or interval_common_2, whose pages have it, so it is no
+# longer an operation without a kernel. Written here, after the tables, so that the entries above are
+# left as they were; fold them into those entries when the stage is merged.
+for _i, _e, _k in ((I1, E1, 1), (I2, E2, 2)):
+    _then = ROUNDS_CONSTEXPR if _k == 1 else ROUNDS
+    KERNELS["interval_empty_%d" % _k]["forms"].append(
+        form("ieee1788::isEmpty(X)", _i, result="bool", note="the standard's name of `X.is_empty()`; " + EXACT_INTERVAL))
+    KERNELS["interval_entire_%d" % _k]["forms"].append(
+        form("ieee1788::isEntire(X)", _i, result="bool", note="the standard's name of `X.is_whole()`; " + EXACT_INTERVAL))
+    KERNELS["interval_contains_%d" % _k]["forms"] += [
+        form("ieee1788::isMember(t, X)", _e, _i, result="bool",
+             note="the standard's name of `X.contains(t)`; " + EXACT_INTERVAL),
+        form("ieee1788::isMember(t, X)", T, _i, result="bool",
+             note="the standard's name of `X.contains(t)`; " + ("" if _k == 1 else POINT_TWO + "; ") + EXACT_INTERVAL)]
+    KERNELS["interval_mid_rad_%d" % _k]["forms"] += [
+        form("ieee1788::mid(X)", _i, result=_e, note="the standard's name of `X.midpoint()`; " + MIDRAD_TWICE + "; " + _then),
+        form("ieee1788::rad(X)", _i, result=T, note="the standard's name of `X.radius()`; " + MIDRAD_TWICE + "; " + _then)]
+EXACT = [x for x in EXACT if not (x["group"] == "intervals" and [f["code"] for f in x["forms"]] == ["X.is_finite()"])]
+EXACT += [
+    exact("intervals", "the stored bounds under the standard's names; $+\\infty$ and $-\\infty$ for the empty set, "
+          "the sign of a zero bound as stored",
+          form("ieee1788::inf(X), ieee1788::sup(X)", "Interval<T, K>", result="Expansion<T, K>")),
 ]
 
 # The round-up interval of two limbs (kairn/upward2.hpp, kairn::upward::Interval<double, 2>): its
@@ -2059,3 +2398,154 @@ EXACT += [
     exact("ball-vectors", "an upper bound of the magnitude of every entry of every member: a composition made in "
           "the header", form("norm_upper(x)", BVK, result=T), kernel="the loop `norm_upper_k`, then `add_up_entry`"),
 ]
+
+# The exact operations of the experimental four-limb number (kairn/experimental/expansion4.hpp:
+# EXPERIMENTAL, NOT VERIFIED). Written by hand in the header, not generated: the claims language
+# states the value of a result for one and two limbs only, so no kernel can claim them. Each is
+# argued in the header, checked exhaustively in formats of 2 to 5 bits
+# (experiments/expansion4/py/exact_ops.py) and tested against exact arithmetic in float and double
+# (tests/experimental/check.cpp); none is proved.
+E4_EXACT = "none: written by hand in the header, EXPERIMENTAL, NOT VERIFIED (argued and tested, not proved)"
+EXACT += [
+    exact("experimental", "the integer below, above, toward zero, nearest with ties away from zero, nearest with "
+          "ties to even: exactly, as a canonical four-limb number; the limbs up to the first that is not an "
+          "integer, that limb rounded, the rest zero, renormalized (Hida, Li and Bailey); infinities and NaN as "
+          "they are",
+          form("floor(x), ceil(x), trunc(x), round(x), roundeven(x)", E4, result=E4),
+          kernel=E4_EXACT + "; uses the one-limb roundings and TwoSum"),
+    exact("experimental", "IEEE 754's minimum and maximum: a NaN when either is a NaN, otherwise the smaller "
+          "(larger) operand as it is, `x` when they are equal; no limb computed",
+          form("min(x, y), max(x, y)", E4, E4, result=E4),
+          kernel=E4_EXACT + "; the choice is `y < x` (`x < y`), which calls `sub_4_4`"),
+    exact("experimental", "the order of the values as `std::partial_ordering`: less, greater or equivalent from "
+          "the sign of the leading limb of `x - y`, as `x < y` reads it; unordered with a NaN; on infinities, "
+          "the order of `T` on the leading limbs",
+          form("x <=> y", E4, E4, result="std::partial_ordering"),
+          kernel=E4_EXACT + "; calls `sub_4_4` once"),
+    exact("experimental", "$-1$, $0$ or $+1$ from the leading limb (a normalized number is zero exactly when its "
+          "leading limb is, and otherwise has its sign); $0$ for NaN",
+          form("sign(x)", E4, result="int"), kernel=E4_EXACT),
+    exact("experimental", "whether the leading limb is finite, a NaN, an infinity, negative: tests of its bit "
+          "pattern, which for a canonical number classify the value (the sign of a zero is not specified)",
+          form("isfinite(x), isnan(x), isinf(x), signbit(x)", E4, result="bool"), kernel=E4_EXACT),
+    exact("experimental", "$x 2^n$ for every `n`: each limb scaled and rounded, guarded, then renormalized; within "
+          "$\\eta$, exact when no limb's product falls below the normal range; finite when "
+          "$\\lvert 2^n x\\rvert \\le \\Omega$",
+          form("ldexp(x, n)", E4, "int", result=E4),
+          kernel=E4_EXACT + "; uses the one-limb `ldexp` and TwoSum"),
+    exact("experimental", "$x / 2$: `ldexp(x, -1)`",
+          form("half(x)", E4, result=E4),
+          kernel=E4_EXACT + "; uses the one-limb `ldexp` and TwoSum"),
+    exact("experimental", "the largest (smallest) `T` not above (below) `x`: that of the leading pair "
+          "$(x_0, x_1)$",
+          form("to_down(x), to_up(x)", E4, result=T),
+          kernel=E4_EXACT + "; the two-limb `to_down` and `to_up` on $(x_0, x_1)$"),
+    exact("experimental", "the constants of `Expansion<T, 4>`, derived in the header from the definition of a "
+          "normalized four-limb number (`digits` $= 4p$, `max()`, `epsilon()` $= 2u^4$, ...); `round_error()` "
+          "rests on a bound that is tested, not proved",
+          form("std::numeric_limits<Expansion<T, 4>>", result="constants"),
+          kernel="none"),
+]
+
+# Stage S1: round-up intervals.
+# The exact operations of the round-up interval of one limb (kairn/upward.hpp; the design page,
+# "The exact operations of stage S1"): each reached through kairn::upward::Interval<T>, the free
+# functions of the header and kairn::upward::ieee1788. The integer roundings are exact, but their
+# sums are exact only under the mode upward: they run only inside an upward scope.
+UPWARD_IN_SCOPE = ("exact, but only inside an upward scope ([The scopes](" + UPWARD_CONCEPT_PAGE + "#the-scopes)): "
+                   "its sums are exact under the mode upward only; not `constexpr`")
+KERNELS.update({
+    "upward_abs_1": page(
+        "upward", "The absolute value of a round-up interval",
+        form("abs(X)", U, result=U, note="$[\\mathrm{mig}\\,X, \\mathrm{mag}\\,X]$; " + UPWARD_EXACT)),
+    "upward_min_1": page(
+        "upward", "The minimum of two round-up intervals",
+        form("min(X, Y)", U, U, result=U, note="$[\\min(a, c), \\min(b, d)]$; " + UPWARD_EXACT)),
+    "upward_max_1": page(
+        "upward", "The maximum of two round-up intervals",
+        form("max(X, Y)", U, U, result=U, note="$[\\max(a, c), \\max(b, d)]$; " + UPWARD_EXACT)),
+    "upward_floor_1": page(
+        "upward", "The floor of a round-up interval",
+        form("floor(X)", U, result=U, note=UPWARD_IN_SCOPE)),
+    "upward_ceil_1": page(
+        "upward", "The ceiling of a round-up interval",
+        form("ceil(X)", U, result=U, note=UPWARD_IN_SCOPE)),
+    "upward_trunc_1": page(
+        "upward", "The rounding toward zero of a round-up interval",
+        form("trunc(X)", U, result=U, note=UPWARD_IN_SCOPE)),
+    "upward_round_away_1": page(
+        "upward", "The rounding to the nearest integer, ties away from zero, of a round-up interval",
+        form("round(X)", U, result=U, note="as C `round`; IEEE 1788 calls it `roundTiesToAway`; " + UPWARD_IN_SCOPE)),
+    "upward_round_even_1": page(
+        "upward", "The rounding to the nearest integer, ties to even, of a round-up interval",
+        form("roundeven(X)", U, result=U, note="as C23 `roundeven`; IEEE 1788 calls it `roundTiesToEven`; " +
+             UPWARD_IN_SCOPE)),
+    "upward_sqr_1": page(
+        "upward", "The square of a round-up interval",
+        form("sqr(X)", U, result=U, note="$\\{x^2 : x \\in X\\}$, tighter than `X * X` where $0$ is inside $X$; " +
+             UPWARD_ROUNDS)),
+    "upward_width_1": page(
+        "upward", "The width of a round-up interval",
+        form("width(X)", U, result=T, note="$b - a$ rounded up; NaN for the empty set; " + UPWARD_ROUNDS)),
+    "upward_magnitude_1": page(
+        "upward", "The magnitude of a round-up interval",
+        form("X.magnitude()", U, result=T, note="IEEE 1788 calls it `mag`; NaN for the empty set; " + UPWARD_EXACT)),
+    "upward_mignitude_1": page(
+        "upward", "The mignitude of a round-up interval",
+        form("X.mignitude()", U, result=T, note="IEEE 1788 calls it `mig`; NaN for the empty set; " + UPWARD_EXACT)),
+    "upward_singleton_1": page(
+        "upward", "Whether a round-up interval is one point",
+        form("X.is_singleton()", U, result="bool", note="IEEE 1788 calls it `isSingleton`; " + UPWARD_EXACT)),
+    "upward_common_1": page(
+        "upward", "Whether a round-up interval is nonempty and bounded",
+        form("X.is_common()", U, result="bool", note="IEEE 1788 calls it `isCommonInterval`; " + UPWARD_EXACT),
+        form("X.is_finite()", U, result="bool", note="the same answer, from the bits, with no kernel of its own; "
+             "the runner of the header judges it as a form of this kernel; " + UPWARD_EXACT)),
+    "upward_rel_less_1": page(
+        "upward", "The relation less of IEEE 1788, round-up intervals",
+        form("ieee1788::less(X, Y)", U, U, result="bool", note=UPWARD_EXACT)),
+    "upward_rel_strict_less_1": page(
+        "upward", "The relation strictLess of IEEE 1788, round-up intervals",
+        form("ieee1788::strictLess(X, Y)", U, U, result="bool", note=UPWARD_EXACT)),
+    "upward_rel_precedes_1": page(
+        "upward", "The relation precedes of IEEE 1788, round-up intervals",
+        form("ieee1788::precedes(X, Y)", U, U, result="bool", note=UPWARD_EXACT)),
+    "upward_rel_strict_precedes_1": page(
+        "upward", "The relation strictPrecedes of IEEE 1788, round-up intervals",
+        form("ieee1788::strictPrecedes(X, Y)", U, U, result="bool", note=UPWARD_EXACT)),
+})
+
+# Stage S1: round-up intervals of several limbs.
+# The exact operations of stage S1 on the round-up intervals of two and four limbs
+# (kairn/upward2.hpp, kairn/upward4.hpp; docs/developer/design/upward-multi.md, "The exact
+# operations of stage S1"): each one kernel that compares the bounds lexicographically and selects
+# whole bounds, reached through kairn::upward::Interval<T, 2> and <T, 4>, the free functions of the
+# headers and kairn::upward::ieee1788.
+for _limbs, _u, _table in ((2, U2, UPWARD2_KERNELS), (4, U4, UPWARD4_KERNELS)):
+    _family = "upward%d" % _limbs
+    _of = "a round-up interval of %s limbs" % ("two" if _limbs == 2 else "four")
+    _table.update({
+        "upward_abs_%d" % _limbs: page(
+            _family, "The absolute value of " + _of,
+            form("abs(X)", _u, result=_u, note="$[\\mathrm{mig}\\,X, \\mathrm{mag}\\,X]$; " + UPWARD_EXACT)),
+        "upward_min_%d" % _limbs: page(
+            _family, "The minimum of two round-up intervals of %s limbs" % ("two" if _limbs == 2 else "four"),
+            form("min(X, Y)", _u, _u, result=_u, note="$[\\min(a, c), \\min(b, d)]$; " + UPWARD_EXACT)),
+        "upward_max_%d" % _limbs: page(
+            _family, "The maximum of two round-up intervals of %s limbs" % ("two" if _limbs == 2 else "four"),
+            form("max(X, Y)", _u, _u, result=_u, note="$[\\max(a, c), \\max(b, d)]$; " + UPWARD_EXACT)),
+        "upward_common_%d" % _limbs: page(
+            _family, "Whether " + _of + " is nonempty and bounded",
+            form("X.is_common()", _u, result="bool", note="IEEE 1788 calls it `isCommonInterval`; " + UPWARD_EXACT),
+            form("X.is_finite()", _u, result="bool", note="the same answer, from the bits of the heads, with no "
+                 "kernel of its own; `api.upward%d.check` checks that the two agree; " % _limbs + UPWARD_EXACT)),
+        "upward_rel_less_%d" % _limbs: page(
+            _family, "The relation less of IEEE 1788, round-up intervals of %s limbs"
+            % ("two" if _limbs == 2 else "four"),
+            form("ieee1788::less(X, Y)", _u, _u, result="bool", note=UPWARD_EXACT)),
+        "upward_rel_strict_less_%d" % _limbs: page(
+            _family, "The relation strictLess of IEEE 1788, round-up intervals of %s limbs"
+            % ("two" if _limbs == 2 else "four"),
+            form("ieee1788::strictLess(X, Y)", _u, _u, result="bool", note=UPWARD_EXACT)),
+    })
+del _limbs, _u, _table, _family, _of

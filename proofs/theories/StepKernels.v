@@ -19,11 +19,17 @@
      RN (x + 0), and then call add_1_1, add_2_2 or add_fast_2_2. A limb that is a number
      of the format passes unchanged (guard_real_any), so each statement is that of the
      addition. The entry step of the dot product of one limb, dot_entry_step_1, guards
-     both factors and is then dot_step_1, by the same argument. *)
+     both factors and is then dot_step_1, by the same argument.
+   - The steps of the sums of the magnitudes, sum_abs_entry_step_1 and
+     sum_abs_entry_step_2, guard the element, take its magnitude and add it with add_1_1
+     or add_2_2. The magnitude is exact: |x| is a number of the format when x is
+     (generic_format_abs), and abs_2 of a normalized pair is a normalized pair of value
+     |x0 + x1| (abs_2_correct, Sign.v). So each statement is that of the addition with the
+     operand |x|. *)
 From Stdlib Require Import Reals ZArith Lia Lra.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
-From Kairn Require Import Format Guard OneLimb Add22 AddFast22 Mul22 Ball2.
+From Kairn Require Import Format Guard OneLimb Add22 AddFast22 Mul22 Ball2 Sign.
 Open Scope R_scope.
 
 (** * dot_step_1 *)
@@ -149,4 +155,34 @@ rewrite (guard_real_any emin prec tie_even x0 F0), (guard_real_any emin prec tie
 assert (Nx : normalized_2 emin prec x0 x1) by (split; [exact F0 | split; [exact F1 | exact Hx]]).
 generalize (add_fast_2_2_correct emin prec Hp s0 s1 x0 x1 Ns Nx).
 destruct (add_fast_2_2 emin prec tie_even s0 s1 x0 x1) as [t0 t1]. intros H. exact H.
+Qed.
+
+(** * The entry steps of the sums of the magnitudes *)
+
+(* sum_abs_entry_step_1: the guard, then the magnitude, then add_1_1. The magnitude of a number
+   of the format is one (generic_format_abs), so the statement is that of add_1_1 with the
+   operand |x|. *)
+Theorem sum_abs_entry_step_1_correct : sum_abs_entry_step_1_spec.
+Proof.
+intros emin prec Hp s x Fs Fx t. unfold t, sum_abs_entry_step_1. clear t. cbv zeta.
+rewrite (guard_real_any emin prec tie_even x Fx).
+assert (Fa : fmt emin prec (Rabs x)) by (apply generic_format_abs; exact Fx).
+exact (add_1_1_correct emin prec Hp s (Rabs x) Fs Fa).
+Qed.
+
+(* sum_abs_entry_step_2: the guards, then abs_2, then add_2_2. abs_2 of a normalized pair is a
+   normalized pair of value |x0 + x1| (abs_2_correct, Sign.v), so the statement is that of
+   add_2_2 with that pair. *)
+Theorem sum_abs_entry_step_2_correct : sum_abs_entry_step_2_spec.
+Proof.
+intros emin prec Hp s0 s1 x0 x1 Ns Nx.
+assert (Hp1 : (1 <= prec)%Z) by lia.
+unfold sum_abs_entry_step_2. cbv zeta.
+pose proof Nx as [F0 [F1 _]].
+rewrite (guard_real_any emin prec tie_even x0 F0), (guard_real_any emin prec tie_even x1 F1).
+generalize (abs_2_correct emin prec Hp1 x0 x1 Nx).
+destruct (abs_2 x0 x1) as [a0 a1]. intros [Na Ea].
+generalize (add_2_2_correct emin prec Hp s0 s1 a0 a1 Ns Na).
+destruct (add_2_2 emin prec tie_even s0 s1 a0 a1) as [t0 t1]. intros [Nt Et].
+split. exact Nt. rewrite <- Ea. exact Et.
 Qed.

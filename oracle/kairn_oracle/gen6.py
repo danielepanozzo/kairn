@@ -17,6 +17,12 @@ Each kernel gets a family from its claims, chosen before the families of the ear
                limbs add_down_2_2 ... mul_dir_2_2, and mul_ext_2_2 in the extended domain)
     dirmul     bound and rounded with zero_factor (mul_dir_1): the strata of gen4's dirprod for
                finite operands, and its own for infinite and zero ones (never a NaN: not_nan)
+    ivnum      an interval_number entry (stage S1: the width, magnitude, mignitude of an interval)
+    ivcancel   an interval_cancel entry (stage S1: the cancellative subtraction)
+
+The ivop family also takes the sets of stage S1 (architecture.md, "Claims of the interval kernels
+of stage S1"): a function of a name (abs, the roundings to an integer), min and max of two names,
+and the square of a name, each with strata of its own.
 
 ball_narrow_2_1, an encloses of a ball of the extended domain, keeps the family of gen3.py.
 
@@ -53,6 +59,21 @@ extreme), read for its operands, and strata of its own, which come round twice p
     dirmul     gen4's aroundp, tiny, exactprod, beyond, and nonfinite (an infinite operand, the
                other finite, zero or infinite), zeroinf (a zero against an infinity), zerofactor
                (a zero against any number)
+
+and those of stage S1:
+
+    ivop       abs: special, point, straddle (an interval about 0, or with a bound 0); the
+               roundings to an integer: special, point, integers (bounds at, halfway between and
+               one step from integers, and beyond 2^p where every number is one); min, max:
+               special, point, and ivset's disjoint, touch, nested; the square: special, point,
+               straddle, threshold (a bound about the square root of the limit of bounded_when)
+               and aroundp (bounds about the square root of P, product_large true and false)
+    ivnum      special, point, step, straddle, top; for bounds of two limbs also beyond and
+               threshold (ivmid's)
+    ivcancel   special (each operand the empty set, a half-line, the whole line, ...), point,
+               nested (one inside the other, either way), band (operands of widths equal or a
+               few steps apart: xl - yl and xu - yu within a few ulps of each other, on either
+               side), top (a minuend about [-Omega, Omega]: an inner difference beyond Omega)
 
 Every case is checked against the requirements before it is written (valid6, written from the
 definitions), and the selftest checks that no stratum produces an invalid case.  The enumeration
@@ -96,9 +117,23 @@ STRATA_OWN = {
     ("ballbound", "two"): ("ballstates", "radii", "cross", "beyond", "exactend", "threshold",
                            "zeroend"),
 }
+# Stage S1 (architecture.md, "Claims of the interval kernels of stage S1"): a function of a set of
+# encloses_interval, ("ivop", the function) and ("ivop", "sqr") for X*X; interval_number (ivnum) and
+# interval_cancel (ivcancel).
+S1_INTEGERS = ("floor", "ceil", "trunc", "round_even", "round_away")
+STRATA_OWN.update({("ivop", "abs"): ("special", "point", "straddle"),
+                   ("ivop", "min"): ("special", "point", "disjoint", "touch", "nested"),
+                   ("ivop", "max"): ("special", "point", "disjoint", "touch", "nested"),
+                   ("ivop", "sqr"): ("special", "point", "straddle", "threshold", "aroundp"),
+                   ("ivnum", None): ("special", "point", "step", "straddle", "top"),
+                   ("ivnum", "two"): ("special", "point", "step", "straddle", "top", "beyond",
+                                      "threshold"),
+                   ("ivcancel", None): ("special", "point", "nested", "band", "top")})
+STRATA_OWN.update({("ivop", f): ("special", "point", "integers") for f in S1_INTEGERS})
 # The strata of the extended domain added to the outward family's for mul_ext_2_2.
 OUTWARD_EXTENDED = ("nonfinite", "zeroinf", "edge")
-FAMILIES = ("ivop", "ivset", "ivmake", "ivmid", "ballbound", "outward", "dirmul")
+FAMILIES = ("ivop", "ivset", "ivmake", "ivmid", "ballbound", "outward", "dirmul", "ivnum",
+            "ivcancel")
 
 
 def family_of(kernel):
@@ -108,6 +143,10 @@ def family_of(kernel):
         return "ivop"
     if "interval_set" in kinds:
         return "ivset"
+    if "interval_number" in kinds:
+        return "ivnum"
+    if "interval_cancel" in kinds:
+        return "ivcancel"
     if "makes_interval" in kinds or any(e.kind == "makes_ball" and getattr(e, "iv", False)
                                         for e in kernel.ensures):
         return "ivmake"
@@ -153,7 +192,11 @@ class Shape6:
             self.pairs = [e.intervals[n] for n in self.ivnames]
             t = e.set_tree
             op = "neg" if t[0] == "neg" else t[0]
-            if t[0] in ("+", "-", "*"):
+            if t[0] == "*" and t[1] == t[2]:
+                # Stage S1: the square of a name, one operand.
+                op = "sqr"
+                self.pairs = [e.intervals[t[1][1]]]
+            elif t[0] in ("+", "-", "*", "min", "max"):
                 # The interval names in the order of the set (x then y).
                 order = [t[1][1], t[2][1]] if t[1][0] == "name" and t[2][0] == "name" else None
                 if order:
@@ -164,6 +207,11 @@ class Shape6:
             e = next(e for e in kernel.ensures if e.kind == "interval_set")
             self.pairs = list(e.intervals.values())
             self.k = self.limbs[self.pairs[0][0]]
+        elif fam in ("ivnum", "ivcancel"):
+            e = next(e for e in kernel.ensures if e.kind in ("interval_number", "interval_cancel"))
+            self.pairs = list(e.intervals.values())
+            self.k = self.limbs[self.pairs[0][0]]
+            op = "two" if fam == "ivnum" and self.k == 2 else None
         elif fam == "ivmake":
             e = next(e for e in kernel.ensures if e.kind in ("makes_interval", "makes_ball"))
             self.given = (e.from_lower, e.from_upper)
@@ -413,6 +461,8 @@ def _ivop(fmt, sh, rng, stratum):
                 b = _number(fmt, rng, k, "overflow")
                 ivs[j] = _sorted2(a, b)
         return ivs
+    if stratum in ("threshold", "aroundp") and sh.op == "sqr":
+        return [_sqrt_interval(fmt, rng, sh, stratum)]
     if stratum == "special":
         ivs = [_special(fmt, rng, k) if rng.bits(1) else _interval(fmt, rng, k, "uniform")
                for _ in range(n)]
@@ -466,7 +516,147 @@ def _ivop(fmt, sh, rng, stratum):
         x = _sorted2(av, _number(fmt, rng, k, "underflow") if rng.bits(1) else list(av))
         y = _sorted2(bv, _number(fmt, rng, k, "underflow") if rng.bits(1) else list(bv))
         return [x, y]
+    if stratum == "straddle":
+        return [_straddle(fmt, rng, k) for _ in range(n)]
+    if stratum == "integers":
+        return [_sorted2(_integer_near(fmt, rng, k), _integer_near(fmt, rng, k)) for _ in range(n)]
+    if stratum in ("disjoint", "touch", "nested"):
+        return _ivset(fmt, sh, rng, stratum)
     raise G.GenError("unknown stratum %r" % stratum)
+
+
+# Stage S1: the strata of the functions of a set, of interval_number and of interval_cancel.
+
+def _straddle(fmt, rng, k):
+    """An interval about 0 (a negative and a positive bound), or with a bound 0, or one of a sign."""
+    a = _number(fmt, rng, k, ("uniform", "underflow", "extreme")[rng.below(3)])
+    b = _number(fmt, rng, k, ("uniform", "underflow", "extreme")[rng.below(3)])
+    a = a if a[0] <= 0 else [-t for t in a]
+    b = b if b[0] >= 0 else [-t for t in b]
+    j = rng.below(5)
+    if j == 0:
+        a = [0] * k
+    elif j == 1:
+        b = [0] * k
+    elif j == 2:
+        a = [-t for t in b] if rng.bits(1) else a
+    return _sorted2(a, b)
+
+
+def _integer_near(fmt, rng, k):
+    """A bound at an integer, halfway between two, or a step from one (a tail for two limbs), or a
+    number beyond 2^p, where every number is an integer."""
+    if rng.chance(1, 6):
+        return _number(fmt, rng, k, ("overflow", "extreme")[rng.below(2)])
+    e = rng.between(0, fmt.p + 1)
+    m = rng.between(0, 1 << e)
+    half = rng.bits(1)
+    # (2m + half) / 2 at the scale of fixed values (2^qmin).
+    v = ((2 * m + half) << (-fmt.qmin - 1)) if fmt.qmin < 0 else (2 * m + half) >> (fmt.qmin + 1)
+    v = rng.sign() * v
+    r = _from_value(fmt, k, v)
+    if r is None:
+        return _number(fmt, rng, k, "uniform")
+    if rng.chance(1, 3):
+        st = _step(fmt, k, r, rng.bits(1))
+        r = st or r
+    if k == 2 and r[1] == 0 and rng.bits(1) and r[0]:
+        t = G.tail_for(fmt, rng, r[0], ("near", "eta")[rng.below(2)])
+        cand = [r[0], t if rng.bits(1) else -t]
+        r = cand if F.normalized_limbs(fmt, cand) else r
+    return r
+
+
+def _isqrt_fixed(fmt, v):
+    """The fixed value nearest the square root of the fixed value v > 0 (sqrt(v 2^qmin) / 2^qmin)."""
+    import math
+    q = fmt.qmin
+    return max(math.isqrt(v << -q) if q <= 0 else math.isqrt(v >> q), 1)
+
+
+def _sqrt_interval(fmt, rng, sh, stratum):
+    """An interval whose bound of largest magnitude b has b^2 about the limit of bounded_when
+    (threshold) or about P = 2^(2p-1) eta, where product_large changes (aroundp): b one to three
+    steps away, of either sign, the other bound any number of smaller magnitude."""
+    k = sh.k
+    if stratum == "threshold":
+        kind, e = sh.bw[rng.below(len(sh.bw))] if sh.bw else ("omega", None)
+        T = _limit_fixed(fmt, kind, e)
+    else:
+        T = 1 << (2 * fmt.p - 1)
+    b = min(_near(fmt, rng, F.rn_fixed(fmt, _isqrt_fixed(fmt, T))), fmt.omega)
+    bv = _from_value(fmt, k, b) or _number(fmt, rng, k, "uniform")
+    if rng.bits(1):
+        bv = [-t for t in bv]
+    other = _number(fmt, rng, k, ("uniform", "underflow")[rng.below(2)])
+    if abs(_value(other)) > abs(_value(bv)):
+        other = [0] * k
+    if rng.bits(1):
+        other = [-t for t in other]
+    return _sorted2(bv, other)
+
+
+def _ivnum(fmt, sh, rng, stratum):
+    k = sh.k
+    if stratum == "straddle":
+        return [_straddle(fmt, rng, k)]
+    return _ivmid(fmt, sh, rng, stratum)
+
+
+def _ivcancel(fmt, sh, rng, stratum):
+    k = sh.k
+    if stratum in COMMON:
+        return [_interval(fmt, rng, k, stratum) for _ in range(2)]
+    if stratum == "special":
+        ivs = [_special(fmt, rng, k) if rng.bits(1) else _interval(fmt, rng, k, "uniform")
+               for _ in range(2)]
+        ivs[rng.below(2)] = _special(fmt, rng, k, SPECIALS[rng.below(4)])
+        return ivs
+    if stratum == "point":
+        x = _point(fmt, rng, k)
+        y = _point(fmt, rng, k) if rng.bits(1) else _interval(fmt, rng, k, "uniform")
+        return [x, y] if rng.bits(1) else [y, x]
+    if stratum == "nested":
+        a, b, c, d = sorted((_number(fmt, rng, k, "uniform") for _ in range(4)), key=_key)
+        return [(a, d), (b, c)] if rng.chance(2, 3) else [(b, c), (a, d)]
+    if stratum == "band":
+        return _band(fmt, rng)
+    if stratum == "top":
+        om = fmt.omega
+        if fmt.qmax > fmt.qmin and rng.bits(1):
+            # Widths near Omega whose roundings have the same leading number: X = [-(Omega - i u),
+            # -m u/2] and Y = [-(Omega - j u), -n u/2], u the unit in the last place of Omega's
+            # binade, so that the error of a width is reached through an intermediate sum at or
+            # beyond Omega + u/2 (TwoSum's s - a); mirrored half of the time. Every n has at most
+            # two significant bits, a number of every format of two bits or more.
+            h = 1 << (fmt.qmax - fmt.qmin - 1)
+            x = ([-(om - 2 * h * rng.below(3))], [-h * rng.below(4)])
+            y = ([-(om - 2 * h * rng.below(3))], [-h * (1, 2, 3, 4, 6)[rng.below(5)]])
+            if rng.bits(1):
+                x, y = ([-x[1][0]], [-x[0][0]]), ([-y[1][0]], [-y[0][0]])
+            return [x, y]
+        cands = [om, F.pred(fmt, om), abs(G2._top(fmt, rng))]
+        x = ([-cands[rng.below(3)]], [cands[rng.below(3)]])
+        y = _interval(fmt, rng, k, ("uniform", "overflow", "extreme")[rng.below(3)])
+        return [x, y]
+    raise G.GenError("unknown stratum %r" % stratum)
+
+
+def _band(fmt, rng):
+    """One-limb operands with yl = xl - s and yu = xu - s + j U: every number a multiple of a unit
+    U below 2^p U, s in the top binade of those multiples, so that xl - yl = s and xu - yu = s - jU
+    exactly, j from -3 to 3: the inner difference empty (j > 0) or not, within a few ulps."""
+    P = 1 << fmt.p
+    U = 1 << rng.between(0, max(fmt.qmax - fmt.qmin, 0))
+    ms = rng.between(P // 2, P - 1) * rng.sign()
+    lo_m, hi_m = -P + 1 - min(ms, 0), P - 1 - max(ms, 0)
+    yl = rng.between(lo_m, hi_m)
+    yu = rng.between(yl, hi_m)
+    j = rng.between(-3, 3)
+    yu2 = min(max(yu + j, yl), hi_m)
+    x = ([(yl + ms) * U], [(yu + ms) * U])
+    y = ([yl * U], [yu2 * U])
+    return [x, y]
 
 
 # ---------------------------------------------------------------------------
@@ -837,8 +1027,9 @@ def make_case(fmt, sh, rng, stratum):
     """Operand limbs {name: [fixed or non-finite, ...]} and the set of (name, limb) that are -0."""
     fam = sh.family
     vals = {}
-    if fam in ("ivop", "ivset", "ivmid"):
-        maker = {"ivop": _ivop, "ivset": _ivset, "ivmid": _ivmid}[fam]
+    if fam in ("ivop", "ivset", "ivmid", "ivnum", "ivcancel"):
+        maker = {"ivop": _ivop, "ivset": _ivset, "ivmid": _ivmid, "ivnum": _ivnum,
+                 "ivcancel": _ivcancel}[fam]
         ivs = maker(fmt, sh, rng, stratum)
         for (lo, hi), (L, U) in zip(sh.pairs, ivs):
             vals[lo], vals[hi] = list(L), list(U)

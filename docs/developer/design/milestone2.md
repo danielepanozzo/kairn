@@ -1974,7 +1974,9 @@ the *product of two BallVectors* (`centers:`, `count:`, `bound:`). In all, 44 lo
   one addition per limb. For one limb this is a real cost, and [question 19](#open-questions).
   *As built:* a fold that adds the elements of a supplied array is a fold of its own, named
   `_entry`, whose step guards (`sum_1_entry`, `sum_2_entry`, `sum_fast_2_entry`, `add_k_entry`,
-  `sub_k_entry`, `axpy_1_entry`, `axpy_2_entry`, `axpy_2_1_entry`), beside the form on stored
+  `sub_k_entry`, `axpy_1_entry`, `axpy_2_entry`, `axpy_2_1_entry`; and, added in stage S1 of
+  the operations of the reference library, `sum_abs_1_entry` and `sum_abs_2_entry`, the sums of
+  the magnitudes, which have no form on stored arrays), beside the form on stored
   arrays (for `axpy`, a supplied `x` and a stored `y`); `dot_k`, `scale_k`, `mul_pow2_map_k` and
   `conv_k` read supplied arrays, which they only multiply.
 
@@ -2113,6 +2115,8 @@ of `axpy` or `scale` is a `T`, and the operations of `T` for one limb.
 | `sum_1`, `sum_1_entry` | `add_1_1`, `sum_entry_step_1` | sequential, lanes | `fold_error`, $\varepsilon = \tfrac{u}{1+u}$, height $n - 1$ | 1 |
 | `sum_2`, `sum_2_entry` | `add_2_2`, `sum_entry_step_2` | sequential, lanes | `normalized`; `fold_error`, $\varepsilon = \tfrac{3u^2}{1-4u}$, height $n - 1$ | 3 |
 | `sum_fast_2`, `sum_fast_2_entry` | `add_fast_2_2`, `sum_fast_entry_step_2` | sequential, lanes | `normalized`; `fold_error`, $\varepsilon = 3u^2$, height $n - 1$ | 2 |
+| `sum_abs_1_entry` (S1) | `sum_abs_entry_step_1` | sequential, lanes | `fold_error` of `abs(x)`, $\varepsilon = \tfrac{u}{1+u}$, height $n - 1$ | 1 |
+| `sum_abs_2_entry` (S1) | `sum_abs_entry_step_2` | sequential, lanes | `normalized`; `fold_error` of `abs(x)`, $\varepsilon = \tfrac{3u^2}{1-4u}$, height $n - 1$ | 3 |
 | `dot_1` | `dot_step_1` | sequential, lanes | `fold_error`, heights $n$ and $n - 1$, $\tau = \tfrac12\eta$ | 1 |
 | `dot_2` | `dot_step_2` | sequential, lanes | `normalized`; `fold_error`, $4u^2$ and $\tau = \tfrac32\eta$ | 4 |
 | `add_1`, `add_1_entry`, `sub_1`, `sub_1_entry` | `add_1_1`, `sub_1_1` and their entry steps | sequential, lanes | `entries` | 1 |

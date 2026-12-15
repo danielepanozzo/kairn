@@ -16,6 +16,7 @@ $$p \approx a b.$$
 |---|---|---|---|
 | `a * b` | `Expansion<T, 1>`, `Expansion<T, 1>` | `Expansion<T, 1>` |  |
 | `a *= b` | `Expansion<T, 1>`, `Expansion<T, 1>` | `Expansion<T, 1>` |  |
+| `square(a)` | `Expansion<T, 1>` | `Expansion<T, 1>` | $a \cdot a$: both operands $a$ |
 | `a * b` | `Expansion<T, 1>`, `T` | `Expansion<T, 1>` | the limb is converted to `Expansion<T, 1>` first, exactly |
 | `a * b` | `T`, `Expansion<T, 1>` | `Expansion<T, 1>` | the limb is converted to `Expansion<T, 1>` first, exactly |
 | `ldexp(a, n)` | `Expansion<T, 1>`, `int` | `Expansion<T, 1>` | $b = 2^n$, for every `n`: when $2^n$ is not a number of `T`, two or three products by powers of two of `T`, of which only one rounds; that their composition gives $\mathrm{RN}(2^n a)$, the result of `std::ldexp`, is argued and tested but not machine-checked ([What holds today](../getting-started/guarantees.md#overflow-and-non-finite-values)) |

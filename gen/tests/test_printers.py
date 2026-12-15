@@ -143,10 +143,28 @@ BRANCHED.update(ball_hull_1=('qx', 'qy'), ball_intersection_1=('nx', 'ny', 'ob')
 # not selects of their own listings on one mask.
 BRANCHED.update(interval_mid_rad_2=('ne',), ball_to_interval_2=('ne',), ball_hull_2=('qx', 'qy'),
                 ball_intersection_2=('nx', 'ny'), ball_from_interval_1=('v',))
+# Stage S1: the interval kernels on the test of emptiness (ne); the magnitude and the mignitude then
+# on the comparison that picks their bound (c: |xl| < |xu|; p: 0 < xl), the width of two limbs on
+# finite bounds (fx) and a finite difference (fh); the cancellative subtraction on its condition (df).
+# The roundings of one limb return those of their bounds, and the tests and relations masks.
+BRANCHED.update({k: ('ne',) for k in ('interval_abs_1', 'interval_abs_2', 'interval_min_1', 'interval_min_2',
+                                      'interval_max_1', 'interval_max_2', 'interval_sqr_1', 'interval_sqr_2',
+                                      'interval_width_1', 'interval_floor_2', 'interval_ceil_2', 'interval_trunc_2',
+                                      'interval_round_even_2', 'interval_round_away_2')})
+BRANCHED.update(interval_magnitude_1=('ne', 'c'), interval_magnitude_2=('ne', 'c'), interval_mignitude_1=('ne', 'p'),
+                interval_mignitude_2=('ne', 'p'), interval_width_2=('ne', 'fx', 'fh'), interval_cancel_minus_1=('df',))
 # The constructors of a ball and of an interval of two limbs on the limbs of the program, each guarded
 # (rule R3): the listings of ball_make_2 and interval_make_2 written out on the guarded limbs, so
 # their fix-ups are behind the same branches (ok, f) and (v).
 BRANCHED.update(ball_make_2_entry=('ok', 'f'), interval_make_2_entry=('v',))
+# The exact operations: the roundings to an integer of one limb take the operand as it is when it is
+# at least 2^(p-1) in magnitude, an integer already (sm, the common case below it first), and those
+# of two limbs return the operand as it is when its leading limb is not finite (f). The minimum and
+# the maximum select on the order of their operands, which is data, not a fix-up.
+BRANCHED.update({f'{op}_1': ('sm',) for op in ('floor', 'ceil', 'trunc', 'round_even', 'round_away')})
+BRANCHED.update({f'{op}_2': ('f',) for op in ('floor', 'ceil', 'trunc', 'round_even', 'round_away')})
+# S1: the square of two limbs, whose fix-up is that of the full products (f).
+BRANCHED.update(sqr_2_full=('f',))
 
 
 class Cpp(unittest.TestCase):
@@ -274,6 +292,11 @@ class Cpp(unittest.TestCase):
     NOT_CONSTEXPR |= {'ball_hull_2', 'ball_intersection_2', 'ball_to_interval_2', 'interval_mid_rad_2', 'interval_to_ball_2'}
     # The experimental (UNVERIFIED) products of four limbs, with the fmas of their third level.
     NOT_CONSTEXPR |= {'mul_4_4', 'sqr_4'}
+    # S1: the square of two limbs and its full kernel: the fmas of mul_2_2, with no variant.
+    NOT_CONSTEXPR |= {'sqr_2', 'sqr_2_full'}
+    # Stage S1: the square of an interval, through the directed products of one limb (two_prod's
+    # fms) and mul_ext_2_2 of two, and the width of an interval of two limbs, through sub_up_2_2.
+    NOT_CONSTEXPR |= {'interval_sqr_1', 'interval_sqr_2', 'interval_width_2'}
     # The kernels whose only fused operations are prod, constexpr by the rule of the product
     # (milestone2.md, "The two executions of a product"); in Milestone 2 the ball made from an
     # interval, which halves its bounds and doubles the halves with prod.
@@ -295,9 +318,13 @@ class Cpp(unittest.TestCase):
     # of an interval of two limbs, whose midpoint halves the bounds by mul_pow2_2 (it does not compute
     # the radius of interval_mid_rad_2, whose add_ball_2_2 has an FMA).
     PRODUCT_RULE |= {'ball_from_interval_1', 'interval_split_2'}
+    # The roundings ties away from zero (the exact operations): the step 2e, an exact product.
+    PRODUCT_RULE |= {'round_away_1', 'round_away_2'}
     # The kernels that are ordinary inline functions, not forced inline (ordinary_inline:), and those
     # of more than two limbs, by the rule of Kernel.forced_inline: the experimental ones of four.
     ORDINARY_INLINE = {'interval_mul_2', 'add_4_4', 'sub_4_4', 'mul_4_4', 'sqr_4'}
+    # Stage S1: the roundings of an interval ties away from zero, round_away_1 and round_away_2 on its bounds.
+    PRODUCT_RULE |= {'interval_round_away_1', 'interval_round_away_2'}
 
     def test_constexpr(self):
         plain = {name for (name, _), f in self.fns.items() if not f['constexpr']}
@@ -826,11 +853,12 @@ class Rocq(unittest.TestCase):
         # 2 kernels; and p and e of two_prod_entry and r of mul_down_entry and mul_up_entry, 4 limbs in
         # 3 kernels (mul_2_1_entry is normalized); and b of acc_mul_entry_2, 1 limb in 1 kernel; and rz
         # of bv_scale_radius_entry_2, 1 limb in 1 kernel (dot_entry_step_2 and bv_scale_step_2 are
+        # normalized); and t of sum_abs_entry_step_1, 1 limb in 1 kernel (S1; sum_abs_entry_step_2 is
         # normalized).
         self.assertEqual(sum(uncovered[n] for n in self.ks),
-                         49 + 8 + 7 + 3 + 4 + 11 + 4 + 2 + 2 + 2 + 1 + 3 + 4 + 1 + 1)
+                         49 + 8 + 7 + 3 + 4 + 11 + 4 + 2 + 2 + 2 + 1 + 3 + 4 + 1 + 1 + 1)
         self.assertEqual(sum(1 for n in self.ks if uncovered[n]),
-                         38 + 6 + 7 + 3 + 3 + 8 + 4 + 2 + 2 + 2 + 1 + 2 + 3 + 1 + 1)
+                         38 + 6 + 7 + 3 + 3 + 8 + 4 + 2 + 2 + 2 + 1 + 2 + 3 + 1 + 1 + 1)
         s = self.statements
         # The constants of outward (Milestone 2) in the forms of Directed2.v's outward_rel and
         # outward_abs, / 2 and a tiny of add_2_2 that is 0, so that add_down_2_2_listing_correct has
@@ -1045,10 +1073,16 @@ class Rocq(unittest.TestCase):
     # bv_center_entry_2 and the fold bv_make_2_entry (the same rule): their models, statements and
     # audit lines added. Then the experimental kernels of four limbs, add_4_4, sub_4_4, mul_4_4 and
     # sqr_4 (UNVERIFIED): their models and statements added, Audit.v the same (it lists no
-    # unverified kernel).
-    DIGESTS = {'Model.v': 'd2737cbdfcb4db9c9b7106b3bfe03050dccbbad4d096b7260203b5faae6a96bd',
-               'Statements.v': '1651b6019eca510e80156f9dae3d59e177c1d2f8b55a7453af9ab4d90a232240',
-               'Audit.v': 'c9dc64fc88b4a6b20f4d297f8afd2dc1af4cf94882e1fb066658c98d586b5711'}
+    # unverified kernel). Then the steps of the sums of the magnitudes, sum_abs_entry_step_1 and
+    # sum_abs_entry_step_2, and the folds sum_abs_1_entry and sum_abs_2_entry (S1), proved: their
+    # models and statements added, and their audit lines (the kernels' and the folds'). Then sqr_2,
+    # the core of the square of two limbs (S1), proved: its model, statement and audit line added.
+    # Then the interval kernels of stage S1, of the IEEE model only, whose square calls mul_up_1:
+    # mul_up_1 is printed before mul_down_entry and mul_pow2_step_1 in the three files, which hold
+    # the same lines as before, in another order.
+    DIGESTS = {'Model.v': 'cd045b3e936957f41617acc9d6d93b7770b0a42b9c8e5a41e36907b02b8f71fa',
+               'Statements.v': '189984066772c9eb0c8191d1630d1cbb5c78f5279942367196e627787a73295d',
+               'Audit.v': 'abf2774ddf0631f2759189c8a39b6ac4535231f0abdd624cc8e8c434715f082f'}
 
 
     def test_the_non_finite_layer_leaves_the_real_model_as_it_was(self):
@@ -1089,8 +1123,10 @@ class Rocq(unittest.TestCase):
         # the four entry forms of the products with a real-model statement, two_prod_entry,
         # mul_down_entry, mul_up_entry and mul_2_1_entry; and acc_mul_entry_2; and scale_entry_step_2;
         # and dot_entry_step_2; and bv_scale_step_2 and bv_scale_radius_entry_2; and bv_center_entry_2;
-        # and the four experimental kernels of four limbs (UNVERIFIED).
-        self.assertEqual(len(finite), 60 + 9 + 15 + 3 + 8 + 8 + 4 + 3 + 2 + 3 + 1 + 2 + 4 + 1 + 1 + 1 + 2 + 1 + 4)
+        # and the four experimental kernels of four limbs (UNVERIFIED); and the two steps of the sums
+        # of the magnitudes, sum_abs_entry_step_1 and sum_abs_entry_step_2 (S1); and S1's sqr_2, the
+        # core of the square of two limbs.
+        self.assertEqual(len(finite), 60 + 9 + 15 + 3 + 8 + 8 + 4 + 3 + 2 + 3 + 1 + 2 + 4 + 1 + 1 + 1 + 2 + 1 + 4 + 2 + 1)
         self.assertTrue(any(k.extended for k in self.all.values() if k.real_model))
         for file, printer in printers.items():
             text = printer(self.all)

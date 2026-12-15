@@ -1,0 +1,25 @@
+# Whether an interval of the round-up interval is nonempty and bounded (IEEE 1788 isCommonInterval,
+# docs/developer/design/upward.md, "The exact operations of stage S1"): both lanes below +inf, false
+# for the empty set. Exact, in every rounding mode. Requires the rounding mode upward set by
+# kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math,
+# MSVC /fp:strict).
+kernel:        upward_common_1
+rounding:      upward
+input:         pair stored x = xu xn
+output:        mask m
+requires:      upward xu xn
+ensures:       certain m common x x=xu,xn exact
+min_precision: 1
+source:        each lane compared with +inf (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardOrder.v upward_common_1_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+
+hu = lt(xu, const inf)
+hn = lt(xn, const inf)
+m  = and(hu, hn)

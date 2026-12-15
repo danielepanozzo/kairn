@@ -12,7 +12,7 @@
 /// register where Packed has more than one lane and the sequential order where it has one; with
 /// kairn::sequential, in the sequential order, in every build. The tag is the first argument of every
 /// function that takes it, as the execution policies of the standard library are: of an operation
-/// of BallVector (ball_vector.hpp) and of sum, sum_fast and dot (batch.hpp). What
+/// of BallVector (ball_vector.hpp) and of sum, sum_fast, sum_abs, dot and sum_square (batch.hpp). What
 /// each function states holds in both orders: its statements are proved for the sequential order
 /// and for the lane order of every W. Where the two orders can give other bits, each function says
 /// so.
@@ -27,7 +27,7 @@ struct Sequential {
 };
 
 /// The sequential order: as the first argument of an operation of BallVector,
-/// `kairn::add(kairn::sequential, x, y, z)`, and of sum, sum_fast and dot,
+/// `kairn::add(kairn::sequential, x, y, z)`, and of sum, sum_fast, sum_abs, dot and sum_square,
 /// `kairn::sum(kairn::sequential, x)`, it asks for the elements one after the other, in every build,
 /// where the function without it computes in the fast order of the translation unit (the lane order
 /// of Packed's register, or the sequential order where Packed has one lane).

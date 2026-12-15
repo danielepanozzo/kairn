@@ -8,7 +8,10 @@ has, before the families of the earlier waves:
              of a fold, any limbs
 
 The steps of the sums of supplied arrays (sum_entry_step_k, sum_fast_entry_step_2) claim what
-add_1_1, add_2_2 and add_fast_2_2 claim, and keep the families those kernels have.  Each family
+add_1_1, add_2_2 and add_fast_2_2 claim, and keep the families those kernels have.  The steps of
+the sums of the magnitudes (sum_abs_entry_step_k, value s + abs(x)) have no family here either:
+the second wave's family of a value it does not otherwise read (gen2.py, unary) writes their
+operands, as it writes add_1_1's.  Each family
 has the strata every family has (uniform, underflow, overflow, zero, pow2, extreme), read for its
 shape, and strata of its own, which come round two or three times per cycle:
 
@@ -452,4 +455,6 @@ def valid5(fmt, kernel, vals):
 
 
 def format_ok(fmt, prop):
+    if prop == "wide":
+        return fmt.qmax > fmt.p
     return prop != "half" or fmt.qmin <= -1

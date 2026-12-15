@@ -226,10 +226,14 @@ def header_operations(root, known, headers=HEADERS):
                 operands = tuple(param_type(p, context) for p in split_params(t.group(2)))
                 found.append((where, ("op", "%s::%s" % (context, t.group(1)), operands), names))
                 continue
-            f = re.search(r"(operator(?:\+=|-=|\*=|==|!=|<=|>=|[-+*<>])|\b[A-Za-z_]\w*)\(([^)]*)\)", s)
+            # A name in parentheses, (min)(x, y), is one a platform's macro of that name leaves alone;
+            # declared with a trailing return type, auto(min)(x, y) -> T, the form Doxygen reads.
+            s = re.sub(r"\bauto\s*(?=\([A-Za-z_]\w*\)\()", "", s)
+            f = re.search(r"(operator(?:<=>|\+=|-=|\*=|==|!=|<=|>=|[-+*<>])|\b[A-Za-z_]\w*|\([A-Za-z_]\w*\))"
+                          r"\(([^)]*)\)", s)
             if not f:
                 raise AssertionError("%s: cannot read the declaration %r" % (where, s))
-            name = f.group(1)
+            name = f.group(1).strip("()") if f.group(1).startswith("(") else f.group(1)
             if context and name == context.split("<")[0].split("::")[-1]:
                 name = context                                   # a constructor
             elif not context:
@@ -277,7 +281,7 @@ def header_kernel_uses(root, known):
 
 def form_key(f):
     code = f["code"]
-    m = re.fullmatch(r"(\w+) (\+=|-=|\*=|==|!=|<=|>=|[-+*<>]) (\w+)", code)
+    m = re.fullmatch(r"(\w+) (<=>|\+=|-=|\*=|==|!=|<=|>=|[-+*<>]) (\w+)", code)
     if m:
         return ("op", "operator" + m.group(2), tuple(f["operands"]))
     m = re.fullmatch(r"-(\w+)", code)
@@ -461,7 +465,8 @@ class Upward2Table(unittest.TestCase):
 
     def test_the_table_and_the_claims_have_the_same_kernels(self):
         self.assertEqual(sorted(self.ops.UPWARD2_KERNELS), sorted(self.claims))
-        self.assertEqual(len(self.claims), 21)
+        # 21, and the six exact operations of stage S1.
+        self.assertEqual(len(self.claims), 27)
         self.assertFalse(set(self.ops.UPWARD2_KERNELS) & set(self.ops.KERNELS))
 
     def test_every_form_can_be_read(self):
@@ -526,7 +531,8 @@ class Upward4Table(unittest.TestCase):
 
     def test_the_table_and_the_claims_have_the_same_kernels(self):
         self.assertEqual(sorted(self.ops.UPWARD4_KERNELS), sorted(self.claims))
-        self.assertEqual(len(self.claims), 21)
+        # 21, and the six exact operations of stage S1.
+        self.assertEqual(len(self.claims), 27)
         self.assertFalse(set(self.ops.UPWARD4_KERNELS) & (set(self.ops.KERNELS) | set(self.ops.UPWARD2_KERNELS)))
 
     def test_every_form_can_be_read(self):
@@ -1169,7 +1175,8 @@ class Tool(unittest.TestCase):
         files = reference.plan(self.copy.root)
         index = files["docs/reference/index.md"]
         self.assertIn("## The round-up interval of two limbs\n", index)
-        self.assertIn("The round-up interval of two limbs has 21 kernels more, with claims of their own "
+        # 27 since stage S1: 21, and the six exact operations.
+        self.assertIn("The round-up interval of two limbs has 27 kernels more, with claims of their own "
                       "(`gen/claims_upward2.json`): all proved.", index)
         self.assertIn("| `sqr(X)` | `upward::Interval<double, 2>` |", index)
         self.assertIn("          - The square of a round-up interval of two limbs: reference/upward_sqr_2.md",
@@ -1185,9 +1192,11 @@ class Tool(unittest.TestCase):
                       "which the generator prints from these claims into", page)
         self.assertNotIn("## Axioms", page)
         index = self.page("index")
-        self.assertIn("20 proved and 1 **UNVERIFIED**: [`upward_neg_2`](upward_neg_2.md)", index)
+        # 26 since stage S1: 27 kernels, one changed.
+        self.assertIn("26 proved and 1 **UNVERIFIED**: [`upward_neg_2`](upward_neg_2.md)", index)
         self.assertIn("| [`upward_neg_2`](upward_neg_2.md) **UNVERIFIED** |", index)
-        self.assertIn("need the marker `kairn::unverified` on an operand: those of [`upward_neg_2`]", index)
+        self.assertRegex(index, r"need the marker `kairn::unverified` on an operand: those of "
+                                r"[^\n]*\[`upward_neg_2`\]")
         # Proved: the theorem must be in its file and printed by an audit file.
         self.change2("upward_neg_2", lambda k: k.update(status="proved", ieee_status="proved", ieee_theorem={
             "file": "proofs/theories/IeeeUpward2Sum.v", "name": "upward_neg_2_other"}))
@@ -1258,8 +1267,9 @@ class Tool(unittest.TestCase):
         ops = reference.load_operations(self.copy.root)
         with open(self.copy.path(reference.UPWARD4_CLAIMS), encoding="utf-8") as f:
             claims = {k["name"]: k for k in json.load(f)["kernels"]}
-        # A page per kernel, each proved, of the family of four limbs, and in the nav.
-        self.assertEqual(len(claims), 21)
+        # A page per kernel, each proved, of the family of four limbs, and in the nav: 21, and the six
+        # exact operations of stage S1.
+        self.assertEqual(len(claims), 27)
         nav = files["mkdocs.yml"].split("\n")
         for name in claims:
             page = files["docs/reference/%s.md" % name]
@@ -1321,7 +1331,8 @@ class Tool(unittest.TestCase):
                       files["docs/reference/upward_make_4.md"])
         # The index: its count, its group, and the nav.
         index = files["docs/reference/index.md"]
-        self.assertIn("The round-up interval of four limbs has 21 kernels more, with claims of their own "
+        # 27 since stage S1.
+        self.assertIn("The round-up interval of four limbs has 27 kernels more, with claims of their own "
                       "(`gen/claims_upward4.json`): all proved.", index)
         self.assertIn("## The round-up interval of four limbs\n", index)
         self.assertIn("| `sqr(X)` | `upward::Interval<double, 4>` |", index)
@@ -1337,11 +1348,14 @@ class Tool(unittest.TestCase):
         self.assertIn("Stated for every binary format with a precision of at least 4 bits", page)
         self.assertNotIn("## Axioms", page)
         index = self.page("index")
-        self.assertIn("The round-up interval of two limbs has 21 kernels more, with claims of their own "
+        # 27 since stage S1: 21, and the six exact operations.
+        self.assertIn("The round-up interval of two limbs has 27 kernels more, with claims of their own "
                       "(`gen/claims_upward2.json`): all proved.", index)
-        self.assertIn("20 proved and 1 **UNVERIFIED**: [`upward_sqr_4`](upward_sqr_4.md)", index)
+        # 26 since stage S1: 27 kernels, one changed.
+        self.assertIn("26 proved and 1 **UNVERIFIED**: [`upward_sqr_4`](upward_sqr_4.md)", index)
         self.assertIn("| [`upward_sqr_4`](upward_sqr_4.md) **UNVERIFIED** |", index)
-        self.assertIn("need the marker `kairn::unverified` on an operand: those of [`upward_sqr_4`]", index)
+        self.assertRegex(index, r"need the marker `kairn::unverified` on an operand: those of "
+                                r"[^\n]*\[`upward_sqr_4`\]")
         # A minimum precision above 1 needs what is measured below it, and only there.
         self.change4("upward_sqr_4", lambda k: k.update(status="proved", ieee_status="proved"))
         self.change4("upward_add_4", lambda k: k.update(min_precision=3))

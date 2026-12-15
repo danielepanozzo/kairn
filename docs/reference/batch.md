@@ -1,7 +1,7 @@
 # Functions on arrays
 
-`kairn/batch.hpp` has the sum and the dot product of arrays of numbers of $k$ limbs, the maps
-that write an array element by element, the coefficients of the product of two polynomials, and
+`kairn/batch.hpp` has the sum, the sum of the magnitudes, the sum of the squares and the dot
+product of arrays of numbers of $k$ limbs, the maps that write an array element by element, the coefficients of the product of two polynomials, and
 an upper bound of the largest magnitude of an array, for `T` `float` or `double` and $k$ 1 or 2.
 Each function checks what the debug build checks and calls one loop of the generated headers: a
 *fold* of the generator ([Folds](../developer/architecture.md#folds),
@@ -15,6 +15,8 @@ header adds no arithmetic of its own. `kairn/kairn.hpp` does not include it.
 // x, y: views of k arrays of limbs, kairn::SoAView<const T, k> (or of T); z: a view of T, written.
 Reduction<Expansion<T, k>> sum(x);       sum(kairn::sequential, x);
 Reduction<Expansion<T, k>> sum_fast(x);  sum_fast(kairn::sequential, x);
+Reduction<Expansion<T, k>> sum_abs(x);   sum_abs(kairn::sequential, x);     // sum of |x_i|
+Reduction<Expansion<T, k>> sum_square(x); sum_square(kairn::sequential, x); // dot(x, x)
 Reduction<Expansion<T, k>> dot(x, y);    dot(kairn::sequential, x, y);
 bool add(x, y, z);                       // z = x + y, element by element
 bool sub(x, y, z);                       // z = x - y
@@ -48,7 +50,8 @@ function and pass it straight in; a compiler that inlines the loop could then fu
 into the loop's first addition, and the sum would not be that of the numbers in the array
 ([rule R3](../developer/architecture.md#the-kernel-ir)). So every function calls the loop on
 *supplied* arrays: the sums and the maps that add an element are the loops named `_entry`, whose
-steps pass each limb they add through the guard $a + 0$ first. A product is fused only into an
+steps pass each limb they add through the guard $a + 0$ first (`sum_abs` too, before it takes the
+magnitude: loops `sum_abs_1_entry`, `sum_abs_2_entry`). A product is fused only into an
 addition, but a fused multiply-add becomes one where the compiler sees the *other* factor to be 1:
 when one array of a dot product of one limb holds ones filled in the same function, Clang 18 on
 x86-64 and Apple clang 21 with `-ffp-contract=fast` remove the multiplication, `fma(x, 1, s)`
@@ -67,7 +70,8 @@ dot product of one limb with a factor 1; with it, no form differs (`api.boundary
 
 ## The order of a sum
 
-The result of `sum`, `sum_fast` and `dot` depends on the order of their additions. One theorem
+The result of `sum`, `sum_fast`, `sum_abs`, `sum_square` and `dot` depends on the order of their
+additions. One theorem
 bounds every order by the same expression of the length
 ([Summation over any tree](../developer/design/milestone2.md#summation-over-any-tree)), so their
 statement is the same in the two orders the loops are emitted in:
@@ -107,6 +111,16 @@ $(n-1)e < 1$. No underflow term. **`sum_fast(x)`**: the same with the fast addit
 (loop `sum_fast_2_entry`, step [`sum_fast_entry_step_2`](sum_fast_entry_step_2.md)), $e = 3u^2$,
 which is below the $e$ of `sum`; for one limb it is `sum`.
 
+**`sum_abs(x)`** (loops `sum_abs_1_entry`, `sum_abs_2_entry`; step
+[`sum_abs_entry_step_1`](sum_abs_entry_step_1.md), [`sum_abs_entry_step_2`](sum_abs_entry_step_2.md):
+the magnitude of the guarded element, exact, then the addition of `sum`). The statement of `sum`
+on the magnitudes $\lvert x_i\rvert$: when `finite`, `value` is finite, normalized for two limbs, and
+
+$$\Bigl\lvert \mathit{value} - \sum_i \lvert x_i\rvert\Bigr\rvert \le \bigl((1 + e)^{n-1} - 1\bigr)\sum_i\lvert x_i\rvert,$$
+
+the same $e$ as `sum`; the sum of the magnitudes being the exact result itself, the bound is
+relative to it. No underflow term. The sum of no element is $+0$.
+
 **`dot(x, y)`** (loops `dot_1_entry`, `dot_2_entry`; step [`dot_entry_step_1`](dot_entry_step_1.md),
 one fused multiply-add $s \leftarrow \mathrm{RN}(x_i y_i + s)$ of the guarded elements, and
 [`dot_entry_step_2`](dot_entry_step_2.md), the product and the sum of the guarded elements). When
@@ -116,6 +130,13 @@ one fused multiply-add $s \leftarrow \mathrm{RN}(x_i y_i + s)$ of the guarded el
   + (1+e)^{n-1}\,n\,\tfrac12\eta$, $e = u/(1+u)$;
 - two limbs: $\lvert\mathit{value} - \sum x_i y_i\rvert \le ((1+4u^2)(1+e)^{n-1} - 1)\sum\lvert x_i
   y_i\rvert + (1+e)^{n-1}\,n\,\tfrac32\eta$, $e = 3u^2/(1-4u)$.
+
+**`sum_square(x)`** is `dot(x, x)`: the same loop (`dot_1_entry`, `dot_2_entry`) with `x` as both
+factors, and so the statement of `dot` with $y = x$, $\sum x_i y_i = \sum_i x_i^2 = \sum_i\lvert x_i
+y_i\rvert$: a relative bound on the sum of the squares, plus the same absolute term
+$(1+e)^{n-1}\,n\,\tau$ ($\tau = \tfrac12\eta$ for one limb, $\tfrac32\eta$ for two), which comes from
+the squares that fall below the smallest normal number. Its checks are those of `dot`, whose
+messages name `dot`.
 
 **The maps** claim, of every element written that is finite, what their step claims of one
 element: `add` and `sub` (steps [`add_entry_step_1`](add_entry_step_1.md),
@@ -173,11 +194,15 @@ of the elements (for two limbs $x_{i,0} + x_{i,1}$):
   `b.tiny` is 0. $b.\mathit{unit} \ge \gamma_{n-1}(e)$. The same bound holds for any sum of $n$
   numbers made by $n - 1$ additions of Kairn of `X` in any tree, and `sum_height(h)` for a tree of
   height $h$, $\gamma_h(e)$;
+- `r = kairn::sum_abs(x)`, in either order, with `b = traits<X>::sum(n)`:
+  $\lvert r.\mathit{value} - \sum_i \lvert x_i\rvert\rvert \le b.\mathit{unit}\,\sum_i \lvert x_i\rvert$
+  (`FoldGuarantee.v`, `sum_abs_1_entry_seq_bound` to `sum_abs_2_entry_lanes_bound`);
 - `r = kairn::dot(x, y)`, in either order, with `b = traits<X>::dot(n)`:
   $\lvert r.\mathit{value} - \sum_i x_i y_i\rvert \le b.\mathit{unit}\,\sum_i \lvert x_i y_i\rvert +
   b.\mathit{tiny}$, where $b.\mathit{unit} \ge \gamma_n(e_\times)$ ($e_\times = u/(1+u)$ for one
   limb, $4u^2$ for two) and $b.\mathit{tiny} \ge n\,\tau\,(1 + b.\mathit{unit})$ ($\tau =
   \tfrac12\eta$, $\tfrac32\eta$): the two terms dominate those of the statement of `dot`;
+  `kairn::sum_square(x)` the same with $y = x$;
 - `kairn::conv(x, y, z)`: every coefficient, with `b = traits<X>::dot(min(x.size(), y.size()))`
   and the sum over its own terms;
 - `kairn::axpy(a, x, y, z)`: every element, with `traits<X>::axpy_limb` (or `axpy` for a two-limb
@@ -230,7 +255,7 @@ limb, or the same with `y`): in place, since every element is read whole before 
 and nothing else reads it. `axpy(a, x, y, y)` is $y \leftarrow a x + y$. Otherwise the array
 written overlaps no array read, and its limb arrays overlap each other nowhere; a partial overlap
 is not supported. The coefficients `conv` writes overlap neither polynomial. The arrays read may
-be the same: `add(x, x, z)`.
+be the same: `add(x, x, z)`, and `dot(x, x)`, which is `sum_square(x)`.
 
 ## Checks
 
@@ -287,6 +312,9 @@ form. None is `constexpr`: the loops are not.
   it. `axpy(a, x, y, z)` with `y` zero computes it, with the bound of `axpy`.
 - The loops on *stored* arrays (`sum_1`, `sum_2`, `sum_fast_2`, `add_k`, `sub_k`, `axpy_k`), for a
   container whose elements only Kairn writes: no container of the library is such.
+- A loop of its own for `sum_square`: it would square each element as `dot` multiplies two, and
+  keep the same absolute term from the squares below the smallest normal number; `dot(x, x)`
+  states the same.
 - An order of a given number of lanes other than the build's: `kairn::gen::F_lanes(..., W)` of
   the generated header computes it, and is not a public function.
 - Allocation of the result: the program gives every array, the one written included.

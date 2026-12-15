@@ -15,7 +15,9 @@
 
        fold                               bound kernel   count        precision
        sum_1, sum_1_entry                 bound_sum_1    m >= n - 1   p >= 1
+       sum_abs_1_entry                    bound_sum_1    m >= n - 1   p >= 1
        sum_2, sum_2_entry                 bound_sum_2    m >= n - 1   p >= 3
+       sum_abs_2_entry                    bound_sum_2    m >= n - 1   p >= 3
        sum_fast_2, sum_fast_2_entry       bound_sum_2    m >= n - 1   p >= 3
        dot_1, dot_1_entry                 bound_dot_1    m >= n       p >= 1
        dot_2, dot_2_entry                 bound_dot_2    m >= n       p >= 4
@@ -34,6 +36,9 @@
    g >= m eps / (1 - m eps) (BoundKernels.v). Between them:
        (1 + eps)^h - 1 <= h eps / (1 - h eps)        for h eps < 1 (pow_minus_1_le_gamma)
                        <= m eps / (1 - m eps)        for h <= m, m eps < 1 (gamma_le_real).
+   - sum_abs_1_entry and sum_abs_2_entry are the sums of the magnitudes |v_i|, with the
+     relative errors of sum_1_entry and sum_2_entry (FoldSums.v): the same bound kernels
+     bound them, with |v_i| in place of v_i (and sum ||v_i|| = sum |v_i|).
    - sum_fast_2 adds with add_fast_2_2, whose relative error 3 u^2 is below the
      3 u^2 / (1 - 4 u) of add_2_2 that bound_sum_2 is computed for (eps_fast_le), so the
      bound of the accurate sum covers it. Its own fold is proved from precision 2; the
@@ -310,6 +315,41 @@ split. exact Fs.
 exact (sum_1_use emin prec Hp Hh m g _ _ _ Fm Hm Hn Hb (sumabs_ge_0 xs) Es).
 Qed.
 
+(* The sum of the magnitudes, one limb: the bound of sum_1_entry, on the magnitudes. *)
+Theorem sum_abs_1_entry_seq_bound :
+  forall emin prec : Z, (1 <= prec)%Z -> eta emin <= / 2 ->
+  forall (xs : list R) (m g : R),
+  Forall (fun x => fmt emin prec x) xs ->
+  fmt emin prec m -> (m = 0 \/ 1 <= m) -> INR (length xs - 1) <= m ->
+  bound_sum_1 emin prec tie_even m = (g, true) ->
+  let s := FoldModel.sum_abs_1_entry_seq emin prec tie_even xs in
+  fmt emin prec s /\
+  Rabs (s - sumR (map (fun x => Rabs x) xs)) <= g * sumabs (map (fun x => Rabs x) xs).
+Proof.
+intros emin prec Hp Hh xs m g Hv Fm Hm Hn Hb s. unfold s. clear s.
+pose proof (sum_abs_1_entry_seq_correct emin prec Hp xs Hv) as K. cbv zeta in K.
+destruct K as [Fs Es].
+split. exact Fs.
+exact (sum_1_use emin prec Hp Hh m g _ _ _ Fm Hm Hn Hb (sumabs_ge_0 _) Es).
+Qed.
+
+Theorem sum_abs_1_entry_lanes_bound :
+  forall emin prec : Z, (1 <= prec)%Z -> eta emin <= / 2 ->
+  forall (W : nat) (xs : list R) (m g : R),
+  Forall (fun x => fmt emin prec x) xs ->
+  fmt emin prec m -> (m = 0 \/ 1 <= m) -> INR (length xs - 1) <= m ->
+  bound_sum_1 emin prec tie_even m = (g, true) ->
+  let s := FoldModel.sum_abs_1_entry_lanes emin prec tie_even W xs in
+  fmt emin prec s /\
+  Rabs (s - sumR (map (fun x => Rabs x) xs)) <= g * sumabs (map (fun x => Rabs x) xs).
+Proof.
+intros emin prec Hp Hh W xs m g Hv Fm Hm Hn Hb s. unfold s. clear s.
+pose proof (sum_abs_1_entry_lanes_correct emin prec Hp W xs Hv) as K. cbv zeta in K.
+destruct K as [Fs Es].
+split. exact Fs.
+exact (sum_1_use emin prec Hp Hh m g _ _ _ Fm Hm Hn Hb (sumabs_ge_0 _) Es).
+Qed.
+
 (** * Two limbs: the sums *)
 
 Theorem sum_2_seq_bound :
@@ -379,6 +419,43 @@ Theorem sum_2_entry_lanes_bound :
 Proof.
 intros emin prec Hp Hh W xs m g Hv Fm Hm Hn Hb s. unfold s. clear s.
 pose proof (sum_2_entry_lanes_correct emin prec Hp W xs Hv) as K. cbv zeta in K.
+destruct K as [Ns Es].
+split. exact Ns.
+exact (sum_2_use emin prec Hp Hh m g _ _ _ Fm Hm Hn Hb (sumabs_ge_0 _) Es).
+Qed.
+
+(* The sum of the magnitudes, two limbs: the bound of sum_2_entry, on the magnitudes. *)
+Theorem sum_abs_2_entry_seq_bound :
+  forall emin prec : Z, (3 <= prec)%Z -> eta emin <= / 2 ->
+  forall (xs : list (R * R)) (m g : R),
+  Forall (fun x => normalized_2 emin prec (fst x) (snd x)) xs ->
+  fmt emin prec m -> (m = 0 \/ 1 <= m) -> INR (length xs - 1) <= m ->
+  bound_sum_2 emin prec tie_even m = (g, true) ->
+  let s := FoldModel.sum_abs_2_entry_seq emin prec tie_even xs in
+  normalized_2 emin prec (fst s) (snd s) /\
+  Rabs ((fst s + snd s) - sumR (map (fun x => Rabs (fst x + snd x)) xs)) <=
+    g * sumabs (map (fun x => Rabs (fst x + snd x)) xs).
+Proof.
+intros emin prec Hp Hh xs m g Hv Fm Hm Hn Hb s. unfold s. clear s.
+pose proof (sum_abs_2_entry_seq_correct emin prec Hp xs Hv) as K. cbv zeta in K.
+destruct K as [Ns Es].
+split. exact Ns.
+exact (sum_2_use emin prec Hp Hh m g _ _ _ Fm Hm Hn Hb (sumabs_ge_0 _) Es).
+Qed.
+
+Theorem sum_abs_2_entry_lanes_bound :
+  forall emin prec : Z, (3 <= prec)%Z -> eta emin <= / 2 ->
+  forall (W : nat) (xs : list (R * R)) (m g : R),
+  Forall (fun x => normalized_2 emin prec (fst x) (snd x)) xs ->
+  fmt emin prec m -> (m = 0 \/ 1 <= m) -> INR (length xs - 1) <= m ->
+  bound_sum_2 emin prec tie_even m = (g, true) ->
+  let s := FoldModel.sum_abs_2_entry_lanes emin prec tie_even W xs in
+  normalized_2 emin prec (fst s) (snd s) /\
+  Rabs ((fst s + snd s) - sumR (map (fun x => Rabs (fst x + snd x)) xs)) <=
+    g * sumabs (map (fun x => Rabs (fst x + snd x)) xs).
+Proof.
+intros emin prec Hp Hh W xs m g Hv Fm Hm Hn Hb s. unfold s. clear s.
+pose proof (sum_abs_2_entry_lanes_correct emin prec Hp W xs Hv) as K. cbv zeta in K.
 destruct K as [Ns Es].
 split. exact Ns.
 exact (sum_2_use emin prec Hp Hh m g _ _ _ Fm Hm Hn Hb (sumabs_ge_0 _) Es).

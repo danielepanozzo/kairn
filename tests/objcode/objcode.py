@@ -834,7 +834,11 @@ def control_counts(tools, workdir, expected, limb_types, folds=None):
 # Apple clang 21, GCC 13 and GCC 16 packing none). Clang 18 on x86-64 also packs two independent
 # FMAs of the experimental four-limb product mul_4_4 into one vfmadd231pd, for double only
 # (VECTORIZED_SCALAR_DOUBLE; measured when the kernel was added, Apple clang 21 and GCC 13 packing
-# none). An entry
+# none). With stage S1, Apple clang 21 packs the two independent products of the ties away from
+# zero of the two bounds in the roundings of an interval, interval_round_away_1 and
+# interval_round_away_2 (measured on the Mac when they were added), and Clang 18 on x86-64 packs
+# the same two kernels and the two independent products of the square of an interval of one limb,
+# interval_sqr_1 (measured on the Linux machine when they were added; GCC 13 packs none). An entry
 # that stops holding, a compiler that stops packing or another that starts, fails the control: the
 # table is what we know, not what we expect. It is what we know of the VERSIONS measured: of
 # another version, or of a compiler never measured (clang-cl, Clang on AArch64), the control
@@ -845,9 +849,11 @@ RECORDED_VERSIONS = {'clang x86-64': (18,), 'apple clang aarch64': (21,), 'gcc':
 VECTORIZED_SCALAR = {'clang x86-64': ('acc_mul_1', 'acc_mul_entry_1', 'ball_from_interval_2', 'interval_add_2',
                                       'interval_mul_1', 'interval_sub_2', 'ball_to_interval_2', 'ball_hull_2',
                                       'ball_intersection_2', 'interval_mid_rad_2', 'interval_to_ball_2', 'ball_split_1',
-                                      'ball_split_2'),
+                                      'ball_split_2', 'interval_round_away_1', 'interval_round_away_2',
+                                      'interval_sqr_1'),
                      'apple clang aarch64': ('interval_add_2', 'interval_sub_2', 'ball_to_interval_2', 'ball_hull_2',
-                                             'ball_intersection_2', 'interval_mid_rad_2', 'interval_to_ball_2')}
+                                             'ball_intersection_2', 'interval_mid_rad_2', 'interval_to_ball_2',
+                                             'interval_round_away_1', 'interval_round_away_2')}
 VECTORIZED_SCALAR_DOUBLE = {'clang x86-64': ('mul_4_4',)}
 
 

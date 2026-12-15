@@ -17,6 +17,7 @@ A number of several limbs stands for their exact sum: $x_l = x_{l0} + x_{l1}$, $
 | Form | Operands | Result | Note |
 |---|---|---|---|
 | `X.is_empty()` | `Interval<T, 2>` | `bool` | `constexpr`; does not round |
+| `ieee1788::isEmpty(X)` | `Interval<T, 2>` | `bool` | the standard's name of `X.is_empty()`; `constexpr`; does not round |
 
 `T` is `float` or `double`; the operations are in namespace `kairn`, header `kairn/kairn.hpp`. The operators and functions also accept the marker `kairn::unverified` on an operand, which they need while the kernel is UNVERIFIED.
 

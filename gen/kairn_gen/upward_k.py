@@ -1044,6 +1044,113 @@ def kernel_zero(o):
     return [o.and_(a, b, dst='m')]
 
 
+# Stage S1 (docs/developer/design/upward-multi.md, "The exact operations of stage S1"): the
+# operations of IEEE 1788 that select or compare bounds of the same side. Two canonical bounds compare
+# as the lexicographic order of their limbs (the probe's lexlt_iff), a lower bound through its negation
+# (the registers (u_i, -n_i), rule P2); a bound is selected whole.
+
+def lexless(o, a, b, strict=True):
+    """a < b (strict) or a <= b in the lexicographic order of two lists of limbs, by IEEE comparisons:
+    lt at the first limb where they differ, the last limb compared by lt or le. A pair when the limbs
+    are pairs: each lane its own comparison."""
+    last = len(a) - 1
+    o.comment('the lexicographic order: a below b at the first limb where they differ' +
+              ('' if strict else ', or equal'))
+    lt = [o.lt(a[i], b[i]) for i in range(last)] + [(o.lt if strict else o.le)(a[last], b[last])]
+    eq = [o.eq(a[i], b[i]) for i in range(last)]
+    r = lt[last]
+    for i in range(last - 1, -1, -1):
+        r = o.or_(lt[i], o.and_(eq[i], r))
+    return r
+
+
+def _negated(o, s):
+    """The registers (u_i, -n_i) of a state: the limbs of its upper bound and of its lower bound, as
+    they compare (copy | neg, exact)."""
+    return [o.neg_lane(p, 1) for p in s]
+
+
+def kernel_abs(o):
+    """abs(x) = [mig, mag]: lane 0 the greater of the bounds U and N, lane 1 the lesser, raised to 0
+    when its head is above 0; each selected whole."""
+    x = o.state('x')
+    o.stem('ca')
+    o.comment('(U < N, N < U): the bounds against each other')
+    c = lexless(o, x, [p.swap() for p in x])
+    o.stem('ga')
+    o.comment('(max(U, N), min(U, N)), limb by limb')
+    g = [o.sel(c, p.bcast(1), p.bcast(0)) for p in x]
+    o.stem('qa')
+    o.comment('(never, 0 below min(U, N)): a head compares with 0 as its value does')
+    q = o.lt(Pair(CINF, C0), g[0])
+    d = out_names(o.limbs())
+    return [o.sel(q, Pair(CINF, C0), g[0], dst=d[0])] + [o.sel(q, C0, g[i], dst=d[i]) for i in range(1, o.limbs())]
+
+
+def kernel_min(o, greater=False):
+    """min(x, y) (max(x, y) with greater): each side's bounds compared lexicographically, the lower
+    bounds through their negations, and selected whole; the empty set after a test."""
+    x, y = o.state('x'), o.state('y')
+    o.stem('s')
+    o.comment('the bounds of x as they compare, (b, a), and those of y, (d, c)')
+    sx = _negated(o, x)
+    o.stem('t')
+    ty = _negated(o, y)
+    o.stem('c')
+    o.comment('(b < d, a < c)')
+    c = lexless(o, sx, ty)
+    o.stem('w')
+    o.comment('(max(b, d), -max(a, c))' if greater else '(min(b, d), -min(a, c))')
+    w = [o.sel(c, q, p) if greater else o.sel(c, p, q) for p, q in zip(x, y)]
+    e = o.unord(x[0], y[0], dst=('eu', 'en'))
+    d = out_names(o.limbs())
+    o.comment('an operand empty: the empty set, later limbs +0')
+    return [o.sel(e, CNAN, w[0], dst=d[0])] + [o.sel(e, C0, w[i], dst=d[i]) for i in range(1, o.limbs())]
+
+
+def kernel_max(o):
+    return kernel_min(o, greater=True)
+
+
+def kernel_rel_less(o, strict=False):
+    """IEEE 1788 less (strictLess with strict): a <= c and b <= d, each side compared lexicographically
+    (strictly, or an infinite bound: a = -inf, d = +inf), or both empty."""
+    x, y = o.state('x'), o.state('y')
+    o.stem('s')
+    o.comment('the bounds of x as they compare, (b, a), and those of y, (d, c)')
+    sx = _negated(o, x)
+    o.stem('t')
+    ty = _negated(o, y)
+    o.stem('g')
+    o.comment('(b < d, a < c)' if strict else '(b <= d, a <= c)')
+    g = lexless(o, sx, ty, strict=strict)
+    gu, gn = g.lane(0), g.lane(1)
+    if strict:
+        o.comment('an infinite bound: d = +inf, a = -inf (the heads)')
+        ju = o.eq(y[0].lane(0), CINF, dst='ju')
+        jn = o.eq(x[0].lane(1), CINF, dst='jn')
+        gu = o.or_(gu, ju, dst='hu')
+        gn = o.or_(gn, jn, dst='hn')
+    bo = o.and_(gu, gn, dst='bo')
+    ex = o.unord(x[0].lane(0), x[0].lane(0), dst='ex')
+    ey = o.unord(y[0].lane(0), y[0].lane(0), dst='ey')
+    o.comment('both empty')
+    ee = o.and_(ex, ey, dst='ee')
+    return [o.or_(bo, ee, dst='m')]
+
+
+def kernel_rel_strict_less(o):
+    return kernel_rel_less(o, strict=True)
+
+
+def kernel_common(o):
+    """isCommonInterval: both heads below +inf (a NaN for the empty set)."""
+    x = o.state('x')
+    hu = o.lt(x[0].lane(0), CINF, dst='hu')
+    hn = o.lt(x[0].lane(1), CINF, dst='hn')
+    return [o.and_(hu, hn, dst='m')]
+
+
 # ---------------------------------------------------------------------------------------------
 # The descriptions
 
@@ -1272,6 +1379,71 @@ SPECS = {
         inputs=_state_in('x'), outputs=[('mask', 'm')], requires=[_req('x')],
         ensures=f'certain m member 0 x {X4} exact', source=f'{MODULE}: the heads',
         unused=_unused(_tails('x'), HEAD_TELLS), cone=CONE_MASK),
+    # Stage S1 (upward-multi.md, "The exact operations of stage S1").
+    'upward_abs_4': dict(
+        fn=kernel_abs,
+        doc=('The absolute value of an interval of four limbs, IEEE 1788 abs: the image [mig X, mag X], stored as '
+             '(max(U, N), min(U, N, 0)) of the two bounds U and N, compared lexicographically (the order of their '
+             'values) and selected whole, the lesser raised to 0 when its head is above 0; exact, in every '
+             'rounding mode; the empty set stays empty.'),
+        inputs=_state_in('x'), outputs=STATE_OUT, requires=[_req('x')],
+        ensures=f'encloses_interval {Z4} abs(x) {X4} tight=exact bounded_when=abs_le(abs(x),omega) bounded_exactly',
+        source=f'{MODULE}: lexless of the bounds against each other, the bounds selected whole (upward_abs_1 on '
+               'expansions)',
+        cone=('the limbs are selected among the limbs of the operand and 0, a bound whole, a NaN head passing '
+              'through every select; encloses_interval states what comes out for every canonical state')),
+    'upward_min_4': dict(
+        fn=kernel_min,
+        doc=('The lesser of two intervals of four limbs, IEEE 1788 min: [min(a, c), min(b, d)], each side\'s '
+             'bounds compared lexicographically (the order of their values), the lower bounds through their '
+             'negations, and selected whole; the empty set when an operand is empty. Exact, in every rounding '
+             'mode.'),
+        inputs=_state_in('x') + _state_in('y'), outputs=STATE_OUT, requires=[_req('x'), _req('y')],
+        ensures=(f'encloses_interval {Z4} min(x,y) {X4} {Y4} tight=exact bounded_when=abs_le(min(x,y),omega) '
+                 'bounded_exactly'),
+        source=f'{MODULE}: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_min_1 on '
+               'expansions)',
+        cone=('the limbs are selected among the limbs of the operands, a bound whole, and the empty set after an '
+              'explicit test; encloses_interval states what comes out for every pair of canonical states')),
+    'upward_max_4': dict(
+        fn=kernel_max,
+        doc=('The greater of two intervals of four limbs, IEEE 1788 max: [max(a, c), max(b, d)], each side\'s '
+             'bounds compared lexicographically (the order of their values), the lower bounds through their '
+             'negations, and selected whole; the empty set when an operand is empty. Exact, in every rounding '
+             'mode.'),
+        inputs=_state_in('x') + _state_in('y'), outputs=STATE_OUT, requires=[_req('x'), _req('y')],
+        ensures=(f'encloses_interval {Z4} max(x,y) {X4} {Y4} tight=exact bounded_when=abs_le(max(x,y),omega) '
+                 'bounded_exactly'),
+        source=f'{MODULE}: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_max_1 on '
+               'expansions)',
+        cone=('the limbs are selected among the limbs of the operands, a bound whole, and the empty set after an '
+              'explicit test; encloses_interval states what comes out for every pair of canonical states')),
+    'upward_rel_less_4': dict(
+        fn=kernel_rel_less,
+        doc=('Whether an interval of four limbs is weakly less than another, IEEE 1788 less: a <= c and b <= d, '
+             'each side compared lexicographically, the lower bounds through their negations; true for two empty '
+             'sets, false for one. Exact, in every rounding mode.'),
+        inputs=_state_in('x') + _state_in('y'), outputs=[('mask', 'm')], requires=[_req('x'), _req('y')],
+        ensures=f'certain m less x y {X4} {Y4} exact',
+        source=f'{MODULE}: lexless of the registers (u_i, -n_i), and tests of emptiness (upward_rel_less_1 on '
+               'expansions)', cone=CONE_MASK),
+    'upward_rel_strict_less_4': dict(
+        fn=kernel_rel_strict_less,
+        doc=('Whether an interval of four limbs is strictly less than another, IEEE 1788 strictLess: (a < c or '
+             'a = -inf) and (b < d or d = +inf), each side compared lexicographically, the lower bounds through '
+             'their negations, an infinite bound told by its head; true for two empty sets, false for one. Exact, '
+             'in every rounding mode.'),
+        inputs=_state_in('x') + _state_in('y'), outputs=[('mask', 'm')], requires=[_req('x'), _req('y')],
+        ensures=f'certain m strict_less x y {X4} {Y4} exact',
+        source=f'{MODULE}: lexless of the registers (u_i, -n_i), tests of the infinite bounds and of emptiness '
+               '(upward_rel_strict_less_1 on expansions)', cone=CONE_MASK),
+    'upward_common_4': dict(
+        fn=kernel_common,
+        doc=('Whether an interval of four limbs is a common interval of IEEE 1788 (isCommonInterval): nonempty '
+             'and bounded, both heads below +inf. Exact, in every rounding mode.'),
+        inputs=_state_in('x'), outputs=[('mask', 'm')], requires=[_req('x')],
+        ensures=f'certain m common x {X4} exact', source=f'{MODULE}: the heads (upward_common_1 on the heads)',
+        unused=_unused(_tails('x'), HEAD_TELLS), cone=CONE_MASK),
 }
 
 KERNELS = {name: spec['fn'] for name, spec in SPECS.items()}
@@ -1306,6 +1478,13 @@ IEEE_THEOREMS = {
     'upward_mul_4': 'proofs/theories/IeeeUpward4Mul.v upward_mul_4_correct',
     'upward_mul_num_4': 'proofs/theories/IeeeUpward4MulNum.v upward_mul_num_4_correct',
     'upward_sqr_4': 'proofs/theories/IeeeUpward4Sqr.v upward_sqr_4_correct',
+    # Stage S1.
+    'upward_abs_4': 'proofs/theories/IeeeUpward4Order.v upward_abs_4_correct',
+    'upward_min_4': 'proofs/theories/IeeeUpward4Order.v upward_min_4_correct',
+    'upward_max_4': 'proofs/theories/IeeeUpward4Order.v upward_max_4_correct',
+    'upward_rel_less_4': 'proofs/theories/IeeeUpward4Order.v upward_rel_less_4_correct',
+    'upward_rel_strict_less_4': 'proofs/theories/IeeeUpward4Order.v upward_rel_strict_less_4_correct',
+    'upward_common_4': 'proofs/theories/IeeeUpward4Order.v upward_common_4_correct',
 }
 
 

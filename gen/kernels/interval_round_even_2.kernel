@@ -1,0 +1,29 @@
+# The rounding to an integer round_even of an interval with 2-limb bounds (IEEE 1788, roundTiesToEven; the hull
+# of the image of the set): [round_even(xl), round_even(xu)] by round_even_2 on each bound, exact and canonical in a
+# wide format (2 prec < emax: binary32 and binary64); the empty set after an explicit test.
+kernel:        interval_round_even_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+output:        zl = zl0 zl1
+output:        zu = zu0 zu1
+requires:      interval xl xu
+requires:      format wide
+ensures:       encloses_interval zl zu round_even(x) x=xl,xu tight=exact bounded_when=abs_le(round_even(x),0) bounded_exactly
+min_precision: 2
+source:        round_even_2 on each bound (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Round.v interval_round_even_2_correct
+entry:         yes
+cone_exempt:   round_even_2 on each bound, and the empty set selected after an explicit test; encloses_interval states what comes out for every canonical interval
+
+(f0, f1) = round_even_2(xl0, xl1)
+(g0, g1) = round_even_2(xu0, xu1)
+ne = lt(xl0, const inf)
+mi = neg(const inf)
+zl0 = select(ne, f0, const inf)
+zl1 = select(ne, f1, 0)
+zu0 = select(ne, g0, mi)
+zu1 = select(ne, g1, 0)

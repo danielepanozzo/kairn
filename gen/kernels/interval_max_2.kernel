@@ -1,0 +1,37 @@
+# The maximum of two intervals with 2-limb bounds (IEEE 1788, max): [max(xl, yl), max(xu, yu)], the
+# bounds compared by lt_2_2 and selected limb by limb; the empty set when an operand is empty.
+# Exact. For every precision.
+kernel:        interval_max_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+input:         yl = yl0 yl1
+input:         yu = yu0 yu1
+output:        zl = zl0 zl1
+output:        zu = zu0 zu1
+requires:      interval xl xu
+requires:      interval yl yu
+ensures:       encloses_interval zl zu max(x,y) x=xl,xu y=yl,yu tight=exact bounded_when=abs_le(max(x,y),0) bounded_exactly
+min_precision: 1
+source:        the bounds compared and selected (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Select.v interval_max_2_correct
+entry:         yes
+cone_exempt:   the bounds are selected after explicit tests of the bounds, and the empty set after an explicit test; encloses_interval states what comes out for every canonical interval
+
+a  = lt_2_2(xl0, xl1, yl0, yl1)
+l0 = select(a, yl0, xl0)
+l1 = select(a, yl1, xl1)
+b  = lt_2_2(xu0, xu1, yu0, yu1)
+h0 = select(b, yu0, xu0)
+h1 = select(b, yu1, xu1)
+nx = lt(xl0, const inf)
+ny = lt(yl0, const inf)
+ne = and(nx, ny)
+mi = neg(const inf)
+zl0 = select(ne, l0, const inf)
+zl1 = select(ne, l1, 0)
+zu0 = select(ne, h0, mi)
+zu1 = select(ne, h1, 0)

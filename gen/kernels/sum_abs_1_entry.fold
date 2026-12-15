@@ -1,0 +1,23 @@
+# The sum of the magnitudes sum_i |x_i| of an array of numbers of one limb that the program
+# supplies: the sum_1_entry fold with the magnitude of each guarded element (sum_abs_entry_step_1).
+# The magnitude is exact, so its claims are those of sum_1 on the array of the magnitudes.
+fold:          sum_abs_1_entry
+arrays:        supplied x
+state:         s
+step:          s = sum_abs_entry_step_1(s, x)
+combine:       s = add_1_1(s, s)
+orders:        sequential, lanes
+writes:        none
+output:        r
+output:        mask flag
+finish:        (r, flag) = fold_finish_1(s)
+value:         abs(x)
+ensures:       fold_error r eps=u/(1+u) rel=n-1
+ensures:       finite_or_nan r flag=flag
+min_precision: 1
+theorem:       proofs/theories/FoldSums.v
+ieee_theorem:  proofs/theories/IeeeFolds.v
+status:        proved
+domain:        extended
+source:        Higham's bound for summation over any tree, with the bound of one rounding, on the magnitudes
+license:       bound: published; proof: MIT

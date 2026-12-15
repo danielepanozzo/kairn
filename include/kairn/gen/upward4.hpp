@@ -57,6 +57,325 @@ namespace kairn::gen::upward {
 
 // --- The exact kernels: the same result in every rounding mode and under every option.
 
+// upward_abs_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): exact; printed straight.
+// gen/kairn_gen/upward_k.py: lexless of the bounds against each other, the bounds selected whole (upward_abs_1 on expansions). Status: proved (IEEE model only).
+#if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
+KAIRN_GEN_FORCEINLINE void upward_abs_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
+    const __m128d x0_swap = _mm_shuffle_pd(x0, x0, 1);
+    const __m128d ca1u_ca1n = _mm_cmplt_pd(x0, x0_swap);
+    const __m128d x1_swap = _mm_shuffle_pd(x1, x1, 1);
+    const __m128d ca2u_ca2n = _mm_cmplt_pd(x1, x1_swap);
+    const __m128d x2_swap = _mm_shuffle_pd(x2, x2, 1);
+    const __m128d ca3u_ca3n = _mm_cmplt_pd(x2, x2_swap);
+    const __m128d x3_swap = _mm_shuffle_pd(x3, x3, 1);
+    const __m128d ca4u_ca4n = _mm_cmplt_pd(x3, x3_swap);
+    const __m128d ca5u_ca5n = _mm_cmpeq_pd(x0, x0_swap);
+    const __m128d ca6u_ca6n = _mm_cmpeq_pd(x1, x1_swap);
+    const __m128d ca7u_ca7n = _mm_cmpeq_pd(x2, x2_swap);
+    const __m128d ca8u_ca8n = _mm_and_pd(ca7u_ca7n, ca4u_ca4n);
+    const __m128d ca9u_ca9n = _mm_or_pd(ca3u_ca3n, ca8u_ca8n);
+    const __m128d ca10u_ca10n = _mm_and_pd(ca6u_ca6n, ca9u_ca9n);
+    const __m128d ca11u_ca11n = _mm_or_pd(ca2u_ca2n, ca10u_ca10n);
+    const __m128d ca12u_ca12n = _mm_and_pd(ca5u_ca5n, ca11u_ca11n);
+    const __m128d ca13u_ca13n = _mm_or_pd(ca1u_ca1n, ca12u_ca12n);
+    const __m128d x0_lane1 = _mm_unpackhi_pd(x0, x0);
+    const __m128d x0_lane0 = _mm_unpacklo_pd(x0, x0);
+    const __m128d ga1u_ga1n = detail::blend(ca13u_ca13n, x0_lane1, x0_lane0);
+    const __m128d x1_lane1 = _mm_unpackhi_pd(x1, x1);
+    const __m128d x1_lane0 = _mm_unpacklo_pd(x1, x1);
+    const __m128d ga2u_ga2n = detail::blend(ca13u_ca13n, x1_lane1, x1_lane0);
+    const __m128d x2_lane1 = _mm_unpackhi_pd(x2, x2);
+    const __m128d x2_lane0 = _mm_unpacklo_pd(x2, x2);
+    const __m128d ga3u_ga3n = detail::blend(ca13u_ca13n, x2_lane1, x2_lane0);
+    const __m128d x3_lane1 = _mm_unpackhi_pd(x3, x3);
+    const __m128d x3_lane0 = _mm_unpacklo_pd(x3, x3);
+    const __m128d ga4u_ga4n = detail::blend(ca13u_ca13n, x3_lane1, x3_lane0);
+    const __m128d inf_zero_k = _mm_set_pd(0.0, std::numeric_limits<double>::infinity());
+    const __m128d qa1u_qa1n = _mm_cmplt_pd(inf_zero_k, ga1u_ga1n);
+    const __m128d zu0_zn0 = detail::blend(qa1u_qa1n, inf_zero_k, ga1u_ga1n);
+    const __m128d zu1_zn1 = _mm_andnot_pd(qa1u_qa1n, ga2u_ga2n);
+    const __m128d zu2_zn2 = _mm_andnot_pd(qa1u_qa1n, ga3u_ga3n);
+    const __m128d zu3_zn3 = _mm_andnot_pd(qa1u_qa1n, ga4u_ga4n);
+    __m128d z0_o = zu0_zn0;
+    z0_out = z0_o;
+    __m128d z1_o = zu1_zn1;
+    z1_out = z1_o;
+    __m128d z2_o = zu2_zn2;
+    z2_out = z2_o;
+    __m128d z3_o = zu3_zn3;
+    z3_out = z3_o;
+}
+KAIRN_GEN_FORCEINLINE void upward_abs_4(__m128 x0, __m128 x1, __m128 x2, __m128 x3, __m128& z0_out, __m128& z1_out, __m128& z2_out, __m128& z3_out) noexcept {
+    const __m128 x0_swap = _mm_shuffle_ps(x0, x0, _MM_SHUFFLE(3, 2, 0, 1));
+    const __m128 ca1u_ca1n = _mm_cmplt_ps(x0, x0_swap);
+    const __m128 x1_swap = _mm_shuffle_ps(x1, x1, _MM_SHUFFLE(3, 2, 0, 1));
+    const __m128 ca2u_ca2n = _mm_cmplt_ps(x1, x1_swap);
+    const __m128 x2_swap = _mm_shuffle_ps(x2, x2, _MM_SHUFFLE(3, 2, 0, 1));
+    const __m128 ca3u_ca3n = _mm_cmplt_ps(x2, x2_swap);
+    const __m128 x3_swap = _mm_shuffle_ps(x3, x3, _MM_SHUFFLE(3, 2, 0, 1));
+    const __m128 ca4u_ca4n = _mm_cmplt_ps(x3, x3_swap);
+    const __m128 ca5u_ca5n = _mm_cmpeq_ps(x0, x0_swap);
+    const __m128 ca6u_ca6n = _mm_cmpeq_ps(x1, x1_swap);
+    const __m128 ca7u_ca7n = _mm_cmpeq_ps(x2, x2_swap);
+    const __m128 ca8u_ca8n = _mm_and_ps(ca7u_ca7n, ca4u_ca4n);
+    const __m128 ca9u_ca9n = _mm_or_ps(ca3u_ca3n, ca8u_ca8n);
+    const __m128 ca10u_ca10n = _mm_and_ps(ca6u_ca6n, ca9u_ca9n);
+    const __m128 ca11u_ca11n = _mm_or_ps(ca2u_ca2n, ca10u_ca10n);
+    const __m128 ca12u_ca12n = _mm_and_ps(ca5u_ca5n, ca11u_ca11n);
+    const __m128 ca13u_ca13n = _mm_or_ps(ca1u_ca1n, ca12u_ca12n);
+    const __m128 x0_lane1 = _mm_shuffle_ps(x0, x0, _MM_SHUFFLE(3, 2, 1, 1));
+    const __m128 x0_lane0 = _mm_shuffle_ps(x0, x0, _MM_SHUFFLE(3, 2, 0, 0));
+    const __m128 ga1u_ga1n = detail::blend(ca13u_ca13n, x0_lane1, x0_lane0);
+    const __m128 x1_lane1 = _mm_shuffle_ps(x1, x1, _MM_SHUFFLE(3, 2, 1, 1));
+    const __m128 x1_lane0 = _mm_shuffle_ps(x1, x1, _MM_SHUFFLE(3, 2, 0, 0));
+    const __m128 ga2u_ga2n = detail::blend(ca13u_ca13n, x1_lane1, x1_lane0);
+    const __m128 x2_lane1 = _mm_shuffle_ps(x2, x2, _MM_SHUFFLE(3, 2, 1, 1));
+    const __m128 x2_lane0 = _mm_shuffle_ps(x2, x2, _MM_SHUFFLE(3, 2, 0, 0));
+    const __m128 ga3u_ga3n = detail::blend(ca13u_ca13n, x2_lane1, x2_lane0);
+    const __m128 x3_lane1 = _mm_shuffle_ps(x3, x3, _MM_SHUFFLE(3, 2, 1, 1));
+    const __m128 x3_lane0 = _mm_shuffle_ps(x3, x3, _MM_SHUFFLE(3, 2, 0, 0));
+    const __m128 ga4u_ga4n = detail::blend(ca13u_ca13n, x3_lane1, x3_lane0);
+    const __m128 inf_zero_k = _mm_set_ps(0.0f, 0.0f, 0.0f, std::numeric_limits<float>::infinity());
+    const __m128 qa1u_qa1n = _mm_cmplt_ps(inf_zero_k, ga1u_ga1n);
+    const __m128 zu0_zn0 = detail::blend(qa1u_qa1n, inf_zero_k, ga1u_ga1n);
+    const __m128 zu1_zn1 = _mm_andnot_ps(qa1u_qa1n, ga2u_ga2n);
+    const __m128 zu2_zn2 = _mm_andnot_ps(qa1u_qa1n, ga3u_ga3n);
+    const __m128 zu3_zn3 = _mm_andnot_ps(qa1u_qa1n, ga4u_ga4n);
+    __m128 z0_o = zu0_zn0;
+    z0_out = z0_o;
+    __m128 z1_o = zu1_zn1;
+    z1_out = z1_o;
+    __m128 z2_o = zu2_zn2;
+    z2_out = z2_o;
+    __m128 z3_o = zu3_zn3;
+    z3_out = z3_o;
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NEON
+KAIRN_GEN_FORCEINLINE void upward_abs_4(float64x2_t x0, float64x2_t x1, float64x2_t x2, float64x2_t x3, float64x2_t& z0_out, float64x2_t& z1_out, float64x2_t& z2_out, float64x2_t& z3_out) noexcept {
+    const float64x2_t x0_swap = vextq_f64(x0, x0, 1);
+    const uint64x2_t ca1u_ca1n = vcltq_f64(x0, x0_swap);
+    const float64x2_t x1_swap = vextq_f64(x1, x1, 1);
+    const uint64x2_t ca2u_ca2n = vcltq_f64(x1, x1_swap);
+    const float64x2_t x2_swap = vextq_f64(x2, x2, 1);
+    const uint64x2_t ca3u_ca3n = vcltq_f64(x2, x2_swap);
+    const float64x2_t x3_swap = vextq_f64(x3, x3, 1);
+    const uint64x2_t ca4u_ca4n = vcltq_f64(x3, x3_swap);
+    const uint64x2_t ca5u_ca5n = vceqq_f64(x0, x0_swap);
+    const uint64x2_t ca6u_ca6n = vceqq_f64(x1, x1_swap);
+    const uint64x2_t ca7u_ca7n = vceqq_f64(x2, x2_swap);
+    const uint64x2_t ca8u_ca8n = vandq_u64(ca7u_ca7n, ca4u_ca4n);
+    const uint64x2_t ca9u_ca9n = vorrq_u64(ca3u_ca3n, ca8u_ca8n);
+    const uint64x2_t ca10u_ca10n = vandq_u64(ca6u_ca6n, ca9u_ca9n);
+    const uint64x2_t ca11u_ca11n = vorrq_u64(ca2u_ca2n, ca10u_ca10n);
+    const uint64x2_t ca12u_ca12n = vandq_u64(ca5u_ca5n, ca11u_ca11n);
+    const uint64x2_t ca13u_ca13n = vorrq_u64(ca1u_ca1n, ca12u_ca12n);
+    const float64x2_t x0_lane1 = vdupq_laneq_f64(x0, 1);
+    const float64x2_t x0_lane0 = vdupq_laneq_f64(x0, 0);
+    const float64x2_t ga1u_ga1n = vbslq_f64(ca13u_ca13n, x0_lane1, x0_lane0);
+    const float64x2_t x1_lane1 = vdupq_laneq_f64(x1, 1);
+    const float64x2_t x1_lane0 = vdupq_laneq_f64(x1, 0);
+    const float64x2_t ga2u_ga2n = vbslq_f64(ca13u_ca13n, x1_lane1, x1_lane0);
+    const float64x2_t x2_lane1 = vdupq_laneq_f64(x2, 1);
+    const float64x2_t x2_lane0 = vdupq_laneq_f64(x2, 0);
+    const float64x2_t ga3u_ga3n = vbslq_f64(ca13u_ca13n, x2_lane1, x2_lane0);
+    const float64x2_t x3_lane1 = vdupq_laneq_f64(x3, 1);
+    const float64x2_t x3_lane0 = vdupq_laneq_f64(x3, 0);
+    const float64x2_t ga4u_ga4n = vbslq_f64(ca13u_ca13n, x3_lane1, x3_lane0);
+    const float64x2_t inf_zero_k = vcombine_f64(vdup_n_f64(std::numeric_limits<double>::infinity()), vdup_n_f64(0.0));
+    const uint64x2_t qa1u_qa1n = vcltq_f64(inf_zero_k, ga1u_ga1n);
+    const float64x2_t zu0_zn0 = vbslq_f64(qa1u_qa1n, inf_zero_k, ga1u_ga1n);
+    const float64x2_t zu1_zn1 = vreinterpretq_f64_u64(vbicq_u64(vreinterpretq_u64_f64(ga2u_ga2n), qa1u_qa1n));
+    const float64x2_t zu2_zn2 = vreinterpretq_f64_u64(vbicq_u64(vreinterpretq_u64_f64(ga3u_ga3n), qa1u_qa1n));
+    const float64x2_t zu3_zn3 = vreinterpretq_f64_u64(vbicq_u64(vreinterpretq_u64_f64(ga4u_ga4n), qa1u_qa1n));
+    float64x2_t z0_o = zu0_zn0;
+    z0_out = z0_o;
+    float64x2_t z1_o = zu1_zn1;
+    z1_out = z1_o;
+    float64x2_t z2_o = zu2_zn2;
+    z2_out = z2_o;
+    float64x2_t z3_o = zu3_zn3;
+    z3_out = z3_o;
+}
+KAIRN_GEN_FORCEINLINE void upward_abs_4(float32x2_t x0, float32x2_t x1, float32x2_t x2, float32x2_t x3, float32x2_t& z0_out, float32x2_t& z1_out, float32x2_t& z2_out, float32x2_t& z3_out) noexcept {
+    const float32x2_t x0_swap = vrev64_f32(x0);
+    const uint32x2_t ca1u_ca1n = vclt_f32(x0, x0_swap);
+    const float32x2_t x1_swap = vrev64_f32(x1);
+    const uint32x2_t ca2u_ca2n = vclt_f32(x1, x1_swap);
+    const float32x2_t x2_swap = vrev64_f32(x2);
+    const uint32x2_t ca3u_ca3n = vclt_f32(x2, x2_swap);
+    const float32x2_t x3_swap = vrev64_f32(x3);
+    const uint32x2_t ca4u_ca4n = vclt_f32(x3, x3_swap);
+    const uint32x2_t ca5u_ca5n = vceq_f32(x0, x0_swap);
+    const uint32x2_t ca6u_ca6n = vceq_f32(x1, x1_swap);
+    const uint32x2_t ca7u_ca7n = vceq_f32(x2, x2_swap);
+    const uint32x2_t ca8u_ca8n = vand_u32(ca7u_ca7n, ca4u_ca4n);
+    const uint32x2_t ca9u_ca9n = vorr_u32(ca3u_ca3n, ca8u_ca8n);
+    const uint32x2_t ca10u_ca10n = vand_u32(ca6u_ca6n, ca9u_ca9n);
+    const uint32x2_t ca11u_ca11n = vorr_u32(ca2u_ca2n, ca10u_ca10n);
+    const uint32x2_t ca12u_ca12n = vand_u32(ca5u_ca5n, ca11u_ca11n);
+    const uint32x2_t ca13u_ca13n = vorr_u32(ca1u_ca1n, ca12u_ca12n);
+    const float32x2_t x0_lane1 = vdup_lane_f32(x0, 1);
+    const float32x2_t x0_lane0 = vdup_lane_f32(x0, 0);
+    const float32x2_t ga1u_ga1n = vbsl_f32(ca13u_ca13n, x0_lane1, x0_lane0);
+    const float32x2_t x1_lane1 = vdup_lane_f32(x1, 1);
+    const float32x2_t x1_lane0 = vdup_lane_f32(x1, 0);
+    const float32x2_t ga2u_ga2n = vbsl_f32(ca13u_ca13n, x1_lane1, x1_lane0);
+    const float32x2_t x2_lane1 = vdup_lane_f32(x2, 1);
+    const float32x2_t x2_lane0 = vdup_lane_f32(x2, 0);
+    const float32x2_t ga3u_ga3n = vbsl_f32(ca13u_ca13n, x2_lane1, x2_lane0);
+    const float32x2_t x3_lane1 = vdup_lane_f32(x3, 1);
+    const float32x2_t x3_lane0 = vdup_lane_f32(x3, 0);
+    const float32x2_t ga4u_ga4n = vbsl_f32(ca13u_ca13n, x3_lane1, x3_lane0);
+    const float32x2_t inf_zero_k = vset_lane_f32(0.0f, vdup_n_f32(std::numeric_limits<float>::infinity()), 1);
+    const uint32x2_t qa1u_qa1n = vclt_f32(inf_zero_k, ga1u_ga1n);
+    const float32x2_t zu0_zn0 = vbsl_f32(qa1u_qa1n, inf_zero_k, ga1u_ga1n);
+    const float32x2_t zu1_zn1 = vreinterpret_f32_u32(vbic_u32(vreinterpret_u32_f32(ga2u_ga2n), qa1u_qa1n));
+    const float32x2_t zu2_zn2 = vreinterpret_f32_u32(vbic_u32(vreinterpret_u32_f32(ga3u_ga3n), qa1u_qa1n));
+    const float32x2_t zu3_zn3 = vreinterpret_f32_u32(vbic_u32(vreinterpret_u32_f32(ga4u_ga4n), qa1u_qa1n));
+    float32x2_t z0_o = zu0_zn0;
+    z0_out = z0_o;
+    float32x2_t z1_o = zu1_zn1;
+    z1_out = z1_o;
+    float32x2_t z2_o = zu2_zn2;
+    z2_out = z2_o;
+    float32x2_t z3_o = zu3_zn3;
+    z3_out = z3_o;
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NUMBERS
+KAIRN_GEN_FORCEINLINE void upward_abs_4(numbers<double> x0, numbers<double> x1, numbers<double> x2, numbers<double> x3, numbers<double>& z0_out, numbers<double>& z1_out, numbers<double>& z2_out, numbers<double>& z3_out) noexcept {
+    double xu0 = x0.u;
+    double xn0 = x0.n;
+    double xu1 = x1.u;
+    double xn1 = x1.n;
+    double xu2 = x2.u;
+    double xn2 = x2.n;
+    double xu3 = x3.u;
+    double xn3 = x3.n;
+    const bool ca1u = xn0 > xu0;
+    const bool ca1n = xu0 > xn0;
+    const bool ca2u = xn1 > xu1;
+    const bool ca2n = xu1 > xn1;
+    const bool ca3u = xn2 > xu2;
+    const bool ca3n = xu2 > xn2;
+    const bool ca4u = xn3 > xu3;
+    const bool ca4n = xu3 > xn3;
+    const bool ca5u = xu0 == xn0;
+    const bool ca5n = xn0 == xu0;
+    const bool ca6u = xu1 == xn1;
+    const bool ca6n = xn1 == xu1;
+    const bool ca7u = xu2 == xn2;
+    const bool ca7n = xn2 == xu2;
+    const bool ca8u = ca7u & ca4u;
+    const bool ca8n = ca7n & ca4n;
+    const bool ca9u = ca3u | ca8u;
+    const bool ca9n = ca3n | ca8n;
+    const bool ca10u = ca6u & ca9u;
+    const bool ca10n = ca6n & ca9n;
+    const bool ca11u = ca2u | ca10u;
+    const bool ca11n = ca2n | ca10n;
+    const bool ca12u = ca5u & ca11u;
+    const bool ca12n = ca5n & ca11n;
+    const bool ca13u = ca1u | ca12u;
+    const bool ca13n = ca1n | ca12n;
+    const double ga1u = ca13u ? xn0 : xu0;
+    const double ga1n = ca13n ? xn0 : xu0;
+    const double ga2u = ca13u ? xn1 : xu1;
+    const double ga2n = ca13n ? xn1 : xu1;
+    const double ga3u = ca13u ? xn2 : xu2;
+    const double ga3n = ca13n ? xn2 : xu2;
+    const double ga4u = ca13u ? xn3 : xu3;
+    const double ga4n = ca13n ? xn3 : xu3;
+    const bool qa1u = ga1u > std::numeric_limits<double>::infinity();
+    const bool qa1n = ga1n > 0.0;
+    const double zu0 = qa1u ? std::numeric_limits<double>::infinity() : ga1u;
+    const double zn0 = qa1n ? 0.0 : ga1n;
+    const double zu1 = qa1u ? 0.0 : ga2u;
+    const double zn1 = qa1n ? 0.0 : ga2n;
+    const double zu2 = qa1u ? 0.0 : ga3u;
+    const double zn2 = qa1n ? 0.0 : ga3n;
+    const double zu3 = qa1u ? 0.0 : ga4u;
+    const double zn3 = qa1n ? 0.0 : ga4n;
+    double zu0_o = zu0;
+    double zn0_o = zn0;
+    z0_out = numbers<double>{zu0_o, zn0_o};
+    double zu1_o = zu1;
+    double zn1_o = zn1;
+    z1_out = numbers<double>{zu1_o, zn1_o};
+    double zu2_o = zu2;
+    double zn2_o = zn2;
+    z2_out = numbers<double>{zu2_o, zn2_o};
+    double zu3_o = zu3;
+    double zn3_o = zn3;
+    z3_out = numbers<double>{zu3_o, zn3_o};
+}
+KAIRN_GEN_FORCEINLINE void upward_abs_4(numbers<float> x0, numbers<float> x1, numbers<float> x2, numbers<float> x3, numbers<float>& z0_out, numbers<float>& z1_out, numbers<float>& z2_out, numbers<float>& z3_out) noexcept {
+    float xu0 = x0.u;
+    float xn0 = x0.n;
+    float xu1 = x1.u;
+    float xn1 = x1.n;
+    float xu2 = x2.u;
+    float xn2 = x2.n;
+    float xu3 = x3.u;
+    float xn3 = x3.n;
+    const bool ca1u = xn0 > xu0;
+    const bool ca1n = xu0 > xn0;
+    const bool ca2u = xn1 > xu1;
+    const bool ca2n = xu1 > xn1;
+    const bool ca3u = xn2 > xu2;
+    const bool ca3n = xu2 > xn2;
+    const bool ca4u = xn3 > xu3;
+    const bool ca4n = xu3 > xn3;
+    const bool ca5u = xu0 == xn0;
+    const bool ca5n = xn0 == xu0;
+    const bool ca6u = xu1 == xn1;
+    const bool ca6n = xn1 == xu1;
+    const bool ca7u = xu2 == xn2;
+    const bool ca7n = xn2 == xu2;
+    const bool ca8u = ca7u & ca4u;
+    const bool ca8n = ca7n & ca4n;
+    const bool ca9u = ca3u | ca8u;
+    const bool ca9n = ca3n | ca8n;
+    const bool ca10u = ca6u & ca9u;
+    const bool ca10n = ca6n & ca9n;
+    const bool ca11u = ca2u | ca10u;
+    const bool ca11n = ca2n | ca10n;
+    const bool ca12u = ca5u & ca11u;
+    const bool ca12n = ca5n & ca11n;
+    const bool ca13u = ca1u | ca12u;
+    const bool ca13n = ca1n | ca12n;
+    const float ga1u = ca13u ? xn0 : xu0;
+    const float ga1n = ca13n ? xn0 : xu0;
+    const float ga2u = ca13u ? xn1 : xu1;
+    const float ga2n = ca13n ? xn1 : xu1;
+    const float ga3u = ca13u ? xn2 : xu2;
+    const float ga3n = ca13n ? xn2 : xu2;
+    const float ga4u = ca13u ? xn3 : xu3;
+    const float ga4n = ca13n ? xn3 : xu3;
+    const bool qa1u = ga1u > std::numeric_limits<float>::infinity();
+    const bool qa1n = ga1n > 0.0f;
+    const float zu0 = qa1u ? std::numeric_limits<float>::infinity() : ga1u;
+    const float zn0 = qa1n ? 0.0f : ga1n;
+    const float zu1 = qa1u ? 0.0f : ga2u;
+    const float zn1 = qa1n ? 0.0f : ga2n;
+    const float zu2 = qa1u ? 0.0f : ga3u;
+    const float zn2 = qa1n ? 0.0f : ga3n;
+    const float zu3 = qa1u ? 0.0f : ga4u;
+    const float zn3 = qa1n ? 0.0f : ga4n;
+    float zu0_o = zu0;
+    float zn0_o = zn0;
+    z0_out = numbers<float>{zu0_o, zn0_o};
+    float zu1_o = zu1;
+    float zn1_o = zn1;
+    z1_out = numbers<float>{zu1_o, zn1_o};
+    float zu2_o = zu2;
+    float zn2_o = zn2;
+    z2_out = numbers<float>{zu2_o, zn2_o};
+    float zu3_o = zu3;
+    float zn3_o = zn3;
+    z3_out = numbers<float>{zu3_o, zn3_o};
+}
+#endif
+
 // upward_bounds_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> zl, zu: exact; printed straight.
 // gen/kairn_gen/upward_k.py: the heads. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
@@ -159,6 +478,49 @@ KAIRN_GEN_FORCEINLINE void upward_bounds_4(numbers<float> x0, [[maybe_unused]] n
     float zu_o = zu;
     KAIRN_DETAIL_UPWARD_BARRIER(zu_o);
     zu_out = zu_o;
+}
+#endif
+
+// upward_common_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> mask m: exact; printed straight.
+// gen/kairn_gen/upward_k.py: the heads (upward_common_1 on the heads). Status: proved (IEEE model only).
+#if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
+KAIRN_GEN_FORCEINLINE void upward_common_4(__m128d x0, [[maybe_unused]] __m128d x1, [[maybe_unused]] __m128d x2, [[maybe_unused]] __m128d x3, bool& m_out) noexcept {
+    const double xu0 = _mm_cvtsd_f64(x0);
+    const double xn0 = _mm_cvtsd_f64(_mm_unpackhi_pd(x0, x0));
+    m_out = (xu0 < std::numeric_limits<double>::infinity()) && (xn0 < std::numeric_limits<double>::infinity());
+}
+KAIRN_GEN_FORCEINLINE void upward_common_4(__m128 x0, [[maybe_unused]] __m128 x1, [[maybe_unused]] __m128 x2, [[maybe_unused]] __m128 x3, bool& m_out) noexcept {
+    const float xu0 = _mm_cvtss_f32(x0);
+    const float xn0 = _mm_cvtss_f32(_mm_shuffle_ps(x0, x0, _MM_SHUFFLE(1, 1, 1, 1)));
+    m_out = (xu0 < std::numeric_limits<float>::infinity()) && (xn0 < std::numeric_limits<float>::infinity());
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NEON
+KAIRN_GEN_FORCEINLINE void upward_common_4(float64x2_t x0, [[maybe_unused]] float64x2_t x1, [[maybe_unused]] float64x2_t x2, [[maybe_unused]] float64x2_t x3, bool& m_out) noexcept {
+    const double xu0 = vgetq_lane_f64(x0, 0);
+    const double xn0 = vgetq_lane_f64(x0, 1);
+    m_out = (xu0 < std::numeric_limits<double>::infinity()) && (xn0 < std::numeric_limits<double>::infinity());
+}
+KAIRN_GEN_FORCEINLINE void upward_common_4(float32x2_t x0, [[maybe_unused]] float32x2_t x1, [[maybe_unused]] float32x2_t x2, [[maybe_unused]] float32x2_t x3, bool& m_out) noexcept {
+    const float xu0 = vget_lane_f32(x0, 0);
+    const float xn0 = vget_lane_f32(x0, 1);
+    m_out = (xu0 < std::numeric_limits<float>::infinity()) && (xn0 < std::numeric_limits<float>::infinity());
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NUMBERS
+KAIRN_GEN_FORCEINLINE void upward_common_4(numbers<double> x0, [[maybe_unused]] numbers<double> x1, [[maybe_unused]] numbers<double> x2, [[maybe_unused]] numbers<double> x3, bool& m_out) noexcept {
+    double xu0 = x0.u;
+    double xn0 = x0.n;
+    const bool hu = std::numeric_limits<double>::infinity() > xu0;
+    const bool hn = std::numeric_limits<double>::infinity() > xn0;
+    const bool m = hu & hn;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE void upward_common_4(numbers<float> x0, [[maybe_unused]] numbers<float> x1, [[maybe_unused]] numbers<float> x2, [[maybe_unused]] numbers<float> x3, bool& m_out) noexcept {
+    float xu0 = x0.u;
+    float xn0 = x0.n;
+    const bool hu = std::numeric_limits<float>::infinity() > xu0;
+    const bool hn = std::numeric_limits<float>::infinity() > xn0;
+    const bool m = hu & hn;
+    m_out = m;
 }
 #endif
 
@@ -698,6 +1060,894 @@ KAIRN_GEN_FORCEINLINE void upward_make_4(float lo, float hi, numbers<float>& z0_
 }
 #endif
 
+// upward_max_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), pair y0 = (yu0, yn0), pair y1 = (yu1, yn1), pair y2 = (yu2, yn2), pair y3 = (yu3, yn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): exact; printed straight.
+// gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_max_1 on expansions). Status: proved (IEEE model only).
+#if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
+KAIRN_GEN_FORCEINLINE void upward_max_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d y0, __m128d y1, __m128d y2, __m128d y3, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const __m128d s1u_s1n = _mm_xor_pd(x0, _mm_set_pd(-0.0, 0.0));
+    const __m128d s2u_s2n = _mm_xor_pd(x1, _mm_set_pd(-0.0, 0.0));
+    const __m128d s3u_s3n = _mm_xor_pd(x2, _mm_set_pd(-0.0, 0.0));
+    const __m128d s4u_s4n = _mm_xor_pd(x3, _mm_set_pd(-0.0, 0.0));
+    const __m128d t1u_t1n = _mm_xor_pd(y0, _mm_set_pd(-0.0, 0.0));
+    const __m128d t2u_t2n = _mm_xor_pd(y1, _mm_set_pd(-0.0, 0.0));
+    const __m128d t3u_t3n = _mm_xor_pd(y2, _mm_set_pd(-0.0, 0.0));
+    const __m128d t4u_t4n = _mm_xor_pd(y3, _mm_set_pd(-0.0, 0.0));
+    const __m128d c1u_c1n = _mm_cmplt_pd(s1u_s1n, t1u_t1n);
+    const __m128d c2u_c2n = _mm_cmplt_pd(s2u_s2n, t2u_t2n);
+    const __m128d c3u_c3n = _mm_cmplt_pd(s3u_s3n, t3u_t3n);
+    const __m128d c4u_c4n = _mm_cmplt_pd(s4u_s4n, t4u_t4n);
+    const __m128d c5u_c5n = _mm_cmpeq_pd(s1u_s1n, t1u_t1n);
+    const __m128d c6u_c6n = _mm_cmpeq_pd(s2u_s2n, t2u_t2n);
+    const __m128d c7u_c7n = _mm_cmpeq_pd(s3u_s3n, t3u_t3n);
+    const __m128d c8u_c8n = _mm_and_pd(c7u_c7n, c4u_c4n);
+    const __m128d c9u_c9n = _mm_or_pd(c3u_c3n, c8u_c8n);
+    const __m128d c10u_c10n = _mm_and_pd(c6u_c6n, c9u_c9n);
+    const __m128d c11u_c11n = _mm_or_pd(c2u_c2n, c10u_c10n);
+    const __m128d c12u_c12n = _mm_and_pd(c5u_c5n, c11u_c11n);
+    const __m128d c13u_c13n = _mm_or_pd(c1u_c1n, c12u_c12n);
+    const __m128d w1u_w1n = detail::blend(c13u_c13n, y0, x0);
+    const __m128d w2u_w2n = detail::blend(c13u_c13n, y1, x1);
+    const __m128d w3u_w3n = detail::blend(c13u_c13n, y2, x2);
+    const __m128d w4u_w4n = detail::blend(c13u_c13n, y3, x3);
+    const __m128d eu_en = _mm_cmpunord_pd(x0, y0);
+    const __m128d zu0_zn0 = _mm_or_pd(w1u_w1n, eu_en);
+    const __m128d zu1_zn1 = _mm_andnot_pd(eu_en, w2u_w2n);
+    const __m128d zu2_zn2 = _mm_andnot_pd(eu_en, w3u_w3n);
+    const __m128d zu3_zn3 = _mm_andnot_pd(eu_en, w4u_w4n);
+    __m128d z0_o = zu0_zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(z0_o);
+    z0_out = z0_o;
+    __m128d z1_o = zu1_zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(z1_o);
+    z1_out = z1_o;
+    __m128d z2_o = zu2_zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(z2_o);
+    z2_out = z2_o;
+    __m128d z3_o = zu3_zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(z3_o);
+    z3_out = z3_o;
+}
+KAIRN_GEN_FORCEINLINE void upward_max_4(__m128 x0, __m128 x1, __m128 x2, __m128 x3, __m128 y0, __m128 y1, __m128 y2, __m128 y3, __m128& z0_out, __m128& z1_out, __m128& z2_out, __m128& z3_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const __m128 s1u_s1n = _mm_xor_ps(x0, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s2u_s2n = _mm_xor_ps(x1, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s3u_s3n = _mm_xor_ps(x2, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s4u_s4n = _mm_xor_ps(x3, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t1u_t1n = _mm_xor_ps(y0, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t2u_t2n = _mm_xor_ps(y1, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t3u_t3n = _mm_xor_ps(y2, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t4u_t4n = _mm_xor_ps(y3, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 c1u_c1n = _mm_cmplt_ps(s1u_s1n, t1u_t1n);
+    const __m128 c2u_c2n = _mm_cmplt_ps(s2u_s2n, t2u_t2n);
+    const __m128 c3u_c3n = _mm_cmplt_ps(s3u_s3n, t3u_t3n);
+    const __m128 c4u_c4n = _mm_cmplt_ps(s4u_s4n, t4u_t4n);
+    const __m128 c5u_c5n = _mm_cmpeq_ps(s1u_s1n, t1u_t1n);
+    const __m128 c6u_c6n = _mm_cmpeq_ps(s2u_s2n, t2u_t2n);
+    const __m128 c7u_c7n = _mm_cmpeq_ps(s3u_s3n, t3u_t3n);
+    const __m128 c8u_c8n = _mm_and_ps(c7u_c7n, c4u_c4n);
+    const __m128 c9u_c9n = _mm_or_ps(c3u_c3n, c8u_c8n);
+    const __m128 c10u_c10n = _mm_and_ps(c6u_c6n, c9u_c9n);
+    const __m128 c11u_c11n = _mm_or_ps(c2u_c2n, c10u_c10n);
+    const __m128 c12u_c12n = _mm_and_ps(c5u_c5n, c11u_c11n);
+    const __m128 c13u_c13n = _mm_or_ps(c1u_c1n, c12u_c12n);
+    const __m128 w1u_w1n = detail::blend(c13u_c13n, y0, x0);
+    const __m128 w2u_w2n = detail::blend(c13u_c13n, y1, x1);
+    const __m128 w3u_w3n = detail::blend(c13u_c13n, y2, x2);
+    const __m128 w4u_w4n = detail::blend(c13u_c13n, y3, x3);
+    const __m128 eu_en = _mm_cmpunord_ps(x0, y0);
+    const __m128 nan_nan_k = _mm_set_ps(0.0f, 0.0f, std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN());
+    const __m128 zu0_zn0 = detail::blend(eu_en, nan_nan_k, w1u_w1n);
+    const __m128 zu1_zn1 = _mm_andnot_ps(eu_en, w2u_w2n);
+    const __m128 zu2_zn2 = _mm_andnot_ps(eu_en, w3u_w3n);
+    const __m128 zu3_zn3 = _mm_andnot_ps(eu_en, w4u_w4n);
+    __m128 z0_o = zu0_zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(z0_o);
+    z0_out = z0_o;
+    __m128 z1_o = zu1_zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(z1_o);
+    z1_out = z1_o;
+    __m128 z2_o = zu2_zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(z2_o);
+    z2_out = z2_o;
+    __m128 z3_o = zu3_zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(z3_o);
+    z3_out = z3_o;
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NEON
+KAIRN_GEN_FORCEINLINE void upward_max_4(float64x2_t x0, float64x2_t x1, float64x2_t x2, float64x2_t x3, float64x2_t y0, float64x2_t y1, float64x2_t y2, float64x2_t y3, float64x2_t& z0_out, float64x2_t& z1_out, float64x2_t& z2_out, float64x2_t& z3_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const float64x2_t s1u_s1n = detail::flip1(x0);
+    const float64x2_t s2u_s2n = detail::flip1(x1);
+    const float64x2_t s3u_s3n = detail::flip1(x2);
+    const float64x2_t s4u_s4n = detail::flip1(x3);
+    const float64x2_t t1u_t1n = detail::flip1(y0);
+    const float64x2_t t2u_t2n = detail::flip1(y1);
+    const float64x2_t t3u_t3n = detail::flip1(y2);
+    const float64x2_t t4u_t4n = detail::flip1(y3);
+    const uint64x2_t c1u_c1n = vcltq_f64(s1u_s1n, t1u_t1n);
+    const uint64x2_t c2u_c2n = vcltq_f64(s2u_s2n, t2u_t2n);
+    const uint64x2_t c3u_c3n = vcltq_f64(s3u_s3n, t3u_t3n);
+    const uint64x2_t c4u_c4n = vcltq_f64(s4u_s4n, t4u_t4n);
+    const uint64x2_t c5u_c5n = vceqq_f64(s1u_s1n, t1u_t1n);
+    const uint64x2_t c6u_c6n = vceqq_f64(s2u_s2n, t2u_t2n);
+    const uint64x2_t c7u_c7n = vceqq_f64(s3u_s3n, t3u_t3n);
+    const uint64x2_t c8u_c8n = vandq_u64(c7u_c7n, c4u_c4n);
+    const uint64x2_t c9u_c9n = vorrq_u64(c3u_c3n, c8u_c8n);
+    const uint64x2_t c10u_c10n = vandq_u64(c6u_c6n, c9u_c9n);
+    const uint64x2_t c11u_c11n = vorrq_u64(c2u_c2n, c10u_c10n);
+    const uint64x2_t c12u_c12n = vandq_u64(c5u_c5n, c11u_c11n);
+    const uint64x2_t c13u_c13n = vorrq_u64(c1u_c1n, c12u_c12n);
+    const float64x2_t w1u_w1n = vbslq_f64(c13u_c13n, y0, x0);
+    const float64x2_t w2u_w2n = vbslq_f64(c13u_c13n, y1, x1);
+    const float64x2_t w3u_w3n = vbslq_f64(c13u_c13n, y2, x2);
+    const float64x2_t w4u_w4n = vbslq_f64(c13u_c13n, y3, x3);
+    const uint64x2_t eu_en = detail::unord(x0, y0);
+    const float64x2_t zu0_zn0 = vreinterpretq_f64_u64(vorrq_u64(vreinterpretq_u64_f64(w1u_w1n), eu_en));
+    const float64x2_t zu1_zn1 = vreinterpretq_f64_u64(vbicq_u64(vreinterpretq_u64_f64(w2u_w2n), eu_en));
+    const float64x2_t zu2_zn2 = vreinterpretq_f64_u64(vbicq_u64(vreinterpretq_u64_f64(w3u_w3n), eu_en));
+    const float64x2_t zu3_zn3 = vreinterpretq_f64_u64(vbicq_u64(vreinterpretq_u64_f64(w4u_w4n), eu_en));
+    float64x2_t z0_o = zu0_zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(z0_o);
+    z0_out = z0_o;
+    float64x2_t z1_o = zu1_zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(z1_o);
+    z1_out = z1_o;
+    float64x2_t z2_o = zu2_zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(z2_o);
+    z2_out = z2_o;
+    float64x2_t z3_o = zu3_zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(z3_o);
+    z3_out = z3_o;
+}
+KAIRN_GEN_FORCEINLINE void upward_max_4(float32x2_t x0, float32x2_t x1, float32x2_t x2, float32x2_t x3, float32x2_t y0, float32x2_t y1, float32x2_t y2, float32x2_t y3, float32x2_t& z0_out, float32x2_t& z1_out, float32x2_t& z2_out, float32x2_t& z3_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const float32x2_t s1u_s1n = detail::flip1(x0);
+    const float32x2_t s2u_s2n = detail::flip1(x1);
+    const float32x2_t s3u_s3n = detail::flip1(x2);
+    const float32x2_t s4u_s4n = detail::flip1(x3);
+    const float32x2_t t1u_t1n = detail::flip1(y0);
+    const float32x2_t t2u_t2n = detail::flip1(y1);
+    const float32x2_t t3u_t3n = detail::flip1(y2);
+    const float32x2_t t4u_t4n = detail::flip1(y3);
+    const uint32x2_t c1u_c1n = vclt_f32(s1u_s1n, t1u_t1n);
+    const uint32x2_t c2u_c2n = vclt_f32(s2u_s2n, t2u_t2n);
+    const uint32x2_t c3u_c3n = vclt_f32(s3u_s3n, t3u_t3n);
+    const uint32x2_t c4u_c4n = vclt_f32(s4u_s4n, t4u_t4n);
+    const uint32x2_t c5u_c5n = vceq_f32(s1u_s1n, t1u_t1n);
+    const uint32x2_t c6u_c6n = vceq_f32(s2u_s2n, t2u_t2n);
+    const uint32x2_t c7u_c7n = vceq_f32(s3u_s3n, t3u_t3n);
+    const uint32x2_t c8u_c8n = vand_u32(c7u_c7n, c4u_c4n);
+    const uint32x2_t c9u_c9n = vorr_u32(c3u_c3n, c8u_c8n);
+    const uint32x2_t c10u_c10n = vand_u32(c6u_c6n, c9u_c9n);
+    const uint32x2_t c11u_c11n = vorr_u32(c2u_c2n, c10u_c10n);
+    const uint32x2_t c12u_c12n = vand_u32(c5u_c5n, c11u_c11n);
+    const uint32x2_t c13u_c13n = vorr_u32(c1u_c1n, c12u_c12n);
+    const float32x2_t w1u_w1n = vbsl_f32(c13u_c13n, y0, x0);
+    const float32x2_t w2u_w2n = vbsl_f32(c13u_c13n, y1, x1);
+    const float32x2_t w3u_w3n = vbsl_f32(c13u_c13n, y2, x2);
+    const float32x2_t w4u_w4n = vbsl_f32(c13u_c13n, y3, x3);
+    const uint32x2_t eu_en = detail::unord(x0, y0);
+    const float32x2_t zu0_zn0 = vreinterpret_f32_u32(vorr_u32(vreinterpret_u32_f32(w1u_w1n), eu_en));
+    const float32x2_t zu1_zn1 = vreinterpret_f32_u32(vbic_u32(vreinterpret_u32_f32(w2u_w2n), eu_en));
+    const float32x2_t zu2_zn2 = vreinterpret_f32_u32(vbic_u32(vreinterpret_u32_f32(w3u_w3n), eu_en));
+    const float32x2_t zu3_zn3 = vreinterpret_f32_u32(vbic_u32(vreinterpret_u32_f32(w4u_w4n), eu_en));
+    float32x2_t z0_o = zu0_zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(z0_o);
+    z0_out = z0_o;
+    float32x2_t z1_o = zu1_zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(z1_o);
+    z1_out = z1_o;
+    float32x2_t z2_o = zu2_zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(z2_o);
+    z2_out = z2_o;
+    float32x2_t z3_o = zu3_zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(z3_o);
+    z3_out = z3_o;
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NUMBERS
+KAIRN_GEN_FORCEINLINE void upward_max_4(numbers<double> x0, numbers<double> x1, numbers<double> x2, numbers<double> x3, numbers<double> y0, numbers<double> y1, numbers<double> y2, numbers<double> y3, numbers<double>& z0_out, numbers<double>& z1_out, numbers<double>& z2_out, numbers<double>& z3_out) noexcept {
+    double xu0 = x0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu0);
+    double xn0 = x0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn0);
+    double xu1 = x1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu1);
+    double xn1 = x1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn1);
+    double xu2 = x2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu2);
+    double xn2 = x2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn2);
+    double xu3 = x3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu3);
+    double xn3 = x3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn3);
+    double yu0 = y0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu0);
+    double yn0 = y0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn0);
+    double yu1 = y1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu1);
+    double yn1 = y1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn1);
+    double yu2 = y2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu2);
+    double yn2 = y2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn2);
+    double yu3 = y3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu3);
+    double yn3 = y3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn3);
+    const double s1u = xu0;
+    const double s1n = -xn0;
+    const double s2u = xu1;
+    const double s2n = -xn1;
+    const double s3u = xu2;
+    const double s3n = -xn2;
+    const double s4u = xu3;
+    const double s4n = -xn3;
+    const double t1u = yu0;
+    const double t1n = -yn0;
+    const double t2u = yu1;
+    const double t2n = -yn1;
+    const double t3u = yu2;
+    const double t3n = -yn2;
+    const double t4u = yu3;
+    const double t4n = -yn3;
+    const bool c1u = t1u > s1u;
+    const bool c1n = t1n > s1n;
+    const bool c2u = t2u > s2u;
+    const bool c2n = t2n > s2n;
+    const bool c3u = t3u > s3u;
+    const bool c3n = t3n > s3n;
+    const bool c4u = t4u > s4u;
+    const bool c4n = t4n > s4n;
+    const bool c5u = s1u == t1u;
+    const bool c5n = s1n == t1n;
+    const bool c6u = s2u == t2u;
+    const bool c6n = s2n == t2n;
+    const bool c7u = s3u == t3u;
+    const bool c7n = s3n == t3n;
+    const bool c8u = c7u & c4u;
+    const bool c8n = c7n & c4n;
+    const bool c9u = c3u | c8u;
+    const bool c9n = c3n | c8n;
+    const bool c10u = c6u & c9u;
+    const bool c10n = c6n & c9n;
+    const bool c11u = c2u | c10u;
+    const bool c11n = c2n | c10n;
+    const bool c12u = c5u & c11u;
+    const bool c12n = c5n & c11n;
+    const bool c13u = c1u | c12u;
+    const bool c13n = c1n | c12n;
+    const double w1u = c13u ? yu0 : xu0;
+    const double w1n = c13n ? yn0 : xn0;
+    const double w2u = c13u ? yu1 : xu1;
+    const double w2n = c13n ? yn1 : xn1;
+    const double w3u = c13u ? yu2 : xu2;
+    const double w3n = c13n ? yn2 : xn2;
+    const double w4u = c13u ? yu3 : xu3;
+    const double w4n = c13n ? yn3 : xn3;
+    const bool eu = (xu0 != xu0) | (yu0 != yu0);
+    const bool en = (xn0 != xn0) | (yn0 != yn0);
+    const double zu0 = eu ? std::numeric_limits<double>::quiet_NaN() : w1u;
+    const double zn0 = en ? std::numeric_limits<double>::quiet_NaN() : w1n;
+    const double zu1 = eu ? 0.0 : w2u;
+    const double zn1 = en ? 0.0 : w2n;
+    const double zu2 = eu ? 0.0 : w3u;
+    const double zn2 = en ? 0.0 : w3n;
+    const double zu3 = eu ? 0.0 : w4u;
+    const double zn3 = en ? 0.0 : w4n;
+    double zu0_o = zu0;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu0_o);
+    double zn0_o = zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn0_o);
+    z0_out = numbers<double>{zu0_o, zn0_o};
+    double zu1_o = zu1;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu1_o);
+    double zn1_o = zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn1_o);
+    z1_out = numbers<double>{zu1_o, zn1_o};
+    double zu2_o = zu2;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu2_o);
+    double zn2_o = zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn2_o);
+    z2_out = numbers<double>{zu2_o, zn2_o};
+    double zu3_o = zu3;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu3_o);
+    double zn3_o = zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn3_o);
+    z3_out = numbers<double>{zu3_o, zn3_o};
+}
+KAIRN_GEN_FORCEINLINE void upward_max_4(numbers<float> x0, numbers<float> x1, numbers<float> x2, numbers<float> x3, numbers<float> y0, numbers<float> y1, numbers<float> y2, numbers<float> y3, numbers<float>& z0_out, numbers<float>& z1_out, numbers<float>& z2_out, numbers<float>& z3_out) noexcept {
+    float xu0 = x0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu0);
+    float xn0 = x0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn0);
+    float xu1 = x1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu1);
+    float xn1 = x1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn1);
+    float xu2 = x2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu2);
+    float xn2 = x2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn2);
+    float xu3 = x3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu3);
+    float xn3 = x3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn3);
+    float yu0 = y0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu0);
+    float yn0 = y0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn0);
+    float yu1 = y1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu1);
+    float yn1 = y1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn1);
+    float yu2 = y2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu2);
+    float yn2 = y2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn2);
+    float yu3 = y3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu3);
+    float yn3 = y3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn3);
+    const float s1u = xu0;
+    const float s1n = -xn0;
+    const float s2u = xu1;
+    const float s2n = -xn1;
+    const float s3u = xu2;
+    const float s3n = -xn2;
+    const float s4u = xu3;
+    const float s4n = -xn3;
+    const float t1u = yu0;
+    const float t1n = -yn0;
+    const float t2u = yu1;
+    const float t2n = -yn1;
+    const float t3u = yu2;
+    const float t3n = -yn2;
+    const float t4u = yu3;
+    const float t4n = -yn3;
+    const bool c1u = t1u > s1u;
+    const bool c1n = t1n > s1n;
+    const bool c2u = t2u > s2u;
+    const bool c2n = t2n > s2n;
+    const bool c3u = t3u > s3u;
+    const bool c3n = t3n > s3n;
+    const bool c4u = t4u > s4u;
+    const bool c4n = t4n > s4n;
+    const bool c5u = s1u == t1u;
+    const bool c5n = s1n == t1n;
+    const bool c6u = s2u == t2u;
+    const bool c6n = s2n == t2n;
+    const bool c7u = s3u == t3u;
+    const bool c7n = s3n == t3n;
+    const bool c8u = c7u & c4u;
+    const bool c8n = c7n & c4n;
+    const bool c9u = c3u | c8u;
+    const bool c9n = c3n | c8n;
+    const bool c10u = c6u & c9u;
+    const bool c10n = c6n & c9n;
+    const bool c11u = c2u | c10u;
+    const bool c11n = c2n | c10n;
+    const bool c12u = c5u & c11u;
+    const bool c12n = c5n & c11n;
+    const bool c13u = c1u | c12u;
+    const bool c13n = c1n | c12n;
+    const float w1u = c13u ? yu0 : xu0;
+    const float w1n = c13n ? yn0 : xn0;
+    const float w2u = c13u ? yu1 : xu1;
+    const float w2n = c13n ? yn1 : xn1;
+    const float w3u = c13u ? yu2 : xu2;
+    const float w3n = c13n ? yn2 : xn2;
+    const float w4u = c13u ? yu3 : xu3;
+    const float w4n = c13n ? yn3 : xn3;
+    const bool eu = (xu0 != xu0) | (yu0 != yu0);
+    const bool en = (xn0 != xn0) | (yn0 != yn0);
+    const float zu0 = eu ? std::numeric_limits<float>::quiet_NaN() : w1u;
+    const float zn0 = en ? std::numeric_limits<float>::quiet_NaN() : w1n;
+    const float zu1 = eu ? 0.0f : w2u;
+    const float zn1 = en ? 0.0f : w2n;
+    const float zu2 = eu ? 0.0f : w3u;
+    const float zn2 = en ? 0.0f : w3n;
+    const float zu3 = eu ? 0.0f : w4u;
+    const float zn3 = en ? 0.0f : w4n;
+    float zu0_o = zu0;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu0_o);
+    float zn0_o = zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn0_o);
+    z0_out = numbers<float>{zu0_o, zn0_o};
+    float zu1_o = zu1;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu1_o);
+    float zn1_o = zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn1_o);
+    z1_out = numbers<float>{zu1_o, zn1_o};
+    float zu2_o = zu2;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu2_o);
+    float zn2_o = zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn2_o);
+    z2_out = numbers<float>{zu2_o, zn2_o};
+    float zu3_o = zu3;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu3_o);
+    float zn3_o = zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn3_o);
+    z3_out = numbers<float>{zu3_o, zn3_o};
+}
+#endif
+
+// upward_min_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), pair y0 = (yu0, yn0), pair y1 = (yu1, yn1), pair y2 = (yu2, yn2), pair y3 = (yu3, yn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): exact; printed straight.
+// gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_min_1 on expansions). Status: proved (IEEE model only).
+#if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
+KAIRN_GEN_FORCEINLINE void upward_min_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d y0, __m128d y1, __m128d y2, __m128d y3, __m128d& z0_out, __m128d& z1_out, __m128d& z2_out, __m128d& z3_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const __m128d s1u_s1n = _mm_xor_pd(x0, _mm_set_pd(-0.0, 0.0));
+    const __m128d s2u_s2n = _mm_xor_pd(x1, _mm_set_pd(-0.0, 0.0));
+    const __m128d s3u_s3n = _mm_xor_pd(x2, _mm_set_pd(-0.0, 0.0));
+    const __m128d s4u_s4n = _mm_xor_pd(x3, _mm_set_pd(-0.0, 0.0));
+    const __m128d t1u_t1n = _mm_xor_pd(y0, _mm_set_pd(-0.0, 0.0));
+    const __m128d t2u_t2n = _mm_xor_pd(y1, _mm_set_pd(-0.0, 0.0));
+    const __m128d t3u_t3n = _mm_xor_pd(y2, _mm_set_pd(-0.0, 0.0));
+    const __m128d t4u_t4n = _mm_xor_pd(y3, _mm_set_pd(-0.0, 0.0));
+    const __m128d c1u_c1n = _mm_cmplt_pd(s1u_s1n, t1u_t1n);
+    const __m128d c2u_c2n = _mm_cmplt_pd(s2u_s2n, t2u_t2n);
+    const __m128d c3u_c3n = _mm_cmplt_pd(s3u_s3n, t3u_t3n);
+    const __m128d c4u_c4n = _mm_cmplt_pd(s4u_s4n, t4u_t4n);
+    const __m128d c5u_c5n = _mm_cmpeq_pd(s1u_s1n, t1u_t1n);
+    const __m128d c6u_c6n = _mm_cmpeq_pd(s2u_s2n, t2u_t2n);
+    const __m128d c7u_c7n = _mm_cmpeq_pd(s3u_s3n, t3u_t3n);
+    const __m128d c8u_c8n = _mm_and_pd(c7u_c7n, c4u_c4n);
+    const __m128d c9u_c9n = _mm_or_pd(c3u_c3n, c8u_c8n);
+    const __m128d c10u_c10n = _mm_and_pd(c6u_c6n, c9u_c9n);
+    const __m128d c11u_c11n = _mm_or_pd(c2u_c2n, c10u_c10n);
+    const __m128d c12u_c12n = _mm_and_pd(c5u_c5n, c11u_c11n);
+    const __m128d c13u_c13n = _mm_or_pd(c1u_c1n, c12u_c12n);
+    const __m128d w1u_w1n = detail::blend(c13u_c13n, x0, y0);
+    const __m128d w2u_w2n = detail::blend(c13u_c13n, x1, y1);
+    const __m128d w3u_w3n = detail::blend(c13u_c13n, x2, y2);
+    const __m128d w4u_w4n = detail::blend(c13u_c13n, x3, y3);
+    const __m128d eu_en = _mm_cmpunord_pd(x0, y0);
+    const __m128d zu0_zn0 = _mm_or_pd(w1u_w1n, eu_en);
+    const __m128d zu1_zn1 = _mm_andnot_pd(eu_en, w2u_w2n);
+    const __m128d zu2_zn2 = _mm_andnot_pd(eu_en, w3u_w3n);
+    const __m128d zu3_zn3 = _mm_andnot_pd(eu_en, w4u_w4n);
+    __m128d z0_o = zu0_zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(z0_o);
+    z0_out = z0_o;
+    __m128d z1_o = zu1_zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(z1_o);
+    z1_out = z1_o;
+    __m128d z2_o = zu2_zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(z2_o);
+    z2_out = z2_o;
+    __m128d z3_o = zu3_zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(z3_o);
+    z3_out = z3_o;
+}
+KAIRN_GEN_FORCEINLINE void upward_min_4(__m128 x0, __m128 x1, __m128 x2, __m128 x3, __m128 y0, __m128 y1, __m128 y2, __m128 y3, __m128& z0_out, __m128& z1_out, __m128& z2_out, __m128& z3_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const __m128 s1u_s1n = _mm_xor_ps(x0, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s2u_s2n = _mm_xor_ps(x1, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s3u_s3n = _mm_xor_ps(x2, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s4u_s4n = _mm_xor_ps(x3, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t1u_t1n = _mm_xor_ps(y0, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t2u_t2n = _mm_xor_ps(y1, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t3u_t3n = _mm_xor_ps(y2, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t4u_t4n = _mm_xor_ps(y3, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 c1u_c1n = _mm_cmplt_ps(s1u_s1n, t1u_t1n);
+    const __m128 c2u_c2n = _mm_cmplt_ps(s2u_s2n, t2u_t2n);
+    const __m128 c3u_c3n = _mm_cmplt_ps(s3u_s3n, t3u_t3n);
+    const __m128 c4u_c4n = _mm_cmplt_ps(s4u_s4n, t4u_t4n);
+    const __m128 c5u_c5n = _mm_cmpeq_ps(s1u_s1n, t1u_t1n);
+    const __m128 c6u_c6n = _mm_cmpeq_ps(s2u_s2n, t2u_t2n);
+    const __m128 c7u_c7n = _mm_cmpeq_ps(s3u_s3n, t3u_t3n);
+    const __m128 c8u_c8n = _mm_and_ps(c7u_c7n, c4u_c4n);
+    const __m128 c9u_c9n = _mm_or_ps(c3u_c3n, c8u_c8n);
+    const __m128 c10u_c10n = _mm_and_ps(c6u_c6n, c9u_c9n);
+    const __m128 c11u_c11n = _mm_or_ps(c2u_c2n, c10u_c10n);
+    const __m128 c12u_c12n = _mm_and_ps(c5u_c5n, c11u_c11n);
+    const __m128 c13u_c13n = _mm_or_ps(c1u_c1n, c12u_c12n);
+    const __m128 w1u_w1n = detail::blend(c13u_c13n, x0, y0);
+    const __m128 w2u_w2n = detail::blend(c13u_c13n, x1, y1);
+    const __m128 w3u_w3n = detail::blend(c13u_c13n, x2, y2);
+    const __m128 w4u_w4n = detail::blend(c13u_c13n, x3, y3);
+    const __m128 eu_en = _mm_cmpunord_ps(x0, y0);
+    const __m128 nan_nan_k = _mm_set_ps(0.0f, 0.0f, std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN());
+    const __m128 zu0_zn0 = detail::blend(eu_en, nan_nan_k, w1u_w1n);
+    const __m128 zu1_zn1 = _mm_andnot_ps(eu_en, w2u_w2n);
+    const __m128 zu2_zn2 = _mm_andnot_ps(eu_en, w3u_w3n);
+    const __m128 zu3_zn3 = _mm_andnot_ps(eu_en, w4u_w4n);
+    __m128 z0_o = zu0_zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(z0_o);
+    z0_out = z0_o;
+    __m128 z1_o = zu1_zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(z1_o);
+    z1_out = z1_o;
+    __m128 z2_o = zu2_zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(z2_o);
+    z2_out = z2_o;
+    __m128 z3_o = zu3_zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(z3_o);
+    z3_out = z3_o;
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NEON
+KAIRN_GEN_FORCEINLINE void upward_min_4(float64x2_t x0, float64x2_t x1, float64x2_t x2, float64x2_t x3, float64x2_t y0, float64x2_t y1, float64x2_t y2, float64x2_t y3, float64x2_t& z0_out, float64x2_t& z1_out, float64x2_t& z2_out, float64x2_t& z3_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const float64x2_t s1u_s1n = detail::flip1(x0);
+    const float64x2_t s2u_s2n = detail::flip1(x1);
+    const float64x2_t s3u_s3n = detail::flip1(x2);
+    const float64x2_t s4u_s4n = detail::flip1(x3);
+    const float64x2_t t1u_t1n = detail::flip1(y0);
+    const float64x2_t t2u_t2n = detail::flip1(y1);
+    const float64x2_t t3u_t3n = detail::flip1(y2);
+    const float64x2_t t4u_t4n = detail::flip1(y3);
+    const uint64x2_t c1u_c1n = vcltq_f64(s1u_s1n, t1u_t1n);
+    const uint64x2_t c2u_c2n = vcltq_f64(s2u_s2n, t2u_t2n);
+    const uint64x2_t c3u_c3n = vcltq_f64(s3u_s3n, t3u_t3n);
+    const uint64x2_t c4u_c4n = vcltq_f64(s4u_s4n, t4u_t4n);
+    const uint64x2_t c5u_c5n = vceqq_f64(s1u_s1n, t1u_t1n);
+    const uint64x2_t c6u_c6n = vceqq_f64(s2u_s2n, t2u_t2n);
+    const uint64x2_t c7u_c7n = vceqq_f64(s3u_s3n, t3u_t3n);
+    const uint64x2_t c8u_c8n = vandq_u64(c7u_c7n, c4u_c4n);
+    const uint64x2_t c9u_c9n = vorrq_u64(c3u_c3n, c8u_c8n);
+    const uint64x2_t c10u_c10n = vandq_u64(c6u_c6n, c9u_c9n);
+    const uint64x2_t c11u_c11n = vorrq_u64(c2u_c2n, c10u_c10n);
+    const uint64x2_t c12u_c12n = vandq_u64(c5u_c5n, c11u_c11n);
+    const uint64x2_t c13u_c13n = vorrq_u64(c1u_c1n, c12u_c12n);
+    const float64x2_t w1u_w1n = vbslq_f64(c13u_c13n, x0, y0);
+    const float64x2_t w2u_w2n = vbslq_f64(c13u_c13n, x1, y1);
+    const float64x2_t w3u_w3n = vbslq_f64(c13u_c13n, x2, y2);
+    const float64x2_t w4u_w4n = vbslq_f64(c13u_c13n, x3, y3);
+    const uint64x2_t eu_en = detail::unord(x0, y0);
+    const float64x2_t zu0_zn0 = vreinterpretq_f64_u64(vorrq_u64(vreinterpretq_u64_f64(w1u_w1n), eu_en));
+    const float64x2_t zu1_zn1 = vreinterpretq_f64_u64(vbicq_u64(vreinterpretq_u64_f64(w2u_w2n), eu_en));
+    const float64x2_t zu2_zn2 = vreinterpretq_f64_u64(vbicq_u64(vreinterpretq_u64_f64(w3u_w3n), eu_en));
+    const float64x2_t zu3_zn3 = vreinterpretq_f64_u64(vbicq_u64(vreinterpretq_u64_f64(w4u_w4n), eu_en));
+    float64x2_t z0_o = zu0_zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(z0_o);
+    z0_out = z0_o;
+    float64x2_t z1_o = zu1_zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(z1_o);
+    z1_out = z1_o;
+    float64x2_t z2_o = zu2_zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(z2_o);
+    z2_out = z2_o;
+    float64x2_t z3_o = zu3_zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(z3_o);
+    z3_out = z3_o;
+}
+KAIRN_GEN_FORCEINLINE void upward_min_4(float32x2_t x0, float32x2_t x1, float32x2_t x2, float32x2_t x3, float32x2_t y0, float32x2_t y1, float32x2_t y2, float32x2_t y3, float32x2_t& z0_out, float32x2_t& z1_out, float32x2_t& z2_out, float32x2_t& z3_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const float32x2_t s1u_s1n = detail::flip1(x0);
+    const float32x2_t s2u_s2n = detail::flip1(x1);
+    const float32x2_t s3u_s3n = detail::flip1(x2);
+    const float32x2_t s4u_s4n = detail::flip1(x3);
+    const float32x2_t t1u_t1n = detail::flip1(y0);
+    const float32x2_t t2u_t2n = detail::flip1(y1);
+    const float32x2_t t3u_t3n = detail::flip1(y2);
+    const float32x2_t t4u_t4n = detail::flip1(y3);
+    const uint32x2_t c1u_c1n = vclt_f32(s1u_s1n, t1u_t1n);
+    const uint32x2_t c2u_c2n = vclt_f32(s2u_s2n, t2u_t2n);
+    const uint32x2_t c3u_c3n = vclt_f32(s3u_s3n, t3u_t3n);
+    const uint32x2_t c4u_c4n = vclt_f32(s4u_s4n, t4u_t4n);
+    const uint32x2_t c5u_c5n = vceq_f32(s1u_s1n, t1u_t1n);
+    const uint32x2_t c6u_c6n = vceq_f32(s2u_s2n, t2u_t2n);
+    const uint32x2_t c7u_c7n = vceq_f32(s3u_s3n, t3u_t3n);
+    const uint32x2_t c8u_c8n = vand_u32(c7u_c7n, c4u_c4n);
+    const uint32x2_t c9u_c9n = vorr_u32(c3u_c3n, c8u_c8n);
+    const uint32x2_t c10u_c10n = vand_u32(c6u_c6n, c9u_c9n);
+    const uint32x2_t c11u_c11n = vorr_u32(c2u_c2n, c10u_c10n);
+    const uint32x2_t c12u_c12n = vand_u32(c5u_c5n, c11u_c11n);
+    const uint32x2_t c13u_c13n = vorr_u32(c1u_c1n, c12u_c12n);
+    const float32x2_t w1u_w1n = vbsl_f32(c13u_c13n, x0, y0);
+    const float32x2_t w2u_w2n = vbsl_f32(c13u_c13n, x1, y1);
+    const float32x2_t w3u_w3n = vbsl_f32(c13u_c13n, x2, y2);
+    const float32x2_t w4u_w4n = vbsl_f32(c13u_c13n, x3, y3);
+    const uint32x2_t eu_en = detail::unord(x0, y0);
+    const float32x2_t zu0_zn0 = vreinterpret_f32_u32(vorr_u32(vreinterpret_u32_f32(w1u_w1n), eu_en));
+    const float32x2_t zu1_zn1 = vreinterpret_f32_u32(vbic_u32(vreinterpret_u32_f32(w2u_w2n), eu_en));
+    const float32x2_t zu2_zn2 = vreinterpret_f32_u32(vbic_u32(vreinterpret_u32_f32(w3u_w3n), eu_en));
+    const float32x2_t zu3_zn3 = vreinterpret_f32_u32(vbic_u32(vreinterpret_u32_f32(w4u_w4n), eu_en));
+    float32x2_t z0_o = zu0_zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(z0_o);
+    z0_out = z0_o;
+    float32x2_t z1_o = zu1_zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(z1_o);
+    z1_out = z1_o;
+    float32x2_t z2_o = zu2_zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(z2_o);
+    z2_out = z2_o;
+    float32x2_t z3_o = zu3_zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(z3_o);
+    z3_out = z3_o;
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NUMBERS
+KAIRN_GEN_FORCEINLINE void upward_min_4(numbers<double> x0, numbers<double> x1, numbers<double> x2, numbers<double> x3, numbers<double> y0, numbers<double> y1, numbers<double> y2, numbers<double> y3, numbers<double>& z0_out, numbers<double>& z1_out, numbers<double>& z2_out, numbers<double>& z3_out) noexcept {
+    double xu0 = x0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu0);
+    double xn0 = x0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn0);
+    double xu1 = x1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu1);
+    double xn1 = x1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn1);
+    double xu2 = x2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu2);
+    double xn2 = x2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn2);
+    double xu3 = x3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu3);
+    double xn3 = x3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn3);
+    double yu0 = y0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu0);
+    double yn0 = y0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn0);
+    double yu1 = y1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu1);
+    double yn1 = y1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn1);
+    double yu2 = y2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu2);
+    double yn2 = y2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn2);
+    double yu3 = y3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu3);
+    double yn3 = y3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn3);
+    const double s1u = xu0;
+    const double s1n = -xn0;
+    const double s2u = xu1;
+    const double s2n = -xn1;
+    const double s3u = xu2;
+    const double s3n = -xn2;
+    const double s4u = xu3;
+    const double s4n = -xn3;
+    const double t1u = yu0;
+    const double t1n = -yn0;
+    const double t2u = yu1;
+    const double t2n = -yn1;
+    const double t3u = yu2;
+    const double t3n = -yn2;
+    const double t4u = yu3;
+    const double t4n = -yn3;
+    const bool c1u = t1u > s1u;
+    const bool c1n = t1n > s1n;
+    const bool c2u = t2u > s2u;
+    const bool c2n = t2n > s2n;
+    const bool c3u = t3u > s3u;
+    const bool c3n = t3n > s3n;
+    const bool c4u = t4u > s4u;
+    const bool c4n = t4n > s4n;
+    const bool c5u = s1u == t1u;
+    const bool c5n = s1n == t1n;
+    const bool c6u = s2u == t2u;
+    const bool c6n = s2n == t2n;
+    const bool c7u = s3u == t3u;
+    const bool c7n = s3n == t3n;
+    const bool c8u = c7u & c4u;
+    const bool c8n = c7n & c4n;
+    const bool c9u = c3u | c8u;
+    const bool c9n = c3n | c8n;
+    const bool c10u = c6u & c9u;
+    const bool c10n = c6n & c9n;
+    const bool c11u = c2u | c10u;
+    const bool c11n = c2n | c10n;
+    const bool c12u = c5u & c11u;
+    const bool c12n = c5n & c11n;
+    const bool c13u = c1u | c12u;
+    const bool c13n = c1n | c12n;
+    const double w1u = c13u ? xu0 : yu0;
+    const double w1n = c13n ? xn0 : yn0;
+    const double w2u = c13u ? xu1 : yu1;
+    const double w2n = c13n ? xn1 : yn1;
+    const double w3u = c13u ? xu2 : yu2;
+    const double w3n = c13n ? xn2 : yn2;
+    const double w4u = c13u ? xu3 : yu3;
+    const double w4n = c13n ? xn3 : yn3;
+    const bool eu = (xu0 != xu0) | (yu0 != yu0);
+    const bool en = (xn0 != xn0) | (yn0 != yn0);
+    const double zu0 = eu ? std::numeric_limits<double>::quiet_NaN() : w1u;
+    const double zn0 = en ? std::numeric_limits<double>::quiet_NaN() : w1n;
+    const double zu1 = eu ? 0.0 : w2u;
+    const double zn1 = en ? 0.0 : w2n;
+    const double zu2 = eu ? 0.0 : w3u;
+    const double zn2 = en ? 0.0 : w3n;
+    const double zu3 = eu ? 0.0 : w4u;
+    const double zn3 = en ? 0.0 : w4n;
+    double zu0_o = zu0;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu0_o);
+    double zn0_o = zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn0_o);
+    z0_out = numbers<double>{zu0_o, zn0_o};
+    double zu1_o = zu1;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu1_o);
+    double zn1_o = zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn1_o);
+    z1_out = numbers<double>{zu1_o, zn1_o};
+    double zu2_o = zu2;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu2_o);
+    double zn2_o = zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn2_o);
+    z2_out = numbers<double>{zu2_o, zn2_o};
+    double zu3_o = zu3;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu3_o);
+    double zn3_o = zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn3_o);
+    z3_out = numbers<double>{zu3_o, zn3_o};
+}
+KAIRN_GEN_FORCEINLINE void upward_min_4(numbers<float> x0, numbers<float> x1, numbers<float> x2, numbers<float> x3, numbers<float> y0, numbers<float> y1, numbers<float> y2, numbers<float> y3, numbers<float>& z0_out, numbers<float>& z1_out, numbers<float>& z2_out, numbers<float>& z3_out) noexcept {
+    float xu0 = x0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu0);
+    float xn0 = x0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn0);
+    float xu1 = x1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu1);
+    float xn1 = x1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn1);
+    float xu2 = x2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu2);
+    float xn2 = x2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn2);
+    float xu3 = x3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu3);
+    float xn3 = x3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn3);
+    float yu0 = y0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu0);
+    float yn0 = y0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn0);
+    float yu1 = y1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu1);
+    float yn1 = y1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn1);
+    float yu2 = y2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu2);
+    float yn2 = y2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn2);
+    float yu3 = y3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu3);
+    float yn3 = y3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn3);
+    const float s1u = xu0;
+    const float s1n = -xn0;
+    const float s2u = xu1;
+    const float s2n = -xn1;
+    const float s3u = xu2;
+    const float s3n = -xn2;
+    const float s4u = xu3;
+    const float s4n = -xn3;
+    const float t1u = yu0;
+    const float t1n = -yn0;
+    const float t2u = yu1;
+    const float t2n = -yn1;
+    const float t3u = yu2;
+    const float t3n = -yn2;
+    const float t4u = yu3;
+    const float t4n = -yn3;
+    const bool c1u = t1u > s1u;
+    const bool c1n = t1n > s1n;
+    const bool c2u = t2u > s2u;
+    const bool c2n = t2n > s2n;
+    const bool c3u = t3u > s3u;
+    const bool c3n = t3n > s3n;
+    const bool c4u = t4u > s4u;
+    const bool c4n = t4n > s4n;
+    const bool c5u = s1u == t1u;
+    const bool c5n = s1n == t1n;
+    const bool c6u = s2u == t2u;
+    const bool c6n = s2n == t2n;
+    const bool c7u = s3u == t3u;
+    const bool c7n = s3n == t3n;
+    const bool c8u = c7u & c4u;
+    const bool c8n = c7n & c4n;
+    const bool c9u = c3u | c8u;
+    const bool c9n = c3n | c8n;
+    const bool c10u = c6u & c9u;
+    const bool c10n = c6n & c9n;
+    const bool c11u = c2u | c10u;
+    const bool c11n = c2n | c10n;
+    const bool c12u = c5u & c11u;
+    const bool c12n = c5n & c11n;
+    const bool c13u = c1u | c12u;
+    const bool c13n = c1n | c12n;
+    const float w1u = c13u ? xu0 : yu0;
+    const float w1n = c13n ? xn0 : yn0;
+    const float w2u = c13u ? xu1 : yu1;
+    const float w2n = c13n ? xn1 : yn1;
+    const float w3u = c13u ? xu2 : yu2;
+    const float w3n = c13n ? xn2 : yn2;
+    const float w4u = c13u ? xu3 : yu3;
+    const float w4n = c13n ? xn3 : yn3;
+    const bool eu = (xu0 != xu0) | (yu0 != yu0);
+    const bool en = (xn0 != xn0) | (yn0 != yn0);
+    const float zu0 = eu ? std::numeric_limits<float>::quiet_NaN() : w1u;
+    const float zn0 = en ? std::numeric_limits<float>::quiet_NaN() : w1n;
+    const float zu1 = eu ? 0.0f : w2u;
+    const float zn1 = en ? 0.0f : w2n;
+    const float zu2 = eu ? 0.0f : w3u;
+    const float zn2 = en ? 0.0f : w3n;
+    const float zu3 = eu ? 0.0f : w4u;
+    const float zn3 = en ? 0.0f : w4n;
+    float zu0_o = zu0;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu0_o);
+    float zn0_o = zn0;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn0_o);
+    z0_out = numbers<float>{zu0_o, zn0_o};
+    float zu1_o = zu1;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu1_o);
+    float zn1_o = zn1;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn1_o);
+    z1_out = numbers<float>{zu1_o, zn1_o};
+    float zu2_o = zu2;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu2_o);
+    float zn2_o = zn2;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn2_o);
+    z2_out = numbers<float>{zu2_o, zn2_o};
+    float zu3_o = zu3;
+    KAIRN_DETAIL_UPWARD_BARRIER(zu3_o);
+    float zn3_o = zn3;
+    KAIRN_DETAIL_UPWARD_BARRIER(zn3_o);
+    z3_out = numbers<float>{zu3_o, zn3_o};
+}
+#endif
+
 // upward_neg_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3)) -> pair z0 = (zu0, zn0), pair z1 = (zu1, zn1), pair z2 = (zu2, zn2), pair z3 = (zu3, zn3): exact; printed straight.
 // gen/kairn_gen/upward_k.py: the lanes exchanged, limb by limb. Status: proved (IEEE model only).
 #if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
@@ -907,6 +2157,644 @@ KAIRN_GEN_FORCEINLINE void upward_positive_4(numbers<double> x0, [[maybe_unused]
 KAIRN_GEN_FORCEINLINE void upward_positive_4(numbers<float> x0, [[maybe_unused]] numbers<float> x1, [[maybe_unused]] numbers<float> x2, [[maybe_unused]] numbers<float> x3, bool& m_out) noexcept {
     float xn0 = x0.n;
     const bool m = 0.0f > xn0;
+    m_out = m;
+}
+#endif
+
+// upward_rel_less_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), pair y0 = (yu0, yn0), pair y1 = (yu1, yn1), pair y2 = (yu2, yn2), pair y3 = (yu3, yn3)) -> mask m: exact; printed straight.
+// gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), and tests of emptiness (upward_rel_less_1 on expansions). Status: proved (IEEE model only).
+#if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
+KAIRN_GEN_FORCEINLINE void upward_rel_less_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d y0, __m128d y1, __m128d y2, __m128d y3, bool& m_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const __m128d s1u_s1n = _mm_xor_pd(x0, _mm_set_pd(-0.0, 0.0));
+    const __m128d s2u_s2n = _mm_xor_pd(x1, _mm_set_pd(-0.0, 0.0));
+    const __m128d s3u_s3n = _mm_xor_pd(x2, _mm_set_pd(-0.0, 0.0));
+    const __m128d s4u_s4n = _mm_xor_pd(x3, _mm_set_pd(-0.0, 0.0));
+    const __m128d t1u_t1n = _mm_xor_pd(y0, _mm_set_pd(-0.0, 0.0));
+    const __m128d t2u_t2n = _mm_xor_pd(y1, _mm_set_pd(-0.0, 0.0));
+    const __m128d t3u_t3n = _mm_xor_pd(y2, _mm_set_pd(-0.0, 0.0));
+    const __m128d t4u_t4n = _mm_xor_pd(y3, _mm_set_pd(-0.0, 0.0));
+    const __m128d g1u_g1n = _mm_cmplt_pd(s1u_s1n, t1u_t1n);
+    const __m128d g2u_g2n = _mm_cmplt_pd(s2u_s2n, t2u_t2n);
+    const __m128d g3u_g3n = _mm_cmplt_pd(s3u_s3n, t3u_t3n);
+    const __m128d g4u_g4n = _mm_cmple_pd(s4u_s4n, t4u_t4n);
+    const __m128d g5u_g5n = _mm_cmpeq_pd(s1u_s1n, t1u_t1n);
+    const __m128d g6u_g6n = _mm_cmpeq_pd(s2u_s2n, t2u_t2n);
+    const __m128d g7u_g7n = _mm_cmpeq_pd(s3u_s3n, t3u_t3n);
+    const __m128d g8u_g8n = _mm_and_pd(g7u_g7n, g4u_g4n);
+    const __m128d g9u_g9n = _mm_or_pd(g3u_g3n, g8u_g8n);
+    const __m128d g10u_g10n = _mm_and_pd(g6u_g6n, g9u_g9n);
+    const __m128d g11u_g11n = _mm_or_pd(g2u_g2n, g10u_g10n);
+    const __m128d g12u_g12n = _mm_and_pd(g5u_g5n, g11u_g11n);
+    const __m128d g13u_g13n = _mm_or_pd(g1u_g1n, g12u_g12n);
+    const bool bo = detail::all_lanes(g13u_g13n);
+    const double xu0 = _mm_cvtsd_f64(x0);
+    const double yu0 = _mm_cvtsd_f64(y0);
+    m_out = bo || ((xu0 != xu0) && (yu0 != yu0));
+}
+KAIRN_GEN_FORCEINLINE void upward_rel_less_4(__m128 x0, __m128 x1, __m128 x2, __m128 x3, __m128 y0, __m128 y1, __m128 y2, __m128 y3, bool& m_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const __m128 s1u_s1n = _mm_xor_ps(x0, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s2u_s2n = _mm_xor_ps(x1, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s3u_s3n = _mm_xor_ps(x2, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s4u_s4n = _mm_xor_ps(x3, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t1u_t1n = _mm_xor_ps(y0, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t2u_t2n = _mm_xor_ps(y1, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t3u_t3n = _mm_xor_ps(y2, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t4u_t4n = _mm_xor_ps(y3, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 g1u_g1n = _mm_cmplt_ps(s1u_s1n, t1u_t1n);
+    const __m128 g2u_g2n = _mm_cmplt_ps(s2u_s2n, t2u_t2n);
+    const __m128 g3u_g3n = _mm_cmplt_ps(s3u_s3n, t3u_t3n);
+    const __m128 g4u_g4n = _mm_cmple_ps(s4u_s4n, t4u_t4n);
+    const __m128 g5u_g5n = _mm_cmpeq_ps(s1u_s1n, t1u_t1n);
+    const __m128 g6u_g6n = _mm_cmpeq_ps(s2u_s2n, t2u_t2n);
+    const __m128 g7u_g7n = _mm_cmpeq_ps(s3u_s3n, t3u_t3n);
+    const __m128 g8u_g8n = _mm_and_ps(g7u_g7n, g4u_g4n);
+    const __m128 g9u_g9n = _mm_or_ps(g3u_g3n, g8u_g8n);
+    const __m128 g10u_g10n = _mm_and_ps(g6u_g6n, g9u_g9n);
+    const __m128 g11u_g11n = _mm_or_ps(g2u_g2n, g10u_g10n);
+    const __m128 g12u_g12n = _mm_and_ps(g5u_g5n, g11u_g11n);
+    const __m128 g13u_g13n = _mm_or_ps(g1u_g1n, g12u_g12n);
+    const bool bo = detail::all_lanes(g13u_g13n);
+    const float xu0 = _mm_cvtss_f32(x0);
+    const float yu0 = _mm_cvtss_f32(y0);
+    m_out = bo || ((xu0 != xu0) && (yu0 != yu0));
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NEON
+KAIRN_GEN_FORCEINLINE void upward_rel_less_4(float64x2_t x0, float64x2_t x1, float64x2_t x2, float64x2_t x3, float64x2_t y0, float64x2_t y1, float64x2_t y2, float64x2_t y3, bool& m_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const float64x2_t s1u_s1n = detail::flip1(x0);
+    const float64x2_t s2u_s2n = detail::flip1(x1);
+    const float64x2_t s3u_s3n = detail::flip1(x2);
+    const float64x2_t s4u_s4n = detail::flip1(x3);
+    const float64x2_t t1u_t1n = detail::flip1(y0);
+    const float64x2_t t2u_t2n = detail::flip1(y1);
+    const float64x2_t t3u_t3n = detail::flip1(y2);
+    const float64x2_t t4u_t4n = detail::flip1(y3);
+    const uint64x2_t g1u_g1n = vcltq_f64(s1u_s1n, t1u_t1n);
+    const uint64x2_t g2u_g2n = vcltq_f64(s2u_s2n, t2u_t2n);
+    const uint64x2_t g3u_g3n = vcltq_f64(s3u_s3n, t3u_t3n);
+    const uint64x2_t g4u_g4n = vcleq_f64(s4u_s4n, t4u_t4n);
+    const uint64x2_t g5u_g5n = vceqq_f64(s1u_s1n, t1u_t1n);
+    const uint64x2_t g6u_g6n = vceqq_f64(s2u_s2n, t2u_t2n);
+    const uint64x2_t g7u_g7n = vceqq_f64(s3u_s3n, t3u_t3n);
+    const uint64x2_t g8u_g8n = vandq_u64(g7u_g7n, g4u_g4n);
+    const uint64x2_t g9u_g9n = vorrq_u64(g3u_g3n, g8u_g8n);
+    const uint64x2_t g10u_g10n = vandq_u64(g6u_g6n, g9u_g9n);
+    const uint64x2_t g11u_g11n = vorrq_u64(g2u_g2n, g10u_g10n);
+    const uint64x2_t g12u_g12n = vandq_u64(g5u_g5n, g11u_g11n);
+    const uint64x2_t g13u_g13n = vorrq_u64(g1u_g1n, g12u_g12n);
+    const bool bo = detail::all_lanes(g13u_g13n);
+    const double xu0 = vgetq_lane_f64(x0, 0);
+    const double yu0 = vgetq_lane_f64(y0, 0);
+    m_out = bo || ((xu0 != xu0) && (yu0 != yu0));
+}
+KAIRN_GEN_FORCEINLINE void upward_rel_less_4(float32x2_t x0, float32x2_t x1, float32x2_t x2, float32x2_t x3, float32x2_t y0, float32x2_t y1, float32x2_t y2, float32x2_t y3, bool& m_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const float32x2_t s1u_s1n = detail::flip1(x0);
+    const float32x2_t s2u_s2n = detail::flip1(x1);
+    const float32x2_t s3u_s3n = detail::flip1(x2);
+    const float32x2_t s4u_s4n = detail::flip1(x3);
+    const float32x2_t t1u_t1n = detail::flip1(y0);
+    const float32x2_t t2u_t2n = detail::flip1(y1);
+    const float32x2_t t3u_t3n = detail::flip1(y2);
+    const float32x2_t t4u_t4n = detail::flip1(y3);
+    const uint32x2_t g1u_g1n = vclt_f32(s1u_s1n, t1u_t1n);
+    const uint32x2_t g2u_g2n = vclt_f32(s2u_s2n, t2u_t2n);
+    const uint32x2_t g3u_g3n = vclt_f32(s3u_s3n, t3u_t3n);
+    const uint32x2_t g4u_g4n = vcle_f32(s4u_s4n, t4u_t4n);
+    const uint32x2_t g5u_g5n = vceq_f32(s1u_s1n, t1u_t1n);
+    const uint32x2_t g6u_g6n = vceq_f32(s2u_s2n, t2u_t2n);
+    const uint32x2_t g7u_g7n = vceq_f32(s3u_s3n, t3u_t3n);
+    const uint32x2_t g8u_g8n = vand_u32(g7u_g7n, g4u_g4n);
+    const uint32x2_t g9u_g9n = vorr_u32(g3u_g3n, g8u_g8n);
+    const uint32x2_t g10u_g10n = vand_u32(g6u_g6n, g9u_g9n);
+    const uint32x2_t g11u_g11n = vorr_u32(g2u_g2n, g10u_g10n);
+    const uint32x2_t g12u_g12n = vand_u32(g5u_g5n, g11u_g11n);
+    const uint32x2_t g13u_g13n = vorr_u32(g1u_g1n, g12u_g12n);
+    const bool bo = detail::all_lanes(g13u_g13n);
+    const float xu0 = vget_lane_f32(x0, 0);
+    const float yu0 = vget_lane_f32(y0, 0);
+    m_out = bo || ((xu0 != xu0) && (yu0 != yu0));
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NUMBERS
+KAIRN_GEN_FORCEINLINE void upward_rel_less_4(numbers<double> x0, numbers<double> x1, numbers<double> x2, numbers<double> x3, numbers<double> y0, numbers<double> y1, numbers<double> y2, numbers<double> y3, bool& m_out) noexcept {
+    double xu0 = x0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu0);
+    double xn0 = x0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn0);
+    double xu1 = x1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu1);
+    double xn1 = x1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn1);
+    double xu2 = x2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu2);
+    double xn2 = x2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn2);
+    double xu3 = x3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu3);
+    double xn3 = x3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn3);
+    double yu0 = y0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu0);
+    double yn0 = y0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn0);
+    double yu1 = y1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu1);
+    double yn1 = y1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn1);
+    double yu2 = y2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu2);
+    double yn2 = y2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn2);
+    double yu3 = y3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu3);
+    double yn3 = y3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn3);
+    const double s1u = xu0;
+    const double s1n = -xn0;
+    const double s2u = xu1;
+    const double s2n = -xn1;
+    const double s3u = xu2;
+    const double s3n = -xn2;
+    const double s4u = xu3;
+    const double s4n = -xn3;
+    const double t1u = yu0;
+    const double t1n = -yn0;
+    const double t2u = yu1;
+    const double t2n = -yn1;
+    const double t3u = yu2;
+    const double t3n = -yn2;
+    const double t4u = yu3;
+    const double t4n = -yn3;
+    const bool g1u = t1u > s1u;
+    const bool g1n = t1n > s1n;
+    const bool g2u = t2u > s2u;
+    const bool g2n = t2n > s2n;
+    const bool g3u = t3u > s3u;
+    const bool g3n = t3n > s3n;
+    const bool g4u = t4u >= s4u;
+    const bool g4n = t4n >= s4n;
+    const bool g5u = s1u == t1u;
+    const bool g5n = s1n == t1n;
+    const bool g6u = s2u == t2u;
+    const bool g6n = s2n == t2n;
+    const bool g7u = s3u == t3u;
+    const bool g7n = s3n == t3n;
+    const bool g8u = g7u & g4u;
+    const bool g8n = g7n & g4n;
+    const bool g9u = g3u | g8u;
+    const bool g9n = g3n | g8n;
+    const bool g10u = g6u & g9u;
+    const bool g10n = g6n & g9n;
+    const bool g11u = g2u | g10u;
+    const bool g11n = g2n | g10n;
+    const bool g12u = g5u & g11u;
+    const bool g12n = g5n & g11n;
+    const bool g13u = g1u | g12u;
+    const bool g13n = g1n | g12n;
+    const bool bo = g13u & g13n;
+    const bool ex = xu0 != xu0;
+    const bool ey = yu0 != yu0;
+    const bool ee = ex & ey;
+    const bool m = bo | ee;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE void upward_rel_less_4(numbers<float> x0, numbers<float> x1, numbers<float> x2, numbers<float> x3, numbers<float> y0, numbers<float> y1, numbers<float> y2, numbers<float> y3, bool& m_out) noexcept {
+    float xu0 = x0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu0);
+    float xn0 = x0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn0);
+    float xu1 = x1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu1);
+    float xn1 = x1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn1);
+    float xu2 = x2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu2);
+    float xn2 = x2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn2);
+    float xu3 = x3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu3);
+    float xn3 = x3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn3);
+    float yu0 = y0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu0);
+    float yn0 = y0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn0);
+    float yu1 = y1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu1);
+    float yn1 = y1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn1);
+    float yu2 = y2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu2);
+    float yn2 = y2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn2);
+    float yu3 = y3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu3);
+    float yn3 = y3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn3);
+    const float s1u = xu0;
+    const float s1n = -xn0;
+    const float s2u = xu1;
+    const float s2n = -xn1;
+    const float s3u = xu2;
+    const float s3n = -xn2;
+    const float s4u = xu3;
+    const float s4n = -xn3;
+    const float t1u = yu0;
+    const float t1n = -yn0;
+    const float t2u = yu1;
+    const float t2n = -yn1;
+    const float t3u = yu2;
+    const float t3n = -yn2;
+    const float t4u = yu3;
+    const float t4n = -yn3;
+    const bool g1u = t1u > s1u;
+    const bool g1n = t1n > s1n;
+    const bool g2u = t2u > s2u;
+    const bool g2n = t2n > s2n;
+    const bool g3u = t3u > s3u;
+    const bool g3n = t3n > s3n;
+    const bool g4u = t4u >= s4u;
+    const bool g4n = t4n >= s4n;
+    const bool g5u = s1u == t1u;
+    const bool g5n = s1n == t1n;
+    const bool g6u = s2u == t2u;
+    const bool g6n = s2n == t2n;
+    const bool g7u = s3u == t3u;
+    const bool g7n = s3n == t3n;
+    const bool g8u = g7u & g4u;
+    const bool g8n = g7n & g4n;
+    const bool g9u = g3u | g8u;
+    const bool g9n = g3n | g8n;
+    const bool g10u = g6u & g9u;
+    const bool g10n = g6n & g9n;
+    const bool g11u = g2u | g10u;
+    const bool g11n = g2n | g10n;
+    const bool g12u = g5u & g11u;
+    const bool g12n = g5n & g11n;
+    const bool g13u = g1u | g12u;
+    const bool g13n = g1n | g12n;
+    const bool bo = g13u & g13n;
+    const bool ex = xu0 != xu0;
+    const bool ey = yu0 != yu0;
+    const bool ee = ex & ey;
+    const bool m = bo | ee;
+    m_out = m;
+}
+#endif
+
+// upward_rel_strict_less_4(pair x0 = (xu0, xn0), pair x1 = (xu1, xn1), pair x2 = (xu2, xn2), pair x3 = (xu3, xn3), pair y0 = (yu0, yn0), pair y1 = (yu1, yn1), pair y2 = (yu2, yn2), pair y3 = (yu3, yn3)) -> mask m: exact; printed straight.
+// gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), tests of the infinite bounds and of emptiness (upward_rel_strict_less_1 on expansions). Status: proved (IEEE model only).
+#if KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_SSE2
+KAIRN_GEN_FORCEINLINE void upward_rel_strict_less_4(__m128d x0, __m128d x1, __m128d x2, __m128d x3, __m128d y0, __m128d y1, __m128d y2, __m128d y3, bool& m_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const __m128d s1u_s1n = _mm_xor_pd(x0, _mm_set_pd(-0.0, 0.0));
+    const __m128d s2u_s2n = _mm_xor_pd(x1, _mm_set_pd(-0.0, 0.0));
+    const __m128d s3u_s3n = _mm_xor_pd(x2, _mm_set_pd(-0.0, 0.0));
+    const __m128d s4u_s4n = _mm_xor_pd(x3, _mm_set_pd(-0.0, 0.0));
+    const __m128d t1u_t1n = _mm_xor_pd(y0, _mm_set_pd(-0.0, 0.0));
+    const __m128d t2u_t2n = _mm_xor_pd(y1, _mm_set_pd(-0.0, 0.0));
+    const __m128d t3u_t3n = _mm_xor_pd(y2, _mm_set_pd(-0.0, 0.0));
+    const __m128d t4u_t4n = _mm_xor_pd(y3, _mm_set_pd(-0.0, 0.0));
+    const __m128d g1u_g1n = _mm_cmplt_pd(s1u_s1n, t1u_t1n);
+    const __m128d g2u_g2n = _mm_cmplt_pd(s2u_s2n, t2u_t2n);
+    const __m128d g3u_g3n = _mm_cmplt_pd(s3u_s3n, t3u_t3n);
+    const __m128d g4u_g4n = _mm_cmplt_pd(s4u_s4n, t4u_t4n);
+    const __m128d g5u_g5n = _mm_cmpeq_pd(s1u_s1n, t1u_t1n);
+    const __m128d g6u_g6n = _mm_cmpeq_pd(s2u_s2n, t2u_t2n);
+    const __m128d g7u_g7n = _mm_cmpeq_pd(s3u_s3n, t3u_t3n);
+    const __m128d g8u_g8n = _mm_and_pd(g7u_g7n, g4u_g4n);
+    const __m128d g9u_g9n = _mm_or_pd(g3u_g3n, g8u_g8n);
+    const __m128d g10u_g10n = _mm_and_pd(g6u_g6n, g9u_g9n);
+    const __m128d g11u_g11n = _mm_or_pd(g2u_g2n, g10u_g10n);
+    const __m128d g12u_g12n = _mm_and_pd(g5u_g5n, g11u_g11n);
+    const __m128d g13u_g13n = _mm_or_pd(g1u_g1n, g12u_g12n);
+    const bool g13u = (_mm_movemask_pd(g13u_g13n) & 1) != 0;
+    const double yu0 = _mm_cvtsd_f64(y0);
+    const bool g13n = (_mm_movemask_pd(g13u_g13n) & 2) != 0;
+    const double xn0 = _mm_cvtsd_f64(_mm_unpackhi_pd(x0, x0));
+    const double xu0 = _mm_cvtsd_f64(x0);
+    m_out = ((g13u || (yu0 == std::numeric_limits<double>::infinity())) && (g13n || (xn0 == std::numeric_limits<double>::infinity()))) || ((xu0 != xu0) && (yu0 != yu0));
+}
+KAIRN_GEN_FORCEINLINE void upward_rel_strict_less_4(__m128 x0, __m128 x1, __m128 x2, __m128 x3, __m128 y0, __m128 y1, __m128 y2, __m128 y3, bool& m_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const __m128 s1u_s1n = _mm_xor_ps(x0, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s2u_s2n = _mm_xor_ps(x1, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s3u_s3n = _mm_xor_ps(x2, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 s4u_s4n = _mm_xor_ps(x3, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t1u_t1n = _mm_xor_ps(y0, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t2u_t2n = _mm_xor_ps(y1, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t3u_t3n = _mm_xor_ps(y2, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 t4u_t4n = _mm_xor_ps(y3, _mm_set_ps(0.0f, 0.0f, -0.0f, 0.0f));
+    const __m128 g1u_g1n = _mm_cmplt_ps(s1u_s1n, t1u_t1n);
+    const __m128 g2u_g2n = _mm_cmplt_ps(s2u_s2n, t2u_t2n);
+    const __m128 g3u_g3n = _mm_cmplt_ps(s3u_s3n, t3u_t3n);
+    const __m128 g4u_g4n = _mm_cmplt_ps(s4u_s4n, t4u_t4n);
+    const __m128 g5u_g5n = _mm_cmpeq_ps(s1u_s1n, t1u_t1n);
+    const __m128 g6u_g6n = _mm_cmpeq_ps(s2u_s2n, t2u_t2n);
+    const __m128 g7u_g7n = _mm_cmpeq_ps(s3u_s3n, t3u_t3n);
+    const __m128 g8u_g8n = _mm_and_ps(g7u_g7n, g4u_g4n);
+    const __m128 g9u_g9n = _mm_or_ps(g3u_g3n, g8u_g8n);
+    const __m128 g10u_g10n = _mm_and_ps(g6u_g6n, g9u_g9n);
+    const __m128 g11u_g11n = _mm_or_ps(g2u_g2n, g10u_g10n);
+    const __m128 g12u_g12n = _mm_and_ps(g5u_g5n, g11u_g11n);
+    const __m128 g13u_g13n = _mm_or_ps(g1u_g1n, g12u_g12n);
+    const bool g13u = (_mm_movemask_ps(g13u_g13n) & 1) != 0;
+    const float yu0 = _mm_cvtss_f32(y0);
+    const bool g13n = (_mm_movemask_ps(g13u_g13n) & 2) != 0;
+    const float xn0 = _mm_cvtss_f32(_mm_shuffle_ps(x0, x0, _MM_SHUFFLE(1, 1, 1, 1)));
+    const float xu0 = _mm_cvtss_f32(x0);
+    m_out = ((g13u || (yu0 == std::numeric_limits<float>::infinity())) && (g13n || (xn0 == std::numeric_limits<float>::infinity()))) || ((xu0 != xu0) && (yu0 != yu0));
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NEON
+KAIRN_GEN_FORCEINLINE void upward_rel_strict_less_4(float64x2_t x0, float64x2_t x1, float64x2_t x2, float64x2_t x3, float64x2_t y0, float64x2_t y1, float64x2_t y2, float64x2_t y3, bool& m_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const float64x2_t s1u_s1n = detail::flip1(x0);
+    const float64x2_t s2u_s2n = detail::flip1(x1);
+    const float64x2_t s3u_s3n = detail::flip1(x2);
+    const float64x2_t s4u_s4n = detail::flip1(x3);
+    const float64x2_t t1u_t1n = detail::flip1(y0);
+    const float64x2_t t2u_t2n = detail::flip1(y1);
+    const float64x2_t t3u_t3n = detail::flip1(y2);
+    const float64x2_t t4u_t4n = detail::flip1(y3);
+    const uint64x2_t g1u_g1n = vcltq_f64(s1u_s1n, t1u_t1n);
+    const uint64x2_t g2u_g2n = vcltq_f64(s2u_s2n, t2u_t2n);
+    const uint64x2_t g3u_g3n = vcltq_f64(s3u_s3n, t3u_t3n);
+    const uint64x2_t g4u_g4n = vcltq_f64(s4u_s4n, t4u_t4n);
+    const uint64x2_t g5u_g5n = vceqq_f64(s1u_s1n, t1u_t1n);
+    const uint64x2_t g6u_g6n = vceqq_f64(s2u_s2n, t2u_t2n);
+    const uint64x2_t g7u_g7n = vceqq_f64(s3u_s3n, t3u_t3n);
+    const uint64x2_t g8u_g8n = vandq_u64(g7u_g7n, g4u_g4n);
+    const uint64x2_t g9u_g9n = vorrq_u64(g3u_g3n, g8u_g8n);
+    const uint64x2_t g10u_g10n = vandq_u64(g6u_g6n, g9u_g9n);
+    const uint64x2_t g11u_g11n = vorrq_u64(g2u_g2n, g10u_g10n);
+    const uint64x2_t g12u_g12n = vandq_u64(g5u_g5n, g11u_g11n);
+    const uint64x2_t g13u_g13n = vorrq_u64(g1u_g1n, g12u_g12n);
+    const bool g13u = vgetq_lane_u64(g13u_g13n, 0) != 0;
+    const double yu0 = vgetq_lane_f64(y0, 0);
+    const bool g13n = vgetq_lane_u64(g13u_g13n, 1) != 0;
+    const double xn0 = vgetq_lane_f64(x0, 1);
+    const double xu0 = vgetq_lane_f64(x0, 0);
+    m_out = ((g13u || (yu0 == std::numeric_limits<double>::infinity())) && (g13n || (xn0 == std::numeric_limits<double>::infinity()))) || ((xu0 != xu0) && (yu0 != yu0));
+}
+KAIRN_GEN_FORCEINLINE void upward_rel_strict_less_4(float32x2_t x0, float32x2_t x1, float32x2_t x2, float32x2_t x3, float32x2_t y0, float32x2_t y1, float32x2_t y2, float32x2_t y3, bool& m_out) noexcept {
+    KAIRN_DETAIL_UPWARD_BARRIER(x0);
+    KAIRN_DETAIL_UPWARD_BARRIER(x1);
+    KAIRN_DETAIL_UPWARD_BARRIER(x2);
+    KAIRN_DETAIL_UPWARD_BARRIER(x3);
+    KAIRN_DETAIL_UPWARD_BARRIER(y0);
+    KAIRN_DETAIL_UPWARD_BARRIER(y1);
+    KAIRN_DETAIL_UPWARD_BARRIER(y2);
+    KAIRN_DETAIL_UPWARD_BARRIER(y3);
+    const float32x2_t s1u_s1n = detail::flip1(x0);
+    const float32x2_t s2u_s2n = detail::flip1(x1);
+    const float32x2_t s3u_s3n = detail::flip1(x2);
+    const float32x2_t s4u_s4n = detail::flip1(x3);
+    const float32x2_t t1u_t1n = detail::flip1(y0);
+    const float32x2_t t2u_t2n = detail::flip1(y1);
+    const float32x2_t t3u_t3n = detail::flip1(y2);
+    const float32x2_t t4u_t4n = detail::flip1(y3);
+    const uint32x2_t g1u_g1n = vclt_f32(s1u_s1n, t1u_t1n);
+    const uint32x2_t g2u_g2n = vclt_f32(s2u_s2n, t2u_t2n);
+    const uint32x2_t g3u_g3n = vclt_f32(s3u_s3n, t3u_t3n);
+    const uint32x2_t g4u_g4n = vclt_f32(s4u_s4n, t4u_t4n);
+    const uint32x2_t g5u_g5n = vceq_f32(s1u_s1n, t1u_t1n);
+    const uint32x2_t g6u_g6n = vceq_f32(s2u_s2n, t2u_t2n);
+    const uint32x2_t g7u_g7n = vceq_f32(s3u_s3n, t3u_t3n);
+    const uint32x2_t g8u_g8n = vand_u32(g7u_g7n, g4u_g4n);
+    const uint32x2_t g9u_g9n = vorr_u32(g3u_g3n, g8u_g8n);
+    const uint32x2_t g10u_g10n = vand_u32(g6u_g6n, g9u_g9n);
+    const uint32x2_t g11u_g11n = vorr_u32(g2u_g2n, g10u_g10n);
+    const uint32x2_t g12u_g12n = vand_u32(g5u_g5n, g11u_g11n);
+    const uint32x2_t g13u_g13n = vorr_u32(g1u_g1n, g12u_g12n);
+    const bool g13u = vget_lane_u32(g13u_g13n, 0) != 0;
+    const float yu0 = vget_lane_f32(y0, 0);
+    const bool g13n = vget_lane_u32(g13u_g13n, 1) != 0;
+    const float xn0 = vget_lane_f32(x0, 1);
+    const float xu0 = vget_lane_f32(x0, 0);
+    m_out = ((g13u || (yu0 == std::numeric_limits<float>::infinity())) && (g13n || (xn0 == std::numeric_limits<float>::infinity()))) || ((xu0 != xu0) && (yu0 != yu0));
+}
+#elif KAIRN_UPWARD_FORM == KAIRN_UPWARD_FORM_NUMBERS
+KAIRN_GEN_FORCEINLINE void upward_rel_strict_less_4(numbers<double> x0, numbers<double> x1, numbers<double> x2, numbers<double> x3, numbers<double> y0, numbers<double> y1, numbers<double> y2, numbers<double> y3, bool& m_out) noexcept {
+    double xu0 = x0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu0);
+    double xn0 = x0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn0);
+    double xu1 = x1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu1);
+    double xn1 = x1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn1);
+    double xu2 = x2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu2);
+    double xn2 = x2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn2);
+    double xu3 = x3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu3);
+    double xn3 = x3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn3);
+    double yu0 = y0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu0);
+    double yn0 = y0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn0);
+    double yu1 = y1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu1);
+    double yn1 = y1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn1);
+    double yu2 = y2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu2);
+    double yn2 = y2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn2);
+    double yu3 = y3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu3);
+    double yn3 = y3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn3);
+    const double s1u = xu0;
+    const double s1n = -xn0;
+    const double s2u = xu1;
+    const double s2n = -xn1;
+    const double s3u = xu2;
+    const double s3n = -xn2;
+    const double s4u = xu3;
+    const double s4n = -xn3;
+    const double t1u = yu0;
+    const double t1n = -yn0;
+    const double t2u = yu1;
+    const double t2n = -yn1;
+    const double t3u = yu2;
+    const double t3n = -yn2;
+    const double t4u = yu3;
+    const double t4n = -yn3;
+    const bool g1u = t1u > s1u;
+    const bool g1n = t1n > s1n;
+    const bool g2u = t2u > s2u;
+    const bool g2n = t2n > s2n;
+    const bool g3u = t3u > s3u;
+    const bool g3n = t3n > s3n;
+    const bool g4u = t4u > s4u;
+    const bool g4n = t4n > s4n;
+    const bool g5u = s1u == t1u;
+    const bool g5n = s1n == t1n;
+    const bool g6u = s2u == t2u;
+    const bool g6n = s2n == t2n;
+    const bool g7u = s3u == t3u;
+    const bool g7n = s3n == t3n;
+    const bool g8u = g7u & g4u;
+    const bool g8n = g7n & g4n;
+    const bool g9u = g3u | g8u;
+    const bool g9n = g3n | g8n;
+    const bool g10u = g6u & g9u;
+    const bool g10n = g6n & g9n;
+    const bool g11u = g2u | g10u;
+    const bool g11n = g2n | g10n;
+    const bool g12u = g5u & g11u;
+    const bool g12n = g5n & g11n;
+    const bool g13u = g1u | g12u;
+    const bool g13n = g1n | g12n;
+    const bool ju = yu0 == std::numeric_limits<double>::infinity();
+    const bool jn = xn0 == std::numeric_limits<double>::infinity();
+    const bool hu = g13u | ju;
+    const bool hn = g13n | jn;
+    const bool bo = hu & hn;
+    const bool ex = xu0 != xu0;
+    const bool ey = yu0 != yu0;
+    const bool ee = ex & ey;
+    const bool m = bo | ee;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE void upward_rel_strict_less_4(numbers<float> x0, numbers<float> x1, numbers<float> x2, numbers<float> x3, numbers<float> y0, numbers<float> y1, numbers<float> y2, numbers<float> y3, bool& m_out) noexcept {
+    float xu0 = x0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu0);
+    float xn0 = x0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn0);
+    float xu1 = x1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu1);
+    float xn1 = x1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn1);
+    float xu2 = x2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu2);
+    float xn2 = x2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn2);
+    float xu3 = x3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(xu3);
+    float xn3 = x3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(xn3);
+    float yu0 = y0.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu0);
+    float yn0 = y0.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn0);
+    float yu1 = y1.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu1);
+    float yn1 = y1.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn1);
+    float yu2 = y2.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu2);
+    float yn2 = y2.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn2);
+    float yu3 = y3.u;
+    KAIRN_DETAIL_UPWARD_BARRIER(yu3);
+    float yn3 = y3.n;
+    KAIRN_DETAIL_UPWARD_BARRIER(yn3);
+    const float s1u = xu0;
+    const float s1n = -xn0;
+    const float s2u = xu1;
+    const float s2n = -xn1;
+    const float s3u = xu2;
+    const float s3n = -xn2;
+    const float s4u = xu3;
+    const float s4n = -xn3;
+    const float t1u = yu0;
+    const float t1n = -yn0;
+    const float t2u = yu1;
+    const float t2n = -yn1;
+    const float t3u = yu2;
+    const float t3n = -yn2;
+    const float t4u = yu3;
+    const float t4n = -yn3;
+    const bool g1u = t1u > s1u;
+    const bool g1n = t1n > s1n;
+    const bool g2u = t2u > s2u;
+    const bool g2n = t2n > s2n;
+    const bool g3u = t3u > s3u;
+    const bool g3n = t3n > s3n;
+    const bool g4u = t4u > s4u;
+    const bool g4n = t4n > s4n;
+    const bool g5u = s1u == t1u;
+    const bool g5n = s1n == t1n;
+    const bool g6u = s2u == t2u;
+    const bool g6n = s2n == t2n;
+    const bool g7u = s3u == t3u;
+    const bool g7n = s3n == t3n;
+    const bool g8u = g7u & g4u;
+    const bool g8n = g7n & g4n;
+    const bool g9u = g3u | g8u;
+    const bool g9n = g3n | g8n;
+    const bool g10u = g6u & g9u;
+    const bool g10n = g6n & g9n;
+    const bool g11u = g2u | g10u;
+    const bool g11n = g2n | g10n;
+    const bool g12u = g5u & g11u;
+    const bool g12n = g5n & g11n;
+    const bool g13u = g1u | g12u;
+    const bool g13n = g1n | g12n;
+    const bool ju = yu0 == std::numeric_limits<float>::infinity();
+    const bool jn = xn0 == std::numeric_limits<float>::infinity();
+    const bool hu = g13u | ju;
+    const bool hn = g13n | jn;
+    const bool bo = hu & hn;
+    const bool ex = xu0 != xu0;
+    const bool ey = yu0 != yu0;
+    const bool ee = ex & ey;
+    const bool m = bo | ee;
     m_out = m;
 }
 #endif
@@ -32270,6 +34158,9 @@ inline void upward_mul_4_arrays(const float* xu0_in, const float* xn0_in, const 
 // exactly when gen/claims_upward4.json gives K the IEEE-model status proved; bounds::K<float>
 // likewise, and the kernel's minimum precision at most the 24 bits of float (every one is).
 namespace bounds {
+template <class T> struct upward_abs_4;
+template <> struct upward_abs_4<double> { static constexpr bool proved = true; };
+template <> struct upward_abs_4<float> { static constexpr bool proved = true; };
 template <class T> struct upward_add_4;
 template <> struct upward_add_4<double> { static constexpr bool proved = true; };
 template <> struct upward_add_4<float> { static constexpr bool proved = true; };
@@ -32279,6 +34170,9 @@ template <> struct upward_add_num_4<float> { static constexpr bool proved = true
 template <class T> struct upward_bounds_4;
 template <> struct upward_bounds_4<double> { static constexpr bool proved = true; };
 template <> struct upward_bounds_4<float> { static constexpr bool proved = true; };
+template <class T> struct upward_common_4;
+template <> struct upward_common_4<double> { static constexpr bool proved = true; };
+template <> struct upward_common_4<float> { static constexpr bool proved = true; };
 template <class T> struct upward_empty_4;
 template <> struct upward_empty_4<double> { static constexpr bool proved = true; };
 template <> struct upward_empty_4<float> { static constexpr bool proved = true; };
@@ -32291,6 +34185,12 @@ template <> struct upward_from_upward2_4<float> { static constexpr bool proved =
 template <class T> struct upward_make_4;
 template <> struct upward_make_4<double> { static constexpr bool proved = true; };
 template <> struct upward_make_4<float> { static constexpr bool proved = true; };
+template <class T> struct upward_max_4;
+template <> struct upward_max_4<double> { static constexpr bool proved = true; };
+template <> struct upward_max_4<float> { static constexpr bool proved = true; };
+template <class T> struct upward_min_4;
+template <> struct upward_min_4<double> { static constexpr bool proved = true; };
+template <> struct upward_min_4<float> { static constexpr bool proved = true; };
 template <class T> struct upward_mul_special_4;
 template <> struct upward_mul_special_4<double> { static constexpr bool proved = true; };
 template <> struct upward_mul_special_4<float> { static constexpr bool proved = true; };
@@ -32312,6 +34212,12 @@ template <> struct upward_positive_4<float> { static constexpr bool proved = tru
 template <class T> struct upward_radius_4;
 template <> struct upward_radius_4<double> { static constexpr bool proved = true; };
 template <> struct upward_radius_4<float> { static constexpr bool proved = true; };
+template <class T> struct upward_rel_less_4;
+template <> struct upward_rel_less_4<double> { static constexpr bool proved = true; };
+template <> struct upward_rel_less_4<float> { static constexpr bool proved = true; };
+template <class T> struct upward_rel_strict_less_4;
+template <> struct upward_rel_strict_less_4<double> { static constexpr bool proved = true; };
+template <> struct upward_rel_strict_less_4<float> { static constexpr bool proved = true; };
 template <class T> struct upward_sqr_4;
 template <> struct upward_sqr_4<double> { static constexpr bool proved = true; };
 template <> struct upward_sqr_4<float> { static constexpr bool proved = true; };
@@ -32346,6 +34252,278 @@ template <> struct upward_from_interval_4<float> { static constexpr bool proved 
 // run_volatile_4() and run_literal_4() run them all, inside an upward scope.
 namespace selftest {
 namespace {
+
+inline const char* upward_abs_4_double() noexcept {
+    {
+        volatile double i0 = 0x1.eab4b1caa8b3p-1;
+        volatile double i1 = 0x1.93df7049696f9p+4;
+        volatile double i2 = -0x1.edd461bb6d789p-54;
+        volatile double i3 = -0x1.ffb51c6c6f622p-49;
+        volatile double i4 = -0x1.ff9419a6c11e8p-110;
+        volatile double i5 = -0x1.b2fde0a64648cp-103;
+        volatile double i6 = -0x1.1e7fc5c99ea94p-163;
+        volatile double i7 = -0x1.5853cd6ae4662p-156;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.93df7049696f9p+4) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), -0x1.ffb51c6c6f622p-49) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), -0x1.b2fde0a64648cp-103) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), -0x1.5853cd6ae4662p-156) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double) case 1";
+    }
+    {
+        volatile double i0 = 0x1.beb1e100b69d4p+0;
+        volatile double i1 = -0x1.af02ded436ad3p-3;
+        volatile double i2 = -0x1.f091f5317fe5fp-53;
+        volatile double i3 = -0x1.80a4017dd1c6p-61;
+        volatile double i4 = -0x1.cfb32a340f193p-106;
+        volatile double i5 = -0x1.d60a2ea837686p-125;
+        volatile double i6 = -0x1.83fd09a86802bp-161;
+        volatile double i7 = -0x1.900e650d3855fp-189;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.beb1e100b69d4p+0) || !same(pair_nlower(o_z0), -0x1.af02ded436ad3p-3) || !same(pair_upper(o_z1), -0x1.f091f5317fe5fp-53) || !same(pair_nlower(o_z1), -0x1.80a4017dd1c6p-61) || !same(pair_upper(o_z2), -0x1.cfb32a340f193p-106) || !same(pair_nlower(o_z2), -0x1.d60a2ea837686p-125) || !same(pair_upper(o_z3), -0x1.83fd09a86802bp-161) || !same(pair_nlower(o_z3), -0x1.900e650d3855fp-189)) return "upward_abs_4 (double) case 2";
+    }
+    {
+        volatile double i0 = -0x1.e87b276b29f31p-3;
+        volatile double i1 = 0x1.dbda23c87e7d7p+4;
+        volatile double i2 = -0x1.862ce8ca606a8p-57;
+        volatile double i3 = -0x1.f9321a7bbab3ap-49;
+        volatile double i4 = -0x1.caa73b5c725dp-112;
+        volatile double i5 = -0x1.ffe7b06dfdfacp-105;
+        volatile double i6 = -0x1.f4a9e73e1be7ap-166;
+        volatile double i7 = -0x1.c97dd84833e86p-158;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.dbda23c87e7d7p+4) || !same(pair_nlower(o_z0), -0x1.e87b276b29f31p-3) || !same(pair_upper(o_z1), -0x1.f9321a7bbab3ap-49) || !same(pair_nlower(o_z1), -0x1.862ce8ca606a8p-57) || !same(pair_upper(o_z2), -0x1.ffe7b06dfdfacp-105) || !same(pair_nlower(o_z2), -0x1.caa73b5c725dp-112) || !same(pair_upper(o_z3), -0x1.c97dd84833e86p-158) || !same(pair_nlower(o_z3), -0x1.f4a9e73e1be7ap-166)) return "upward_abs_4 (double) case 3";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = -0x1p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = -0x1.8p-58;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), -0x1p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), -0x1.8p-58) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double) case 4";
+    }
+    {
+        volatile double i0 = 0.0;
+        volatile double i1 = 0.0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0.0) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double) case 5";
+    }
+    {
+        volatile double i0 = 0x1.fffffffffffffp+1023;
+        volatile double i1 = 0x1.fffffffffffffp+1023;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double) case 6";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i1 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i2 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i3 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i4 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i5 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i6 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i7 = std::numeric_limits<double>::quiet_NaN();
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z1), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z1), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z2), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z2), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z3), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z3), std::numeric_limits<double>::quiet_NaN())) return "upward_abs_4 (double) case 7";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = std::numeric_limits<double>::infinity();
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double) case 8";
+    }
+    {
+        volatile double i0 = 0x1.0000000000001p+0;
+        volatile double i1 = -0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.0000000000001p+0) || !same(pair_nlower(o_z0), -0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double) case 9";
+    }
+    {
+        volatile double i0 = 0x1p+1;
+        volatile double i1 = -0x1p-1;
+        volatile double i2 = -0x1p-53;
+        volatile double i3 = 0.0;
+        volatile double i4 = -0x1.8p-139;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1) || !same(pair_nlower(o_z0), -0x1p-1) || !same(pair_upper(o_z1), -0x1p-53) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), -0x1.8p-139) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double) case 10";
+    }
+    {
+        volatile double i0 = 0x1.cp-1072;
+        volatile double i1 = -0x1.8p-1073;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.cp-1072) || !same(pair_nlower(o_z0), -0x1.8p-1073) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double) case 11";
+    }
+    return nullptr;
+}
+
+inline const char* upward_abs_4_double_literal() noexcept {
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(0x1.eab4b1caa8b3p-1, 0x1.93df7049696f9p+4), pair_make(-0x1.edd461bb6d789p-54, -0x1.ffb51c6c6f622p-49), pair_make(-0x1.ff9419a6c11e8p-110, -0x1.b2fde0a64648cp-103), pair_make(-0x1.1e7fc5c99ea94p-163, -0x1.5853cd6ae4662p-156), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.93df7049696f9p+4) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), -0x1.ffb51c6c6f622p-49) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), -0x1.b2fde0a64648cp-103) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), -0x1.5853cd6ae4662p-156) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double, literal operands) case 1";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(0x1.beb1e100b69d4p+0, -0x1.af02ded436ad3p-3), pair_make(-0x1.f091f5317fe5fp-53, -0x1.80a4017dd1c6p-61), pair_make(-0x1.cfb32a340f193p-106, -0x1.d60a2ea837686p-125), pair_make(-0x1.83fd09a86802bp-161, -0x1.900e650d3855fp-189), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.beb1e100b69d4p+0) || !same(pair_nlower(o_z0), -0x1.af02ded436ad3p-3) || !same(pair_upper(o_z1), -0x1.f091f5317fe5fp-53) || !same(pair_nlower(o_z1), -0x1.80a4017dd1c6p-61) || !same(pair_upper(o_z2), -0x1.cfb32a340f193p-106) || !same(pair_nlower(o_z2), -0x1.d60a2ea837686p-125) || !same(pair_upper(o_z3), -0x1.83fd09a86802bp-161) || !same(pair_nlower(o_z3), -0x1.900e650d3855fp-189)) return "upward_abs_4 (double, literal operands) case 2";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(-0x1.e87b276b29f31p-3, 0x1.dbda23c87e7d7p+4), pair_make(-0x1.862ce8ca606a8p-57, -0x1.f9321a7bbab3ap-49), pair_make(-0x1.caa73b5c725dp-112, -0x1.ffe7b06dfdfacp-105), pair_make(-0x1.f4a9e73e1be7ap-166, -0x1.c97dd84833e86p-158), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.dbda23c87e7d7p+4) || !same(pair_nlower(o_z0), -0x1.e87b276b29f31p-3) || !same(pair_upper(o_z1), -0x1.f9321a7bbab3ap-49) || !same(pair_nlower(o_z1), -0x1.862ce8ca606a8p-57) || !same(pair_upper(o_z2), -0x1.ffe7b06dfdfacp-105) || !same(pair_nlower(o_z2), -0x1.caa73b5c725dp-112) || !same(pair_upper(o_z3), -0x1.c97dd84833e86p-158) || !same(pair_nlower(o_z3), -0x1.f4a9e73e1be7ap-166)) return "upward_abs_4 (double, literal operands) case 3";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(std::numeric_limits<double>::infinity(), -0x1p+0), pair_make(0.0, -0x1.8p-58), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), -0x1p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), -0x1.8p-58) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double, literal operands) case 4";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0.0) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double, literal operands) case 5";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double, literal operands) case 6";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z1), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z1), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z2), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z2), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z3), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z3), std::numeric_limits<double>::quiet_NaN())) return "upward_abs_4 (double, literal operands) case 7";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double, literal operands) case 8";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.0000000000001p+0) || !same(pair_nlower(o_z0), -0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double, literal operands) case 9";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(0x1p+1, -0x1p-1), pair_make(-0x1p-53, 0.0), pair_make(-0x1.8p-139, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1) || !same(pair_nlower(o_z0), -0x1p-1) || !same(pair_upper(o_z1), -0x1p-53) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), -0x1.8p-139) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double, literal operands) case 10";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_abs_4(pair_make(0x1.cp-1072, -0x1.8p-1073), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.cp-1072) || !same(pair_nlower(o_z0), -0x1.8p-1073) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_abs_4 (double, literal operands) case 11";
+    }
+    return nullptr;
+}
 
 inline const char* upward_add_4_double() noexcept {
     {
@@ -33321,6 +35499,212 @@ inline const char* upward_bounds_4_double_literal() noexcept {
     return nullptr;
 }
 
+inline const char* upward_common_4_double() noexcept {
+    {
+        volatile double i0 = 0x1.24d4a0587878fp+3;
+        volatile double i1 = 0x1.f505c180ef34fp-1;
+        volatile double i2 = -0x1.f5fb0aa6c64afp-50;
+        volatile double i3 = -0x1.8dbfeb2ad8768p-54;
+        volatile double i4 = -0x1.dfe823f4e9ee9p-104;
+        volatile double i5 = -0x1.fb22e56be9b71p-108;
+        volatile double i6 = -0x1.067ff97aa98ep-158;
+        volatile double i7 = -0x1.1e5137e57a0dp-161;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double) case 1";
+    }
+    {
+        volatile double i0 = 0x1.61f4f7be8962dp+4;
+        volatile double i1 = -0x1.33d50093d85b8p-2;
+        volatile double i2 = -0x1.ffd0479acf7d6p-49;
+        volatile double i3 = -0x1.e1a2c5304be53p-59;
+        volatile double i4 = -0x1.8b3c6334549d9p-102;
+        volatile double i5 = -0x1.962459c338713p-119;
+        volatile double i6 = -0x1.52f7f5f5f58eap-155;
+        volatile double i7 = -0x1.f79aba636649cp-175;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double) case 2";
+    }
+    {
+        volatile double i0 = -0x1.18e384f24f1b7p+1;
+        volatile double i1 = 0x1.e9298655af4d8p+1;
+        volatile double i2 = -0x1.1a8d156bb2ccbp-55;
+        volatile double i3 = -0x1.fe2f0e6b0d535p-52;
+        volatile double i4 = -0x1.40881590d69dap-114;
+        volatile double i5 = -0x1.7dffa4da7d531p-105;
+        volatile double i6 = -0x1.d21a0d2cb3f29p-175;
+        volatile double i7 = -0x1.e5b27fa550cecp-158;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double) case 3";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = -0x1p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = -0x1.8p-58;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (double) case 4";
+    }
+    {
+        volatile double i0 = 0.0;
+        volatile double i1 = 0.0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double) case 5";
+    }
+    {
+        volatile double i0 = 0x1.fffffffffffffp+1023;
+        volatile double i1 = 0x1.fffffffffffffp+1023;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double) case 6";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i1 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i2 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i3 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i4 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i5 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i6 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i7 = std::numeric_limits<double>::quiet_NaN();
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (double) case 7";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = std::numeric_limits<double>::infinity();
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (double) case 8";
+    }
+    {
+        volatile double i0 = 0x1.0000000000001p+0;
+        volatile double i1 = -0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double) case 9";
+    }
+    {
+        volatile double i0 = 0x1p+1;
+        volatile double i1 = -0x1p-1;
+        volatile double i2 = -0x1p-53;
+        volatile double i3 = 0.0;
+        volatile double i4 = -0x1.8p-139;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double) case 10";
+    }
+    {
+        volatile double i0 = 0x1.cp-1072;
+        volatile double i1 = -0x1.8p-1073;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double) case 11";
+    }
+    return nullptr;
+}
+
+inline const char* upward_common_4_double_literal() noexcept {
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.24d4a0587878fp+3, 0x1.f505c180ef34fp-1), pair_make(-0x1.f5fb0aa6c64afp-50, -0x1.8dbfeb2ad8768p-54), pair_make(-0x1.dfe823f4e9ee9p-104, -0x1.fb22e56be9b71p-108), pair_make(-0x1.067ff97aa98ep-158, -0x1.1e5137e57a0dp-161), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double, literal operands) case 1";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.61f4f7be8962dp+4, -0x1.33d50093d85b8p-2), pair_make(-0x1.ffd0479acf7d6p-49, -0x1.e1a2c5304be53p-59), pair_make(-0x1.8b3c6334549d9p-102, -0x1.962459c338713p-119), pair_make(-0x1.52f7f5f5f58eap-155, -0x1.f79aba636649cp-175), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double, literal operands) case 2";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(-0x1.18e384f24f1b7p+1, 0x1.e9298655af4d8p+1), pair_make(-0x1.1a8d156bb2ccbp-55, -0x1.fe2f0e6b0d535p-52), pair_make(-0x1.40881590d69dap-114, -0x1.7dffa4da7d531p-105), pair_make(-0x1.d21a0d2cb3f29p-175, -0x1.e5b27fa550cecp-158), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double, literal operands) case 3";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(std::numeric_limits<double>::infinity(), -0x1p+0), pair_make(0.0, -0x1.8p-58), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (double, literal operands) case 4";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double, literal operands) case 5";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double, literal operands) case 6";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (double, literal operands) case 7";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (double, literal operands) case 8";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double, literal operands) case 9";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1p+1, -0x1p-1), pair_make(-0x1p-53, 0.0), pair_make(-0x1.8p-139, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double, literal operands) case 10";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.cp-1072, -0x1.8p-1073), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (double, literal operands) case 11";
+    }
+    return nullptr;
+}
+
 inline const char* upward_empty_4_double() noexcept {
     {
         volatile double i0 = 0x1.41ae9a61e19a7p+3;
@@ -33977,6 +36361,918 @@ inline const char* upward_make_4_double_literal() noexcept {
         pair<double> o_z3;
         upward_make_4(-std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity(), o_z0, o_z1, o_z2, o_z3);
         if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_make_4 (double, literal operands) case 7";
+    }
+    return nullptr;
+}
+
+inline const char* upward_max_4_double() noexcept {
+    {
+        volatile double i0 = 0x1.69b7e93d199b1p-2;
+        volatile double i1 = 0x1.d094e07744f7dp+3;
+        volatile double i2 = -0x1.ffe235d2d57f5p-55;
+        volatile double i3 = -0x1.ff8249b14f4p-50;
+        volatile double i4 = -0x1.ceffe2ea92a64p-109;
+        volatile double i5 = -0x1.d57f7705f3624p-103;
+        volatile double i6 = -0x1.e23d5ff626b99p-162;
+        volatile double i7 = -0x1.9c32fe264e9bep-156;
+        volatile double i8 = -0x1.aa2573b137e65p-1;
+        volatile double i9 = 0x1.ded0e6ad41e7fp+2;
+        volatile double i10 = -0x1.5cc745258351dp-58;
+        volatile double i11 = -0x1.ffd0a6b76031ap-51;
+        volatile double i12 = -0x1.5955b2a50ffe3p-117;
+        volatile double i13 = -0x1.bd7d81e64520bp-104;
+        volatile double i14 = -0x1.33745eb3c1149p-176;
+        volatile double i15 = -0x1.20dfec2c82c82p-160;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.69b7e93d199b1p-2) || !same(pair_nlower(o_z0), 0x1.ded0e6ad41e7fp+2) || !same(pair_upper(o_z1), -0x1.ffe235d2d57f5p-55) || !same(pair_nlower(o_z1), -0x1.ffd0a6b76031ap-51) || !same(pair_upper(o_z2), -0x1.ceffe2ea92a64p-109) || !same(pair_nlower(o_z2), -0x1.bd7d81e64520bp-104) || !same(pair_upper(o_z3), -0x1.e23d5ff626b99p-162) || !same(pair_nlower(o_z3), -0x1.20dfec2c82c82p-160)) return "upward_max_4 (double) case 1";
+    }
+    {
+        volatile double i0 = -0x1.aa2573b137e65p-1;
+        volatile double i1 = 0x1.ded0e6ad41e7fp+2;
+        volatile double i2 = -0x1.5cc745258351dp-58;
+        volatile double i3 = -0x1.ffd0a6b76031ap-51;
+        volatile double i4 = -0x1.5955b2a50ffe3p-117;
+        volatile double i5 = -0x1.bd7d81e64520bp-104;
+        volatile double i6 = -0x1.33745eb3c1149p-176;
+        volatile double i7 = -0x1.20dfec2c82c82p-160;
+        volatile double i8 = 0x1.eb7669da6be65p+4;
+        volatile double i9 = -0x1.0270ff16c91b4p+4;
+        volatile double i10 = -0x1.fe9d93b3e7f92p-49;
+        volatile double i11 = -0x1.3bad4236a2194p-51;
+        volatile double i12 = -0x1.37d6d75a1aca6p-103;
+        volatile double i13 = -0x1.e7df9351ac07p-111;
+        volatile double i14 = -0x1.7b7f437ecc29dp-157;
+        volatile double i15 = -0x1.e07b1a063c6f2p-174;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.eb7669da6be65p+4) || !same(pair_nlower(o_z0), -0x1.0270ff16c91b4p+4) || !same(pair_upper(o_z1), -0x1.fe9d93b3e7f92p-49) || !same(pair_nlower(o_z1), -0x1.3bad4236a2194p-51) || !same(pair_upper(o_z2), -0x1.37d6d75a1aca6p-103) || !same(pair_nlower(o_z2), -0x1.e7df9351ac07p-111) || !same(pair_upper(o_z3), -0x1.7b7f437ecc29dp-157) || !same(pair_nlower(o_z3), -0x1.e07b1a063c6f2p-174)) return "upward_max_4 (double) case 2";
+    }
+    {
+        volatile double i0 = 0x1.eb7669da6be65p+4;
+        volatile double i1 = -0x1.0270ff16c91b4p+4;
+        volatile double i2 = -0x1.fe9d93b3e7f92p-49;
+        volatile double i3 = -0x1.3bad4236a2194p-51;
+        volatile double i4 = -0x1.37d6d75a1aca6p-103;
+        volatile double i5 = -0x1.e7df9351ac07p-111;
+        volatile double i6 = -0x1.7b7f437ecc29dp-157;
+        volatile double i7 = -0x1.e07b1a063c6f2p-174;
+        volatile double i8 = -0x1.b3172d40b6e46p-2;
+        volatile double i9 = 0x1.2f28a6d7d9543p+2;
+        volatile double i10 = -0x1.3e04e694c8903p-58;
+        volatile double i11 = -0x1.5a6096fc61db7p-51;
+        volatile double i12 = -0x1.6a093db175f1bp-120;
+        volatile double i13 = -0x1.e44c6f5156e82p-105;
+        volatile double i14 = -0x1.97be6fa191f7bp-174;
+        volatile double i15 = -0x1.ff9a242c397d6p-162;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.eb7669da6be65p+4) || !same(pair_nlower(o_z0), -0x1.0270ff16c91b4p+4) || !same(pair_upper(o_z1), -0x1.fe9d93b3e7f92p-49) || !same(pair_nlower(o_z1), -0x1.3bad4236a2194p-51) || !same(pair_upper(o_z2), -0x1.37d6d75a1aca6p-103) || !same(pair_nlower(o_z2), -0x1.e7df9351ac07p-111) || !same(pair_upper(o_z3), -0x1.7b7f437ecc29dp-157) || !same(pair_nlower(o_z3), -0x1.e07b1a063c6f2p-174)) return "upward_max_4 (double) case 3";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i1 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i2 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i3 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i4 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i5 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i6 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i7 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i8 = 0x1.69b7e93d199b1p-2;
+        volatile double i9 = 0x1.d094e07744f7dp+3;
+        volatile double i10 = -0x1.ffe235d2d57f5p-55;
+        volatile double i11 = -0x1.ff8249b14f4p-50;
+        volatile double i12 = -0x1.ceffe2ea92a64p-109;
+        volatile double i13 = -0x1.d57f7705f3624p-103;
+        volatile double i14 = -0x1.e23d5ff626b99p-162;
+        volatile double i15 = -0x1.9c32fe264e9bep-156;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double) case 4";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = std::numeric_limits<double>::infinity();
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.eb7669da6be65p+4;
+        volatile double i9 = -0x1.0270ff16c91b4p+4;
+        volatile double i10 = -0x1.fe9d93b3e7f92p-49;
+        volatile double i11 = -0x1.3bad4236a2194p-51;
+        volatile double i12 = -0x1.37d6d75a1aca6p-103;
+        volatile double i13 = -0x1.e7df9351ac07p-111;
+        volatile double i14 = -0x1.7b7f437ecc29dp-157;
+        volatile double i15 = -0x1.e07b1a063c6f2p-174;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), -0x1.0270ff16c91b4p+4) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), -0x1.3bad4236a2194p-51) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), -0x1.e7df9351ac07p-111) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), -0x1.e07b1a063c6f2p-174)) return "upward_max_4 (double) case 5";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = -0x1p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = -0x1.8p-58;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = -0x1.b3172d40b6e46p-2;
+        volatile double i9 = 0x1.2f28a6d7d9543p+2;
+        volatile double i10 = -0x1.3e04e694c8903p-58;
+        volatile double i11 = -0x1.5a6096fc61db7p-51;
+        volatile double i12 = -0x1.6a093db175f1bp-120;
+        volatile double i13 = -0x1.e44c6f5156e82p-105;
+        volatile double i14 = -0x1.97be6fa191f7bp-174;
+        volatile double i15 = -0x1.ff9a242c397d6p-162;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), -0x1p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), -0x1.8p-58) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double) case 6";
+    }
+    {
+        volatile double i0 = 0.0;
+        volatile double i1 = 0.0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = std::numeric_limits<double>::infinity();
+        volatile double i9 = std::numeric_limits<double>::infinity();
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double) case 7";
+    }
+    {
+        volatile double i0 = 0x1.fffffffffffffp+1023;
+        volatile double i1 = 0x1.fffffffffffffp+1023;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.fffffffffffffp+1023;
+        volatile double i9 = 0x1.fffffffffffffp+1023;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_nlower(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double) case 8";
+    }
+    {
+        volatile double i0 = 0x1.69b7e93d199b1p-2;
+        volatile double i1 = 0x1.d094e07744f7dp+3;
+        volatile double i2 = -0x1.ffe235d2d57f5p-55;
+        volatile double i3 = -0x1.ff8249b14f4p-50;
+        volatile double i4 = -0x1.ceffe2ea92a64p-109;
+        volatile double i5 = -0x1.d57f7705f3624p-103;
+        volatile double i6 = -0x1.e23d5ff626b99p-162;
+        volatile double i7 = -0x1.9c32fe264e9bep-156;
+        volatile double i8 = 0x1.69b7e93d199b1p-2;
+        volatile double i9 = 0x1.d094e07744f7dp+3;
+        volatile double i10 = -0x1.ffe235d2d57f5p-55;
+        volatile double i11 = -0x1.ff8249b14f4p-50;
+        volatile double i12 = -0x1.ceffe2ea92a64p-109;
+        volatile double i13 = -0x1.d57f7705f3624p-103;
+        volatile double i14 = -0x1.e23d5ff626b99p-162;
+        volatile double i15 = -0x1.9c32fe264e9bep-156;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.69b7e93d199b1p-2) || !same(pair_nlower(o_z0), 0x1.d094e07744f7dp+3) || !same(pair_upper(o_z1), -0x1.ffe235d2d57f5p-55) || !same(pair_nlower(o_z1), -0x1.ff8249b14f4p-50) || !same(pair_upper(o_z2), -0x1.ceffe2ea92a64p-109) || !same(pair_nlower(o_z2), -0x1.d57f7705f3624p-103) || !same(pair_upper(o_z3), -0x1.e23d5ff626b99p-162) || !same(pair_nlower(o_z3), -0x1.9c32fe264e9bep-156)) return "upward_max_4 (double) case 9";
+    }
+    {
+        volatile double i0 = 0x1.0000000000001p+0;
+        volatile double i1 = -0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.0000000000001p+0;
+        volatile double i9 = -0x1.0000000000001p+0;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.0000000000001p+0) || !same(pair_nlower(o_z0), -0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double) case 10";
+    }
+    {
+        volatile double i0 = -0x1.0000000000001p+0;
+        volatile double i1 = 0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.0000000000001p+0;
+        volatile double i9 = -0x1.0000000000001p+0;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.0000000000001p+0) || !same(pair_nlower(o_z0), -0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double) case 11";
+    }
+    {
+        volatile double i0 = 0x1p+1;
+        volatile double i1 = -0x1p-1;
+        volatile double i2 = -0x1p-53;
+        volatile double i3 = 0.0;
+        volatile double i4 = -0x1.8p-139;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.69b7e93d199b1p-2;
+        volatile double i9 = 0x1.d094e07744f7dp+3;
+        volatile double i10 = -0x1.ffe235d2d57f5p-55;
+        volatile double i11 = -0x1.ff8249b14f4p-50;
+        volatile double i12 = -0x1.ceffe2ea92a64p-109;
+        volatile double i13 = -0x1.d57f7705f3624p-103;
+        volatile double i14 = -0x1.e23d5ff626b99p-162;
+        volatile double i15 = -0x1.9c32fe264e9bep-156;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1) || !same(pair_nlower(o_z0), -0x1p-1) || !same(pair_upper(o_z1), -0x1p-53) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), -0x1.8p-139) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double) case 12";
+    }
+    {
+        volatile double i0 = 0x1.cp-1072;
+        volatile double i1 = -0x1.8p-1073;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.eb7669da6be65p+4;
+        volatile double i9 = -0x1.0270ff16c91b4p+4;
+        volatile double i10 = -0x1.fe9d93b3e7f92p-49;
+        volatile double i11 = -0x1.3bad4236a2194p-51;
+        volatile double i12 = -0x1.37d6d75a1aca6p-103;
+        volatile double i13 = -0x1.e7df9351ac07p-111;
+        volatile double i14 = -0x1.7b7f437ecc29dp-157;
+        volatile double i15 = -0x1.e07b1a063c6f2p-174;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.eb7669da6be65p+4) || !same(pair_nlower(o_z0), -0x1.0270ff16c91b4p+4) || !same(pair_upper(o_z1), -0x1.fe9d93b3e7f92p-49) || !same(pair_nlower(o_z1), -0x1.3bad4236a2194p-51) || !same(pair_upper(o_z2), -0x1.37d6d75a1aca6p-103) || !same(pair_nlower(o_z2), -0x1.e7df9351ac07p-111) || !same(pair_upper(o_z3), -0x1.7b7f437ecc29dp-157) || !same(pair_nlower(o_z3), -0x1.e07b1a063c6f2p-174)) return "upward_max_4 (double) case 13";
+    }
+    {
+        volatile double i0 = -0x1.b3172d40b6e46p-2;
+        volatile double i1 = 0x1.2f28a6d7d9543p+2;
+        volatile double i2 = -0x1.3e04e694c8903p-58;
+        volatile double i3 = -0x1.5a6096fc61db7p-51;
+        volatile double i4 = -0x1.6a093db175f1bp-120;
+        volatile double i5 = -0x1.e44c6f5156e82p-105;
+        volatile double i6 = -0x1.97be6fa191f7bp-174;
+        volatile double i7 = -0x1.ff9a242c397d6p-162;
+        volatile double i8 = -0x1.aa2573b137e65p-1;
+        volatile double i9 = 0x1.ded0e6ad41e7fp+2;
+        volatile double i10 = -0x1.5cc745258351dp-58;
+        volatile double i11 = -0x1.ffd0a6b76031ap-51;
+        volatile double i12 = -0x1.5955b2a50ffe3p-117;
+        volatile double i13 = -0x1.bd7d81e64520bp-104;
+        volatile double i14 = -0x1.33745eb3c1149p-176;
+        volatile double i15 = -0x1.20dfec2c82c82p-160;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.b3172d40b6e46p-2) || !same(pair_nlower(o_z0), 0x1.2f28a6d7d9543p+2) || !same(pair_upper(o_z1), -0x1.3e04e694c8903p-58) || !same(pair_nlower(o_z1), -0x1.5a6096fc61db7p-51) || !same(pair_upper(o_z2), -0x1.6a093db175f1bp-120) || !same(pair_nlower(o_z2), -0x1.e44c6f5156e82p-105) || !same(pair_upper(o_z3), -0x1.97be6fa191f7bp-174) || !same(pair_nlower(o_z3), -0x1.ff9a242c397d6p-162)) return "upward_max_4 (double) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_max_4_double_literal() noexcept {
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(0x1.69b7e93d199b1p-2, 0x1.d094e07744f7dp+3), pair_make(-0x1.ffe235d2d57f5p-55, -0x1.ff8249b14f4p-50), pair_make(-0x1.ceffe2ea92a64p-109, -0x1.d57f7705f3624p-103), pair_make(-0x1.e23d5ff626b99p-162, -0x1.9c32fe264e9bep-156), pair_make(-0x1.aa2573b137e65p-1, 0x1.ded0e6ad41e7fp+2), pair_make(-0x1.5cc745258351dp-58, -0x1.ffd0a6b76031ap-51), pair_make(-0x1.5955b2a50ffe3p-117, -0x1.bd7d81e64520bp-104), pair_make(-0x1.33745eb3c1149p-176, -0x1.20dfec2c82c82p-160), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.69b7e93d199b1p-2) || !same(pair_nlower(o_z0), 0x1.ded0e6ad41e7fp+2) || !same(pair_upper(o_z1), -0x1.ffe235d2d57f5p-55) || !same(pair_nlower(o_z1), -0x1.ffd0a6b76031ap-51) || !same(pair_upper(o_z2), -0x1.ceffe2ea92a64p-109) || !same(pair_nlower(o_z2), -0x1.bd7d81e64520bp-104) || !same(pair_upper(o_z3), -0x1.e23d5ff626b99p-162) || !same(pair_nlower(o_z3), -0x1.20dfec2c82c82p-160)) return "upward_max_4 (double, literal operands) case 1";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(-0x1.aa2573b137e65p-1, 0x1.ded0e6ad41e7fp+2), pair_make(-0x1.5cc745258351dp-58, -0x1.ffd0a6b76031ap-51), pair_make(-0x1.5955b2a50ffe3p-117, -0x1.bd7d81e64520bp-104), pair_make(-0x1.33745eb3c1149p-176, -0x1.20dfec2c82c82p-160), pair_make(0x1.eb7669da6be65p+4, -0x1.0270ff16c91b4p+4), pair_make(-0x1.fe9d93b3e7f92p-49, -0x1.3bad4236a2194p-51), pair_make(-0x1.37d6d75a1aca6p-103, -0x1.e7df9351ac07p-111), pair_make(-0x1.7b7f437ecc29dp-157, -0x1.e07b1a063c6f2p-174), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.eb7669da6be65p+4) || !same(pair_nlower(o_z0), -0x1.0270ff16c91b4p+4) || !same(pair_upper(o_z1), -0x1.fe9d93b3e7f92p-49) || !same(pair_nlower(o_z1), -0x1.3bad4236a2194p-51) || !same(pair_upper(o_z2), -0x1.37d6d75a1aca6p-103) || !same(pair_nlower(o_z2), -0x1.e7df9351ac07p-111) || !same(pair_upper(o_z3), -0x1.7b7f437ecc29dp-157) || !same(pair_nlower(o_z3), -0x1.e07b1a063c6f2p-174)) return "upward_max_4 (double, literal operands) case 2";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(0x1.eb7669da6be65p+4, -0x1.0270ff16c91b4p+4), pair_make(-0x1.fe9d93b3e7f92p-49, -0x1.3bad4236a2194p-51), pair_make(-0x1.37d6d75a1aca6p-103, -0x1.e7df9351ac07p-111), pair_make(-0x1.7b7f437ecc29dp-157, -0x1.e07b1a063c6f2p-174), pair_make(-0x1.b3172d40b6e46p-2, 0x1.2f28a6d7d9543p+2), pair_make(-0x1.3e04e694c8903p-58, -0x1.5a6096fc61db7p-51), pair_make(-0x1.6a093db175f1bp-120, -0x1.e44c6f5156e82p-105), pair_make(-0x1.97be6fa191f7bp-174, -0x1.ff9a242c397d6p-162), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.eb7669da6be65p+4) || !same(pair_nlower(o_z0), -0x1.0270ff16c91b4p+4) || !same(pair_upper(o_z1), -0x1.fe9d93b3e7f92p-49) || !same(pair_nlower(o_z1), -0x1.3bad4236a2194p-51) || !same(pair_upper(o_z2), -0x1.37d6d75a1aca6p-103) || !same(pair_nlower(o_z2), -0x1.e7df9351ac07p-111) || !same(pair_upper(o_z3), -0x1.7b7f437ecc29dp-157) || !same(pair_nlower(o_z3), -0x1.e07b1a063c6f2p-174)) return "upward_max_4 (double, literal operands) case 3";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(0x1.69b7e93d199b1p-2, 0x1.d094e07744f7dp+3), pair_make(-0x1.ffe235d2d57f5p-55, -0x1.ff8249b14f4p-50), pair_make(-0x1.ceffe2ea92a64p-109, -0x1.d57f7705f3624p-103), pair_make(-0x1.e23d5ff626b99p-162, -0x1.9c32fe264e9bep-156), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double, literal operands) case 4";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.eb7669da6be65p+4, -0x1.0270ff16c91b4p+4), pair_make(-0x1.fe9d93b3e7f92p-49, -0x1.3bad4236a2194p-51), pair_make(-0x1.37d6d75a1aca6p-103, -0x1.e7df9351ac07p-111), pair_make(-0x1.7b7f437ecc29dp-157, -0x1.e07b1a063c6f2p-174), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), -0x1.0270ff16c91b4p+4) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), -0x1.3bad4236a2194p-51) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), -0x1.e7df9351ac07p-111) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), -0x1.e07b1a063c6f2p-174)) return "upward_max_4 (double, literal operands) case 5";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(std::numeric_limits<double>::infinity(), -0x1p+0), pair_make(0.0, -0x1.8p-58), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(-0x1.b3172d40b6e46p-2, 0x1.2f28a6d7d9543p+2), pair_make(-0x1.3e04e694c8903p-58, -0x1.5a6096fc61db7p-51), pair_make(-0x1.6a093db175f1bp-120, -0x1.e44c6f5156e82p-105), pair_make(-0x1.97be6fa191f7bp-174, -0x1.ff9a242c397d6p-162), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), -0x1p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), -0x1.8p-58) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double, literal operands) case 6";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_nlower(o_z0), 0.0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double, literal operands) case 7";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_nlower(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double, literal operands) case 8";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(0x1.69b7e93d199b1p-2, 0x1.d094e07744f7dp+3), pair_make(-0x1.ffe235d2d57f5p-55, -0x1.ff8249b14f4p-50), pair_make(-0x1.ceffe2ea92a64p-109, -0x1.d57f7705f3624p-103), pair_make(-0x1.e23d5ff626b99p-162, -0x1.9c32fe264e9bep-156), pair_make(0x1.69b7e93d199b1p-2, 0x1.d094e07744f7dp+3), pair_make(-0x1.ffe235d2d57f5p-55, -0x1.ff8249b14f4p-50), pair_make(-0x1.ceffe2ea92a64p-109, -0x1.d57f7705f3624p-103), pair_make(-0x1.e23d5ff626b99p-162, -0x1.9c32fe264e9bep-156), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.69b7e93d199b1p-2) || !same(pair_nlower(o_z0), 0x1.d094e07744f7dp+3) || !same(pair_upper(o_z1), -0x1.ffe235d2d57f5p-55) || !same(pair_nlower(o_z1), -0x1.ff8249b14f4p-50) || !same(pair_upper(o_z2), -0x1.ceffe2ea92a64p-109) || !same(pair_nlower(o_z2), -0x1.d57f7705f3624p-103) || !same(pair_upper(o_z3), -0x1.e23d5ff626b99p-162) || !same(pair_nlower(o_z3), -0x1.9c32fe264e9bep-156)) return "upward_max_4 (double, literal operands) case 9";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.0000000000001p+0) || !same(pair_nlower(o_z0), -0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double, literal operands) case 10";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(-0x1.0000000000001p+0, 0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.0000000000001p+0) || !same(pair_nlower(o_z0), -0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double, literal operands) case 11";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(0x1p+1, -0x1p-1), pair_make(-0x1p-53, 0.0), pair_make(-0x1.8p-139, 0.0), pair_make(0.0, 0.0), pair_make(0x1.69b7e93d199b1p-2, 0x1.d094e07744f7dp+3), pair_make(-0x1.ffe235d2d57f5p-55, -0x1.ff8249b14f4p-50), pair_make(-0x1.ceffe2ea92a64p-109, -0x1.d57f7705f3624p-103), pair_make(-0x1.e23d5ff626b99p-162, -0x1.9c32fe264e9bep-156), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1) || !same(pair_nlower(o_z0), -0x1p-1) || !same(pair_upper(o_z1), -0x1p-53) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), -0x1.8p-139) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_max_4 (double, literal operands) case 12";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(0x1.cp-1072, -0x1.8p-1073), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.eb7669da6be65p+4, -0x1.0270ff16c91b4p+4), pair_make(-0x1.fe9d93b3e7f92p-49, -0x1.3bad4236a2194p-51), pair_make(-0x1.37d6d75a1aca6p-103, -0x1.e7df9351ac07p-111), pair_make(-0x1.7b7f437ecc29dp-157, -0x1.e07b1a063c6f2p-174), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.eb7669da6be65p+4) || !same(pair_nlower(o_z0), -0x1.0270ff16c91b4p+4) || !same(pair_upper(o_z1), -0x1.fe9d93b3e7f92p-49) || !same(pair_nlower(o_z1), -0x1.3bad4236a2194p-51) || !same(pair_upper(o_z2), -0x1.37d6d75a1aca6p-103) || !same(pair_nlower(o_z2), -0x1.e7df9351ac07p-111) || !same(pair_upper(o_z3), -0x1.7b7f437ecc29dp-157) || !same(pair_nlower(o_z3), -0x1.e07b1a063c6f2p-174)) return "upward_max_4 (double, literal operands) case 13";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_max_4(pair_make(-0x1.b3172d40b6e46p-2, 0x1.2f28a6d7d9543p+2), pair_make(-0x1.3e04e694c8903p-58, -0x1.5a6096fc61db7p-51), pair_make(-0x1.6a093db175f1bp-120, -0x1.e44c6f5156e82p-105), pair_make(-0x1.97be6fa191f7bp-174, -0x1.ff9a242c397d6p-162), pair_make(-0x1.aa2573b137e65p-1, 0x1.ded0e6ad41e7fp+2), pair_make(-0x1.5cc745258351dp-58, -0x1.ffd0a6b76031ap-51), pair_make(-0x1.5955b2a50ffe3p-117, -0x1.bd7d81e64520bp-104), pair_make(-0x1.33745eb3c1149p-176, -0x1.20dfec2c82c82p-160), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.b3172d40b6e46p-2) || !same(pair_nlower(o_z0), 0x1.2f28a6d7d9543p+2) || !same(pair_upper(o_z1), -0x1.3e04e694c8903p-58) || !same(pair_nlower(o_z1), -0x1.5a6096fc61db7p-51) || !same(pair_upper(o_z2), -0x1.6a093db175f1bp-120) || !same(pair_nlower(o_z2), -0x1.e44c6f5156e82p-105) || !same(pair_upper(o_z3), -0x1.97be6fa191f7bp-174) || !same(pair_nlower(o_z3), -0x1.ff9a242c397d6p-162)) return "upward_max_4 (double, literal operands) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_min_4_double() noexcept {
+    {
+        volatile double i0 = 0x1.f3c18ca2b1aa4p+2;
+        volatile double i1 = 0x1.7bcae468c40d5p-1;
+        volatile double i2 = -0x1.7a958f1b1a93bp-51;
+        volatile double i3 = -0x1.fed9c12681919p-54;
+        volatile double i4 = -0x1.fd037b1ff4522p-105;
+        volatile double i5 = -0x1.afce0624699cep-109;
+        volatile double i6 = -0x1.27e6e12198375p-158;
+        volatile double i7 = -0x1.37ffcbd95e6b8p-163;
+        volatile double i8 = 0x1.3017d9ecbd2dfp-1;
+        volatile double i9 = 0x1.a26f55b633b3cp-1;
+        volatile double i10 = -0x1.c0c2febdc9fe9p-54;
+        volatile double i11 = -0x1.ffcddfd74a66p-54;
+        volatile double i12 = -0x1.7bdccfe8e186p-107;
+        volatile double i13 = -0x1.bc7f6224649e7p-107;
+        volatile double i14 = -0x1.2cbe8a7a0a9e9p-161;
+        volatile double i15 = -0x1.4e11fc841712dp-161;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.3017d9ecbd2dfp-1) || !same(pair_nlower(o_z0), 0x1.a26f55b633b3cp-1) || !same(pair_upper(o_z1), -0x1.c0c2febdc9fe9p-54) || !same(pair_nlower(o_z1), -0x1.ffcddfd74a66p-54) || !same(pair_upper(o_z2), -0x1.7bdccfe8e186p-107) || !same(pair_nlower(o_z2), -0x1.bc7f6224649e7p-107) || !same(pair_upper(o_z3), -0x1.2cbe8a7a0a9e9p-161) || !same(pair_nlower(o_z3), -0x1.4e11fc841712dp-161)) return "upward_min_4 (double) case 1";
+    }
+    {
+        volatile double i0 = 0x1.3017d9ecbd2dfp-1;
+        volatile double i1 = 0x1.a26f55b633b3cp-1;
+        volatile double i2 = -0x1.c0c2febdc9fe9p-54;
+        volatile double i3 = -0x1.ffcddfd74a66p-54;
+        volatile double i4 = -0x1.7bdccfe8e186p-107;
+        volatile double i5 = -0x1.bc7f6224649e7p-107;
+        volatile double i6 = -0x1.2cbe8a7a0a9e9p-161;
+        volatile double i7 = -0x1.4e11fc841712dp-161;
+        volatile double i8 = 0x1.e5c59c331dea5p+2;
+        volatile double i9 = -0x1.485c15de98ad3p+1;
+        volatile double i10 = -0x1.ff8716e8d6641p-51;
+        volatile double i11 = -0x1.42f3362c1a4e4p-57;
+        volatile double i12 = -0x1.1cd1201ef76c6p-105;
+        volatile double i13 = -0x1.ab4d0636c91dp-121;
+        volatile double i14 = -0x1.89c66b066ab63p-159;
+        volatile double i15 = -0x1.5913620b36c91p-176;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.3017d9ecbd2dfp-1) || !same(pair_nlower(o_z0), 0x1.a26f55b633b3cp-1) || !same(pair_upper(o_z1), -0x1.c0c2febdc9fe9p-54) || !same(pair_nlower(o_z1), -0x1.ffcddfd74a66p-54) || !same(pair_upper(o_z2), -0x1.7bdccfe8e186p-107) || !same(pair_nlower(o_z2), -0x1.bc7f6224649e7p-107) || !same(pair_upper(o_z3), -0x1.2cbe8a7a0a9e9p-161) || !same(pair_nlower(o_z3), -0x1.4e11fc841712dp-161)) return "upward_min_4 (double) case 2";
+    }
+    {
+        volatile double i0 = 0x1.e5c59c331dea5p+2;
+        volatile double i1 = -0x1.485c15de98ad3p+1;
+        volatile double i2 = -0x1.ff8716e8d6641p-51;
+        volatile double i3 = -0x1.42f3362c1a4e4p-57;
+        volatile double i4 = -0x1.1cd1201ef76c6p-105;
+        volatile double i5 = -0x1.ab4d0636c91dp-121;
+        volatile double i6 = -0x1.89c66b066ab63p-159;
+        volatile double i7 = -0x1.5913620b36c91p-176;
+        volatile double i8 = -0x1.95b10364c58cep-2;
+        volatile double i9 = 0x1.7a29def701529p-1;
+        volatile double i10 = -0x1.5bb8d68bdc384p-64;
+        volatile double i11 = -0x1.e2548fd913fb3p-54;
+        volatile double i12 = -0x1.6d990440181f4p-118;
+        volatile double i13 = -0x1.fff015940b8b4p-109;
+        volatile double i14 = -0x1.1804a762b7e72p-180;
+        volatile double i15 = -0x1.227fdb1eacd7ap-164;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.95b10364c58cep-2) || !same(pair_nlower(o_z0), 0x1.7a29def701529p-1) || !same(pair_upper(o_z1), -0x1.5bb8d68bdc384p-64) || !same(pair_nlower(o_z1), -0x1.e2548fd913fb3p-54) || !same(pair_upper(o_z2), -0x1.6d990440181f4p-118) || !same(pair_nlower(o_z2), -0x1.fff015940b8b4p-109) || !same(pair_upper(o_z3), -0x1.1804a762b7e72p-180) || !same(pair_nlower(o_z3), -0x1.227fdb1eacd7ap-164)) return "upward_min_4 (double) case 3";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i1 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i2 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i3 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i4 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i5 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i6 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i7 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i8 = 0x1.f3c18ca2b1aa4p+2;
+        volatile double i9 = 0x1.7bcae468c40d5p-1;
+        volatile double i10 = -0x1.7a958f1b1a93bp-51;
+        volatile double i11 = -0x1.fed9c12681919p-54;
+        volatile double i12 = -0x1.fd037b1ff4522p-105;
+        volatile double i13 = -0x1.afce0624699cep-109;
+        volatile double i14 = -0x1.27e6e12198375p-158;
+        volatile double i15 = -0x1.37ffcbd95e6b8p-163;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double) case 4";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = std::numeric_limits<double>::infinity();
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.e5c59c331dea5p+2;
+        volatile double i9 = -0x1.485c15de98ad3p+1;
+        volatile double i10 = -0x1.ff8716e8d6641p-51;
+        volatile double i11 = -0x1.42f3362c1a4e4p-57;
+        volatile double i12 = -0x1.1cd1201ef76c6p-105;
+        volatile double i13 = -0x1.ab4d0636c91dp-121;
+        volatile double i14 = -0x1.89c66b066ab63p-159;
+        volatile double i15 = -0x1.5913620b36c91p-176;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.e5c59c331dea5p+2) || !same(pair_nlower(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_upper(o_z1), -0x1.ff8716e8d6641p-51) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), -0x1.1cd1201ef76c6p-105) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), -0x1.89c66b066ab63p-159) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double) case 5";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = -0x1p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = -0x1.8p-58;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = -0x1.95b10364c58cep-2;
+        volatile double i9 = 0x1.7a29def701529p-1;
+        volatile double i10 = -0x1.5bb8d68bdc384p-64;
+        volatile double i11 = -0x1.e2548fd913fb3p-54;
+        volatile double i12 = -0x1.6d990440181f4p-118;
+        volatile double i13 = -0x1.fff015940b8b4p-109;
+        volatile double i14 = -0x1.1804a762b7e72p-180;
+        volatile double i15 = -0x1.227fdb1eacd7ap-164;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.95b10364c58cep-2) || !same(pair_nlower(o_z0), 0x1.7a29def701529p-1) || !same(pair_upper(o_z1), -0x1.5bb8d68bdc384p-64) || !same(pair_nlower(o_z1), -0x1.e2548fd913fb3p-54) || !same(pair_upper(o_z2), -0x1.6d990440181f4p-118) || !same(pair_nlower(o_z2), -0x1.fff015940b8b4p-109) || !same(pair_upper(o_z3), -0x1.1804a762b7e72p-180) || !same(pair_nlower(o_z3), -0x1.227fdb1eacd7ap-164)) return "upward_min_4 (double) case 6";
+    }
+    {
+        volatile double i0 = 0.0;
+        volatile double i1 = 0.0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = std::numeric_limits<double>::infinity();
+        volatile double i9 = std::numeric_limits<double>::infinity();
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0.0) || !same(pair_nlower(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double) case 7";
+    }
+    {
+        volatile double i0 = 0x1.fffffffffffffp+1023;
+        volatile double i1 = 0x1.fffffffffffffp+1023;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.fffffffffffffp+1023;
+        volatile double i9 = 0x1.fffffffffffffp+1023;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_nlower(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double) case 8";
+    }
+    {
+        volatile double i0 = 0x1.f3c18ca2b1aa4p+2;
+        volatile double i1 = 0x1.7bcae468c40d5p-1;
+        volatile double i2 = -0x1.7a958f1b1a93bp-51;
+        volatile double i3 = -0x1.fed9c12681919p-54;
+        volatile double i4 = -0x1.fd037b1ff4522p-105;
+        volatile double i5 = -0x1.afce0624699cep-109;
+        volatile double i6 = -0x1.27e6e12198375p-158;
+        volatile double i7 = -0x1.37ffcbd95e6b8p-163;
+        volatile double i8 = 0x1.f3c18ca2b1aa4p+2;
+        volatile double i9 = 0x1.7bcae468c40d5p-1;
+        volatile double i10 = -0x1.7a958f1b1a93bp-51;
+        volatile double i11 = -0x1.fed9c12681919p-54;
+        volatile double i12 = -0x1.fd037b1ff4522p-105;
+        volatile double i13 = -0x1.afce0624699cep-109;
+        volatile double i14 = -0x1.27e6e12198375p-158;
+        volatile double i15 = -0x1.37ffcbd95e6b8p-163;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.f3c18ca2b1aa4p+2) || !same(pair_nlower(o_z0), 0x1.7bcae468c40d5p-1) || !same(pair_upper(o_z1), -0x1.7a958f1b1a93bp-51) || !same(pair_nlower(o_z1), -0x1.fed9c12681919p-54) || !same(pair_upper(o_z2), -0x1.fd037b1ff4522p-105) || !same(pair_nlower(o_z2), -0x1.afce0624699cep-109) || !same(pair_upper(o_z3), -0x1.27e6e12198375p-158) || !same(pair_nlower(o_z3), -0x1.37ffcbd95e6b8p-163)) return "upward_min_4 (double) case 9";
+    }
+    {
+        volatile double i0 = 0x1.0000000000001p+0;
+        volatile double i1 = -0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.0000000000001p+0;
+        volatile double i9 = -0x1.0000000000001p+0;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.0000000000001p+0) || !same(pair_nlower(o_z0), -0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double) case 10";
+    }
+    {
+        volatile double i0 = -0x1.0000000000001p+0;
+        volatile double i1 = 0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.0000000000001p+0;
+        volatile double i9 = -0x1.0000000000001p+0;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.0000000000001p+0) || !same(pair_nlower(o_z0), 0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double) case 11";
+    }
+    {
+        volatile double i0 = 0x1p+1;
+        volatile double i1 = -0x1p-1;
+        volatile double i2 = -0x1p-53;
+        volatile double i3 = 0.0;
+        volatile double i4 = -0x1.8p-139;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.f3c18ca2b1aa4p+2;
+        volatile double i9 = 0x1.7bcae468c40d5p-1;
+        volatile double i10 = -0x1.7a958f1b1a93bp-51;
+        volatile double i11 = -0x1.fed9c12681919p-54;
+        volatile double i12 = -0x1.fd037b1ff4522p-105;
+        volatile double i13 = -0x1.afce0624699cep-109;
+        volatile double i14 = -0x1.27e6e12198375p-158;
+        volatile double i15 = -0x1.37ffcbd95e6b8p-163;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1) || !same(pair_nlower(o_z0), 0x1.7bcae468c40d5p-1) || !same(pair_upper(o_z1), -0x1p-53) || !same(pair_nlower(o_z1), -0x1.fed9c12681919p-54) || !same(pair_upper(o_z2), -0x1.8p-139) || !same(pair_nlower(o_z2), -0x1.afce0624699cep-109) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), -0x1.37ffcbd95e6b8p-163)) return "upward_min_4 (double) case 12";
+    }
+    {
+        volatile double i0 = 0x1.cp-1072;
+        volatile double i1 = -0x1.8p-1073;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.e5c59c331dea5p+2;
+        volatile double i9 = -0x1.485c15de98ad3p+1;
+        volatile double i10 = -0x1.ff8716e8d6641p-51;
+        volatile double i11 = -0x1.42f3362c1a4e4p-57;
+        volatile double i12 = -0x1.1cd1201ef76c6p-105;
+        volatile double i13 = -0x1.ab4d0636c91dp-121;
+        volatile double i14 = -0x1.89c66b066ab63p-159;
+        volatile double i15 = -0x1.5913620b36c91p-176;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.cp-1072) || !same(pair_nlower(o_z0), -0x1.8p-1073) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double) case 13";
+    }
+    {
+        volatile double i0 = -0x1.95b10364c58cep-2;
+        volatile double i1 = 0x1.7a29def701529p-1;
+        volatile double i2 = -0x1.5bb8d68bdc384p-64;
+        volatile double i3 = -0x1.e2548fd913fb3p-54;
+        volatile double i4 = -0x1.6d990440181f4p-118;
+        volatile double i5 = -0x1.fff015940b8b4p-109;
+        volatile double i6 = -0x1.1804a762b7e72p-180;
+        volatile double i7 = -0x1.227fdb1eacd7ap-164;
+        volatile double i8 = 0x1.3017d9ecbd2dfp-1;
+        volatile double i9 = 0x1.a26f55b633b3cp-1;
+        volatile double i10 = -0x1.c0c2febdc9fe9p-54;
+        volatile double i11 = -0x1.ffcddfd74a66p-54;
+        volatile double i12 = -0x1.7bdccfe8e186p-107;
+        volatile double i13 = -0x1.bc7f6224649e7p-107;
+        volatile double i14 = -0x1.2cbe8a7a0a9e9p-161;
+        volatile double i15 = -0x1.4e11fc841712dp-161;
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.95b10364c58cep-2) || !same(pair_nlower(o_z0), 0x1.a26f55b633b3cp-1) || !same(pair_upper(o_z1), -0x1.5bb8d68bdc384p-64) || !same(pair_nlower(o_z1), -0x1.ffcddfd74a66p-54) || !same(pair_upper(o_z2), -0x1.6d990440181f4p-118) || !same(pair_nlower(o_z2), -0x1.bc7f6224649e7p-107) || !same(pair_upper(o_z3), -0x1.1804a762b7e72p-180) || !same(pair_nlower(o_z3), -0x1.4e11fc841712dp-161)) return "upward_min_4 (double) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_min_4_double_literal() noexcept {
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(0x1.f3c18ca2b1aa4p+2, 0x1.7bcae468c40d5p-1), pair_make(-0x1.7a958f1b1a93bp-51, -0x1.fed9c12681919p-54), pair_make(-0x1.fd037b1ff4522p-105, -0x1.afce0624699cep-109), pair_make(-0x1.27e6e12198375p-158, -0x1.37ffcbd95e6b8p-163), pair_make(0x1.3017d9ecbd2dfp-1, 0x1.a26f55b633b3cp-1), pair_make(-0x1.c0c2febdc9fe9p-54, -0x1.ffcddfd74a66p-54), pair_make(-0x1.7bdccfe8e186p-107, -0x1.bc7f6224649e7p-107), pair_make(-0x1.2cbe8a7a0a9e9p-161, -0x1.4e11fc841712dp-161), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.3017d9ecbd2dfp-1) || !same(pair_nlower(o_z0), 0x1.a26f55b633b3cp-1) || !same(pair_upper(o_z1), -0x1.c0c2febdc9fe9p-54) || !same(pair_nlower(o_z1), -0x1.ffcddfd74a66p-54) || !same(pair_upper(o_z2), -0x1.7bdccfe8e186p-107) || !same(pair_nlower(o_z2), -0x1.bc7f6224649e7p-107) || !same(pair_upper(o_z3), -0x1.2cbe8a7a0a9e9p-161) || !same(pair_nlower(o_z3), -0x1.4e11fc841712dp-161)) return "upward_min_4 (double, literal operands) case 1";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(0x1.3017d9ecbd2dfp-1, 0x1.a26f55b633b3cp-1), pair_make(-0x1.c0c2febdc9fe9p-54, -0x1.ffcddfd74a66p-54), pair_make(-0x1.7bdccfe8e186p-107, -0x1.bc7f6224649e7p-107), pair_make(-0x1.2cbe8a7a0a9e9p-161, -0x1.4e11fc841712dp-161), pair_make(0x1.e5c59c331dea5p+2, -0x1.485c15de98ad3p+1), pair_make(-0x1.ff8716e8d6641p-51, -0x1.42f3362c1a4e4p-57), pair_make(-0x1.1cd1201ef76c6p-105, -0x1.ab4d0636c91dp-121), pair_make(-0x1.89c66b066ab63p-159, -0x1.5913620b36c91p-176), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.3017d9ecbd2dfp-1) || !same(pair_nlower(o_z0), 0x1.a26f55b633b3cp-1) || !same(pair_upper(o_z1), -0x1.c0c2febdc9fe9p-54) || !same(pair_nlower(o_z1), -0x1.ffcddfd74a66p-54) || !same(pair_upper(o_z2), -0x1.7bdccfe8e186p-107) || !same(pair_nlower(o_z2), -0x1.bc7f6224649e7p-107) || !same(pair_upper(o_z3), -0x1.2cbe8a7a0a9e9p-161) || !same(pair_nlower(o_z3), -0x1.4e11fc841712dp-161)) return "upward_min_4 (double, literal operands) case 2";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(0x1.e5c59c331dea5p+2, -0x1.485c15de98ad3p+1), pair_make(-0x1.ff8716e8d6641p-51, -0x1.42f3362c1a4e4p-57), pair_make(-0x1.1cd1201ef76c6p-105, -0x1.ab4d0636c91dp-121), pair_make(-0x1.89c66b066ab63p-159, -0x1.5913620b36c91p-176), pair_make(-0x1.95b10364c58cep-2, 0x1.7a29def701529p-1), pair_make(-0x1.5bb8d68bdc384p-64, -0x1.e2548fd913fb3p-54), pair_make(-0x1.6d990440181f4p-118, -0x1.fff015940b8b4p-109), pair_make(-0x1.1804a762b7e72p-180, -0x1.227fdb1eacd7ap-164), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.95b10364c58cep-2) || !same(pair_nlower(o_z0), 0x1.7a29def701529p-1) || !same(pair_upper(o_z1), -0x1.5bb8d68bdc384p-64) || !same(pair_nlower(o_z1), -0x1.e2548fd913fb3p-54) || !same(pair_upper(o_z2), -0x1.6d990440181f4p-118) || !same(pair_nlower(o_z2), -0x1.fff015940b8b4p-109) || !same(pair_upper(o_z3), -0x1.1804a762b7e72p-180) || !same(pair_nlower(o_z3), -0x1.227fdb1eacd7ap-164)) return "upward_min_4 (double, literal operands) case 3";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(0x1.f3c18ca2b1aa4p+2, 0x1.7bcae468c40d5p-1), pair_make(-0x1.7a958f1b1a93bp-51, -0x1.fed9c12681919p-54), pair_make(-0x1.fd037b1ff4522p-105, -0x1.afce0624699cep-109), pair_make(-0x1.27e6e12198375p-158, -0x1.37ffcbd95e6b8p-163), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<double>::quiet_NaN()) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double, literal operands) case 4";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.e5c59c331dea5p+2, -0x1.485c15de98ad3p+1), pair_make(-0x1.ff8716e8d6641p-51, -0x1.42f3362c1a4e4p-57), pair_make(-0x1.1cd1201ef76c6p-105, -0x1.ab4d0636c91dp-121), pair_make(-0x1.89c66b066ab63p-159, -0x1.5913620b36c91p-176), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.e5c59c331dea5p+2) || !same(pair_nlower(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_upper(o_z1), -0x1.ff8716e8d6641p-51) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), -0x1.1cd1201ef76c6p-105) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), -0x1.89c66b066ab63p-159) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double, literal operands) case 5";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(std::numeric_limits<double>::infinity(), -0x1p+0), pair_make(0.0, -0x1.8p-58), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(-0x1.95b10364c58cep-2, 0x1.7a29def701529p-1), pair_make(-0x1.5bb8d68bdc384p-64, -0x1.e2548fd913fb3p-54), pair_make(-0x1.6d990440181f4p-118, -0x1.fff015940b8b4p-109), pair_make(-0x1.1804a762b7e72p-180, -0x1.227fdb1eacd7ap-164), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.95b10364c58cep-2) || !same(pair_nlower(o_z0), 0x1.7a29def701529p-1) || !same(pair_upper(o_z1), -0x1.5bb8d68bdc384p-64) || !same(pair_nlower(o_z1), -0x1.e2548fd913fb3p-54) || !same(pair_upper(o_z2), -0x1.6d990440181f4p-118) || !same(pair_nlower(o_z2), -0x1.fff015940b8b4p-109) || !same(pair_upper(o_z3), -0x1.1804a762b7e72p-180) || !same(pair_nlower(o_z3), -0x1.227fdb1eacd7ap-164)) return "upward_min_4 (double, literal operands) case 6";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0.0) || !same(pair_nlower(o_z0), std::numeric_limits<double>::infinity()) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double, literal operands) case 7";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_nlower(o_z0), 0x1.fffffffffffffp+1023) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double, literal operands) case 8";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(0x1.f3c18ca2b1aa4p+2, 0x1.7bcae468c40d5p-1), pair_make(-0x1.7a958f1b1a93bp-51, -0x1.fed9c12681919p-54), pair_make(-0x1.fd037b1ff4522p-105, -0x1.afce0624699cep-109), pair_make(-0x1.27e6e12198375p-158, -0x1.37ffcbd95e6b8p-163), pair_make(0x1.f3c18ca2b1aa4p+2, 0x1.7bcae468c40d5p-1), pair_make(-0x1.7a958f1b1a93bp-51, -0x1.fed9c12681919p-54), pair_make(-0x1.fd037b1ff4522p-105, -0x1.afce0624699cep-109), pair_make(-0x1.27e6e12198375p-158, -0x1.37ffcbd95e6b8p-163), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.f3c18ca2b1aa4p+2) || !same(pair_nlower(o_z0), 0x1.7bcae468c40d5p-1) || !same(pair_upper(o_z1), -0x1.7a958f1b1a93bp-51) || !same(pair_nlower(o_z1), -0x1.fed9c12681919p-54) || !same(pair_upper(o_z2), -0x1.fd037b1ff4522p-105) || !same(pair_nlower(o_z2), -0x1.afce0624699cep-109) || !same(pair_upper(o_z3), -0x1.27e6e12198375p-158) || !same(pair_nlower(o_z3), -0x1.37ffcbd95e6b8p-163)) return "upward_min_4 (double, literal operands) case 9";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.0000000000001p+0) || !same(pair_nlower(o_z0), -0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double, literal operands) case 10";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(-0x1.0000000000001p+0, 0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.0000000000001p+0) || !same(pair_nlower(o_z0), 0x1.0000000000001p+0) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double, literal operands) case 11";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(0x1p+1, -0x1p-1), pair_make(-0x1p-53, 0.0), pair_make(-0x1.8p-139, 0.0), pair_make(0.0, 0.0), pair_make(0x1.f3c18ca2b1aa4p+2, 0x1.7bcae468c40d5p-1), pair_make(-0x1.7a958f1b1a93bp-51, -0x1.fed9c12681919p-54), pair_make(-0x1.fd037b1ff4522p-105, -0x1.afce0624699cep-109), pair_make(-0x1.27e6e12198375p-158, -0x1.37ffcbd95e6b8p-163), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1) || !same(pair_nlower(o_z0), 0x1.7bcae468c40d5p-1) || !same(pair_upper(o_z1), -0x1p-53) || !same(pair_nlower(o_z1), -0x1.fed9c12681919p-54) || !same(pair_upper(o_z2), -0x1.8p-139) || !same(pair_nlower(o_z2), -0x1.afce0624699cep-109) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), -0x1.37ffcbd95e6b8p-163)) return "upward_min_4 (double, literal operands) case 12";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(0x1.cp-1072, -0x1.8p-1073), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.e5c59c331dea5p+2, -0x1.485c15de98ad3p+1), pair_make(-0x1.ff8716e8d6641p-51, -0x1.42f3362c1a4e4p-57), pair_make(-0x1.1cd1201ef76c6p-105, -0x1.ab4d0636c91dp-121), pair_make(-0x1.89c66b066ab63p-159, -0x1.5913620b36c91p-176), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.cp-1072) || !same(pair_nlower(o_z0), -0x1.8p-1073) || !same(pair_upper(o_z1), 0.0) || !same(pair_nlower(o_z1), 0.0) || !same(pair_upper(o_z2), 0.0) || !same(pair_nlower(o_z2), 0.0) || !same(pair_upper(o_z3), 0.0) || !same(pair_nlower(o_z3), 0.0)) return "upward_min_4 (double, literal operands) case 13";
+    }
+    {
+        pair<double> o_z0;
+        pair<double> o_z1;
+        pair<double> o_z2;
+        pair<double> o_z3;
+        upward_min_4(pair_make(-0x1.95b10364c58cep-2, 0x1.7a29def701529p-1), pair_make(-0x1.5bb8d68bdc384p-64, -0x1.e2548fd913fb3p-54), pair_make(-0x1.6d990440181f4p-118, -0x1.fff015940b8b4p-109), pair_make(-0x1.1804a762b7e72p-180, -0x1.227fdb1eacd7ap-164), pair_make(0x1.3017d9ecbd2dfp-1, 0x1.a26f55b633b3cp-1), pair_make(-0x1.c0c2febdc9fe9p-54, -0x1.ffcddfd74a66p-54), pair_make(-0x1.7bdccfe8e186p-107, -0x1.bc7f6224649e7p-107), pair_make(-0x1.2cbe8a7a0a9e9p-161, -0x1.4e11fc841712dp-161), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.95b10364c58cep-2) || !same(pair_nlower(o_z0), 0x1.a26f55b633b3cp-1) || !same(pair_upper(o_z1), -0x1.5bb8d68bdc384p-64) || !same(pair_nlower(o_z1), -0x1.ffcddfd74a66p-54) || !same(pair_upper(o_z2), -0x1.6d990440181f4p-118) || !same(pair_nlower(o_z2), -0x1.bc7f6224649e7p-107) || !same(pair_upper(o_z3), -0x1.1804a762b7e72p-180) || !same(pair_nlower(o_z3), -0x1.4e11fc841712dp-161)) return "upward_min_4 (double, literal operands) case 14";
     }
     return nullptr;
 }
@@ -36041,6 +39337,750 @@ inline const char* upward_radius_4_double_literal() noexcept {
     return nullptr;
 }
 
+inline const char* upward_rel_less_4_double() noexcept {
+    {
+        volatile double i0 = 0x1.c85fb8a534b52p+1;
+        volatile double i1 = 0x1.d5527c881184cp-1;
+        volatile double i2 = -0x1.ffec4c5f5fe33p-52;
+        volatile double i3 = -0x1.fa47c9cd5fa73p-54;
+        volatile double i4 = -0x1.d27ffee39bc0ap-105;
+        volatile double i5 = -0x1.bc357cd9c219dp-108;
+        volatile double i6 = -0x1.2532f1fe95748p-158;
+        volatile double i7 = -0x1.bfed81484f08dp-161;
+        volatile double i8 = 0x1.3f4c78c5371fp-2;
+        volatile double i9 = 0x1.d426a9b474771p+2;
+        volatile double i10 = -0x1.ffb84b6782789p-55;
+        volatile double i11 = -0x1.4a965410a9fd2p-51;
+        volatile double i12 = -0x1.74fd4551c7f9p-108;
+        volatile double i13 = -0x1.f222e74b34ac3p-104;
+        volatile double i14 = -0x1.5eafdf6e89545p-163;
+        volatile double i15 = -0x1.bfc14000c7adbp-159;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double) case 1";
+    }
+    {
+        volatile double i0 = 0x1.3f4c78c5371fp-2;
+        volatile double i1 = 0x1.d426a9b474771p+2;
+        volatile double i2 = -0x1.ffb84b6782789p-55;
+        volatile double i3 = -0x1.4a965410a9fd2p-51;
+        volatile double i4 = -0x1.74fd4551c7f9p-108;
+        volatile double i5 = -0x1.f222e74b34ac3p-104;
+        volatile double i6 = -0x1.5eafdf6e89545p-163;
+        volatile double i7 = -0x1.bfc14000c7adbp-159;
+        volatile double i8 = 0x1.260501843daf9p-1;
+        volatile double i9 = -0x1.547d962748bbdp-3;
+        volatile double i10 = -0x1.fea27f14b95eep-54;
+        volatile double i11 = -0x1.1dd45fd98a2d9p-66;
+        volatile double i12 = -0x1.ffdaa183dc08ap-109;
+        volatile double i13 = -0x1.c1c2f065c94edp-121;
+        volatile double i14 = -0x1.f13e85714edaap-162;
+        volatile double i15 = -0x1.bb4124940da82p-181;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double) case 2";
+    }
+    {
+        volatile double i0 = 0x1.260501843daf9p-1;
+        volatile double i1 = -0x1.547d962748bbdp-3;
+        volatile double i2 = -0x1.fea27f14b95eep-54;
+        volatile double i3 = -0x1.1dd45fd98a2d9p-66;
+        volatile double i4 = -0x1.ffdaa183dc08ap-109;
+        volatile double i5 = -0x1.c1c2f065c94edp-121;
+        volatile double i6 = -0x1.f13e85714edaap-162;
+        volatile double i7 = -0x1.bb4124940da82p-181;
+        volatile double i8 = -0x1.46105bda1db0dp-1;
+        volatile double i9 = 0x1.5c02addaab63bp+3;
+        volatile double i10 = -0x1.9fc1491082b7dp-59;
+        volatile double i11 = -0x1.ffe5526ab9e4ap-50;
+        volatile double i12 = -0x1.3d6a1e5c8407bp-122;
+        volatile double i13 = -0x1.217ffd6412e3bp-103;
+        volatile double i14 = -0x1.ad8ec87a88631p-184;
+        volatile double i15 = -0x1.8a46abfc76703p-156;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double) case 3";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i1 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i2 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i3 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i4 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i5 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i6 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i7 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i8 = 0x1.c85fb8a534b52p+1;
+        volatile double i9 = 0x1.d5527c881184cp-1;
+        volatile double i10 = -0x1.ffec4c5f5fe33p-52;
+        volatile double i11 = -0x1.fa47c9cd5fa73p-54;
+        volatile double i12 = -0x1.d27ffee39bc0ap-105;
+        volatile double i13 = -0x1.bc357cd9c219dp-108;
+        volatile double i14 = -0x1.2532f1fe95748p-158;
+        volatile double i15 = -0x1.bfed81484f08dp-161;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double) case 4";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = std::numeric_limits<double>::infinity();
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.260501843daf9p-1;
+        volatile double i9 = -0x1.547d962748bbdp-3;
+        volatile double i10 = -0x1.fea27f14b95eep-54;
+        volatile double i11 = -0x1.1dd45fd98a2d9p-66;
+        volatile double i12 = -0x1.ffdaa183dc08ap-109;
+        volatile double i13 = -0x1.c1c2f065c94edp-121;
+        volatile double i14 = -0x1.f13e85714edaap-162;
+        volatile double i15 = -0x1.bb4124940da82p-181;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double) case 5";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = -0x1p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = -0x1.8p-58;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = -0x1.46105bda1db0dp-1;
+        volatile double i9 = 0x1.5c02addaab63bp+3;
+        volatile double i10 = -0x1.9fc1491082b7dp-59;
+        volatile double i11 = -0x1.ffe5526ab9e4ap-50;
+        volatile double i12 = -0x1.3d6a1e5c8407bp-122;
+        volatile double i13 = -0x1.217ffd6412e3bp-103;
+        volatile double i14 = -0x1.ad8ec87a88631p-184;
+        volatile double i15 = -0x1.8a46abfc76703p-156;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double) case 6";
+    }
+    {
+        volatile double i0 = 0.0;
+        volatile double i1 = 0.0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = std::numeric_limits<double>::infinity();
+        volatile double i9 = std::numeric_limits<double>::infinity();
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double) case 7";
+    }
+    {
+        volatile double i0 = 0x1.fffffffffffffp+1023;
+        volatile double i1 = 0x1.fffffffffffffp+1023;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.fffffffffffffp+1023;
+        volatile double i9 = 0x1.fffffffffffffp+1023;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double) case 8";
+    }
+    {
+        volatile double i0 = 0x1.c85fb8a534b52p+1;
+        volatile double i1 = 0x1.d5527c881184cp-1;
+        volatile double i2 = -0x1.ffec4c5f5fe33p-52;
+        volatile double i3 = -0x1.fa47c9cd5fa73p-54;
+        volatile double i4 = -0x1.d27ffee39bc0ap-105;
+        volatile double i5 = -0x1.bc357cd9c219dp-108;
+        volatile double i6 = -0x1.2532f1fe95748p-158;
+        volatile double i7 = -0x1.bfed81484f08dp-161;
+        volatile double i8 = 0x1.c85fb8a534b52p+1;
+        volatile double i9 = 0x1.d5527c881184cp-1;
+        volatile double i10 = -0x1.ffec4c5f5fe33p-52;
+        volatile double i11 = -0x1.fa47c9cd5fa73p-54;
+        volatile double i12 = -0x1.d27ffee39bc0ap-105;
+        volatile double i13 = -0x1.bc357cd9c219dp-108;
+        volatile double i14 = -0x1.2532f1fe95748p-158;
+        volatile double i15 = -0x1.bfed81484f08dp-161;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double) case 9";
+    }
+    {
+        volatile double i0 = 0x1.0000000000001p+0;
+        volatile double i1 = -0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.0000000000001p+0;
+        volatile double i9 = -0x1.0000000000001p+0;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double) case 10";
+    }
+    {
+        volatile double i0 = -0x1.0000000000001p+0;
+        volatile double i1 = 0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.0000000000001p+0;
+        volatile double i9 = -0x1.0000000000001p+0;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double) case 11";
+    }
+    {
+        volatile double i0 = 0x1p+1;
+        volatile double i1 = -0x1p-1;
+        volatile double i2 = -0x1p-53;
+        volatile double i3 = 0.0;
+        volatile double i4 = -0x1.8p-139;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.c85fb8a534b52p+1;
+        volatile double i9 = 0x1.d5527c881184cp-1;
+        volatile double i10 = -0x1.ffec4c5f5fe33p-52;
+        volatile double i11 = -0x1.fa47c9cd5fa73p-54;
+        volatile double i12 = -0x1.d27ffee39bc0ap-105;
+        volatile double i13 = -0x1.bc357cd9c219dp-108;
+        volatile double i14 = -0x1.2532f1fe95748p-158;
+        volatile double i15 = -0x1.bfed81484f08dp-161;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double) case 12";
+    }
+    {
+        volatile double i0 = 0x1.cp-1072;
+        volatile double i1 = -0x1.8p-1073;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.260501843daf9p-1;
+        volatile double i9 = -0x1.547d962748bbdp-3;
+        volatile double i10 = -0x1.fea27f14b95eep-54;
+        volatile double i11 = -0x1.1dd45fd98a2d9p-66;
+        volatile double i12 = -0x1.ffdaa183dc08ap-109;
+        volatile double i13 = -0x1.c1c2f065c94edp-121;
+        volatile double i14 = -0x1.f13e85714edaap-162;
+        volatile double i15 = -0x1.bb4124940da82p-181;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double) case 13";
+    }
+    {
+        volatile double i0 = -0x1.46105bda1db0dp-1;
+        volatile double i1 = 0x1.5c02addaab63bp+3;
+        volatile double i2 = -0x1.9fc1491082b7dp-59;
+        volatile double i3 = -0x1.ffe5526ab9e4ap-50;
+        volatile double i4 = -0x1.3d6a1e5c8407bp-122;
+        volatile double i5 = -0x1.217ffd6412e3bp-103;
+        volatile double i6 = -0x1.ad8ec87a88631p-184;
+        volatile double i7 = -0x1.8a46abfc76703p-156;
+        volatile double i8 = 0x1.3f4c78c5371fp-2;
+        volatile double i9 = 0x1.d426a9b474771p+2;
+        volatile double i10 = -0x1.ffb84b6782789p-55;
+        volatile double i11 = -0x1.4a965410a9fd2p-51;
+        volatile double i12 = -0x1.74fd4551c7f9p-108;
+        volatile double i13 = -0x1.f222e74b34ac3p-104;
+        volatile double i14 = -0x1.5eafdf6e89545p-163;
+        volatile double i15 = -0x1.bfc14000c7adbp-159;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_rel_less_4_double_literal() noexcept {
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.c85fb8a534b52p+1, 0x1.d5527c881184cp-1), pair_make(-0x1.ffec4c5f5fe33p-52, -0x1.fa47c9cd5fa73p-54), pair_make(-0x1.d27ffee39bc0ap-105, -0x1.bc357cd9c219dp-108), pair_make(-0x1.2532f1fe95748p-158, -0x1.bfed81484f08dp-161), pair_make(0x1.3f4c78c5371fp-2, 0x1.d426a9b474771p+2), pair_make(-0x1.ffb84b6782789p-55, -0x1.4a965410a9fd2p-51), pair_make(-0x1.74fd4551c7f9p-108, -0x1.f222e74b34ac3p-104), pair_make(-0x1.5eafdf6e89545p-163, -0x1.bfc14000c7adbp-159), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double, literal operands) case 1";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.3f4c78c5371fp-2, 0x1.d426a9b474771p+2), pair_make(-0x1.ffb84b6782789p-55, -0x1.4a965410a9fd2p-51), pair_make(-0x1.74fd4551c7f9p-108, -0x1.f222e74b34ac3p-104), pair_make(-0x1.5eafdf6e89545p-163, -0x1.bfc14000c7adbp-159), pair_make(0x1.260501843daf9p-1, -0x1.547d962748bbdp-3), pair_make(-0x1.fea27f14b95eep-54, -0x1.1dd45fd98a2d9p-66), pair_make(-0x1.ffdaa183dc08ap-109, -0x1.c1c2f065c94edp-121), pair_make(-0x1.f13e85714edaap-162, -0x1.bb4124940da82p-181), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double, literal operands) case 2";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.260501843daf9p-1, -0x1.547d962748bbdp-3), pair_make(-0x1.fea27f14b95eep-54, -0x1.1dd45fd98a2d9p-66), pair_make(-0x1.ffdaa183dc08ap-109, -0x1.c1c2f065c94edp-121), pair_make(-0x1.f13e85714edaap-162, -0x1.bb4124940da82p-181), pair_make(-0x1.46105bda1db0dp-1, 0x1.5c02addaab63bp+3), pair_make(-0x1.9fc1491082b7dp-59, -0x1.ffe5526ab9e4ap-50), pair_make(-0x1.3d6a1e5c8407bp-122, -0x1.217ffd6412e3bp-103), pair_make(-0x1.ad8ec87a88631p-184, -0x1.8a46abfc76703p-156), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double, literal operands) case 3";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(0x1.c85fb8a534b52p+1, 0x1.d5527c881184cp-1), pair_make(-0x1.ffec4c5f5fe33p-52, -0x1.fa47c9cd5fa73p-54), pair_make(-0x1.d27ffee39bc0ap-105, -0x1.bc357cd9c219dp-108), pair_make(-0x1.2532f1fe95748p-158, -0x1.bfed81484f08dp-161), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double, literal operands) case 4";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.260501843daf9p-1, -0x1.547d962748bbdp-3), pair_make(-0x1.fea27f14b95eep-54, -0x1.1dd45fd98a2d9p-66), pair_make(-0x1.ffdaa183dc08ap-109, -0x1.c1c2f065c94edp-121), pair_make(-0x1.f13e85714edaap-162, -0x1.bb4124940da82p-181), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double, literal operands) case 5";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(std::numeric_limits<double>::infinity(), -0x1p+0), pair_make(0.0, -0x1.8p-58), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(-0x1.46105bda1db0dp-1, 0x1.5c02addaab63bp+3), pair_make(-0x1.9fc1491082b7dp-59, -0x1.ffe5526ab9e4ap-50), pair_make(-0x1.3d6a1e5c8407bp-122, -0x1.217ffd6412e3bp-103), pair_make(-0x1.ad8ec87a88631p-184, -0x1.8a46abfc76703p-156), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double, literal operands) case 6";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double, literal operands) case 7";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double, literal operands) case 8";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.c85fb8a534b52p+1, 0x1.d5527c881184cp-1), pair_make(-0x1.ffec4c5f5fe33p-52, -0x1.fa47c9cd5fa73p-54), pair_make(-0x1.d27ffee39bc0ap-105, -0x1.bc357cd9c219dp-108), pair_make(-0x1.2532f1fe95748p-158, -0x1.bfed81484f08dp-161), pair_make(0x1.c85fb8a534b52p+1, 0x1.d5527c881184cp-1), pair_make(-0x1.ffec4c5f5fe33p-52, -0x1.fa47c9cd5fa73p-54), pair_make(-0x1.d27ffee39bc0ap-105, -0x1.bc357cd9c219dp-108), pair_make(-0x1.2532f1fe95748p-158, -0x1.bfed81484f08dp-161), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double, literal operands) case 9";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double, literal operands) case 10";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(-0x1.0000000000001p+0, 0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double, literal operands) case 11";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1p+1, -0x1p-1), pair_make(-0x1p-53, 0.0), pair_make(-0x1.8p-139, 0.0), pair_make(0.0, 0.0), pair_make(0x1.c85fb8a534b52p+1, 0x1.d5527c881184cp-1), pair_make(-0x1.ffec4c5f5fe33p-52, -0x1.fa47c9cd5fa73p-54), pair_make(-0x1.d27ffee39bc0ap-105, -0x1.bc357cd9c219dp-108), pair_make(-0x1.2532f1fe95748p-158, -0x1.bfed81484f08dp-161), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (double, literal operands) case 12";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.cp-1072, -0x1.8p-1073), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.260501843daf9p-1, -0x1.547d962748bbdp-3), pair_make(-0x1.fea27f14b95eep-54, -0x1.1dd45fd98a2d9p-66), pair_make(-0x1.ffdaa183dc08ap-109, -0x1.c1c2f065c94edp-121), pair_make(-0x1.f13e85714edaap-162, -0x1.bb4124940da82p-181), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double, literal operands) case 13";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(-0x1.46105bda1db0dp-1, 0x1.5c02addaab63bp+3), pair_make(-0x1.9fc1491082b7dp-59, -0x1.ffe5526ab9e4ap-50), pair_make(-0x1.3d6a1e5c8407bp-122, -0x1.217ffd6412e3bp-103), pair_make(-0x1.ad8ec87a88631p-184, -0x1.8a46abfc76703p-156), pair_make(0x1.3f4c78c5371fp-2, 0x1.d426a9b474771p+2), pair_make(-0x1.ffb84b6782789p-55, -0x1.4a965410a9fd2p-51), pair_make(-0x1.74fd4551c7f9p-108, -0x1.f222e74b34ac3p-104), pair_make(-0x1.5eafdf6e89545p-163, -0x1.bfc14000c7adbp-159), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (double, literal operands) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_rel_strict_less_4_double() noexcept {
+    {
+        volatile double i0 = 0x1.13797cffbdabdp+0;
+        volatile double i1 = 0x1.e491546cb8eeap+3;
+        volatile double i2 = -0x1.cf2ba2b95413bp-53;
+        volatile double i3 = -0x1.ffe8fb52d69a2p-50;
+        volatile double i4 = -0x1.fd3ee64348ef4p-108;
+        volatile double i5 = -0x1.0c7fe486a80fep-103;
+        volatile double i6 = -0x1.b7f9160754e6dp-161;
+        volatile double i7 = -0x1.3145fffcc11aep-156;
+        volatile double i8 = 0x1.3afcf5f31e26dp+3;
+        volatile double i9 = -0x1.fc08debe9e571p+2;
+        volatile double i10 = -0x1.ff54496e0b4dbp-50;
+        volatile double i11 = -0x1.98b1837605425p-60;
+        volatile double i12 = -0x1.f3c7c3e98e66fp-103;
+        volatile double i13 = -0x1.a85edbd39c93bp-114;
+        volatile double i14 = -0x1.99fe9b67419fep-158;
+        volatile double i15 = -0x1.32d6e33f4f73cp-170;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (double) case 1";
+    }
+    {
+        volatile double i0 = 0x1.3afcf5f31e26dp+3;
+        volatile double i1 = -0x1.fc08debe9e571p+2;
+        volatile double i2 = -0x1.ff54496e0b4dbp-50;
+        volatile double i3 = -0x1.98b1837605425p-60;
+        volatile double i4 = -0x1.f3c7c3e98e66fp-103;
+        volatile double i5 = -0x1.a85edbd39c93bp-114;
+        volatile double i6 = -0x1.99fe9b67419fep-158;
+        volatile double i7 = -0x1.32d6e33f4f73cp-170;
+        volatile double i8 = 0x1.a586259153c1ep-2;
+        volatile double i9 = -0x1.d1323b9ed95f9p-3;
+        volatile double i10 = -0x1.c82480bc1c4fbp-55;
+        volatile double i11 = -0x1.c09fcfe09cdb3p-67;
+        volatile double i12 = -0x1.fa8af9891d9f8p-109;
+        volatile double i13 = -0x1.0146421933eb2p-127;
+        volatile double i14 = -0x1.4d50ed75dff39p-163;
+        volatile double i15 = -0x1.0eedcedbad1d9p-184;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 2";
+    }
+    {
+        volatile double i0 = 0x1.a586259153c1ep-2;
+        volatile double i1 = -0x1.d1323b9ed95f9p-3;
+        volatile double i2 = -0x1.c82480bc1c4fbp-55;
+        volatile double i3 = -0x1.c09fcfe09cdb3p-67;
+        volatile double i4 = -0x1.fa8af9891d9f8p-109;
+        volatile double i5 = -0x1.0146421933eb2p-127;
+        volatile double i6 = -0x1.4d50ed75dff39p-163;
+        volatile double i7 = -0x1.0eedcedbad1d9p-184;
+        volatile double i8 = -0x1.5f5dea4b80e57p-1;
+        volatile double i9 = 0x1.869618514435bp+0;
+        volatile double i10 = -0x1.c16d56220f5ap-63;
+        volatile double i11 = -0x1.caa5a5d113cbap-53;
+        volatile double i12 = -0x1.8a9ff66cb939ep-120;
+        volatile double i13 = -0x1.73edf3ef51dbep-106;
+        volatile double i14 = -0x1.ceadd391987c4p-175;
+        volatile double i15 = -0x1.dfb6c229d955bp-160;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 3";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i1 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i2 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i3 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i4 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i5 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i6 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i7 = std::numeric_limits<double>::quiet_NaN();
+        volatile double i8 = 0x1.13797cffbdabdp+0;
+        volatile double i9 = 0x1.e491546cb8eeap+3;
+        volatile double i10 = -0x1.cf2ba2b95413bp-53;
+        volatile double i11 = -0x1.ffe8fb52d69a2p-50;
+        volatile double i12 = -0x1.fd3ee64348ef4p-108;
+        volatile double i13 = -0x1.0c7fe486a80fep-103;
+        volatile double i14 = -0x1.b7f9160754e6dp-161;
+        volatile double i15 = -0x1.3145fffcc11aep-156;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 4";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = std::numeric_limits<double>::infinity();
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.a586259153c1ep-2;
+        volatile double i9 = -0x1.d1323b9ed95f9p-3;
+        volatile double i10 = -0x1.c82480bc1c4fbp-55;
+        volatile double i11 = -0x1.c09fcfe09cdb3p-67;
+        volatile double i12 = -0x1.fa8af9891d9f8p-109;
+        volatile double i13 = -0x1.0146421933eb2p-127;
+        volatile double i14 = -0x1.4d50ed75dff39p-163;
+        volatile double i15 = -0x1.0eedcedbad1d9p-184;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 5";
+    }
+    {
+        volatile double i0 = std::numeric_limits<double>::infinity();
+        volatile double i1 = -0x1p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = -0x1.8p-58;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = -0x1.5f5dea4b80e57p-1;
+        volatile double i9 = 0x1.869618514435bp+0;
+        volatile double i10 = -0x1.c16d56220f5ap-63;
+        volatile double i11 = -0x1.caa5a5d113cbap-53;
+        volatile double i12 = -0x1.8a9ff66cb939ep-120;
+        volatile double i13 = -0x1.73edf3ef51dbep-106;
+        volatile double i14 = -0x1.ceadd391987c4p-175;
+        volatile double i15 = -0x1.dfb6c229d955bp-160;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 6";
+    }
+    {
+        volatile double i0 = 0.0;
+        volatile double i1 = 0.0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = std::numeric_limits<double>::infinity();
+        volatile double i9 = std::numeric_limits<double>::infinity();
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 7";
+    }
+    {
+        volatile double i0 = 0x1.fffffffffffffp+1023;
+        volatile double i1 = 0x1.fffffffffffffp+1023;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.fffffffffffffp+1023;
+        volatile double i9 = 0x1.fffffffffffffp+1023;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 8";
+    }
+    {
+        volatile double i0 = 0x1.13797cffbdabdp+0;
+        volatile double i1 = 0x1.e491546cb8eeap+3;
+        volatile double i2 = -0x1.cf2ba2b95413bp-53;
+        volatile double i3 = -0x1.ffe8fb52d69a2p-50;
+        volatile double i4 = -0x1.fd3ee64348ef4p-108;
+        volatile double i5 = -0x1.0c7fe486a80fep-103;
+        volatile double i6 = -0x1.b7f9160754e6dp-161;
+        volatile double i7 = -0x1.3145fffcc11aep-156;
+        volatile double i8 = 0x1.13797cffbdabdp+0;
+        volatile double i9 = 0x1.e491546cb8eeap+3;
+        volatile double i10 = -0x1.cf2ba2b95413bp-53;
+        volatile double i11 = -0x1.ffe8fb52d69a2p-50;
+        volatile double i12 = -0x1.fd3ee64348ef4p-108;
+        volatile double i13 = -0x1.0c7fe486a80fep-103;
+        volatile double i14 = -0x1.b7f9160754e6dp-161;
+        volatile double i15 = -0x1.3145fffcc11aep-156;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 9";
+    }
+    {
+        volatile double i0 = 0x1.0000000000001p+0;
+        volatile double i1 = -0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.0000000000001p+0;
+        volatile double i9 = -0x1.0000000000001p+0;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 10";
+    }
+    {
+        volatile double i0 = -0x1.0000000000001p+0;
+        volatile double i1 = 0x1.0000000000001p+0;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.0000000000001p+0;
+        volatile double i9 = -0x1.0000000000001p+0;
+        volatile double i10 = 0.0;
+        volatile double i11 = 0.0;
+        volatile double i12 = 0.0;
+        volatile double i13 = 0.0;
+        volatile double i14 = 0.0;
+        volatile double i15 = 0.0;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (double) case 11";
+    }
+    {
+        volatile double i0 = 0x1p+1;
+        volatile double i1 = -0x1p-1;
+        volatile double i2 = -0x1p-53;
+        volatile double i3 = 0.0;
+        volatile double i4 = -0x1.8p-139;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.13797cffbdabdp+0;
+        volatile double i9 = 0x1.e491546cb8eeap+3;
+        volatile double i10 = -0x1.cf2ba2b95413bp-53;
+        volatile double i11 = -0x1.ffe8fb52d69a2p-50;
+        volatile double i12 = -0x1.fd3ee64348ef4p-108;
+        volatile double i13 = -0x1.0c7fe486a80fep-103;
+        volatile double i14 = -0x1.b7f9160754e6dp-161;
+        volatile double i15 = -0x1.3145fffcc11aep-156;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double) case 12";
+    }
+    {
+        volatile double i0 = 0x1.cp-1072;
+        volatile double i1 = -0x1.8p-1073;
+        volatile double i2 = 0.0;
+        volatile double i3 = 0.0;
+        volatile double i4 = 0.0;
+        volatile double i5 = 0.0;
+        volatile double i6 = 0.0;
+        volatile double i7 = 0.0;
+        volatile double i8 = 0x1.a586259153c1ep-2;
+        volatile double i9 = -0x1.d1323b9ed95f9p-3;
+        volatile double i10 = -0x1.c82480bc1c4fbp-55;
+        volatile double i11 = -0x1.c09fcfe09cdb3p-67;
+        volatile double i12 = -0x1.fa8af9891d9f8p-109;
+        volatile double i13 = -0x1.0146421933eb2p-127;
+        volatile double i14 = -0x1.4d50ed75dff39p-163;
+        volatile double i15 = -0x1.0eedcedbad1d9p-184;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (double) case 13";
+    }
+    {
+        volatile double i0 = -0x1.5f5dea4b80e57p-1;
+        volatile double i1 = 0x1.869618514435bp+0;
+        volatile double i2 = -0x1.c16d56220f5ap-63;
+        volatile double i3 = -0x1.caa5a5d113cbap-53;
+        volatile double i4 = -0x1.8a9ff66cb939ep-120;
+        volatile double i5 = -0x1.73edf3ef51dbep-106;
+        volatile double i6 = -0x1.ceadd391987c4p-175;
+        volatile double i7 = -0x1.dfb6c229d955bp-160;
+        volatile double i8 = 0x1.3afcf5f31e26dp+3;
+        volatile double i9 = -0x1.fc08debe9e571p+2;
+        volatile double i10 = -0x1.ff54496e0b4dbp-50;
+        volatile double i11 = -0x1.98b1837605425p-60;
+        volatile double i12 = -0x1.f3c7c3e98e66fp-103;
+        volatile double i13 = -0x1.a85edbd39c93bp-114;
+        volatile double i14 = -0x1.99fe9b67419fep-158;
+        volatile double i15 = -0x1.32d6e33f4f73cp-170;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (double) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_rel_strict_less_4_double_literal() noexcept {
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.13797cffbdabdp+0, 0x1.e491546cb8eeap+3), pair_make(-0x1.cf2ba2b95413bp-53, -0x1.ffe8fb52d69a2p-50), pair_make(-0x1.fd3ee64348ef4p-108, -0x1.0c7fe486a80fep-103), pair_make(-0x1.b7f9160754e6dp-161, -0x1.3145fffcc11aep-156), pair_make(0x1.3afcf5f31e26dp+3, -0x1.fc08debe9e571p+2), pair_make(-0x1.ff54496e0b4dbp-50, -0x1.98b1837605425p-60), pair_make(-0x1.f3c7c3e98e66fp-103, -0x1.a85edbd39c93bp-114), pair_make(-0x1.99fe9b67419fep-158, -0x1.32d6e33f4f73cp-170), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (double, literal operands) case 1";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.3afcf5f31e26dp+3, -0x1.fc08debe9e571p+2), pair_make(-0x1.ff54496e0b4dbp-50, -0x1.98b1837605425p-60), pair_make(-0x1.f3c7c3e98e66fp-103, -0x1.a85edbd39c93bp-114), pair_make(-0x1.99fe9b67419fep-158, -0x1.32d6e33f4f73cp-170), pair_make(0x1.a586259153c1ep-2, -0x1.d1323b9ed95f9p-3), pair_make(-0x1.c82480bc1c4fbp-55, -0x1.c09fcfe09cdb3p-67), pair_make(-0x1.fa8af9891d9f8p-109, -0x1.0146421933eb2p-127), pair_make(-0x1.4d50ed75dff39p-163, -0x1.0eedcedbad1d9p-184), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 2";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.a586259153c1ep-2, -0x1.d1323b9ed95f9p-3), pair_make(-0x1.c82480bc1c4fbp-55, -0x1.c09fcfe09cdb3p-67), pair_make(-0x1.fa8af9891d9f8p-109, -0x1.0146421933eb2p-127), pair_make(-0x1.4d50ed75dff39p-163, -0x1.0eedcedbad1d9p-184), pair_make(-0x1.5f5dea4b80e57p-1, 0x1.869618514435bp+0), pair_make(-0x1.c16d56220f5ap-63, -0x1.caa5a5d113cbap-53), pair_make(-0x1.8a9ff66cb939ep-120, -0x1.73edf3ef51dbep-106), pair_make(-0x1.ceadd391987c4p-175, -0x1.dfb6c229d955bp-160), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 3";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()), pair_make(0x1.13797cffbdabdp+0, 0x1.e491546cb8eeap+3), pair_make(-0x1.cf2ba2b95413bp-53, -0x1.ffe8fb52d69a2p-50), pair_make(-0x1.fd3ee64348ef4p-108, -0x1.0c7fe486a80fep-103), pair_make(-0x1.b7f9160754e6dp-161, -0x1.3145fffcc11aep-156), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 4";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.a586259153c1ep-2, -0x1.d1323b9ed95f9p-3), pair_make(-0x1.c82480bc1c4fbp-55, -0x1.c09fcfe09cdb3p-67), pair_make(-0x1.fa8af9891d9f8p-109, -0x1.0146421933eb2p-127), pair_make(-0x1.4d50ed75dff39p-163, -0x1.0eedcedbad1d9p-184), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 5";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(std::numeric_limits<double>::infinity(), -0x1p+0), pair_make(0.0, -0x1.8p-58), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(-0x1.5f5dea4b80e57p-1, 0x1.869618514435bp+0), pair_make(-0x1.c16d56220f5ap-63, -0x1.caa5a5d113cbap-53), pair_make(-0x1.8a9ff66cb939ep-120, -0x1.73edf3ef51dbep-106), pair_make(-0x1.ceadd391987c4p-175, -0x1.dfb6c229d955bp-160), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 6";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 7";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.fffffffffffffp+1023, 0x1.fffffffffffffp+1023), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 8";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.13797cffbdabdp+0, 0x1.e491546cb8eeap+3), pair_make(-0x1.cf2ba2b95413bp-53, -0x1.ffe8fb52d69a2p-50), pair_make(-0x1.fd3ee64348ef4p-108, -0x1.0c7fe486a80fep-103), pair_make(-0x1.b7f9160754e6dp-161, -0x1.3145fffcc11aep-156), pair_make(0x1.13797cffbdabdp+0, 0x1.e491546cb8eeap+3), pair_make(-0x1.cf2ba2b95413bp-53, -0x1.ffe8fb52d69a2p-50), pair_make(-0x1.fd3ee64348ef4p-108, -0x1.0c7fe486a80fep-103), pair_make(-0x1.b7f9160754e6dp-161, -0x1.3145fffcc11aep-156), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 9";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 10";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(-0x1.0000000000001p+0, 0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.0000000000001p+0, -0x1.0000000000001p+0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (double, literal operands) case 11";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1p+1, -0x1p-1), pair_make(-0x1p-53, 0.0), pair_make(-0x1.8p-139, 0.0), pair_make(0.0, 0.0), pair_make(0x1.13797cffbdabdp+0, 0x1.e491546cb8eeap+3), pair_make(-0x1.cf2ba2b95413bp-53, -0x1.ffe8fb52d69a2p-50), pair_make(-0x1.fd3ee64348ef4p-108, -0x1.0c7fe486a80fep-103), pair_make(-0x1.b7f9160754e6dp-161, -0x1.3145fffcc11aep-156), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (double, literal operands) case 12";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.cp-1072, -0x1.8p-1073), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0.0, 0.0), pair_make(0x1.a586259153c1ep-2, -0x1.d1323b9ed95f9p-3), pair_make(-0x1.c82480bc1c4fbp-55, -0x1.c09fcfe09cdb3p-67), pair_make(-0x1.fa8af9891d9f8p-109, -0x1.0146421933eb2p-127), pair_make(-0x1.4d50ed75dff39p-163, -0x1.0eedcedbad1d9p-184), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (double, literal operands) case 13";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(-0x1.5f5dea4b80e57p-1, 0x1.869618514435bp+0), pair_make(-0x1.c16d56220f5ap-63, -0x1.caa5a5d113cbap-53), pair_make(-0x1.8a9ff66cb939ep-120, -0x1.73edf3ef51dbep-106), pair_make(-0x1.ceadd391987c4p-175, -0x1.dfb6c229d955bp-160), pair_make(0x1.3afcf5f31e26dp+3, -0x1.fc08debe9e571p+2), pair_make(-0x1.ff54496e0b4dbp-50, -0x1.98b1837605425p-60), pair_make(-0x1.f3c7c3e98e66fp-103, -0x1.a85edbd39c93bp-114), pair_make(-0x1.99fe9b67419fep-158, -0x1.32d6e33f4f73cp-170), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (double, literal operands) case 14";
+    }
+    return nullptr;
+}
+
 inline const char* upward_sqr_4_double() noexcept {
     {
         volatile double i0 = 0x1.f2efbb88889a5p-2;
@@ -37835,6 +41875,278 @@ inline const char* upward_from_interval_4_double_literal() noexcept {
     return nullptr;
 }
 
+inline const char* upward_abs_4_float() noexcept {
+    {
+        volatile float i0 = 0x1.0fdf2p+1f;
+        volatile float i1 = 0x1.865ab8p+4f;
+        volatile float i2 = -0x1.fdb4d6p-23f;
+        volatile float i3 = -0x1.dd43e4p-20f;
+        volatile float i4 = -0x1.e7ff84p-48f;
+        volatile float i5 = -0x1.7b777ep-44f;
+        volatile float i6 = -0x1.f1f5ep-72f;
+        volatile float i7 = -0x1.f21a9ap-70f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.865ab8p+4f) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), -0x1.dd43e4p-20f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), -0x1.7b777ep-44f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), -0x1.f21a9ap-70f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float) case 1";
+    }
+    {
+        volatile float i0 = 0x1.8f68p+1f;
+        volatile float i1 = -0x1.cbea76p-1f;
+        volatile float i2 = -0x1.f32134p-23f;
+        volatile float i3 = -0x1.3bc2d8p-27f;
+        volatile float i4 = -0x1.ffe30cp-50f;
+        volatile float i5 = -0x1.8cdc72p-56f;
+        volatile float i6 = -0x1.579fbep-74f;
+        volatile float i7 = -0x1.768c02p-87f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.8f68p+1f) || !same(pair_nlower(o_z0), -0x1.cbea76p-1f) || !same(pair_upper(o_z1), -0x1.f32134p-23f) || !same(pair_nlower(o_z1), -0x1.3bc2d8p-27f) || !same(pair_upper(o_z2), -0x1.ffe30cp-50f) || !same(pair_nlower(o_z2), -0x1.8cdc72p-56f) || !same(pair_upper(o_z3), -0x1.579fbep-74f) || !same(pair_nlower(o_z3), -0x1.768c02p-87f)) return "upward_abs_4 (float) case 2";
+    }
+    {
+        volatile float i0 = -0x1.abef0ep-2f;
+        volatile float i1 = 0x1.3c342cp-1f;
+        volatile float i2 = -0x1.a412c6p-35f;
+        volatile float i3 = -0x1.fea37ep-25f;
+        volatile float i4 = -0x1.ab5becp-62f;
+        volatile float i5 = -0x1.05ffe8p-49f;
+        volatile float i6 = -0x1.0a9b28p-98f;
+        volatile float i7 = -0x1.5fc27ep-75f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.3c342cp-1f) || !same(pair_nlower(o_z0), -0x1.abef0ep-2f) || !same(pair_upper(o_z1), -0x1.fea37ep-25f) || !same(pair_nlower(o_z1), -0x1.a412c6p-35f) || !same(pair_upper(o_z2), -0x1.05ffe8p-49f) || !same(pair_nlower(o_z2), -0x1.ab5becp-62f) || !same(pair_upper(o_z3), -0x1.5fc27ep-75f) || !same(pair_nlower(o_z3), -0x1.0a9b28p-98f)) return "upward_abs_4 (float) case 3";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = -0x1p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = -0x1.8p-29f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), -0x1p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), -0x1.8p-29f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float) case 4";
+    }
+    {
+        volatile float i0 = 0.0f;
+        volatile float i1 = 0.0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0.0f) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float) case 5";
+    }
+    {
+        volatile float i0 = 0x1.fffffep+127f;
+        volatile float i1 = 0x1.fffffep+127f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffep+127f) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float) case 6";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i2 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i3 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i4 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i5 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i6 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i7 = std::numeric_limits<float>::quiet_NaN();
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z1), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z1), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z2), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z2), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z3), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z3), std::numeric_limits<float>::quiet_NaN())) return "upward_abs_4 (float) case 7";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = std::numeric_limits<float>::infinity();
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float) case 8";
+    }
+    {
+        volatile float i0 = 0x1.000002p+0f;
+        volatile float i1 = -0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.000002p+0f) || !same(pair_nlower(o_z0), -0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float) case 9";
+    }
+    {
+        volatile float i0 = 0x1p+1f;
+        volatile float i1 = -0x1p-1f;
+        volatile float i2 = -0x1p-24f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = -0x1.8p-110f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1f) || !same(pair_nlower(o_z0), -0x1p-1f) || !same(pair_upper(o_z1), -0x1p-24f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), -0x1.8p-110f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float) case 10";
+    }
+    {
+        volatile float i0 = 0x1.cp-147f;
+        volatile float i1 = -0x1.8p-148f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.cp-147f) || !same(pair_nlower(o_z0), -0x1.8p-148f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float) case 11";
+    }
+    return nullptr;
+}
+
+inline const char* upward_abs_4_float_literal() noexcept {
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(0x1.0fdf2p+1f, 0x1.865ab8p+4f), pair_make(-0x1.fdb4d6p-23f, -0x1.dd43e4p-20f), pair_make(-0x1.e7ff84p-48f, -0x1.7b777ep-44f), pair_make(-0x1.f1f5ep-72f, -0x1.f21a9ap-70f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.865ab8p+4f) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), -0x1.dd43e4p-20f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), -0x1.7b777ep-44f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), -0x1.f21a9ap-70f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float, literal operands) case 1";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(0x1.8f68p+1f, -0x1.cbea76p-1f), pair_make(-0x1.f32134p-23f, -0x1.3bc2d8p-27f), pair_make(-0x1.ffe30cp-50f, -0x1.8cdc72p-56f), pair_make(-0x1.579fbep-74f, -0x1.768c02p-87f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.8f68p+1f) || !same(pair_nlower(o_z0), -0x1.cbea76p-1f) || !same(pair_upper(o_z1), -0x1.f32134p-23f) || !same(pair_nlower(o_z1), -0x1.3bc2d8p-27f) || !same(pair_upper(o_z2), -0x1.ffe30cp-50f) || !same(pair_nlower(o_z2), -0x1.8cdc72p-56f) || !same(pair_upper(o_z3), -0x1.579fbep-74f) || !same(pair_nlower(o_z3), -0x1.768c02p-87f)) return "upward_abs_4 (float, literal operands) case 2";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(-0x1.abef0ep-2f, 0x1.3c342cp-1f), pair_make(-0x1.a412c6p-35f, -0x1.fea37ep-25f), pair_make(-0x1.ab5becp-62f, -0x1.05ffe8p-49f), pair_make(-0x1.0a9b28p-98f, -0x1.5fc27ep-75f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.3c342cp-1f) || !same(pair_nlower(o_z0), -0x1.abef0ep-2f) || !same(pair_upper(o_z1), -0x1.fea37ep-25f) || !same(pair_nlower(o_z1), -0x1.a412c6p-35f) || !same(pair_upper(o_z2), -0x1.05ffe8p-49f) || !same(pair_nlower(o_z2), -0x1.ab5becp-62f) || !same(pair_upper(o_z3), -0x1.5fc27ep-75f) || !same(pair_nlower(o_z3), -0x1.0a9b28p-98f)) return "upward_abs_4 (float, literal operands) case 3";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(std::numeric_limits<float>::infinity(), -0x1p+0f), pair_make(0.0f, -0x1.8p-29f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), -0x1p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), -0x1.8p-29f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float, literal operands) case 4";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0.0f) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float, literal operands) case 5";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffep+127f) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float, literal operands) case 6";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z1), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z1), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z2), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z2), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z3), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z3), std::numeric_limits<float>::quiet_NaN())) return "upward_abs_4 (float, literal operands) case 7";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float, literal operands) case 8";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.000002p+0f) || !same(pair_nlower(o_z0), -0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float, literal operands) case 9";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(0x1p+1f, -0x1p-1f), pair_make(-0x1p-24f, 0.0f), pair_make(-0x1.8p-110f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1f) || !same(pair_nlower(o_z0), -0x1p-1f) || !same(pair_upper(o_z1), -0x1p-24f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), -0x1.8p-110f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float, literal operands) case 10";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_abs_4(pair_make(0x1.cp-147f, -0x1.8p-148f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.cp-147f) || !same(pair_nlower(o_z0), -0x1.8p-148f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_abs_4 (float, literal operands) case 11";
+    }
+    return nullptr;
+}
+
 inline const char* upward_add_4_float() noexcept {
     {
         volatile float i0 = 0x1.89f32cp+4f;
@@ -38809,6 +43121,212 @@ inline const char* upward_bounds_4_float_literal() noexcept {
     return nullptr;
 }
 
+inline const char* upward_common_4_float() noexcept {
+    {
+        volatile float i0 = 0x1.ceedep+1f;
+        volatile float i1 = 0x1.c925acp+3f;
+        volatile float i2 = -0x1.ffbf76p-23f;
+        volatile float i3 = -0x1.ffe972p-21f;
+        volatile float i4 = -0x1.1ff81ap-49f;
+        volatile float i5 = -0x1.ff3fc2p-46f;
+        volatile float i6 = -0x1.35f7cp-73f;
+        volatile float i7 = -0x1.a61e7ap-71f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float) case 1";
+    }
+    {
+        volatile float i0 = 0x1.3b3aa4p+0f;
+        volatile float i1 = -0x1.1057c8p-2f;
+        volatile float i2 = -0x1.f93c5p-24f;
+        volatile float i3 = -0x1.c7a008p-35f;
+        volatile float i4 = -0x1.effb84p-48f;
+        volatile float i5 = -0x1.79a70ep-65f;
+        volatile float i6 = -0x1.f8ff4cp-75f;
+        volatile float i7 = -0x1.75a7f2p-100f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float) case 2";
+    }
+    {
+        volatile float i0 = -0x1.d3294p+1f;
+        volatile float i1 = 0x1.e9012p+1f;
+        volatile float i2 = -0x1.3262f2p-26f;
+        volatile float i3 = -0x1.ffde32p-23f;
+        volatile float i4 = -0x1.e326c4p-54f;
+        volatile float i5 = -0x1.6a6172p-47f;
+        volatile float i6 = -0x1.364de6p-83f;
+        volatile float i7 = -0x1.8ef37ep-71f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float) case 3";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = -0x1p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = -0x1.8p-29f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (float) case 4";
+    }
+    {
+        volatile float i0 = 0.0f;
+        volatile float i1 = 0.0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float) case 5";
+    }
+    {
+        volatile float i0 = 0x1.fffffep+127f;
+        volatile float i1 = 0x1.fffffep+127f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float) case 6";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i2 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i3 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i4 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i5 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i6 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i7 = std::numeric_limits<float>::quiet_NaN();
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (float) case 7";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = std::numeric_limits<float>::infinity();
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (float) case 8";
+    }
+    {
+        volatile float i0 = 0x1.000002p+0f;
+        volatile float i1 = -0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float) case 9";
+    }
+    {
+        volatile float i0 = 0x1p+1f;
+        volatile float i1 = -0x1p-1f;
+        volatile float i2 = -0x1p-24f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = -0x1.8p-110f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float) case 10";
+    }
+    {
+        volatile float i0 = 0x1.cp-147f;
+        volatile float i1 = -0x1.8p-148f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        bool o_m;
+        upward_common_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float) case 11";
+    }
+    return nullptr;
+}
+
+inline const char* upward_common_4_float_literal() noexcept {
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.ceedep+1f, 0x1.c925acp+3f), pair_make(-0x1.ffbf76p-23f, -0x1.ffe972p-21f), pair_make(-0x1.1ff81ap-49f, -0x1.ff3fc2p-46f), pair_make(-0x1.35f7cp-73f, -0x1.a61e7ap-71f), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float, literal operands) case 1";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.3b3aa4p+0f, -0x1.1057c8p-2f), pair_make(-0x1.f93c5p-24f, -0x1.c7a008p-35f), pair_make(-0x1.effb84p-48f, -0x1.79a70ep-65f), pair_make(-0x1.f8ff4cp-75f, -0x1.75a7f2p-100f), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float, literal operands) case 2";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(-0x1.d3294p+1f, 0x1.e9012p+1f), pair_make(-0x1.3262f2p-26f, -0x1.ffde32p-23f), pair_make(-0x1.e326c4p-54f, -0x1.6a6172p-47f), pair_make(-0x1.364de6p-83f, -0x1.8ef37ep-71f), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float, literal operands) case 3";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(std::numeric_limits<float>::infinity(), -0x1p+0f), pair_make(0.0f, -0x1.8p-29f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (float, literal operands) case 4";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float, literal operands) case 5";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float, literal operands) case 6";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (float, literal operands) case 7";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, false)) return "upward_common_4 (float, literal operands) case 8";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float, literal operands) case 9";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1p+1f, -0x1p-1f), pair_make(-0x1p-24f, 0.0f), pair_make(-0x1.8p-110f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float, literal operands) case 10";
+    }
+    {
+        bool o_m;
+        upward_common_4(pair_make(0x1.cp-147f, -0x1.8p-148f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, true)) return "upward_common_4 (float, literal operands) case 11";
+    }
+    return nullptr;
+}
+
 inline const char* upward_empty_4_float() noexcept {
     {
         volatile float i0 = 0x1.2458c4p-3f;
@@ -39465,6 +43983,918 @@ inline const char* upward_make_4_float_literal() noexcept {
         pair<float> o_z3;
         upward_make_4(-std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity(), o_z0, o_z1, o_z2, o_z3);
         if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_make_4 (float, literal operands) case 7";
+    }
+    return nullptr;
+}
+
+inline const char* upward_max_4_float() noexcept {
+    {
+        volatile float i0 = 0x1.763714p-2f;
+        volatile float i1 = 0x1.2fb0b4p+4f;
+        volatile float i2 = -0x1.c52ecap-26f;
+        volatile float i3 = -0x1.cc762ap-20f;
+        volatile float i4 = -0x1.ffbc5ap-52f;
+        volatile float i5 = -0x1.fe4d88p-47f;
+        volatile float i6 = -0x1.e7fe48p-77f;
+        volatile float i7 = -0x1.9fe3aap-73f;
+        volatile float i8 = -0x1.8538cp+2f;
+        volatile float i9 = 0x1.7e0ed8p+4f;
+        volatile float i10 = -0x1.307b8cp-33f;
+        volatile float i11 = -0x1.395aa8p-20f;
+        volatile float i12 = -0x1.f9f5f8p-65f;
+        volatile float i13 = -0x1.ffd1f6p-45f;
+        volatile float i14 = -0x1.ff9532p-100f;
+        volatile float i15 = -0x1.fff99ap-73f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.763714p-2f) || !same(pair_nlower(o_z0), 0x1.2fb0b4p+4f) || !same(pair_upper(o_z1), -0x1.c52ecap-26f) || !same(pair_nlower(o_z1), -0x1.cc762ap-20f) || !same(pair_upper(o_z2), -0x1.ffbc5ap-52f) || !same(pair_nlower(o_z2), -0x1.fe4d88p-47f) || !same(pair_upper(o_z3), -0x1.e7fe48p-77f) || !same(pair_nlower(o_z3), -0x1.9fe3aap-73f)) return "upward_max_4 (float) case 1";
+    }
+    {
+        volatile float i0 = -0x1.8538cp+2f;
+        volatile float i1 = 0x1.7e0ed8p+4f;
+        volatile float i2 = -0x1.307b8cp-33f;
+        volatile float i3 = -0x1.395aa8p-20f;
+        volatile float i4 = -0x1.f9f5f8p-65f;
+        volatile float i5 = -0x1.ffd1f6p-45f;
+        volatile float i6 = -0x1.ff9532p-100f;
+        volatile float i7 = -0x1.fff99ap-73f;
+        volatile float i8 = 0x1.d5f2f2p-2f;
+        volatile float i9 = -0x1.634328p-3f;
+        volatile float i10 = -0x1.ffdd1cp-26f;
+        volatile float i11 = -0x1.30034p-39f;
+        volatile float i12 = -0x1.e2bb7cp-50f;
+        volatile float i13 = -0x1.be0deap-67f;
+        volatile float i14 = -0x1.a51ffcp-74f;
+        volatile float i15 = -0x1.85fa6ep-96f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.d5f2f2p-2f) || !same(pair_nlower(o_z0), -0x1.634328p-3f) || !same(pair_upper(o_z1), -0x1.ffdd1cp-26f) || !same(pair_nlower(o_z1), -0x1.30034p-39f) || !same(pair_upper(o_z2), -0x1.e2bb7cp-50f) || !same(pair_nlower(o_z2), -0x1.be0deap-67f) || !same(pair_upper(o_z3), -0x1.a51ffcp-74f) || !same(pair_nlower(o_z3), -0x1.85fa6ep-96f)) return "upward_max_4 (float) case 2";
+    }
+    {
+        volatile float i0 = 0x1.d5f2f2p-2f;
+        volatile float i1 = -0x1.634328p-3f;
+        volatile float i2 = -0x1.ffdd1cp-26f;
+        volatile float i3 = -0x1.30034p-39f;
+        volatile float i4 = -0x1.e2bb7cp-50f;
+        volatile float i5 = -0x1.be0deap-67f;
+        volatile float i6 = -0x1.a51ffcp-74f;
+        volatile float i7 = -0x1.85fa6ep-96f;
+        volatile float i8 = -0x1.057e7p+0f;
+        volatile float i9 = 0x1.382802p+0f;
+        volatile float i10 = -0x1.3c63cep-28f;
+        volatile float i11 = -0x1.ed9e58p-24f;
+        volatile float i12 = -0x1.5ee2ecp-53f;
+        volatile float i13 = -0x1.dffa82p-48f;
+        volatile float i14 = -0x1.6f8d18p-78f;
+        volatile float i15 = -0x1.028fdap-73f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.d5f2f2p-2f) || !same(pair_nlower(o_z0), -0x1.634328p-3f) || !same(pair_upper(o_z1), -0x1.ffdd1cp-26f) || !same(pair_nlower(o_z1), -0x1.30034p-39f) || !same(pair_upper(o_z2), -0x1.e2bb7cp-50f) || !same(pair_nlower(o_z2), -0x1.be0deap-67f) || !same(pair_upper(o_z3), -0x1.a51ffcp-74f) || !same(pair_nlower(o_z3), -0x1.85fa6ep-96f)) return "upward_max_4 (float) case 3";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i2 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i3 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i4 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i5 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i6 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i7 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i8 = 0x1.763714p-2f;
+        volatile float i9 = 0x1.2fb0b4p+4f;
+        volatile float i10 = -0x1.c52ecap-26f;
+        volatile float i11 = -0x1.cc762ap-20f;
+        volatile float i12 = -0x1.ffbc5ap-52f;
+        volatile float i13 = -0x1.fe4d88p-47f;
+        volatile float i14 = -0x1.e7fe48p-77f;
+        volatile float i15 = -0x1.9fe3aap-73f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float) case 4";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = std::numeric_limits<float>::infinity();
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.d5f2f2p-2f;
+        volatile float i9 = -0x1.634328p-3f;
+        volatile float i10 = -0x1.ffdd1cp-26f;
+        volatile float i11 = -0x1.30034p-39f;
+        volatile float i12 = -0x1.e2bb7cp-50f;
+        volatile float i13 = -0x1.be0deap-67f;
+        volatile float i14 = -0x1.a51ffcp-74f;
+        volatile float i15 = -0x1.85fa6ep-96f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), -0x1.634328p-3f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), -0x1.30034p-39f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), -0x1.be0deap-67f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), -0x1.85fa6ep-96f)) return "upward_max_4 (float) case 5";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = -0x1p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = -0x1.8p-29f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = -0x1.057e7p+0f;
+        volatile float i9 = 0x1.382802p+0f;
+        volatile float i10 = -0x1.3c63cep-28f;
+        volatile float i11 = -0x1.ed9e58p-24f;
+        volatile float i12 = -0x1.5ee2ecp-53f;
+        volatile float i13 = -0x1.dffa82p-48f;
+        volatile float i14 = -0x1.6f8d18p-78f;
+        volatile float i15 = -0x1.028fdap-73f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), -0x1p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), -0x1.8p-29f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float) case 6";
+    }
+    {
+        volatile float i0 = 0.0f;
+        volatile float i1 = 0.0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = std::numeric_limits<float>::infinity();
+        volatile float i9 = std::numeric_limits<float>::infinity();
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float) case 7";
+    }
+    {
+        volatile float i0 = 0x1.fffffep+127f;
+        volatile float i1 = 0x1.fffffep+127f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.fffffep+127f;
+        volatile float i9 = 0x1.fffffep+127f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffep+127f) || !same(pair_nlower(o_z0), 0x1.fffffep+127f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float) case 8";
+    }
+    {
+        volatile float i0 = 0x1.763714p-2f;
+        volatile float i1 = 0x1.2fb0b4p+4f;
+        volatile float i2 = -0x1.c52ecap-26f;
+        volatile float i3 = -0x1.cc762ap-20f;
+        volatile float i4 = -0x1.ffbc5ap-52f;
+        volatile float i5 = -0x1.fe4d88p-47f;
+        volatile float i6 = -0x1.e7fe48p-77f;
+        volatile float i7 = -0x1.9fe3aap-73f;
+        volatile float i8 = 0x1.763714p-2f;
+        volatile float i9 = 0x1.2fb0b4p+4f;
+        volatile float i10 = -0x1.c52ecap-26f;
+        volatile float i11 = -0x1.cc762ap-20f;
+        volatile float i12 = -0x1.ffbc5ap-52f;
+        volatile float i13 = -0x1.fe4d88p-47f;
+        volatile float i14 = -0x1.e7fe48p-77f;
+        volatile float i15 = -0x1.9fe3aap-73f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.763714p-2f) || !same(pair_nlower(o_z0), 0x1.2fb0b4p+4f) || !same(pair_upper(o_z1), -0x1.c52ecap-26f) || !same(pair_nlower(o_z1), -0x1.cc762ap-20f) || !same(pair_upper(o_z2), -0x1.ffbc5ap-52f) || !same(pair_nlower(o_z2), -0x1.fe4d88p-47f) || !same(pair_upper(o_z3), -0x1.e7fe48p-77f) || !same(pair_nlower(o_z3), -0x1.9fe3aap-73f)) return "upward_max_4 (float) case 9";
+    }
+    {
+        volatile float i0 = 0x1.000002p+0f;
+        volatile float i1 = -0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.000002p+0f;
+        volatile float i9 = -0x1.000002p+0f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.000002p+0f) || !same(pair_nlower(o_z0), -0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float) case 10";
+    }
+    {
+        volatile float i0 = -0x1.000002p+0f;
+        volatile float i1 = 0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.000002p+0f;
+        volatile float i9 = -0x1.000002p+0f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.000002p+0f) || !same(pair_nlower(o_z0), -0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float) case 11";
+    }
+    {
+        volatile float i0 = 0x1p+1f;
+        volatile float i1 = -0x1p-1f;
+        volatile float i2 = -0x1p-24f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = -0x1.8p-110f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.763714p-2f;
+        volatile float i9 = 0x1.2fb0b4p+4f;
+        volatile float i10 = -0x1.c52ecap-26f;
+        volatile float i11 = -0x1.cc762ap-20f;
+        volatile float i12 = -0x1.ffbc5ap-52f;
+        volatile float i13 = -0x1.fe4d88p-47f;
+        volatile float i14 = -0x1.e7fe48p-77f;
+        volatile float i15 = -0x1.9fe3aap-73f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1f) || !same(pair_nlower(o_z0), -0x1p-1f) || !same(pair_upper(o_z1), -0x1p-24f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), -0x1.8p-110f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float) case 12";
+    }
+    {
+        volatile float i0 = 0x1.cp-147f;
+        volatile float i1 = -0x1.8p-148f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.d5f2f2p-2f;
+        volatile float i9 = -0x1.634328p-3f;
+        volatile float i10 = -0x1.ffdd1cp-26f;
+        volatile float i11 = -0x1.30034p-39f;
+        volatile float i12 = -0x1.e2bb7cp-50f;
+        volatile float i13 = -0x1.be0deap-67f;
+        volatile float i14 = -0x1.a51ffcp-74f;
+        volatile float i15 = -0x1.85fa6ep-96f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.d5f2f2p-2f) || !same(pair_nlower(o_z0), -0x1.634328p-3f) || !same(pair_upper(o_z1), -0x1.ffdd1cp-26f) || !same(pair_nlower(o_z1), -0x1.30034p-39f) || !same(pair_upper(o_z2), -0x1.e2bb7cp-50f) || !same(pair_nlower(o_z2), -0x1.be0deap-67f) || !same(pair_upper(o_z3), -0x1.a51ffcp-74f) || !same(pair_nlower(o_z3), -0x1.85fa6ep-96f)) return "upward_max_4 (float) case 13";
+    }
+    {
+        volatile float i0 = -0x1.057e7p+0f;
+        volatile float i1 = 0x1.382802p+0f;
+        volatile float i2 = -0x1.3c63cep-28f;
+        volatile float i3 = -0x1.ed9e58p-24f;
+        volatile float i4 = -0x1.5ee2ecp-53f;
+        volatile float i5 = -0x1.dffa82p-48f;
+        volatile float i6 = -0x1.6f8d18p-78f;
+        volatile float i7 = -0x1.028fdap-73f;
+        volatile float i8 = -0x1.8538cp+2f;
+        volatile float i9 = 0x1.7e0ed8p+4f;
+        volatile float i10 = -0x1.307b8cp-33f;
+        volatile float i11 = -0x1.395aa8p-20f;
+        volatile float i12 = -0x1.f9f5f8p-65f;
+        volatile float i13 = -0x1.ffd1f6p-45f;
+        volatile float i14 = -0x1.ff9532p-100f;
+        volatile float i15 = -0x1.fff99ap-73f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.057e7p+0f) || !same(pair_nlower(o_z0), 0x1.382802p+0f) || !same(pair_upper(o_z1), -0x1.3c63cep-28f) || !same(pair_nlower(o_z1), -0x1.ed9e58p-24f) || !same(pair_upper(o_z2), -0x1.5ee2ecp-53f) || !same(pair_nlower(o_z2), -0x1.dffa82p-48f) || !same(pair_upper(o_z3), -0x1.6f8d18p-78f) || !same(pair_nlower(o_z3), -0x1.028fdap-73f)) return "upward_max_4 (float) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_max_4_float_literal() noexcept {
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(0x1.763714p-2f, 0x1.2fb0b4p+4f), pair_make(-0x1.c52ecap-26f, -0x1.cc762ap-20f), pair_make(-0x1.ffbc5ap-52f, -0x1.fe4d88p-47f), pair_make(-0x1.e7fe48p-77f, -0x1.9fe3aap-73f), pair_make(-0x1.8538cp+2f, 0x1.7e0ed8p+4f), pair_make(-0x1.307b8cp-33f, -0x1.395aa8p-20f), pair_make(-0x1.f9f5f8p-65f, -0x1.ffd1f6p-45f), pair_make(-0x1.ff9532p-100f, -0x1.fff99ap-73f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.763714p-2f) || !same(pair_nlower(o_z0), 0x1.2fb0b4p+4f) || !same(pair_upper(o_z1), -0x1.c52ecap-26f) || !same(pair_nlower(o_z1), -0x1.cc762ap-20f) || !same(pair_upper(o_z2), -0x1.ffbc5ap-52f) || !same(pair_nlower(o_z2), -0x1.fe4d88p-47f) || !same(pair_upper(o_z3), -0x1.e7fe48p-77f) || !same(pair_nlower(o_z3), -0x1.9fe3aap-73f)) return "upward_max_4 (float, literal operands) case 1";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(-0x1.8538cp+2f, 0x1.7e0ed8p+4f), pair_make(-0x1.307b8cp-33f, -0x1.395aa8p-20f), pair_make(-0x1.f9f5f8p-65f, -0x1.ffd1f6p-45f), pair_make(-0x1.ff9532p-100f, -0x1.fff99ap-73f), pair_make(0x1.d5f2f2p-2f, -0x1.634328p-3f), pair_make(-0x1.ffdd1cp-26f, -0x1.30034p-39f), pair_make(-0x1.e2bb7cp-50f, -0x1.be0deap-67f), pair_make(-0x1.a51ffcp-74f, -0x1.85fa6ep-96f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.d5f2f2p-2f) || !same(pair_nlower(o_z0), -0x1.634328p-3f) || !same(pair_upper(o_z1), -0x1.ffdd1cp-26f) || !same(pair_nlower(o_z1), -0x1.30034p-39f) || !same(pair_upper(o_z2), -0x1.e2bb7cp-50f) || !same(pair_nlower(o_z2), -0x1.be0deap-67f) || !same(pair_upper(o_z3), -0x1.a51ffcp-74f) || !same(pair_nlower(o_z3), -0x1.85fa6ep-96f)) return "upward_max_4 (float, literal operands) case 2";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(0x1.d5f2f2p-2f, -0x1.634328p-3f), pair_make(-0x1.ffdd1cp-26f, -0x1.30034p-39f), pair_make(-0x1.e2bb7cp-50f, -0x1.be0deap-67f), pair_make(-0x1.a51ffcp-74f, -0x1.85fa6ep-96f), pair_make(-0x1.057e7p+0f, 0x1.382802p+0f), pair_make(-0x1.3c63cep-28f, -0x1.ed9e58p-24f), pair_make(-0x1.5ee2ecp-53f, -0x1.dffa82p-48f), pair_make(-0x1.6f8d18p-78f, -0x1.028fdap-73f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.d5f2f2p-2f) || !same(pair_nlower(o_z0), -0x1.634328p-3f) || !same(pair_upper(o_z1), -0x1.ffdd1cp-26f) || !same(pair_nlower(o_z1), -0x1.30034p-39f) || !same(pair_upper(o_z2), -0x1.e2bb7cp-50f) || !same(pair_nlower(o_z2), -0x1.be0deap-67f) || !same(pair_upper(o_z3), -0x1.a51ffcp-74f) || !same(pair_nlower(o_z3), -0x1.85fa6ep-96f)) return "upward_max_4 (float, literal operands) case 3";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(0x1.763714p-2f, 0x1.2fb0b4p+4f), pair_make(-0x1.c52ecap-26f, -0x1.cc762ap-20f), pair_make(-0x1.ffbc5ap-52f, -0x1.fe4d88p-47f), pair_make(-0x1.e7fe48p-77f, -0x1.9fe3aap-73f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float, literal operands) case 4";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.d5f2f2p-2f, -0x1.634328p-3f), pair_make(-0x1.ffdd1cp-26f, -0x1.30034p-39f), pair_make(-0x1.e2bb7cp-50f, -0x1.be0deap-67f), pair_make(-0x1.a51ffcp-74f, -0x1.85fa6ep-96f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), -0x1.634328p-3f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), -0x1.30034p-39f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), -0x1.be0deap-67f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), -0x1.85fa6ep-96f)) return "upward_max_4 (float, literal operands) case 5";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(std::numeric_limits<float>::infinity(), -0x1p+0f), pair_make(0.0f, -0x1.8p-29f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(-0x1.057e7p+0f, 0x1.382802p+0f), pair_make(-0x1.3c63cep-28f, -0x1.ed9e58p-24f), pair_make(-0x1.5ee2ecp-53f, -0x1.dffa82p-48f), pair_make(-0x1.6f8d18p-78f, -0x1.028fdap-73f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), -0x1p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), -0x1.8p-29f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float, literal operands) case 6";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_nlower(o_z0), 0.0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float, literal operands) case 7";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffep+127f) || !same(pair_nlower(o_z0), 0x1.fffffep+127f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float, literal operands) case 8";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(0x1.763714p-2f, 0x1.2fb0b4p+4f), pair_make(-0x1.c52ecap-26f, -0x1.cc762ap-20f), pair_make(-0x1.ffbc5ap-52f, -0x1.fe4d88p-47f), pair_make(-0x1.e7fe48p-77f, -0x1.9fe3aap-73f), pair_make(0x1.763714p-2f, 0x1.2fb0b4p+4f), pair_make(-0x1.c52ecap-26f, -0x1.cc762ap-20f), pair_make(-0x1.ffbc5ap-52f, -0x1.fe4d88p-47f), pair_make(-0x1.e7fe48p-77f, -0x1.9fe3aap-73f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.763714p-2f) || !same(pair_nlower(o_z0), 0x1.2fb0b4p+4f) || !same(pair_upper(o_z1), -0x1.c52ecap-26f) || !same(pair_nlower(o_z1), -0x1.cc762ap-20f) || !same(pair_upper(o_z2), -0x1.ffbc5ap-52f) || !same(pair_nlower(o_z2), -0x1.fe4d88p-47f) || !same(pair_upper(o_z3), -0x1.e7fe48p-77f) || !same(pair_nlower(o_z3), -0x1.9fe3aap-73f)) return "upward_max_4 (float, literal operands) case 9";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.000002p+0f) || !same(pair_nlower(o_z0), -0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float, literal operands) case 10";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(-0x1.000002p+0f, 0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.000002p+0f) || !same(pair_nlower(o_z0), -0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float, literal operands) case 11";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(0x1p+1f, -0x1p-1f), pair_make(-0x1p-24f, 0.0f), pair_make(-0x1.8p-110f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.763714p-2f, 0x1.2fb0b4p+4f), pair_make(-0x1.c52ecap-26f, -0x1.cc762ap-20f), pair_make(-0x1.ffbc5ap-52f, -0x1.fe4d88p-47f), pair_make(-0x1.e7fe48p-77f, -0x1.9fe3aap-73f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1p+1f) || !same(pair_nlower(o_z0), -0x1p-1f) || !same(pair_upper(o_z1), -0x1p-24f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), -0x1.8p-110f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_max_4 (float, literal operands) case 12";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(0x1.cp-147f, -0x1.8p-148f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.d5f2f2p-2f, -0x1.634328p-3f), pair_make(-0x1.ffdd1cp-26f, -0x1.30034p-39f), pair_make(-0x1.e2bb7cp-50f, -0x1.be0deap-67f), pair_make(-0x1.a51ffcp-74f, -0x1.85fa6ep-96f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.d5f2f2p-2f) || !same(pair_nlower(o_z0), -0x1.634328p-3f) || !same(pair_upper(o_z1), -0x1.ffdd1cp-26f) || !same(pair_nlower(o_z1), -0x1.30034p-39f) || !same(pair_upper(o_z2), -0x1.e2bb7cp-50f) || !same(pair_nlower(o_z2), -0x1.be0deap-67f) || !same(pair_upper(o_z3), -0x1.a51ffcp-74f) || !same(pair_nlower(o_z3), -0x1.85fa6ep-96f)) return "upward_max_4 (float, literal operands) case 13";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_max_4(pair_make(-0x1.057e7p+0f, 0x1.382802p+0f), pair_make(-0x1.3c63cep-28f, -0x1.ed9e58p-24f), pair_make(-0x1.5ee2ecp-53f, -0x1.dffa82p-48f), pair_make(-0x1.6f8d18p-78f, -0x1.028fdap-73f), pair_make(-0x1.8538cp+2f, 0x1.7e0ed8p+4f), pair_make(-0x1.307b8cp-33f, -0x1.395aa8p-20f), pair_make(-0x1.f9f5f8p-65f, -0x1.ffd1f6p-45f), pair_make(-0x1.ff9532p-100f, -0x1.fff99ap-73f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.057e7p+0f) || !same(pair_nlower(o_z0), 0x1.382802p+0f) || !same(pair_upper(o_z1), -0x1.3c63cep-28f) || !same(pair_nlower(o_z1), -0x1.ed9e58p-24f) || !same(pair_upper(o_z2), -0x1.5ee2ecp-53f) || !same(pair_nlower(o_z2), -0x1.dffa82p-48f) || !same(pair_upper(o_z3), -0x1.6f8d18p-78f) || !same(pair_nlower(o_z3), -0x1.028fdap-73f)) return "upward_max_4 (float, literal operands) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_min_4_float() noexcept {
+    {
+        volatile float i0 = 0x1.087c3cp-1f;
+        volatile float i1 = 0x1.a0f0f6p+4f;
+        volatile float i2 = -0x1.ffe396p-25f;
+        volatile float i3 = -0x1.ff7d78p-20f;
+        volatile float i4 = -0x1.5fffaap-50f;
+        volatile float i5 = -0x1.3bfb0ep-45f;
+        volatile float i6 = -0x1.2bd6dap-74f;
+        volatile float i7 = -0x1.45ae84p-69f;
+        volatile float i8 = -0x1.10a0fap+4f;
+        volatile float i9 = 0x1.c6c48ep+4f;
+        volatile float i10 = -0x1.771e24p-22f;
+        volatile float i11 = -0x1.fe8c26p-20f;
+        volatile float i12 = -0x1.e6df64p-54f;
+        volatile float i13 = -0x1.35fd96p-44f;
+        volatile float i14 = -0x1.c12c3ep-86f;
+        volatile float i15 = -0x1.c367fep-69f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.10a0fap+4f) || !same(pair_nlower(o_z0), 0x1.c6c48ep+4f) || !same(pair_upper(o_z1), -0x1.771e24p-22f) || !same(pair_nlower(o_z1), -0x1.fe8c26p-20f) || !same(pair_upper(o_z2), -0x1.e6df64p-54f) || !same(pair_nlower(o_z2), -0x1.35fd96p-44f) || !same(pair_upper(o_z3), -0x1.c12c3ep-86f) || !same(pair_nlower(o_z3), -0x1.c367fep-69f)) return "upward_min_4 (float) case 1";
+    }
+    {
+        volatile float i0 = -0x1.10a0fap+4f;
+        volatile float i1 = 0x1.c6c48ep+4f;
+        volatile float i2 = -0x1.771e24p-22f;
+        volatile float i3 = -0x1.fe8c26p-20f;
+        volatile float i4 = -0x1.e6df64p-54f;
+        volatile float i5 = -0x1.35fd96p-44f;
+        volatile float i6 = -0x1.c12c3ep-86f;
+        volatile float i7 = -0x1.c367fep-69f;
+        volatile float i8 = 0x1.4d082cp-1f;
+        volatile float i9 = -0x1.dab646p-2f;
+        volatile float i10 = -0x1.0afae6p-25f;
+        volatile float i11 = -0x1.98c13cp-38f;
+        volatile float i12 = -0x1.ed3b98p-50f;
+        volatile float i13 = -0x1.c4cf18p-71f;
+        volatile float i14 = -0x1.fff78cp-74f;
+        volatile float i15 = -0x1.bae09ap-107f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.10a0fap+4f) || !same(pair_nlower(o_z0), 0x1.c6c48ep+4f) || !same(pair_upper(o_z1), -0x1.771e24p-22f) || !same(pair_nlower(o_z1), -0x1.fe8c26p-20f) || !same(pair_upper(o_z2), -0x1.e6df64p-54f) || !same(pair_nlower(o_z2), -0x1.35fd96p-44f) || !same(pair_upper(o_z3), -0x1.c12c3ep-86f) || !same(pair_nlower(o_z3), -0x1.c367fep-69f)) return "upward_min_4 (float) case 2";
+    }
+    {
+        volatile float i0 = 0x1.4d082cp-1f;
+        volatile float i1 = -0x1.dab646p-2f;
+        volatile float i2 = -0x1.0afae6p-25f;
+        volatile float i3 = -0x1.98c13cp-38f;
+        volatile float i4 = -0x1.ed3b98p-50f;
+        volatile float i5 = -0x1.c4cf18p-71f;
+        volatile float i6 = -0x1.fff78cp-74f;
+        volatile float i7 = -0x1.bae09ap-107f;
+        volatile float i8 = -0x1.d99558p+0f;
+        volatile float i9 = 0x1.4ff564p+1f;
+        volatile float i10 = -0x1.355b36p-31f;
+        volatile float i11 = -0x1.ff94e6p-23f;
+        volatile float i12 = -0x1.e5f606p-59f;
+        volatile float i13 = -0x1.da7fe6p-47f;
+        volatile float i14 = -0x1.98ade4p-95f;
+        volatile float i15 = -0x1.aa287ep-73f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.d99558p+0f) || !same(pair_nlower(o_z0), 0x1.4ff564p+1f) || !same(pair_upper(o_z1), -0x1.355b36p-31f) || !same(pair_nlower(o_z1), -0x1.ff94e6p-23f) || !same(pair_upper(o_z2), -0x1.e5f606p-59f) || !same(pair_nlower(o_z2), -0x1.da7fe6p-47f) || !same(pair_upper(o_z3), -0x1.98ade4p-95f) || !same(pair_nlower(o_z3), -0x1.aa287ep-73f)) return "upward_min_4 (float) case 3";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i2 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i3 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i4 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i5 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i6 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i7 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i8 = 0x1.087c3cp-1f;
+        volatile float i9 = 0x1.a0f0f6p+4f;
+        volatile float i10 = -0x1.ffe396p-25f;
+        volatile float i11 = -0x1.ff7d78p-20f;
+        volatile float i12 = -0x1.5fffaap-50f;
+        volatile float i13 = -0x1.3bfb0ep-45f;
+        volatile float i14 = -0x1.2bd6dap-74f;
+        volatile float i15 = -0x1.45ae84p-69f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float) case 4";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = std::numeric_limits<float>::infinity();
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.4d082cp-1f;
+        volatile float i9 = -0x1.dab646p-2f;
+        volatile float i10 = -0x1.0afae6p-25f;
+        volatile float i11 = -0x1.98c13cp-38f;
+        volatile float i12 = -0x1.ed3b98p-50f;
+        volatile float i13 = -0x1.c4cf18p-71f;
+        volatile float i14 = -0x1.fff78cp-74f;
+        volatile float i15 = -0x1.bae09ap-107f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.4d082cp-1f) || !same(pair_nlower(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_upper(o_z1), -0x1.0afae6p-25f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), -0x1.ed3b98p-50f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), -0x1.fff78cp-74f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float) case 5";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = -0x1p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = -0x1.8p-29f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = -0x1.d99558p+0f;
+        volatile float i9 = 0x1.4ff564p+1f;
+        volatile float i10 = -0x1.355b36p-31f;
+        volatile float i11 = -0x1.ff94e6p-23f;
+        volatile float i12 = -0x1.e5f606p-59f;
+        volatile float i13 = -0x1.da7fe6p-47f;
+        volatile float i14 = -0x1.98ade4p-95f;
+        volatile float i15 = -0x1.aa287ep-73f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.d99558p+0f) || !same(pair_nlower(o_z0), 0x1.4ff564p+1f) || !same(pair_upper(o_z1), -0x1.355b36p-31f) || !same(pair_nlower(o_z1), -0x1.ff94e6p-23f) || !same(pair_upper(o_z2), -0x1.e5f606p-59f) || !same(pair_nlower(o_z2), -0x1.da7fe6p-47f) || !same(pair_upper(o_z3), -0x1.98ade4p-95f) || !same(pair_nlower(o_z3), -0x1.aa287ep-73f)) return "upward_min_4 (float) case 6";
+    }
+    {
+        volatile float i0 = 0.0f;
+        volatile float i1 = 0.0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = std::numeric_limits<float>::infinity();
+        volatile float i9 = std::numeric_limits<float>::infinity();
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0.0f) || !same(pair_nlower(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float) case 7";
+    }
+    {
+        volatile float i0 = 0x1.fffffep+127f;
+        volatile float i1 = 0x1.fffffep+127f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.fffffep+127f;
+        volatile float i9 = 0x1.fffffep+127f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffep+127f) || !same(pair_nlower(o_z0), 0x1.fffffep+127f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float) case 8";
+    }
+    {
+        volatile float i0 = 0x1.087c3cp-1f;
+        volatile float i1 = 0x1.a0f0f6p+4f;
+        volatile float i2 = -0x1.ffe396p-25f;
+        volatile float i3 = -0x1.ff7d78p-20f;
+        volatile float i4 = -0x1.5fffaap-50f;
+        volatile float i5 = -0x1.3bfb0ep-45f;
+        volatile float i6 = -0x1.2bd6dap-74f;
+        volatile float i7 = -0x1.45ae84p-69f;
+        volatile float i8 = 0x1.087c3cp-1f;
+        volatile float i9 = 0x1.a0f0f6p+4f;
+        volatile float i10 = -0x1.ffe396p-25f;
+        volatile float i11 = -0x1.ff7d78p-20f;
+        volatile float i12 = -0x1.5fffaap-50f;
+        volatile float i13 = -0x1.3bfb0ep-45f;
+        volatile float i14 = -0x1.2bd6dap-74f;
+        volatile float i15 = -0x1.45ae84p-69f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.087c3cp-1f) || !same(pair_nlower(o_z0), 0x1.a0f0f6p+4f) || !same(pair_upper(o_z1), -0x1.ffe396p-25f) || !same(pair_nlower(o_z1), -0x1.ff7d78p-20f) || !same(pair_upper(o_z2), -0x1.5fffaap-50f) || !same(pair_nlower(o_z2), -0x1.3bfb0ep-45f) || !same(pair_upper(o_z3), -0x1.2bd6dap-74f) || !same(pair_nlower(o_z3), -0x1.45ae84p-69f)) return "upward_min_4 (float) case 9";
+    }
+    {
+        volatile float i0 = 0x1.000002p+0f;
+        volatile float i1 = -0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.000002p+0f;
+        volatile float i9 = -0x1.000002p+0f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.000002p+0f) || !same(pair_nlower(o_z0), -0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float) case 10";
+    }
+    {
+        volatile float i0 = -0x1.000002p+0f;
+        volatile float i1 = 0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.000002p+0f;
+        volatile float i9 = -0x1.000002p+0f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.000002p+0f) || !same(pair_nlower(o_z0), 0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float) case 11";
+    }
+    {
+        volatile float i0 = 0x1p+1f;
+        volatile float i1 = -0x1p-1f;
+        volatile float i2 = -0x1p-24f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = -0x1.8p-110f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.087c3cp-1f;
+        volatile float i9 = 0x1.a0f0f6p+4f;
+        volatile float i10 = -0x1.ffe396p-25f;
+        volatile float i11 = -0x1.ff7d78p-20f;
+        volatile float i12 = -0x1.5fffaap-50f;
+        volatile float i13 = -0x1.3bfb0ep-45f;
+        volatile float i14 = -0x1.2bd6dap-74f;
+        volatile float i15 = -0x1.45ae84p-69f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.087c3cp-1f) || !same(pair_nlower(o_z0), 0x1.a0f0f6p+4f) || !same(pair_upper(o_z1), -0x1.ffe396p-25f) || !same(pair_nlower(o_z1), -0x1.ff7d78p-20f) || !same(pair_upper(o_z2), -0x1.5fffaap-50f) || !same(pair_nlower(o_z2), -0x1.3bfb0ep-45f) || !same(pair_upper(o_z3), -0x1.2bd6dap-74f) || !same(pair_nlower(o_z3), -0x1.45ae84p-69f)) return "upward_min_4 (float) case 12";
+    }
+    {
+        volatile float i0 = 0x1.cp-147f;
+        volatile float i1 = -0x1.8p-148f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.4d082cp-1f;
+        volatile float i9 = -0x1.dab646p-2f;
+        volatile float i10 = -0x1.0afae6p-25f;
+        volatile float i11 = -0x1.98c13cp-38f;
+        volatile float i12 = -0x1.ed3b98p-50f;
+        volatile float i13 = -0x1.c4cf18p-71f;
+        volatile float i14 = -0x1.fff78cp-74f;
+        volatile float i15 = -0x1.bae09ap-107f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.cp-147f) || !same(pair_nlower(o_z0), -0x1.8p-148f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float) case 13";
+    }
+    {
+        volatile float i0 = -0x1.d99558p+0f;
+        volatile float i1 = 0x1.4ff564p+1f;
+        volatile float i2 = -0x1.355b36p-31f;
+        volatile float i3 = -0x1.ff94e6p-23f;
+        volatile float i4 = -0x1.e5f606p-59f;
+        volatile float i5 = -0x1.da7fe6p-47f;
+        volatile float i6 = -0x1.98ade4p-95f;
+        volatile float i7 = -0x1.aa287ep-73f;
+        volatile float i8 = -0x1.10a0fap+4f;
+        volatile float i9 = 0x1.c6c48ep+4f;
+        volatile float i10 = -0x1.771e24p-22f;
+        volatile float i11 = -0x1.fe8c26p-20f;
+        volatile float i12 = -0x1.e6df64p-54f;
+        volatile float i13 = -0x1.35fd96p-44f;
+        volatile float i14 = -0x1.c12c3ep-86f;
+        volatile float i15 = -0x1.c367fep-69f;
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.10a0fap+4f) || !same(pair_nlower(o_z0), 0x1.c6c48ep+4f) || !same(pair_upper(o_z1), -0x1.771e24p-22f) || !same(pair_nlower(o_z1), -0x1.fe8c26p-20f) || !same(pair_upper(o_z2), -0x1.e6df64p-54f) || !same(pair_nlower(o_z2), -0x1.35fd96p-44f) || !same(pair_upper(o_z3), -0x1.c12c3ep-86f) || !same(pair_nlower(o_z3), -0x1.c367fep-69f)) return "upward_min_4 (float) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_min_4_float_literal() noexcept {
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(0x1.087c3cp-1f, 0x1.a0f0f6p+4f), pair_make(-0x1.ffe396p-25f, -0x1.ff7d78p-20f), pair_make(-0x1.5fffaap-50f, -0x1.3bfb0ep-45f), pair_make(-0x1.2bd6dap-74f, -0x1.45ae84p-69f), pair_make(-0x1.10a0fap+4f, 0x1.c6c48ep+4f), pair_make(-0x1.771e24p-22f, -0x1.fe8c26p-20f), pair_make(-0x1.e6df64p-54f, -0x1.35fd96p-44f), pair_make(-0x1.c12c3ep-86f, -0x1.c367fep-69f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.10a0fap+4f) || !same(pair_nlower(o_z0), 0x1.c6c48ep+4f) || !same(pair_upper(o_z1), -0x1.771e24p-22f) || !same(pair_nlower(o_z1), -0x1.fe8c26p-20f) || !same(pair_upper(o_z2), -0x1.e6df64p-54f) || !same(pair_nlower(o_z2), -0x1.35fd96p-44f) || !same(pair_upper(o_z3), -0x1.c12c3ep-86f) || !same(pair_nlower(o_z3), -0x1.c367fep-69f)) return "upward_min_4 (float, literal operands) case 1";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(-0x1.10a0fap+4f, 0x1.c6c48ep+4f), pair_make(-0x1.771e24p-22f, -0x1.fe8c26p-20f), pair_make(-0x1.e6df64p-54f, -0x1.35fd96p-44f), pair_make(-0x1.c12c3ep-86f, -0x1.c367fep-69f), pair_make(0x1.4d082cp-1f, -0x1.dab646p-2f), pair_make(-0x1.0afae6p-25f, -0x1.98c13cp-38f), pair_make(-0x1.ed3b98p-50f, -0x1.c4cf18p-71f), pair_make(-0x1.fff78cp-74f, -0x1.bae09ap-107f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.10a0fap+4f) || !same(pair_nlower(o_z0), 0x1.c6c48ep+4f) || !same(pair_upper(o_z1), -0x1.771e24p-22f) || !same(pair_nlower(o_z1), -0x1.fe8c26p-20f) || !same(pair_upper(o_z2), -0x1.e6df64p-54f) || !same(pair_nlower(o_z2), -0x1.35fd96p-44f) || !same(pair_upper(o_z3), -0x1.c12c3ep-86f) || !same(pair_nlower(o_z3), -0x1.c367fep-69f)) return "upward_min_4 (float, literal operands) case 2";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(0x1.4d082cp-1f, -0x1.dab646p-2f), pair_make(-0x1.0afae6p-25f, -0x1.98c13cp-38f), pair_make(-0x1.ed3b98p-50f, -0x1.c4cf18p-71f), pair_make(-0x1.fff78cp-74f, -0x1.bae09ap-107f), pair_make(-0x1.d99558p+0f, 0x1.4ff564p+1f), pair_make(-0x1.355b36p-31f, -0x1.ff94e6p-23f), pair_make(-0x1.e5f606p-59f, -0x1.da7fe6p-47f), pair_make(-0x1.98ade4p-95f, -0x1.aa287ep-73f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.d99558p+0f) || !same(pair_nlower(o_z0), 0x1.4ff564p+1f) || !same(pair_upper(o_z1), -0x1.355b36p-31f) || !same(pair_nlower(o_z1), -0x1.ff94e6p-23f) || !same(pair_upper(o_z2), -0x1.e5f606p-59f) || !same(pair_nlower(o_z2), -0x1.da7fe6p-47f) || !same(pair_upper(o_z3), -0x1.98ade4p-95f) || !same(pair_nlower(o_z3), -0x1.aa287ep-73f)) return "upward_min_4 (float, literal operands) case 3";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(0x1.087c3cp-1f, 0x1.a0f0f6p+4f), pair_make(-0x1.ffe396p-25f, -0x1.ff7d78p-20f), pair_make(-0x1.5fffaap-50f, -0x1.3bfb0ep-45f), pair_make(-0x1.2bd6dap-74f, -0x1.45ae84p-69f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_nlower(o_z0), std::numeric_limits<float>::quiet_NaN()) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float, literal operands) case 4";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.4d082cp-1f, -0x1.dab646p-2f), pair_make(-0x1.0afae6p-25f, -0x1.98c13cp-38f), pair_make(-0x1.ed3b98p-50f, -0x1.c4cf18p-71f), pair_make(-0x1.fff78cp-74f, -0x1.bae09ap-107f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.4d082cp-1f) || !same(pair_nlower(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_upper(o_z1), -0x1.0afae6p-25f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), -0x1.ed3b98p-50f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), -0x1.fff78cp-74f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float, literal operands) case 5";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(std::numeric_limits<float>::infinity(), -0x1p+0f), pair_make(0.0f, -0x1.8p-29f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(-0x1.d99558p+0f, 0x1.4ff564p+1f), pair_make(-0x1.355b36p-31f, -0x1.ff94e6p-23f), pair_make(-0x1.e5f606p-59f, -0x1.da7fe6p-47f), pair_make(-0x1.98ade4p-95f, -0x1.aa287ep-73f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.d99558p+0f) || !same(pair_nlower(o_z0), 0x1.4ff564p+1f) || !same(pair_upper(o_z1), -0x1.355b36p-31f) || !same(pair_nlower(o_z1), -0x1.ff94e6p-23f) || !same(pair_upper(o_z2), -0x1.e5f606p-59f) || !same(pair_nlower(o_z2), -0x1.da7fe6p-47f) || !same(pair_upper(o_z3), -0x1.98ade4p-95f) || !same(pair_nlower(o_z3), -0x1.aa287ep-73f)) return "upward_min_4 (float, literal operands) case 6";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0.0f) || !same(pair_nlower(o_z0), std::numeric_limits<float>::infinity()) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float, literal operands) case 7";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.fffffep+127f) || !same(pair_nlower(o_z0), 0x1.fffffep+127f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float, literal operands) case 8";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(0x1.087c3cp-1f, 0x1.a0f0f6p+4f), pair_make(-0x1.ffe396p-25f, -0x1.ff7d78p-20f), pair_make(-0x1.5fffaap-50f, -0x1.3bfb0ep-45f), pair_make(-0x1.2bd6dap-74f, -0x1.45ae84p-69f), pair_make(0x1.087c3cp-1f, 0x1.a0f0f6p+4f), pair_make(-0x1.ffe396p-25f, -0x1.ff7d78p-20f), pair_make(-0x1.5fffaap-50f, -0x1.3bfb0ep-45f), pair_make(-0x1.2bd6dap-74f, -0x1.45ae84p-69f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.087c3cp-1f) || !same(pair_nlower(o_z0), 0x1.a0f0f6p+4f) || !same(pair_upper(o_z1), -0x1.ffe396p-25f) || !same(pair_nlower(o_z1), -0x1.ff7d78p-20f) || !same(pair_upper(o_z2), -0x1.5fffaap-50f) || !same(pair_nlower(o_z2), -0x1.3bfb0ep-45f) || !same(pair_upper(o_z3), -0x1.2bd6dap-74f) || !same(pair_nlower(o_z3), -0x1.45ae84p-69f)) return "upward_min_4 (float, literal operands) case 9";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.000002p+0f) || !same(pair_nlower(o_z0), -0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float, literal operands) case 10";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(-0x1.000002p+0f, 0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.000002p+0f) || !same(pair_nlower(o_z0), 0x1.000002p+0f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float, literal operands) case 11";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(0x1p+1f, -0x1p-1f), pair_make(-0x1p-24f, 0.0f), pair_make(-0x1.8p-110f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.087c3cp-1f, 0x1.a0f0f6p+4f), pair_make(-0x1.ffe396p-25f, -0x1.ff7d78p-20f), pair_make(-0x1.5fffaap-50f, -0x1.3bfb0ep-45f), pair_make(-0x1.2bd6dap-74f, -0x1.45ae84p-69f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.087c3cp-1f) || !same(pair_nlower(o_z0), 0x1.a0f0f6p+4f) || !same(pair_upper(o_z1), -0x1.ffe396p-25f) || !same(pair_nlower(o_z1), -0x1.ff7d78p-20f) || !same(pair_upper(o_z2), -0x1.5fffaap-50f) || !same(pair_nlower(o_z2), -0x1.3bfb0ep-45f) || !same(pair_upper(o_z3), -0x1.2bd6dap-74f) || !same(pair_nlower(o_z3), -0x1.45ae84p-69f)) return "upward_min_4 (float, literal operands) case 12";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(0x1.cp-147f, -0x1.8p-148f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.4d082cp-1f, -0x1.dab646p-2f), pair_make(-0x1.0afae6p-25f, -0x1.98c13cp-38f), pair_make(-0x1.ed3b98p-50f, -0x1.c4cf18p-71f), pair_make(-0x1.fff78cp-74f, -0x1.bae09ap-107f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), 0x1.cp-147f) || !same(pair_nlower(o_z0), -0x1.8p-148f) || !same(pair_upper(o_z1), 0.0f) || !same(pair_nlower(o_z1), 0.0f) || !same(pair_upper(o_z2), 0.0f) || !same(pair_nlower(o_z2), 0.0f) || !same(pair_upper(o_z3), 0.0f) || !same(pair_nlower(o_z3), 0.0f)) return "upward_min_4 (float, literal operands) case 13";
+    }
+    {
+        pair<float> o_z0;
+        pair<float> o_z1;
+        pair<float> o_z2;
+        pair<float> o_z3;
+        upward_min_4(pair_make(-0x1.d99558p+0f, 0x1.4ff564p+1f), pair_make(-0x1.355b36p-31f, -0x1.ff94e6p-23f), pair_make(-0x1.e5f606p-59f, -0x1.da7fe6p-47f), pair_make(-0x1.98ade4p-95f, -0x1.aa287ep-73f), pair_make(-0x1.10a0fap+4f, 0x1.c6c48ep+4f), pair_make(-0x1.771e24p-22f, -0x1.fe8c26p-20f), pair_make(-0x1.e6df64p-54f, -0x1.35fd96p-44f), pair_make(-0x1.c12c3ep-86f, -0x1.c367fep-69f), o_z0, o_z1, o_z2, o_z3);
+        if (!same(pair_upper(o_z0), -0x1.10a0fap+4f) || !same(pair_nlower(o_z0), 0x1.c6c48ep+4f) || !same(pair_upper(o_z1), -0x1.771e24p-22f) || !same(pair_nlower(o_z1), -0x1.fe8c26p-20f) || !same(pair_upper(o_z2), -0x1.e6df64p-54f) || !same(pair_nlower(o_z2), -0x1.35fd96p-44f) || !same(pair_upper(o_z3), -0x1.c12c3ep-86f) || !same(pair_nlower(o_z3), -0x1.c367fep-69f)) return "upward_min_4 (float, literal operands) case 14";
     }
     return nullptr;
 }
@@ -41529,6 +46959,750 @@ inline const char* upward_radius_4_float_literal() noexcept {
     return nullptr;
 }
 
+inline const char* upward_rel_less_4_float() noexcept {
+    {
+        volatile float i0 = 0x1.555066p-2f;
+        volatile float i1 = 0x1.406fa4p+4f;
+        volatile float i2 = -0x1.ffe79ap-26f;
+        volatile float i3 = -0x1.ffa93ep-20f;
+        volatile float i4 = -0x1.47ffecp-53f;
+        volatile float i5 = -0x1.21ff02p-46f;
+        volatile float i6 = -0x1.7e967p-78f;
+        volatile float i7 = -0x1.99b2fcp-70f;
+        volatile float i8 = 0x1.0f393ep+4f;
+        volatile float i9 = -0x1.55a724p-3f;
+        volatile float i10 = -0x1.ffd86p-20f;
+        volatile float i11 = -0x1.40e38cp-38f;
+        volatile float i12 = -0x1.0a7cp-44f;
+        volatile float i13 = -0x1.137ebp-69f;
+        volatile float i14 = -0x1.6407fep-68f;
+        volatile float i15 = -0x1.60e26cp-96f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float) case 1";
+    }
+    {
+        volatile float i0 = 0x1.0f393ep+4f;
+        volatile float i1 = -0x1.55a724p-3f;
+        volatile float i2 = -0x1.ffd86p-20f;
+        volatile float i3 = -0x1.40e38cp-38f;
+        volatile float i4 = -0x1.0a7cp-44f;
+        volatile float i5 = -0x1.137ebp-69f;
+        volatile float i6 = -0x1.6407fep-68f;
+        volatile float i7 = -0x1.60e26cp-96f;
+        volatile float i8 = 0x1.30071cp+0f;
+        volatile float i9 = -0x1.fc94dap-2f;
+        volatile float i10 = -0x1.ffec4p-24f;
+        volatile float i11 = -0x1.2fcaaap-31f;
+        volatile float i12 = -0x1.bc3f5cp-48f;
+        volatile float i13 = -0x1.4abdeap-67f;
+        volatile float i14 = -0x1.c34dfap-73f;
+        volatile float i15 = -0x1.d1c186p-98f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float) case 2";
+    }
+    {
+        volatile float i0 = 0x1.30071cp+0f;
+        volatile float i1 = -0x1.fc94dap-2f;
+        volatile float i2 = -0x1.ffec4p-24f;
+        volatile float i3 = -0x1.2fcaaap-31f;
+        volatile float i4 = -0x1.bc3f5cp-48f;
+        volatile float i5 = -0x1.4abdeap-67f;
+        volatile float i6 = -0x1.c34dfap-73f;
+        volatile float i7 = -0x1.d1c186p-98f;
+        volatile float i8 = -0x1.40c864p-3f;
+        volatile float i9 = 0x1.e45f96p-2f;
+        volatile float i10 = -0x1.1ff73p-31f;
+        volatile float i11 = -0x1.8ca0fcp-26f;
+        volatile float i12 = -0x1.ee4a14p-64f;
+        volatile float i13 = -0x1.fceb62p-51f;
+        volatile float i14 = -0x1.06e5b2p-98f;
+        volatile float i15 = -0x1.47fd7p-75f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float) case 3";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i2 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i3 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i4 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i5 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i6 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i7 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i8 = 0x1.555066p-2f;
+        volatile float i9 = 0x1.406fa4p+4f;
+        volatile float i10 = -0x1.ffe79ap-26f;
+        volatile float i11 = -0x1.ffa93ep-20f;
+        volatile float i12 = -0x1.47ffecp-53f;
+        volatile float i13 = -0x1.21ff02p-46f;
+        volatile float i14 = -0x1.7e967p-78f;
+        volatile float i15 = -0x1.99b2fcp-70f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float) case 4";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = std::numeric_limits<float>::infinity();
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.30071cp+0f;
+        volatile float i9 = -0x1.fc94dap-2f;
+        volatile float i10 = -0x1.ffec4p-24f;
+        volatile float i11 = -0x1.2fcaaap-31f;
+        volatile float i12 = -0x1.bc3f5cp-48f;
+        volatile float i13 = -0x1.4abdeap-67f;
+        volatile float i14 = -0x1.c34dfap-73f;
+        volatile float i15 = -0x1.d1c186p-98f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float) case 5";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = -0x1p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = -0x1.8p-29f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = -0x1.40c864p-3f;
+        volatile float i9 = 0x1.e45f96p-2f;
+        volatile float i10 = -0x1.1ff73p-31f;
+        volatile float i11 = -0x1.8ca0fcp-26f;
+        volatile float i12 = -0x1.ee4a14p-64f;
+        volatile float i13 = -0x1.fceb62p-51f;
+        volatile float i14 = -0x1.06e5b2p-98f;
+        volatile float i15 = -0x1.47fd7p-75f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float) case 6";
+    }
+    {
+        volatile float i0 = 0.0f;
+        volatile float i1 = 0.0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = std::numeric_limits<float>::infinity();
+        volatile float i9 = std::numeric_limits<float>::infinity();
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float) case 7";
+    }
+    {
+        volatile float i0 = 0x1.fffffep+127f;
+        volatile float i1 = 0x1.fffffep+127f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.fffffep+127f;
+        volatile float i9 = 0x1.fffffep+127f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float) case 8";
+    }
+    {
+        volatile float i0 = 0x1.555066p-2f;
+        volatile float i1 = 0x1.406fa4p+4f;
+        volatile float i2 = -0x1.ffe79ap-26f;
+        volatile float i3 = -0x1.ffa93ep-20f;
+        volatile float i4 = -0x1.47ffecp-53f;
+        volatile float i5 = -0x1.21ff02p-46f;
+        volatile float i6 = -0x1.7e967p-78f;
+        volatile float i7 = -0x1.99b2fcp-70f;
+        volatile float i8 = 0x1.555066p-2f;
+        volatile float i9 = 0x1.406fa4p+4f;
+        volatile float i10 = -0x1.ffe79ap-26f;
+        volatile float i11 = -0x1.ffa93ep-20f;
+        volatile float i12 = -0x1.47ffecp-53f;
+        volatile float i13 = -0x1.21ff02p-46f;
+        volatile float i14 = -0x1.7e967p-78f;
+        volatile float i15 = -0x1.99b2fcp-70f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float) case 9";
+    }
+    {
+        volatile float i0 = 0x1.000002p+0f;
+        volatile float i1 = -0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.000002p+0f;
+        volatile float i9 = -0x1.000002p+0f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float) case 10";
+    }
+    {
+        volatile float i0 = -0x1.000002p+0f;
+        volatile float i1 = 0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.000002p+0f;
+        volatile float i9 = -0x1.000002p+0f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float) case 11";
+    }
+    {
+        volatile float i0 = 0x1p+1f;
+        volatile float i1 = -0x1p-1f;
+        volatile float i2 = -0x1p-24f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = -0x1.8p-110f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.555066p-2f;
+        volatile float i9 = 0x1.406fa4p+4f;
+        volatile float i10 = -0x1.ffe79ap-26f;
+        volatile float i11 = -0x1.ffa93ep-20f;
+        volatile float i12 = -0x1.47ffecp-53f;
+        volatile float i13 = -0x1.21ff02p-46f;
+        volatile float i14 = -0x1.7e967p-78f;
+        volatile float i15 = -0x1.99b2fcp-70f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float) case 12";
+    }
+    {
+        volatile float i0 = 0x1.cp-147f;
+        volatile float i1 = -0x1.8p-148f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.30071cp+0f;
+        volatile float i9 = -0x1.fc94dap-2f;
+        volatile float i10 = -0x1.ffec4p-24f;
+        volatile float i11 = -0x1.2fcaaap-31f;
+        volatile float i12 = -0x1.bc3f5cp-48f;
+        volatile float i13 = -0x1.4abdeap-67f;
+        volatile float i14 = -0x1.c34dfap-73f;
+        volatile float i15 = -0x1.d1c186p-98f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float) case 13";
+    }
+    {
+        volatile float i0 = -0x1.40c864p-3f;
+        volatile float i1 = 0x1.e45f96p-2f;
+        volatile float i2 = -0x1.1ff73p-31f;
+        volatile float i3 = -0x1.8ca0fcp-26f;
+        volatile float i4 = -0x1.ee4a14p-64f;
+        volatile float i5 = -0x1.fceb62p-51f;
+        volatile float i6 = -0x1.06e5b2p-98f;
+        volatile float i7 = -0x1.47fd7p-75f;
+        volatile float i8 = 0x1.0f393ep+4f;
+        volatile float i9 = -0x1.55a724p-3f;
+        volatile float i10 = -0x1.ffd86p-20f;
+        volatile float i11 = -0x1.40e38cp-38f;
+        volatile float i12 = -0x1.0a7cp-44f;
+        volatile float i13 = -0x1.137ebp-69f;
+        volatile float i14 = -0x1.6407fep-68f;
+        volatile float i15 = -0x1.60e26cp-96f;
+        bool o_m;
+        upward_rel_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_rel_less_4_float_literal() noexcept {
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.555066p-2f, 0x1.406fa4p+4f), pair_make(-0x1.ffe79ap-26f, -0x1.ffa93ep-20f), pair_make(-0x1.47ffecp-53f, -0x1.21ff02p-46f), pair_make(-0x1.7e967p-78f, -0x1.99b2fcp-70f), pair_make(0x1.0f393ep+4f, -0x1.55a724p-3f), pair_make(-0x1.ffd86p-20f, -0x1.40e38cp-38f), pair_make(-0x1.0a7cp-44f, -0x1.137ebp-69f), pair_make(-0x1.6407fep-68f, -0x1.60e26cp-96f), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float, literal operands) case 1";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.0f393ep+4f, -0x1.55a724p-3f), pair_make(-0x1.ffd86p-20f, -0x1.40e38cp-38f), pair_make(-0x1.0a7cp-44f, -0x1.137ebp-69f), pair_make(-0x1.6407fep-68f, -0x1.60e26cp-96f), pair_make(0x1.30071cp+0f, -0x1.fc94dap-2f), pair_make(-0x1.ffec4p-24f, -0x1.2fcaaap-31f), pair_make(-0x1.bc3f5cp-48f, -0x1.4abdeap-67f), pair_make(-0x1.c34dfap-73f, -0x1.d1c186p-98f), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float, literal operands) case 2";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.30071cp+0f, -0x1.fc94dap-2f), pair_make(-0x1.ffec4p-24f, -0x1.2fcaaap-31f), pair_make(-0x1.bc3f5cp-48f, -0x1.4abdeap-67f), pair_make(-0x1.c34dfap-73f, -0x1.d1c186p-98f), pair_make(-0x1.40c864p-3f, 0x1.e45f96p-2f), pair_make(-0x1.1ff73p-31f, -0x1.8ca0fcp-26f), pair_make(-0x1.ee4a14p-64f, -0x1.fceb62p-51f), pair_make(-0x1.06e5b2p-98f, -0x1.47fd7p-75f), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float, literal operands) case 3";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(0x1.555066p-2f, 0x1.406fa4p+4f), pair_make(-0x1.ffe79ap-26f, -0x1.ffa93ep-20f), pair_make(-0x1.47ffecp-53f, -0x1.21ff02p-46f), pair_make(-0x1.7e967p-78f, -0x1.99b2fcp-70f), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float, literal operands) case 4";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.30071cp+0f, -0x1.fc94dap-2f), pair_make(-0x1.ffec4p-24f, -0x1.2fcaaap-31f), pair_make(-0x1.bc3f5cp-48f, -0x1.4abdeap-67f), pair_make(-0x1.c34dfap-73f, -0x1.d1c186p-98f), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float, literal operands) case 5";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(std::numeric_limits<float>::infinity(), -0x1p+0f), pair_make(0.0f, -0x1.8p-29f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(-0x1.40c864p-3f, 0x1.e45f96p-2f), pair_make(-0x1.1ff73p-31f, -0x1.8ca0fcp-26f), pair_make(-0x1.ee4a14p-64f, -0x1.fceb62p-51f), pair_make(-0x1.06e5b2p-98f, -0x1.47fd7p-75f), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float, literal operands) case 6";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float, literal operands) case 7";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float, literal operands) case 8";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.555066p-2f, 0x1.406fa4p+4f), pair_make(-0x1.ffe79ap-26f, -0x1.ffa93ep-20f), pair_make(-0x1.47ffecp-53f, -0x1.21ff02p-46f), pair_make(-0x1.7e967p-78f, -0x1.99b2fcp-70f), pair_make(0x1.555066p-2f, 0x1.406fa4p+4f), pair_make(-0x1.ffe79ap-26f, -0x1.ffa93ep-20f), pair_make(-0x1.47ffecp-53f, -0x1.21ff02p-46f), pair_make(-0x1.7e967p-78f, -0x1.99b2fcp-70f), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float, literal operands) case 9";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float, literal operands) case 10";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(-0x1.000002p+0f, 0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float, literal operands) case 11";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1p+1f, -0x1p-1f), pair_make(-0x1p-24f, 0.0f), pair_make(-0x1.8p-110f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.555066p-2f, 0x1.406fa4p+4f), pair_make(-0x1.ffe79ap-26f, -0x1.ffa93ep-20f), pair_make(-0x1.47ffecp-53f, -0x1.21ff02p-46f), pair_make(-0x1.7e967p-78f, -0x1.99b2fcp-70f), o_m);
+        if (!same(o_m, false)) return "upward_rel_less_4 (float, literal operands) case 12";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(0x1.cp-147f, -0x1.8p-148f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.30071cp+0f, -0x1.fc94dap-2f), pair_make(-0x1.ffec4p-24f, -0x1.2fcaaap-31f), pair_make(-0x1.bc3f5cp-48f, -0x1.4abdeap-67f), pair_make(-0x1.c34dfap-73f, -0x1.d1c186p-98f), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float, literal operands) case 13";
+    }
+    {
+        bool o_m;
+        upward_rel_less_4(pair_make(-0x1.40c864p-3f, 0x1.e45f96p-2f), pair_make(-0x1.1ff73p-31f, -0x1.8ca0fcp-26f), pair_make(-0x1.ee4a14p-64f, -0x1.fceb62p-51f), pair_make(-0x1.06e5b2p-98f, -0x1.47fd7p-75f), pair_make(0x1.0f393ep+4f, -0x1.55a724p-3f), pair_make(-0x1.ffd86p-20f, -0x1.40e38cp-38f), pair_make(-0x1.0a7cp-44f, -0x1.137ebp-69f), pair_make(-0x1.6407fep-68f, -0x1.60e26cp-96f), o_m);
+        if (!same(o_m, true)) return "upward_rel_less_4 (float, literal operands) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_rel_strict_less_4_float() noexcept {
+    {
+        volatile float i0 = 0x1.99d602p-3f;
+        volatile float i1 = 0x1.8d24a6p+2f;
+        volatile float i2 = -0x1.ff5c38p-27f;
+        volatile float i3 = -0x1.fd6224p-22f;
+        volatile float i4 = -0x1.52c4bcp-51f;
+        volatile float i5 = -0x1.67f81ap-47f;
+        volatile float i6 = -0x1.98bfdep-75f;
+        volatile float i7 = -0x1.443ffp-74f;
+        volatile float i8 = 0x1.e065dep+2f;
+        volatile float i9 = -0x1.c73e22p-2f;
+        volatile float i10 = -0x1.ffe966p-22f;
+        volatile float i11 = -0x1.7a5c7cp-29f;
+        volatile float i12 = -0x1.19ff8p-47f;
+        volatile float i13 = -0x1.4a4082p-57f;
+        volatile float i14 = -0x1.38fc7cp-71f;
+        volatile float i15 = -0x1.18fdc4p-83f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (float) case 1";
+    }
+    {
+        volatile float i0 = 0x1.e065dep+2f;
+        volatile float i1 = -0x1.c73e22p-2f;
+        volatile float i2 = -0x1.ffe966p-22f;
+        volatile float i3 = -0x1.7a5c7cp-29f;
+        volatile float i4 = -0x1.19ff8p-47f;
+        volatile float i5 = -0x1.4a4082p-57f;
+        volatile float i6 = -0x1.38fc7cp-71f;
+        volatile float i7 = -0x1.18fdc4p-83f;
+        volatile float i8 = 0x1.f60b4p+0f;
+        volatile float i9 = -0x1.4526bcp+0f;
+        volatile float i10 = -0x1.ff8222p-24f;
+        volatile float i11 = -0x1.70a232p-29f;
+        volatile float i12 = -0x1.e07c74p-48f;
+        volatile float i13 = -0x1.9757dap-60f;
+        volatile float i14 = -0x1.fc2b7p-72f;
+        volatile float i15 = -0x1.cc84e6p-96f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 2";
+    }
+    {
+        volatile float i0 = 0x1.f60b4p+0f;
+        volatile float i1 = -0x1.4526bcp+0f;
+        volatile float i2 = -0x1.ff8222p-24f;
+        volatile float i3 = -0x1.70a232p-29f;
+        volatile float i4 = -0x1.e07c74p-48f;
+        volatile float i5 = -0x1.9757dap-60f;
+        volatile float i6 = -0x1.fc2b7p-72f;
+        volatile float i7 = -0x1.cc84e6p-96f;
+        volatile float i8 = -0x1.34eab6p-1f;
+        volatile float i9 = 0x1.eaa148p-1f;
+        volatile float i10 = -0x1.12e618p-27f;
+        volatile float i11 = -0x1.f95bc6p-25f;
+        volatile float i12 = -0x1.8fce8ap-59f;
+        volatile float i13 = -0x1.3f2664p-51f;
+        volatile float i14 = -0x1.4a472ep-95f;
+        volatile float i15 = -0x1.31fd0ap-75f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 3";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i2 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i3 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i4 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i5 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i6 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i7 = std::numeric_limits<float>::quiet_NaN();
+        volatile float i8 = 0x1.99d602p-3f;
+        volatile float i9 = 0x1.8d24a6p+2f;
+        volatile float i10 = -0x1.ff5c38p-27f;
+        volatile float i11 = -0x1.fd6224p-22f;
+        volatile float i12 = -0x1.52c4bcp-51f;
+        volatile float i13 = -0x1.67f81ap-47f;
+        volatile float i14 = -0x1.98bfdep-75f;
+        volatile float i15 = -0x1.443ffp-74f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 4";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = std::numeric_limits<float>::infinity();
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.f60b4p+0f;
+        volatile float i9 = -0x1.4526bcp+0f;
+        volatile float i10 = -0x1.ff8222p-24f;
+        volatile float i11 = -0x1.70a232p-29f;
+        volatile float i12 = -0x1.e07c74p-48f;
+        volatile float i13 = -0x1.9757dap-60f;
+        volatile float i14 = -0x1.fc2b7p-72f;
+        volatile float i15 = -0x1.cc84e6p-96f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 5";
+    }
+    {
+        volatile float i0 = std::numeric_limits<float>::infinity();
+        volatile float i1 = -0x1p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = -0x1.8p-29f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = -0x1.34eab6p-1f;
+        volatile float i9 = 0x1.eaa148p-1f;
+        volatile float i10 = -0x1.12e618p-27f;
+        volatile float i11 = -0x1.f95bc6p-25f;
+        volatile float i12 = -0x1.8fce8ap-59f;
+        volatile float i13 = -0x1.3f2664p-51f;
+        volatile float i14 = -0x1.4a472ep-95f;
+        volatile float i15 = -0x1.31fd0ap-75f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 6";
+    }
+    {
+        volatile float i0 = 0.0f;
+        volatile float i1 = 0.0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = std::numeric_limits<float>::infinity();
+        volatile float i9 = std::numeric_limits<float>::infinity();
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 7";
+    }
+    {
+        volatile float i0 = 0x1.fffffep+127f;
+        volatile float i1 = 0x1.fffffep+127f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.fffffep+127f;
+        volatile float i9 = 0x1.fffffep+127f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 8";
+    }
+    {
+        volatile float i0 = 0x1.99d602p-3f;
+        volatile float i1 = 0x1.8d24a6p+2f;
+        volatile float i2 = -0x1.ff5c38p-27f;
+        volatile float i3 = -0x1.fd6224p-22f;
+        volatile float i4 = -0x1.52c4bcp-51f;
+        volatile float i5 = -0x1.67f81ap-47f;
+        volatile float i6 = -0x1.98bfdep-75f;
+        volatile float i7 = -0x1.443ffp-74f;
+        volatile float i8 = 0x1.99d602p-3f;
+        volatile float i9 = 0x1.8d24a6p+2f;
+        volatile float i10 = -0x1.ff5c38p-27f;
+        volatile float i11 = -0x1.fd6224p-22f;
+        volatile float i12 = -0x1.52c4bcp-51f;
+        volatile float i13 = -0x1.67f81ap-47f;
+        volatile float i14 = -0x1.98bfdep-75f;
+        volatile float i15 = -0x1.443ffp-74f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 9";
+    }
+    {
+        volatile float i0 = 0x1.000002p+0f;
+        volatile float i1 = -0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.000002p+0f;
+        volatile float i9 = -0x1.000002p+0f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 10";
+    }
+    {
+        volatile float i0 = -0x1.000002p+0f;
+        volatile float i1 = 0x1.000002p+0f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.000002p+0f;
+        volatile float i9 = -0x1.000002p+0f;
+        volatile float i10 = 0.0f;
+        volatile float i11 = 0.0f;
+        volatile float i12 = 0.0f;
+        volatile float i13 = 0.0f;
+        volatile float i14 = 0.0f;
+        volatile float i15 = 0.0f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (float) case 11";
+    }
+    {
+        volatile float i0 = 0x1p+1f;
+        volatile float i1 = -0x1p-1f;
+        volatile float i2 = -0x1p-24f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = -0x1.8p-110f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.99d602p-3f;
+        volatile float i9 = 0x1.8d24a6p+2f;
+        volatile float i10 = -0x1.ff5c38p-27f;
+        volatile float i11 = -0x1.fd6224p-22f;
+        volatile float i12 = -0x1.52c4bcp-51f;
+        volatile float i13 = -0x1.67f81ap-47f;
+        volatile float i14 = -0x1.98bfdep-75f;
+        volatile float i15 = -0x1.443ffp-74f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float) case 12";
+    }
+    {
+        volatile float i0 = 0x1.cp-147f;
+        volatile float i1 = -0x1.8p-148f;
+        volatile float i2 = 0.0f;
+        volatile float i3 = 0.0f;
+        volatile float i4 = 0.0f;
+        volatile float i5 = 0.0f;
+        volatile float i6 = 0.0f;
+        volatile float i7 = 0.0f;
+        volatile float i8 = 0x1.f60b4p+0f;
+        volatile float i9 = -0x1.4526bcp+0f;
+        volatile float i10 = -0x1.ff8222p-24f;
+        volatile float i11 = -0x1.70a232p-29f;
+        volatile float i12 = -0x1.e07c74p-48f;
+        volatile float i13 = -0x1.9757dap-60f;
+        volatile float i14 = -0x1.fc2b7p-72f;
+        volatile float i15 = -0x1.cc84e6p-96f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (float) case 13";
+    }
+    {
+        volatile float i0 = -0x1.34eab6p-1f;
+        volatile float i1 = 0x1.eaa148p-1f;
+        volatile float i2 = -0x1.12e618p-27f;
+        volatile float i3 = -0x1.f95bc6p-25f;
+        volatile float i4 = -0x1.8fce8ap-59f;
+        volatile float i5 = -0x1.3f2664p-51f;
+        volatile float i6 = -0x1.4a472ep-95f;
+        volatile float i7 = -0x1.31fd0ap-75f;
+        volatile float i8 = 0x1.e065dep+2f;
+        volatile float i9 = -0x1.c73e22p-2f;
+        volatile float i10 = -0x1.ffe966p-22f;
+        volatile float i11 = -0x1.7a5c7cp-29f;
+        volatile float i12 = -0x1.19ff8p-47f;
+        volatile float i13 = -0x1.4a4082p-57f;
+        volatile float i14 = -0x1.38fc7cp-71f;
+        volatile float i15 = -0x1.18fdc4p-83f;
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(i0, i1), pair_make(i2, i3), pair_make(i4, i5), pair_make(i6, i7), pair_make(i8, i9), pair_make(i10, i11), pair_make(i12, i13), pair_make(i14, i15), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (float) case 14";
+    }
+    return nullptr;
+}
+
+inline const char* upward_rel_strict_less_4_float_literal() noexcept {
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.99d602p-3f, 0x1.8d24a6p+2f), pair_make(-0x1.ff5c38p-27f, -0x1.fd6224p-22f), pair_make(-0x1.52c4bcp-51f, -0x1.67f81ap-47f), pair_make(-0x1.98bfdep-75f, -0x1.443ffp-74f), pair_make(0x1.e065dep+2f, -0x1.c73e22p-2f), pair_make(-0x1.ffe966p-22f, -0x1.7a5c7cp-29f), pair_make(-0x1.19ff8p-47f, -0x1.4a4082p-57f), pair_make(-0x1.38fc7cp-71f, -0x1.18fdc4p-83f), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (float, literal operands) case 1";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.e065dep+2f, -0x1.c73e22p-2f), pair_make(-0x1.ffe966p-22f, -0x1.7a5c7cp-29f), pair_make(-0x1.19ff8p-47f, -0x1.4a4082p-57f), pair_make(-0x1.38fc7cp-71f, -0x1.18fdc4p-83f), pair_make(0x1.f60b4p+0f, -0x1.4526bcp+0f), pair_make(-0x1.ff8222p-24f, -0x1.70a232p-29f), pair_make(-0x1.e07c74p-48f, -0x1.9757dap-60f), pair_make(-0x1.fc2b7p-72f, -0x1.cc84e6p-96f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 2";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.f60b4p+0f, -0x1.4526bcp+0f), pair_make(-0x1.ff8222p-24f, -0x1.70a232p-29f), pair_make(-0x1.e07c74p-48f, -0x1.9757dap-60f), pair_make(-0x1.fc2b7p-72f, -0x1.cc84e6p-96f), pair_make(-0x1.34eab6p-1f, 0x1.eaa148p-1f), pair_make(-0x1.12e618p-27f, -0x1.f95bc6p-25f), pair_make(-0x1.8fce8ap-59f, -0x1.3f2664p-51f), pair_make(-0x1.4a472ep-95f, -0x1.31fd0ap-75f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 3";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()), pair_make(0x1.99d602p-3f, 0x1.8d24a6p+2f), pair_make(-0x1.ff5c38p-27f, -0x1.fd6224p-22f), pair_make(-0x1.52c4bcp-51f, -0x1.67f81ap-47f), pair_make(-0x1.98bfdep-75f, -0x1.443ffp-74f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 4";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.f60b4p+0f, -0x1.4526bcp+0f), pair_make(-0x1.ff8222p-24f, -0x1.70a232p-29f), pair_make(-0x1.e07c74p-48f, -0x1.9757dap-60f), pair_make(-0x1.fc2b7p-72f, -0x1.cc84e6p-96f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 5";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(std::numeric_limits<float>::infinity(), -0x1p+0f), pair_make(0.0f, -0x1.8p-29f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(-0x1.34eab6p-1f, 0x1.eaa148p-1f), pair_make(-0x1.12e618p-27f, -0x1.f95bc6p-25f), pair_make(-0x1.8fce8ap-59f, -0x1.3f2664p-51f), pair_make(-0x1.4a472ep-95f, -0x1.31fd0ap-75f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 6";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 7";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.fffffep+127f, 0x1.fffffep+127f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 8";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.99d602p-3f, 0x1.8d24a6p+2f), pair_make(-0x1.ff5c38p-27f, -0x1.fd6224p-22f), pair_make(-0x1.52c4bcp-51f, -0x1.67f81ap-47f), pair_make(-0x1.98bfdep-75f, -0x1.443ffp-74f), pair_make(0x1.99d602p-3f, 0x1.8d24a6p+2f), pair_make(-0x1.ff5c38p-27f, -0x1.fd6224p-22f), pair_make(-0x1.52c4bcp-51f, -0x1.67f81ap-47f), pair_make(-0x1.98bfdep-75f, -0x1.443ffp-74f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 9";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 10";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(-0x1.000002p+0f, 0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.000002p+0f, -0x1.000002p+0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (float, literal operands) case 11";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1p+1f, -0x1p-1f), pair_make(-0x1p-24f, 0.0f), pair_make(-0x1.8p-110f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.99d602p-3f, 0x1.8d24a6p+2f), pair_make(-0x1.ff5c38p-27f, -0x1.fd6224p-22f), pair_make(-0x1.52c4bcp-51f, -0x1.67f81ap-47f), pair_make(-0x1.98bfdep-75f, -0x1.443ffp-74f), o_m);
+        if (!same(o_m, false)) return "upward_rel_strict_less_4 (float, literal operands) case 12";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(0x1.cp-147f, -0x1.8p-148f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0.0f, 0.0f), pair_make(0x1.f60b4p+0f, -0x1.4526bcp+0f), pair_make(-0x1.ff8222p-24f, -0x1.70a232p-29f), pair_make(-0x1.e07c74p-48f, -0x1.9757dap-60f), pair_make(-0x1.fc2b7p-72f, -0x1.cc84e6p-96f), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (float, literal operands) case 13";
+    }
+    {
+        bool o_m;
+        upward_rel_strict_less_4(pair_make(-0x1.34eab6p-1f, 0x1.eaa148p-1f), pair_make(-0x1.12e618p-27f, -0x1.f95bc6p-25f), pair_make(-0x1.8fce8ap-59f, -0x1.3f2664p-51f), pair_make(-0x1.4a472ep-95f, -0x1.31fd0ap-75f), pair_make(0x1.e065dep+2f, -0x1.c73e22p-2f), pair_make(-0x1.ffe966p-22f, -0x1.7a5c7cp-29f), pair_make(-0x1.19ff8p-47f, -0x1.4a4082p-57f), pair_make(-0x1.38fc7cp-71f, -0x1.18fdc4p-83f), o_m);
+        if (!same(o_m, true)) return "upward_rel_strict_less_4 (float, literal operands) case 14";
+    }
+    return nullptr;
+}
+
 inline const char* upward_sqr_4_float() noexcept {
     {
         volatile float i0 = 0x1.2e8814p+0f;
@@ -43326,13 +49500,17 @@ inline const char* upward_from_interval_4_float_literal() noexcept {
 inline const char* run_volatile_4() noexcept {
     using check = const char* (*)() noexcept;
     static constexpr check checks[] = {
+        upward_abs_4_double,
         upward_add_4_double,
         upward_add_num_4_double,
         upward_bounds_4_double,
+        upward_common_4_double,
         upward_empty_4_double,
         upward_from_upward1_4_double,
         upward_from_upward2_4_double,
         upward_make_4_double,
+        upward_max_4_double,
+        upward_min_4_double,
         upward_mul_special_4_double,
         upward_mul_4_double,
         upward_mul_num_4_double,
@@ -43340,6 +49518,8 @@ inline const char* run_volatile_4() noexcept {
         upward_negative_4_double,
         upward_positive_4_double,
         upward_radius_4_double,
+        upward_rel_less_4_double,
+        upward_rel_strict_less_4_double,
         upward_sqr_4_double,
         upward_sub_4_double,
         upward_to_upward1_4_double,
@@ -43347,13 +49527,17 @@ inline const char* run_volatile_4() noexcept {
         upward_width_4_double,
         upward_zero_4_double,
         upward_from_interval_4_double,
+        upward_abs_4_float,
         upward_add_4_float,
         upward_add_num_4_float,
         upward_bounds_4_float,
+        upward_common_4_float,
         upward_empty_4_float,
         upward_from_upward1_4_float,
         upward_from_upward2_4_float,
         upward_make_4_float,
+        upward_max_4_float,
+        upward_min_4_float,
         upward_mul_special_4_float,
         upward_mul_4_float,
         upward_mul_num_4_float,
@@ -43361,6 +49545,8 @@ inline const char* run_volatile_4() noexcept {
         upward_negative_4_float,
         upward_positive_4_float,
         upward_radius_4_float,
+        upward_rel_less_4_float,
+        upward_rel_strict_less_4_float,
         upward_sqr_4_float,
         upward_sub_4_float,
         upward_to_upward1_4_float,
@@ -43377,13 +49563,17 @@ inline const char* run_volatile_4() noexcept {
 inline const char* run_literal_4() noexcept {
     using check = const char* (*)() noexcept;
     static constexpr check checks[] = {
+        upward_abs_4_double_literal,
         upward_add_4_double_literal,
         upward_add_num_4_double_literal,
         upward_bounds_4_double_literal,
+        upward_common_4_double_literal,
         upward_empty_4_double_literal,
         upward_from_upward1_4_double_literal,
         upward_from_upward2_4_double_literal,
         upward_make_4_double_literal,
+        upward_max_4_double_literal,
+        upward_min_4_double_literal,
         upward_mul_special_4_double_literal,
         upward_mul_4_double_literal,
         upward_mul_num_4_double_literal,
@@ -43391,6 +49581,8 @@ inline const char* run_literal_4() noexcept {
         upward_negative_4_double_literal,
         upward_positive_4_double_literal,
         upward_radius_4_double_literal,
+        upward_rel_less_4_double_literal,
+        upward_rel_strict_less_4_double_literal,
         upward_sqr_4_double_literal,
         upward_sub_4_double_literal,
         upward_to_upward1_4_double_literal,
@@ -43398,13 +49590,17 @@ inline const char* run_literal_4() noexcept {
         upward_width_4_double_literal,
         upward_zero_4_double_literal,
         upward_from_interval_4_double_literal,
+        upward_abs_4_float_literal,
         upward_add_4_float_literal,
         upward_add_num_4_float_literal,
         upward_bounds_4_float_literal,
+        upward_common_4_float_literal,
         upward_empty_4_float_literal,
         upward_from_upward1_4_float_literal,
         upward_from_upward2_4_float_literal,
         upward_make_4_float_literal,
+        upward_max_4_float_literal,
+        upward_min_4_float_literal,
         upward_mul_special_4_float_literal,
         upward_mul_4_float_literal,
         upward_mul_num_4_float_literal,
@@ -43412,6 +49608,8 @@ inline const char* run_literal_4() noexcept {
         upward_negative_4_float_literal,
         upward_positive_4_float_literal,
         upward_radius_4_float_literal,
+        upward_rel_less_4_float_literal,
+        upward_rel_strict_less_4_float_literal,
         upward_sqr_4_float_literal,
         upward_sub_4_float_literal,
         upward_to_upward1_4_float_literal,

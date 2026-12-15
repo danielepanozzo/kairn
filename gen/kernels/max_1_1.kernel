@@ -1,0 +1,26 @@
+# The larger of two one-limb numbers, IEEE 754's maximum (IEEE 754-2019, 9.6): a NaN when an operand
+# is a NaN, otherwise the larger operand (either one when they are equal). The selected operand
+# passes through guard before it is output (rule R3): its value is unchanged, but -0 may become +0.
+kernel:        max_1_1
+input:         a
+input:         b
+output:        t
+value:         max(a, b)
+ensures:       rounded t nearest
+min_precision: 1
+source:        a comparison and a selection (the listing of the exact operations)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeExactOne.v max_1_1_correct
+entry:         yes
+cone_exempt:   the output is selected from the guarded operands, after explicit tests of the order and of a NaN b, and guarded again (rule R3; and the output is then no selection, which the scalar printer would take for a fix-up, cpp.branch); rounded states what comes out for every operand
+
+l  = lt(a, b)
+v  = eq(b, b)
+n  = not(v)
+c  = or(l, n)
+w  = select(c, b, a)
+t  = guard(w)

@@ -39,6 +39,7 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <compare>
 #include <cstdint>
 #include <cstdio>
 #include <limits>
@@ -195,6 +196,41 @@ struct Checks {
     static_assert(kairn::abs_upper(-x) == 1 + 2 * u && kairn::to_up(E2(inf)) == inf && kairn::to_down(E2(-inf)) == -inf);
     static_assert(kairn::abs_upper(E2(-inf)) == inf && kairn::to_nearest(E2(nan)) != kairn::to_nearest(E2(nan)));
     static_assert(kairn::sign(x) == 1 && kairn::sign(-x) == -1 && kairn::sign(zero) == 0 && kairn::sign(E2(nan)) == 0);
+    static_assert(kairn::isnan(E2(nan)) && !kairn::isnan(x) && kairn::isinf(E2(-inf)) && !kairn::isinf(E2(nan)));
+    static_assert(kairn::signbit(-x) && !kairn::signbit(x) && kairn::signbit(E2(-inf)));
+    static_assert((x <=> y) < 0 && (y <=> x) > 0 && (x <=> x) == 0 && (x <=> E2(nan)) == std::partial_ordering::unordered);
+
+    // The exact operations: the roundings to an integer (constant evaluation leaves out the guard,
+    // the value is the same), IEEE 754's minimum and maximum. x = 1 + u/2; 5/2 + u is above the tie.
+    static constexpr E2 h = E2(T(2.5)) + E2(u), t = E2(T(2.5)), n = -h;
+    static_assert(kairn::floor(unverified(x)).limb[0] == 1 && kairn::ceil(unverified(x)).limb[0] == 2);
+    static_assert(kairn::trunc(unverified(n)).limb[0] == -2 && kairn::floor(unverified(n)).limb[0] == -3);
+    static_assert(kairn::round(unverified(t)).limb[0] == 3 && kairn::roundeven(unverified(t)).limb[0] == 2);
+    static_assert(kairn::roundeven(unverified(h)).limb[0] == 3 && kairn::round(unverified(-t)).limb[0] == -3);
+    // Constant expressions for finite operands: of an infinity or a NaN, some steps compute a NaN
+    // (inf - inf in Fast2Sum, or a - r), which compilers refuse in constant evaluation, as in the
+    // arithmetic of two limbs; floor of one limb happens to compute none.
+    static_assert(kairn::floor(unverified(E1(inf))).limb[0] == inf);
+    static_assert(kairn::min(unverified(x), y) == x && kairn::max(unverified(x), y) == y);
+    static_assert(kairn::isnan(kairn::min(unverified(x), E2(nan))) && kairn::isnan(kairn::max(unverified(E2(nan)), x)));
+    static_assert(kairn::floor(unverified(E1(T(-2.5)))).limb[0] == -3 && kairn::round(unverified(E1(T(2.5)))).limb[0] == 3);
+    static_assert(kairn::roundeven(unverified(E1(T(2.5)))).limb[0] == 2 && kairn::trunc(unverified(E1(T(-2.5)))).limb[0] == -2);
+    static_assert(kairn::ceil(unverified(E1(T(-2.5)))).limb[0] == -2 && kairn::min(unverified(E1(T(1))), E1(T(2))).limb[0] == 1);
+    static_assert(kairn::max(unverified(E1(T(1))), E1(T(2))).limb[0] == 2 && kairn::square(E1(T(3))).limb[0] == 9);
+    static_assert(kairn::isnan(kairn::max(unverified(E1(T(1))), E1(nan))) && (E1(T(1)) <=> E1(T(2))) < 0);
+    static_assert(std::numeric_limits<E2>::digits == 2 * std::numeric_limits<T>::digits);
+    static_assert(std::numeric_limits<E2>::max().limb[0] == std::numeric_limits<T>::max());
+#if !defined(_MSC_VER) || defined(__clang__)
+    static_assert(kairn::is_normalized(std::numeric_limits<E2>::max()) && kairn::isinf(std::numeric_limits<E2>::infinity()));
+#else
+    // MSVC, for float only: is_normalized tests the largest pair with x0 + x1 == x0, a sum whose
+    // exact value exceeds the largest finite number and rounds to it, which is no overflow in IEEE
+    // 754 and is one to MSVC's constant evaluation of a float sum (warning C4056, then C2131, as
+    // for the product p_top below); api.platform_macros tests it at run time with every compiler.
+    static_assert((sizeof(T) == sizeof(float) || kairn::is_normalized(std::numeric_limits<E2>::max())) &&
+                  kairn::isinf(std::numeric_limits<E2>::infinity()));
+#endif
+    static_assert(std::numeric_limits<E1>::max().limb[0] == std::numeric_limits<T>::max());
     // (1, u) is normalized (1 + u is a tie, and 1 is even); (1, 2u) is not.
     static_assert(kairn::is_normalized(E2::from_limbs_unchecked(std::array<T, 2>{T(1), u}.data())));
     static_assert(!kairn::is_normalized(E2::from_limbs_unchecked(std::array<T, 2>{T(1), 2 * u}.data())));
@@ -991,6 +1027,280 @@ struct Enclosure {
 template struct Enclosure<double>;
 template struct Enclosure<float>;
 
+// The functions, relations, tests and numbers of an interval of stage S1 (interval.hpp) that are
+// constexpr (all but sqr, and the width of two limbs, whose kernels have fused operations), against
+// values computed by hand: the empty set, the whole line, half-lines, points, intervals that
+// contain 0, the ties of the roundings to an integer, and -0 bounds (compared with ==, a zero of
+// either sign: the sign of a zero bound is not specified). The functions exist exactly when their
+// kernel is proved, on intervals of one T and K, and their marked forms always; the cancellative
+// difference has no form of two limbs, marked or not. s1_intervals_run_time checks the same
+// expressions on operands read through volatile objects, sqr and the width of two limbs, and the
+// cases that are not constant expressions.
+template <class X>
+concept can_abs_set = requires(X x) { kairn::abs(x); };
+template <class X, class Y>
+concept can_min_sets = requires(X x, Y y) { (kairn::min)(x, y); };
+template <class X>
+concept can_floor_set = requires(X x) { kairn::floor(x); };
+template <class X>
+concept can_sqr_set = requires(X x) { kairn::sqr(x); };
+template <class X, class Y>
+concept can_cancel_minus = requires(X x, Y y) { kairn::cancel_minus(x, y); };
+template <class X, class Y>
+concept can_cancel_plus = requires(X x, Y y) { kairn::cancel_plus(x, y); };
+template <class X, class Y>
+concept can_precede = requires(X x, Y y) { kairn::ieee1788::precedes(x, y); };
+template <class X>
+concept can_width = requires(X x) { x.width(); };
+template <class X>
+concept can_wid = requires(X x) { kairn::ieee1788::wid(x); };
+template <class X>
+concept can_singleton = requires(X x) { x.is_singleton(); };
+template <class T>
+struct S1Intervals {
+    using E2 = kairn::Expansion<T, 2>;
+    using I1 = kairn::Interval<T, 1>;
+    using I2 = kairn::Interval<T, 2>;
+    using L = std::numeric_limits<T>;
+    static constexpr T u = L::epsilon() / 2;
+    static constexpr T eta = L::denorm_min();
+    static constexpr T omega = (L::max)();
+    static constexpr T inf = L::infinity();
+    static constexpr T nz = -T(0);
+    // 2^p, above which the numbers of T are even integers, and 2^(p-1), above which they are
+    // integers.
+    static constexpr T big = T(1) / u, half_big = big / 2;
+    static constexpr bool is(const I1& x, T l, T h) { return x.lower().limb[0] == l && x.upper().limb[0] == h; }
+    static constexpr bool empty(const I1& x) { return is(x, inf, -inf); }
+    static constexpr bool whole(const I1& x) { return is(x, -inf, inf); }
+    static constexpr bool is(const I2& x, T l0, T l1, T h0, T h1) {
+        return x.lower().limb[0] == l0 && x.lower().limb[1] == l1 && x.upper().limb[0] == h0 && x.upper().limb[1] == h1;
+    }
+    static constexpr bool empty(const I2& x) { return is(x, inf, 0, -inf, 0); }
+    static constexpr bool whole(const I2& x) { return is(x, -inf, 0, inf, 0); }
+    static constexpr bool is(const E2& x, T x0, T x1) { return x.limb[0] == x0 && x.limb[1] == x1; }
+    static constexpr I1 e1 = I1::empty(), w1 = I1::whole();
+    static constexpr I2 e2 = I2::empty(), w2 = I2::whole();
+    // Numbers of two limbs: 1 + u/2, -1 - u/2, 1 - u/4, -1 - u/4, 2 + u; 2^p + 1/2, 2^p - 1/2 and
+    // their negations, ties of the roundings to the nearest integer beyond the precision of one limb.
+    static constexpr T l_x2[2] = {1, u / 2}, l_mx2[2] = {-1, -u / 2}, l_below[2] = {1, -u / 4};
+    static constexpr T l_mq[2] = {-1, -u / 4}, l_2u[2] = {2, u};
+    static constexpr T l_hp[2] = {big, T(0.5)}, l_hm[2] = {big, T(-0.5)}, l_mhp[2] = {-big, T(-0.5)},
+                       l_mhm[2] = {-big, T(0.5)};
+    static constexpr E2 x2 = E2::from_limbs(l_x2), mx2 = E2::from_limbs(l_mx2), below1 = E2::from_limbs(l_below);
+    static constexpr E2 mq = E2::from_limbs(l_mq), y2u = E2::from_limbs(l_2u);
+    static constexpr E2 hp = E2::from_limbs(l_hp), hm = E2::from_limbs(l_hm), mhp = E2::from_limbs(l_mhp),
+                        mhm = E2::from_limbs(l_mhm);
+
+    // The functions exist exactly when their kernel is proved, on intervals of one T and K; the
+    // marked forms always; no cancellative difference of two limbs.
+    static_assert(can_abs_set<I1> == bounds::interval_abs_1<T>::proved && can_abs_set<kairn::Unverified<I2>>);
+    static_assert(can_min_sets<I2, I2> == bounds::interval_min_2<T>::proved && can_min_sets<kairn::Unverified<I1>, I1>);
+    static_assert(!can_min_sets<I1, I2> && !can_min_sets<I1, T> && !can_min_sets<kairn::Unverified<I1>, I2>);
+    static_assert(can_floor_set<I2> == bounds::interval_floor_2<T>::proved && can_floor_set<kairn::Unverified<I1>>);
+    static_assert(can_sqr_set<I1> == bounds::interval_sqr_1<T>::proved && can_sqr_set<kairn::Unverified<I2>>);
+    static_assert(can_cancel_minus<I1, I1> == bounds::interval_cancel_minus_1<T>::proved);
+    static_assert(can_cancel_minus<kairn::Unverified<I1>, I1> && !can_cancel_minus<I2, I2> &&
+                  !can_cancel_minus<kairn::Unverified<I2>, I2> && !can_cancel_minus<I1, I2>);
+    static_assert(can_cancel_plus<I1, kairn::Unverified<I1>> && !can_cancel_plus<I2, I2>);
+    static_assert(can_precede<I1, I1> == bounds::interval_rel_precedes_1<T>::proved && !can_precede<I1, I2>);
+    static_assert(can_width<I2> == bounds::interval_width_2<T>::proved && can_wid<kairn::Unverified<I1>>);
+    static_assert(can_singleton<I1> == bounds::interval_singleton_1<T>::proved);
+
+    // abs: [mig, mag], 0 below when the interval contains 0.
+    static_assert(is(kairn::abs(I1(T(1), T(2))), 1, 2) && is(kairn::abs(I1(T(-3), T(-1))), 1, 3));
+    static_assert(is(kairn::abs(I1(T(-2), T(3))), 0, 3) && is(kairn::abs(I1(T(-3), T(2))), 0, 3));
+    static_assert(empty(kairn::abs(e1)) && is(kairn::abs(w1), 0, inf) && is(kairn::abs(I1(T(1), inf)), 1, inf));
+    static_assert(is(kairn::abs(I1(-inf, T(-1))), 1, inf) && is(kairn::abs(I1(-inf, T(2))), 0, inf));
+    static_assert(is(kairn::abs(I1(nz, nz)), 0, 0) && is(kairn::abs(I1(nz, T(1))), 0, 1) && is(kairn::abs(I1(T(-1), nz)), 0, 1));
+    static_assert(is(kairn::abs(I1(-omega, eta)), 0, omega) && is(kairn::abs(I1(-eta)), eta, eta));
+    static_assert(is(kairn::abs(unverified(I1(T(-2), T(-1)))), 1, 2) && is(kairn::ieee1788::abs(I1(T(-2), T(1))), 0, 2));
+    static_assert(is(kairn::abs(I2(mx2, E2(T(-0.5)))), 0.5, 0, 1, u / 2) && is(kairn::abs(I2(mx2, E2(T(2)))), 0, 0, 2, 0));
+    static_assert(is(kairn::abs(I2(E2(T(-3)), x2)), 0, 0, 3, 0) && is(kairn::abs(I2(mq, x2)), 0, 0, 1, u / 2));
+    static_assert(empty(kairn::abs(e2)) && is(kairn::abs(w2), 0, 0, inf, 0) && is(kairn::abs(I2(E2(-inf), mx2)), 1, u / 2, inf, 0));
+    static_assert(is(kairn::ieee1788::abs(unverified(I2(mx2, mq))), 1, u / 4, 1, u / 2));
+
+    // min and max: the minima (maxima) of the lower bounds and of the upper bounds.
+    static_assert(is((kairn::min)(I1(T(1), T(3)), I1(T(2), T(4))), 1, 3) && is((kairn::max)(I1(T(1), T(3)), I1(T(2), T(4))), 2, 4));
+    static_assert(is((kairn::min)(I1(T(1), T(5)), I1(T(2), T(3))), 1, 3) && is((kairn::max)(I1(T(1), T(5)), I1(T(2), T(3))), 2, 5));
+    static_assert(empty((kairn::min)(e1, I1(T(1), T(2)))) && empty((kairn::max)(I1(T(1), T(2)), e1)) && empty((kairn::min)(e1, e1)));
+    static_assert(empty((kairn::max)(w1, e1)) && whole((kairn::min)(w1, w1)) && whole((kairn::max)(w1, w1)));
+    static_assert(is((kairn::min)(w1, I1(T(1), T(2))), -inf, 2) && is((kairn::max)(w1, I1(T(1), T(2))), 1, inf));
+    static_assert(is((kairn::min)(I1(-inf, T(0)), I1(T(1), inf)), -inf, 0) && is((kairn::max)(I1(-inf, T(0)), I1(T(1), inf)), 1, inf));
+    static_assert(is((kairn::min)(I1(nz, T(1)), I1(T(0), T(2))), 0, 1) && is((kairn::max)(I1(T(-1), nz), I1(T(-2), T(0))), -1, 0));
+    static_assert(is((kairn::min)(I1(T(3)), I1(T(-1), T(4))), -1, 3) && is((kairn::max)(I1(T(3)), I1(T(-1), T(4))), 3, 4));
+    static_assert(is((kairn::min)(unverified(I1(T(1), T(2))), I1(T(0), T(3))), 0, 2));
+    static_assert(is((kairn::ieee1788::max)(I1(T(1), T(2)), unverified(I1(T(0), T(3)))), 1, 3));
+    static_assert(is((kairn::ieee1788::min)(I1(T(1), T(2)), I1(T(0), T(3))), 0, 2));
+    static_assert(is((kairn::min)(I2(x2, E2(T(3))), I2(T(1), T(2))), 1, 0, 2, 0) && is((kairn::max)(I2(x2, E2(T(3))), I2(T(1), T(2))), 1, u / 2, 3, 0));
+    static_assert(is((kairn::min)(I2(below1, x2), I2(T(1))), 1, -u / 4, 1, 0) && is((kairn::max)(I2(below1, x2), I2(T(1))), 1, 0, 1, u / 2));
+    static_assert(empty((kairn::min)(e2, I2(T(1), T(2)))) && is((kairn::max)(w2, I2(T(1), T(2))), 1, 0, inf, 0));
+    static_assert(is((kairn::max)(I2(E2(-inf), x2), unverified(I2(below1))), 1, -u / 4, 1, u / 2));
+
+    // The roundings to an integer: [F(l), F(h)], an infinite bound staying. A half, a tie, rounds
+    // to the even integer (roundeven) and away from zero (round); 2^(p-1) - 1/2 is the last tie of
+    // one limb.
+    static constexpr I1 a = I1(T(1.5), T(2.5)), na = I1(T(-2.5), T(-1.5)), z = I1(T(-0.5), T(0.5)), ties = I1(T(0.5), T(3.5));
+    static_assert(is(kairn::floor(a), 1, 2) && is(kairn::ceil(a), 2, 3) && is(kairn::trunc(a), 1, 2));
+    static_assert(is(kairn::round(a), 2, 3) && is(kairn::roundeven(a), 2, 2));
+    static_assert(is(kairn::floor(na), -3, -2) && is(kairn::ceil(na), -2, -1) && is(kairn::trunc(na), -2, -1));
+    static_assert(is(kairn::round(na), -3, -2) && is(kairn::roundeven(na), -2, -2));
+    static_assert(is(kairn::floor(z), -1, 0) && is(kairn::ceil(z), 0, 1) && is(kairn::trunc(z), 0, 0));
+    static_assert(is(kairn::round(z), -1, 1) && is(kairn::roundeven(z), 0, 0));
+    static_assert(is(kairn::round(ties), 1, 4) && is(kairn::roundeven(ties), 0, 4));
+    // On the special states, round (ties away from zero) of one limb, every rounding of two limbs,
+    // the width of one limb, the magnitude and the mignitude of the whole line, and the cancellative
+    // difference compute inf - inf or -inf + inf on the way, before the selects that return their
+    // results, which GCC and Clang refuse in constant evaluation: the empty set, the whole line and
+    // the half-lines are not constant expressions for them. s1_intervals_run_time checks them.
+    static_assert(empty(kairn::floor(e1)) && empty(kairn::ceil(e1)) && empty(kairn::trunc(e1)) && empty(kairn::roundeven(e1)));
+    static_assert(whole(kairn::floor(w1)) && whole(kairn::ceil(w1)) && whole(kairn::trunc(w1)) && whole(kairn::roundeven(w1)));
+    static_assert(is(kairn::floor(I1(-inf, T(1.5))), -inf, 1) && is(kairn::ceil(I1(T(1.5), inf)), 2, inf));
+    static_assert(is(kairn::trunc(I1(-inf, T(-1.5))), -inf, -1) && is(kairn::floor(I1(-omega, omega)), -omega, omega));
+    static_assert(is(kairn::roundeven(I1(-inf, T(2.5))), -inf, 2));
+    static_assert(is(kairn::floor(I1(eta)), 0, 0) && is(kairn::ceil(I1(eta)), 1, 1) && is(kairn::ceil(I1(-eta)), 0, 0));
+    static_assert(is(kairn::floor(I1(-eta)), -1, -1) && is(kairn::round(I1(eta)), 0, 0) && is(kairn::trunc(I1(-eta)), 0, 0));
+    static_assert(is(kairn::floor(I1(nz, nz)), 0, 0) && is(kairn::ceil(I1(T(-0.5), nz)), 0, 0) && is(kairn::roundeven(I1(nz, T(0.5))), 0, 0));
+    static_assert(is(kairn::roundeven(I1(half_big - T(0.5))), half_big, half_big) && is(kairn::round(I1(half_big - T(0.5))), half_big, half_big));
+    static_assert(is(kairn::floor(I1(half_big - T(0.5))), half_big - 1, half_big - 1) && is(kairn::roundeven(I1(half_big - T(1.5))), half_big - 2, half_big - 2));
+    static_assert(is(kairn::floor(I1(big, big)), big, big) && is(kairn::ceil(I1(-big, half_big + 1)), -big, half_big + 1));
+    static_assert(is(kairn::ieee1788::floor(unverified(a)), 1, 2) && is(kairn::ieee1788::ceil(a), 2, 3) && is(kairn::ieee1788::trunc(na), -2, -1));
+    static_assert(is(kairn::ieee1788::roundTiesToEven(ties), 0, 4) && is(kairn::ieee1788::roundTiesToAway(unverified(ties)), 1, 4));
+    static_assert(is(kairn::floor(unverified(z)), -1, 0) && is(kairn::round(unverified(na)), -3, -2));
+    // Two limbs: [2^p - 1/2, 2^p + 1/2] and its negation, whose bounds round in the second limb.
+    static_assert(is(kairn::floor(I2(hm, hp)), big - 1, 0, big, 0) && is(kairn::ceil(I2(hm, hp)), big, 0, big, 1));
+    static_assert(is(kairn::trunc(I2(hm, hp)), big - 1, 0, big, 0) && is(kairn::round(I2(hm, hp)), big, 0, big, 1));
+    static_assert(is(kairn::roundeven(I2(hm, hp)), big, 0, big, 0));
+    static_assert(is(kairn::floor(I2(mhp, mhm)), -big, -1, -big, 0) && is(kairn::ceil(I2(mhp, mhm)), -big, 0, -(big - 1), 0));
+    static_assert(is(kairn::trunc(I2(mhp, mhm)), -big, 0, -(big - 1), 0) && is(kairn::round(I2(mhp, mhm)), -big, -1, -big, 0));
+    static_assert(is(kairn::roundeven(I2(mhp, mhm)), -big, 0, -big, 0));
+    static_assert(is(kairn::floor(I2(below1, x2)), 0, 0, 1, 0) && is(kairn::ceil(I2(below1, x2)), 1, 0, 2, 0));
+    static_assert(is(kairn::trunc(I2(below1, x2)), 0, 0, 1, 0) && is(kairn::round(I2(below1, x2)), 1, 0, 1, 0));
+    static_assert(is(kairn::roundeven(I2(below1, x2)), 1, 0, 1, 0) && is(kairn::ceil(I2(mq, below1)), -1, 0, 1, 0));
+    static_assert(is(kairn::floor(I2(T(-0.5), T(0.5))), -1, 0, 0, 0) && is(kairn::round(I2(T(-0.5), T(0.5))), -1, 0, 1, 0));
+    static_assert(is(kairn::roundeven(I2(T(-0.5), T(0.5))), 0, 0, 0, 0) && is(kairn::trunc(I2(T(-0.5), T(0.5))), 0, 0, 0, 0));
+    static_assert(is(kairn::ieee1788::roundTiesToEven(unverified(I2(hm, hp))), big, 0, big, 0) && is(kairn::ieee1788::floor(I2(hm, hp)), big - 1, 0, big, 0));
+
+    // The width, RU(h - l) for one limb (the width of two limbs is not constexpr).
+    static_assert(I1(T(1), T(3)).width() == 2 && I1(T(3)).width() == 0 && I1(nz, T(0)).width() == 0 && I1(T(-1), T(2)).width() == 3);
+    static_assert(I1(T(1), T(1) + 2 * u).width() == 2 * u && I1(-u, T(1)).width() == 1 + 2 * u && I1(-eta, eta).width() == 2 * eta);
+    static_assert(kairn::ieee1788::wid(I1(T(1), T(3))) == 2 && kairn::ieee1788::wid(unverified(I1(-u, T(1)))) == 1 + 2 * u);
+
+    // The magnitude and the mignitude, exact; mig 0 when the interval contains 0.
+    static_assert(I1(T(-3), T(2)).magnitude().limb[0] == 3 && I1(T(-3), T(2)).mignitude().limb[0] == 0);
+    static_assert(I1(T(1), T(2)).magnitude().limb[0] == 2 && I1(T(1), T(2)).mignitude().limb[0] == 1);
+    static_assert(I1(T(-3), T(-1)).magnitude().limb[0] == 3 && I1(T(-3), T(-1)).mignitude().limb[0] == 1);
+    static_assert(I1(T(1), inf).magnitude().limb[0] == inf && I1(T(-2), inf).mignitude().limb[0] == 0);
+    static_assert(I1(T(1), inf).mignitude().limb[0] == 1 && I1(-inf, T(-2)).mignitude().limb[0] == 2 && I1(-inf, T(-2)).magnitude().limb[0] == inf);
+    static_assert(I1(nz, T(1)).mignitude().limb[0] == 0 && I1(nz, nz).magnitude().limb[0] == 0 && I1(T(-1), nz).magnitude().limb[0] == 1);
+    static_assert(kairn::ieee1788::mag(I1(-omega, eta)).limb[0] == omega && kairn::ieee1788::mig(unverified(I1(eta, T(1)))).limb[0] == eta);
+    static_assert(is(I2(mq, x2).magnitude(), 1, u / 2) && is(I2(mq, x2).mignitude(), 0, 0));
+    static_assert(is(I2(mx2, mq).magnitude(), 1, u / 2) && is(I2(mx2, mq).mignitude(), 1, u / 4));
+    static_assert(is(I2(x2, E2(T(2))).mignitude(), 1, u / 2) && is(I2(x2, E2(T(2))).magnitude(), 2, 0));
+    static_assert(is(I2(E2(-inf), mx2).mignitude(), 1, u / 2));
+    static_assert(is(kairn::ieee1788::mag(unverified(I2(mx2, x2))), 1, u / 2) && is(kairn::ieee1788::mig(I2(below1, y2u)), 1, -u / 4));
+
+    // isSingleton: the bounds equal (the second limb decides); isCommonInterval and is_finite: both
+    // bounds finite.
+    static_assert(I1(T(1)).is_singleton() && !I1(T(1), T(2)).is_singleton() && !e1.is_singleton() && !w1.is_singleton());
+    static_assert(I1(nz, T(0)).is_singleton() && I1(-omega).is_singleton() && !I1(T(1), inf).is_singleton() && !I1(-inf, T(1)).is_singleton());
+    static_assert(I2(x2).is_singleton() && !I2(E2(T(1)), x2).is_singleton() && !e2.is_singleton() && !w2.is_singleton());
+    static_assert(kairn::ieee1788::isSingleton(I1(eta)) && !kairn::ieee1788::isSingleton(unverified(I2(T(1), T(2)))));
+    static_assert(I1(T(1), T(2)).is_common() && I1(T(3)).is_common() && I1(-omega, omega).is_common() && I1(nz, nz).is_common());
+    static_assert(!e1.is_common() && !w1.is_common() && !I1(T(1), inf).is_common() && !I1(-inf, T(1)).is_common());
+    static_assert(I2(mx2, x2).is_common() && !I2(x2, E2(inf)).is_common() && !e2.is_common() && !w2.is_common());
+    static_assert(kairn::ieee1788::isCommonInterval(I1(T(1), T(2))) && I1(T(1), T(2)).is_finite() && !I2(E2(-inf), x2).is_finite());
+    static_assert(!kairn::ieee1788::isCommonInterval(unverified(I2(E2(-inf), x2))) && kairn::ieee1788::isCommonInterval(I2(x2)));
+
+    // The other tests and numbers under the standard's names.
+    static_assert(kairn::ieee1788::isEmpty(e1) && !kairn::ieee1788::isEmpty(w1) && kairn::ieee1788::isEmpty(e2));
+    static_assert(kairn::ieee1788::isEntire(w2) && !kairn::ieee1788::isEntire(I2(x2, E2(inf))) && !kairn::ieee1788::isEntire(e1));
+    static_assert(kairn::ieee1788::inf(I1(T(1), T(2))).limb[0] == 1 && kairn::ieee1788::sup(I2(x2, E2(T(3)))).limb[0] == 3);
+    static_assert(kairn::ieee1788::inf(e1).limb[0] == inf && kairn::ieee1788::sup(e1).limb[0] == -inf && is(kairn::ieee1788::inf(I2(x2)), 1, u / 2));
+    static_assert(kairn::ieee1788::isMember(T(1), I1(T(1), T(2))) && !kairn::ieee1788::isMember(T(3), I1(T(1), T(2))));
+    static_assert(kairn::ieee1788::isMember(x2, I2(T(1), T(2))) && !kairn::ieee1788::isMember(x2, I2(T(2), T(3))) && !kairn::ieee1788::isMember(x2, e2));
+    static_assert(kairn::ieee1788::mid(I1(T(1), T(3))).limb[0] == 2 && kairn::ieee1788::rad(I1(T(1), T(3))) == 1);
+
+    // The relations: less l_x <= l_y and h_x <= h_y; strictLess with <, or both bounds the same
+    // infinity; precedes h_x <= l_y, strictPrecedes h_x < l_y. Two empty sets are less and
+    // strictLess, an empty set and a nonempty one neither; the empty set precedes every set, and
+    // every set precedes it.
+    template <class X>
+    static constexpr bool less(const X& x, const X& y) { return kairn::ieee1788::less(x, y); }
+    template <class X>
+    static constexpr bool strict_less(const X& x, const X& y) { return kairn::ieee1788::strictLess(x, y); }
+    template <class X>
+    static constexpr bool precedes(const X& x, const X& y) { return kairn::ieee1788::precedes(x, y); }
+    template <class X>
+    static constexpr bool strict_precedes(const X& x, const X& y) { return kairn::ieee1788::strictPrecedes(x, y); }
+    static_assert(less(I1(T(1), T(2)), I1(T(1), T(2))) && less(I1(T(1), T(2)), I1(T(1), T(3))) && !less(I1(T(1), T(3)), I1(T(2))));
+    static_assert(less(e1, e1) && !less(e1, I1(T(1))) && !less(I1(T(1)), e1) && less(w1, w1));
+    static_assert(less(I1(-inf, T(1)), w1) && !less(w1, I1(-inf, T(1))) && less(I1(-inf, T(1)), I1(T(0), T(2))));
+    static_assert(less(I1(nz, T(1)), I1(T(0), T(1))) && less(I1(T(0), T(1)), I1(nz, T(1))));
+    static_assert(!strict_less(I1(T(1), T(2)), I1(T(1), T(3))) && strict_less(I1(T(1), T(2)), I1(T(2), T(3))));
+    static_assert(strict_less(e1, e1) && !strict_less(e1, I1(T(1))) && !strict_less(I1(T(1)), e1) && strict_less(w1, w1));
+    static_assert(strict_less(I1(-inf, T(1)), I1(-inf, T(2))) && !strict_less(I1(-inf, T(2)), I1(-inf, T(2))));
+    static_assert(strict_less(I1(T(1), inf), I1(T(2), inf)) && !strict_less(I1(nz, T(1)), I1(T(0), T(2))));
+    static_assert(precedes(I1(T(1), T(2)), I1(T(2), T(3))) && !precedes(I1(T(1), T(3)), I1(T(2), T(4))));
+    static_assert(precedes(e1, w1) && precedes(w1, e1) && precedes(e1, e1) && !precedes(w1, w1));
+    static_assert(precedes(I1(-inf, T(0)), I1(T(0), inf)) && precedes(I1(-inf, nz), I1(T(0), inf)) && precedes(I1(T(0)), I1(nz)));
+    static_assert(!strict_precedes(I1(T(1), T(2)), I1(T(2), T(3))) && strict_precedes(I1(T(1), T(2)), I1(T(3), T(4))));
+    static_assert(strict_precedes(e1, I1(T(1))) && strict_precedes(w1, e1) && !strict_precedes(w1, w1));
+    static_assert(!strict_precedes(I1(-inf, T(0)), I1(T(0), inf)) && strict_precedes(I1(-inf, -eta), I1(T(0), inf)) && !strict_precedes(I1(nz), I1(T(0))));
+    static_assert(kairn::ieee1788::less(unverified(I1(T(1), T(2))), I1(T(1), T(3))) && kairn::ieee1788::strictLess(I1(T(1), T(2)), unverified(I1(T(2), T(3)))));
+    static_assert(kairn::ieee1788::precedes(unverified(e1), w1) && !kairn::ieee1788::strictPrecedes(I1(T(1), T(2)), unverified(I1(T(2), T(3)))));
+    // Two limbs: the second limb decides.
+    static_assert(less(I2(T(1), T(2)), I2(x2, y2u)) && strict_less(I2(T(1), T(2)), I2(x2, y2u)));
+    static_assert(!less(I2(x2, y2u), I2(T(1), T(2))) && !strict_less(I2(x2, y2u), I2(T(1), T(2))));
+    static_assert(less(I2(T(1), T(2)), I2(E2(T(1)), y2u)) && !strict_less(I2(T(1), T(2)), I2(E2(T(1)), y2u)));
+    static_assert(precedes(I2(T(1), T(2)), I2(T(2), T(3))) && !strict_precedes(I2(T(1), T(2)), I2(T(2), T(3))));
+    static_assert(strict_precedes(I2(T(1), T(2)), I2(y2u, E2(T(3)))) && !precedes(I2(E2(T(1)), y2u), I2(T(2), T(3))));
+    static_assert(less(e2, e2) && !less(e2, I2(T(1))) && precedes(e2, I2(T(1))) && strict_precedes(I2(T(1)), e2));
+    static_assert(strict_less(w2, w2) && !precedes(w2, w2) && less(I2(E2(-inf), x2), I2(E2(-inf), y2u)));
+    static_assert(kairn::ieee1788::strictPrecedes(unverified(I2(T(1), T(2))), I2(y2u, E2(T(3)))));
+
+    // The cancellative difference of one limb: [RD(xl - yl), RU(xu - yu)] when wid(Y) <= wid(X)
+    // for bounded operands; the empty set for an empty X and an empty or bounded Y; the whole line
+    // otherwise. The cancellative sum: cancel_minus(X, -Y).
+    static_assert(is(kairn::cancel_minus(I1(T(1), T(5)), I1(T(1), T(2))), 0, 3) && is(kairn::cancel_minus(I1(T(1), T(2)), I1(T(0), T(1))), 1, 1));
+    static_assert(whole(kairn::cancel_minus(I1(T(1), T(2)), I1(T(1), T(5)))) && is(kairn::cancel_minus(I1(T(1), T(3)), I1(-u)), 1, 3 + 4 * u));
+    static_assert(is(kairn::cancel_minus(I1(nz, T(1)), I1(T(0), T(1))), 0, 0) && is(kairn::cancel_minus(I1(T(-1), T(1)), I1(nz, T(0))), -1, 1));
+    static_assert(is(kairn::cancel_minus(I1(T(-2), T(3)), I1(T(-1), T(1))), -1, 2));
+    static_assert(is(kairn::cancel_plus(I1(T(1), T(5)), I1(T(-2), T(-1))), 0, 3) && whole(kairn::cancel_plus(I1(T(1), T(2)), I1(T(-5), T(-1)))));
+    static_assert(is(kairn::cancel_minus(unverified(I1(T(1), T(5))), I1(T(1), T(2))), 0, 3) && is(kairn::cancel_plus(I1(T(1), T(5)), unverified(I1(T(-2), T(-1)))), 0, 3));
+    static_assert(is(kairn::ieee1788::cancelMinus(I1(T(1), T(5)), I1(T(1), T(2))), 0, 3) && is(kairn::ieee1788::cancelPlus(unverified(I1(T(1), T(5))), I1(T(-2), T(-1))), 0, 3));
+};
+
+template struct S1Intervals<double>;
+template struct S1Intervals<float>;
+
+// The functions of a set of stage S1 on a ball of one limb, through its interval: an operand itself
+// where the order is certain, the ball of the interval's result otherwise; the empty set from an
+// empty operand. sqr, whose interval kernels have fused operations, is not constexpr; neither is
+// anything of two limbs, whose conversions have fused operations.
+template <class X>
+concept ball_sqr_in_constant_evaluation = requires { typename std::integral_constant<bool, (kairn::sqr(X::whole()), true)>; };
+template <class T>
+struct S1Balls {
+    using B1 = kairn::Ball<T, 1>;
+    using E1 = kairn::Expansion<T, 1>;
+    static constexpr bool is(const B1& x, T c, T r) { return x.center().limb[0] == c && x.radius() == r; }
+    static_assert(is(kairn::abs(B1(E1(T(3)), T(1))), 3, 1) && is(kairn::abs(B1(E1(T(-3)), T(1))), 3, 1));
+    static_assert(is(kairn::abs(B1(E1(T(0.25)), T(1))), 0.625, 0.625) && kairn::abs(B1::empty()).is_empty());
+    static_assert(is((kairn::min)(B1(E1(T(1)), T(1)), B1(E1(T(4)), T(2))), 1, 1) &&
+                  is((kairn::max)(B1(E1(T(1)), T(1)), B1(E1(T(4)), T(2))), 4, 2));
+    static_assert(is((kairn::min)(B1(E1(T(2)), T(2)), B1(E1(T(2)), T(1))), 1.5, 1.5) &&
+                  (kairn::max)(B1(E1(T(1)), T(1)), B1::empty()).is_empty());
+    static_assert(is(kairn::floor(B1(E1(T(0.25)), T(1))), 0, 1) && is(kairn::ceil(B1(E1(T(3)), T(1))), 3, 1));
+    static_assert(is(kairn::trunc(B1(E1(T(-2)), T(0.5))), -1.5, 0.5) && is(kairn::round(B1(E1(T(-2)), T(0.5))), -2.5, 0.5));
+    static_assert(is(kairn::roundeven(B1(E1(T(-2)), T(0.5))), -2, 0));
+    static_assert(is(kairn::abs(unverified(B1(E1(T(-3)), T(1)))), 3, 1) && is(kairn::floor(unverified(B1(E1(T(0.25)), T(1)))), 0, 1));
+    static_assert(is((kairn::min)(unverified(B1(E1(T(1)), T(1))), B1(E1(T(4)), T(2))), 1, 1));
+    static_assert(!ball_sqr_in_constant_evaluation<B1>);
+};
+template struct S1Balls<double>;
+template struct S1Balls<float>;
+
 int failures = 0;
 
 // kairn::two_prod in the initialization of a variable of static storage duration that is not
@@ -1680,6 +1990,141 @@ void lengths_run_time() {
     }
 }
 
+// The functions, relations, tests and numbers of an interval of stage S1 at run time: the constexpr
+// ones on operands read through volatile objects give the values of constant evaluation; the
+// special states that are not constant expressions (the NaN of the empty set, overflow); and sqr
+// and the width of two limbs, which are not constexpr, against values computed by hand and the
+// claims' bounds.
+template <class T>
+void s1_intervals_run_time() {
+    using C = S1Intervals<T>;
+    using L = std::numeric_limits<T>;
+    using E2 = kairn::Expansion<T, 2>;
+    using I1 = kairn::Interval<T, 1>;
+    using I2 = kairn::Interval<T, 2>;
+    constexpr T u = C::u, eta = C::eta, omega = C::omega, inf = C::inf, big = C::big;
+    volatile T v_one = 1, v_two = 2, v_three = 3, v_half = 0.5, v_inf = inf, v_eta = eta, v_omega = omega, v_u = u,
+               v_zero = 0, v_big = big;
+    const T one = v_one, two = v_two, three = v_three, half = v_half, oo = v_inf, tiny = v_eta, om = v_omega,
+            uu = v_u, zero = v_zero, p2 = v_big;
+    const I1 e1 = I1(oo, -oo), w1 = I1(-oo, oo);
+    const I2 e2 = I2(E2(oo), E2(-oo)), w2 = I2(E2(-oo), E2(oo));
+    // The constexpr functions, the same values as in constant evaluation.
+    const I1 a(one + half, two + half), na(-two - half, -one - half), z(-half, half);
+    expect("floor at run time", C::is(kairn::floor(a), 1, 2) && C::is(kairn::floor(na), -3, -2) && C::is(kairn::floor(z), -1, 0));
+    expect("ceil at run time", C::is(kairn::ceil(a), 2, 3) && C::is(kairn::ceil(na), -2, -1) && C::is(kairn::ceil(z), 0, 1));
+    expect("trunc at run time", C::is(kairn::trunc(a), 1, 2) && C::is(kairn::trunc(na), -2, -1) && C::is(kairn::trunc(z), 0, 0));
+    expect("round at run time", C::is(kairn::round(a), 2, 3) && C::is(kairn::round(na), -3, -2) && C::is(kairn::round(z), -1, 1));
+    expect("roundeven at run time", C::is(kairn::roundeven(a), 2, 2) && C::is(kairn::roundeven(na), -2, -2) &&
+                                        C::is(kairn::roundeven(z), 0, 0));
+    expect("the roundings of the empty set and the whole line at run time",
+           C::empty(kairn::floor(e1)) && C::whole(kairn::ceil(w1)) && C::empty(kairn::round(e1)) && C::whole(kairn::round(w1)));
+    // The special states that are not constant expressions (S1Intervals says why).
+    expect("the roundings of two limbs of the empty set",
+           C::empty(kairn::floor(e2)) && C::empty(kairn::ceil(e2)) && C::empty(kairn::trunc(e2)) && C::empty(kairn::round(e2)) &&
+               C::empty(kairn::roundeven(e2)));
+    expect("the roundings of two limbs of the whole line",
+           C::whole(kairn::floor(w2)) && C::whole(kairn::ceil(w2)) && C::whole(kairn::trunc(w2)) && C::whole(kairn::round(w2)) &&
+               C::whole(kairn::roundeven(w2)));
+    expect("the roundings of half-lines", C::is(kairn::round(I1(-two - half, oo)), -3, inf) &&
+                                              C::is(kairn::floor(I2(E2(-oo), C::x2)), -inf, 0, 1, 0) &&
+                                              C::is(kairn::ceil(I2(C::x2, E2(oo))), 2, 0, inf, 0) &&
+                                              C::is(kairn::round(I2(E2(-oo), -(E2(p2) - half))), -inf, 0, -big, 0));
+    expect("the width of the whole line and of half-lines",
+           w1.width() == inf && I1(-oo, one).width() == inf && kairn::ieee1788::wid(I1(one, oo)) == inf);
+    expect("the magnitude and the mignitude of the whole line",
+           w1.magnitude().limb[0] == inf && w1.mignitude().limb[0] == 0 && C::is(w2.magnitude(), inf, 0) && C::is(w2.mignitude(), 0, 0));
+    expect("the cancellative difference of the special states",
+           C::empty(kairn::cancel_minus(e1, e1)) && C::whole(kairn::cancel_minus(e1, w1)) &&
+               C::whole(kairn::cancel_minus(w1, I1(one, two))) && C::whole(kairn::cancel_minus(w1, w1)) &&
+               C::whole(kairn::cancel_minus(I1(one, two), I1(one, oo))) && C::whole(kairn::cancel_minus(I1(-oo, two), I1(one))));
+    expect("the cancellative sum of the special states",
+           C::empty(kairn::cancel_plus(e1, I1(one))) && C::whole(kairn::cancel_plus(I1(one), e1)) &&
+               C::whole(kairn::ieee1788::cancelPlus(I1(one, two), I1(-oo, one))));
+    expect("the roundings at Omega", C::is(kairn::floor(I1(-om, om)), -omega, omega) && C::is(kairn::roundeven(I1(om)), omega, omega) &&
+                                         C::is(kairn::ceil(I2(E2(-om), E2(om))), -omega, 0, omega, 0));
+    const E2 hp = E2(p2) + half, hm = E2(p2) - half;
+    expect("the roundings of two limbs at run time",
+           C::is(kairn::floor(I2(hm, hp)), big - 1, 0, big, 0) && C::is(kairn::ceil(I2(hm, hp)), big, 0, big, 1) &&
+               C::is(kairn::trunc(I2(-hp, -hm)), -big, 0, -(big - 1), 0) && C::is(kairn::round(I2(hm, hp)), big, 0, big, 1) &&
+               C::is(kairn::roundeven(I2(hm, hp)), big, 0, big, 0));
+    expect("abs at run time", C::is(kairn::abs(I1(-two, three)), 0, 3) && C::is(kairn::abs(I1(-three, -one)), 1, 3) &&
+                                  C::empty(kairn::abs(e1)) && C::is(kairn::abs(w2), 0, 0, inf, 0));
+    expect("min and max at run time", C::is((kairn::min)(I1(one, three), I1(two, two + two)), 1, 3) &&
+                                          C::is((kairn::max)(I1(one, three), I1(two, two + two)), 2, 4) &&
+                                          C::empty((kairn::min)(e2, I2(one, two))) && C::is((kairn::max)(w1, I1(one, two)), 1, inf));
+    expect("the width at run time", I1(one, three).width() == 2 && I1(-uu, one).width() == 1 + 2 * u && I1(one, oo).width() == inf);
+    expect("magnitude and mignitude at run time", I1(-three, two).magnitude().limb[0] == 3 && I1(-three, two).mignitude().limb[0] == 0 &&
+                                                      I1(one, two).mignitude().limb[0] == 1 && C::is(I2(-three, -one).mignitude(), 1, 0));
+    expect("the tests at run time", I1(one).is_singleton() && !I1(one, two).is_singleton() && I2(three).is_singleton() &&
+                                        I1(one, two).is_common() && !I1(one, oo).is_finite() && !e2.is_common() && !w1.is_common());
+    expect("the relations at run time",
+           kairn::ieee1788::less(I1(one, two), I1(one, three)) && !kairn::ieee1788::strictLess(I1(one, two), I1(one, three)) &&
+               kairn::ieee1788::precedes(I1(one, two), I1(two, three)) && !kairn::ieee1788::strictPrecedes(I1(one, two), I1(two, three)) &&
+               kairn::ieee1788::strictLess(w2, w2) && !kairn::ieee1788::less(e2, I2(one)) && kairn::ieee1788::precedes(e1, w1));
+    expect("cancel_minus at run time", C::is(kairn::cancel_minus(I1(one, three + two), I1(one, two)), 0, 3) &&
+                                           C::is(kairn::cancel_minus(I1(one, three), I1(-uu)), 1, 3 + 4 * u) &&
+                                           C::whole(kairn::cancel_minus(I1(one, two), I1(one, three + two))) &&
+                                           C::empty(kairn::cancel_minus(e1, I1(one))) && C::whole(kairn::cancel_minus(I1(one), e1)));
+    expect("cancel_plus at run time", C::is(kairn::cancel_plus(I1(one, three + two), I1(-two, -one)), 0, 3));
+    // The marked forms give the same results.
+    expect("the marked forms at run time",
+           C::is(kairn::floor(unverified(a)), 1, 2) && C::is(kairn::abs(unverified(I1(-two, three))), 0, 3) &&
+               C::is((kairn::max)(I1(one, three), unverified(I1(two, two + two))), 2, 4) &&
+               kairn::ieee1788::wid(unverified(I1(-uu, one))) == 1 + 2 * u &&
+               C::is(kairn::cancel_minus(unverified(I1(one, three)), I1(-uu)), 1, 3 + 4 * u) &&
+               kairn::ieee1788::isSingleton(unverified(I1(one))) && !kairn::ieee1788::strictLess(unverified(I1(one, two)), I1(one, three)));
+
+    // The empty set: a NaN for the width, the magnitude and the mignitude, as wid, mag and mig in
+    // IEEE 1788 (the leading limb of two).
+    const T w_e = e1.width(), m_e = e1.magnitude().limb[0], g_e = e1.mignitude().limb[0];
+    const T w_e2 = e2.width(), m_e2 = e2.magnitude().limb[0], g_e2 = e2.mignitude().limb[0];
+    expect("the width, the magnitude and the mignitude of the empty set",
+           w_e != w_e && m_e != m_e && g_e != g_e && w_e2 != w_e2 && m_e2 != m_e2 && g_e2 != g_e2);
+    expect("wid, mag and mig of the empty set", kairn::ieee1788::wid(e1) != kairn::ieee1788::wid(e1) &&
+                                                    kairn::ieee1788::mag(e2).limb[0] != kairn::ieee1788::mag(e2).limb[0]);
+    // Overflow: the width beyond Omega is +inf; a cancellative difference with a bound beyond Omega
+    // rounds it to the infinity (RD(-2 Omega) = -inf).
+    expect("the width beyond Omega", I1(-om, om).width() == inf && kairn::ieee1788::wid(I1(-om, om)) == inf);
+    expect("the cancellative difference beyond Omega", C::is(kairn::cancel_minus(I1(-om, om), I1(om)), -inf, 0) &&
+                                                           C::is(kairn::cancel_plus(I1(-om, om), I1(-om)), -inf, 0));
+
+    // sqr, not constexpr. One limb: [mig^2, mag^2], RD and RU of the exact bounds where the products
+    // of the bounds are zero or at least 2^(2p-1) eta in magnitude; one step more otherwise.
+    expect("sqr of one limb", C::is(kairn::sqr(I1(two, three)), 4, 9) && C::is(kairn::sqr(I1(-three, -two)), 4, 9) &&
+                                  C::is(kairn::sqr(I1(-two, three)), 0, 9) && C::is(kairn::sqr(I1(-three, two)), 0, 9));
+    expect("sqr of the special states", C::empty(kairn::sqr(e1)) && C::is(kairn::sqr(w1), 0, inf) &&
+                                            C::is(kairn::sqr(I1(-oo, -one)), 1, inf) && C::is(kairn::sqr(I1(-two, oo)), 0, inf));
+    expect("sqr rounds outward", C::is(kairn::sqr(I1(one + 2 * uu)), 1 + 4 * u, 1 + 6 * u) &&
+                                     C::is(kairn::sqr(I1(-zero, zero)), 0, 0) && C::is(kairn::sqr(I1(om)), omega, inf));
+    const I1 s_eta = kairn::sqr(I1(tiny));
+    expect("sqr of eta: the bounds within one step of RD and RU",
+           s_eta.lower().limb[0] <= 0 && s_eta.lower().limb[0] >= -eta && s_eta.upper().limb[0] >= eta && s_eta.upper().limb[0] <= 2 * eta);
+    expect("sqr under the standard's name and marked", C::is(kairn::ieee1788::sqr(I1(-two, three)), 0, 9) &&
+                                                           C::is(kairn::sqr(unverified(I1(two, three))), 4, 9));
+    // Two limbs: an enclosure, each bound within A |v| + B of the exact one (A about 2^-100 for
+    // double, B a few smallest normal numbers): of exact squares, the leading limbs those of the
+    // squares; [0, 0] gives [0, 0].
+    const I2 s23 = kairn::sqr(I2(two, three)), s_mixed = kairn::sqr(I2(-two, three));
+    expect("sqr of two limbs encloses", s23.contains(I2(T(4), T(9))) && s_mixed.contains(I2(T(0), T(9))));
+    expect("sqr of two limbs, the leading limbs", s23.lower().limb[0] == 4 && s23.upper().limb[0] == 9 &&
+                                                      s_mixed.upper().limb[0] == 9 && s_mixed.lower().limb[0] >= -4 * L::min());
+    expect("sqr of two limbs of [0, 0]", C::is(kairn::sqr(I2(zero, zero)), 0, 0, 0, 0));
+    const I2 s_whole = kairn::sqr(w2), s_half = kairn::sqr(I2(E2(-oo), E2(-one)));
+    expect("sqr of two limbs, the special states", C::empty(kairn::sqr(e2)) && s_whole.upper().limb[0] == inf &&
+                                                       s_whole.contains(T(0)) && s_half.upper().limb[0] == inf &&
+                                                       s_half.contains(T(1)) && !s_half.contains(T(0.5)));
+    expect("sqr of two limbs under the standard's name and marked",
+           kairn::ieee1788::sqr(I2(two, three)).upper().limb[0] == 9 && kairn::sqr(unverified(I2(two, three))).lower().limb[0] == 4);
+    // The width of two limbs, not constexpr: at least the width W, and at most RU(W + A W + B).
+    const T w13 = I2(one, three).width(), w_tail = I2(C::below1, C::x2).width(), w_point = I2(C::x2).width();
+    expect("the width of two limbs", w13 >= 2 && w13 <= 2 + 4 * u && w_tail >= 3 * u / 4 && w_tail <= 3 * u / 4 * (1 + 4 * u));
+    expect("the width of two limbs of a point", w_point >= 0 && w_point <= 4 * L::min());
+    expect("the width of two limbs, unbounded and beyond Omega",
+           w2.width() == inf && I2(C::x2, E2(oo)).width() == inf && I2(E2(-om), E2(om)).width() == inf);
+    expect("wid of two limbs, marked", kairn::ieee1788::wid(unverified(I2(one, three))) == w13);
+}
+
 int main() {
     run_time<double>();
     run_time<float>();
@@ -1691,6 +2136,8 @@ int main() {
     intervals_run_time<float>();
     enclosure_run_time<double>();
     enclosure_run_time<float>();
+    s1_intervals_run_time<double>();
+    s1_intervals_run_time<float>();
     std::printf("%s\n", failures ? "FAILED" : "ok");
     return failures ? 1 : 0;
 }

@@ -47,6 +47,13 @@ MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES
 PREDEFINED             = KAIRN_FORCEINLINE= KAIRN_GEN_PUSH_WARNINGS= KAIRN_GEN_POP_WARNINGS=
 
+# The specializations of std::numeric_limits for Expansion<T, 1> and Expansion<T, 2>, at the end of
+# kairn/expansion.hpp, are in the scope of std: Doxygen finds it only with its own model of the
+# standard library. The functions named min and max are declared with the name in parentheses (so
+# that a function-like macro of either name cannot expand there) and a trailing return type, the
+# form Doxygen reads as a function.
+BUILTIN_STL_SUPPORT    = YES
+
 # Every public entity has a comment, and a warning fails the build.
 QUIET                  = YES
 WARNINGS               = YES

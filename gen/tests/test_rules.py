@@ -785,6 +785,59 @@ rw = select(e, g, const nan)
             'domain: extended\nieee_status: unverified\n'
         self.refused('a core is of the finite domain', extended_core, self.FULL, rule=rules.CLAIMS)
 
+    SQUARE = '''
+kernel:  sq
+input:   x = x0 x1
+output:  z = z0 z1
+value:   x*x
+requires: normalized x
+requires: format half
+ensures: error z R c=0 k=2 t=0
+min_precision: 2
+status:  unverified
+p  = prod(x0, x0)
+d  = prod(x1, const up(2))
+z0 = fma(x0, d, p)
+z1 = sub(z0, p)
+'''
+    SQUARE_FULL = '''
+kernel:  sqf
+input:   x = x0 x1
+output:  w = w0 w1
+value:   x*x
+requires: canonical x
+ensures: extends w core=sq lead=mul finite_when=abs_le(x*x,-1)
+min_precision: 2
+status:  unverified
+domain:  extended
+ieee_status: unverified
+cone_exempt: the fix-up selects
+(z0, z1) = sq(x0, x1)
+t  = prod(x0, x0)
+m  = abs(z0)
+f  = lt(m, const inf)
+r0 = times_inf(t)
+n  = eq(r0, r0)
+r1 = select(n, 0, r0)
+w0 = select(f, z0, r0)
+w1 = select(f, z1, r1)
+'''
+
+    def test_extends_a_square(self):
+        # One operand, value x*x, lead mul (sqr_2_full): accepted, and the core's format half is
+        # left out of the full kernel's requirements, since every IEEE format has it.
+        self.assertEqual(check(self.SQUARE, self.SQUARE_FULL), [])
+        for old, new, words in (
+                ('lead=mul', 'lead=add', 'or the leading limb of one operand twice'),
+                ('requires: canonical x\n', 'requires: canonical x\nrequires: format half\n',
+                 'the requirements are the core\'s with canonical for normalized')):
+            self.refused(words, self.SQUARE, self.SQUARE_FULL.replace(old, new), rule=rules.CLAIMS)
+        self.refused('or the leading limb of one operand twice', self.SQUARE.replace('x*x', 'x'),
+                     self.SQUARE_FULL.replace('x*x', 'x'), rule=rules.CLAIMS)
+        self.refused('a core that requires format half has a minimum precision of at least 2',
+                     self.SQUARE.replace('min_precision: 2', 'min_precision: 1'),
+                     self.SQUARE_FULL.replace('min_precision: 2', 'min_precision: 1'), rule=rules.CLAIMS)
+
     def test_statuses(self):
         self.refused('a kernel of the extended domain gives one of', self.CORE,
                      self.FULL.replace('ieee_status: unverified\n', ''), rule=rules.RULE_THEOREM)
@@ -1139,6 +1192,202 @@ class EnclosureClaims(unittest.TestCase):
                      IntervalClaims.IADD.replace('bounded_exactly', 'zero_factor'))
 
 
+class IntervalClaimsS1(unittest.TestCase):
+    """The claims of stage S1 (architecture.md, "Claims of the interval kernels of stage S1"): toy
+    kernels of each addition (a function of a set in encloses_interval, the relations of certain,
+    interval_number, interval_cancel) are accepted, parsed and printed, and each misuse is refused;
+    the round-up interval still refuses the new relations."""
+    TAIL = 'status:  unverified\ndomain:  extended\nieee_status: unverified\nentry:   yes\ncone_exempt: selects\n'
+    ONE = 'input:   stored xl\ninput:   stored xu\nrequires: interval xl xu\n'
+    TWO = ONE + 'input:   stored yl\ninput:   stored yu\nrequires: interval yl yu\n'
+    SELECT = 'ne = lt(xl, const inf)\nmi = neg(const inf)\nzl = select(ne, xl, const inf)\nzu = select(ne, xu, mi)\n'
+    FLOOR = ('kernel:  ifloor\n' + ONE + 'output:  zl\noutput:  zu\nrequires: format wide\n'
+             'ensures: encloses_interval zl zu floor(x) x=xl,xu tight=exact bounded_when=abs_le(floor(x),omega) '
+             'bounded_exactly\n' + TAIL + SELECT)
+    MIN = ('kernel:  imin\n' + TWO + 'output:  zl\noutput:  zu\n'
+           'ensures: encloses_interval zl zu min(x,y) x=xl,xu y=yl,yu tight=exact\n' + TAIL +
+           'a  = lt(yl, xl)\nl  = select(a, yl, xl)\nb  = lt(yu, xu)\nh  = select(b, yu, xu)\n'
+           'ne = lt(xl, const inf)\nmi = neg(const inf)\nzl = select(ne, l, const inf)\nzu = select(ne, h, mi)\n')
+    SQR = ('kernel:  isqr\n' + ONE + 'output:  zl\noutput:  zu\n'
+           'ensures: encloses_interval zl zu x*x x=xl,xu tight=rounded;steps=1;when=product_large '
+           'bounded_when=abs_le(x*x,omega) bounded_exactly\nmin_precision: 2\n' + TAIL +
+           'p  = prod(xl, xl)\nq  = prod(xu, xu)\nne = lt(xl, const inf)\nmi = neg(const inf)\n'
+           'zl = select(ne, p, const inf)\nzu = select(ne, q, mi)\n')
+    SINGLE = ('kernel:  ising\n' + ONE + 'output:  mask m\nensures: certain m singleton x x=xl,xu exact\n' + TAIL +
+              'm  = eq(xl, xu)\n')
+    LESS = ('kernel:  iless\n' + TWO + 'output:  mask m\nensures: certain m less x y x=xl,xu y=yl,yu exact\n' + TAIL +
+            'a  = le(xl, yl)\nb  = le(xu, yu)\nm  = and(a, b)\n')
+    MAG = ('kernel:  imag\n' + ONE + 'output:  m\nensures: interval_number m magnitude x=xl,xu tight=exact\n' + TAIL +
+           'a  = abs(xl)\nb  = abs(xu)\nc  = lt(a, b)\ng  = select(c, b, a)\ne  = add(xl, xu)\n'
+           'ne = lt(xl, const inf)\nm  = select(ne, g, e)\n')
+    WIDTH = ('kernel:  iwid\n' + ONE + 'output:  w\nensures: interval_number w width x=xl,xu tight=rounded\n'
+             'min_precision: 2\n' + TAIL + 'd  = sub(xu, xl)\ne  = add(xl, xu)\nne = lt(xl, const inf)\n'
+             'w  = select(ne, d, e)\n')
+    WIDTH2 = ('kernel:  iwid2\ninput:   xl = xl0 xl1\ninput:   xu = xu0 xu1\nrequires: interval xl xu\noutput:  w\n'
+              'ensures: interval_number w width x=xl,xu tight=outward;rel=u;abs=eta;finite=-2\n' + TAIL +
+              'd  = sub(xu0, xl0)\ne  = sub(xu1, xl1)\nf  = add(d, e)\ng  = add(xl0, xu0)\nne = lt(xl0, const inf)\n'
+              'w  = select(ne, f, g)\n')
+    CANCEL = ('kernel:  icancel\n' + TWO + 'output:  zl\noutput:  zu\n'
+              'ensures: interval_cancel zl zu x=xl,xu y=yl,yu tight=rounded\nmin_precision: 2\n' + TAIL +
+              'l  = sub(xl, yl)\nh  = sub(xu, yu)\nne = lt(xl, const inf)\nmi = neg(const inf)\n'
+              'zl = select(ne, l, const inf)\nzu = select(ne, h, mi)\n')
+    TOYS = (FLOOR, MIN, SQR, SINGLE, LESS, MAG, WIDTH, WIDTH2, CANCEL)
+
+    def refused(self, words, *texts):
+        errs = check(*texts)
+        self.assertTrue(any(words in str(e) for e in errs), f'nothing mentions {words!r} in:\n' +
+                        ('\n'.join(map(str, errs)) or 'accepted'))
+
+    def statement(self, text):
+        from kairn_gen import ieee
+        k = ir.parse_kernel(text, 't')
+        return '\n'.join(ieee.kernel_statements(k, {k.name: k})[0])
+
+    def test_accepted_and_parsed(self):
+        for text in self.TOYS:
+            self.assertEqual(check(text), [], text.split('\n')[0])
+            self.assertFalse(ir.parse_kernel(text, 't').real_model)
+        x = {'x': {'lower': 'xl', 'upper': 'xu'}}
+        self.assertEqual(ir.parse_kernel(self.FLOOR, 't').ensures[0]['set'], 'floor(x)')
+        self.assertEqual(ir.parse_kernel(self.LESS, 't').ensures, [
+            {'kind': 'certain', 'of': 'm', 'rel': 'less', 'args': ['x', 'y'],
+             'intervals': dict(x, y={'lower': 'yl', 'upper': 'yu'}), 'exact': True}])
+        self.assertEqual(ir.parse_kernel(self.SINGLE, 't').ensures[0]['args'], ['x'])
+        self.assertEqual(ir.parse_kernel(self.MAG, 't').ensures, [
+            {'kind': 'interval_number', 'of': 'm', 'function': 'magnitude', 'intervals': x,
+             'tight': {'kind': 'exact'}}])
+        self.assertEqual(ir.parse_kernel(self.WIDTH2, 't').ensures[0]['tight'],
+                         {'kind': 'outward', 'rel': 'u', 'abs': 'eta', 'finite': -2})
+        self.assertEqual(ir.parse_kernel(self.CANCEL, 't').ensures, [
+            {'kind': 'interval_cancel', 'lower': 'zl', 'upper': 'zu',
+             'intervals': dict(x, y={'lower': 'yl', 'upper': 'yu'}), 'tight': {'kind': 'rounded'}}])
+        # Every function of a name, and min and max of two.
+        for f in ('abs', 'floor', 'ceil', 'trunc', 'round_even', 'round_away'):
+            self.assertEqual(check(self.FLOOR.replace('floor(x)', f'{f}(x)')), [], f)
+        self.assertEqual(check(self.MIN.replace('min(x,y)', 'max(x,y)')), [])
+        # The square of a name with the outward tightness and zero_factor (bounds of two limbs).
+        two = ('kernel:  isqr2\ninput:   xl = xl0 xl1\ninput:   xu = xu0 xu1\nrequires: interval xl xu\n'
+               'output:  zl = zl0 zl1\noutput:  zu = zu0 zu1\n'
+               'ensures: encloses_interval zl zu x*x x=xl,xu tight=outward;rel=u;abs=eta '
+               'bounded_when=abs_le(x*x,-2) zero_factor\n' + self.TAIL +
+               'ne = lt(xl0, const inf)\nmi = neg(const inf)\nzl0 = select(ne, xl0, const inf)\n'
+               'zl1 = select(ne, xl1, 0)\nzu0 = select(ne, xu0, mi)\nzu1 = select(ne, xu1, 0)\n')
+        self.assertEqual(check(two), [])
+
+    def test_printed(self):
+        s = self.statement(self.FLOOR)
+        self.assertIn('  (2 * prec < emax)%Z ->\n', s)
+        self.assertIn('  (forall x : R, in_interval_1 xl xu x ->\n   in_interval_1 zl zu (IZR (Zfloor x))) /\\\n', s)
+        self.assertIn('   range_lower (range_1 (fun x : R => IZR (Zfloor x)) (in_interval_1 xl xu)) lo ->\n', s)
+        s = self.statement(self.MIN)
+        self.assertIn('   range_upper (range_2 (fun x y : R => Rmin x y) (in_interval_1 xl xu) (in_interval_1 yl yu)) hi ->\n',
+                      s)
+        s = self.statement(self.SQR)
+        self.assertIn('   range_lower (range_1 (fun x : R => x * x) (in_interval_1 xl xu)) lo ->\n', s)
+        # product_large of the four products of the bounds of x with themselves.
+        for a, b in (('xl', 'xl'), ('xl', 'xu'), ('xu', 'xl'), ('xu', 'xu')):
+            self.assertIn(f'(finite {a} /\\ finite {b} ->\n    val {a} * val {b} = 0 \\/', s)
+        self.assertTrue(self.statement(self.SINGLE).endswith(
+            '  (m = true <->\n    (exists z : R, forall w : R, in_interval_1 xl xu w <-> w = z)).'))
+        self.assertIn('    ((forall z : R, in_interval_1 xl xu z -> exists w : R, in_interval_1 yl yu w /\\ z <= w) /\\\n'
+                      '    (forall w : R, in_interval_1 yl yu w -> exists z : R, in_interval_1 xl xu z /\\ z <= w))',
+                      self.statement(self.LESS))
+        for rel, body in (('strict_less', 'z < w'), ('precedes', None), ('strict_precedes', None), ('common', None)):
+            text = self.LESS.replace(' less x y', f' {rel} x y')
+            if rel == 'common':
+                text = text.replace(' common x y x=xl,xu y=yl,yu', ' common x x=xl,xu') \
+                    .replace('requires: interval yl yu\n', '').replace('input:   stored yl\ninput:   stored yu\n', '') \
+                    .replace('a  = le(xl, yl)\nb  = le(xu, yu)\nm  = and(a, b)\n', 'mi = neg(const inf)\na  = lt(mi, xl)\nb  = lt(xu, const inf)\nm  = and(a, b)\n')
+            self.assertEqual(check(text), [], rel)
+            s = self.statement(text)
+            if rel == 'strict_less':
+                self.assertIn('exists w : R, in_interval_1 yl yu w /\\ z < w', s)
+            elif rel == 'common':
+                self.assertIn('    ((exists z : R, in_interval_1 xl xu z) /\\\n'
+                              '    (exists d : R, forall z : R, in_interval_1 xl xu z -> Rabs z <= d)))', s)
+            else:
+                op = '<=' if rel == 'precedes' else '<'
+                self.assertIn(f'    (forall z w : R, in_interval_1 xl xu z -> in_interval_1 yl yu w -> z {op} w))', s)
+        s = self.statement(self.MAG)
+        self.assertIn('  (interval_empty_1 xl xu -> nan m) /\\\n  (interval_nonempty_1 xl xu ->\n'
+                      '   forall v : xreal, range_upper (range_1 (fun t : R => Rabs t) (in_interval_1 xl xu)) v ->\n'
+                      '   xval m = v).', s)
+        s = self.statement(self.MAG.replace('magnitude', 'mignitude'))
+        self.assertIn('range_lower (range_1 (fun t : R => Rabs t) (in_interval_1 xl xu)) v', s)
+        s = self.statement(self.WIDTH)
+        self.assertIn('   forall v : xreal, range_upper (range_2 (fun s t : R => t - s) (in_interval_1 xl xu) '
+                      '(in_interval_1 xl xu)) v ->\n   xval w = xru prec emax v).', s)
+        s = self.statement(self.WIDTH2)
+        self.assertIn('   xle v (xval w) = true /\\\n   (forall W : R, v = XFin W -> W <= bpow radix2 (emax - 2) ->\n'
+                      '    finite w /\\ val w <= RU (ieee_emin prec emax) prec (W + u prec * W + eta (ieee_emin prec emax)))).',
+                      s)
+        s = self.statement(self.CANCEL)
+        body = 'forall b : R, in_interval_1 yl yu b -> in_interval_1 xl xu (t + b)'
+        for clause in ('  interval_1 zl zu /\\\n',
+                       '  (interval_empty_1 xl xu -> (interval_empty_1 yl yu \\/ interval_bounded_1 yl yu) -> '
+                       'interval_empty_1 zl zu) /\\\n',
+                       '  (interval_nonempty_1 xl xu -> interval_empty_1 yl yu -> xval zl = XInf true /\\ '
+                       'xval zu = XInf false) /\\\n',
+                       f'   ~ (exists t : R, {body}) ->\n',
+                       f'   (forall t : R, ({body}) -> in_interval_1 zl zu t) /\\\n',
+                       f'   range_lower (fun t : R => {body}) lo ->\n',
+                       '   xval zl = xrd prec emax lo /\\ xval zu = xru prec emax hi).'):
+            self.assertIn(clause, s)
+
+    def test_refused(self):
+        function = 'a function applies to names, and is the whole set'
+        for bad in ('abs(x)+y', 'floor(x+y)', 'floor(floor(x))', 'min(x,x)', 'x+min(x,y)', '-abs(x)'):
+            self.refused(function, self.MIN.replace('min(x,y)', bad))
+        self.refused("unexpected '('", self.MIN.replace('min(x,y)', 'sqrt(x)'))
+        self.refused('relation \'singleton\': it is lt, le, eq, member',
+                     self.SINGLE.replace('certain m singleton x', 'trit m n singleton x').replace('output:  mask m\n',
+                                                                                              'output:  mask m\noutput:  mask n\n')
+                     .replace('m  = eq(xl, xu)\n', 'm  = eq(xl, xu)\nn  = not(m)\n'))
+        self.refused('certain less: the arguments are two distinct sets',
+                     self.LESS.replace(' less x y x=xl,xu', ' less x x=xl,xu'))
+        self.refused('certain less: the arguments are two distinct sets', self.LESS.replace(' less x y', ' less x x'))
+        self.refused('the number is width, magnitude, mignitude', self.MAG.replace('magnitude', 'radius'))
+        self.refused('tight rounded is about an output of one limb',
+                     self.WIDTH.replace('output:  w\n', 'output:  w = w0 w1\n').replace('w  = select(ne, d, e)\n',
+                                                                                     'w0 = select(ne, d, e)\nw1 = copy(xl)\n'))
+        self.refused('tight rounded is the directed rounding', self.WIDTH.replace('tight=rounded', 'tight=rounded;steps=1'))
+        self.refused('tight outward is about the bounds of two limbs',
+                     self.WIDTH.replace('tight=rounded', 'tight=outward;rel=u;abs=eta;finite=0'))
+        self.refused('tight outward is a bound above',
+                     self.WIDTH2.replace(' width ', ' mignitude '))
+        self.refused('tight outward is outward;rel=EXPR;abs=EXPR;finite=E', self.WIDTH2.replace(';finite=-2', ''))
+        for bad in ('finite=1', 'finite=x', 'finite=-2;finite=-1'):
+            with self.assertRaises(ir.DescriptionError):
+                ir.parse_kernel(self.WIDTH2.replace('finite=-2', bad), 't')
+        with self.assertRaises(ir.DescriptionError):        # finite belongs to tight=outward
+            ir.parse_kernel(self.WIDTH.replace('tight=rounded', 'tight=rounded;finite=0'), 't')
+        self.refused('interval_number tight=none: a claim of the two-limb or four-limb round-up interval',
+                     self.MAG.replace('tight=exact', 'tight=none'))
+        self.refused('interval_number tight=...;when=: a claim of the two-limb or four-limb round-up interval',
+                     self.WIDTH2.replace(';finite=-2', ';when=bounded_when;finite=-2'))
+        self.refused('its operand is required to be an interval', self.MAG.replace('requires: interval xl xu\n', ''))
+        self.refused('not a claim of the finite domain',
+                     self.MAG.replace('domain:  extended\nieee_status: unverified\n', ''))
+        self.refused('interval_cancel: tight is rounded', self.CANCEL.replace('tight=rounded', 'tight=exact'))
+        self.refused('a bound belongs to two intervals', self.CANCEL.replace(' y=yl,yu ', ' y=xu,yu '))
+        self.refused('the bounds of the result and of the operands have one limb each',
+                     self.CANCEL.replace('output:  zl\noutput:  zu\n', 'output:  zl = zl0 zl1\noutput:  zu\n')
+                     .replace('zl = select(ne, l, const inf)\n', 'zl0 = select(ne, l, const inf)\nzl1 = copy(xl)\n'))
+        with self.assertRaises(ir.DescriptionError):        # two intervals and a tightness, always
+            ir.parse_kernel(self.CANCEL.replace(' y=yl,yu', ''), 't')
+
+    def test_the_round_up_interval_takes_the_new_relations(self):
+        # The round-up interval of one limb has kernels of the relations of stage S1 over its stored
+        # pairs (upward_singleton_1 ... upward_rel_strict_precedes_1): its certain takes every relation.
+        ks = common.kernels()
+        for name, rel in (('upward_singleton_1', 'singleton'), ('upward_common_1', 'common'),
+                          ('upward_rel_less_1', 'less'), ('upward_rel_strict_less_1', 'strict_less'),
+                          ('upward_rel_precedes_1', 'precedes'), ('upward_rel_strict_precedes_1', 'strict_precedes')):
+            k = ks.upward[name]
+            self.assertEqual(k.ensures[0]['rel'], rel)
+            self.assertEqual(rules.upward_claims(k, ks), [], name)
+
+
 def _output_of(kernel):
     """The reason of an input that is an output of another kernel (R3OfTheKernels)."""
     return (f'an output of {kernel}, called by the same function just before (rule R2: a kernel output is '
@@ -1281,6 +1530,9 @@ class R3OfTheKernels(unittest.TestCase):
     # And the steps of dot_1_entry and dot_2_entry, which guard every limb of both factors of their
     # fused operations (rule R3, the factors of a fused operation: architecture.md).
     FOLD_STEPS |= {'dot_entry_step_1', 'dot_entry_step_2'}
+    # And the steps of the sums of the magnitudes, sum_abs_1_entry and sum_abs_2_entry (S1), which
+    # guard the element before its magnitude (kairn::sum_abs calls them through the folds).
+    FOLD_STEPS |= {'sum_abs_entry_step_1', 'sum_abs_entry_step_2'}
     # And the steps of the maps that read what the program supplies (sub_1_1 reads stored arrays, and
     # so do axpy_step_2 and axpy_step_2_1, the steps of axpy_2 and axpy_2_1 on stored operands, which
     # axpy_entry_step_2 and axpy_entry_step_2_1 run after guarding every limb: rule R3, the factors of a
@@ -1320,13 +1572,15 @@ class R3OfTheKernels(unittest.TestCase):
         # of two limbs), entry kernels too, which the public headers call since the enclosure
         # interface was completed (test_every_kernel_the_public_headers_call_is_an_entry_kernel).
         wave_2 |= TheKernels.WAVE_2_B2
+        # And the interval kernels of stage S1, which the public headers call too (TheKernels.S1_INTERVALS).
+        wave_2 |= TheKernels.S1_INTERVALS
         # And the constructors of a ball and of an interval of two limbs that guard the limbs of the
         # numbers the program gives (ball_make_2_entry, interval_make_2_entry); ball_make_2 and
         # interval_make_2, which the headers call on limbs a kernel wrote, stay entry kernels: they
         # guard the radius, and take the bounds a kernel wrote as they are.
         self.assertEqual({n for n, k in ks.items() if k.entry},
                          self.CORES | self.BALL_CORES | self.full_entry() | self.WAVE_1 | self.FOLD_STEPS | wave_2 |
-                         TheKernels.CONSTRUCTOR_ENTRY)
+                         TheKernels.CONSTRUCTOR_ENTRY | TheKernels.EXACT | TheKernels.SQUARE_FULL)
 
     def test_every_kernel_the_public_headers_call_is_an_entry_kernel(self):
         ks = common.kernels()
@@ -1339,6 +1593,10 @@ class R3OfTheKernels(unittest.TestCase):
                 called |= set(re.findall(r'\bgen::(\w+)\(', text)) & set(ks)
                 for macro in re.findall(r'gen::NAME##(_\w+)\(', text):        # gen::NAME##_2_2(...)
                     called |= {n for n in ks if n.endswith(macro) and n[:-len(macro)] in ('lt', 'le', 'eq')}
+                # The functions of an interval of stage S1 printed by a macro of interval.hpp, which
+                # calls gen::interval_##KERNEL##_1(...) and gen::interval_##KERNEL##_2(...).
+                for kernel in re.findall(r'^KAIRN_DETAIL_INTERVAL_(?:UNARY|BINARY|RELATION)\(\w+, (\w+)', text, re.M):
+                    called |= {f'interval_{kernel}_{k}' for k in (1, 2)} & set(ks)
         # Of wave 1, the headers call every kernel but the two cores of the scalings; of wave 2,
         # every entry kernel (the interval kernels and the functions of a Ball of the enclosure
         # interface: WAVE_2_CALLED, and those of stage B2: WAVE_2_B2); of the folds' stage, the maps
@@ -1351,7 +1609,8 @@ class R3OfTheKernels(unittest.TestCase):
         exempt = set(self.NOT_ENTRY_BUT_CALLED)
         self.assertEqual(called - exempt, self.CORES | self.full_entry() | self.WAVE_1_CALLED |
                          self.WAVE_2_CALLED | TheKernels.WAVE_2_B2 | self.ARRAYS_CALLED |
-                         set(self.PACKED_ONE_LIMB_CALLED) | TheKernels.CONSTRUCTOR_ENTRY)
+                         set(self.PACKED_ONE_LIMB_CALLED) | TheKernels.CONSTRUCTOR_ENTRY | TheKernels.SQUARE_FULL |
+                         TheKernels.S1_INTERVALS)
         self.assertTrue(set(self.PACKED_ONE_LIMB_CALLED) <= self.FOLD_STEPS)
         self.assertTrue(all(ks[n].entry for n in called - exempt))
         self.assertFalse(any(ks[n].entry for n in exempt))
@@ -1409,6 +1668,8 @@ class R3OfTheKernels(unittest.TestCase):
         self.assertEqual(set(ks.folds), {'sum_1', 'sum_1_entry', 'sum_2', 'sum_2_entry', 'sum_fast_2', 'dot_1_entry',
                                          'sum_fast_2_entry', 'dot_1', 'dot_2', 'norm_upper_1', 'norm_upper_2',
                                          'conv_1', 'conv_2', 'conv_1_entry', 'dot_2_entry', 'conv_2_entry'} |
+                         # the sums of the magnitudes (S1)
+                         {'sum_abs_1_entry', 'sum_abs_2_entry'} |
                          MAPS |
                          {'bv_add_1', 'bv_add_2', 'bv_sub_1', 'bv_sub_2', 'bv_scale_1', 'bv_scale_2', 'bv_scale_2_entry',
                           'bv_make_1', 'bv_make_2', 'bv_make_2_entry', 'bv_neg_1', 'bv_neg_2', 'bv_mul_pow2_1',
@@ -1509,7 +1770,8 @@ class WellFormed(unittest.TestCase):
                      'a', 'wants a mask')
 
     def test_reserved_names(self):
-        for name in ('prec', 'rnd', 'double', 'and', 'linux'):
+        # by: a keyword of Rocq's tactics, which a value of interval_cancel_minus_1 had taken (stage S1).
+        for name in ('prec', 'rnd', 'double', 'and', 'linux', 'by'):
             self.refused(HEAD + f'{name} = add(a, b)\ns = add({name}, b)\nz = sub(s, a)\ne = sub(b, z)\n',
                          name, 'name the printers use')
 
@@ -1736,6 +1998,9 @@ class TheKernels(unittest.TestCase):
     FOLDS_FINITE |= {'dot_entry_step_1'}
     # And the step of dot_2_entry, dot_step_2 on its factors guarded (the same rule).
     FOLDS_FINITE |= {'dot_entry_step_2'}
+    # And the steps of the sums of the magnitudes (S1): add_1_1 and add_2_2 on the magnitude of the
+    # guarded element, proved in StepKernels.v.
+    FOLDS_FINITE |= {'sum_abs_entry_step_1', 'sum_abs_entry_step_2'}
     FOLDS_FINISH = {'fold_finish_1', 'fold_finish_2'}
     # The folds of maxima, norm_upper_k (stage B, part 2): the combination and the steps, of the
     # finite domain, and the finishes, with the IEEE-model statement only.
@@ -1795,6 +2060,17 @@ class TheKernels(unittest.TestCase):
     # The experimental kernels of four limbs (kairn/experimental/expansion4.hpp): finite cores with a
     # real-model statement, UNVERIFIED, which only the experimental header calls.
     EXPANSION4 = {'add_4_4', 'sub_4_4', 'mul_4_4', 'sqr_4'}
+    # The exact operations of numbers of one and two limbs (the first stage of the operations of a
+    # reference interval library, architecture.md, "Claims of the exact operations"): the roundings to
+    # an integer, the minimum and the maximum, entry kernels of the extended domain with the
+    # IEEE-model statement only; EXACT_PROVED those whose IEEE-model theorem is checked.
+    EXACT = {'floor_1', 'ceil_1', 'trunc_1', 'round_even_1', 'round_away_1', 'min_1_1', 'max_1_1',
+             'floor_2', 'ceil_2', 'trunc_2', 'round_even_2', 'round_away_2', 'min_2_2', 'max_2_2'}
+    EXACT_PROVED = EXACT
+    # The square of two limbs: its core sqr_2, of the finite domain with a real-model statement, and
+    # sqr_2_full, which extends it, an entry kernel that square(x) calls; both proved.
+    SQUARE = {'sqr_2', 'sqr_2_full'}
+    SQUARE_FULL = {'sqr_2_full'}
     # milestone2.md, "Interval kernels" and "One enclosure interface" (wave 2, first stage),
     # which were unverified until their proofs were about the generated text: the interval kernels of one
     # limb and the sum of two, with the IEEE-model statement only; mul_dir_1, of the extended domain
@@ -1832,6 +2108,13 @@ class TheKernels(unittest.TestCase):
     WAVE_2_B2_CONVERSIONS = {'interval_mid_rad_2', 'interval_to_ball_2', 'ball_to_interval_2', 'interval_split_2',
                              'ball_from_interval_1', 'ball_hull_2', 'ball_intersection_2'}
     WAVE_2_B2 = WAVE_2_B2_INTERVALS | WAVE_2_B2_BALLS | WAVE_2_B2_BALL_SETS | WAVE_2_B2_CONVERSIONS
+    # Stage S1, the IEEE-model statement only, entry kernels: the functions, the numbers, the tests and
+    # the relations of IEEE 1788 of an interval of one limb and of two, and the cancellative
+    # subtraction of one limb (none of two: no proved kernel decides its condition exactly).
+    S1_INTERVALS = {f'interval_{name}_{k}' for k in (1, 2) for name in (
+        'abs', 'min', 'max', 'floor', 'ceil', 'trunc', 'round_even', 'round_away', 'sqr', 'width', 'magnitude',
+        'mignitude', 'singleton', 'common', 'rel_less', 'rel_strict_less', 'rel_precedes',
+        'rel_strict_precedes')} | {'interval_cancel_minus_1'}
     WAVE_2 |= WAVE_2_B2
     # Of these, the kernels whose theorems are about the generated text and pass the audit: all
     # of the first stage. The interval kernels of one limb (IeeeInterval1.v), mul_dir_1 in both models
@@ -1863,11 +2146,14 @@ class TheKernels(unittest.TestCase):
         'ball_equal_2', 'interval_mid_rad_2', 'interval_split_2', 'ball_contains_point_2',
         'interval_to_ball_2', 'ball_hull_1', 'ball_intersection_1', 'ball_hull_2', 'ball_intersection_2'}
     WAVE_2_PROVED = (WAVE_2 - WAVE_2_B1 - WAVE_2_B2 - {'mul_ext_2_2'}) | WAVE_2_B1_PROVED | WAVE_2_B2_PROVED
+    # Stage S1's interval kernels, counted with wave 2's: all proved, in the IEEE model (IeeeIntervalS1*.v).
+    WAVE_2 |= S1_INTERVALS
+    WAVE_2_PROVED |= S1_INTERVALS
 
     def test_kernel_names_are_those_of_the_listings(self):
         ks = common.kernels()
         self.assertEqual(set(ks), self.MILESTONE1 | self.WAVE_1 | self.FOLDS | self.WAVE_2 | self.FACTOR_ENTRY |
-                         self.CONSTRUCTOR_ENTRY | self.EXPANSION4)
+                         self.CONSTRUCTOR_ENTRY | self.EXPANSION4 | self.EXACT | self.SQUARE)
         body = {name: [(st.dsts, st.op, tuple(map(str, st.args))) for st in k.body] for name, k in ks.items()}
         self.assertEqual(body['two_sum'], [
             (('s',), 'add', ('a', 'b')), (('bb',), 'sub', ('s', 'a')), (('t0',), 'sub', ('s', 'bb')),
@@ -1899,24 +2185,26 @@ class TheKernels(unittest.TestCase):
         # The guarded constructors of two limbs, proved by reduction to their cores (IeeeMakeEntry.v).
         self.assertEqual({name for name, k in ks.items() if k.status == 'proved'},
                          self.MILESTONE1 | self.WAVE_1 | (self.FOLDS - self.BV_UNVERIFIED) | self.WAVE_2_PROVED |
-                         self.FACTOR_ENTRY | self.CONSTRUCTOR_ENTRY)
+                         self.FACTOR_ENTRY | self.CONSTRUCTOR_ENTRY | self.EXACT_PROVED | self.SQUARE)
         # No other kernel is unverified but the experimental ones of four limbs: the kernels of wave 2
         # were, in both models, until their proofs were about the generated text, and so were those of
         # the accumulator and the radius kernels of BallVector (BvRadius.v).
         self.assertEqual({name for name, k in ks.items() if k.status == 'unverified'},
-                         (self.WAVE_2 - self.WAVE_2_PROVED) | self.BV_UNVERIFIED | self.EXPANSION4)
+                         (self.WAVE_2 - self.WAVE_2_PROVED) | self.BV_UNVERIFIED | self.EXPANSION4 |
+                         (self.EXACT - self.EXACT_PROVED))
         self.assertEqual({name: k.theorem for name, k in ks.items() if name in self.BALL_CORES},
                          {name: ('proofs/theories/Ball2.v', f'{name}_correct') for name in self.BALL_CORES})
         self.assertEqual(ks['add_2_1'].theorem, ('proofs/theories/Add21.v', 'add_2_1_correct'))
         wave_2_ieee_only = self.WAVE_2_INTERVALS | self.WAVE_2_BALLS | self.WAVE_2_B1 | {'mul_ext_2_2'} | self.WAVE_2_B2
+        wave_2_ieee_only |= self.S1_INTERVALS       # stage S1's interval kernels: the IEEE-model statement only
         self.assertEqual({name for name, k in ks.items() if not k.real_model},
                          self.NON_FINITE | self.WAVE_1_FULL | self.FOLDS_FINISH | self.NORM_FINISH | wave_2_ieee_only |
-                         self.FACTOR_ENTRY_IEEE_ONLY | self.CONSTRUCTOR_ENTRY)
+                         self.FACTOR_ENTRY_IEEE_ONLY | self.CONSTRUCTOR_ENTRY | self.EXACT | self.SQUARE_FULL)
         self.assertEqual({name for name, k in ks.items() if k.extended},
                          self.NON_FINITE | self.NO_FIX_UP | self.BALL_NEG | self.WAVE_1_EXTENDED | self.WAVE_1_FULL |
                          self.FOLDS_FINISH | self.NORM_FINISH | wave_2_ieee_only | {'mul_dir_1'} |
                          {'bv_center_2', 'bv_center_entry_2'} |
-                         self.FACTOR_ENTRY_EXTENDED | self.CONSTRUCTOR_ENTRY)
+                         self.FACTOR_ENTRY_EXTENDED | self.CONSTRUCTOR_ENTRY | self.EXACT | self.SQUARE_FULL)
         # (bv_center_2, the copy of the constructor of a BallVector, has both statements, as neg_2, and
         # so has bv_center_entry_2, the same copy on the guarded limbs.)
         self.assertEqual({name: k.ieee_status for name, k in ks.items() if k.extended},
@@ -1924,9 +2212,10 @@ class TheKernels(unittest.TestCase):
                                             | self.WAVE_1_EXTENDED | self.WAVE_1_FULL | self.FOLDS_FINISH
                                             | ((self.NORM_FINISH | {'bv_center_2', 'bv_center_entry_2'}) - self.BV_IEEE_UNVERIFIED)
                                             | (self.WAVE_2_PROVED - self.WAVE_2_CORES)
-                                            | self.FACTOR_ENTRY_EXTENDED | self.CONSTRUCTOR_ENTRY, 'proved'),
+                                            | self.FACTOR_ENTRY_EXTENDED | self.CONSTRUCTOR_ENTRY
+                                            | self.EXACT_PROVED | self.SQUARE_FULL, 'proved'),
                               **dict.fromkeys(((wave_2_ieee_only | {'mul_dir_1'}) - self.WAVE_2_PROVED)
-                                              | self.BV_IEEE_UNVERIFIED,
+                                              | self.BV_IEEE_UNVERIFIED | (self.EXACT - self.EXACT_PROVED),
                                               'unverified')))
         # Every kernel of the extended domain that is proved names its IEEE-model theorem, and no
         # other kernel does.
@@ -1935,12 +2224,12 @@ class TheKernels(unittest.TestCase):
                          | self.WAVE_1_FULL | self.FOLDS_FINISH
                          | ((self.NORM_FINISH | {'bv_center_2', 'bv_center_entry_2'}) - self.BV_IEEE_UNVERIFIED)
                          | (self.WAVE_2_PROVED - self.WAVE_2_CORES) | self.FACTOR_ENTRY_EXTENDED
-                         | self.CONSTRUCTOR_ENTRY)
+                         | self.CONSTRUCTOR_ENTRY | self.EXACT_PROVED | self.SQUARE_FULL)
         # The minimum precision of a full kernel is that of its core, and so is a full Ball kernel's
         # with a 2-limb center; with a one-limb center it is 2, from which the constants G and H
         # of the radius are below the overflow threshold (IeeeExtStatementsDraft.v). A
         # constructor's is 1.
-        for name in self.FULL | self.FULL_BALL | self.WAVE_1_FULL:
+        for name in self.FULL | self.FULL_BALL | self.WAVE_1_FULL | self.SQUARE_FULL:
             core = name[:-len('_full')]
             want = 2 if name.endswith('_1_full') and name.startswith('ball_') else ks[core].min_precision
             self.assertEqual(ks[name].min_precision, want, name)
@@ -1968,6 +2257,8 @@ class TheKernels(unittest.TestCase):
             'dot_step_1': 1, 'dot_entry_step_1': 1, 'dot_step_2': 4, 'dot_entry_step_2': 4, 'sum_entry_step_1': 1,
             'sum_entry_step_2': 3,
             'sum_fast_entry_step_2': 2, 'bound_sum_1': 1, 'bound_sum_2': 3, 'bound_dot_1': 1, 'bound_dot_2': 4,
+            # the sums of the magnitudes (S1): that of add_1_1 and add_2_2
+            'sum_abs_entry_step_1': 1, 'sum_abs_entry_step_2': 3,
             # the steps of the maps: that of the kernels they call (axpy_step_2_1: mul_2_1 and add_2_2)
             'sub_1_1': 1, 'add_entry_step_1': 1, 'sub_entry_step_1': 1, 'add_entry_step_2': 3,
             'sub_entry_step_2': 3, 'scale_step_1': 1, 'scale_step_2': 2, 'scale_entry_step_2': 2, 'bv_scale_step_2': 2, 'mul_pow2_step_1': 1,
@@ -1994,6 +2285,8 @@ class TheKernels(unittest.TestCase):
             # and the radius of the product of two BallVectors, from 2 (below, its constant hm is above
             # the largest number of formats of few exponents).
             'conv_radius': 2,
+            # S1: the square of two limbs, from 4 as mul_2_2.
+            'sqr_2': 4,
             # Wave 2 (as the proofs found them): mul_dir_1 from 2, the sums of two limbs from 3, the
             # products from 4.
             'mul_dir_1': 2, 'add_ball_2_2': 3, 'add_down_2_2': 3, 'add_up_2_2': 3, 'sub_down_2_2': 3,

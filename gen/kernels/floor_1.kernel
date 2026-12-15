@@ -1,0 +1,32 @@
+# The largest integer not above a one-limb a (IEEE 754's roundToIntegralTowardNegative, C's floor): a
+# building block of the integer roundings of two limbs and of the intervals. r is the integer nearest
+# a, as in round_even_1; floor(a) is r - 1 where r is above a and r otherwise, exact (|r| <= 2^(p-1)).
+# A larger |a| is an integer already, and an infinity and a NaN come out as they are. Exact.
+kernel:        floor_1
+input:         a
+output:        t
+value:         floor(a)
+ensures:       rounded t nearest
+min_precision: 2
+source:        the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where it rounded up (the listing of the exact operations)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeExactOne.v floor_1_correct
+entry:         yes
+cone_exempt:   the output is selected: the guarded a itself where |a| is at least 2^(p-1), infinite or a NaN, after an explicit test (sm); rounded states what comes out for every value
+
+g  = guard(a)
+m  = abs(g)
+sm = lt(m, const up(1/(2*u)))
+n  = lt(g, 0)
+nk = neg(const up(1/(2*u)))
+kp = select(n, nk, const up(1/(2*u)))
+s  = add(g, kp)
+r  = sub(s, kp)
+o  = lt(g, r)
+d  = select(o, const up(1), 0)
+v  = sub(r, d)
+t  = select(sm, v, g)

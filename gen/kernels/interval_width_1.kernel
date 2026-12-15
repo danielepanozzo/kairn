@@ -1,0 +1,23 @@
+# The width of an interval with one-limb bounds (IEEE 1788, wid): RU(xu - xl) by sub_up_1, +inf
+# for an unbounded interval and where the difference overflows, a NaN for the empty set (the sum
+# of its bounds +inf and -inf). The tightest one-limb upper bound of the width.
+kernel:        interval_width_1
+input:         stored xl
+input:         stored xu
+output:        w
+requires:      interval xl xu
+ensures:       interval_number w width x=xl,xu tight=rounded
+min_precision: 2
+source:        the directed difference of the bounds (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1SqrWidth.v interval_width_1_correct
+entry:         yes
+cone_exempt:   the number is selected after explicit tests, and the empty set gives the sum of its two bounds, +inf and -inf, a NaN; interval_number states what comes out
+
+d  = sub_up_1(xu, xl)
+e  = add(xl, xu)
+ne = lt(xl, const inf)
+w  = select(ne, d, e)

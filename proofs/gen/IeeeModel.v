@@ -150,6 +150,9 @@ Definition up_bound_sum_2_0 : float := const_of (Model.up_bound_sum_2_0 (3 - ema
 (* up((1+u)^2*(unit(add_2_2)+eta)), as a number of the format. *)
 Definition up_bound_sum_2_1 : float := const_of (Model.up_bound_sum_2_1 (3 - emax - prec) prec).
 
+(* up(1/(2*u)), as a number of the format. *)
+Definition up_ceil_1_0 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (1 / (2 * bpow radix2 (- prec)))).
+
 (* up(4*(1+u)^8*eta+eta/(2*u)), as a number of the format. *)
 Definition up_conv_radius_0 : float := const_of (Model.up_conv_radius_0 (3 - emax - prec) prec).
 
@@ -913,6 +916,22 @@ Definition bv_scale_radius_entry_2 (m rx a : float) : float :=
   let rz := bv_scale_radius_2 m rx ga in
   rz.
 
+(* ceil_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 up where it rounded down (the listing of the exact operations). *)
+Definition ceil_1 (a : float) : float :=
+  let g := guard a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let o := lt r g in
+  let d := if o then up_bound_dot_1_6 else pzero in
+  let v := add r d in
+  let t := if sm then v else g in
+  t.
+
 (* conv_radius: the radius of the product of polynomials of BallVector (milestone2.md, conv_radius). *)
 Definition conv_radius (ma mb rx ry m g t : float) : float :=
   let p := prod rx ry in
@@ -944,6 +963,39 @@ Definition fast_two_sum_entry (a b : float) : float * float :=
   let '(s, e) := fast_two_sum ga gb in
   (s, e).
 
+(* floor_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where it rounded up (the listing of the exact operations). *)
+Definition floor_1 (a : float) : float :=
+  let g := guard a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let o := lt g r in
+  let d := if o then up_bound_dot_1_6 else pzero in
+  let v := sub r d in
+  let t := if sm then v else g in
+  t.
+
+(* interval_abs_1: the magnitudes of the bounds compared and selected (stage S1 listing). *)
+Definition interval_abs_1 (xl xu : float) : float * float :=
+  let a := abs xl in
+  let b := abs xu in
+  let c := lt a b in
+  let g := if c then b else a in
+  let p := lt pzero xl in
+  let n := lt xu pzero in
+  let w := neg xu in
+  let q := if n then w else pzero in
+  let s := if p then xl else q in
+  let ne := lt xl pinf in
+  let mi := neg pinf in
+  let zl := if ne then s else pinf in
+  let zu := if ne then g else mi in
+  (zl, zu).
+
 (* interval_add_1: directed sums of the bounds (Milestone 2 listing). *)
 Definition interval_add_1 (xl xu yl yu : float) : float * float :=
   let l := add_down_1 xl yl in
@@ -955,6 +1007,66 @@ Definition interval_add_1 (xl xu yl yu : float) : float * float :=
   let zl := if ne then l else pinf in
   let zu := if ne then h else mi in
   (zl, zu).
+
+(* interval_cancel_minus_1: the inner difference of Markov (1995), its condition decided with error-free sums, Fast2Sum of ordered operands (stage S1 listing). *)
+Definition interval_cancel_minus_1 (xl xu yl yu : float) : float * float :=
+  let l := sub_down_1 xl yl in
+  let h := sub_up_1 xu yu in
+  let nxl := neg xl in
+  let nyl := neg yl in
+  let nyu := neg yu in
+  let '(c0, c1) := two_sum_ord xu nxl in
+  let '(d0, d1) := two_sum_ord yu nyl in
+  let '(a0, a1) := two_sum_ord xl nyl in
+  let '(b0, b1) := two_sum_ord xu nyu in
+  let fc := lt c0 pinf in
+  let fd := lt d0 pinf in
+  let k1 := le_2_2 d0 d1 c0 c1 in
+  let k2 := le_2_2 a0 a1 b0 b1 in
+  let t1 := andb fd k1 in
+  let t2 := orb fd k2 in
+  let u1 := andb fc t1 in
+  let nc := negb fc in
+  let u2 := andb nc t2 in
+  let ok := orb u1 u2 in
+  let axl := abs xl in
+  let axu := abs xu in
+  let ayl := abs yl in
+  let ayu := abs yu in
+  let bxl := lt axl pinf in
+  let bxu := lt axu pinf in
+  let byl := lt ayl pinf in
+  let byu := lt ayu pinf in
+  let fx := andb bxl bxu in
+  let fy := andb byl byu in
+  let bb := andb fx fy in
+  let df := andb bb ok in
+  let mi := neg pinf in
+  let ex := eq xl pinf in
+  let oyl := lt mi yl in
+  let oyu := lt yu pinf in
+  let oy := andb oyl oyu in
+  let em := andb ex oy in
+  let el := if em then pinf else mi in
+  let eu := if em then mi else pinf in
+  let zl := if df then l else el in
+  let zu := if df then h else eu in
+  (zl, zu).
+
+(* interval_ceil_1: ceil_1 on each bound (stage S1 listing). *)
+Definition interval_ceil_1 (xl xu : float) : float * float :=
+  let zl := ceil_1 xl in
+  let zu := ceil_1 xu in
+  (zl, zu).
+
+(* interval_common_1: the bounds tested for finiteness (stage S1 listing). *)
+Definition interval_common_1 (xl xu : float) : bool :=
+  let a := abs xl in
+  let b := abs xu in
+  let fa := lt a pinf in
+  let fb := lt b pinf in
+  let m := andb fa fb in
+  m.
 
 (* interval_contains_1: the bounds compared with the point, and a test that the point is finite (Milestone 2 listing). *)
 Definition interval_contains_1 (xl xu t : float) : bool :=
@@ -995,6 +1107,12 @@ Definition interval_equal_1 (xl xu yl yu : float) : bool * bool :=
   let no := andb dd ne in
   (yes, no).
 
+(* interval_floor_1: floor_1 on each bound (stage S1 listing). *)
+Definition interval_floor_1 (xl xu : float) : float * float :=
+  let zl := floor_1 xl in
+  let zu := floor_1 xu in
+  (zl, zu).
+
 (* interval_intersection_1: the larger lower bound and the smaller upper bound, the empty set if they cross (Milestone 2 listing). *)
 Definition interval_intersection_1 (xl xu yl yu : float) : float * float :=
   let ml := lt xl yl in
@@ -1029,6 +1147,17 @@ Definition interval_less_equal_1 (xl xu yl yu : float) : bool * bool :=
   let no := andb c ne in
   (yes, no).
 
+(* interval_magnitude_1: the magnitudes of the bounds compared and selected (stage S1 listing). *)
+Definition interval_magnitude_1 (xl xu : float) : float :=
+  let a := abs xl in
+  let b := abs xu in
+  let c := lt a b in
+  let g := if c then b else a in
+  let e := add xl xu in
+  let ne := lt xl pinf in
+  let m := if ne then g else e in
+  m.
+
 (* interval_make_1: constructor of an interval (Milestone 2 listing; equal infinities the whole line, 2026-11-20). *)
 Definition interval_make_1 (lo hi : float) : float * float :=
   let gl := guard lo in
@@ -1044,6 +1173,46 @@ Definition interval_make_1 (lo hi : float) : float * float :=
   let eu := if rv then mi else pinf in
   let zl := if v then gl else el in
   let zu := if v then gu else eu in
+  (zl, zu).
+
+(* interval_max_1: the bounds compared and selected (stage S1 listing). *)
+Definition interval_max_1 (xl xu yl yu : float) : float * float :=
+  let a := lt xl yl in
+  let l := if a then yl else xl in
+  let b := lt xu yu in
+  let h := if b then yu else xu in
+  let nx := lt xl pinf in
+  let ny := lt yl pinf in
+  let ne := andb nx ny in
+  let mi := neg pinf in
+  let zl := if ne then l else pinf in
+  let zu := if ne then h else mi in
+  (zl, zu).
+
+(* interval_mignitude_1: the bounds compared with zero and selected (stage S1 listing). *)
+Definition interval_mignitude_1 (xl xu : float) : float :=
+  let p := lt pzero xl in
+  let n := lt xu pzero in
+  let w := neg xu in
+  let q := if n then w else pzero in
+  let s := if p then xl else q in
+  let e := add xl xu in
+  let ne := lt xl pinf in
+  let m := if ne then s else e in
+  m.
+
+(* interval_min_1: the bounds compared and selected (stage S1 listing). *)
+Definition interval_min_1 (xl xu yl yu : float) : float * float :=
+  let a := lt yl xl in
+  let l := if a then yl else xl in
+  let b := lt yu xu in
+  let h := if b then yu else xu in
+  let nx := lt xl pinf in
+  let ny := lt yl pinf in
+  let ne := andb nx ny in
+  let mi := neg pinf in
+  let zl := if ne then l else pinf in
+  let zu := if ne then h else mi in
   (zl, zu).
 
 (* two_prod: TwoProd with an FMA (folklore; see JMP17). *)
@@ -1157,6 +1326,101 @@ Definition interval_rel_interior_1 (xl xu yl yu : float) : bool :=
   let m := orb ex lu in
   m.
 
+(* interval_rel_less_1: the bounds compared (stage S1 listing). *)
+Definition interval_rel_less_1 (xl xu yl yu : float) : bool :=
+  let a := le xl yl in
+  let b := le xu yu in
+  let m := andb a b in
+  m.
+
+(* interval_rel_precedes_1: the bounds compared (stage S1 listing). *)
+Definition interval_rel_precedes_1 (xl xu yl yu : float) : bool :=
+  let m := le xu yl in
+  m.
+
+(* interval_rel_strict_less_1: the bounds compared, and tests of emptiness (stage S1 listing). *)
+Definition interval_rel_strict_less_1 (xl xu yl yu : float) : bool :=
+  let mi := neg pinf in
+  let la := lt xl yl in
+  let lb := eq xl mi in
+  let lc := eq yl mi in
+  let ld := andb lb lc in
+  let lo := orb la ld in
+  let ua := lt xu yu in
+  let ub := eq xu pinf in
+  let uc := eq yu pinf in
+  let ud := andb ub uc in
+  let hi := orb ua ud in
+  let lu := andb lo hi in
+  let ex := eq xl pinf in
+  let ey := eq yl pinf in
+  let ee := andb ex ey in
+  let m := orb ee lu in
+  m.
+
+(* interval_rel_strict_precedes_1: the bounds compared, and tests of emptiness (stage S1 listing). *)
+Definition interval_rel_strict_precedes_1 (xl xu yl yu : float) : bool :=
+  let a := lt xu yl in
+  let ex := eq xl pinf in
+  let ey := eq yl pinf in
+  let e := orb ex ey in
+  let m := orb e a in
+  m.
+
+(* round_away_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then the tie moved away from zero (the listing of the exact operations). *)
+Definition round_away_1 (a : float) : float :=
+  let g := guard a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let e := sub g r in
+  let ae := abs e in
+  let h := eq ae up_ball_from_interval_2_0 in
+  let ee := prod e up_bound_dot_1_2 in
+  let w := add r ee in
+  let ar := abs r in
+  let aw := abs w in
+  let fa := lt ar aw in
+  let c := andb h fa in
+  let d := if c then ee else pzero in
+  let v := add r d in
+  let t := if sm then v else g in
+  t.
+
+(* interval_round_away_1: round_away_1 on each bound (stage S1 listing). *)
+Definition interval_round_away_1 (xl xu : float) : float * float :=
+  let zl := round_away_1 xl in
+  let zu := round_away_1 xu in
+  (zl, zu).
+
+(* round_even_1: the sum with 2^(p-1) rounded to nearest and the subtraction of it (the classical trick of a sum with a constant whose numbers are the integers; J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4). *)
+Definition round_even_1 (a : float) : float :=
+  let g := guard a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let t := if sm then r else g in
+  t.
+
+(* interval_round_even_1: round_even_1 on each bound (stage S1 listing). *)
+Definition interval_round_even_1 (xl xu : float) : float * float :=
+  let zl := round_even_1 xl in
+  let zu := round_even_1 xu in
+  (zl, zu).
+
+(* interval_singleton_1: the bounds compared (stage S1 listing). *)
+Definition interval_singleton_1 (xl xu : float) : bool :=
+  let m := eq xl xu in
+  m.
+
 (* interval_split_1: the bounds and the midpoint of interval_mid_rad_1 (Milestone 2 listing). *)
 Definition interval_split_1 (xl xu : float) : float * float * float * float :=
   let '(m, r) := interval_mid_rad_1 xl xu in
@@ -1167,6 +1431,59 @@ Definition interval_split_1 (xl xu : float) : float * float * float * float :=
   let bl := if ne then m else pinf in
   let bu := xu in
   (al, au, bl, bu).
+
+(* mul_down_1: two_prod and the sign of its error term (Milestone 2 listing). *)
+Definition mul_down_1 (a b : float) : float :=
+  let '(p, e) := two_prod a b in
+  let ap := abs p in
+  let bd := lt ap up_mul_down_1_0 in
+  let ez := eq e pzero in
+  let un := andb bd ez in
+  let n := lt e pzero in
+  let sd := orb n un in
+  let pp := pred p in
+  let d := if sd then pp else p in
+  let za := eq a pzero in
+  let zb := eq b pzero in
+  let zz := orb za zb in
+  let r := if zz then p else d in
+  r.
+
+(* mul_up_1: two_prod and the sign of its error term (Milestone 2 listing). *)
+Definition mul_up_1 (a b : float) : float :=
+  let '(p, e) := two_prod a b in
+  let ap := abs p in
+  let bd := lt ap up_mul_down_1_0 in
+  let ez := eq e pzero in
+  let un := andb bd ez in
+  let n := lt pzero e in
+  let su := orb n un in
+  let sp := succ p in
+  let v := if su then sp else p in
+  let za := eq a pzero in
+  let zb := eq b pzero in
+  let zz := orb za zb in
+  let r := if zz then p else v in
+  r.
+
+(* interval_sqr_1: the least and the greatest magnitude of a member, squared by mul_down_1 and mul_up_1 (stage S1 listing). *)
+Definition interval_sqr_1 (xl xu : float) : float * float :=
+  let a := abs xl in
+  let b := abs xu in
+  let c := lt a b in
+  let g := if c then b else a in
+  let p := lt pzero xl in
+  let n := lt xu pzero in
+  let w := neg xu in
+  let q := if n then w else pzero in
+  let s := if p then xl else q in
+  let d := mul_down_1 s s in
+  let h := mul_up_1 g g in
+  let ne := lt xl pinf in
+  let mi := neg pinf in
+  let zl := if ne then d else pinf in
+  let zu := if ne then h else mi in
+  (zl, zu).
 
 (* interval_sub_1: directed differences of the bounds (Milestone 2 listing). *)
 Definition interval_sub_1 (xl xu yl yu : float) : float * float :=
@@ -1187,6 +1504,39 @@ Definition interval_subset_1 (xl xu yl yu : float) : bool :=
   let m := andb a b in
   m.
 
+(* trunc_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 toward zero where it rounded away from zero (the listing of the exact operations). *)
+Definition trunc_1 (a : float) : float :=
+  let g := guard a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let ar := abs r in
+  let o := lt m ar in
+  let mo := neg up_bound_dot_1_6 in
+  let sg := if n then mo else up_bound_dot_1_6 in
+  let d := if o then sg else pzero in
+  let v := sub r d in
+  let t := if sm then v else g in
+  t.
+
+(* interval_trunc_1: trunc_1 on each bound (stage S1 listing). *)
+Definition interval_trunc_1 (xl xu : float) : float * float :=
+  let zl := trunc_1 xl in
+  let zu := trunc_1 xu in
+  (zl, zu).
+
+(* interval_width_1: the directed difference of the bounds (stage S1 listing). *)
+Definition interval_width_1 (xl xu : float) : float :=
+  let d := sub_up_1 xu xl in
+  let e := add xl xu in
+  let ne := lt xl pinf in
+  let w := if ne then d else e in
+  w.
+
 (* interval_zero_1: the bounds compared with 0 (Milestone 2 listing). *)
 Definition interval_zero_1 (xl xu : float) : bool :=
   let a := eq xl pzero in
@@ -1201,22 +1551,25 @@ Definition make_2 (a : float) : float * float :=
   let x1 := if n then pzero else x0 in
   (x0, x1).
 
-(* mul_down_1: two_prod and the sign of its error term (Milestone 2 listing). *)
-Definition mul_down_1 (a b : float) : float :=
-  let '(p, e) := two_prod a b in
-  let ap := abs p in
-  let bd := lt ap up_mul_down_1_0 in
-  let ez := eq e pzero in
-  let un := andb bd ez in
-  let n := lt e pzero in
-  let sd := orb n un in
-  let pp := pred p in
-  let d := if sd then pp else p in
-  let za := eq a pzero in
-  let zb := eq b pzero in
-  let zz := orb za zb in
-  let r := if zz then p else d in
-  r.
+(* max_1_1: a comparison and a selection (the listing of the exact operations). *)
+Definition max_1_1 (a b : float) : float :=
+  let l := lt a b in
+  let v := eq b b in
+  let n := negb v in
+  let c := orb l n in
+  let w := if c then b else a in
+  let t := guard w in
+  t.
+
+(* min_1_1: a comparison and a selection (the listing of the exact operations). *)
+Definition min_1_1 (a b : float) : float :=
+  let l := lt b a in
+  let v := eq b b in
+  let n := negb v in
+  let c := orb l n in
+  let w := if c then b else a in
+  let t := guard w in
+  t.
 
 (* mul_down_entry: mul_down_1 on its guarded operands (rule R3, the factors of a fused operation). *)
 Definition mul_down_entry (a b : float) : float :=
@@ -1229,23 +1582,6 @@ Definition mul_down_entry (a b : float) : float :=
 Definition mul_pow2_step_1 (x c : float) : float :=
   let z := prod x c in
   z.
-
-(* mul_up_1: two_prod and the sign of its error term (Milestone 2 listing). *)
-Definition mul_up_1 (a b : float) : float :=
-  let '(p, e) := two_prod a b in
-  let ap := abs p in
-  let bd := lt ap up_mul_down_1_0 in
-  let ez := eq e pzero in
-  let un := andb bd ez in
-  let n := lt pzero e in
-  let su := orb n un in
-  let sp := succ p in
-  let v := if su then sp else p in
-  let za := eq a pzero in
-  let zb := eq b pzero in
-  let zz := orb za zb in
-  let r := if zz then p else v in
-  r.
 
 (* mul_up_entry: mul_up_1 on its guarded operands (rule R3, the factors of a fused operation). *)
 Definition mul_up_entry (a b : float) : float :=
@@ -1347,6 +1683,13 @@ Definition sub_up_entry (a b : float) : float :=
   let gb := guard b in
   let r := sub_up_1 ga gb in
   r.
+
+(* sum_abs_entry_step_1: add_1_1 on the magnitude of a guarded element (rule R3). *)
+Definition sum_abs_entry_step_1 (s x : float) : float :=
+  let g := guard x in
+  let a := abs g in
+  let t := add s a in
+  t.
 
 (* sum_entry_step_1: add_1_1 on a guarded element (rule R3). *)
 Definition sum_entry_step_1 (s x : float) : float :=
@@ -2209,6 +2552,20 @@ Definition bv_scale_step_2 (x0 x1 a : float) : float * float :=
   let '(z0, z1) := scale_step_2 x0 x1 ga in
   (z0, z1).
 
+(* ceil_2: ceil_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and ceil(x1) where x0 is an integer (the listing of the exact operations). *)
+Definition ceil_2 (x0 x1 : float) : float * float :=
+  let r0 := ceil_1 x0 in
+  let i := eq r0 x0 in
+  let r1 := ceil_1 x1 in
+  let a := if i then x0 else r0 in
+  let b := if i then r1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let ax := abs x0 in
+  let f := lt ax pinf in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
 (* dot_entry_step_2: dot_step_2 on the guarded limbs of the elements (rule R3, the factors of a fused operation); bounds from MR22. *)
 Definition dot_entry_step_2 (s0 s1 x0 x1 y0 y1 : float) : float * float :=
   let gx0 := guard x0 in
@@ -2218,6 +2575,20 @@ Definition dot_entry_step_2 (s0 s1 x0 x1 y0 y1 : float) : float * float :=
   let '(t0, t1) := dot_step_2 s0 s1 gx0 gx1 gy0 gy1 in
   (t0, t1).
 
+(* floor_2: floor_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and floor(x1) where x0 is an integer (the listing of the exact operations). *)
+Definition floor_2 (x0 x1 : float) : float * float :=
+  let r0 := floor_1 x0 in
+  let i := eq r0 x0 in
+  let r1 := floor_1 x1 in
+  let a := if i then x0 else r0 in
+  let b := if i then r1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let ax := abs x0 in
+  let f := lt ax pinf in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
 (* fold_finish_2: the finish of a fold: the state or the canonical NaN (milestone2.md). *)
 Definition fold_finish_2 (s0 s1 : float) : float * float * bool :=
   let a := abs s0 in
@@ -2225,6 +2596,28 @@ Definition fold_finish_2 (s0 s1 : float) : float * float * bool :=
   let r0 := if flag then s0 else cnan in
   let r1 := if flag then s1 else cnan in
   (r0, r1, flag).
+
+(* interval_abs_2: the magnitudes of the bounds compared and selected (stage S1 listing). *)
+Definition interval_abs_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(a0, a1) := abs_2 xl0 xl1 in
+  let '(b0, b1) := abs_2 xu0 xu1 in
+  let c := lt_2_2 a0 a1 b0 b1 in
+  let g0 := if c then b0 else a0 in
+  let g1 := if c then b1 else a1 in
+  let p := lt pzero xl0 in
+  let n := lt xu0 pzero in
+  let '(w0, w1) := neg_2 xu0 xu1 in
+  let q0 := if n then w0 else pzero in
+  let q1 := if n then w1 else pzero in
+  let s0 := if p then xl0 else q0 in
+  let s1 := if p then xl1 else q1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then s0 else pinf in
+  let zl1 := if ne then s1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
 
 (* interval_add_2: the directed sums of two limbs, an infinite or empty result selected (Milestone 2 listing). *)
 Definition interval_add_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : float * float * float * float :=
@@ -2247,6 +2640,27 @@ Definition interval_add_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : float * fl
   let zu0 := if ne then b0 else mi in
   let zu1 := if ne then b1 else pzero in
   (zl0, zl1, zu0, zu1).
+
+(* interval_ceil_2: ceil_2 on each bound (stage S1 listing). *)
+Definition interval_ceil_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := ceil_2 xl0 xl1 in
+  let '(g0, g1) := ceil_2 xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
+(* interval_common_2: the bounds tested for finiteness (stage S1 listing). *)
+Definition interval_common_2 (xl0 xl1 xu0 xu1 : float) : bool :=
+  let a := abs xl0 in
+  let b := abs xu0 in
+  let fa := lt a pinf in
+  let fb := lt b pinf in
+  let m := andb fa fb in
+  m.
 
 (* interval_contains_2: the bounds compared with the point by le_2_2, and a test that the point is finite (Milestone 2 listing). *)
 Definition interval_contains_2 (xl0 xl1 xu0 xu1 t0 t1 : float) : bool :=
@@ -2287,6 +2701,18 @@ Definition interval_equal_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : bool * b
   let no := andb dd ne in
   (yes, no).
 
+(* interval_floor_2: floor_2 on each bound (stage S1 listing). *)
+Definition interval_floor_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := floor_2 xl0 xl1 in
+  let '(g0, g1) := floor_2 xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
 (* interval_less_2: the bounds compared, and a test of emptiness (Milestone 2 listing). *)
 Definition interval_less_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : bool * bool :=
   let nx := lt xl0 pinf in
@@ -2308,6 +2734,19 @@ Definition interval_less_equal_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : boo
   let yes := andb a ne in
   let no := andb c ne in
   (yes, no).
+
+(* interval_magnitude_2: the magnitudes of the bounds compared and selected (stage S1 listing). *)
+Definition interval_magnitude_2 (xl0 xl1 xu0 xu1 : float) : float * float :=
+  let '(a0, a1) := abs_2 xl0 xl1 in
+  let '(b0, b1) := abs_2 xu0 xu1 in
+  let c := lt_2_2 a0 a1 b0 b1 in
+  let g0 := if c then b0 else a0 in
+  let g1 := if c then b1 else a1 in
+  let e := add xl0 xu0 in
+  let ne := lt xl0 pinf in
+  let m0 := if ne then g0 else e in
+  let m1 := if ne then g1 else pzero in
+  (m0, m1).
 
 (* interval_make_2: constructor of an interval of two limbs (Milestone 2 listing; equal infinities the whole line, 2026-11-20). *)
 Definition interval_make_2 (lo0 lo1 hi0 hi1 : float) : float * float * float * float :=
@@ -2345,6 +2784,57 @@ Definition interval_make_2_entry (lo0 lo1 hi0 hi1 : float) : float * float * flo
   let zl1 := if v then gl1 else pzero in
   let zu0 := if v then gu0 else eu in
   let zu1 := if v then gu1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
+(* interval_max_2: the bounds compared and selected (stage S1 listing). *)
+Definition interval_max_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : float * float * float * float :=
+  let a := lt_2_2 xl0 xl1 yl0 yl1 in
+  let l0 := if a then yl0 else xl0 in
+  let l1 := if a then yl1 else xl1 in
+  let b := lt_2_2 xu0 xu1 yu0 yu1 in
+  let h0 := if b then yu0 else xu0 in
+  let h1 := if b then yu1 else xu1 in
+  let nx := lt xl0 pinf in
+  let ny := lt yl0 pinf in
+  let ne := andb nx ny in
+  let mi := neg pinf in
+  let zl0 := if ne then l0 else pinf in
+  let zl1 := if ne then l1 else pzero in
+  let zu0 := if ne then h0 else mi in
+  let zu1 := if ne then h1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
+(* interval_mignitude_2: the bounds compared with zero and selected (stage S1 listing). *)
+Definition interval_mignitude_2 (xl0 xl1 xu0 xu1 : float) : float * float :=
+  let p := lt pzero xl0 in
+  let n := lt xu0 pzero in
+  let '(w0, w1) := neg_2 xu0 xu1 in
+  let q0 := if n then w0 else pzero in
+  let q1 := if n then w1 else pzero in
+  let s0 := if p then xl0 else q0 in
+  let s1 := if p then xl1 else q1 in
+  let e := add xl0 xu0 in
+  let ne := lt xl0 pinf in
+  let m0 := if ne then s0 else e in
+  let m1 := if ne then s1 else pzero in
+  (m0, m1).
+
+(* interval_min_2: the bounds compared and selected (stage S1 listing). *)
+Definition interval_min_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : float * float * float * float :=
+  let a := lt_2_2 yl0 yl1 xl0 xl1 in
+  let l0 := if a then yl0 else xl0 in
+  let l1 := if a then yl1 else xl1 in
+  let b := lt_2_2 yu0 yu1 xu0 xu1 in
+  let h0 := if b then yu0 else xu0 in
+  let h1 := if b then yu1 else xu1 in
+  let nx := lt xl0 pinf in
+  let ny := lt yl0 pinf in
+  let ne := andb nx ny in
+  let mi := neg pinf in
+  let zl0 := if ne then l0 else pinf in
+  let zl1 := if ne then l1 else pzero in
+  let zu0 := if ne then h0 else mi in
+  let zu1 := if ne then h1 else pzero in
   (zl0, zl1, zu0, zu1).
 
 (* mul_ball_2_2: mul_2_2 with the radius of ball_mul_2 for radii zero (Milestone 2 listing). *)
@@ -2489,6 +2979,132 @@ Definition interval_rel_interior_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : b
   let m := orb ex lu in
   m.
 
+(* interval_rel_less_2: the bounds compared (stage S1 listing). *)
+Definition interval_rel_less_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : bool :=
+  let a := le_2_2 xl0 xl1 yl0 yl1 in
+  let b := le_2_2 xu0 xu1 yu0 yu1 in
+  let m := andb a b in
+  m.
+
+(* interval_rel_precedes_2: the bounds compared (stage S1 listing). *)
+Definition interval_rel_precedes_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : bool :=
+  let m := le_2_2 xu0 xu1 yl0 yl1 in
+  m.
+
+(* interval_rel_strict_less_2: the bounds compared, and tests of emptiness (stage S1 listing). *)
+Definition interval_rel_strict_less_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : bool :=
+  let mi := neg pinf in
+  let la := lt_2_2 xl0 xl1 yl0 yl1 in
+  let lb := eq xl0 mi in
+  let lc := eq yl0 mi in
+  let ld := andb lb lc in
+  let lo := orb la ld in
+  let ua := lt_2_2 xu0 xu1 yu0 yu1 in
+  let ub := eq xu0 pinf in
+  let uc := eq yu0 pinf in
+  let ud := andb ub uc in
+  let hi := orb ua ud in
+  let lu := andb lo hi in
+  let ex := eq xl0 pinf in
+  let ey := eq yl0 pinf in
+  let ee := andb ex ey in
+  let m := orb ee lu in
+  m.
+
+(* interval_rel_strict_precedes_2: the bounds compared, and tests of emptiness (stage S1 listing). *)
+Definition interval_rel_strict_precedes_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : bool :=
+  let a := lt_2_2 xu0 xu1 yl0 yl1 in
+  let ex := eq xl0 pinf in
+  let ey := eq yl0 pinf in
+  let e := orb ex ey in
+  let m := orb e a in
+  m.
+
+(* round_away_2: round_away_1 on each limb, the halfway cases by the signs of the limbs, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). *)
+Definition round_away_2 (x0 x1 : float) : float * float :=
+  let q0 := round_away_1 x0 in
+  let d0 := sub x0 q0 in
+  let i := eq d0 pzero in
+  let a0 := abs d0 in
+  let h := eq a0 up_ball_from_interval_2_0 in
+  let a1 := round_away_1 x1 in
+  let d1 := sub x1 a1 in
+  let b1 := add x1 d1 in
+  let ad := abs d1 in
+  let t := eq ad up_ball_from_interval_2_0 in
+  let l := lt a1 b1 in
+  let mx := if l then b1 else a1 in
+  let mn := if l then a1 else b1 in
+  let p0 := lt pzero x0 in
+  let y1 := if p0 then mx else mn in
+  let r1 := if t then y1 else a1 in
+  let hu := add x0 up_ball_from_interval_2_0 in
+  let hd := sub x0 up_ball_from_interval_2_0 in
+  let p1 := lt pzero x1 in
+  let n1 := lt x1 pzero in
+  let hn := if n1 then hd else q0 in
+  let hz := if p1 then hu else hn in
+  let y0 := if h then hz else q0 in
+  let a := if i then x0 else y0 in
+  let b := if i then r1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let f := eq d0 d0 in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
+(* interval_round_away_2: round_away_2 on each bound (stage S1 listing). *)
+Definition interval_round_away_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := round_away_2 xl0 xl1 in
+  let '(g0, g1) := round_away_2 xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
+(* round_even_2: round_even_1 on each limb, the halfway case of x0 by the sign of x1, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). *)
+Definition round_even_2 (x0 x1 : float) : float * float :=
+  let q0 := round_even_1 x0 in
+  let d0 := sub x0 q0 in
+  let i := eq d0 pzero in
+  let a0 := abs d0 in
+  let h := eq a0 up_ball_from_interval_2_0 in
+  let q1 := round_even_1 x1 in
+  let hu := add x0 up_ball_from_interval_2_0 in
+  let hd := sub x0 up_ball_from_interval_2_0 in
+  let p1 := lt pzero x1 in
+  let n1 := lt x1 pzero in
+  let hn := if n1 then hd else q0 in
+  let hz := if p1 then hu else hn in
+  let y0 := if h then hz else q0 in
+  let a := if i then x0 else y0 in
+  let b := if i then q1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let f := eq d0 d0 in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
+(* interval_round_even_2: round_even_2 on each bound (stage S1 listing). *)
+Definition interval_round_even_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := round_even_2 xl0 xl1 in
+  let '(g0, g1) := round_even_2 xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
+(* interval_singleton_2: the bounds compared (stage S1 listing). *)
+Definition interval_singleton_2 (xl0 xl1 xu0 xu1 : float) : bool :=
+  let m := eq_2_2 xl0 xl1 xu0 xu1 in
+  m.
+
 (* interval_split_2: the bounds and the midpoint of interval_mid_rad_2, moved into the interval (Milestone 2 listing). *)
 Definition interval_split_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * float * float * float * float * float :=
   let om := pred pinf in
@@ -2533,6 +3149,36 @@ Definition interval_split_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * 
   let bu1 := xu1 in
   (al0, al1, au0, au1, bl0, bl1, bu0, bu1).
 
+(* interval_sqr_2: the least and the greatest magnitude of a member, squared by mul_ext_2_2 (stage S1 listing). *)
+Definition interval_sqr_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(a0, a1) := abs_2 xl0 xl1 in
+  let '(b0, b1) := abs_2 xu0 xu1 in
+  let c := lt_2_2 a0 a1 b0 b1 in
+  let g0 := if c then b0 else a0 in
+  let g1 := if c then b1 else a1 in
+  let p := lt pzero xl0 in
+  let n := lt xu0 pzero in
+  let '(w0, w1) := neg_2 xu0 xu1 in
+  let q0 := if n then w0 else pzero in
+  let q1 := if n then w1 else pzero in
+  let s0 := if p then xl0 else q0 in
+  let s1 := if p then xl1 else q1 in
+  let '(l0, l1, e0, e1) := mul_ext_2_2 s0 s1 s0 s1 in
+  let '(f0, f1, h0, h1) := mul_ext_2_2 g0 g1 g0 g1 in
+  let ma := lt_2_2 f0 f1 l0 l1 in
+  let p0 := if ma then f0 else l0 in
+  let p1 := if ma then f1 else l1 in
+  let mb := lt_2_2 e0 e1 h0 h1 in
+  let r0 := if mb then h0 else e0 in
+  let r1 := if mb then h1 else e1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then p0 else pinf in
+  let zl1 := if ne then p1 else pzero in
+  let zu0 := if ne then r0 else mi in
+  let zu1 := if ne then r1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
 (* sub_down_2_2: add_down_2_2 on x and -y (Milestone 2 listing). *)
 Definition sub_down_2_2 (x0 x1 y0 y1 : float) : float * float :=
   let '(n0, n1) := neg_2 y0 y1 in
@@ -2574,6 +3220,53 @@ Definition interval_subset_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : bool :=
   let m := andb a b in
   m.
 
+(* trunc_2: trunc_1 on x0, floor_1 or ceil_1 on x1 by the sign of x0, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). *)
+Definition trunc_2 (x0 x1 : float) : float * float :=
+  let t0 := trunc_1 x0 in
+  let i := eq t0 x0 in
+  let d1 := floor_1 x1 in
+  let u1 := ceil_1 x1 in
+  let n := lt x0 pzero in
+  let t1 := if n then u1 else d1 in
+  let a := if i then x0 else t0 in
+  let b := if i then t1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let ax := abs x0 in
+  let f := lt ax pinf in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
+(* interval_trunc_2: trunc_2 on each bound (stage S1 listing). *)
+Definition interval_trunc_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := trunc_2 xl0 xl1 in
+  let '(g0, g1) := trunc_2 xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
+(* interval_width_2: the directed difference of two limbs of the bounds, rounded up to one limb (stage S1 listing). *)
+Definition interval_width_2 (xl0 xl1 xu0 xu1 : float) : float :=
+  let '(h0, h1) := sub_up_2_2 xu0 xu1 xl0 xl1 in
+  let t := to_up_2 h0 h1 in
+  let ah := abs h0 in
+  let fh := lt ah pinf in
+  let v := if fh then t else pinf in
+  let al := abs xl0 in
+  let au := abs xu0 in
+  let fl := lt al pinf in
+  let fu := lt au pinf in
+  let fx := andb fl fu in
+  let r := if fx then v else pinf in
+  let e := add xl0 xu0 in
+  let ne := lt xl0 pinf in
+  let w := if ne then r else e in
+  w.
+
 (* interval_zero_2: the leading limbs of the bounds compared with 0 (Milestone 2 listing). *)
 Definition interval_zero_2 (xl0 xl1 xu0 xu1 : float) : bool :=
   let a := eq xl0 pzero in
@@ -2595,6 +3288,30 @@ Definition make_2_limbs (h l : float) : float * float :=
   let x0 := guard h in
   let x1 := guard l in
   (x0, x1).
+
+(* max_2_2: lt_2_2 and a selection (the listing of the exact operations). *)
+Definition max_2_2 (x0 x1 y0 y1 : float) : float * float :=
+  let l := lt_2_2 x0 x1 y0 y1 in
+  let v := eq y0 y0 in
+  let n := negb v in
+  let c := orb l n in
+  let w0 := if c then y0 else x0 in
+  let w1 := if c then y1 else x1 in
+  let z0 := w0 in
+  let z1 := w1 in
+  (z0, z1).
+
+(* min_2_2: lt_2_2 and a selection (the listing of the exact operations). *)
+Definition min_2_2 (x0 x1 y0 y1 : float) : float * float :=
+  let l := lt_2_2 y0 y1 x0 x1 in
+  let v := eq y0 y0 in
+  let n := negb v in
+  let c := orb l n in
+  let w0 := if c then y0 else x0 in
+  let w1 := if c then y1 else x1 in
+  let z0 := w0 in
+  let z1 := w1 in
+  (z0, z1).
 
 (* mul_2_1_entry: mul_2_1 on its guarded scalar (rule R3, the factors of a fused operation). *)
 Definition mul_2_1_entry (x0 x1 a : float) : float * float :=
@@ -2672,6 +3389,27 @@ Definition scale_entry_step_2 (x0 x1 a : float) : float * float :=
   let '(z0, z1) := scale_step_2 gx0 gx1 ga in
   (z0, z1).
 
+(* sqr_2: the square of a double-word number: JMP17's DWTimesDW with y = x, the cross products one FMA (as the double-double square of Hida, Li and Bailey's QD library, 2001), x1 x1 left out (JMP17 Algs. 10, 11); bound proved by Kairn. *)
+Definition sqr_2 (x0 x1 : float) : float * float :=
+  let '(ch, cl1) := two_prod x0 x0 in
+  let d := prod x1 up_bound_dot_1_2 in
+  let cl2 := fma x0 d cl1 in
+  let '(z0, z1) := fast_two_sum ch cl2 in
+  (z0, z1).
+
+(* sqr_2_full: sqr_2, then the fix-up of IEEE-like results (Milestone 1 listing). *)
+Definition sqr_2_full (x0 x1 : float) : float * float :=
+  let '(z0, z1) := sqr_2 x0 x1 in
+  let t := prod x0 x0 in
+  let a := abs z0 in
+  let f := lt a pinf in
+  let r0 := times_inf t in
+  let n := eq r0 r0 in
+  let r1 := if n then pzero else r0 in
+  let w0 := if f then z0 else r0 in
+  let w1 := if f then z1 else r1 in
+  (w0, w1).
+
 (* sub_1_2: add_2_1 (JMP17 Alg. 4) on -y and a. *)
 Definition sub_1_2 (a y0 y1 : float) : float * float :=
   let n0 := neg y0 in
@@ -2741,6 +3479,14 @@ Definition sub_entry_step_2 (x0 x1 y0 y1 : float) : float * float :=
   let gy1 := guard y1 in
   let '(z0, z1) := sub_2_2 gx0 gx1 gy0 gy1 in
   (z0, z1).
+
+(* sum_abs_entry_step_2: abs_2, then add_2_2, on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. *)
+Definition sum_abs_entry_step_2 (s0 s1 x0 x1 : float) : float * float :=
+  let g0 := guard x0 in
+  let g1 := guard x1 in
+  let '(a0, a1) := abs_2 g0 g1 in
+  let '(t0, t1) := add_2_2 s0 s1 a0 a1 in
+  (t0, t1).
 
 (* sum_entry_step_2: add_2_2 on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. *)
 Definition sum_entry_step_2 (s0 s1 x0 x1 : float) : float * float :=

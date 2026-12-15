@@ -36,6 +36,11 @@
 //   39-41  the two formats do not mix: no operation of Interval<R, 4> with Interval<Q, 4>, no
 //          conversion from one to the other or from Interval<Q, 2>, no function on arrays that
 //          writes a view of R from views of Q; the control uses R alone
+//   42-45  (stage S1) what the type does not have of the exact operations of stage S1:
+//          is_singleton(), ieee1788::precedes (and strictPrecedes), the integer roundings (floor
+//          and the four others), magnitude() (and mignitude()); the control writes abs or less
+//   46-49  (stage S1) against the copy of the headers of 24-37: abs, min, ieee1788::less and
+//          is_common() written without kairn::unverified; the control marks an operand
 #if KAIRN_TEST_CASE == 14 && !defined(KAIRN_TEST_CONTROL)
 #include <kairn/upward.hpp>
 #else
@@ -290,6 +295,9 @@ int main() {
         z *= 0.5;
         sink = kairn::upward::width(z) + kairn::upward::radius(z) + z.lower() + z.upper();
         sink = z.is_empty() + z.certainly_positive() + z.certainly_negative() + z.contains_zero();
+        // Stage S1: the exact operations.
+        z = (kairn::upward::max)((kairn::upward::min)(kairn::upward::abs(z), b), c);
+        sink = z.is_common() + kairn::upward::ieee1788::less(z, b) + kairn::upward::ieee1788::strictLess(z, c);
         const U4 f = kairn::upward::from_interval<4>(d);
         const U4 g(o), h(w);
         const U1 p(f);
@@ -326,6 +334,38 @@ int main() {
 #else
     kairn::upward::add(zv, unverified(qv), qv);
 #endif
+#elif KAIRN_TEST_CASE == 42
+#if defined(KAIRN_TEST_CONTROL)
+    sink = x.lower() == x.upper();
+#else
+    x.is_singleton();
+#endif
+#elif KAIRN_TEST_CASE == 43
+#if defined(KAIRN_TEST_CONTROL)
+    sink = kairn::upward::ieee1788::less(unverified(x), y);
+#else
+    kairn::upward::ieee1788::precedes(x, y);
+#endif
+#elif KAIRN_TEST_CASE == 44
+#if defined(KAIRN_TEST_CONTROL)
+    keep(kairn::upward::abs(unverified(x)));
+#else
+    kairn::upward::floor(x);
+#endif
+#elif KAIRN_TEST_CASE == 45
+#if defined(KAIRN_TEST_CONTROL)
+    sink = kairn::upward::abs(unverified(x)).upper();
+#else
+    x.magnitude();
+#endif
+#elif KAIRN_TEST_CASE == 46
+    keep(kairn::upward::abs(MARK(x)));
+#elif KAIRN_TEST_CASE == 47
+    keep((kairn::upward::min)(MARK(x), y));
+#elif KAIRN_TEST_CASE == 48
+    sink = kairn::upward::ieee1788::less(MARK(x), y);
+#elif KAIRN_TEST_CASE == 49
+    sink = MARK(x).is_common();
 #endif
     return 0;
 }

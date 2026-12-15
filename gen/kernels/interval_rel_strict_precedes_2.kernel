@@ -1,0 +1,29 @@
+# The relation strictPrecedes of IEEE 1788 of two intervals with 2-limb bounds: xu < yl by
+# lt_2_2, or an operand empty. Exact.
+kernel:        interval_rel_strict_precedes_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+input:         yl = yl0 yl1
+input:         yu = yu0 yu1
+output:        mask m
+requires:      interval xl xu
+requires:      interval yl yu
+ensures:       certain m strict_precedes x y x=xl,xu y=yl,yu exact
+min_precision: 1
+source:        the bounds compared, and tests of emptiness (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Relations.v interval_rel_strict_precedes_2_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+unused:        xl1 the leading limb tells the empty set
+unused:        yu0 the lower bound of Y and the tests of emptiness decide
+unused:        yu1 the lower bound of Y and the tests of emptiness decide
+
+a  = lt_2_2(xu0, xu1, yl0, yl1)
+ex = eq(xl0, const inf)
+ey = eq(yl0, const inf)
+e  = or(ex, ey)
+m  = or(e, a)

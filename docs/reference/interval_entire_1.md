@@ -15,6 +15,7 @@ $$m \implies X = \mathbb{R}.$$
 | Form | Operands | Result | Note |
 |---|---|---|---|
 | `X.is_whole()` | `Interval<T, 1>` | `bool` | IEEE 1788 calls it `isEntire`; the name is `Ball`'s; `constexpr`; does not round |
+| `ieee1788::isEntire(X)` | `Interval<T, 1>` | `bool` | the standard's name of `X.is_whole()`; `constexpr`; does not round |
 
 `T` is `float` or `double`; the operations are in namespace `kairn`, header `kairn/kairn.hpp`. The operators and functions also accept the marker `kairn::unverified` on an operand, which they need while the kernel is UNVERIFIED.
 

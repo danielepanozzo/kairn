@@ -4,8 +4,10 @@ strata, and every array of a tiny format up to a small length.
     FOLD FORMAT ORDER N LIMB ... #STRATUM:INDEX
 
 ORDER is seq or lanes:W; then, for each array of the fold and each of its limbs, the N entries
-of that limb.  The folds of this stage are sums (the value is one array) and dot products (the
-value is the product of two arrays); a fold with another value is not generated.
+of that limb.  The folds of this stage are sums (the value is one array), sums of magnitudes (the
+value is abs of one array: the elements are written as those of a sum, in the same strata, and the
+fold adds their magnitudes) and dot products (the value is the product of two arrays); a fold with
+another value is not generated.
 
 Random mode is counter-based, as for the kernels: case i depends only on (fold, format, seed,
 strata, orders, maximum length) and i.  Each case has a stratum (the schedule below), a length
@@ -69,6 +71,10 @@ class FoldShape:
         self.fold = fold
         t = fold.value_tree
         lim = dict(fold.arrays)
+        # A sum of magnitudes, abs(x) (sum_abs_1_entry, sum_abs_2_entry): the elements of a sum.
+        self.magnitude = t[0] == "abs" and t[1][0] == "name"
+        if self.magnitude:
+            t = t[1]
         if t[0] == "name":
             self.kind = "sum"
             self.a, self.b = t[1], None
@@ -76,9 +82,9 @@ class FoldShape:
             self.kind = "dot"
             self.a, self.b = t[1][1], t[2][1]
         else:
-            raise G.GenError("%s: the generator writes folds whose value is one array (a sum) or "
-                             "the product of two (a dot product), not %r" % (fold.name,
-                                                                            fold.value_text))
+            raise G.GenError("%s: the generator writes folds whose value is one array (a sum), its "
+                             "magnitude (a sum of magnitudes) or the product of two (a dot "
+                             "product), not %r" % (fold.name, fold.value_text))
         if set(n for n, _ in fold.arrays) != {self.a} | ({self.b} if self.b else set()):
             raise G.GenError("%s: an array that the value does not name" % fold.name)
         self.ka = lim[self.a]

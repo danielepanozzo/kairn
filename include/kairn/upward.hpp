@@ -836,6 +836,69 @@ template <class T>
 KAIRN_FORCEINLINE ::kairn::Trit member(std::type_identity_t<T> t, const Interval<T>& x) noexcept {
     return detail::contains(x, t) ? ::kairn::Trit::yes : ::kairn::Trit::no;
 }
+// The exact operations of stage S1 that give the same result in every mode (the design page, "The
+// exact operations of stage S1"), each one kernel: |X| and the minimum and maximum of two
+// intervals, the magnitude and the mignitude, the tests of a singleton and of a common interval,
+// and the order relations of IEEE 1788.
+template <class T>
+KAIRN_FORCEINLINE Interval<T> abs(const Interval<T>& x) noexcept {
+    check_operand(x);
+    pair<T> z{};
+    kernels::upward_abs_1(access::get(x), z);
+    return access::make<T>(z);
+}
+template <class T>
+KAIRN_FORCEINLINE Interval<T> minimum(const Interval<T>& x, const Interval<T>& y) noexcept {
+    check_operands(x, y);
+    pair<T> z{};
+    kernels::upward_min_1(access::get(x), access::get(y), z);
+    return access::make<T>(z);
+}
+template <class T>
+KAIRN_FORCEINLINE Interval<T> maximum(const Interval<T>& x, const Interval<T>& y) noexcept {
+    check_operands(x, y);
+    pair<T> z{};
+    kernels::upward_max_1(access::get(x), access::get(y), z);
+    return access::make<T>(z);
+}
+template <class T>
+KAIRN_FORCEINLINE T magnitude(const Interval<T>& x) noexcept {
+    check_operand(x);
+    T m = T(0);
+    kernels::upward_magnitude_1(access::get(x), m);
+    return m;
+}
+template <class T>
+KAIRN_FORCEINLINE T mignitude(const Interval<T>& x) noexcept {
+    check_operand(x);
+    T m = T(0);
+    kernels::upward_mignitude_1(access::get(x), m);
+    return m;
+}
+#define KAIRN_DETAIL_UPWARD_PREDICATE(NAME, KERNEL)                \
+    template <class T>                                             \
+    KAIRN_FORCEINLINE bool NAME(const Interval<T>& x) noexcept {   \
+        check_operand(x);                                          \
+        bool m = false;                                            \
+        kernels::KERNEL(access::get(x), m);                        \
+        return m;                                                  \
+    }
+KAIRN_DETAIL_UPWARD_PREDICATE(is_singleton, upward_singleton_1)
+KAIRN_DETAIL_UPWARD_PREDICATE(is_common, upward_common_1)
+#undef KAIRN_DETAIL_UPWARD_PREDICATE
+#define KAIRN_DETAIL_UPWARD_RELATION(NAME, KERNEL)                                        \
+    template <class T>                                                                    \
+    KAIRN_FORCEINLINE bool NAME(const Interval<T>& x, const Interval<T>& y) noexcept {    \
+        check_operands(x, y);                                                             \
+        bool m = false;                                                                   \
+        kernels::KERNEL(access::get(x), access::get(y), m);                               \
+        return m;                                                                         \
+    }
+KAIRN_DETAIL_UPWARD_RELATION(rel_less, upward_rel_less_1)
+KAIRN_DETAIL_UPWARD_RELATION(rel_strict_less, upward_rel_strict_less_1)
+KAIRN_DETAIL_UPWARD_RELATION(rel_precedes, upward_rel_precedes_1)
+KAIRN_DETAIL_UPWARD_RELATION(rel_strict_precedes, upward_rel_strict_precedes_1)
+#undef KAIRN_DETAIL_UPWARD_RELATION
 
 // --- The operations that round (internal linkage: each file compiles its own) ----------------------
 //
@@ -890,6 +953,31 @@ template <class T>
 KAIRN_FORCEINLINE Interval<T> mul(std::type_identity_t<T> t, const Interval<T>& x) noexcept {
     return detail::mul<T>(x, t);
 }
+// The operations of stage S1 that need the mode upward (the design page, "The exact operations of
+// stage S1"): the square and the width round; the five integer roundings are exact, but their sums
+// are exact only under the mode upward, so they too run only inside an upward scope.
+#define KAIRN_DETAIL_UPWARD_UNARY(NAME, KERNEL)                         \
+    template <class T>                                                  \
+    KAIRN_FORCEINLINE Interval<T> NAME(const Interval<T>& x) noexcept { \
+        check_rounding(x);                                              \
+        pair<T> z{};                                                    \
+        kernels::KERNEL(access::get(x), z);                             \
+        return access::make<T>(z);                                      \
+    }
+KAIRN_DETAIL_UPWARD_UNARY(sqr, upward_sqr_1)
+KAIRN_DETAIL_UPWARD_UNARY(floor, upward_floor_1)
+KAIRN_DETAIL_UPWARD_UNARY(ceil, upward_ceil_1)
+KAIRN_DETAIL_UPWARD_UNARY(trunc, upward_trunc_1)
+KAIRN_DETAIL_UPWARD_UNARY(round_away, upward_round_away_1)
+KAIRN_DETAIL_UPWARD_UNARY(round_even, upward_round_even_1)
+#undef KAIRN_DETAIL_UPWARD_UNARY
+template <class T>
+KAIRN_FORCEINLINE T width(const Interval<T>& x) noexcept {
+    check_rounding(x);
+    T w = T(0);
+    kernels::upward_width_1(access::get(x), w);
+    return w;
+}
 }  // namespace
 /// @endcond
 
@@ -919,8 +1007,10 @@ KAIRN_FORCEINLINE Interval<T> mul(std::type_identity_t<T> t, const Interval<T>& 
 /// NaN being the whole line; nothing is constexpr (constant evaluation rounds to nearest); there is
 /// no midpoint, radius, split, Ball conversion or bound of two limbs (each needs rounding to
 /// nearest: convert with to_interval() outside the scope); the operations that round run only
-/// inside an upward scope, while the exact ones (negation, hull, intersection, predicates,
-/// comparisons, conversions) give the same result in every mode; from_limbs and to_limbs read and
+/// inside an upward scope, and so do the integer roundings (floor, ceil, trunc, round, roundeven:
+/// exact, by sums exact only under the mode upward), while the exact ones (negation, hull,
+/// intersection, abs, min, max, magnitude, mignitude, predicates, comparisons, relations,
+/// conversions) give the same result in every mode; from_limbs and to_limbs read and
 /// write (u, n), and lower() and upper() return the default type's convention, +inf and -inf for
 /// the empty set.
 ///
@@ -1071,6 +1161,36 @@ public:
         return ::kairn::detail::finite(detail::kernels::pair_upper(v_)) &&
                ::kairn::detail::finite(detail::kernels::pair_nlower(v_));
     }
+    /// Whether this is a common interval of IEEE 1788 (isCommonInterval): nonempty and bounded,
+    /// both lanes below +inf (kernel upward_common_1). The answer of is_finite(), proved. Exact.
+    bool is_common() const noexcept
+        requires detail::proved<detail::status::upward_common_1, T>
+    {
+        return detail::is_common(*this);
+    }
+    /// Whether the interval has exactly one member (IEEE 1788, isSingleton; kernel
+    /// upward_singleton_1): u = -n, a finite point; false for the empty set and the whole line.
+    /// Exact.
+    bool is_singleton() const noexcept
+        requires detail::proved<detail::status::upward_singleton_1, T>
+    {
+        return detail::is_singleton(*this);
+    }
+    /// The magnitude, the greatest magnitude of a member, max(|a|, |b|) (IEEE 1788, mag; kernel
+    /// upward_magnitude_1): max(u, n) of the stored pair; +inf when unbounded, NaN for the empty
+    /// set. Exact.
+    T magnitude() const noexcept
+        requires detail::proved<detail::status::upward_magnitude_1, T>
+    {
+        return detail::magnitude(*this);
+    }
+    /// The mignitude, the least magnitude of a member: 0 when the interval contains 0, otherwise
+    /// min(|a|, |b|) (IEEE 1788, mig; kernel upward_mignitude_1); NaN for the empty set. Exact.
+    T mignitude() const noexcept
+        requires detail::proved<detail::status::upward_mignitude_1, T>
+    {
+        return detail::mignitude(*this);
+    }
     /// Whether t, a value of T, is a member (kernel upward_contains_1): -n <= t <= u and t finite;
     /// an infinite t or a NaN is a member of no interval, the whole line included. Exact.
     bool contains(T t) const noexcept
@@ -1187,6 +1307,14 @@ struct Unverified<upward::Interval<T>> {
     bool certainly_negative() const noexcept { return upward::detail::negative(value); }
     /// x.certainly_zero() of the operand.
     bool certainly_zero() const noexcept { return upward::detail::is_zero(value); }
+    /// x.is_common() of the operand.
+    bool is_common() const noexcept { return upward::detail::is_common(value); }
+    /// x.is_singleton() of the operand.
+    bool is_singleton() const noexcept { return upward::detail::is_singleton(value); }
+    /// x.magnitude() of the operand.
+    T magnitude() const noexcept { return upward::detail::magnitude(value); }
+    /// x.mignitude() of the operand.
+    T mignitude() const noexcept { return upward::detail::mignitude(value); }
 };
 /// Marks x as an operand of an operation whose proof is not checked yet; see kairn::Unverified.
 template <class T>
@@ -1386,6 +1514,143 @@ static KAIRN_FORCEINLINE auto operator*=(X& x, const Y& y) noexcept -> decltype(
     return x = detail::mul(x, ::kairn::detail::unmark(y));
 }
 
+// --- The functions of an interval (stage S1) -------------------------------------------------------
+//
+// The names of the default type's (kairn/interval.hpp): abs, min and max (declared (min) and (max),
+// so that a function-like macro min or max does not expand), floor, ceil, trunc, round (ties away
+// from zero, as C round), roundeven (ties to even, as C23 roundeven), sqr and width. Each image is
+// the hull of the exact image {f(x) : x in X}, of the members (and of independent members of X and Y
+// for min and max), and the empty set exactly when an operand is; abs, min, max and the five integer
+// roundings are exact, sqr is rounded outward (the tightest interval of T around the image) and
+// width rounded up. abs, min and max are exact operations of external linkage that give the same
+// result in every mode; the others run only inside an upward scope and are static, as the
+// operators: the integer roundings are exact, but by sums exact only under the mode upward (the
+// design page, "The exact operations of stage S1").
+
+/// |X| (kernel upward_abs_1): [mig X, mag X], the hull of {|x| : x in X}. Exact.
+template <class T>
+    requires detail::proved<detail::status::upward_abs_1, T>
+KAIRN_FORCEINLINE Interval<T> abs(const Interval<T>& x) noexcept {
+    return detail::abs(x);
+}
+/// abs(X) with a marked operand.
+template <class X>
+    requires(::kairn::detail::marked<X> && detail::upward_interval<X>)
+KAIRN_FORCEINLINE auto abs(const X& x) noexcept -> decltype(detail::abs(::kairn::detail::unmark(x))) {
+    return detail::abs(::kairn::detail::unmark(x));
+}
+/// min(X, Y) (kernel upward_min_1): [min(a, c), min(b, d)] for X = [a, b] and Y = [c, d], the hull
+/// of {min(x, y) : x in X, y in Y}; the empty set when an operand is empty. Exact.
+template <class T>
+    requires detail::proved<detail::status::upward_min_1, T>
+KAIRN_FORCEINLINE auto(min)(const Interval<T>& x, const Interval<T>& y) noexcept -> Interval<T> {
+    return detail::minimum(x, y);
+}
+/// max(X, Y) (kernel upward_max_1): [max(a, c), max(b, d)], the hull of {max(x, y)}. Exact.
+template <class T>
+    requires detail::proved<detail::status::upward_max_1, T>
+KAIRN_FORCEINLINE auto(max)(const Interval<T>& x, const Interval<T>& y) noexcept -> Interval<T> {
+    return detail::maximum(x, y);
+}
+/// min(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair<X, Y>
+KAIRN_FORCEINLINE auto(min)(const X& x, const Y& y) noexcept
+    -> decltype(detail::minimum(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::minimum(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+/// max(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair<X, Y>
+KAIRN_FORCEINLINE auto(max)(const X& x, const Y& y) noexcept
+    -> decltype(detail::maximum(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::maximum(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+/// floor(X) (kernel upward_floor_1): [floor a, floor b], the hull of {floor x : x in X}, an
+/// infinite bound staying infinite. Exact, inside an upward scope.
+template <class T>
+    requires detail::proved<detail::status::upward_floor_1, T>
+static KAIRN_FORCEINLINE Interval<T> floor(const Interval<T>& x) noexcept {
+    return detail::floor(x);
+}
+/// The same with a marked operand.
+template <class T>
+static KAIRN_FORCEINLINE Interval<T> floor(const ::kairn::Unverified<Interval<T>>& x) noexcept {
+    return detail::floor(x.value);
+}
+/// ceil(X) (kernel upward_ceil_1): [ceil a, ceil b]. Exact, inside an upward scope.
+template <class T>
+    requires detail::proved<detail::status::upward_ceil_1, T>
+static KAIRN_FORCEINLINE Interval<T> ceil(const Interval<T>& x) noexcept {
+    return detail::ceil(x);
+}
+/// The same with a marked operand.
+template <class T>
+static KAIRN_FORCEINLINE Interval<T> ceil(const ::kairn::Unverified<Interval<T>>& x) noexcept {
+    return detail::ceil(x.value);
+}
+/// trunc(X) (kernel upward_trunc_1): [trunc a, trunc b], the rounding toward zero. Exact, inside an
+/// upward scope.
+template <class T>
+    requires detail::proved<detail::status::upward_trunc_1, T>
+static KAIRN_FORCEINLINE Interval<T> trunc(const Interval<T>& x) noexcept {
+    return detail::trunc(x);
+}
+/// The same with a marked operand.
+template <class T>
+static KAIRN_FORCEINLINE Interval<T> trunc(const ::kairn::Unverified<Interval<T>>& x) noexcept {
+    return detail::trunc(x.value);
+}
+/// round(X) (kernel upward_round_away_1): the rounding of each bound to the nearest integer, ties
+/// away from zero, as C round (IEEE 1788, roundTiesToAway). Exact, inside an upward scope.
+template <class T>
+    requires detail::proved<detail::status::upward_round_away_1, T>
+static KAIRN_FORCEINLINE Interval<T> round(const Interval<T>& x) noexcept {
+    return detail::round_away(x);
+}
+/// The same with a marked operand.
+template <class T>
+static KAIRN_FORCEINLINE Interval<T> round(const ::kairn::Unverified<Interval<T>>& x) noexcept {
+    return detail::round_away(x.value);
+}
+/// roundeven(X) (kernel upward_round_even_1): the rounding of each bound to the nearest integer,
+/// ties to even, as C23 roundeven (IEEE 1788, roundTiesToEven). Exact, inside an upward scope.
+template <class T>
+    requires detail::proved<detail::status::upward_round_even_1, T>
+static KAIRN_FORCEINLINE Interval<T> roundeven(const Interval<T>& x) noexcept {
+    return detail::round_even(x);
+}
+/// The same with a marked operand.
+template <class T>
+static KAIRN_FORCEINLINE Interval<T> roundeven(const ::kairn::Unverified<Interval<T>>& x) noexcept {
+    return detail::round_even(x.value);
+}
+/// X^2 (kernel upward_sqr_1): {x^2 : x in X}, from the magnitude and the mignitude, tighter than
+/// X * X where X contains zero in its interior (its lower bound 0); each bound rounded outward,
+/// with overflow. Rounds.
+template <class T>
+    requires detail::proved<detail::status::upward_sqr_1, T>
+static KAIRN_FORCEINLINE Interval<T> sqr(const Interval<T>& x) noexcept {
+    return detail::sqr(x);
+}
+/// The same with a marked operand.
+template <class T>
+static KAIRN_FORCEINLINE Interval<T> sqr(const ::kairn::Unverified<Interval<T>>& x) noexcept {
+    return detail::sqr(x.value);
+}
+/// The width b - a rounded up (kernel upward_width_1, one addition u + n): NaN for the empty set,
+/// +inf for a nonempty unbounded interval and on overflow. Rounds.
+template <class T>
+    requires detail::proved<detail::status::upward_width_1, T>
+static KAIRN_FORCEINLINE T width(const Interval<T>& x) noexcept {
+    return detail::width(x);
+}
+/// The same with a marked operand.
+template <class T>
+static KAIRN_FORCEINLINE T width(const ::kairn::Unverified<Interval<T>>& x) noexcept {
+    return detail::width(x.value);
+}
+
 // --- The three-valued comparisons and the relations (exact, any mode, external linkage) -----------
 //
 // As for the default type: kairn::Trit, which does not convert to bool; no comparison operators. A
@@ -1487,7 +1752,9 @@ KAIRN_FORCEINLINE auto member(const P& t, const X& x) noexcept
 }
 
 /// The relations of IEEE Std 1788.1-2017 of two intervals, under the standard's names, each a bool
-/// with the standard's readings of the empty set, as kairn::ieee1788 has them for the default type.
+/// with the standard's readings of the empty set, as kairn::ieee1788 has them for the default type;
+/// and (stage S1) the relations of the full standard IEEE Std 1788-2015 that the simplified one does
+/// not require, less, strictLess, precedes and strictPrecedes, under the names of kairn::ieee1788.
 namespace ieee1788 {
 /// X and Y have the same members (kernel upward_rel_equal_1): the same lanes, or both empty. Exact.
 template <class T>
@@ -1541,6 +1808,66 @@ template <class X, class Y>
 KAIRN_FORCEINLINE auto disjoint(const X& x, const Y& y) noexcept
     -> decltype(detail::rel_disjoint(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
     return detail::rel_disjoint(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+/// The relation less (stage S1): every member of X is at most some member of Y, and every member
+/// of Y at least some member of X (kernel upward_rel_less_1): for nonempty operands a <= c and
+/// b <= d, read on the stored pairs as n_Y <= n_X and u_X <= u_Y. Exact; true for two empty sets,
+/// false when one operand is empty.
+template <class T>
+    requires detail::proved<detail::status::upward_rel_less_1, T>
+KAIRN_FORCEINLINE bool less(const Interval<T>& x, const Interval<T>& y) noexcept {
+    return detail::rel_less(x, y);
+}
+/// The relation strictLess: every member of X is below some member of Y, and every member of Y
+/// above some member of X (kernel upward_rel_strict_less_1): for nonempty operands a < c or both
+/// are -inf, and b < d or both are +inf. Exact; true for two empty sets, false when one operand is
+/// empty.
+template <class T>
+    requires detail::proved<detail::status::upward_rel_strict_less_1, T>
+KAIRN_FORCEINLINE bool strictLess(const Interval<T>& x, const Interval<T>& y) noexcept {
+    return detail::rel_strict_less(x, y);
+}
+/// The relation precedes: every member of X is at most every member of Y (kernel
+/// upward_rel_precedes_1): u_X <= -n_Y. Exact; true when an operand is empty.
+template <class T>
+    requires detail::proved<detail::status::upward_rel_precedes_1, T>
+KAIRN_FORCEINLINE bool precedes(const Interval<T>& x, const Interval<T>& y) noexcept {
+    return detail::rel_precedes(x, y);
+}
+/// The relation strictPrecedes: every member of X is below every member of Y (kernel
+/// upward_rel_strict_precedes_1): u_X < -n_Y. Exact; true when an operand is empty.
+template <class T>
+    requires detail::proved<detail::status::upward_rel_strict_precedes_1, T>
+KAIRN_FORCEINLINE bool strictPrecedes(const Interval<T>& x, const Interval<T>& y) noexcept {
+    return detail::rel_strict_precedes(x, y);
+}
+/// ieee1788::less(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair<X, Y>
+KAIRN_FORCEINLINE auto less(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_less(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::rel_less(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+/// ieee1788::strictLess(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair<X, Y>
+KAIRN_FORCEINLINE auto strictLess(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_strict_less(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::rel_strict_less(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+/// ieee1788::precedes(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair<X, Y>
+KAIRN_FORCEINLINE auto precedes(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_precedes(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::rel_precedes(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+/// ieee1788::strictPrecedes(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair<X, Y>
+KAIRN_FORCEINLINE auto strictPrecedes(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_strict_precedes(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::rel_strict_precedes(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
 }
 }  // namespace ieee1788
 

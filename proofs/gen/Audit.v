@@ -36,6 +36,7 @@ From Kairn Require Import MulPow2.
 From Kairn Require Import OneLimb.
 From Kairn Require Import Sign.
 From Kairn Require Import Split.
+From Kairn Require Import Sqr22.
 From Kairn Require Import StepKernels.
 From Kairn Require Import TwoProdDekker.
 
@@ -189,14 +190,14 @@ Print Assumptions mul_dir_1_correct.
 Definition mul_down_1_audit : mul_down_1_spec := mul_down_1_correct.
 Print Assumptions mul_down_1_correct.
 
+Definition mul_up_1_audit : mul_up_1_spec := mul_up_1_correct.
+Print Assumptions mul_up_1_correct.
+
 Definition mul_down_entry_audit : mul_down_entry_spec := mul_down_entry_correct.
 Print Assumptions mul_down_entry_correct.
 
 Definition mul_pow2_step_1_audit : mul_pow2_step_1_spec := mul_pow2_step_1_correct.
 Print Assumptions mul_pow2_step_1_correct.
-
-Definition mul_up_1_audit : mul_up_1_spec := mul_up_1_correct.
-Print Assumptions mul_up_1_correct.
 
 Definition mul_up_entry_audit : mul_up_entry_spec := mul_up_entry_correct.
 Print Assumptions mul_up_entry_correct.
@@ -242,6 +243,9 @@ Print Assumptions sub_entry_step_1_correct.
 
 Definition sub_up_entry_audit : sub_up_entry_spec := sub_up_entry_correct.
 Print Assumptions sub_up_entry_correct.
+
+Definition sum_abs_entry_step_1_audit : sum_abs_entry_step_1_spec := sum_abs_entry_step_1_correct.
+Print Assumptions sum_abs_entry_step_1_correct.
 
 Definition sum_entry_step_1_audit : sum_entry_step_1_spec := sum_entry_step_1_correct.
 Print Assumptions sum_entry_step_1_correct.
@@ -402,6 +406,9 @@ Print Assumptions norm_step_2_correct.
 Definition scale_entry_step_2_audit : scale_entry_step_2_spec := scale_entry_step_2_correct.
 Print Assumptions scale_entry_step_2_correct.
 
+Definition sqr_2_audit : sqr_2_spec := sqr_2_correct.
+Print Assumptions sqr_2_correct.
+
 Definition sub_1_2_audit : sub_1_2_spec := sub_1_2_correct.
 Print Assumptions sub_1_2_correct.
 
@@ -413,6 +420,9 @@ Print Assumptions sub_2_2_correct.
 
 Definition sub_entry_step_2_audit : sub_entry_step_2_spec := sub_entry_step_2_correct.
 Print Assumptions sub_entry_step_2_correct.
+
+Definition sum_abs_entry_step_2_audit : sum_abs_entry_step_2_spec := sum_abs_entry_step_2_correct.
+Print Assumptions sum_abs_entry_step_2_correct.
 
 Definition sum_entry_step_2_audit : sum_entry_step_2_spec := sum_entry_step_2_correct.
 Print Assumptions sum_entry_step_2_correct.
@@ -599,6 +609,18 @@ Print Assumptions sum_2_entry_seq_correct.
 
 Definition sum_2_entry_lanes_audit : sum_2_entry_lanes_spec := sum_2_entry_lanes_correct.
 Print Assumptions sum_2_entry_lanes_correct.
+
+Definition sum_abs_1_entry_seq_audit : sum_abs_1_entry_seq_spec := sum_abs_1_entry_seq_correct.
+Print Assumptions sum_abs_1_entry_seq_correct.
+
+Definition sum_abs_1_entry_lanes_audit : sum_abs_1_entry_lanes_spec := sum_abs_1_entry_lanes_correct.
+Print Assumptions sum_abs_1_entry_lanes_correct.
+
+Definition sum_abs_2_entry_seq_audit : sum_abs_2_entry_seq_spec := sum_abs_2_entry_seq_correct.
+Print Assumptions sum_abs_2_entry_seq_correct.
+
+Definition sum_abs_2_entry_lanes_audit : sum_abs_2_entry_lanes_spec := sum_abs_2_entry_lanes_correct.
+Print Assumptions sum_abs_2_entry_lanes_correct.
 
 Definition sum_fast_2_seq_audit : sum_fast_2_seq_spec := sum_fast_2_seq_correct.
 Print Assumptions sum_fast_2_seq_correct.

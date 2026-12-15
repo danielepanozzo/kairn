@@ -1,0 +1,45 @@
+# The integer nearest a canonical 2-limb x, ties to even (IEEE 754's roundToIntegralTiesToEven), exact.
+# d0 = x0 - round_even(x0) is exact (as in round_away_1). Where x0 is an integer (d0 = 0),
+# round_even(x) = x0 + round_even(x1), made exactly by Fast2Sum as in floor_2: a halfway x1 (|x1| at
+# least 1/2) needs ulp(x0) >= 1, and then x0 is even (canonical pairs round ties to even), so the tie
+# goes the same way for x1 as for x. Where x0 is halfway between two integers (|d0| = 1/2), |x1| is
+# at most 1/4 and its sign decides: x0 + 1/2, x0 - 1/2, or round_even(x0) for x1 = 0. Otherwise
+# |x1| <= ulp(x0)/2 is below the distance from x0 to the nearest half-integer, and the result is
+# round_even(x0). requires format wide, as floor_2. An infinity and a NaN come out canonical.
+kernel:        round_even_2
+input:         x = x0 x1
+output:        z = z0 z1
+value:         round_even(x)
+requires:      canonical x
+requires:      format wide
+ensures:       represents z
+min_precision: 2
+source:        round_even_1 on each limb, the halfway case of x0 by the sign of x1, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeExactTwo.v round_even_2_correct
+entry:         yes
+cone_exempt:   the output is selected: an infinity or a NaN x comes out as it is, after an explicit test that x0 is finite (f); the selection is the scalar printer's branch (cpp.branch), the finite case first; represents states what comes out for every operand
+
+q0     = round_even_1(x0)
+d0     = sub(x0, q0)
+i      = eq(d0, 0)
+a0     = abs(d0)
+h      = eq(a0, const up(1/2))
+q1     = round_even_1(x1)
+hu     = add(x0, const up(1/2))
+hd     = sub(x0, const up(1/2))
+p1     = lt(0, x1)
+n1     = lt(x1, 0)
+hn     = select(n1, hd, q0)
+hz     = select(p1, hu, hn)
+y0     = select(h, hz, q0)
+a      = select(i, x0, y0)
+b      = select(i, q1, 0)
+(s, e) = fast_two_sum(a, b)
+f      = eq(d0, d0)
+z0     = select(f, s, x0)
+z1     = select(f, e, x1)

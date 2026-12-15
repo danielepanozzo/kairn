@@ -264,8 +264,9 @@ oracle's work overlaps the interpreter's. A test's whole cross-check runs by han
   included (`upper` with a value of its own and `holds` under a mask, the error of form `T`,
   `count()` and `format(half)`, `finite_or_nan`, and the folds' `fold_error` on requests of
   arrays; `oracle/README.md`, "The kinds of the folds' stage" and "Folds"). The kernels of that
-  stage (the bounds `bound_sum_k` and `bound_dot_k`, the steps `dot_step_k`, `sum_entry_step_k`
-  and `sum_fast_entry_step_2`, the finishes `fold_finish_k`) are cross-checked as every kernel is.
+  stage (the bounds `bound_sum_k` and `bound_dot_k`, the steps `dot_step_k`, `sum_entry_step_k`,
+  `sum_fast_entry_step_2` and `sum_abs_entry_step_k`, the finishes `fold_finish_k`) are
+  cross-checked as every kernel is.
   `KAIRN_NOT_PUBLIC_YET` names the kernels that no public operation calls, for the public
   interface's tests, which register no form of them and require the runner to list them nowhere
   (`tests/api/coverage.cmake`): the steps of the maps on stored arrays (`axpy_step_k`). The steps,
@@ -333,8 +334,8 @@ oracle's work overlaps the interpreter's. A test's whole cross-check runs by han
 
     | Arrays | Folds | Every array of | Random arrays of |
     |---|---|---|---|
-    | one limb | `sum_1`, `sum_1_entry` | `fp:3:-3:0` up to 3 elements: 225 835 | `fp:5:-7:4` |
-    | two limbs | `sum_2`, `sum_2_entry`, `sum_fast_2`, `sum_fast_2_entry` | `fp:3:-4:1` up to 2: 363 379 | `fp:4:-7:2` |
+    | one limb | `sum_1`, `sum_1_entry`, `sum_abs_1_entry` | `fp:3:-3:0` up to 3 elements: 225 835 | `fp:5:-7:4` |
+    | two limbs | `sum_2`, `sum_2_entry`, `sum_fast_2`, `sum_fast_2_entry`, `sum_abs_2_entry` | `fp:3:-4:1` up to 2: 363 379 | `fp:4:-7:2` |
     | one limb, two arrays | `dot_1` | `fp:2:-1:0` up to 2: 77 029 | `fp:5:-12:-1` |
     | two limbs, two arrays | `dot_2` | `fp:4:-4:-1`, one element: 62 501 | `fp:4:-7:-3` |
 
@@ -570,8 +571,11 @@ calls it in its own process (`run`), `tests/crosscheck.cmake` runs it:
   strata every family has (`uniform`, `underflow`, `overflow`, `zero`, `pow2`, `extreme`).
 - **Every claim was put to the test**: at least one case was judged; every `ensures` entry applied
   to at least one judged case (an `error` entry with a `when` condition, for instance); a
-  comparison saw both outcomes; a rounding to nearest saw an inexact case; a rounding down or up
-  saw a case where it differs from the rounding to nearest.
+  comparison saw both outcomes; a rounding to nearest saw an inexact case, unless its value is
+  always a number of the format (a copy, a negation, or one of the exact operations of one limb:
+  `floor_1` to `round_away_1`, `min_1_1` and `max_1_1`; `identity_value` in
+  `tests/crosscheck_guards.py`); a rounding down or up saw a case where it differs from the
+  rounding to nearest.
 - **The statements of Milestone 2** ([Claims of Milestone 2](architecture.md#claims-of-milestone-2)),
   in either domain, by the oracle's counts for each entry of the kernel's claims
   (`oracle/README.md`, "The kinds of Milestone 2"); and a random run's header lists the strata of
@@ -1076,10 +1080,11 @@ generated headers, whose claims the oracle judges through them, and add nothing 
   `full.api.flags.oracle.FOLD.F`). `tests/api/runner_arrays.hpp` gives the runner of the public
   interface a form for each public function of each loop it calls: `sum` and `sum_sequential` of
   `sum_1_entry` and `sum_2_entry` (and `sum_fast`, `sum_fast_sequential`, which for one limb are
-  `sum`), `sum_fast` and `sum_fast_sequential` of `sum_fast_2_entry`, `dot` and `dot_sequential`
+  `sum`), `sum_fast` and `sum_fast_sequential` of `sum_fast_2_entry`, `sum_abs` and
+  `sum_abs_sequential` of `sum_abs_1_entry` and `sum_abs_2_entry`, `dot` and `dot_sequential`
   of `dot_1` and `dot_2`, `add`, `sub`, `scale`, `mul_pow2`, `axpy` of the maps on supplied
-  arrays, `conv` of `conv_1` and `conv_2`, `norm_upper` of `norm_upper_1` and `norm_upper_2`: 27
-  forms of 20 loops. A form reads the request of a fold of the line protocol
+  arrays, `conv` of `conv_1` and `conv_2`, `norm_upper` of `norm_upper_1` and `norm_upper_2`: 31
+  forms of 22 loops (`sum_square` is `dot(x, x)`, the loop of `dot`, and has no form of its own). A form reads the request of a fold of the line protocol
   ([architecture.md](architecture.md#the-line-protocol), `FOLD FORMAT ORDER N [inplace=I]
   SCALAR... LIMB...`, a convolution's with its two lengths), makes views of its arrays, as a
   program does, calls the public function and writes its result and flag. It chooses its order by
@@ -1094,28 +1099,31 @@ generated headers, whose claims the oracle judges through them, and add nothing 
   product, 100 of up to 24 for a map and a fold of maxima, 100 pairs of polynomials of up to 20
   coefficients for a convolution; the full tier those of its own cross-checks. The runner of the
   packed forms alone, built for AVX2 where the build's flags give the scalar form, has the forms
-  that call a packed loop (all but `sum_sequential`, `dot_sequential`, `sum_fast_sequential` and
-  `conv`), and joins every test of a loop but the convolutions. The loops on stored arrays
+  that call a packed loop (all but `sum_sequential`, `dot_sequential`, `sum_fast_sequential`,
+  `sum_abs_sequential` and `conv`), and joins every test of a loop but the convolutions. The loops on stored arrays
   (`sum_1`, `sum_2`, `sum_fast_2`, `add_k`, `sub_k`, `axpy_k`) have no public caller and are on
   the runner's list of folds not public (`api.oracle.coverage`).
 - **Each function calls its loop, in its order** (`api.batch.FORM`, `tests/api/batch.cpp`), in
-  each form of `Packed`: `sum`, `sum_fast` and `dot` without an order against the generated loop
+  each form of `Packed`: `sum`, `sum_fast`, `sum_abs` and `dot` without an order against the generated loop
   of the lane order with $W$ = `Packed<T, k>::lanes` (`kairn::gen::F_lanes`, the reference of the
   packed loop), with `kairn::sequential` against the sequential one, every limb bit for bit (a zero
   as a zero), and with $W = 1$ the two the same; every map against its sequential loop, and in
   place (`z` the same arrays as `x`, or as `y`) against the same map out of place; `conv` and
-  `norm_upper` against their loops; on arrays of 0, 1, $W - 1$, $W$, $W + 1$, $2W - 1$, $2W$,
+  `norm_upper` against their loops, `sum_abs(x)` against `sum` of the magnitudes, bit for bit, and
+  `sum_square(x)` against `dot(x, x)`; on arrays of 0, 1, $W - 1$, $W$, $W + 1$, $2W - 1$, $2W$,
   $2W + 1$, $3W + 2$ and 97 elements with cancellation, zeros of both signs and subnormal numbers,
   `float` and `double`, one and two limbs. An infinity of either sign or a NaN in every position
   of arrays of every length up to $2W + 1$ makes `finite` false and the value the canonical NaN, for
-  `sum`, `sum_fast`, `dot` and `norm_upper`, and a map's flag false with exactly that element the
-  canonical NaN; a sum, a dot product and a scaling that overflow give `finite` false. The edges:
+  `sum`, `sum_fast`, `sum_abs`, `sum_square`, `dot` and `norm_upper`, and a map's flag false with
+  exactly that element the canonical NaN; a sum, a sum of magnitudes, a sum of squares, a dot
+  product and a scaling that overflow give `finite` false. The edges:
   empty arrays (sums $+0$, `norm_upper` 0 for one limb and the smallest positive number for two, a
   convolution with an empty operand no coefficient), a view of one limb over a plain `const T*`
   array, a view of an `SoA`, and the properties of `Reduction` and `Sequential`.
 - **A product of the program** (`api.boundary.arrays.FORM.S`, `tests/api/boundary_batch.cpp`):
   what `api.boundary.S` checks for a number, for an array the program fills with products in the
-  same function and passes into `sum` and `sum_fast` (both orders, one and two limbs), `add` (the
+  same function and passes into `sum` and `sum_fast` (both orders, one and two limbs), `sum_abs`
+  (one and two limbs, and two in the sequential order), `add` (the
   products as `x`, and as `y`), `sub`, `axpy` (the products as `y`: one limb, two limbs with `a` of
   `T`, and with a two-limb `a`), each computed with the products in place and with the products
   rounded first (through a `volatile`, in a function that is not inlined), on factors in
@@ -1124,7 +1132,8 @@ generated headers, whose claims the oracle judges through them, and add nothing 
   form, `double` and `float`, arrays of two registers of `float` and three elements more. At `-O3`:
   at `-O2` neither GCC 16 nor Apple clang 21 inlined a loop into the function that fills the array,
   and the control showed nothing. Arrays only multiplied or compared (`dot`, in both orders, on a
-  factor 1 read at run time, `scale`, `mul_pow2`, the `x` of `axpy`, `norm_upper`, `conv`) need no
+  factor 1 read at run time, `sum_square` of two limbs, `scale`, `mul_pow2`, the `x` of `axpy`,
+  `norm_upper`, `conv`) need no
   guard by the generator's rule R3 and must agree in every build. The control
   (`api.boundary.arrays.unguarded.FORM.S`), against the copy of the headers without the guard,
   must differ where the compiler was measured to fuse: GCC 16 on AArch64 by default and under
@@ -1235,12 +1244,14 @@ generated headers, whose claims the oracle judges through them, and add nothing 
   `const T`, a dot product of views of `double` and `float`, and of one and two limbs, a scaling by
   a two-limb number; each control writes what compiles instead.
 - **The checks** (`api.checks.*`): the table of `checks_cases.hpp` has every function on arrays
-  that rounds (`sum`, `sum_fast` and `dot` in both orders, a sum of one limb, `add`, `sub` in
+  that rounds (`sum`, `sum_fast`, `sum_abs`, `sum_square` and `dot` in both orders, a sum and a sum
+  of magnitudes of one limb, `add`, `sub` in
   place, `scale`, `mul_pow2`, `axpy` with a scalar of `T` and with a two-limb one, `conv`), each of
   which must stop the program under each state of the environment, and `norm_upper`, which does not
   round, on the corpus element by element and whole, which must give the same bits under every
   rounding mode and stop the program under flush to zero; the operand cases have an element that
-  is not canonical given to `sum`, to the `y` of `dot` and to `norm_upper`, lengths that differ
+  is not canonical given to `sum`, to `sum_abs`, to `sum_square` (whose message names `dot`), to
+  the `y` of `dot` and to `norm_upper`, lengths that differ
   (`dot`, the `x` and the `y` of a map, the coefficients of `conv`), arrays that overlap without
   being the same (a map's `z` over its `x` and over its `y`, the two limbs of `z`, `conv`'s `z` over
   `x`), an `a` of `axpy` that is not canonical and a `c` of `mul_pow2` that is not a positive power
@@ -1415,7 +1426,7 @@ the least, 0.56, `two_prod_dekker`, whose product by the splitter overflows).
 |---|---|
 | `crosscheck.emulated.K` (quick) | Both runners, each path, the interpreter, the same bytes, judged in `KAIRN_EMULATED_FORMAT` (`fp:8:-14:1`): every operand of `next_up`, 1 000 cases of `two_prod` (both paths) and of `mul_2_2_full` (the fix-up branch), 300 arrays of `sum_2` up to 64 elements. |
 | `full.crosscheck.emulated.K` | Every kernel and fold, both runners and each path, the same bytes, judged: every operand of the kernels that read one limb (4 354 numbers, twice or four times that with masks), `KAIRN_EMULATED_CASES` (2 000) random cases of every stratum of the others, `KAIRN_EMULATED_FOLD_CASES` (300) arrays of up to 64 elements of a fold, a map and a ball vector in place too. `bound_sum_2` and `bound_dot_2` are in `fp:8:-29:16`: their mask turns false where $m\,\mathrm{unit}(K)$ passes $\tfrac15$ to $\tfrac12$, at counts near $2^{14}$, beyond the largest number of `fp:8:-14:1` (510), and the guards fail a run that never saw it false. |
-| `full.crosscheck.emulated.same_lines` | `tests/emulated/same_lines.py`: 100 requests of every kernel and fold (about 30 000 lines, maps and ball vectors in place too), completed by the interpreter and by both runners in one process each, then those of the 161 kernels with a path of constant evaluation with `--ce`: the same bytes; and the round-up interval's 24 kernels, 2 400 lines, by the interpreter and by the emulated runner of their family in each form of `max_nl` (`--upward-runner`; `--no-upward` leaves them out). |
+| `full.crosscheck.emulated.same_lines` | `tests/emulated/same_lines.py`: 100 requests of every kernel and fold (38 400 lines of 298 kernels and 53 folds since stage S1, maps and ball vectors in place too), completed by the interpreter and by both runners in one process each, then those of the 216 kernels with a path of constant evaluation with `--ce`: the same bytes; a kernel with a format of its own in the emulated tier (`_emulated_format_kernel_K` of `tests/CMakeLists.txt`: the integer roundings of two limbs, numbers and intervals, which require a wide format, and the bounds of the folds of two limbs) in that format (`--format-of`); and the round-up interval's 42 kernels (24 of the first delivery, 18 of stage S1), 4 200 lines, by the interpreter and by the emulated runner of their family in each form of `max_nl` (`--upward-runner`; `--no-upward` leaves them out). |
 | `full.crosscheck.emulated.upward_K` | A kernel of the round-up interval printed for the emulated type, through `kairn-emulated-upward-runner`, on 2 000 random cases of `fp:8:-14:1`, the interpreter's bytes, judged ([The round-up interval](#the-round-up-interval)). |
 | `full.crosscheck.emulated.fault` | `tests/emulated/emitted_fault.py`: a runner built from a copy of the printed C++ with the arms of one select of `mul_ext_2_2` swapped, which the oracle passes on the quick tier's `binary64` cases and in `fp:8:-14:1`, and the comparison with the interpreter fails (below, "Faults planted in the printed C++"). |
 | `full.emulated.arith`, `emulated.arith` | The type's own tests, above. |
@@ -1813,10 +1824,14 @@ stage B2 of the intervals that make the bounds of a ball of two limbs by the dir
 (`interval_mid_rad_2`, `interval_to_ball_2`) and the split of a ball (`ball_split_1`,
 `ball_split_2`), for `double` and `float`, and the experimental four-limb product `mul_4_4` for
 `double` only (two independent FMAs in one `vfmadd231pd`, measured on 2026-12-10 when the kernel
-was added); with Apple clang 21 on AArch64, the scalar functions of
-`interval_add_2`, `interval_sub_2`, `ball_to_interval_2`, `ball_hull_2`, `ball_intersection_2`,
-`interval_mid_rad_2` and `interval_to_ball_2` for `double` and `float`, in the form of the fix-ups
-that is a call; with GCC 13 on x86-64 and GCC 16 on AArch64, nothing. Their vectorized loops hold
+was added), and since stage S1 the roundings to an integer with ties away from zero of an
+interval (`interval_round_away_1`, `interval_round_away_2`, whose two bounds' products are
+independent) and the square of an interval of one limb (`interval_sqr_1`), for `double` and
+`float` (measured on 2026-12-14 when they were added); with Apple clang 21 on AArch64, the scalar
+functions of `interval_add_2`, `interval_sub_2`, `ball_to_interval_2`, `ball_hull_2`,
+`ball_intersection_2`, `interval_mid_rad_2` and `interval_to_ball_2`, and since stage S1
+`interval_round_away_1` and `interval_round_away_2`, for `double` and `float`, in the form of the
+fix-ups that is a call; with GCC 13 on x86-64 and GCC 16 on AArch64, nothing. Their vectorized loops hold
 whole copies of the step. Measured on 2026-11-20 with each line of work and again on the tree that
 joins them, where both Clangs pack exactly these and nothing else.
 With one of these versions, a compiler that stops packing, or one that starts, fails the control,
@@ -2169,13 +2184,13 @@ writing a core dump, which took 0.3 seconds per case on the Linux machine
 
 ## The round-up interval
 
-The 24 kernels of `kairn/upward.hpp` (`upward_*_1`, `"rounding": "upward"` in `gen/claims.json`;
-[design page](design/upward.md), "Tests and CI") require the rounding mode upward set by
-`kairn::upward::Scope` and the options of `docs/concepts/upward.md` (GCC and Clang
-`-frounding-math`, MSVC `/fp:strict`). Their tests have the label `upward` and are registered with
-`KAIRN_UPWARD_TESTS` on; every program that runs a kernel of the family links `kairn::upward`, which
-adds the option, but those built to show what happens without it. No runner of the other kernels
-runs them, and their runners run nothing else.
+The 42 kernels of `kairn/upward.hpp` (`upward_*_1`, 24 of the first delivery and 18 of stage S1,
+`"rounding": "upward"` in `gen/claims.json`; [design page](design/upward.md), "Tests and CI")
+require the rounding mode upward set by `kairn::upward::Scope` and the options of
+`docs/concepts/upward.md` (GCC and Clang `-frounding-math`, MSVC `/fp:strict`). Their tests have the
+label `upward` and are registered with `KAIRN_UPWARD_TESTS` on; every program that runs a kernel of
+the family links `kairn::upward`, which adds the option, but those built to show what happens
+without it. No runner of the other kernels runs them, and their runners run nothing else.
 
 **The runners.** `gen/tests/upward_runner.cpp` completes the line protocol's requests of the family
 (a state its two lanes as stored, `upward_add_1 binary64 XU XN YU YN -> ZU ZN`), each inside a
@@ -2746,7 +2761,7 @@ run).
 
 | Test | Checks |
 |---|---|
-| `experimental.expansion4.check` | `tests/experimental/check.cpp` with the build's flags: for `float` and `double` limbs, every operator and function of the type (`+`, `-`, `*` of two four-limb numbers, a four-limb number and a `T` on either side, a four-limb and a two-limb number; `square`) on `KAIRN_EXPERIMENTAL_QUICK_CASES` (20 000) random cases of each of six classes of operands (uniform exponents; close; cancelling one, two or three limbs; ties in the tails; near underflow; near overflow), each result against the exact one, computed in integer arithmetic of 4 608 bits: canonical; when its leading limb is finite, normalized and within the claim of its kernel, whose bound the test computes exactly; when an operand is finite and the claim promises a finite result, finite; after an overflow, the canonical infinity of the right sign. Then every pair of a list of special values against the operation of `T` on the leading limbs; the six comparisons against the exact sign of the difference, on pairs of the classes, on pairs of equal values written in two normalized forms and on those moved by $\pm\eta$; the conversions and their round trips. It prints the largest ratio of each operation to its claim and the largest excess in units of $\eta$. |
+| `experimental.expansion4.check` | `tests/experimental/check.cpp` with the build's flags: for `float` and `double` limbs, every operator and function of the type (`+`, `-`, `*` of two four-limb numbers, a four-limb number and a `T` on either side, a four-limb and a two-limb number; `square`) on `KAIRN_EXPERIMENTAL_QUICK_CASES` (20 000) random cases of each of six classes of operands (uniform exponents; close; cancelling one, two or three limbs; ties in the tails; near underflow; near overflow), each result against the exact one, computed in integer arithmetic of 4 608 bits: canonical; when its leading limb is finite, normalized and within the claim of its kernel, whose bound the test computes exactly; when an operand is finite and the claim promises a finite result, finite; after an overflow, the canonical infinity of the right sign. Then every pair of a list of special values against the operation of `T` on the leading limbs; the six comparisons against the exact sign of the difference, on pairs of the classes, on pairs of equal values written in two normalized forms and on those moved by $\pm\eta$; the conversions and their round trips; `<=>`, `min` and `max` with the comparisons; the exact operations (`floor`, `ceil`, `trunc`, `round`, `roundeven`, `sign`, `ldexp`, `half`, `to_down`, `to_up`, `isfinite`, `isnan`, `isinf`, `signbit`) on a quarter as many numbers of the same classes and of five more (exponents spread over the limbs, leading limbs at $2^{p-1}$, $2^{2p}$ and $2^{4p}$, sparse numbers, half-integer limbs, values below 1) and on special values, each against the exact result; the constants of `std::numeric_limits<Expansion<T, 4>>` against their derivations. It prints the largest ratio of each operation to its claim and the largest excess in units of $\eta$. |
 | `experimental.opt_in.expansion4` | A file that includes the header without defining `KAIRN_EXPERIMENTAL_UNVERIFIED` does not compile, with the header's message (`tests/experimental/opt_in.cpp`, through `tests/compile_fail.cmake`); the control defines it and compiles. |
 | `experimental.headers` | `tests/experimental/headers.cmake` reads the tree: each header of `kairn/experimental/` has the banner and the guard; no other header of the library includes one or defines the opt-in, and the CMake package does not name it; every kernel that only the experimental headers call has the status UNVERIFIED in `gen/claims.json`, and its reference page says so and names the header and the opt-in. |
 | `experimental.example` | `docs/examples/cpp/concepts_experimental.cpp`, the example of the concept page, prints the text the page shows. |

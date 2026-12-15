@@ -1,0 +1,40 @@
+# The ceiling of an interval of the round-up interval, IEEE 1788 ceil
+# (docs/developer/design/upward.md, "The exact operations of stage S1"): the hull of the image,
+# [ceil(a), ceil(b)], stored as (ceil(u), floor(n)). Each lane t: ceil(t) of |t| < 2^(p-1) is
+# RU(RU(t + k) - k) with k = 2^(p-1) of the sign of t: t + k lies where the numbers are the
+# integers, so rounding upward gives ceil(t) + k, and subtracting k is exact (the classic addition
+# and subtraction of 2^(p-1), as in round_even_1, which rounds to nearest there; rounded upward it
+# gives the ceiling); floor(t) is ceil(t) - 1 where t is below ceil(t). A t with |t| >= 2^(p-1) is
+# an integer already, and an infinity and a NaN come out as they are. Exact. Requires the rounding
+# mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+# -frounding-math, MSVC /fp:strict).
+kernel:        upward_ceil_1
+rounding:      upward
+input:         pair stored x = xu xn
+output:        pair z = zu zn
+requires:      upward xu xn
+ensures:       encloses_interval zu zn ceil(x) x=xu,xn tight=exact bounded_when=abs_le(ceil(x),omega) bounded_exactly
+min_precision: 1
+source:        the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down in lane 1 where it rounded up (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardInteger.v upward_ceil_1_correct
+entry:         yes
+cone_exempt:   each lane is selected after an explicit test: the lane itself where |t| is at least 2^(p-1), infinite or a NaN, otherwise an integer computed exactly; encloses_interval states what comes out for every canonical state
+
+mc = neg(const up(1/(2*u)))                                            # -2^(p-1)
+mo = neg(const up(1))                                                  # -1
+qu = lt(xu, 0)                         | qn = lt(xn, 0)                # a negative lane
+ku = select(qu, mc, const up(1/(2*u))) | kn = select(qn, mc, const up(1/(2*u)))   # 2^(p-1), the lane's sign
+ju = neg(ku)                           | jn = neg(kn)
+su = add_ru(xu, ku)                    | sn = add_ru(xn, kn)           # ceil(t) + k: the step is 1 there
+cu = add_ru(su, ju)                    | cn = add_ru(sn, jn)           # ceil(t), exact
+du = lt(xu, cu)                        | dn = lt(xn, cn)               # t is no integer
+hu = select(du, 0, 0)                  | hn = select(dn, mo, 0)        # ceil in lane 0, floor in lane 1
+ru = add_ru(cu, hu)                    | rn = add_ru(cn, hn)
+au = abs(xu)                            | an = abs(xn)
+gu = lt(au, const up(1/(2*u)))         | gn = lt(an, const up(1/(2*u)))   # |t| < 2^(p-1)
+zu = select(gu, ru, xu)                | zn = select(gn, rn, xn)       # otherwise t: an integer, an infinity, a NaN

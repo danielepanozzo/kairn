@@ -13,9 +13,19 @@ From Kairn Require Import IeeeUpward2Mul.
 From Kairn Require Import IeeeUpward2MulNum.
 From Kairn Require Import IeeeUpward2MulSel2.
 From Kairn Require Import IeeeUpward2MulSpecial.
+From Kairn Require Import IeeeUpward2Order.
 From Kairn Require Import IeeeUpward2Predicates.
 From Kairn Require Import IeeeUpward2Sqr.
 From Kairn Require Import IeeeUpward2Sum.
+
+Definition upward_abs_2_audit : upward_abs_2_spec := upward_abs_2_correct.
+Print Assumptions upward_abs_2_correct.
+
+Definition upward_abs_2_binary64 := upward_abs_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_abs_2_binary64.
+
+Definition upward_abs_2_binary32 := upward_abs_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_abs_2_binary32.
 
 Definition upward_add_2_audit : upward_add_2_spec := upward_add_2_correct.
 Print Assumptions upward_add_2_correct.
@@ -54,6 +64,15 @@ Print Assumptions upward_bounds_2_binary64.
 Definition upward_bounds_2_binary32 := upward_bounds_2_correct 24%Z 128%Z eq_refl eq_refl.
 Print Assumptions upward_bounds_2_binary32.
 
+Definition upward_common_2_audit : upward_common_2_spec := upward_common_2_correct.
+Print Assumptions upward_common_2_correct.
+
+Definition upward_common_2_binary64 := upward_common_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_common_2_binary64.
+
+Definition upward_common_2_binary32 := upward_common_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_common_2_binary32.
+
 Definition upward_empty_2_audit : upward_empty_2_spec := upward_empty_2_correct.
 Print Assumptions upward_empty_2_correct.
 
@@ -80,6 +99,24 @@ Print Assumptions upward_make_2_binary64.
 
 Definition upward_make_2_binary32 := upward_make_2_correct 24%Z 128%Z eq_refl eq_refl.
 Print Assumptions upward_make_2_binary32.
+
+Definition upward_max_2_audit : upward_max_2_spec := upward_max_2_correct.
+Print Assumptions upward_max_2_correct.
+
+Definition upward_max_2_binary64 := upward_max_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_max_2_binary64.
+
+Definition upward_max_2_binary32 := upward_max_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_max_2_binary32.
+
+Definition upward_min_2_audit : upward_min_2_spec := upward_min_2_correct.
+Print Assumptions upward_min_2_correct.
+
+Definition upward_min_2_binary64 := upward_min_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_min_2_binary64.
+
+Definition upward_min_2_binary32 := upward_min_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_min_2_binary32.
 
 Definition upward_mul_special_2_audit : upward_mul_special_2_spec := upward_mul_special_2_correct.
 Print Assumptions upward_mul_special_2_correct.
@@ -178,6 +215,24 @@ Definition upward_radius_2_binary32 := fun nan_plus nan_minus nan_mult nan_abs m
   upward_radius_2_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_mult nan_abs min_nl
     max_nl min_nl_ok_ max_nl_ok_ (proj1 (Z.leb_le 6 24) eq_refl).
 Print Assumptions upward_radius_2_binary32.
+
+Definition upward_rel_less_2_audit : upward_rel_less_2_spec := upward_rel_less_2_correct.
+Print Assumptions upward_rel_less_2_correct.
+
+Definition upward_rel_less_2_binary64 := upward_rel_less_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_rel_less_2_binary64.
+
+Definition upward_rel_less_2_binary32 := upward_rel_less_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_rel_less_2_binary32.
+
+Definition upward_rel_strict_less_2_audit : upward_rel_strict_less_2_spec := upward_rel_strict_less_2_correct.
+Print Assumptions upward_rel_strict_less_2_correct.
+
+Definition upward_rel_strict_less_2_binary64 := upward_rel_strict_less_2_correct 53%Z 1024%Z eq_refl eq_refl.
+Print Assumptions upward_rel_strict_less_2_binary64.
+
+Definition upward_rel_strict_less_2_binary32 := upward_rel_strict_less_2_correct 24%Z 128%Z eq_refl eq_refl.
+Print Assumptions upward_rel_strict_less_2_binary32.
 
 Definition upward_sqr_2_audit : upward_sqr_2_spec := upward_sqr_2_correct.
 Print Assumptions upward_sqr_2_correct.

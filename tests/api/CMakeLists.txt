@@ -101,8 +101,12 @@ set(_api_internal two_sum fast_two_sum split two_prod_dekker radd two_sum_ord ad
   mul_ext_2_2 fold_finish_1 fold_finish_2 norm_combine norm_step_1 norm_step_2 norm_finish_1 norm_finish_2
   acc_radius_1 acc_radius_2 two_prod mul_down_1 mul_up_1 mul_2_1 mul_2_1_full ball_scale_2 ball_scale_2_full
   acc_mul_1 acc_mul_2 scale_step_2 bv_center_2)
+# The core of the square of two limbs, which square(x) reaches through sqr_2_full (kairn::finite has
+# no square).
+list(APPEND _api_internal sqr_2)
 set(_api_not_public ball_add_1 ball_sub_1 ball_mul_1 ball_scale_1 ball_add_2 ball_sub_2 ball_mul_2
   ball_mul_pow2_1 ball_mul_pow2_2 sum_entry_step_1 sum_entry_step_2 sum_fast_entry_step_2
+  sum_abs_entry_step_1 sum_abs_entry_step_2
   add_entry_step_2 sub_entry_step_2 scale_entry_step_2 mul_pow2_step_1 mul_pow2_step_2
   axpy_entry_step_1 axpy_entry_step_2_1 axpy_entry_step_2 dot_entry_step_1 dot_entry_step_2
   bv_scale_radius_2)
@@ -507,6 +511,22 @@ if(Python3_Interpreter_FOUND)
         "$<TARGET_FILE:kairn-api-arrays-exact>" ${_kind})
     set_tests_properties(api.arrays.exact.${_kind} PROPERTIES TIMEOUT 300 LABELS "api;arrays")
   endforeach()
+endif()
+
+# --- The functions of a set of stage S1 on a ball, in exact arithmetic -------------------------
+#
+# api.ball.functions.exact (ball_functions_exact.cpp computes through the public headers,
+# ball_functions_exact.py checks with Python's fractions): abs, min, max, sqr and the roundings to
+# an integer of Ball<T, K>, which go through the interval of the ball, for float and double, one
+# and two limbs: the result contains the image of the members (or its hull), is empty exactly when
+# an operand is, is an operand itself where the order is certain (one limb), and the marked forms
+# give the same bits.
+_kairn_api_program(kairn-api-ball-functions-exact ball_functions_exact.cpp)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME api.ball.functions.exact
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/ball_functions_exact.py"
+      "$<TARGET_FILE:kairn-api-ball-functions-exact>")
+  set_tests_properties(api.ball.functions.exact PROPERTIES TIMEOUT 300 LABELS "api;ball")
 endif()
 
 # --- kairn::rational -------------------------------------------------------------------------
@@ -1137,7 +1157,8 @@ endif()
 foreach(_case_name IN ITEMS 1:sub_2_2_full 2:lt_2_2 3:neg_2 4:to_down_2 5:add_1_1 6:ball_add_2_full
                             7:sub_2_2_full_assign 8:mul_pow2_2_full 9:ball_scale_2_full_entry 10:traits_constant
                             12:to_nearest_2_narrowing 13:make_2 14:ball_make_2_entry 29:two_sum_entry 30:next_up
-                            31:ball_mul_pow2_2_full 39:interval_add_1 40:interval_make_1 41:interval_to_ball_1)
+                            31:ball_mul_pow2_2_full 39:interval_add_1 40:interval_make_1 41:interval_to_ball_1
+                            147:floor_2 148:min_2_2 149:sign_2 150:order_2)
   string(REPLACE ":" ";" _pair "${_case_name}")
   list(GET _pair 0 _case)
   list(GET _pair 1 _name)

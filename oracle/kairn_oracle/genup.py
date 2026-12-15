@@ -107,7 +107,8 @@ class ShapeUp:
             t = e.set_tree
             op = "neg" if t[0] == "neg" else t[0]
             if t[0] in ("+", "-", "*") and t[1][0] == "name" and t[2][0] == "name":
-                order = [t[1][1], t[2][1]]
+                # A square, x*x (upward_sqr_1): one set, enumerated once.
+                order = [t[1][1]] if t[1][1] == t[2][1] else [t[1][1], t[2][1]]
                 pairs = [getattr(e, "intervals", {}).get(n) for n in order]
                 self.sets = [("up" if isinstance(p, tuple) and p in self.stored else "iv",
                               tuple(p)) for p in pairs if p is not None] or self.sets

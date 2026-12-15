@@ -1,0 +1,36 @@
+# Whether an interval of the round-up interval is strictly less than another (IEEE 1788 strictLess,
+# docs/developer/design/upward.md, "The exact operations of stage S1"): a < c or a = c = -inf, and
+# b < d or b = d = +inf; that is yn < xn or xn = +inf, and xu < yu or yu = +inf (for nonempty
+# operands); true for two empty sets, false for one. Exact, in every rounding mode. Requires the
+# rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC
+# and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_rel_strict_less_1
+rounding:      upward
+input:         pair stored x = xu xn
+input:         pair stored y = yu yn
+output:        mask m
+requires:      upward xu xn
+requires:      upward yu yn
+ensures:       certain m strict_less x y x=xu,xn y=yu,yn exact
+min_precision: 1
+source:        the lanes compared lane by lane and with +inf, and tests of emptiness (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardOrder.v upward_rel_strict_less_1_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+
+sl = lt(yn, xn)                                                 # a < c
+il = eq(xn, const inf)                                          # a = -inf
+gl = or(sl, il)
+su = lt(xu, yu)                                                 # b < d
+iu = eq(yu, const inf)                                          # d = +inf
+gu = or(su, iu)
+bo = and(gl, gu)
+ex = unord(xu, xu)
+ey = unord(yu, yu)
+ee = and(ex, ey)                                                # both empty
+m  = or(bo, ee)

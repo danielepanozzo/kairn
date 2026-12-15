@@ -1,0 +1,24 @@
+# The rounding to an integer round_away of an interval with one-limb bounds (IEEE 1788, roundTiesToAway; the
+# hull of the image of the set): [round_away(xl), round_away(xu)] by round_away_1 on each bound; round_away is nondecreasing, so
+# these are the least and the greatest member of the image. An infinite bound stays, and the
+# empty set (+inf, -inf) gives itself, as round_away_1 returns an infinity as it is. Exact (the
+# integer part of a number of the format is a number of the format).
+kernel:        interval_round_away_1
+input:         stored xl
+input:         stored xu
+output:        zl
+output:        zu
+requires:      interval xl xu
+ensures:       encloses_interval zl zu round_away(x) x=xl,xu tight=exact bounded_when=abs_le(round_away(x),omega) bounded_exactly
+min_precision: 2
+source:        round_away_1 on each bound (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Round.v interval_round_away_1_correct
+entry:         yes
+cone_exempt:   round_away_1 on each bound, which returns an infinity as it is; encloses_interval states what comes out for every canonical interval
+
+zl = round_away_1(xl)
+zu = round_away_1(xu)

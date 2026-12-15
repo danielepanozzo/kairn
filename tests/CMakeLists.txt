@@ -675,6 +675,8 @@ set(_enclosure_kernels
 #   2 1      mul_2_1, mul_2_1_entry                   fp:4:-8:-2     221 361
 #   2 2      add_2_2, add_fast_2_2, sub_2_2           fp:3:-3:2      178 929
 #   2 2      mul_2_2                                  fp:4:-7:-3     245 025
+#   2        sqr_2 (x^2 from below eta to past        fp:4:-28:0      83 055
+#            Omega)
 #   2 c      mul_pow2_2                               fp:5:-6:2      144 755
 #   1 r c    ball_mul_pow2_1                          fp:4:-6:1      113 256
 #   2 r c    ball_mul_pow2_2                          fp:3:-4:1       94 752
@@ -695,6 +697,7 @@ set(_toy_1_2_sum fp:4:-4:2)
 set(_toy_2_1_product fp:4:-8:-2)
 set(_toy_2_2_sum fp:3:-3:2)
 set(_toy_2_2_product fp:4:-7:-3)
+set(_toy_2 fp:4:-28:0)
 set(_toy_2_c_product fp:5:-6:2)
 set(_toy_1_r_c_product fp:4:-6:1)
 set(_toy_2_r_c_product fp:3:-4:1)
@@ -743,7 +746,7 @@ set(_toy_sampled_4 fp:5:-60:4)
 #   inputs   kernels                                  format         cases
 #   1        make_2, next_up, next_down               fp:11:-29:10    83 970
 #   2        neg_2, abs_2, the conversions,           fp:6:-10:1      89 730
-#            make_2_limbs
+#            make_2_limbs, sqr_2_full
 #   r r      radd, rmul, radd_entry                   fp:6:-10:1     174 724
 #   1 1      ball_make_1, the directed sums of one    fp:5:-7:0       84 100
 #            limb and their entry forms
@@ -872,6 +875,14 @@ set(_toy_2_r_2_2_product fp:4:-3:-2 "a.in=0x0p+0/0x1p-1/0x1.8p+0,s.lead=-1:0,x.l
 # ask for one), beside the ties 2.75 and 3.25 (69 620 cases).
 set(_toy_kernel_acc_merge_2 fp:3:-2:0 "a.in=0x0p+0/0x1p-2/0x1.4p+0/0x1.8p+0,c.in=0x0p+0/0x1p-1/0x1.4p+0/0x1.cp+0/0x1.4p+2")
 set(_toy_r_n_r_r_sum fp:3:-2:0)
+# The integer roundings of two limbs (floor_2, ceil_2, round_even_2, round_away_2) require a wide
+# format, 2 p < e_max (requires: format wide), which fp:6:-10:1 of their shape is not: fp:5:-13:6,
+# every operand (123 426 cases), where every exponent of x0 from below 1 to past 2^(p-1) occurs.
+# trunc_2, which needs no such format, keeps that of its shape.
+set(_toy_kernel_floor_2 fp:5:-13:6)
+set(_toy_kernel_ceil_2 fp:5:-13:6)
+set(_toy_kernel_round_even_2 fp:5:-13:6)
+set(_toy_kernel_round_away_2 fp:5:-13:6)
 set(_toy_kernel_conv_radius fp:3:-4:4 "ma.in=0x0p+0/0x1p-4/0x1p-1/0x1p+0/0x1.8p+1/0x1.cp+6,mb.in=0x0p+0/0x1p-4/0x1p-1/0x1p+0/0x1.8p+1,rx.in=0x0p+0/0x1p-4/0x1p-2/0x1p+0,ry.in=0x0p+0/0x1p-4/0x1p-2/0x1p+0,m.in=0x0p+0/0x1p+0/0x1p+1/0x1.8p+1,g.in=0x0p+0/0x1p-3/0x1p-1/0x1p+0,t.in=0x0p+0/0x1p-4/0x1p+0")
 
 # The interval kernels of Milestone 2, in the extended domain: i1 and i2 an interval of one limb
@@ -948,6 +959,58 @@ set(_toy_ext_b2_2_sum fp:3:-3:0)
 set(_toy_up_4 fp:2:-2:1)
 set(_toy_up_3 fp:3:-4:1)
 set(_toy_up_2 fp:5:-8:1)
+# The functions of a set, the relations, and the tests and numbers of one interval of stage S1
+# (architecture.md, the S1 subsection) have the shapes of the interval kernels above, in the
+# extended domain:
+#
+#   inputs       kernels                                      format        cases     sampled
+#   ext i1       interval_abs_1, the roundings to an          fp:5:-9:2      87 152   -
+#                integer of one limb, interval_sqr_1,
+#                interval_width_1, interval_magnitude_1,
+#                interval_mignitude_1, interval_singleton_1,
+#                interval_common_1
+#   ext i1 i1    interval_min_1, interval_max_1, the four     fp:2:-3:2     188 356   fp:5:-7:0
+#                relations of one limb (interval_rel_less_1,
+#                ...), interval_cancel_minus_1
+#   ext i2       interval_abs_2, interval_width_2,            fp:3:-4:1      90 524   -
+#                interval_magnitude_2, interval_mignitude_2,
+#                interval_singleton_2, interval_common_2
+#   ext i2 i2    interval_min_2, interval_max_2, the four     fp:3:-2:-1    245 025   fp:4:-10:5
+#                relations of two limbs
+#
+# The roundings to an integer of one limb (interval_floor_1, interval_ceil_1, interval_trunc_1,
+# interval_round_even_1, interval_round_away_1) hold only where p < e_max (Flocq's Prec_lt_emax,
+# which every statement of the IEEE model assumes; e_max = q_max + p), so their toy formats have
+# q_max >= 1: fp:5:-9:2 has e_max = 7 (in fp:4:-5:0, where q_max = 0, ceil_1(-7.5) rounds -15.5 to
+# -inf). Two kernels of two limbs need a format of their own:
+#
+#   interval_sqr_2, min_precision 4: fp:4:-4:-1, every operand (31 124 cases); fp:4:-5:0, the
+#     next format of the statements of precision 4, has 492 528.
+#   interval_floor_2, interval_ceil_2, interval_trunc_2, interval_round_even_2,
+#     interval_round_away_2, which require a wide format (requires: format wide, 2 p < e_max, which
+#     fp:3:-4:1 of their shape is not): fp:2:-5:4, every operand (157 640 cases), q_max = 4 > p = 2,
+#     at their min_precision 2.
+#
+# In the emulated tier (KAIRN_EMULATED_FORMAT fp:8:-14:1, not wide) the same five take fp:8:-25:12,
+# q_max = 12 > p = 8, e_max = 20: the smallest wide format of precision 8 whose constants the
+# emulated runner has (gen/kairn_gen/emulated.py, QMAX; it refuses fp:8:-22:9, q_max = 9).
+#
+# The quick tier gives them the cases of the enclosure interface, KAIRN_CROSSCHECK_INTERVAL_QUICK_CASES,
+# on which their guards see every class.
+set(_toy_kernel_interval_sqr_2 fp:4:-4:-1)
+foreach(_s1_rounding floor ceil trunc round_even round_away)
+  set(_toy_kernel_interval_${_s1_rounding}_2 fp:2:-5:4)
+  set(_emulated_format_kernel_interval_${_s1_rounding}_2 fp:8:-25:12)
+endforeach()
+list(APPEND _enclosure_kernels
+  interval_abs_1 interval_min_1 interval_max_1 interval_floor_1 interval_ceil_1 interval_trunc_1
+  interval_round_even_1 interval_round_away_1 interval_sqr_1 interval_width_1 interval_magnitude_1
+  interval_mignitude_1 interval_singleton_1 interval_common_1 interval_rel_less_1 interval_rel_strict_less_1
+  interval_rel_precedes_1 interval_rel_strict_precedes_1 interval_cancel_minus_1
+  interval_abs_2 interval_min_2 interval_max_2 interval_floor_2 interval_ceil_2 interval_trunc_2
+  interval_round_even_2 interval_round_away_2 interval_sqr_2 interval_width_2 interval_magnitude_2
+  interval_mignitude_2 interval_singleton_2 interval_common_2 interval_rel_less_2 interval_rel_strict_less_2
+  interval_rel_precedes_2 interval_rel_strict_precedes_2)
 
 # --- Not yet cross-checked by the oracle ------------------------------------------------------
 #
@@ -1019,12 +1082,16 @@ set(KAIRN_NOT_PUBLIC_YET axpy_step_1 axpy_step_2 axpy_step_2_1)
 #
 #   arrays   folds                         every array of                      random arrays of
 #   1        sum_1, sum_1_entry            fp:3:-3:0 up to 3 elements: 225 835 fp:5:-7:4
+#            sum_abs_1_entry
 #   2        sum_2, sum_fast_2, entries    fp:3:-4:1 up to 2:          363 379 fp:4:-7:2
+#            (sum_abs_2_entry among them)
 #   1 1      dot_1                         fp:2:-1:0 up to 2:           77 029 fp:5:-12:-1
 #   2 2      dot_2, dot_2_entry            fp:4:-4:-1, one element:     62 501 fp:4:-7:-3
 #
 # (each format of the shape qmin + qmax = 3 - 2p of the extended domain, which every fold has, and
-# at least the fold's min_precision).
+# at least the fold's min_precision). The sums of the magnitudes, sum_abs_k_entry, have the toy
+# formats of a sum of the same limbs: the oracle writes their arrays as those of a sum, and the
+# fold adds the magnitudes.
 set(_fold_toy_1 fp:3:-3:0 3 fp:5:-7:4)
 set(_fold_toy_2 fp:3:-4:1 2 fp:4:-7:2)
 set(_fold_toy_1_1 fp:2:-1:0 2 fp:5:-12:-1)
@@ -1680,6 +1747,13 @@ set(KAIRN_EMULATED_FORMAT fp:8:-14:1 CACHE STRING
 # is 510, and the guards fail the run, which never saw the mask false).
 set(_emulated_format_kernel_bound_sum_2 fp:8:-29:16)
 set(_emulated_format_kernel_bound_dot_2 fp:8:-29:16)
+# The integer roundings of two limbs require 2 p < e_max (requires: format wide): fp:8:-25:12,
+# q_max = 12, e_max = 20, as the roundings of an interval of two limbs above: the smallest wide format
+# of precision 8 whose constants the emulated runner has (gen/kairn_gen/emulated.py, QMAX).
+set(_emulated_format_kernel_floor_2 fp:8:-25:12)
+set(_emulated_format_kernel_ceil_2 fp:8:-25:12)
+set(_emulated_format_kernel_round_even_2 fp:8:-25:12)
+set(_emulated_format_kernel_round_away_2 fp:8:-25:12)
 set(KAIRN_EMULATED_CASES 2000 CACHE STRING
   "Random cases of each kernel of two limbs or more in the full tier's emulated cross-checks")
 set(KAIRN_EMULATED_FOLD_CASES 300 CACHE STRING

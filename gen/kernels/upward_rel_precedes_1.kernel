@@ -1,0 +1,29 @@
+# Whether an interval of the round-up interval lies to the left of another, touching allowed (IEEE
+# 1788 precedes, docs/developer/design/upward.md, "The exact operations of stage S1"): b <= c, that
+# is xu <= -yn; true when an operand is empty. Exact, in every rounding mode. Requires the rounding
+# mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+# -frounding-math, MSVC /fp:strict).
+kernel:        upward_rel_precedes_1
+rounding:      upward
+input:         pair stored x = xu xn
+input:         pair stored y = yu yn
+output:        mask m
+requires:      upward xu xn
+requires:      upward yu yn
+ensures:       certain m precedes x y x=xu,xn y=yu,yn exact
+min_precision: 1
+source:        the upper bound of the first compared with the negated lane of the second, and a test of emptiness (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardOrder.v upward_rel_precedes_1_correct
+entry:         yes
+unused:        xn the relation reads the upper bound of x, and its emptiness, which the upper bound alone tells in a canonical state
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+
+ny = neg(yn)                                                    # c
+bc = le(xu, ny)                                                 # b <= c
+ee = unord(xu, yu)                                              # an operand is empty
+m  = or(bc, ee)

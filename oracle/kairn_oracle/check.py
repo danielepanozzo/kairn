@@ -434,9 +434,13 @@ def value_terms(tree):
 
 
 def format_has(fmt, prop):
-    """format(PROPERTY): half, the format contains 1/2, eta <= 1/2."""
+    """format(PROPERTY): half, the format contains 1/2, eta <= 1/2; wide, 2p < emax for the
+    overflow threshold 2^emax = 2^(qmax + p), that is qmax > p (architecture.md, "Claims of the
+    exact operations": the integer roundings of two limbs)."""
     if prop == "half":
         return fmt.qmin <= -1
+    if prop == "wide":
+        return fmt.qmax > fmt.p
     raise ClaimsError("unknown format property %r" % prop)
 
 

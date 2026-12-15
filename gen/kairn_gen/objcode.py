@@ -326,10 +326,13 @@ def upward_counts(k):
     stmts = [sum(1 for st in k.body if st.op == 'mul_ru'), sum(1 for st in k.body if st.op == 'max_nl')]
     reg_fmax = sum(1 for s0, _ in lines if _unord_of_two(s0))
     stmts_fmax = sum(1 for st in k.body if _unord_of_two(st))
-    out = {'sse2': reg + [0], 'neon': reg + [reg_fmax], 'numbers': [stmts[0], None, 0]}
+    # On arm64 a max_nl of two scalars is FMAXNM too (upward_cpp: the file's one form of max_nl), an
+    # FMAXNM the object code counts; on x86-64 it is a > b ? a : b, a MAXSD, which it does not.
+    neon = [reg[0], reg[1] + sum(1 for st in k.body if st.lane is None and st.op == 'max_nl')]
+    out = {'sse2': reg + [0], 'neon': neon + [reg_fmax], 'numbers': [stmts[0], None, 0]}
     if k.name in upward_cpp.ARRAYS:
         out['avx2'] = [['packed', 1] + stmts + [0], ['tail', 1] + reg + [0]]
-        out['neon_arrays'] = [['packed', 1] + stmts + [stmts_fmax], ['tail', 1] + reg + [reg_fmax]]
+        out['neon_arrays'] = [['packed', 1] + stmts + [stmts_fmax], ['tail', 1] + neon + [reg_fmax]]
     return out
 
 

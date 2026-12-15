@@ -28,6 +28,21 @@
 //    (+0 for -0); four limbs to two: normalized and within 3u^2/(1 - 4u) |x| (exactly judged); to one:
 //    the value rounded to nearest, except, exactly where the header says, when x0 + x1 is halfway
 //    between two numbers of T and x2 lies beyond x1 (then x0); from_limbs keeps the limbs.
+// 5. The exact operations (EXPERIMENTAL, NOT VERIFIED, as the rest): floor, ceil, trunc, round,
+//    roundeven, sign, to_down, to_up, ldexp, half, isfinite, isnan, isinf and signbit on CASES / 4
+//    numbers of each of the classes above and of five more (exponents spread over the limbs, -4 to
+//    4p + 4; leading limbs at 2^(p-1), 2^p, 2^(2p) and 2^(4p) and next to them; sparse numbers whose
+//    last limb is near 1 under a leading limb up to 2^e_max; a limb forced to a half-integer, with a
+//    zero, positive or negative tail; values below 1 and subnormal ones), and on a list of special
+//    values (zeros, eta, halves, Omega, the infinities, a NaN, the constants of numeric_limits,
+//    half-integers at 2^(p-1), ties in the last of four sparse limbs), each judged against the exact
+//    result in integer arithmetic: an integer rounding must be canonical, normalized and exactly the
+//    integer; ldexp (six scalings of each number, half among them) normalized, within eta of 2^n x,
+//    exact where the header says, and finite where |2^n x| <= Omega; to_down and to_up the
+//    neighbours of the exact value in T; sign the exact sign. min, max and <=> are checked with the
+//    comparisons of 3 (the operand min and max return, and <=> agreeing with the exact sign and
+//    with <, > and ==). std::numeric_limits<Expansion<T, 4>>: each constant against its derivation
+//    in the header. A few results are also computed in constant expressions (static_assert).
 //
 // Exit status 0 when every check passes, 1 otherwise; the first failures are printed.
 #define KAIRN_EXPERIMENTAL_UNVERIFIED
@@ -36,6 +51,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <compare>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -561,11 +577,31 @@ void special(std::uint64_t seed) {
 // --- Comparisons ---------------------------------------------------------------------------------
 
 template <class T>
+bool same_limbs(const T* a, const T* b, int n) {
+    for (int i = 0; i < n; ++i)
+        if (!(a[i] == b[i] || (std::isnan(a[i]) && std::isnan(b[i])))) return false;
+    return true;
+}
+// The comparisons, and with them <=>, min and max (section 5): the order the exact sign s gives,
+// <=> agreeing with <, > and ==, and min and max the operand the order selects (x when equal).
+template <class T>
 bool compare_all(const T* x, const T* y, int s, const char* what) {
     const E4<T> a = four(x), b = four(y);
     const bool ok = (a < b) == (s < 0) && (a <= b) == (s <= 0) && (a > b) == (s > 0) && (a >= b) == (s >= 0) &&
                     (a == b) == (s == 0) && (a != b) == (s != 0);
     if (!ok) fail(std::string("comparison (") + what + ") wrong, sign " + std::to_string(s) + ": " + text(x, 4) + " ; " + text(y, 4));
+    const std::partial_ordering o = a <=> b;
+    const std::partial_ordering want = s < 0 ? std::partial_ordering::less
+                                       : s > 0 ? std::partial_ordering::greater
+                                               : std::partial_ordering::equivalent;
+    const bool agree = (o == std::partial_ordering::less) == (a < b) && (o == std::partial_ordering::greater) == (a > b) &&
+                       (o == std::partial_ordering::equivalent) == (a == b);
+    if (o != want || !agree)
+        fail(std::string("<=> (") + what + ") wrong, sign " + std::to_string(s) + ": " + text(x, 4) + " ; " + text(y, 4));
+    const E4<T> lo = kairn::min(a, b), hi = kairn::max(a, b);
+    if (!same_limbs(lo.limb, s > 0 ? y : x, 4) || !same_limbs(hi.limb, s < 0 ? y : x, 4))
+        fail(std::string("min or max (") + what + ") not the operand the order selects, sign " + std::to_string(s) + ": " +
+             text(x, 4) + " ; " + text(y, 4) + " -> " + text(lo.limb, 4) + " ; " + text(hi.limb, 4));
     return ok;
 }
 template <class T>
@@ -631,6 +667,11 @@ void comparisons(long cases, std::uint64_t seed) {
         const E4<T> a = four(nn), b = four(o);
         if (a < b || a <= b || a > b || a >= b || a == b || !(a != b) || b < a || b == a || !(b != a))
             fail("a NaN compares as ordered");
+        if ((a <=> b) != std::partial_ordering::unordered || (b <=> a) != std::partial_ordering::unordered)
+            fail("<=> with a NaN is not unordered");
+        for (const E4<T>& m : {kairn::min(a, b), kairn::min(b, a), kairn::max(a, b), kairn::max(b, a)})
+            if (!(std::isnan(m.limb[0]) && std::isnan(m.limb[1]) && std::isnan(m.limb[2]) && std::isnan(m.limb[3])))
+                fail("min or max with a NaN is not four NaN");
     }
     // The difference of two finite numbers overflows: still ordered.
     const T nmx[4] = {-std::numeric_limits<T>::max(), 0, 0, 0};
@@ -641,12 +682,6 @@ void comparisons(long cases, std::uint64_t seed) {
 
 // --- Conversions ---------------------------------------------------------------------------------
 
-template <class T>
-bool same_limbs(const T* a, const T* b, int n) {
-    for (int i = 0; i < n; ++i)
-        if (!(a[i] == b[i] || (std::isnan(a[i]) && std::isnan(b[i])))) return false;
-    return true;
-}
 template <class T>
 void conversions(long cases, std::uint64_t seed) {
     long n = 0, not_nearest = 0;
@@ -735,6 +770,400 @@ void conversions(long cases, std::uint64_t seed) {
                 not_nearest);
 }
 
+// --- The exact operations ------------------------------------------------------------------------
+
+// Exact helpers on Big (units of 2^-OFF, OFF a multiple of 32).
+static_assert(Big::OFF % 32 == 0);
+Big floor_big(const Big& v) {  // two's complement: clearing the bits below 1 rounds toward -inf
+    Big z = v;
+    for (int i = 0; i < Big::OFF / 32; ++i) z.w[i] = 0;
+    return z;
+}
+Big unit(int pos) {  // 2^(pos - OFF)
+    Big z;
+    z.addbits(1, pos, false);
+    return z;
+}
+bool equal(const Big& a, const Big& b) { return std::memcmp(a.w, b.w, sizeof a.w) == 0; }
+template <class T>
+Big value(const T* x) {
+    Big v;
+    for (int i = 0; i < 4; ++i) v.add(x[i]);
+    return v;
+}
+// sum x_k 2^n exactly; ok becomes false if a term is outside the range of Big.
+template <class T>
+Big scaled(const T* x, int n, bool& ok) {
+    Big v;
+    for (int i = 0; i < 4; ++i)
+        if (x[i] != 0 && std::isfinite(x[i])) {
+            std::uint64_t m = 0;
+            int e = 0;
+            Big::decompose(x[i], m, e);
+            const int pos = e + n + Big::OFF;
+            if (pos < 0 || pos + 64 > 32 * Big::W - 8) {
+                ok = false;
+                continue;
+            }
+            v.addbits(m, pos, x[i] < 0);
+        }
+    return v;
+}
+
+enum class Kind { floor, ceil, trunc, away, even };
+const char* const kind_names[] = {"floor", "ceil", "trunc", "round", "roundeven"};
+
+// The integer the rounding makes of v, exactly.
+Big rounded(Kind k, const Big& v) {
+    const Big f = floor_big(v);
+    Big frac = v;
+    frac.add(f, true);  // in [0, 1)
+    Big up = f;
+    up.add(unit(Big::OFF));
+    const bool exact = frac.zero();
+    switch (k) {
+        case Kind::floor: return f;
+        case Kind::ceil: return exact ? f : up;
+        case Kind::trunc: return exact || !v.negative() ? f : up;
+        default: break;
+    }
+    const Big half = unit(Big::OFF - 1);
+    if (!le(frac, half)) return up;
+    if (!le(half, frac)) return f;
+    if (k == Kind::away) return v.negative() ? f : up;
+    return (f.w[Big::OFF / 32] & 1) ? up : f;  // the parity of an integer is its bit of weight 1
+}
+template <class T>
+E4<T> apply(Kind k, const E4<T>& x) {
+    switch (k) {
+        case Kind::floor: return kairn::floor(x);
+        case Kind::ceil: return kairn::ceil(x);
+        case Kind::trunc: return kairn::trunc(x);
+        case Kind::away: return kairn::round(x);
+        case Kind::even: return kairn::roundeven(x);
+    }
+    return x;
+}
+
+// Numbers for the exact operations: the classes of make_case for x, then six more.
+enum class XClass { spread, near, sparse, tie, small, special };
+const char* const xclass_names[] = {"spread", "near", "sparse", "tie", "small", "special"};
+constexpr int n_xclasses = 6;
+
+template <class T>
+bool is_integer(T a) {
+    return std::floor(a) == a;
+}
+// A half-integer at the first limb of x that is not an integer, with a zero, positive or negative
+// tail; x as it was when that is not normalized (or every limb is an integer).
+template <class T>
+void force_tie(Rng& r, T* x) {
+    int i = 0;
+    while (i < 4 && is_integer(x[i])) ++i;
+    if (i == 4) return;
+    const T keep[4] = {x[0], x[1], x[2], x[3]};
+    x[i] = std::floor(x[i]) + T(0.5);  // exact: |x_i| < 2^(p-1)
+    for (int j = i + 1; j < 4; ++j) x[j] = 0;
+    if (i < 3 && r.coin(2, 3)) {
+        x[i + 1] = tail(r, x[i]);
+        for (int j = i + 2; j < 4; ++j) x[j] = x[j - 1] == 0 ? T(0) : tail(r, x[j - 1]);
+    }
+    if (!normalized(x)) std::copy(keep, keep + 4, x);
+}
+template <class T>
+void exact_case(Rng& r, XClass c, T* x) {
+    const int p = P<T>;
+    switch (c) {
+        case XClass::spread: expansion(r, number<T>(r, r.below(4 * p + 9) - 4), x); break;
+        case XClass::near: {
+            const int at[] = {p - 2, p - 1, p, 2 * p - 1, 2 * p, 2 * p + 1, 4 * p - 1, 4 * p, 4 * p + 1};
+            const int e = at[r.below(9)];
+            T h = r.coin(1, 2) ? std::ldexp(T(r.coin(1, 2) ? 1 : -1), e) : number<T>(r, e);
+            for (int k = r.below(3); k > 0; --k) h = std::nextafter(h, r.coin(1, 2) ? T(0) : h * 2);
+            expansion(r, h, x);
+            break;
+        }
+        case XClass::sparse: {
+            // e0 > e1 > e2 > e3, each at least p + 2 below the one before (so normalized, also under
+            // a power of two), e3 near 0, e0 up to e_max.
+            int e[4];
+            e[3] = r.below(p + 5) - 4;
+            for (int i = 2; i >= 1; --i) e[i] = e[i + 1] + p + 2 + r.below(p / 2);
+            e[0] = e[1] + p + 2 + r.below(std::max(1, EMAX<T> - e[1] - p - 2));
+            for (int i = 0; i < 4; ++i) x[i] = r.coin(1, 6) ? std::ldexp(T(r.coin(1, 2) ? 1 : -1), e[i]) : number<T>(r, e[i]);
+            break;
+        }
+        case XClass::tie:
+            exact_case(r, r.coin(1, 2) ? XClass::spread : XClass::near, x);
+            force_tie(r, x);
+            break;
+        case XClass::small:
+            expansion(r, number<T>(r, r.coin(1, 3) ? QMIN<T> + r.below(2 * p) : r.below(40) - 39), x);
+            break;
+        case XClass::special: break;
+    }
+}
+template <class T>
+std::vector<std::array<T, 4>> special_numbers() {
+    using L = std::numeric_limits<E4<T>>;
+    const T inf = std::numeric_limits<T>::infinity(), nan = std::numeric_limits<T>::quiet_NaN();
+    const T mx = std::numeric_limits<T>::max(), eta = std::numeric_limits<T>::denorm_min();
+    std::vector<std::array<T, 4>> list = {{0, 0, 0, 0},   {-T(0), 0, 0, 0}, {eta, 0, 0, 0},   {-eta, 0, 0, 0},
+                                          {T(0.5), 0, 0, 0}, {-T(0.5), 0, 0, 0}, {1, 0, 0, 0}, {-1, 0, 0, 0},
+                                          {T(1.5), 0, 0, 0}, {-T(2.5), 0, 0, 0}, {mx, 0, 0, 0},  {-mx, 0, 0, 0},
+                                          {inf, 0, 0, 0},  {-inf, 0, 0, 0},  {nan, nan, nan, nan}};
+    for (const E4<T>& c : {L::max(), L::lowest(), L::min(), L::epsilon(), L::denorm_min()})
+        list.push_back({c.limb[0], c.limb[1], c.limb[2], c.limb[3]});
+    // Half-integers at 2^(p-1): the largest, 2^(p-1) - 1/2, and 2^(p-1) + 2 +- 1/2 in two limbs (a tie
+    // of the value with a zero tail); a tie in the last of four sparse limbs; 2^(2p) + 3 + 2^(1-p).
+    const int p = P<T>;
+    const T a = std::ldexp(T(1), p - 1), b = std::ldexp(T(1), p + 2) + 8;
+    const T s0 = std::ldexp(T(1), 3 * p + 6), s1 = std::ldexp(T(1), 2 * p + 4);
+    list.push_back({a - T(0.5), 0, 0, 0});
+    list.push_back({-(a - T(0.5)), 0, 0, 0});
+    list.push_back({a + 2, T(0.5), 0, 0});
+    list.push_back({a + 2, -T(0.5), 0, 0});
+    list.push_back({-(a + 2), T(0.5), 0, 0});
+    list.push_back({s0, s1, b, T(0.5)});
+    list.push_back({s0, s1, b, -T(0.5)});
+    list.push_back({-s0, s1, -b, T(0.5)});
+    list.push_back({std::ldexp(T(1), 2 * p), T(3), std::ldexp(T(1), 1 - p), 0});
+    return list;
+}
+
+struct ExactStats {
+    long numbers = 0, roundings = 0, ldexps = 0, carries = 0, overflows_beyond_omega = 0;
+    long double worst_ldexp = 0;  // the largest |z - 2^n x| / eta
+};
+
+// One number through every exact operation.
+template <class T>
+void exact_ops(const T* x, Rng& r, ExactStats& st, const char* cls) {
+    const T inf = std::numeric_limits<T>::infinity();
+    const E4<T> X = four(x);
+    const std::string where = std::string(sizeof(T) == 8 ? "double " : "float ") + cls + ": " + text(x, 4);
+    const bool finite = std::isfinite(x[0]);
+    ++st.numbers;
+    // The classification functions.
+    if (kairn::isfinite(X) != finite || kairn::isnan(X) != std::isnan(x[0]) ||
+        kairn::isinf(X) != std::isinf(x[0]) || kairn::signbit(X) != std::signbit(X.limb[0]))
+        fail("isfinite, isnan, isinf or signbit: " + where);
+    if (!finite) {
+        const int s = std::isnan(x[0]) ? 0 : x[0] > 0 ? 1 : -1;
+        if (kairn::sign(X) != s) fail("sign of a special value: " + where);
+        for (int k = 0; k < 5; ++k) {
+            const E4<T> z = apply(Kind(k), X);
+            if (!same_limbs(z.limb, X.limb, 4)) fail(std::string(kind_names[k]) + " of a special value: " + where);
+        }
+        for (const int n : {-3000, -1, 0, 7, 3000})
+            if (!same_limbs(kairn::ldexp(X, n).limb, X.limb, 4)) fail("ldexp of a special value: " + where);
+        if (!same_limbs(kairn::half(X).limb, X.limb, 4)) fail("half of a special value: " + where);
+        const T d = kairn::to_down(X), u = kairn::to_up(X);
+        if (!((std::isnan(x[0]) && std::isnan(d) && std::isnan(u)) || (d == x[0] && u == x[0])))
+            fail("to_down or to_up of a special value: " + where);
+        return;
+    }
+    const Big v = value(x);
+    if (kairn::sign(X) != v.sign()) fail("sign: " + where);
+    // The integer roundings.
+    int first = 0;  // the first limb that is not an integer
+    while (first < 4 && is_integer(x[first])) ++first;
+    for (int k = 0; k < 5; ++k) {
+        ++st.roundings;
+        const E4<T> z = apply(Kind(k), X);
+        const Big want = rounded(Kind(k), v);
+        if (!normalized(z.limb) || !equal(value(z.limb), want)) {
+            fail(std::string(kind_names[k]) + ": " + where + " -> " + text(z.limb, 4));
+            continue;
+        }
+        // A carry into the leading limb from a later one.
+        if (first >= 1 && first < 4 && z.limb[0] != x[0]) ++st.carries;
+    }
+    // to_down and to_up: the neighbours of v in T.
+    {
+        const T d = kairn::to_down(X), u = kairn::to_up(X);
+        Big bd, bu, bdn, bun;
+        const T dn = std::nextafter(d, inf), un = std::nextafter(u, -inf);
+        bool ok = !std::isnan(d) && !std::isnan(u) && d != inf && u != -inf;
+        if (ok && std::isfinite(d)) {
+            bd.add(d);
+            ok = le(bd, v) && (!std::isfinite(dn) || (bdn.add(dn), !le(bdn, v)));
+        } else if (ok) {  // -inf: v below -Omega
+            Big m;
+            m.add(-std::numeric_limits<T>::max());
+            ok = !le(m, v);
+        }
+        if (ok && std::isfinite(u)) {
+            bu.add(u);
+            ok = le(v, bu) && (!std::isfinite(un) || (bun.add(un), !le(v, bun)));
+        } else if (ok) {
+            Big m;
+            m.add(std::numeric_limits<T>::max());
+            ok = !le(v, m);
+        }
+        if (!ok) fail("to_down or to_up: " + where + " -> " + text(&d, 1) + " , " + text(&u, 1));
+    }
+    // ldexp and half: a few n, near the scalings that bring a limb to the bottom of the normal range.
+    const int emin = std::numeric_limits<T>::min_exponent - 1;
+    const int lead = x[0] != 0 ? std::ilogb(x[0]) : 0;
+    const int span = EMAX<T> - QMIN<T> + P<T> + 2;  // beyond it every nonzero number overflows or vanishes
+    int ns[6] = {-1, r.below(2 * span + 1) - span, emin - lead - r.below(4 * P<T> + 4), emin - lead + r.below(3),
+                 EMAX<T> - lead + r.below(3) - 1, r.coin(1, 2) ? 3 * span : -3 * span};
+    for (int t = 0; t < 6; ++t) {
+        const int n = ns[t];
+        const E4<T> z = t == 0 ? kairn::half(X) : kairn::ldexp(X, n);
+        ++st.ldexps;
+        const std::string w = "ldexp(x, " + std::to_string(n) + "): " + where + " -> " + text(z.limb, 4);
+        if (!canonical(z)) {
+            fail("not canonical: " + w);
+            continue;
+        }
+        if (n < -span || n > span) {  // beyond the range: zero, or an infinity of x's sign
+            const bool zero = x[0] == 0 || n < 0;
+            const bool ok = zero ? (z.limb[0] == 0 && z.limb[1] == 0 && z.limb[2] == 0 && z.limb[3] == 0)
+                                 : (z.limb[0] == (x[0] > 0 ? inf : -inf));
+            if (!ok) fail(w);
+            continue;
+        }
+        // Whether |2^n x| <= Omega: decided by the leading limb's exponent away from the top, exactly
+        // (x 2^n in Big) next to it.
+        bool within = true, ok = true;
+        if (x[0] != 0 && lead + n >= EMAX<T> - 1) {
+            within = false;
+            if (lead + n <= EMAX<T>) {
+                Big omega;
+                omega.add(std::numeric_limits<T>::max());
+                within = le(scaled(x, n, ok).abs(), omega);
+            }
+        }
+        if (!std::isfinite(z.limb[0])) {
+            if (within || std::isnan(z.limb[0]) || (z.limb[0] > 0) != (x[0] > 0)) fail("ldexp overflow: " + w);
+            ++st.overflows_beyond_omega;
+            continue;
+        }
+        // The error, judged at the scale of x: e = x - 2^-n z, against eta 2^-n.
+        Big e = v;
+        e.add(scaled(z.limb, -n, ok), true);
+        if (!ok) {
+            fail("ldexp: a limb outside the range of the exact check: " + w);
+            continue;
+        }
+        const bool exact = e.zero();
+        bool exact_claimed = n >= 0;
+        if (!exact_claimed) {
+            exact_claimed = true;
+            for (int i = 0; i < 4; ++i)
+                if (x[i] != 0 && std::ilogb(x[i]) + n < emin) exact_claimed = false;
+        }
+        if (!normalized(z.limb) || (n < 0 && le(unit(QMIN<T> - n + Big::OFF), e.abs())) || (n >= 0 && !exact)) {
+            fail("ldexp not normalized or not within eta: " + w);
+            continue;
+        }
+        if (exact_claimed && !exact) fail("ldexp not exact where the header says it is: " + w);
+        if (!exact) st.worst_ldexp = std::max(st.worst_ldexp, e.mag(n - QMIN<T>));
+    }
+}
+
+template <class T>
+void exact_operations(long cases, std::uint64_t seed) {
+    ExactStats st;
+    Rng r(seed * 4099u + 5 + sizeof(T));
+    // The classes of the arithmetic.
+    for (int c = 0; c < n_classes; ++c)
+        for (long i = 0; i < cases; ++i) {
+            T x[4], y[4];
+            make_case(r, Op::add, Class(c), x, y);
+            if (normalized(x)) exact_ops(x, r, st, class_names[c]);
+        }
+    for (int c = 0; c < n_xclasses; ++c) {
+        if (XClass(c) == XClass::special) {
+            for (const auto& a : special_numbers<T>()) {
+                if (std::isfinite(a[0]) && !normalized(a.data())) {
+                    fail("a special number of the exact checks is not normalized: " + text(a.data(), 4));
+                    continue;
+                }
+                exact_ops(a.data(), r, st, "special");
+            }
+            continue;
+        }
+        for (long i = 0; i < cases; ++i) {
+            T x[4];
+            exact_case(r, XClass(c), x);
+            if (normalized(x)) {
+                exact_ops(x, r, st, xclass_names[c]);
+            } else {
+                fail(std::string("a number of class ") + xclass_names[c] + " is not normalized: " + text(x, 4));
+            }
+        }
+    }
+    std::printf("  exact operations: %ld numbers, %ld integer roundings (%ld with a carry into the leading limb), "
+                "%ld scalings (%ld overflows above Omega, largest error %.4Lg eta)\n",
+                st.numbers, st.roundings, st.carries, st.ldexps, st.overflows_beyond_omega, st.worst_ldexp);
+}
+
+// std::numeric_limits<Expansion<T, 4>> against the derivations of the header.
+template <class T>
+void limits() {
+    using L = std::numeric_limits<E4<T>>;
+    using LT = std::numeric_limits<T>;
+    const int p = P<T>, e_max = LT::max_exponent;
+    const bool dbl = sizeof(T) == 8;
+    if (L::digits != 4 * p || L::digits10 != (dbl ? 63 : 28) || L::max_digits10 != (dbl ? 65 : 30) ||
+        L::min_exponent != LT::min_exponent + 3 * p || L::min_exponent != (dbl ? -862 : -53) ||
+        L::max_exponent != e_max || L::max_exponent10 != LT::max_exponent10 || L::radix != 2 || !L::is_specialized ||
+        L::is_iec559 || L::round_style != std::round_indeterminate || L::has_signaling_NaN)
+        fail("numeric_limits: an integer constant");
+    // min_exponent10: the least n with 10^n >= min().
+    const double mn = std::ldexp(1.0, L::min_exponent - 1);
+    if (!(std::pow(10.0, L::min_exponent10) >= mn && std::pow(10.0, L::min_exponent10 - 1) < mn))
+        fail("numeric_limits: min_exponent10");
+    const E4<T> mx = L::max(), lo = L::lowest();
+    if (!normalized(mx.limb) || !kairn::is_normalized(mx) || mx.limb[0] != LT::max()) fail("numeric_limits: max() not normalized");
+    for (int i = 1; i < 4; ++i) {
+        // Each limb the largest tail of the one before.
+        const T h = mx.limb[i], prev = mx.limb[i - 1];
+        if (!(prev + h == prev) || prev + std::nextafter(h, LT::infinity()) == prev) fail("numeric_limits: max() limb not the largest");
+    }
+    const T want[4] = {LT::max(), T(std::ldexp(T(1), e_max - p - 1) - std::ldexp(T(1), e_max - 2 * p - 1)),
+                       T(std::ldexp(T(1), e_max - 2 * p - 2) - std::ldexp(T(1), e_max - 3 * p - 2)),
+                       T(std::ldexp(T(1), e_max - 3 * p - 3) - std::ldexp(T(1), e_max - 4 * p - 3))};
+    if (!same_limbs(mx.limb, want, 4)) fail("numeric_limits: max() not (Omega, h1, h2, h3)");
+    for (int i = 0; i < 4; ++i)
+        if (lo.limb[i] != -mx.limb[i]) fail("numeric_limits: lowest() is not -max()");
+    // max() exceeds Omega: compared with Omega exactly.
+    Big om;
+    om.add(LT::max());
+    if (le(value(mx.limb), om)) fail("numeric_limits: max() not above Omega");
+    const T one[4] = {std::ldexp(T(1), L::min_exponent - 1), 0, 0, 0};
+    const T eps[4] = {std::ldexp(T(1), 1 - 4 * p), 0, 0, 0};
+    const T re[4] = {T(128), 0, 0, 0};
+    const T dm[4] = {LT::denorm_min(), 0, 0, 0};
+    if (!same_limbs(L::min().limb, one, 4) || !same_limbs(L::epsilon().limb, eps, 4) ||
+        !same_limbs(L::round_error().limb, re, 4) || !same_limbs(L::denorm_min().limb, dm, 4))
+        fail("numeric_limits: min, epsilon, round_error or denorm_min");
+    if (!kairn::isinf(L::infinity()) || !canonical(L::infinity()) || !(L::infinity().limb[0] > 0) ||
+        !kairn::isnan(L::quiet_NaN()) || !canonical(L::quiet_NaN()) || !canonical(L::signaling_NaN()))
+        fail("numeric_limits: infinity or NaN");
+    std::printf("  numeric_limits: checked\n");
+}
+
+// Constant expressions: the exact operations are constexpr where the header says.
+template <class T>
+constexpr bool constant_checks() {
+    using X = E4<T>;
+    const X a = X(T(2.5));
+    const X b = X(T(-2.5));
+    return kairn::floor(a).limb[0] == 2 && kairn::ceil(a).limb[0] == 3 && kairn::trunc(b).limb[0] == -2 &&
+           kairn::round(a).limb[0] == 3 && kairn::round(b).limb[0] == -3 && kairn::roundeven(a).limb[0] == 2 &&
+           kairn::sign(b) == -1 && kairn::sign(X()) == 0 && kairn::min(a, b).limb[0] == -2.5 &&
+           kairn::max(a, b).limb[0] == 2.5 && (a <=> b) == std::partial_ordering::greater &&
+           kairn::ldexp(a, 3).limb[0] == 20 && kairn::half(a).limb[0] == 1.25 && kairn::to_down(a) == 2.5 &&
+           kairn::to_up(b) == -2.5 && kairn::isfinite(a) && !kairn::isnan(a) && !kairn::isinf(a) && kairn::signbit(b) &&
+           std::numeric_limits<X>::max().limb[0] == std::numeric_limits<T>::max();
+}
+static_assert(constant_checks<double>());
+static_assert(constant_checks<float>());
+
 template <class T>
 void run(long cases, std::uint64_t seed) {
     std::printf("%s limbs:\n", sizeof(T) == 8 ? "double" : "float");
@@ -742,6 +1171,11 @@ void run(long cases, std::uint64_t seed) {
     special<T>(seed);
     comparisons<T>(cases, seed);
     conversions<T>(cases, seed);
+    // A quarter of CASES per class: each number goes through some twenty exact judgments. With CASES
+    // of each class the quick tier's run took about 6 seconds more on the Linux machine (GCC 13,
+    // 17.7 against 11.4); with a quarter, about 1.8 more.
+    exact_operations<T>(std::max(1L, cases / 4), seed);
+    limits<T>();
 }
 
 }  // namespace

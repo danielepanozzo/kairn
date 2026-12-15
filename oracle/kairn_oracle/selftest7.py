@@ -31,16 +31,21 @@ from .selftest import test, expect, judge, totals, ORACLE_DIR
 
 FIXTURE5 = os.path.join(ORACLE_DIR, "selftest", "claims-wave5.json")
 FOLDS = ("sum_1", "sum_1_entry", "sum_2", "sum_2_entry", "sum_fast_2", "sum_fast_2_entry", "dot_1",
-         "dot_2")
-ONE_LIMB = ("sum_1", "sum_1_entry", "dot_1")
+         "dot_2", "sum_abs_1_entry", "sum_abs_2_entry")
+ONE_LIMB = ("sum_1", "sum_1_entry", "dot_1", "sum_abs_1_entry")
+# The sums of the magnitudes: their values |x_i| do not cancel, so that they have no case of heavy
+# cancellation (the cross-checks' guards leave it out for them too).
+MAGNITUDES = ("sum_abs_1_entry", "sum_abs_2_entry")
 BOUNDS = ("bound_sum_1", "bound_sum_2", "bound_dot_1", "bound_dot_2")
-STEPS = ("dot_step_1", "dot_step_2", "sum_entry_step_1", "sum_entry_step_2", "sum_fast_entry_step_2")
+STEPS = ("dot_step_1", "dot_step_2", "sum_entry_step_1", "sum_entry_step_2", "sum_fast_entry_step_2",
+         "sum_abs_entry_step_1", "sum_abs_entry_step_2")
 FINISHES = ("fold_finish_1", "fold_finish_2")
 # Toy formats of the shape of the extended domain, and at least each fold's min_precision; for two
 # limbs with exponents enough to hold the literature's tight cases (3p binades).
 TOY_FOLD = {"sum_1": "fp:4:-6:1", "sum_1_entry": "fp:4:-6:1", "dot_1": "fp:4:-6:1",
             "sum_2": "fp:4:-10:5", "sum_2_entry": "fp:4:-10:5", "sum_fast_2": "fp:4:-10:5",
-            "sum_fast_2_entry": "fp:4:-10:5", "dot_2": "fp:5:-12:5"}
+            "sum_fast_2_entry": "fp:4:-10:5", "dot_2": "fp:5:-12:5", "sum_abs_1_entry": "fp:4:-6:1",
+            "sum_abs_2_entry": "fp:4:-10:5"}
 
 
 def claims5(ctx):
@@ -360,8 +365,9 @@ def fold_reference(ctx):
                     "order: sequential", "order: lanes, W = 0", "order: lanes, W = 1",
                     "order: lanes, W = 2", "order: lanes, W = 3", "order: lanes, W = 4",
                     "order: lanes, W = 5", "order: lanes, W = 8",
-                    "order: lanes, more lanes than elements (W > n >= 1)",
-                    "heavy cancellation: |sum| <= u * sum of magnitudes"]:
+                    "order: lanes, more lanes than elements (W > n >= 1)"] + (
+                    [] if fold in MAGNITUDES else
+                    ["heavy cancellation: |sum| <= u * sum of magnitudes"]):
                 expect(fe[3].get(k), "%s %s: no case of %r" % (fold, fmtname, k))
             for k in ("flag true", "flag false: a non-finite element",
                       "flag false: finite elements, near overflow"):
@@ -386,8 +392,11 @@ FOLD_PLANTED = {
     "fold-lanes-skip-lane": (FOLDS, {"fold_error"}, {"finite_or_nan"}),
     "dot-single-product": (("dot_2",), {"fold_error"}, set()),
     "flag-true-nan": (FOLDS, {"finite_or_nan"}, set()),
-    "flag-false-finite": (FOLDS, {"finite_or_nan"}, set()),
-    "fold-not-normalized": (("sum_2", "sum_2_entry", "sum_fast_2", "sum_fast_2_entry", "dot_2"),
+    # (The fault fires on a negative finite state, which a sum of magnitudes never has: those folds
+    # must pass it, and flag-true-nan plants the fault of their flag.)
+    "flag-false-finite": (tuple(f for f in FOLDS if f not in MAGNITUDES), {"finite_or_nan"}, set()),
+    "fold-not-normalized": (("sum_2", "sum_2_entry", "sum_fast_2", "sum_fast_2_entry", "dot_2",
+                             "sum_abs_2_entry"),
                             {"normalized"}, set()),
 }
 
@@ -439,7 +448,8 @@ def fold_exhaustive(ctx):
              ("sum_fast_2", "fp:3:-2:-1", 2), ("dot_1", "fp:2:-1:0", 2), ("dot_2", "fp:4:-3:-2", 1)]
     if not ctx.quick:
         cases += [("sum_1_entry", "fp:2:-2:1", 3), ("dot_1", "fp:1:-2:1", 2),
-                  ("sum_2_entry", "fp:3:-2:-1", 2), ("sum_fast_2_entry", "fp:2:-1:0", 3)]
+                  ("sum_2_entry", "fp:3:-2:-1", 2), ("sum_fast_2_entry", "fp:2:-1:0", 3),
+                  ("sum_abs_1_entry", "fp:2:-2:1", 3), ("sum_abs_2_entry", "fp:3:-2:-1", 2)]
     n = 0
     for fold, fmtname, L in cases:
         s, total = _fold_exhaustive(ctx, fold, fmtname, L)

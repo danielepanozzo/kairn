@@ -31,7 +31,7 @@ When the requirements hold and no operation of the kernel overflows:
 - $l \le x y$, and $\lvert l - (x y)\rvert \le A\,\lvert x y\rvert + B$: a lower bound, moved outward from the result rounded to nearest by a bound of its error, with the constants $A$ and $B$ below.
 - $h \ge x y$, and $\lvert h - (x y)\rvert \le A\,\lvert x y\rvert + B$: a upper bound, moved outward from the result rounded to nearest by a bound of its error, with the constants $A$ and $B$ below.
 
-The constants of the bound, from `gen/claims.json`: $A$ is `(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)*(1+unit(mul_2_2))/(1-u)` and $B$ is `2*(1+u)^2*(1/2*up((1+u)^6)*eta+up((1+u)*(2*(1+u)^5*eta+tiny(mul_2_2)/(1-unit(mul_2_2))+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)/(1-u)*tiny(mul_2_2)`, where `up( )` is a constant as `T` rounds it up (the $E$, $G$, $H$ of a radius) and `unit( )`, `tiny( )` are the constants of the center's kernel; $N$ is the smallest normal number of `T`:
+The constants of the bound, from `gen/claims.json`: $A$ is `(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)*(1+unit(mul_2_2))/(1-u)` and $B$ is `2*(1+u)^2*(1/2*up((1+u)^6)*eta+up((1+u)*(2*(1+u)^5*eta+tiny(mul_2_2)/(1-unit(mul_2_2))+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)/(1-u)*tiny(mul_2_2)`, where `up( )` is a constant as `T` rounds it up and `unit( )`, `tiny( )` are the constants of the bound of the kernel they name (its relative and absolute terms); $N$ is the smallest normal number of `T`:
 
 | | `double` | `float` |
 |---|---|---|

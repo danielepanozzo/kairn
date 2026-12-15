@@ -265,6 +265,19 @@ const OperandCase operand_cases[] = {
          a.l[9] = v_a;
          return kairn::sum(kairn::SoAView<const double, 2>(a.h, a.l, 16)).value.limb[0];
      }},
+    {"batch.sum_abs.unnormalized", "sum_abs: an element of x is not canonical", [] {
+         Arrays a(o.x);
+         a.h[2] = 1.0;
+         a.l[2] = v_a;
+         return kairn::sum_abs(kairn::sequential, kairn::SoAView<const double, 2>(a.h, a.l, 16)).value.limb[0];
+     }},
+    // sum_square is dot(x, x): dot's checks, and its message.
+    {"batch.sum_square.unnormalized", "dot: an element of x is not canonical", [] {
+         Arrays a(o.y);
+         a.h[11] = 1.0;
+         a.l[11] = v_a;
+         return kairn::sum_square(kairn::SoAView<const double, 2>(a.h, a.l, 16)).value.limb[0];
+     }},
     {"batch.dot.lengths", "dot: x and y have different lengths", [] {
          const Arrays a(o.x), c(o.y);
          return kairn::dot(kairn::SoAView<const double, 1>(a.h, 16), kairn::SoAView<const double, 1>(c.h, 15)).value.limb[0];

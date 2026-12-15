@@ -652,7 +652,28 @@ def _holds(k, e, sets):
         return sets[x].empty()
     if rel == 'entire':
         return f'(forall z : R, {sets[x].member("z")})'
-    raise PrintError(f'kernel {k.name}: no reading of the relation {rel} in the two-limb round-up interval')
+    text = s1_relation(rel, args, sets)
+    if text is None:
+        raise PrintError(f'kernel {k.name}: no reading of the relation {rel} in the two-limb round-up interval')
+    return text
+
+
+def s1_relation(rel, args, sets):
+    """Stage S1: the relations of IEEE 1788 that the one-limb printer states
+    (upward._holds), in the same words over states of two or four limbs (sets: _Set of this module
+    or of upward4.py): common, a member and every member within some bound; less, every member of x
+    at most some member of y and every member of y at least some member of x (strictly for
+    strict_less). None for another relation."""
+    x = args[0]
+    if rel == 'common':
+        return (f'((exists z : R, {sets[x].member("z")}) /\\\n    '
+                f'(exists d : R, forall z : R, {sets[x].member("z")} -> Rabs z <= d))')
+    if rel in ('less', 'strict_less'):
+        y = args[1]
+        op = '<=' if rel == 'less' else '<'
+        return (f'((forall z : R, {sets[x].member("z")} -> exists w : R, {sets[y].member("w")} /\\ z {op} w) /\\\n'
+                f'    (forall w : R, {sets[y].member("w")} -> exists z : R, {sets[x].member("z")} /\\ z {op} w))')
+    return None
 
 
 def _predicate_spec(k, family, e):
@@ -660,7 +681,7 @@ def _predicate_spec(k, family, e):
     if not e.get('exact') or e['kind'] != 'certain':
         raise PrintError(f'kernel {k.name}: the predicates of the two-limb round-up interval are certain and exact')
     sets = {x: _Set(k, b) for x, b in e['intervals'].items()}
-    _bound(k, list(sets) + ['z'])
+    _bound(k, list(sets) + ['z', 'w', 'd'])
     lines = _head(k, family) + _hypotheses(k) + _let(k, family)
     lines.append(f'  ({e["of"]} = true <->\n    {_holds(k, e, sets)}).')
     return _statement(k, lines)

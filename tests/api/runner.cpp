@@ -487,6 +487,8 @@ FORM(sub_1_2_full_marked, put(out, kairn::unverified(in[0]) - two(in + 1)))
 FORM(mul_2_2_full_times, put(out, AS(mul_2_2_full, two(in)) * two(in + 2)))
 FORM(mul_2_2_full_times_assign, E2<T> x = two(in); x *= AS(mul_2_2_full, two(in + 2)); put(out, x))
 FORM(mul_2_2_full_marked, put(out, two(in) * kairn::unverified(two(in + 2))))
+// square(x) of two limbs calls sqr_2_full; with a marked operand it is x * x (mul_2_2_full).
+FORM(sqr_2_full_square, put(out, kairn::square(AS(sqr_2_full, two(in)))))
 FORM(mul_2_1_full_entry_times, put(out, AS(mul_2_1_full_entry, two(in)) * in[2]))
 FORM(mul_2_1_full_entry_limb_times, put(out, in[2] * AS(mul_2_1_full_entry, two(in))))
 FORM(mul_2_1_full_entry_times_assign, E2<T> x = two(in); x *= AS(mul_2_1_full_entry, in[2]); put(out, x))
@@ -534,6 +536,26 @@ FORM(mul_pow2_2_finite_ldexp_far, int n = 0; T y[2];
 // Two limbs: negation, absolute value.
 FORM(neg_2_negate, put(out, -AS(neg_2, two(in))))
 FORM(abs_2_abs, put(out, kairn::abs(AS(abs_2, two(in)))))
+
+// The exact operations: the roundings to an integer and IEEE 754's minimum and maximum, of one limb
+// and of two.
+FORM(floor_1_floor, put(out, kairn::floor(AS(floor_1, one(in)))))
+FORM(ceil_1_ceil, put(out, kairn::ceil(AS(ceil_1, one(in)))))
+FORM(trunc_1_trunc, put(out, kairn::trunc(AS(trunc_1, one(in)))))
+FORM(round_away_1_round, put(out, kairn::round(AS(round_away_1, one(in)))))
+FORM(round_even_1_roundeven, put(out, kairn::roundeven(AS(round_even_1, one(in)))))
+FORM(min_1_1_min, put(out, kairn::min(AS(min_1_1, one(in)), one(in + 1))))
+FORM(max_1_1_max, put(out, kairn::max(AS(max_1_1, one(in)), one(in + 1))))
+FORM(floor_2_floor, put(out, kairn::floor(AS(floor_2, two(in)))))
+FORM(ceil_2_ceil, put(out, kairn::ceil(AS(ceil_2, two(in)))))
+FORM(trunc_2_trunc, put(out, kairn::trunc(AS(trunc_2, two(in)))))
+FORM(round_away_2_round, put(out, kairn::round(AS(round_away_2, two(in)))))
+FORM(round_even_2_roundeven, put(out, kairn::roundeven(AS(round_even_2, two(in)))))
+FORM(min_2_2_min, put(out, kairn::min(AS(min_2_2, two(in)), two(in + 2))))
+FORM(max_2_2_max, put(out, kairn::max(AS(max_2_2, two(in)), two(in + 2))))
+// The order as std::partial_ordering: less where lt_2_2 says so, equivalent where eq_2_2 does.
+FORM(lt_2_2_order, mo[0] = (AS(lt_2_2, two(in)) <=> two(in + 2)) < 0)
+FORM(eq_2_2_order, mo[0] = (AS(eq_2_2, two(in)) <=> two(in + 2)) == 0)
 
 // Two limbs: comparisons. The reversed forms ask the same question with the operands swapped.
 FORM(lt_2_2_less, mo[0] = AS(lt_2_2, two(in)) < two(in + 2))
@@ -921,6 +943,118 @@ FORM(ball_from_interval_1_marked, put(out, B1<T>::from_interval(kairn::unverifie
 FORM(ball_from_interval_1_from_bounds, put(out, B1<T>::from_bounds(AS(ball_from_interval_1, in[0]), in[1])))
 FORM(ball_from_interval_1_from_bounds_one, put(out, B1<T>::from_bounds(AS(ball_from_interval_1, one(in)), one(in + 1))))
 FORM(ball_from_interval_1_from_bounds_marked, put(out, B1<T>::from_bounds(kairn::unverified(in[0]), in[1])))
+//
+// The functions of a set of stage S1 (abs, min, max, the roundings to an integer, sqr, the
+// cancellative difference and sum), the relations less, strictLess, precedes and strictPrecedes of
+// IEEE 1788, and the tests and numbers of one interval (is_singleton, is_common, is_finite, width,
+// magnitude, mignitude): each through its name in kairn, through the standard's spelling in
+// kairn::ieee1788, and marked. A member of an Interval exists only while its kernel is proved (its
+// requires-clause): the member's form calls it then, and the standard's spelling with a marked
+// operand while the kernel is unverified, as a client must. The standard's spellings of the tests
+// and numbers whose kernels came before (isEmpty, isEntire, isMember, mid, rad) join those kernels'
+// forms.
+#define S1_INTERVAL_FORMS(K, IV)                                                                                     \
+    FORM(interval_abs_##K##_abs, put(out, kairn::abs(AS(interval_abs_##K, IV(in)))))                                 \
+    FORM(interval_abs_##K##_ieee1788_abs, put(out, kairn::ieee1788::abs(AS(interval_abs_##K, IV(in)))))              \
+    FORM(interval_abs_##K##_marked, put(out, kairn::abs(kairn::unverified(IV(in)))))                                 \
+    FORM(interval_min_##K##_min, put(out, (kairn::min)(AS(interval_min_##K, IV(in)), IV(in + 2 * K))))               \
+    FORM(interval_min_##K##_ieee1788_min, put(out, (kairn::ieee1788::min)(IV(in), AS(interval_min_##K, IV(in + 2 * K))))) \
+    FORM(interval_min_##K##_marked, put(out, (kairn::min)(kairn::unverified(IV(in)), IV(in + 2 * K))))               \
+    FORM(interval_max_##K##_max, put(out, (kairn::max)(AS(interval_max_##K, IV(in)), IV(in + 2 * K))))               \
+    FORM(interval_max_##K##_ieee1788_max, put(out, (kairn::ieee1788::max)(IV(in), AS(interval_max_##K, IV(in + 2 * K))))) \
+    FORM(interval_max_##K##_marked, put(out, (kairn::max)(IV(in), kairn::unverified(IV(in + 2 * K)))))              \
+    FORM(interval_floor_##K##_floor, put(out, kairn::floor(AS(interval_floor_##K, IV(in)))))                         \
+    FORM(interval_floor_##K##_ieee1788_floor, put(out, kairn::ieee1788::floor(AS(interval_floor_##K, IV(in)))))      \
+    FORM(interval_floor_##K##_marked, put(out, kairn::floor(kairn::unverified(IV(in)))))                             \
+    FORM(interval_ceil_##K##_ceil, put(out, kairn::ceil(AS(interval_ceil_##K, IV(in)))))                             \
+    FORM(interval_ceil_##K##_ieee1788_ceil, put(out, kairn::ieee1788::ceil(AS(interval_ceil_##K, IV(in)))))          \
+    FORM(interval_ceil_##K##_marked, put(out, kairn::ceil(kairn::unverified(IV(in)))))                               \
+    FORM(interval_trunc_##K##_trunc, put(out, kairn::trunc(AS(interval_trunc_##K, IV(in)))))                         \
+    FORM(interval_trunc_##K##_ieee1788_trunc, put(out, kairn::ieee1788::trunc(AS(interval_trunc_##K, IV(in)))))      \
+    FORM(interval_trunc_##K##_marked, put(out, kairn::trunc(kairn::unverified(IV(in)))))                             \
+    FORM(interval_round_even_##K##_roundeven, put(out, kairn::roundeven(AS(interval_round_even_##K, IV(in)))))       \
+    FORM(interval_round_even_##K##_ieee1788_round_ties_to_even,                                                      \
+         put(out, kairn::ieee1788::roundTiesToEven(AS(interval_round_even_##K, IV(in)))))                            \
+    FORM(interval_round_even_##K##_marked, put(out, kairn::roundeven(kairn::unverified(IV(in)))))                    \
+    FORM(interval_round_away_##K##_round, put(out, kairn::round(AS(interval_round_away_##K, IV(in)))))               \
+    FORM(interval_round_away_##K##_ieee1788_round_ties_to_away,                                                      \
+         put(out, kairn::ieee1788::roundTiesToAway(AS(interval_round_away_##K, IV(in)))))                            \
+    FORM(interval_round_away_##K##_marked, put(out, kairn::round(kairn::unverified(IV(in)))))                        \
+    FORM(interval_sqr_##K##_sqr, put(out, kairn::sqr(AS(interval_sqr_##K, IV(in)))))                                 \
+    FORM(interval_sqr_##K##_ieee1788_sqr, put(out, kairn::ieee1788::sqr(AS(interval_sqr_##K, IV(in)))))              \
+    FORM(interval_sqr_##K##_marked, put(out, kairn::sqr(kairn::unverified(IV(in)))))                                 \
+    FORM(interval_rel_less_##K##_ieee1788_less,                                                                      \
+         mo[0] = kairn::ieee1788::less(AS(interval_rel_less_##K, IV(in)), IV(in + 2 * K)))                           \
+    FORM(interval_rel_less_##K##_marked, mo[0] = kairn::ieee1788::less(IV(in), kairn::unverified(IV(in + 2 * K))))  \
+    FORM(interval_rel_strict_less_##K##_ieee1788_strict_less,                                                        \
+         mo[0] = kairn::ieee1788::strictLess(AS(interval_rel_strict_less_##K, IV(in)), IV(in + 2 * K)))              \
+    FORM(interval_rel_strict_less_##K##_marked,                                                                      \
+         mo[0] = kairn::ieee1788::strictLess(kairn::unverified(IV(in)), IV(in + 2 * K)))                             \
+    FORM(interval_rel_precedes_##K##_ieee1788_precedes,                                                              \
+         mo[0] = kairn::ieee1788::precedes(AS(interval_rel_precedes_##K, IV(in)), IV(in + 2 * K)))                   \
+    FORM(interval_rel_precedes_##K##_marked,                                                                         \
+         mo[0] = kairn::ieee1788::precedes(IV(in), kairn::unverified(IV(in + 2 * K))))                               \
+    FORM(interval_rel_strict_precedes_##K##_ieee1788_strict_precedes,                                                \
+         mo[0] = kairn::ieee1788::strictPrecedes(AS(interval_rel_strict_precedes_##K, IV(in)), IV(in + 2 * K)))      \
+    FORM(interval_rel_strict_precedes_##K##_marked,                                                                  \
+         mo[0] = kairn::ieee1788::strictPrecedes(kairn::unverified(IV(in)), IV(in + 2 * K)))                         \
+    FORM(interval_singleton_##K##_is_singleton, const auto x = IV(in);                                               \
+         if constexpr (PROVED(interval_singleton_##K)) mo[0] = x.is_singleton();                                     \
+         else mo[0] = kairn::ieee1788::isSingleton(kairn::unverified(x)))                                            \
+    FORM(interval_singleton_##K##_ieee1788_is_singleton,                                                             \
+         mo[0] = kairn::ieee1788::isSingleton(AS(interval_singleton_##K, IV(in))))                                   \
+    FORM(interval_singleton_##K##_marked, mo[0] = kairn::ieee1788::isSingleton(kairn::unverified(IV(in))))         \
+    FORM(interval_common_##K##_is_common, const auto x = IV(in);                                                     \
+         if constexpr (PROVED(interval_common_##K)) mo[0] = x.is_common();                                           \
+         else mo[0] = kairn::ieee1788::isCommonInterval(kairn::unverified(x)))                                       \
+    FORM(interval_common_##K##_is_finite, const auto x = IV(in);                                                     \
+         if constexpr (PROVED(interval_common_##K)) mo[0] = x.is_finite();                                           \
+         else mo[0] = kairn::ieee1788::isCommonInterval(kairn::unverified(x)))                                       \
+    FORM(interval_common_##K##_ieee1788_is_common_interval,                                                          \
+         mo[0] = kairn::ieee1788::isCommonInterval(AS(interval_common_##K, IV(in))))                                 \
+    FORM(interval_common_##K##_marked, mo[0] = kairn::ieee1788::isCommonInterval(kairn::unverified(IV(in))))       \
+    FORM(interval_width_##K##_width, const auto x = IV(in);                                                          \
+         if constexpr (PROVED(interval_width_##K)) out[0] = x.width();                                               \
+         else out[0] = kairn::ieee1788::wid(kairn::unverified(x)))                                                   \
+    FORM(interval_width_##K##_ieee1788_wid, out[0] = kairn::ieee1788::wid(AS(interval_width_##K, IV(in))))         \
+    FORM(interval_width_##K##_marked, out[0] = kairn::ieee1788::wid(kairn::unverified(IV(in))))                    \
+    FORM(interval_magnitude_##K##_magnitude, const auto x = IV(in);                                                  \
+         if constexpr (PROVED(interval_magnitude_##K)) put(out, x.magnitude());                                      \
+         else put(out, kairn::ieee1788::mag(kairn::unverified(x))))                                                  \
+    FORM(interval_magnitude_##K##_ieee1788_mag, put(out, kairn::ieee1788::mag(AS(interval_magnitude_##K, IV(in)))))  \
+    FORM(interval_magnitude_##K##_marked, put(out, kairn::ieee1788::mag(kairn::unverified(IV(in)))))               \
+    FORM(interval_mignitude_##K##_mignitude, const auto x = IV(in);                                                  \
+         if constexpr (PROVED(interval_mignitude_##K)) put(out, x.mignitude());                                      \
+         else put(out, kairn::ieee1788::mig(kairn::unverified(x))))                                                  \
+    FORM(interval_mignitude_##K##_ieee1788_mig, put(out, kairn::ieee1788::mig(AS(interval_mignitude_##K, IV(in)))))  \
+    FORM(interval_mignitude_##K##_marked, put(out, kairn::ieee1788::mig(kairn::unverified(IV(in)))))               \
+    FORM(interval_empty_##K##_ieee1788_is_empty, mo[0] = kairn::ieee1788::isEmpty(IV(in)))                         \
+    FORM(interval_entire_##K##_ieee1788_is_entire, mo[0] = kairn::ieee1788::isEntire(IV(in)))
+S1_INTERVAL_FORMS(1, iv1)
+S1_INTERVAL_FORMS(2, iv2)
+// The cancellative difference of one limb, and the cancellative sum cancel_plus(X, -Y), which is
+// cancel_minus(X, Y): the negation of Y, exact (interval_neg_1), twice.
+FORM(interval_cancel_minus_1_cancel_minus, put(out, kairn::cancel_minus(AS(interval_cancel_minus_1, iv1(in)), iv1(in + 2))))
+FORM(interval_cancel_minus_1_ieee1788_cancel_minus,
+     put(out, kairn::ieee1788::cancelMinus(iv1(in), AS(interval_cancel_minus_1, iv1(in + 2)))))
+FORM(interval_cancel_minus_1_marked, put(out, kairn::cancel_minus(kairn::unverified(iv1(in)), iv1(in + 2))))
+FORM(interval_cancel_minus_1_cancel_plus,
+     put(out, kairn::cancel_plus(AS(interval_cancel_minus_1, iv1(in)), -AS(interval_neg_1, iv1(in + 2)))))
+FORM(interval_cancel_minus_1_ieee1788_cancel_plus,
+     put(out, kairn::ieee1788::cancelPlus(AS(interval_cancel_minus_1, iv1(in)), -AS(interval_neg_1, iv1(in + 2)))))
+FORM(interval_cancel_minus_1_cancel_plus_marked,
+     put(out, kairn::cancel_plus(iv1(in), kairn::unverified(-AS(interval_neg_1, iv1(in + 2))))))
+// The member test and the midpoint with the radius under the standard's names: isMember of a point of
+// one limb, (xl, xu, t), as a T and as a number of one limb; of two, (xl0, xl1, xu0, xu1, t0, t1),
+// as a number of two limbs, and as a T on the lines whose point is one (a_limb), as contains_limb.
+FORM(interval_contains_1_ieee1788_is_member, mo[0] = kairn::ieee1788::isMember(in[2], iv1(in)))
+FORM(interval_contains_1_ieee1788_is_member_one, mo[0] = kairn::ieee1788::isMember(one(in + 2), iv1(in)))
+FORM(interval_contains_2_ieee1788_is_member, mo[0] = kairn::ieee1788::isMember(two(in + 4), iv2(in)))
+FORM(interval_contains_2_ieee1788_is_member_limb,
+     if (!a_limb(in + 4)) { mo[0] = iv2(in).contains(two(in + 4)); return; } ++reached;
+     mo[0] = kairn::ieee1788::isMember(in[4], iv2(in)))
+FORM(interval_mid_rad_1_ieee1788_mid_rad, const I1<T> x = iv1(in); put(out, kairn::ieee1788::mid(x)); out[1] = kairn::ieee1788::rad(x))
+FORM(interval_mid_rad_2_ieee1788_mid_rad, const I2<T> x = iv2(in); put(out, kairn::ieee1788::mid(x)); out[2] = kairn::ieee1788::rad(x))
 // Balls: the subset test, the signs, the comparisons and the set operations. Two balls are
 // (center limbs, radius) twice.
 #define ENCLOSURE_BALL_FORMS(K, BALL, AS_IS)                                                                                \
@@ -1380,6 +1514,61 @@ struct Form {
     ROW(ball_intersection_##K, intersection, TWO, ONE)         \
     ROW(ball_intersection_##K, marked, TWO, ONE)               \
     ROW(ball_split_##K, split, ONE, PARTS)
+// One interval is ONE limbs, two are TWO; a number of the interval is NUM limbs (K).
+#define S1_INTERVAL_ROWS(K, ONE, TWO, NUM)                                          \
+    ROW(interval_abs_##K, abs, ONE, ONE)                                           \
+    ROW(interval_abs_##K, ieee1788_abs, ONE, ONE)                                  \
+    ROW(interval_abs_##K, marked, ONE, ONE)                                        \
+    ROW(interval_min_##K, min, TWO, ONE)                                           \
+    ROW(interval_min_##K, ieee1788_min, TWO, ONE)                                  \
+    ROW(interval_min_##K, marked, TWO, ONE)                                        \
+    ROW(interval_max_##K, max, TWO, ONE)                                           \
+    ROW(interval_max_##K, ieee1788_max, TWO, ONE)                                  \
+    ROW(interval_max_##K, marked, TWO, ONE)                                        \
+    ROW(interval_floor_##K, floor, ONE, ONE)                                       \
+    ROW(interval_floor_##K, ieee1788_floor, ONE, ONE)                              \
+    ROW(interval_floor_##K, marked, ONE, ONE)                                      \
+    ROW(interval_ceil_##K, ceil, ONE, ONE)                                         \
+    ROW(interval_ceil_##K, ieee1788_ceil, ONE, ONE)                                \
+    ROW(interval_ceil_##K, marked, ONE, ONE)                                       \
+    ROW(interval_trunc_##K, trunc, ONE, ONE)                                       \
+    ROW(interval_trunc_##K, ieee1788_trunc, ONE, ONE)                              \
+    ROW(interval_trunc_##K, marked, ONE, ONE)                                      \
+    ROW(interval_round_even_##K, roundeven, ONE, ONE)                              \
+    ROW(interval_round_even_##K, ieee1788_round_ties_to_even, ONE, ONE)            \
+    ROW(interval_round_even_##K, marked, ONE, ONE)                                 \
+    ROW(interval_round_away_##K, round, ONE, ONE)                                  \
+    ROW(interval_round_away_##K, ieee1788_round_ties_to_away, ONE, ONE)            \
+    ROW(interval_round_away_##K, marked, ONE, ONE)                                 \
+    ROW(interval_sqr_##K, sqr, ONE, ONE)                                           \
+    ROW(interval_sqr_##K, ieee1788_sqr, ONE, ONE)                                  \
+    ROW(interval_sqr_##K, marked, ONE, ONE)                                        \
+    ROW(interval_rel_less_##K, ieee1788_less, TWO, "m")                            \
+    ROW(interval_rel_less_##K, marked, TWO, "m")                                   \
+    ROW(interval_rel_strict_less_##K, ieee1788_strict_less, TWO, "m")              \
+    ROW(interval_rel_strict_less_##K, marked, TWO, "m")                            \
+    ROW(interval_rel_precedes_##K, ieee1788_precedes, TWO, "m")                    \
+    ROW(interval_rel_precedes_##K, marked, TWO, "m")                               \
+    ROW(interval_rel_strict_precedes_##K, ieee1788_strict_precedes, TWO, "m")      \
+    ROW(interval_rel_strict_precedes_##K, marked, TWO, "m")                        \
+    ROW(interval_singleton_##K, is_singleton, ONE, "m")                            \
+    ROW(interval_singleton_##K, ieee1788_is_singleton, ONE, "m")                   \
+    ROW(interval_singleton_##K, marked, ONE, "m")                                  \
+    ROW(interval_common_##K, is_common, ONE, "m")                                  \
+    ROW(interval_common_##K, is_finite, ONE, "m")                                  \
+    ROW(interval_common_##K, ieee1788_is_common_interval, ONE, "m")                \
+    ROW(interval_common_##K, marked, ONE, "m")                                     \
+    ROW(interval_width_##K, width, ONE, "l")                                       \
+    ROW(interval_width_##K, ieee1788_wid, ONE, "l")                                \
+    ROW(interval_width_##K, marked, ONE, "l")                                      \
+    ROW(interval_magnitude_##K, magnitude, ONE, NUM)                               \
+    ROW(interval_magnitude_##K, ieee1788_mag, ONE, NUM)                            \
+    ROW(interval_magnitude_##K, marked, ONE, NUM)                                  \
+    ROW(interval_mignitude_##K, mignitude, ONE, NUM)                               \
+    ROW(interval_mignitude_##K, ieee1788_mig, ONE, NUM)                            \
+    ROW(interval_mignitude_##K, marked, ONE, NUM)                                  \
+    ROW(interval_empty_##K, ieee1788_is_empty, ONE, "m")                           \
+    ROW(interval_entire_##K, ieee1788_is_entire, ONE, "m")
 
 // The first form of each kernel is its canonical one.
 const Form forms[] = {
@@ -1488,6 +1677,7 @@ const Form forms[] = {
     ROW(mul_2_2_full, times, "llll", "ll")
     ROW(mul_2_2_full, times_assign, "llll", "ll")
     ROW(mul_2_2_full, marked, "llll", "ll")
+    ROW(sqr_2_full, square, "ll", "ll")
     ROW(mul_2_1_full_entry, times, "lll", "ll")
     ROW(mul_2_1_full_entry, limb_times, "lll", "ll")
     ROW(mul_2_1_full_entry, times_assign, "lll", "ll")
@@ -1522,12 +1712,28 @@ const Form forms[] = {
     SOME(mul_pow2_2, finite_ldexp_far, "lll", "ll")
     ROW(neg_2, negate, "ll", "ll")
     ROW(abs_2, abs, "ll", "ll")
+    ROW(floor_1, floor, "l", "l")
+    ROW(ceil_1, ceil, "l", "l")
+    ROW(trunc_1, trunc, "l", "l")
+    ROW(round_away_1, round, "l", "l")
+    ROW(round_even_1, roundeven, "l", "l")
+    ROW(min_1_1, min, "ll", "l")
+    ROW(max_1_1, max, "ll", "l")
+    ROW(floor_2, floor, "ll", "ll")
+    ROW(ceil_2, ceil, "ll", "ll")
+    ROW(trunc_2, trunc, "ll", "ll")
+    ROW(round_away_2, round, "ll", "ll")
+    ROW(round_even_2, roundeven, "ll", "ll")
+    ROW(min_2_2, min, "llll", "ll")
+    ROW(max_2_2, max, "llll", "ll")
     ROW(lt_2_2, less, "llll", "m")
     ROW(lt_2_2, greater, "llll", "m")
+    ROW(lt_2_2, order, "llll", "m")
     ROW(le_2_2, less_equal, "llll", "m")
     ROW(le_2_2, greater_equal, "llll", "m")
     ROW(eq_2_2, equal, "llll", "m")
     ROW(eq_2_2, not_unequal, "llll", "m")
+    ROW(eq_2_2, order, "llll", "m")
     ROW(lt_2_1, less, "lll", "m")
     ROW(lt_2_1, greater, "lll", "m")
     ROW(lt_2_1, less_one, "lll", "m")
@@ -1656,6 +1862,20 @@ const Form forms[] = {
     ROW(ball_contains_point_2, contains_marked, "lllll", "mm")
     SOME(ball_contains_point_2, member_limb, "lllll", "mm")
     SOME(ball_contains_point_2, contains_limb, "lllll", "mm")
+    S1_INTERVAL_ROWS(1, "ll", "llll", "l")
+    S1_INTERVAL_ROWS(2, "llll", "llllllll", "ll")
+    ROW(interval_cancel_minus_1, cancel_minus, "llll", "ll")
+    ROW(interval_cancel_minus_1, ieee1788_cancel_minus, "llll", "ll")
+    ROW(interval_cancel_minus_1, marked, "llll", "ll")
+    ROW(interval_cancel_minus_1, cancel_plus, "llll", "ll")
+    ROW(interval_cancel_minus_1, ieee1788_cancel_plus, "llll", "ll")
+    ROW(interval_cancel_minus_1, cancel_plus_marked, "llll", "ll")
+    ROW(interval_contains_1, ieee1788_is_member, "lll", "m")
+    ROW(interval_contains_1, ieee1788_is_member_one, "lll", "m")
+    ROW(interval_contains_2, ieee1788_is_member, "llllll", "m")
+    SOME(interval_contains_2, ieee1788_is_member_limb, "llllll", "m")
+    ROW(interval_mid_rad_1, ieee1788_mid_rad, "ll", "ll")
+    ROW(interval_mid_rad_2, ieee1788_mid_rad, "llll", "lll")
     // Four limbs (the experimental Expansion<T, 4>).
     ROW(add_4_4, plus, "llllllll", "llll")
     ROW(add_4_4, plus_assign, "llllllll", "llll")
@@ -1807,6 +2027,9 @@ const char* const internal[] = {
     // kernel on a line's own (g, t); the composition is judged end to end in exact arithmetic
     // (api.arrays.exact.accumulator).
     "acc_radius_1", "acc_radius_2",
+    // The core of the square of two limbs, which square(x) reaches through sqr_2_full; kairn::finite
+    // has no square.
+    "sqr_2",
 };
 // Entry kernels (entry: yes in gen/kernels) that no public operation calls yet, and why.
 struct NotPublic {
@@ -1823,6 +2046,7 @@ const NotPublic not_public[] = {
     {"ball_add_2", ball_core}, {"ball_sub_2", ball_core}, {"ball_mul_2", ball_core},
     {"ball_mul_pow2_1", ball_core}, {"ball_mul_pow2_2", ball_core},
     {"sum_entry_step_1", fold_step}, {"sum_entry_step_2", fold_step}, {"sum_fast_entry_step_2", fold_step},
+    {"sum_abs_entry_step_1", fold_step}, {"sum_abs_entry_step_2", fold_step},
     {"dot_entry_step_1", fold_step}, {"add_entry_step_2", fold_step},
     {"sub_entry_step_2", fold_step}, {"scale_entry_step_2", fold_step},
     {"mul_pow2_step_1", fold_step},

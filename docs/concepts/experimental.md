@@ -101,8 +101,15 @@ and to `Expansion<T, 1>` (the leading limb: a faithful rounding, the value round
 when $x_0 + x_1$ is exactly halfway between two numbers of `T` and $x_2$ lies beyond $x_1$); `+`,
 `-` and `*`, with a four-limb number, a `T`, a one-limb or a two-limb number on either side, which
 convert exactly; `+=`, `-=`, `*=`, unary `-` (exact); `kairn::square`; `kairn::abs` (exact);
-`<`, `>`, `<=`, `>=`, `==`, `!=`; and the library's `kairn::is_normalized`, `kairn::isfinite` and
-`kairn::sign`. The sums, the differences, the comparisons, the constructors and `abs` are
+`<`, `>`, `<=`, `>=`, `==`, `!=`; and `kairn::is_normalized`.
+
+It also has the exact operations of one and two limbs, with the same names and meanings
+([The exact operations](#the-exact-operations) below): `floor`, `ceil`, `trunc`, `round` (ties away
+from zero) and `roundeven` (ties to even); `min` and `max` (IEEE 754's minimum and maximum); `<=>`;
+`sign`, `isfinite`, `isnan`, `isinf` and `signbit`; `ldexp` and `half`; `to_down` and `to_up`; and
+`std::numeric_limits<Expansion<T, 4>>`.
+
+The sums, the differences, the comparisons, the constructors, `abs` and the exact operations are
 `constexpr`; the product and the square are not (as two limbs, their products are fused
 operations). With `KAIRN_CHECKS` on, every operation checks the floating-point environment and that
 its operands are canonical, as the two-limb operations do.
@@ -111,6 +118,41 @@ It does not have yet (later steps): `Ball<T, 4>` and `Interval<T, 4>`; arrays, `
 functions on arrays; division and square root; kernels with an operand of one or two limbs (`x + a`
 goes through the four-limb kernel, after converting `a`); the forms of `kairn::finite::` without the
 fix-up; entries of `kairn::traits`; numbers of three limbs; and any proof.
+
+## The exact operations
+
+Each is written by hand in the header, not generated: the claims language states the value of a
+result for one and two limbs only (the IEEE vocabulary has no four-limb value), so no kernel can
+claim these results. Each is **argued in the header and tested, not proved**: checked
+exhaustively, on every normalized four-limb number of formats of 2 to 4 bits (to 5 bits for the
+constants; `experiments/expansion4/py/exact_ops.py`), and against exact arithmetic in `float` and
+`double` (`tests/experimental/check.cpp`).
+
+| Operation | What it returns | How |
+|---|---|---|
+| `floor(x)`, `ceil(x)`, `trunc(x)`, `round(x)`, `roundeven(x)` | the integer, exactly, as a canonical four-limb number; infinities and NaN as they are; the sign of a zero result is not specified | the limbs up to the first that is not an integer, that limb rounded (at a half-integer limb, the sign of the next limb decides; a tie of the whole value goes away from zero, or to the even integer), the later limbs zero, then the renormalization of quad-double arithmetic (Hida, Li and Bailey, ARITH 15, 2001), with TwoSum. *Argued* not to overflow when $e_{\max} > 4p + 3$, which `float` and `double` satisfy |
+| `min(x, y)`, `max(x, y)` | IEEE 754's minimum and maximum: a NaN when either is a NaN, otherwise the smaller (larger) operand as it is, `x` when they are equal | the comparison `y < x` (`x < y`): the sign of a difference |
+| `x <=> y` | `std::partial_ordering`: less, greater or equivalent; unordered with a NaN | the sign of the leading limb of `x - y`, one subtraction, as `x < y` reads it |
+| `sign(x)` | $-1$, $0$ or $+1$; $0$ for a zero and a NaN | the leading limb: a normalized number is zero exactly when its leading limb is, and otherwise has its sign |
+| `isfinite(x)`, `isnan(x)`, `isinf(x)`, `signbit(x)` | tests of the leading limb, which for a canonical number classify the value | its bit pattern |
+| `ldexp(x, n)`, `half(x)` | $2^n x$ (and $x/2$): normalized, within $\eta$ of it, and exactly it when no limb's product falls below the normal range (every `n >= 0` while finite); finite when $\lvert 2^n x\rvert \le \Omega$ | each limb scaled by the one-limb `ldexp` (in steps beyond the powers of two of `T`), guarded, then renormalized as above |
+| `to_down(x)`, `to_up(x)` | the largest (smallest) `T` not above (below) $x$; $\mp\infty$ beyond $\mp\Omega$ | the two-limb `to_down` (`to_up`) of the leading pair $(x_0, x_1)$: the rest is too small to move $x$ past a neighbour of $x_0$ |
+
+`std::numeric_limits<Expansion<T, 4>>` follows the two-limb one: `digits` $= 4p$ (212 and 96, every
+$4p$-bit number from `min()` up to `max()` being a four-limb number: checked exhaustively in formats
+of 2 to 5 bits, up to `max()` in those of 2 to 4, *argued* for 24 and 53 bits); `min()` $=
+2^{-863}$ ($2^{-54}$ for `float`), the smallest power of two at whose magnitude every $4p$-bit
+number has its last bit at least $\eta$;
+`max()` $= (\Omega, h_1, h_2, h_3)$, each limb the largest number below half a gap of the one before,
+which exceeds $\Omega$; `epsilon()` $= 2^{1-4p} = 2u^4$. Its `round_error()`, 128 units of
+`epsilon()`, comes from the bound of the product, $256u^4$, which is **tested, not proved**: it
+cannot be stated with the confidence of the two-limb one. The header says how each constant is
+derived.
+
+**Choices to know.** `ldexp` returns $(\pm\infty, 0, 0, 0)$ when its leading limb overflows, also
+for values between $\Omega$ and `max()` that a four-limb number could hold. The comparisons, and so
+`min`, `max` and `<=>`, rest on the difference's bound, which is tested; `<=>` uses one subtraction
+where `x < y` and `y < x` use one each, and the tests check that they agree.
 
 ## What it states, and what is tested
 
@@ -157,7 +199,14 @@ with the label `experimental` and the oracle's:
   on pairs of the classes and on pairs of equal values written in two different normalized forms;
   the conversions. 20 000 cases per class, operation and type in the quick tier
   (`experimental.expansion4.check`: 2.2 million results), 200 000 in the full tier, at `-O2` and
-  `-O3` and with `KAIRN_CHECKS` on.
+  `-O3` and with `KAIRN_CHECKS` on. The exact operations, on a quarter as many numbers of each of
+  those classes and of five more (exponents spread over the limbs, leading limbs at $2^{p-1}$,
+  $2^{2p}$ and $2^{4p}$, sparse numbers whose last limb is near 1, a limb forced to a half-integer,
+  values below 1 and subnormal ones) and on special values: each integer rounding exactly the
+  integer, `ldexp` within $\eta$ (exact where stated), `to_down` and `to_up` the neighbours of the
+  value, `sign` its sign; `min`, `max` and `<=>` with the comparisons; the constants of
+  `std::numeric_limits` against their derivations (0.55 million integer roundings and 0.66 million
+  scalings in the quick tier).
 - **The oracle on the kernels**, as on every kernel: the compiled kernels of each runner and each
   contraction setting, scalar and packed, on 6 000 random cases of each format in the quick tier and
   20 000 in the full tier (`crosscheck.compiled.KERNEL.FORMAT`); the generator's interpreter on every

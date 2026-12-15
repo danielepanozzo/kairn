@@ -1,0 +1,39 @@
+# The relation strictLess of IEEE 1788 of two intervals with one-limb bounds: every member of X
+# is below some member of Y, and every member of Y above some member of X. For nonempty operands
+# xl < yl or both are -inf, and xu < yu or both are +inf; true for two empty sets, false for one.
+# Exact. For every precision.
+kernel:        interval_rel_strict_less_1
+input:         stored xl
+input:         stored xu
+input:         stored yl
+input:         stored yu
+output:        mask m
+requires:      interval xl xu
+requires:      interval yl yu
+ensures:       certain m strict_less x y x=xl,xu y=yl,yu exact
+min_precision: 1
+source:        the bounds compared, and tests of emptiness (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Relations.v interval_rel_strict_less_1_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+
+mi = neg(const inf)
+la = lt(xl, yl)
+lb = eq(xl, mi)
+lc = eq(yl, mi)
+ld = and(lb, lc)
+lo = or(la, ld)
+ua = lt(xu, yu)
+ub = eq(xu, const inf)
+uc = eq(yu, const inf)
+ud = and(ub, uc)
+hi = or(ua, ud)
+lu = and(lo, hi)
+ex = eq(xl, const inf)
+ey = eq(yl, const inf)
+ee = and(ex, ey)
+m  = or(ee, lu)

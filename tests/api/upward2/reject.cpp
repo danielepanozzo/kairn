@@ -30,6 +30,11 @@
 //   31-33  the two formats do not mix: no operation of Interval<R, 2> with Interval<Q, 2>, no
 //          conversion from one to the other, no function on arrays that writes a view of R from
 //          views of Q; the control uses R alone
+//   34-37  (stage S1) what the type does not have of the exact operations of stage S1:
+//          is_singleton(), ieee1788::precedes (and strictPrecedes), the integer roundings (floor
+//          and the four others), magnitude() (and mignitude()); the control writes abs or less
+//   38-41  (stage S1) against the copy of the headers of 20-29: abs, min, ieee1788::less and
+//          is_common() written without kairn::unverified; the control marks an operand
 #if KAIRN_TEST_CASE == 14 && !defined(KAIRN_TEST_CONTROL)
 #include <kairn/upward.hpp>
 #else
@@ -244,6 +249,38 @@ int main() {
 #else
     kairn::upward::add(zv, unverified(qv), qv);
 #endif
+#elif KAIRN_TEST_CASE == 34
+#if defined(KAIRN_TEST_CONTROL)
+    sink = x.lower() == x.upper();
+#else
+    x.is_singleton();
+#endif
+#elif KAIRN_TEST_CASE == 35
+#if defined(KAIRN_TEST_CONTROL)
+    sink = kairn::upward::ieee1788::less(unverified(x), y);
+#else
+    kairn::upward::ieee1788::precedes(x, y);
+#endif
+#elif KAIRN_TEST_CASE == 36
+#if defined(KAIRN_TEST_CONTROL)
+    keep(kairn::upward::abs(unverified(x)));
+#else
+    kairn::upward::floor(x);
+#endif
+#elif KAIRN_TEST_CASE == 37
+#if defined(KAIRN_TEST_CONTROL)
+    sink = kairn::upward::abs(unverified(x)).upper();
+#else
+    x.magnitude();
+#endif
+#elif KAIRN_TEST_CASE == 38
+    keep(kairn::upward::abs(MARK(x)));
+#elif KAIRN_TEST_CASE == 39
+    keep((kairn::upward::min)(MARK(x), y));
+#elif KAIRN_TEST_CASE == 40
+    sink = kairn::upward::ieee1788::less(MARK(x), y);
+#elif KAIRN_TEST_CASE == 41
+    sink = MARK(x).is_common();
 #endif
     return 0;
 }

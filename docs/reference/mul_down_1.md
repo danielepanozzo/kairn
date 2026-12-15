@@ -12,7 +12,7 @@ $$r \le a b.$$
 
 ## C++
 
-No public operation computes this kernel on its own. It is part of [`mul_down_entry`](mul_down_entry.md).
+No public operation computes this kernel on its own. It is part of [`interval_sqr_1`](interval_sqr_1.md), [`mul_down_entry`](mul_down_entry.md).
 
 ## Requires
 

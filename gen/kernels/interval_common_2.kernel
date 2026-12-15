@@ -1,0 +1,25 @@
+# Whether an interval with 2-limb bounds is a common interval (IEEE 1788, isCommonInterval): both
+# leading limbs finite. Exact. For every precision.
+kernel:        interval_common_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+output:        mask m
+requires:      interval xl xu
+ensures:       certain m common x x=xl,xu exact
+min_precision: 1
+source:        the bounds tested for finiteness (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Relations.v interval_common_2_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+unused:        xl1 the leading limbs alone tell a finite bound from an infinite one
+unused:        xu1 the leading limbs alone tell a finite bound from an infinite one
+
+a  = abs(xl0)
+b  = abs(xu0)
+fa = lt(a, const inf)
+fb = lt(b, const inf)
+m  = and(fa, fb)

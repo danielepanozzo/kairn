@@ -114,7 +114,9 @@ class Model(unittest.TestCase):
         # expression, as Model.v would define it. The doubling of ball_from_interval_2, up(2), is a
         # constant of bound_dot_1 too, so Model.v defines it, under the name the proofs of the bound
         # kernels use (BoundKernels.v; gen/constant_names.json).
-        only_here = {'up_ball_from_interval_2_0'}
+        # And 2^(p-1) of the roundings to an integer of one limb (the exact operations), named after
+        # ceil_1, the first kernel in the order of the files that has it.
+        only_here = {'up_ball_from_interval_2_0', 'up_ceil_1_0'}
         self.assertEqual(ups, {n for n in definitions(read('proofs/gen/Model.v')) if n.startswith('up_')} | only_here)
         self.assertIn('Definition up_ball_from_interval_2_0 : float := const_of (round radix2 '
                       '(FLT_exp (3 - emax - prec) prec) Zceil (1 / 2)).', m)
@@ -126,7 +128,8 @@ class Model(unittest.TestCase):
         # 1 shared); the one above; and the three of acc_radius_1 that no other kernel has
         # ((1+u) u + N, (1+u)^8, (1+u)^7 eta/2 + N); and the two of conv_radius (4 (1+u)^8 eta + eta/(2u),
         # (1+u)^7).
-        self.assertEqual(len(ups), 35)
+        # And 2^(p-1) of the roundings to an integer of one limb, the one above: 36.
+        self.assertEqual(len(ups), 36)
         self.assertIn('Definition up_ball_mul_pow2_1_0 : float := const_of (Model.up_ball_mul_pow2_1_0 (3 - emax - prec) prec).', m)
 
     def test_programs(self):
@@ -526,8 +529,16 @@ class Statements(unittest.TestCase):
         # its two executions: it computes guard) and bv_make_2_entry in both orders: 400. Then the
         # guarded constructors of a ball and of an interval of two limbs, ball_make_2_entry and
         # interval_make_2_entry (statement of the extended domain, its two executions: each computes
-        # guard): 404.
-        self.assertEqual(text.count('Print Assumptions'), 404)
+        # guard): 404. Then the exact operations: the statements of the fourteen of one and two limbs
+        # (14) and the two executions of the twelve that guard their operands (12): 430. Then the
+        # sums of the magnitudes (S1): the leading limbs of sum_abs_entry_step_1 and
+        # sum_abs_entry_step_2 (2; no bridge, the straight-line programs having no abs), their two
+        # executions (2: each computes guard) and sum_abs_1_entry and sum_abs_2_entry in both
+        # orders (4): 438. Then S1's square of two limbs: the statement of sqr_2_full (not constexpr,
+        # no two executions): 439. Then the interval kernels of stage S1: the statements of the 37
+        # (37) and the two executions of the ten roundings of an interval to an integer, which guard
+        # through the roundings of their bounds (10): 439 + 47.
+        self.assertEqual(text.count('Print Assumptions'), 439 + 37 + 10)
         self.assertEqual(text.count('Print Assumptions IeeeTwoExecutions.'), len(ieee.with_kernels(self.ks)))
         self.assertIn('Definition ball_from_interval_1_audit : ball_from_interval_1_spec := '
                       'ball_from_interval_1_correct.\nPrint Assumptions ball_from_interval_1_correct.', text)
@@ -700,9 +711,12 @@ class CheckedFiles(unittest.TestCase):
     # each guarded; the owner's decision of 2026-11-23 for the ball): their models and statements
     # added, nothing else changed. Then the experimental kernels of four limbs, add_4_4, sub_4_4,
     # mul_4_4 and sqr_4 (UNVERIFIED, with no IEEE-model statement): their models added, nothing else
-    # changed; make -C proofs passed on these files.
-    DIGESTS = {'proofs/gen/IeeeModel.v': '3c3894a1ea04e6480157515551777e86a68c042e20b435df22f2486a163c3f4e',
-               'proofs/gen/IeeeStatements.v': 'cc71c4dca419259c698563bebecc8f21fb19f308b63e7fa91387d1b7006137b1'}
+    # changed; make -C proofs passed on these files. Then the kernels of stage S1 (the exact operations
+    # of numbers, sqr_2_full, the folds of sum_abs and the interval kernels): their models and statements
+    # added, mul_down_1 and mul_up_1 printed earlier (the interval square calls mul_up_1), every line
+    # of before kept; make -C proofs passed on these files.
+    DIGESTS = {'proofs/gen/IeeeModel.v': 'a1403f30ec3bd1f72b13f9d5bc0680cc88dfd823b7e3de89d7f3998da4ceb279',
+               'proofs/gen/IeeeStatements.v': 'cb608d26288e21915748742dce39c26f20705dc00882e80b4dafd8616c132cd2'}
 
 
     def test_the_checked_files(self):
@@ -735,8 +749,10 @@ class WithProduct(unittest.TestCase):
     def test_the_kernels(self):
         """The kernels of IeeeWith.v are those whose C++ dispatches on constant evaluation without a
         variant: every kernel constexpr without one that computes an operation whose spelling
-        dispatches (prod, guard, times_inf), the 30 of the rule of the product and 36 without a
-        product; every other generated function that dispatches is two_prod's, which has a variant.
+        dispatches (prod, guard, times_inf), the 32 of the rule of the product and 48 without a
+        product (with the twelve exact operations that guard their operands, two of them, the
+        roundings ties away from zero, of the rule of the product, and the two steps of the sums of
+        the magnitudes); every other generated function that dispatches is two_prod's, which has a variant.
         So no kernel computes otherwise in constant evaluation without a listing here."""
         from kairn_gen import build, cpp
         dispatched = {op for op, s in cpp.SPELL_PLAIN.items() if '__builtin_is_constant_evaluated()' in s}
@@ -748,8 +764,15 @@ class WithProduct(unittest.TestCase):
         product = [k.name for k in self.ks.values() if cpp.product_rule(k, self.ks)]
         line = next(x for x in build.summary(self.ks) if x.startswith('constexpr by the rule of the product'))
         self.assertEqual(sorted(line.split(': ', 1)[1].split(', ')), sorted(product))
-        self.assertEqual(len(product), 30)
-        self.assertEqual(len(rule), 66)
+        # Stage S1: 30, and round_away_1 and round_away_2, which double with prod (2), and the
+        # roundings of an interval to an integer ties away from zero, interval_round_away_1 and
+        # interval_round_away_2 (2).
+        self.assertEqual(len(product), 30 + 2 + 2)
+        # 66, the twelve exact operations that guard their operands (12), the two steps of the sums of
+        # the magnitudes, sum_abs_entry_step_1 and sum_abs_entry_step_2, which guard the element (2),
+        # and the ten roundings of an interval to an integer, which guard through the roundings of
+        # their bounds (10).
+        self.assertEqual(len(rule), 66 + 12 + 2 + 10)
         self.assertLessEqual(set(product), set(rule))
         self.assertGreaterEqual(set(rule) - set(product), {
             'add_2_1', 'add_2_1_full', 'add_2_2_full', 'add_fast_2_2_full', 'sub_1_2_full', 'sub_2_1_full',
@@ -814,11 +837,21 @@ class WithProduct(unittest.TestCase):
             if 'guard' in ops:
                 self.assertRegex(fn, r'const double \w+ = __builtin_is_constant_evaluated\(\) \? (\w+) : \1 \+ 0\.0;')
         product = [k.name for k in ieee.with_kernels(self.ks) if cpp.product_rule(k, self.ks)]
+        # Stage S1: the ten roundings of an interval to an integer take guard, through the roundings of
+        # their bounds, and those ties away from zero are of the rule of the product; set aside, the
+        # lists below are those of the other kernels.
+        s1 = [f'interval_{op}_{k}' for op in ('floor', 'ceil', 'trunc', 'round_even', 'round_away') for k in (1, 2)]
+        self.assertEqual(sorted(n for n in took['guard'] if n in s1), sorted(s1))
+        self.assertEqual([n for n in s1 if n in product], ['interval_round_away_1', 'interval_round_away_2'])
+        took['guard'] = [n for n in took['guard'] if n not in s1]
         self.assertEqual([n for n in took['guard'] if n in product],
-                         ['axpy_entry_step_1', 'ball_from_interval_1', 'ball_from_interval_2'])
+                         ['axpy_entry_step_1', 'ball_from_interval_1', 'ball_from_interval_2', 'round_away_1',
+                          'round_away_2'])
         self.assertEqual([n for n in took['times_inf'] if n in product], ['mul_pow2_2_full'])
         self.assertEqual(took['prod'], product)
-        self.assertEqual(len(took['guard']), 36)
+        # 36, and the twelve exact operations that guard their operands: 48; and the two steps of the
+        # sums of the magnitudes (S1): 50.
+        self.assertEqual(len(took['guard']), 50)
         self.assertEqual(sorted(took['times_inf']), ['add_2_1_full', 'add_2_2_full', 'add_fast_2_2_full',
                                                      'mul_pow2_2_full', 'sub_1_2_full', 'sub_2_1_full',
                                                      'sub_2_2_full'])

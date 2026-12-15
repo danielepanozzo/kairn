@@ -259,8 +259,10 @@ The object-code check refuses an `FMAX` where `FMAXNM` is asked ([Object code](#
 
 ## The kernels
 
-Twenty-four kernels, named after the default type's (`interval_add_1` becomes `upward_add_1`), each a
-listing of the IR, an entry kernel (the header calls it), of the extended domain, IEEE model only.
+Twenty-four kernels in the first delivery, and eighteen of stage S1 ([The exact operations of
+stage S1](#the-exact-operations-of-stage-s1)), named after the default type's (`interval_add_1`
+becomes `upward_add_1`), each a listing of the IR, an entry kernel (the header calls it), of the
+extended domain, IEEE model only.
 Inputs and outputs that are states are pairs, `x = xu xn`; a number of the program is one limb, `t`.
 
 | Kernel | Inputs | Outputs | Claim | Default it mirrors |
@@ -512,6 +514,302 @@ was compared with the hardware by the measurement step, with no difference. This
 behind the statements below, not their proof; the gate of the generator repeats it on the
 descriptions as written, through the interpreter and the oracle, on formats up to precision 4.
 
+### The exact operations of stage S1
+
+The owner's decision of 2026-12-14 asks for the same list of operations on every Kairn type, with
+the meanings of IEEE 1788, the empty set and unbounded intervals included. Stage S1 adds eighteen
+kernels to the family, each a listing of the IR with `rounding: upward`, an entry kernel, of the
+extended domain, IEEE model only, of minimum precision 1, proved in Rocq
+(`proofs/theories/IeeeUpwardExtremes.v`, `IeeeUpwardOrder.v` and `IeeeUpwardInteger.v`):
+
+| Kernel | Inputs | Outputs | Claim | Default it mirrors |
+|---|---|---|---|---|
+| `upward_abs_1` | `x` | `z` | `encloses_interval` `abs(x)`, tight `exact` | `interval_abs_1` |
+| `upward_min_1`, `upward_max_1` | `x`, `y` | `z` | `encloses_interval` `min(x,y)`, `max(x,y)`, tight `exact` | `interval_min_1`, `interval_max_1` |
+| `upward_floor_1`, `upward_ceil_1`, `upward_trunc_1`, `upward_round_away_1`, `upward_round_even_1` | `x` | `z` | `encloses_interval` `floor(x)`, `ceil(x)`, `trunc(x)`, `round_away(x)`, `round_even(x)`, tight `exact` | `interval_*_1` of the same name |
+| `upward_sqr_1` | `x` | `z` | `encloses_interval` `x*x`, tight `rounded`, bounded exactly when the range is within $\Omega$ | `interval_sqr_1` |
+| `upward_width_1` | `x` | `w` | `interval_number` `width`, tight `rounded` | `interval_width_1` |
+| `upward_magnitude_1`, `upward_mignitude_1` | `x` | `m` | `interval_number` `magnitude`, `mignitude`, tight `exact` | `interval_magnitude_1`, `interval_mignitude_1` |
+| `upward_singleton_1`, `upward_common_1` | `x` | a mask | `certain`, exact | `interval_singleton_1`, `interval_common_1` |
+| `upward_rel_less_1`, `upward_rel_strict_less_1`, `upward_rel_precedes_1`, `upward_rel_strict_precedes_1` | `x`, `y` | a mask | `certain`, exact | `interval_rel_*_1` of the same name |
+
+The image of a function $f$ is the hull of $\{f(x) : x \in X\}$, and of $\{f(x, y) : x \in X, y \in
+Y\}$ for two operands, the empty set exactly when an operand is; the claims are those of the
+default kernels of stage S1 (the set functions `abs`, `floor`, ..., `min` and `max`, the numbers of
+`interval_number`, the relations of `certain`), read on the stored pairs. Of the eighteen, the
+selections, the tests and the relations give the same result in every rounding mode; `upward_sqr_1`
+and `upward_width_1` round; the five integer roundings are exact, but they compute with sums that
+are exact only under the mode upward (below), so the header runs them inside a scope, of internal
+linkage, as the operations that round *(a choice of the authors)*.
+
+**Absolute value, minimum and maximum.** With $x = (b, -a)$ and $y = (d, -c)$:
+
+```
+upward_abs_1(x = xu xn) -> z = zu zn
+  cu = lt(xu, xn)                | cn = lt(xn, xu)                        x against swap(x)
+  gu = select(cu, xn, xu)        | gn = select(cn, xn, xu)                (max(u, n), min(n, u))
+  qu = lt(const inf, gu)         | qn = lt(0, gn)                         (never, 0 below min(n, u))
+  zu = select(qu, const inf, gu) | zn = select(qn, 0, gn)                 (max(u, n), min(n, u, 0))
+
+upward_min_1(x = xu xn, y = yu yn) -> z = zu zn
+  su = copy(xu)                  | sn = neg(xn)                           the bounds of x, (b, a)
+  tu = copy(yu)                  | tn = neg(yn)                           the bounds of y, (d, c)
+  cu = lt(su, tu)                | cn = lt(sn, tn)                        (b < d, a < c)
+  wu = select(cu, xu, yu)        | wn = select(cn, xn, yn)                (min(b, d), -min(a, c))
+  eu = unord(xu, yu)             | en = unord(xn, yn)                     an operand is empty
+  zu = select(eu, const nan, wu) | zn = select(en, const nan, wn)
+
+upward_max_1(x = xu xn, y = yu yn) -> z = zu zn
+  su = copy(xu)                  | sn = neg(xn)                           the bounds of x, (b, a)
+  tu = copy(yu)                  | tn = neg(yn)                           the bounds of y, (d, c)
+  cu = lt(su, tu)                | cn = lt(sn, tn)                        (b < d, a < c)
+  wu = select(cu, yu, xu)        | wn = select(cn, yn, xn)                (max(b, d), -max(a, c))
+  eu = unord(xu, yu)             | en = unord(xn, yn)                     an operand is empty
+  zu = select(eu, const nan, wu) | zn = select(en, const nan, wn)
+```
+
+$|X|$ is $[\mathrm{mig}, \mathrm{mag}]$: lane 0 the greater of $u$ and $n$, $\max(b, -a)$; lane 1
+the smaller, $-\max(a, -b)$, raised to $0$ where it is negative ($0 \in X$). The minimum is
+$[\min(a, c), \min(b, d)]$, the maximum $[\max(a, c), \max(b, d)]$, each lane chosen by a comparison
+of the bounds themselves (lane 1 negated, exactly), so that a lane $+\infty$ ($a = -\infty$) is
+compared as $-\infty$; then the empty set when an operand is. No operation rounds.
+
+**The square and the width.**
+
+```
+upward_sqr_1(x = xu xn) -> z = zu zn
+  cu = lt(xu, xn)                | cn = lt(xn, xu)                        x against swap(x)
+  gu = select(cu, xn, xu)        | gn = select(cn, xn, xu)                (max(u, n), min(n, u))
+  qu = lt(const inf, gu)         | qn = lt(0, gn)
+  au = select(qu, const inf, gu) | an = select(qn, 0, gn)                 abs(x): (mag, -mig)
+  bu = copy(au)                  | bn = neg(an)                           (mag, mig)
+  zu = mul_ru(bu, au)            | zn = mul_ru(bn, an)                    (mag * mag, mig * -mig) rounded upward
+
+upward_width_1(x = xu xn) -> w
+  w = add_ru(xu, xn)
+```
+
+The square is the product of the absolute value by itself, its two lanes $(\mathrm{mag},
+-\mathrm{mig})$ times $(\mathrm{mag}, \mathrm{mig})$: $z_u = \mathrm{RU}(\mathrm{mag}^2)$ and $z_n =
+\mathrm{RU}(-\mathrm{mig}^2) = -\mathrm{RD}(\mathrm{mig}^2)$, the tightest interval of `T` around
+$\{x^2 : x \in X\}$, with overflow to $+\infty$; tighter than $X \cdot X$ where $0$ is inside $X$.
+The negation is of a selected lane, not of a product (rule U3). $\mathrm{mig}$ is finite (a canonical
+nonempty state has no lane $-\infty$), so no product is $0 \cdot \infty$; an empty operand gives NaN
+lanes. The width is $\mathrm{RU}(u + n) = \mathrm{RU}(b - a)$: $+\infty$ for an unbounded interval and
+on overflow, NaN for the empty set, as `interval_width_1`.
+
+**Magnitude, mignitude, the tests.**
+
+```
+upward_magnitude_1(x = xu xn) -> m
+  m = max_nl(xu, xn)
+
+upward_mignitude_1(x = xu xn) -> m
+  c  = lt(xu, xn)
+  s  = select(c, xu, xn)                                                  min(u, n); a NaN for the empty set
+  ns = neg(s)                                                             max(-b, a)
+  p  = lt(ns, 0)
+  m  = select(p, 0, ns)                                                   max(a, -b, 0)
+
+upward_singleton_1(x = xu xn) -> m
+  nx = neg(xn)
+  m  = eq(xu, nx)
+
+upward_common_1(x = xu xn) -> m
+  hu = lt(xu, const inf)
+  hn = lt(xn, const inf)
+  m  = and(hu, hn)
+```
+
+The magnitude $\max(|a|, |b|)$ is the greater lane, $\max(u, n)$, by `max_nl`, whose NaN first
+operand loses: both are NaN for the empty set, a case `max_nl_ok` leaves free. Its statement is the
+only one of one limb that also assumes `max_nl_nan_ok` (`assumes: max_nl_nan_ok`, as the two-limb
+square's): the maximum of two NaNs is a NaN, which both machine forms have (`IeeeUpwardMax.v`);
+without it the statement is false (a `max_nl` that gives $+0$ for a NaN second operand has
+`max_nl_ok`, a counterexample checked in Rocq). The mignitude is $0$ where $0 \in X$, otherwise
+$\min(|a|, |b|)$: $\max(a, -b, 0)$ from the smaller lane, a NaN for the empty set. A singleton is
+$u = -n$, a finite point (the whole line has $u = n$); a common interval (IEEE 1788's
+`isCommonInterval`, the default type's `is_common()`) has both lanes below $+\infty$, false for the
+empty set. `is_finite()` of the interface gives the same answer from the bits; the runner judges it
+as a form of `upward_common_1`.
+
+**The relations of IEEE 1788.** On members: `less`, every member of $X$ at most some member of $Y$
+and every member of $Y$ at least some member of $X$; `strictLess` the same with $<$; `precedes`,
+every member of $X$ at most every member of $Y$; `strictPrecedes`, below. For nonempty operands they
+are $a \le c \wedge b \le d$; $(a < c \vee a = c = -\infty) \wedge (b < d \vee b = d = +\infty)$;
+$b \le c$; $b < c$. With an empty operand: `less` and `strictLess` hold for two empty sets and not
+for one; `precedes` and `strictPrecedes` hold.
+
+```
+upward_rel_less_1(x = xu xn, y = yu yn) -> m
+  gl = le(yn, xn)                                                         a <= c
+  gu = le(xu, yu)                                                         b <= d
+  bo = and(gl, gu)
+  ex = unord(xu, xu)
+  ey = unord(yu, yu)
+  ee = and(ex, ey)                                                        both empty
+  m  = or(bo, ee)
+
+upward_rel_strict_less_1(x = xu xn, y = yu yn) -> m
+  sl = lt(yn, xn)                                                         a < c
+  il = eq(xn, const inf)                                                  a = -inf
+  gl = or(sl, il)
+  su = lt(xu, yu)                                                         b < d
+  iu = eq(yu, const inf)                                                  d = +inf
+  gu = or(su, iu)
+  bo = and(gl, gu)
+  ex = unord(xu, xu)
+  ey = unord(yu, yu)
+  ee = and(ex, ey)                                                        both empty
+  m  = or(bo, ee)
+
+upward_rel_precedes_1(x = xu xn, y = yu yn) -> m
+  ny = neg(yn)                                                            c
+  bc = le(xu, ny)                                                         b <= c
+  ee = unord(xu, yu)                                                      an operand is empty
+  m  = or(bc, ee)
+
+upward_rel_strict_precedes_1(x = xu xn, y = yu yn) -> m
+  ny = neg(yn)                                                            c
+  bc = lt(xu, ny)                                                         b < c
+  ee = unord(xu, yu)                                                      an operand is empty
+  m  = or(bc, ee)
+```
+
+`upward_rel_precedes_1` and `upward_rel_strict_precedes_1` do not read `xn`: the emptiness of a
+canonical state is told by either lane, and the relations need only $b$ and $c$.
+
+**The integer roundings.** Each lane $t$ with $|t| < C = 2^{p-1}$ is rounded to the integer
+$\lceil t \rceil$ by the classic addition and subtraction of a constant where the numbers of the
+format are the integers (J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed.,
+2018, section 5.4, which `round_even_1` cites; there the sum rounds to nearest and gives the
+nearest integer, here it rounds upward and gives the ceiling): with $k = \pm C$ of the sign of $t$
+(and $+C$ for $-0$), $t + k$ lies in $[C, 2C]$ or $[-2C, -C]$, where the step of the format is 1, so
+$\mathrm{RU}(t + k) = \lceil t \rceil + k$ (with $2C = 2^p$ a number), and subtracting $k$ back is exact.
+A lane with $|t| \ge C$ is an integer already, and an infinity and a NaN fail the test; each comes
+out as it is. From $c = \lceil t \rceil$:
+
+- `floor` stores $(\lfloor u \rfloor, \lceil n \rceil)$, since $-\lfloor a \rfloor = \lceil -a \rceil$:
+  lane 0 steps down by 1 where $t < c$; `ceil` stores $(\lceil u \rceil, \lfloor n \rfloor)$. The
+  other three are odd functions and store $(f(u), f(n))$: `trunc` steps down where $t \ge 0$ and
+  $t < c$.
+- `round_away` computes $e = \mathrm{RU}(c - t)$, exact but for $0 < t < 1/2$ where $1 - t$ may not be a
+  number and $e$ is then above $1/2$ still (Sterbenz's lemma for $|t| \ge 1/2$); it steps down where
+  $e > 1/2$, or $e = 1/2$ and $t < 0$ (a tie, away from zero).
+- `round_even` steps down where $e > 1/2$, keeps $c$ where $e < 1/2$, and on a tie takes the even
+  one of $f = c - 1$ and $c$ by the same addition at the next step: $f + 2k$ lies where the step of the
+  format is 2, so $\mathrm{RU}(\mathrm{RU}(f + k) + k)$ is the least even integer at least $f$, plus $2k$,
+  and two subtractions of $k$ are exact.
+
+```
+upward_floor_1(x = xu xn) -> z = zu zn
+  mc = neg(const up(1/(2*u)))                                             -2^(p-1)
+  mo = neg(const up(1))                                                   -1
+  qu = lt(xu, 0)                         | qn = lt(xn, 0)                 a negative lane
+  ku = select(qu, mc, const up(1/(2*u))) | kn = select(qn, mc, const up(1/(2*u)))  2^(p-1), the lane's sign
+  ju = neg(ku)                           | jn = neg(kn)
+  su = add_ru(xu, ku)                    | sn = add_ru(xn, kn)            ceil(t) + k: the step is 1 there
+  cu = add_ru(su, ju)                    | cn = add_ru(sn, jn)            ceil(t), exact
+  du = lt(xu, cu)                        | dn = lt(xn, cn)                t is no integer
+  hu = select(du, mo, 0)                 | hn = select(dn, 0, 0)          floor in lane 0, ceil in lane 1
+  ru = add_ru(cu, hu)                    | rn = add_ru(cn, hn)
+  au = abs(xu)                            | an = abs(xn)
+  gu = lt(au, const up(1/(2*u)))         | gn = lt(an, const up(1/(2*u)))  |t| < 2^(p-1)
+  zu = select(gu, ru, xu)                | zn = select(gn, rn, xn)        otherwise t itself
+
+upward_ceil_1(x = xu xn) -> z = zu zn
+  mc = neg(const up(1/(2*u)))                                             -2^(p-1)
+  mo = neg(const up(1))                                                   -1
+  qu = lt(xu, 0)                         | qn = lt(xn, 0)                 a negative lane
+  ku = select(qu, mc, const up(1/(2*u))) | kn = select(qn, mc, const up(1/(2*u)))  2^(p-1), the lane's sign
+  ju = neg(ku)                           | jn = neg(kn)
+  su = add_ru(xu, ku)                    | sn = add_ru(xn, kn)            ceil(t) + k: the step is 1 there
+  cu = add_ru(su, ju)                    | cn = add_ru(sn, jn)            ceil(t), exact
+  du = lt(xu, cu)                        | dn = lt(xn, cn)                t is no integer
+  hu = select(du, 0, 0)                  | hn = select(dn, mo, 0)         ceil in lane 0, floor in lane 1
+  ru = add_ru(cu, hu)                    | rn = add_ru(cn, hn)
+  au = abs(xu)                            | an = abs(xn)
+  gu = lt(au, const up(1/(2*u)))         | gn = lt(an, const up(1/(2*u)))  |t| < 2^(p-1)
+  zu = select(gu, ru, xu)                | zn = select(gn, rn, xn)        otherwise t itself
+
+upward_trunc_1(x = xu xn) -> z = zu zn
+  mc = neg(const up(1/(2*u)))                                             -2^(p-1)
+  mo = neg(const up(1))                                                   -1
+  qu = lt(xu, 0)                         | qn = lt(xn, 0)                 a negative lane
+  ku = select(qu, mc, const up(1/(2*u))) | kn = select(qn, mc, const up(1/(2*u)))  2^(p-1), the lane's sign
+  ju = neg(ku)                           | jn = neg(kn)
+  su = add_ru(xu, ku)                    | sn = add_ru(xn, kn)            ceil(t) + k: the step is 1 there
+  cu = add_ru(su, ju)                    | cn = add_ru(sn, jn)            ceil(t), exact
+  du = lt(xu, cu)                        | dn = lt(xn, cn)                t is no integer
+  hu = select(du, mo, 0)                 | hn = select(dn, mo, 0)         floor
+  vu = select(qu, 0, hu)                 | vn = select(qn, 0, hn)         a negative lane keeps ceil
+  ru = add_ru(cu, vu)                    | rn = add_ru(cn, vn)
+  au = abs(xu)                            | an = abs(xn)
+  gu = lt(au, const up(1/(2*u)))         | gn = lt(an, const up(1/(2*u)))  |t| < 2^(p-1)
+  zu = select(gu, ru, xu)                | zn = select(gn, rn, xn)        otherwise t itself
+
+upward_round_away_1(x = xu xn) -> z = zu zn
+  mc = neg(const up(1/(2*u)))                                             -2^(p-1)
+  mo = neg(const up(1))                                                   -1
+  qu = lt(xu, 0)                         | qn = lt(xn, 0)                 a negative lane
+  ku = select(qu, mc, const up(1/(2*u))) | kn = select(qn, mc, const up(1/(2*u)))  2^(p-1), the lane's sign
+  ju = neg(ku)                           | jn = neg(kn)
+  su = add_ru(xu, ku)                    | sn = add_ru(xn, kn)            ceil(t) + k: the step is 1 there
+  cu = add_ru(su, ju)                    | cn = add_ru(sn, jn)            ceil(t), exact
+  nu = neg(xu)                           | nn = neg(xn)                   -t
+  eu = add_ru(cu, nu)                    | en = add_ru(cn, nn)            ceil(t) - t: exact, or above 1/2
+  tu = le(const up(1/2), eu)             | tn = le(const up(1/2), en)     at least 1/2
+  vu = lt(const up(1/2), eu)             | vn = lt(const up(1/2), en)     above 1/2
+  wu = and(qu, tu)                       | wn = and(qn, tn)               a tie of t < 0 goes down
+  ou = or(vu, wu)                        | ox = or(vn, wn)
+  hu = select(ou, mo, 0)                 | hn = select(ox, mo, 0)
+  ru = add_ru(cu, hu)                    | rn = add_ru(cn, hn)
+  au = abs(xu)                            | an = abs(xn)
+  gu = lt(au, const up(1/(2*u)))         | gn = lt(an, const up(1/(2*u)))  |t| < 2^(p-1)
+  zu = select(gu, ru, xu)                | zn = select(gn, rn, xn)        otherwise t itself
+
+upward_round_even_1(x = xu xn) -> z = zu zn
+  mc = neg(const up(1/(2*u)))                                             -2^(p-1)
+  mo = neg(const up(1))                                                   -1
+  qu = lt(xu, 0)                         | qn = lt(xn, 0)                 a negative lane
+  ku = select(qu, mc, const up(1/(2*u))) | kn = select(qn, mc, const up(1/(2*u)))  2^(p-1), the lane's sign
+  ju = neg(ku)                           | jn = neg(kn)
+  su = add_ru(xu, ku)                    | sn = add_ru(xn, kn)            ceil(t) + k: the step is 1 there
+  cu = add_ru(su, ju)                    | cn = add_ru(sn, jn)            ceil(t), exact
+  nu = neg(xu)                           | nn = neg(xn)                   -t
+  eu = add_ru(cu, nu)                    | en = add_ru(cn, nn)            ceil(t) - t: exact, or above 1/2
+  fu = add_ru(cu, mo)                    | fn = add_ru(cn, mo)            f, ceil(t) - 1
+  pu = add_ru(fu, ku)                    | pn = add_ru(fn, kn)            f + k, exact
+  vu = add_ru(pu, ku)                    | vn = add_ru(pn, kn)            f + 2k: the step is 2 there
+  wu = add_ru(vu, ju)                    | wn = add_ru(vn, jn)
+  bu = add_ru(wu, ju)                    | bn = add_ru(wn, jn)            the even one of f and f + 1 on a tie
+  tu = lt(eu, const up(1/2))             | tn = lt(en, const up(1/2))     below the tie: ceil(t)
+  hu = lt(const up(1/2), eu)             | hn = lt(const up(1/2), en)     above the tie: f
+  mu = select(hu, fu, bu)                | mn = select(hn, fn, bn)
+  ru = select(tu, cu, mu)                | rn = select(tn, cn, mn)
+  au = abs(xu)                            | an = abs(xn)
+  gu = lt(au, const up(1/(2*u)))         | gn = lt(an, const up(1/(2*u)))  |t| < 2^(p-1)
+  zu = select(gu, ru, xu)                | zn = select(gn, rn, xn)        otherwise t itself
+```
+
+The listings use three new constants of the family, `const up(1)`, `const up(1/2)` and
+`const up(1/(2*u))`: the value of the expression rounded upward to the format, with `u` its unit
+roundoff $2^{-p}$, so $1$, $1/2$ and $2^{p-1}$ in every format where $1/2$ is a number (rule U1 allows
+these three and no other). Where $1/2$ is not a number (formats of precision 1 with a tiny range
+of exponents, which the gate has), `up(1/2)` is $1$, and there every number is an integer, so the
+tests that read it see $e = 0$ only. The integer roundings need the mode upward: under
+rounding to nearest the same listings give the nearest integer in the first sum, which is not their
+claim, and the header calls them only inside a scope (`check_upward` before each, when `KAIRN_CHECKS`
+is 1).
+
+**Checked.** The gate judges the eighteen descriptions, through the interpreter, on every canonical
+state (every pair, for two operands) of its seven formats, of precision 1 to 3: 68,867,813 cases,
+none failed; the oracle judged the same results from the
+generated code (433,105 lines of the quick formats), and refuses a hand-made wrong line of each kind.
+The runner of the header gives every public form of the eighteen to the oracle
+(`api.oracle.upward_*_1.F`), and the differential compares each with the image computed from the
+default interval's bounds by `<cmath>`.
+
 ## The rules
 
 The generator refuses an upward kernel that breaks one of these, as it refuses the others
@@ -520,8 +818,10 @@ generator):
 
 - **U1. The family.** A kernel with `rounding: upward` uses only `add_ru`, `mul_ru`, `max_nl`,
   `unord`, `neg`, `abs`, `copy`, `lt`, `le`, `eq`, `and`, `or`, `not`, `select`, `0`, `const inf`,
-  `const nan` and calls of other upward kernels; no operation that rounds to nearest, no `guard`, no
-  `succ` or `pred`, no other constant. It is `ieee_only`, `domain: extended`. No kernel outside the
+  `const nan`, and since stage S1 `const up(1)`, `const up(1/2)` and `const up(1/(2*u))` (the
+  integer roundings: [The exact operations of stage S1](#the-exact-operations-of-stage-s1)), and
+  calls of other upward kernels; no operation that rounds to nearest, no `guard`, no `succ` or
+  `pred`, no other constant. It is `ieee_only`, `domain: extended`. No kernel outside the
   family uses the four new operations. Its C++ goes into `include/kairn/gen/upward.hpp` and its
   models into the files of [Statements](#statements) only.
 - **U2. Pair lines** ([below](#the-pair-form)): P1 to P5.

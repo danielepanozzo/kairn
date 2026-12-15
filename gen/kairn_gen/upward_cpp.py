@@ -12,7 +12,8 @@ From each listing this module prints:
   order, the same swapped, a broadcast of one of its lanes (on arm64 a product by a lane takes it
   as it is), a broadcast of a scalar, two scalars made into a register, or a register of two
   constants (rule P2). A scalar statement reads lanes of registers as numbers (lane 0 costs nothing,
-  lane 1 a move) and computes as the two-number form does;
+  lane 1 a move) and computes as the two-number form does, but for max_nl on arm64, FMAXNM there
+  as in the registers (vmaxnm), so that one file has one form of max_nl;
 - the two-number form: each pair line its two statements, each a C++ expression of one operation,
   max_nl as `a > b ? a : b` (MAXPD's form), on every target, and wherever KAIRN_UPWARD_FORM is
   KAIRN_UPWARD_FORM_NUMBERS;
@@ -184,10 +185,25 @@ def _unord(args):
     return f'{a} != {a}' if a == b else f'({a} != {a}) | ({b} != {b})'
 
 
+# Stage S1: the constants up(EXPR) of the integer roundings (rules.FAMILY_UP), for the
+# emulated type the power of two 2^k of each, rounded up in the current format by up_pow2 of the
+# emulated header (the runner of the family loads no table of constants); and a label of each
+# constant for the names of the registers.
+EMULATED_UP = {'1': '0', '1/2': '-1', '1/(2*u)': 'kairn::emulated::format().p - 1'}
+
+
+def _const_label(name):
+    if ir.up(name) in upward.UP_NAMES:
+        return upward.UP_NAMES[ir.up(name)]
+    return {'0': 'zero', 'inf': 'inf', 'nan': 'nan'}.get(name, name)
+
+
 def _scalar_literal(name, ctype):
     if isinstance(ctype, cpp.Limb):
         if name == ir.ZERO:
             return f'{ctype.name}()'
+        if ir.up(name) in EMULATED_UP:
+            return f'up_pow2({EMULATED_UP[ir.up(name)]})'
         return cpp.literal(name, None, ctype)
     return cpp.literal(name, None, ctype)
 
@@ -427,8 +443,7 @@ def register_function(k, R, kernels):
             c0, c1 = form[1], form[2]
             if mask:
                 raise PrintError(f'kernel {k.name}: a mask of two constants')
-            label = {'0': 'zero', 'inf': 'inf', 'nan': 'nan'}
-            name = f'{label.get(c0, c0)}_{label.get(c1, c1)}_k'
+            name = f'{_const_label(c0)}_{_const_label(c1)}_k'
             text = R.set2(R.lit(c0), R.lit(c1))
         elif kind == 'splat':
             s = form[1]
@@ -439,7 +454,8 @@ def register_function(k, R, kernels):
             a, b = form[1], form[2]
             if mask:
                 raise PrintError(f'kernel {k.name}: a mask made of two scalar masks (rule P5)')
-            name = f'{a.name if not a.const else "k" + a.name}_{b.name if not b.const else "k" + b.name}_make'
+            name = (f'{a.name if not a.const else "k" + _const_label(a.name)}_'
+                    f'{b.name if not b.const else "k" + _const_label(b.name)}_make')
             text = R.make(_sv(a, ctype), _sv(b, ctype))
         fn.add(f'const {R.mask if mask else R.vec} {fn.name(name)} = {text};')
         fn.derived[key] = name
@@ -458,7 +474,13 @@ def register_function(k, R, kernels):
         if st.lane is None:
             d = st.dsts[0]
             args = [_sv(a, ctype) for a in st.args]
-            text = scalar_expr(st.op, args, ctype)
+            if st.op == 'max_nl' and not R.x86:
+                # On arm64 the file's max_nl is FMAXNM (KAIRN_UPWARD_MAX_NM 1), of a scalar too: the
+                # two forms differ in the sign of a zero, and a scalar a > b ? a : b would be MAXPD's.
+                v = 'f64' if R.double else 'f32'
+                text = f'vget_lane_{v}(vmaxnm_{v}(vdup_n_{v}({args[0]}), vdup_n_{v}({args[1]})), 0)'
+            else:
+                text = scalar_expr(st.op, args, ctype)
             vtype = 'bool' if L.kind[d] == ir.MASK else ctype
             if d in L.signed:
                 fn.add(f'{vtype} {fn.name(d)} = {text};')
@@ -1281,6 +1303,16 @@ def emulated_header(kernels):
              f'inline numbers<{EMULATED}> pair_make({EMULATED} u, {EMULATED} n) noexcept {{ return {{u, n}}; }}',
              f'inline {EMULATED} pair_upper(numbers<{EMULATED}> v) noexcept {{ return v.u; }}',
              f'inline {EMULATED} pair_nlower(numbers<{EMULATED}> v) noexcept {{ return v.n; }}']
+    if any(a.const and ir.up(a.name) in EMULATED_UP for k in family.values() for st in k.body for a in st.args):
+        lines += ['',
+                  '// The constants up(EXPR) of the integer roundings, each a power of two 2^k rounded up in the',
+                  '// current format, as the interpreter computes them (gen/kairn_gen/consts.py): 2^k itself when it',
+                  '// is a number of the format, otherwise the smallest positive number.',
+                  f'inline {EMULATED} up_pow2(int k) noexcept {{',
+                  f'    {EMULATED} out;',
+                  f'    if (!{EMULATED}::make(false, 1, k, out)) {EMULATED}::make(false, 1, kairn::emulated::format().qmin, out);',
+                  '    return out;',
+                  '}']
     for k in family.values():
         lines += [''] + _description(k)
         lines += numbers_function(k, limb, f'numbers<{EMULATED}>', kernels, inline='KAIRN_GEN_NOINLINE',

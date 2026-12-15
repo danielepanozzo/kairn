@@ -57,6 +57,15 @@
    unchanged (guard_real_any). The bridges of the steps as kernels, with the finiteness
    of every value they compute, are in IeeeSteps.v.
 
+   The steps of the sums of the magnitudes, sum_abs_entry_step_1 and sum_abs_entry_step_2,
+   guard the element, take its magnitude and add it as add_1_1 and add_2_2 do. The
+   magnitude keeps the finiteness of a limb and gives the value Rabs (is_finite_Babs,
+   B2R_Babs); abs_2 of a canonical pair is the pair or its negation (abs2i_lead,
+   abs2i_live), whose value is Rabs of the pair's. They have no generated bridge
+   statement: the straight-line programs of Program.v have no magnitude. Their dead and
+   live facts are written here, and with them the generated statements of the two folds
+   and the leading-limb statements of the two steps.
+
    Vocabulary of this file, for a pair x of limbs: vals2 x, the pair of the values;
    lead2 x, the leading limb is finite; good2 x, both limbs are finite and the pair is
    normalized; can2 x, the pair is canonical (canonical_2 of IeeeVocabulary.v). In the
@@ -66,7 +75,7 @@ From Stdlib Require Import Reals ZArith List Lia Lra.
 From Flocq Require Import Core Binary.
 From Kairn.Gen Require Import Model Statements IeeeStatements FoldModel FoldStatements.
 From Kairn Require Import Format Guard Add22 AddFast22 Mul22 Program IeeeBridge IeeeVocabulary
-  IeeeOps IeeeAdd22 IeeeMul22 IeeeMore Folds FoldTransfer Summation FoldSums IeeeFoldFinish.
+  IeeeOps IeeeAdd22 IeeeMul22 IeeeMore Folds FoldTransfer Summation FoldSums IeeeFoldFinish Sign.
 From Kairn Require IeeeOperations.
 From Kairn.Gen Require IeeeModel IeeeFoldModel.
 From Kairn.Gen Require Import IeeeFoldStatements.
@@ -124,6 +133,26 @@ intros emin prec s0 s1 x0 x1 y0 y1 F0 F1 G0 G1. unfold dot_entry_step_2. cbv zet
 rewrite (guard_real_any emin prec tie_even x0 F0), (guard_real_any emin prec tie_even x1 F1),
         (guard_real_any emin prec tie_even y0 G0), (guard_real_any emin prec tie_even y1 G1).
 apply pair_eta.
+Qed.
+
+(* The entry steps of the sums of the magnitudes: the addition of the magnitude of the element,
+   on an element of the format. *)
+Lemma sum_abs_entry_step_1_real :
+  forall (emin prec : Z) (s x : R), fmt emin prec x ->
+  sum_abs_entry_step_1 emin prec tie_even s x = add_1_1 emin prec tie_even s (Rabs x).
+Proof.
+intros emin prec s x Fx. unfold sum_abs_entry_step_1, add_1_1. cbv zeta.
+now rewrite (guard_real_any emin prec tie_even x Fx).
+Qed.
+
+Lemma sum_abs_entry_step_2_real :
+  forall (emin prec : Z) (s0 s1 x0 x1 : R), fmt emin prec x0 -> fmt emin prec x1 ->
+  sum_abs_entry_step_2 emin prec tie_even s0 s1 x0 x1 =
+  add_2_2 emin prec tie_even s0 s1 (fst (abs_2 x0 x1)) (snd (abs_2 x0 x1)).
+Proof.
+intros emin prec s0 s1 x0 x1 F0 F1. unfold sum_abs_entry_step_2. cbv zeta.
+rewrite (guard_real_any emin prec tie_even x0 F0), (guard_real_any emin prec tie_even x1 F1).
+destruct (abs_2 x0 x1) as [a0 a1]. cbn [fst snd]. apply pair_eta.
 Qed.
 
 Section IeeeFolds.
@@ -207,6 +236,20 @@ Notation dot_2_entry_seq_ieee :=
   (IeeeFoldModel.dot_2_entry_seq prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_const).
 Notation dot_2_entry_lanes_ieee :=
   (IeeeFoldModel.dot_2_entry_lanes prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_const).
+Notation sum_abs_1_entry_step_ieee := (IeeeFoldModel.sum_abs_1_entry_step prec emax nan_plus nan_abs).
+Notation sum_abs_1_entry_combine_ieee := (IeeeFoldModel.sum_abs_1_entry_combine prec emax nan_plus).
+Notation sum_abs_1_entry_seq_ieee :=
+  (IeeeFoldModel.sum_abs_1_entry_seq prec emax nan_plus nan_abs nan_const).
+Notation sum_abs_1_entry_lanes_ieee :=
+  (IeeeFoldModel.sum_abs_1_entry_lanes prec emax nan_plus nan_abs nan_const).
+Notation sum_abs_2_entry_step_ieee :=
+  (IeeeFoldModel.sum_abs_2_entry_step prec emax nan_plus nan_minus nan_opp).
+Notation sum_abs_2_entry_combine_ieee :=
+  (IeeeFoldModel.sum_abs_2_entry_combine prec emax nan_plus nan_minus).
+Notation sum_abs_2_entry_seq_ieee :=
+  (IeeeFoldModel.sum_abs_2_entry_seq prec emax nan_plus nan_minus nan_opp nan_abs nan_const).
+Notation sum_abs_2_entry_lanes_ieee :=
+  (IeeeFoldModel.sum_abs_2_entry_lanes prec emax nan_plus nan_minus nan_opp nan_abs nan_const).
 
 (* A value of the IEEE format is a number of the real format. *)
 Lemma val_fmt : forall x : float, fmt emin prec (val x).
@@ -288,6 +331,37 @@ assert (Gy : finite (guard y)).
 rewrite (dot_entry_step_1_real emin prec (val s) (val x) (val y) (val_fmt x) (val_fmt y)).
 pose proof (proj2 (fma_spec prec emax nan_fma (guard x) (guard y) s Gx Gy Fs) F) as E.
 unfold val in E |- *. rewrite !(guard_val prec emax nan_plus) in E. exact E.
+Qed.
+
+(* sum_abs_entry_step_1: the addition of the magnitude of the guarded element. The magnitude
+   of a limb is finite exactly when the limb is (is_finite_Babs), and its value is the
+   magnitude of the limb's (B2R_Babs). *)
+Lemma sum_abs_entry_step_1_dead :
+  forall s x : float, finite (IeeeModel.sum_abs_entry_step_1 prec emax nan_plus nan_abs s x) ->
+  finite s /\ finite x.
+Proof.
+intros s x H.
+destruct (add_finite_inv prec emax nan_plus s (IeeeOperations.abs prec emax nan_abs (guard x)) H)
+  as [Fs Fa].
+split. exact Fs.
+unfold finite, IeeeOperations.abs in Fa.
+rewrite is_finite_Babs, (guard_finite prec emax nan_plus) in Fa. exact Fa.
+Qed.
+
+Lemma sum_abs_entry_step_1_live :
+  forall s x : float, finite s -> finite x ->
+  finite (IeeeModel.sum_abs_entry_step_1 prec emax nan_plus nan_abs s x) ->
+  val (IeeeModel.sum_abs_entry_step_1 prec emax nan_plus nan_abs s x) =
+  sum_abs_entry_step_1 emin prec tie_even (val s) (val x).
+Proof.
+intros s x Fs Fx F.
+assert (Fa : finite (IeeeOperations.abs prec emax nan_abs (guard x))).
+{ unfold finite, IeeeOperations.abs. rewrite is_finite_Babs, (guard_finite prec emax nan_plus).
+  exact Fx. }
+rewrite (sum_abs_entry_step_1_real emin prec (val s) (val x) (val_fmt x)).
+pose proof (add_1_1_live s (IeeeOperations.abs prec emax nan_abs (guard x)) Fs Fa F) as E.
+unfold val, IeeeOperations.abs in E |- *.
+rewrite B2R_Babs, (guard_val prec emax nan_plus) in E. exact E.
 Qed.
 
 (** * Two limbs: the vocabulary *)
@@ -644,6 +718,22 @@ intros s e Fs F. destruct (sum_entry_step_1_dead s e F) as [_ Fe].
 split. exact Fe. exact (sum_entry_step_1_live s e Fs Fe F).
 Qed.
 
+Lemma sum_abs_entry_step_1_step_dead :
+  forall s e : float, finite (IeeeModel.sum_abs_entry_step_1 prec emax nan_plus nan_abs s e) ->
+  finite s.
+Proof. intros s e H. exact (proj1 (sum_abs_entry_step_1_dead s e H)). Qed.
+
+Lemma sum_abs_entry_step_1_step_live :
+  forall s e : float, finite s ->
+  finite (IeeeModel.sum_abs_entry_step_1 prec emax nan_plus nan_abs s e) ->
+  finite e /\
+  val (IeeeModel.sum_abs_entry_step_1 prec emax nan_plus nan_abs s e) =
+  sum_abs_entry_step_1 emin prec tie_even (val s) (val e).
+Proof.
+intros s e Fs F. destruct (sum_abs_entry_step_1_dead s e F) as [_ Fe].
+split. exact Fe. exact (sum_abs_entry_step_1_live s e Fs Fe F).
+Qed.
+
 (* An element of dot_1: one number of each array. *)
 Definition vals11 (xy : float * float) : R * R := (val (fst xy), val (snd xy)).
 Definition fin11 (xy : float * float) : Prop := finite (fst xy) /\ finite (snd xy).
@@ -828,6 +918,86 @@ destruct (entry_step_live addfast22i (add_fast_2_2 emin prec tie_even) addfast22
 split. exact G. split. exact Ge. rewrite V. symmetry.
 exact (sum_fast_entry_step_2_real emin prec (val (fst s)) (val (snd s)) (val (fst e))
          (val (snd e)) (val_fmt (fst e)) (val_fmt (snd e))).
+Qed.
+
+(* sum_abs_2_entry: add_2_2 of the magnitude of the guarded element, abs_2 of the IEEE model:
+   the pair or its negation, by the sign of the leading limb. Its leading limb is finite
+   exactly when that of the pair is (the negation keeps the finiteness of a limb,
+   is_finite_Bopp), and on a good pair it is a good pair with the values of abs_2 of the real
+   model (lt_finite, B2R_Bopp; normalized by abs_2_correct, Sign.v). *)
+Definition abs2i (x : float * float) : float * float :=
+  IeeeModel.abs_2 prec emax nan_opp (fst x) (snd x).
+
+Lemma abs2i_lead : forall x : float * float, lead2 (abs2i x) -> lead2 x.
+Proof.
+intros [x0 x1]. unfold lead2, abs2i, finite, IeeeModel.abs_2. cbn [fst snd].
+destruct (IeeeOperations.lt prec emax x0 (IeeeOperations.pzero prec emax)).
+- intros H. unfold IeeeOperations.neg in H. rewrite is_finite_Bopp in H. exact H.
+- intros H. exact H.
+Qed.
+
+Lemma abs2i_live :
+  (1 <= prec)%Z ->
+  forall x : float * float, good2 x ->
+  good2 (abs2i x) /\ vals2 (abs2i x) = abs_pair (vals2 x).
+Proof.
+intros Hp [x0 x1] [F0 [F1 N]]. cbn [fst snd] in F0, F1, N.
+assert (Fa : finite (fst (abs2i (x0, x1))) /\ finite (snd (abs2i (x0, x1)))).
+{ unfold abs2i, IeeeModel.abs_2, finite. cbn [fst snd].
+  destruct (IeeeOperations.lt prec emax x0 (IeeeOperations.pzero prec emax)).
+  - unfold IeeeOperations.neg. rewrite !is_finite_Bopp. split; assumption.
+  - split; assumption. }
+assert (E : vals2 (abs2i (x0, x1)) = abs_pair (vals2 (x0, x1))).
+{ unfold vals2, abs2i, abs_pair, IeeeModel.abs_2, Model.abs_2. cbn [fst snd].
+  rewrite (lt_finite prec emax x0 (IeeeOperations.pzero prec emax) F0 eq_refl).
+  change (B2R prec emax (IeeeOperations.pzero prec emax)) with 0.
+  unfold val. destruct (Rlt_bool (B2R prec emax x0) 0).
+  - unfold IeeeOperations.neg. now rewrite !B2R_Bopp.
+  - reflexivity. }
+split; [|exact E].
+generalize (abs_2_correct emin prec Hp (val x0) (val x1) N).
+change (abs_2 (val x0) (val x1)) with (abs_pair (vals2 (x0, x1))). rewrite <- E. revert Fa.
+destruct (abs2i (x0, x1)) as [a0 a1]. unfold vals2, good2. cbn [fst snd].
+intros [Fa0 Fa1] [Na _]. split. exact Fa0. split. exact Fa1. exact Na.
+Qed.
+
+Lemma sum_abs_2_entry_step_ieee_eq :
+  forall s x : float * float, sum_abs_2_entry_step_ieee s x = add22i s (abs2i (guard2i x)).
+Proof.
+intros s x.
+unfold IeeeFoldModel.sum_abs_2_entry_step, IeeeModel.sum_abs_entry_step_2, add22i, abs2i, guard2i.
+cbv zeta. cbn [fst snd].
+destruct (IeeeModel.abs_2 prec emax nan_opp (guard (fst x)) (guard (snd x))) as [a0 a1].
+cbn [fst snd]. apply pair_eta.
+Qed.
+
+Lemma sum_abs_2_entry_step_ieee_dead :
+  forall s e : float * float, lead2 (sum_abs_2_entry_step_ieee s e) -> lead2 s.
+Proof.
+intros s e. rewrite sum_abs_2_entry_step_ieee_eq. intros H. exact (proj1 (add22i_lead _ _ H)).
+Qed.
+
+Lemma sum_abs_2_entry_step_ieee_live :
+  (3 <= prec)%Z ->
+  forall s e : float * float, good2 s -> can2 e -> lead2 (sum_abs_2_entry_step_ieee s e) ->
+  good2 (sum_abs_2_entry_step_ieee s e) /\ good2 e /\
+  vals2 (sum_abs_2_entry_step_ieee s e) =
+  FoldModel.sum_abs_2_entry_step emin prec tie_even (vals2 s) (vals2 e).
+Proof.
+intros Hp s e Gs Ce. rewrite sum_abs_2_entry_step_ieee_eq. intros L.
+assert (Hp1 : (1 <= prec)%Z) by lia.
+destruct (add22i_lead _ _ L) as [_ La].
+pose proof (can2_good e Ce (guard2i_lead e (abs2i_lead _ La))) as Ge.
+destruct (abs2i_live Hp1 (guard2i e) (guard2i_good e Ge)) as [Ga Va].
+rewrite guard2i_vals in Va.
+destruct (add22i_live Hp s _ Gs Ga L) as [G V].
+split. exact G. split. exact Ge.
+rewrite V.
+change (val (fst (abs2i (guard2i e)))) with (fst (vals2 (abs2i (guard2i e)))).
+change (val (snd (abs2i (guard2i e)))) with (snd (vals2 (abs2i (guard2i e)))).
+rewrite Va.
+exact (eq_sym (sum_abs_entry_step_2_real emin prec (val (fst s)) (val (snd s)) (val (fst e))
+                 (val (snd e)) (val_fmt (fst e)) (val_fmt (snd e)))).
 Qed.
 
 (* dot_2: mul_2_2 then add_2_2. An element is a pair of pairs. *)
@@ -1048,6 +1218,66 @@ intros E. destruct (HT E) as [Fx [Fr V]].
 split. exact Fx. split. exact Fr.
 cbv zeta. split. exact V.
 exact (sum_1_entry_lanes_correct emin prec Hp W (map val xs) (vals_fmt xs)).
+Qed.
+
+(* sum_abs_1_entry. *)
+Theorem sum_abs_1_entry_seq_ieee_facts :
+  (1 <= prec)%Z ->
+  forall xs : list (float),
+  let '(r, flag) := sum_abs_1_entry_seq_ieee xs in
+  (flag = true ->
+   Forall finite xs /\ finite r /\
+   (forall k : nat, finite (fold_seq sum_abs_1_entry_step_ieee pzero (firstn k xs))) /\
+   let vs := map val xs in
+   let s := FoldModel.sum_abs_1_entry_seq emin prec tie_even vs in
+   val r = s /\
+   fmt emin prec s /\
+   Rabs (s - sumR (map (fun x => Rabs x) vs)) <=
+     ((1 + u prec / (1 + u prec)) ^ (length vs - 1) - 1) * sumabs (map (fun x => Rabs x) vs)) /\
+  (flag = false -> nan r).
+Proof.
+intros Hp xs.
+change (sum_abs_1_entry_seq_ieee xs)
+  with (finish1 (fold_seq sum_abs_1_entry_step_ieee pzero xs)).
+generalize (seq_1 _ _ sum_abs_1_entry_step_ieee (FoldModel.sum_abs_1_entry_step emin prec tie_even)
+              (@val prec emax) (@finite prec emax) sum_abs_entry_step_1_step_dead
+              sum_abs_entry_step_1_step_live xs).
+destruct (finish1 (fold_seq sum_abs_1_entry_step_ieee pzero xs)) as [r flag].
+intros [HT HF]. split; [|exact HF].
+intros E. destruct (HT E) as [Fx [Fr [V St]]].
+split. exact Fx. split. exact Fr. split. exact St.
+cbv zeta. split. exact V.
+exact (sum_abs_1_entry_seq_correct emin prec Hp (map val xs) (vals_fmt xs)).
+Qed.
+
+Theorem sum_abs_1_entry_lanes_ieee_facts :
+  (1 <= prec)%Z ->
+  forall (W : nat) (xs : list (float)),
+  let '(r, flag) := sum_abs_1_entry_lanes_ieee W xs in
+  (flag = true ->
+   Forall finite xs /\ finite r /\
+   let vs := map val xs in
+   let s := FoldModel.sum_abs_1_entry_lanes emin prec tie_even W vs in
+   val r = s /\
+   fmt emin prec s /\
+   Rabs (s - sumR (map (fun x => Rabs x) vs)) <=
+     ((1 + u prec / (1 + u prec)) ^ (length vs - 1) - 1) * sumabs (map (fun x => Rabs x) vs)) /\
+  (flag = false -> nan r).
+Proof.
+intros Hp W xs.
+change (sum_abs_1_entry_lanes_ieee W xs)
+  with (finish1 (fold_lanes sum_abs_1_entry_step_ieee sum_abs_1_entry_combine_ieee pzero W xs)).
+generalize (lanes_1 _ _ sum_abs_1_entry_step_ieee (FoldModel.sum_abs_1_entry_step emin prec tie_even)
+              sum_abs_1_entry_combine_ieee (FoldModel.sum_abs_1_entry_combine emin prec tie_even)
+              (@val prec emax) (@finite prec emax) sum_abs_entry_step_1_step_dead
+              sum_abs_entry_step_1_step_live add_1_1_dead add_1_1_live W xs).
+destruct (finish1 (fold_lanes sum_abs_1_entry_step_ieee sum_abs_1_entry_combine_ieee pzero W xs))
+  as [r flag].
+intros [HT HF]. split; [|exact HF].
+intros E. destruct (HT E) as [Fx [Fr V]].
+split. exact Fx. split. exact Fr.
+cbv zeta. split. exact V.
+exact (sum_abs_1_entry_lanes_correct emin prec Hp W (map val xs) (vals_fmt xs)).
 Qed.
 
 (* dot_1. *)
@@ -1409,6 +1639,68 @@ cbv zeta. split. exact V.
 exact (sum_fast_2_entry_lanes_correct emin prec Hp W (map vals2 xs) (good2_normalized xs Fx)).
 Qed.
 
+(* sum_abs_2_entry. *)
+Theorem sum_abs_2_entry_seq_ieee_facts :
+  (3 <= prec)%Z ->
+  forall xs : list (float * float), Forall can2 xs ->
+  let '(r0, r1, flag) := sum_abs_2_entry_seq_ieee xs in
+  (flag = true ->
+   Forall good2 xs /\ finite r0 /\ finite r1 /\
+   (forall k : nat, good2 (fold_seq sum_abs_2_entry_step_ieee zero2 (firstn k xs))) /\
+   let vs := map vals2 xs in
+   let s := FoldModel.sum_abs_2_entry_seq emin prec tie_even vs in
+   (val r0, val r1) = s /\
+   normalized_2 emin prec (fst s) (snd s) /\
+   Rabs ((fst s + snd s) - sumR (map (fun x => Rabs (fst x + snd x)) vs)) <=
+     ((1 + 3 * u prec ^ 2 / (1 - 4 * u prec)) ^ (length vs - 1) - 1) *
+     sumabs (map (fun x => Rabs (fst x + snd x)) vs)) /\
+  (flag = false -> nan r0 /\ nan r1).
+Proof.
+intros Hp xs Hx.
+change (sum_abs_2_entry_seq_ieee xs) with (finish2 (fold_seq sum_abs_2_entry_step_ieee zero2 xs)).
+generalize (seq_2 _ _ sum_abs_2_entry_step_ieee (FoldModel.sum_abs_2_entry_step emin prec tie_even)
+              vals2 can2 good2
+              sum_abs_2_entry_step_ieee_dead (sum_abs_2_entry_step_ieee_live Hp) xs Hx).
+destruct (finish2 (fold_seq sum_abs_2_entry_step_ieee zero2 xs)) as [[r0 r1] flag].
+intros [HT HF]. split; [|exact HF].
+intros E. destruct (HT E) as [Fx [[F0 [F1 _]] [V St]]]. cbn [fst snd] in F0, F1.
+split. exact Fx. split. exact F0. split. exact F1. split. exact St.
+cbv zeta. split. exact V.
+exact (sum_abs_2_entry_seq_correct emin prec Hp (map vals2 xs) (good2_normalized xs Fx)).
+Qed.
+
+Theorem sum_abs_2_entry_lanes_ieee_facts :
+  (3 <= prec)%Z ->
+  forall (W : nat) (xs : list (float * float)), Forall can2 xs ->
+  let '(r0, r1, flag) := sum_abs_2_entry_lanes_ieee W xs in
+  (flag = true ->
+   Forall good2 xs /\ finite r0 /\ finite r1 /\
+   let vs := map vals2 xs in
+   let s := FoldModel.sum_abs_2_entry_lanes emin prec tie_even W vs in
+   (val r0, val r1) = s /\
+   normalized_2 emin prec (fst s) (snd s) /\
+   Rabs ((fst s + snd s) - sumR (map (fun x => Rabs (fst x + snd x)) vs)) <=
+     ((1 + 3 * u prec ^ 2 / (1 - 4 * u prec)) ^ (length vs - 1) - 1) *
+     sumabs (map (fun x => Rabs (fst x + snd x)) vs)) /\
+  (flag = false -> nan r0 /\ nan r1).
+Proof.
+intros Hp W xs Hx.
+change (sum_abs_2_entry_lanes_ieee W xs)
+  with (finish2 (fold_lanes sum_abs_2_entry_step_ieee sum_abs_2_entry_combine_ieee zero2 W xs)).
+generalize (lanes_2 _ _ sum_abs_2_entry_step_ieee (FoldModel.sum_abs_2_entry_step emin prec tie_even)
+              sum_abs_2_entry_combine_ieee (FoldModel.sum_abs_2_entry_combine emin prec tie_even)
+              vals2 can2 good2
+              sum_abs_2_entry_step_ieee_dead (sum_abs_2_entry_step_ieee_live Hp) add22i_lead
+              (add22i_live Hp) W xs Hx).
+destruct (finish2 (fold_lanes sum_abs_2_entry_step_ieee sum_abs_2_entry_combine_ieee zero2 W xs))
+  as [[r0 r1] flag].
+intros [HT HF]. split; [|exact HF].
+intros E. destruct (HT E) as [Fx [[F0 [F1 _]] V]]. cbn [fst snd] in F0, F1.
+split. exact Fx. split. exact F0. split. exact F1.
+cbv zeta. split. exact V.
+exact (sum_abs_2_entry_lanes_correct emin prec Hp W (map vals2 xs) (good2_normalized xs Fx)).
+Qed.
+
 (* dot_2. *)
 Theorem dot_2_seq_ieee_facts :
   (4 <= prec)%Z ->
@@ -1587,6 +1879,14 @@ destruct (dot_2_step_ieee_lead s (guard22i xy) H) as [Ls [Lx Ly]].
 split. exact Ls. split. exact (guard2i_lead (fst xy) Lx). exact (guard2i_lead (snd xy) Ly).
 Qed.
 
+Lemma sum_abs_2_entry_step_ieee_lead :
+  forall s e : float * float, lead2 (sum_abs_2_entry_step_ieee s e) -> lead2 s /\ lead2 e.
+Proof.
+intros s e. rewrite sum_abs_2_entry_step_ieee_eq. intros H.
+destruct (add22i_lead _ _ H) as [Ls La]. split. exact Ls.
+exact (guard2i_lead e (abs2i_lead _ La)).
+Qed.
+
 End IeeeFolds.
 
 (** * The generated statements: the leading limb of each step and combination *)
@@ -1669,6 +1969,22 @@ intros prec emax Hg Hl nan_plus nan_minus s0 s1 x0 x1.
 generalize (sum_fast_2_entry_step_ieee_lead prec emax nan_plus nan_minus (s0, s1) (x0, x1)).
 unfold IeeeFoldModel.sum_fast_2_entry_step, lead2. cbn [fst snd].
 destruct (IeeeModel.sum_fast_entry_step_2 prec emax nan_plus nan_minus s0 s1 x0 x1) as [t0 t1].
+cbn [fst]. intros H. exact H.
+Qed.
+
+Theorem sum_abs_entry_step_1_ieee_lead : sum_abs_entry_step_1_ieee_lead_spec.
+Proof.
+intros prec emax Hg Hl nan_plus nan_abs s x t H.
+exact (sum_abs_entry_step_1_dead prec emax nan_plus nan_abs s x H).
+Qed.
+
+Theorem sum_abs_entry_step_2_ieee_lead : sum_abs_entry_step_2_ieee_lead_spec.
+Proof.
+intros prec emax Hg Hl nan_plus nan_minus nan_opp s0 s1 x0 x1.
+generalize (sum_abs_2_entry_step_ieee_lead prec emax nan_plus nan_minus nan_opp (s0, s1) (x0, x1)).
+unfold IeeeFoldModel.sum_abs_2_entry_step, lead2. cbn [fst snd].
+destruct (IeeeModel.sum_abs_entry_step_2 prec emax nan_plus nan_minus nan_opp s0 s1 x0 x1)
+  as [t0 t1].
 cbn [fst]. intros H. exact H.
 Qed.
 
@@ -1929,5 +2245,56 @@ intros E. destruct (HT E) as [G [F0 [F1 H]]].
 split.
 { eapply Forall_impl; [|exact G]. intros x [[A [B _]] [C [D _]]].
   split; [exact A|split; [exact B|split; [exact C|exact D]]]. }
+split. exact F0. split. exact F1. exact H.
+Qed.
+
+(* sum_abs_1_entry and sum_abs_2_entry: the same, from their own facts. *)
+Theorem sum_abs_1_entry_seq_ieee_correct : sum_abs_1_entry_seq_ieee_spec.
+Proof.
+intros prec emax Hg Hl nan_plus nan_abs nan_const Hp xs.
+generalize (sum_abs_1_entry_seq_ieee_facts prec emax nan_plus nan_abs nan_const Hp xs).
+destruct (IeeeFoldModel.sum_abs_1_entry_seq prec emax nan_plus nan_abs nan_const xs) as [r flag].
+intros [HT HF]. split; [|exact HF].
+intros E. destruct (HT E) as [G [Fr [_ H]]].
+split. exact G. split. exact Fr. exact H.
+Qed.
+
+Theorem sum_abs_1_entry_lanes_ieee_correct : sum_abs_1_entry_lanes_ieee_spec.
+Proof.
+intros prec emax Hg Hl nan_plus nan_abs nan_const Hp W xs.
+generalize (sum_abs_1_entry_lanes_ieee_facts prec emax nan_plus nan_abs nan_const Hp W xs).
+destruct (IeeeFoldModel.sum_abs_1_entry_lanes prec emax nan_plus nan_abs nan_const W xs)
+  as [r flag].
+intros [HT HF]. split; [|exact HF].
+intros E. destruct (HT E) as [G [Fr H]].
+split. exact G. split. exact Fr. exact H.
+Qed.
+
+Theorem sum_abs_2_entry_seq_ieee_correct : sum_abs_2_entry_seq_ieee_spec.
+Proof.
+intros prec emax Hg Hl nan_plus nan_minus nan_opp nan_abs nan_const Hp xs Hx.
+generalize (sum_abs_2_entry_seq_ieee_facts prec emax nan_plus nan_minus nan_opp nan_abs nan_const
+              Hp xs Hx).
+destruct (IeeeFoldModel.sum_abs_2_entry_seq prec emax nan_plus nan_minus nan_opp nan_abs nan_const xs)
+  as [[r0 r1] flag].
+intros [HT HF]. split; [|exact HF].
+intros E. destruct (HT E) as [G [F0 [F1 [_ H]]]].
+split.
+{ eapply Forall_impl; [|exact G]. intros x [A [B _]]. split; assumption. }
+split. exact F0. split. exact F1. exact H.
+Qed.
+
+Theorem sum_abs_2_entry_lanes_ieee_correct : sum_abs_2_entry_lanes_ieee_spec.
+Proof.
+intros prec emax Hg Hl nan_plus nan_minus nan_opp nan_abs nan_const Hp W xs Hx.
+generalize (sum_abs_2_entry_lanes_ieee_facts prec emax nan_plus nan_minus nan_opp nan_abs nan_const
+              Hp W xs Hx).
+destruct (IeeeFoldModel.sum_abs_2_entry_lanes prec emax nan_plus nan_minus nan_opp nan_abs nan_const
+            W xs)
+  as [[r0 r1] flag].
+intros [HT HF]. split; [|exact HF].
+intros E. destruct (HT E) as [G [F0 [F1 H]]].
+split.
+{ eapply Forall_impl; [|exact G]. intros x [A [B _]]. split; assumption. }
 split. exact F0. split. exact F1. exact H.
 Qed.

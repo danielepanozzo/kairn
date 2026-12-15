@@ -85,7 +85,7 @@ audit-upward2: build
 
 # The four-limb round-up interval (docs/developer/design/upward-k.md, "Claims", stage 1): its
 # generated model and statements among the generated files, and the audit of the theorems of its
-# statements (all 21 proved), a prerequisite of audit.
+# statements (all 27 proved: 21, and the six exact operations of stage S1), a prerequisite of audit.
 GENERATED += gen/Upward4Model.vo gen/Upward4Statements.vo
 audit: audit-upward4
 audit-upward4: build

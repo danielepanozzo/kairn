@@ -1,0 +1,24 @@
+# Whether an interval of the round-up interval has exactly one member (IEEE 1788 isSingleton,
+# docs/developer/design/upward.md, "The exact operations of stage S1"): a = b, that is u = -n, false
+# for the empty set (a comparison with a NaN). Exact, in every rounding mode. Requires the rounding
+# mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+# -frounding-math, MSVC /fp:strict).
+kernel:        upward_singleton_1
+rounding:      upward
+input:         pair stored x = xu xn
+output:        mask m
+requires:      upward xu xn
+ensures:       certain m singleton x x=xu,xn exact
+min_precision: 1
+source:        the upper bound compared with the negated lower bound (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardOrder.v upward_singleton_1_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+
+nx = neg(xn)
+m  = eq(xu, nx)

@@ -6,11 +6,11 @@ Every public operation of Kairn, grouped by what it does, with the kernel that c
 
 The [C++ API](../api/index.md), which Doxygen generates from the comments of the public headers, lists every class, function and macro of `include/kairn/*.hpp` with its declaration and its comment; the comment of an operation names the kernel it calls.
 
-Of the 267 kernels, 263 are proved and 4 are **UNVERIFIED**: [`add_4_4`](add_4_4.md), [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md), [`sub_4_4`](sub_4_4.md).
+Of the 340 kernels, 336 are proved and 4 are **UNVERIFIED**: [`add_4_4`](add_4_4.md), [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md), [`sub_4_4`](sub_4_4.md).
 
-The round-up interval of two limbs has 21 kernels more, with claims of their own (`gen/claims_upward2.json`): all proved.
+The round-up interval of two limbs has 27 kernels more, with claims of their own (`gen/claims_upward2.json`): all proved.
 
-The round-up interval of four limbs has 21 kernels more, with claims of their own (`gen/claims_upward4.json`): all proved.
+The round-up interval of four limbs has 27 kernels more, with claims of their own (`gen/claims_upward4.json`): all proved.
 
 The round-up interval of any number of limbs has 7 kernels more, with claims of their own (`gen/claims_upward_k.json`): all proved.
 
@@ -47,8 +47,10 @@ Making numbers and balls, and reading their parts.
 | `X.is_whole()` | `Ball<T, K>` | whether it is the whole line (its radius is $+\infty$) | none |
 | `X.is_empty()` | `Ball<T, K>` | whether it is the empty set (its radius is a NaN) | none |
 | `X.midpoint()` | `Ball<T, K>` | the midpoint of the interface Ball shares with Interval: the center | none |
-| `sign(x)` | `Expansion<T, K>` | $-1$, $0$ or $+1$, from the leading limb; $0$ for NaN | none |
+| `sign(x)` | `Expansion<T, 1>` | $-1$, $0$ or $+1$: the comparisons of `T` with zero; $0$ for a zero and for NaN | none |
 | `isfinite(x)` | `Expansion<T, K>` | whether the leading limb is finite | none |
+| `isnan(x), isinf(x), signbit(x)` | `Expansion<T, K>` | whether the leading limb is a NaN, or an infinity (a canonical number is then (NaN, NaN), or $(\pm\infty, 0)$); and its sign bit, which tells the sign of a value that is not a zero or a NaN | none |
+| `std::numeric_limits<X>::max() ...` | none | the properties of the type: those of `T` for one limb; for two, written by hand from the definition of a canonical pair ($2p$ digits, the largest canonical pair, $2u^2$, ...), with no kernel and no statement | none |
 | `is_normalized(x)` | `Expansion<T, K>` | whether every limb is finite and, for two limbs, $x_0 + x_1$ rounds to $x_0$ | none |
 | `rational<X>(num, den)` | `long long`, `long long` | $q = \mathrm{num}/\mathrm{den}$ as `X`: $\mathrm{RN}(q)$ for one limb, for two the normalized pair of value $\mathrm{RN}(q) + \mathrm{RN}(q - \mathrm{RN}(q))$; the smallest error bound of `T` and whether it is exact. Integer arithmetic, in constant expressions too; specified exactly, not machine-checked ([Constants from fractions](rational.md)) | none |
 | `integer<X>(n)` | `long long` | `rational<X>(n, 1)` ([Constants from fractions](rational.md)) | none |
@@ -61,13 +63,14 @@ Sums, differences, products, negation and absolute value. The operators of two l
 | C++ | Operands | What it gives | Kernel |
 |---|---|---|---|
 | `a + b`, `a += b`, `add_fast(a, b)`, `a - b`, `a -= b` | `Expansion<T, 1>`, `Expansion<T, 1>` | $s = \mathrm{RN}(a + b)$; $\lvert s - (a + b)\rvert \le \frac{u}{1 + u}\,\lvert a + b\rvert$ | [`add_1_1`](add_1_1.md) |
-| `a * b`, `a *= b` | `Expansion<T, 1>`, `Expansion<T, 1>` | $p = \mathrm{RN}(a b)$; $\lvert p - a b\rvert \le \frac{u}{1 + u}\,\lvert a b\rvert + \tfrac{1}{2}\,\eta$ | [`mul_1_1`](mul_1_1.md) |
+| `a * b`, `a *= b`, `square(a)` | `Expansion<T, 1>`, `Expansion<T, 1>` | $p = \mathrm{RN}(a b)$; $\lvert p - a b\rvert \le \frac{u}{1 + u}\,\lvert a b\rvert + \tfrac{1}{2}\,\eta$ | [`mul_1_1`](mul_1_1.md) |
 | `x + y`, `x += y` | `Expansion<T, 2>`, `Expansion<T, 2>` | canonical; the result of [`add_2_2`](add_2_2.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`add_2_2_full`](add_2_2_full.md) |
 | `x + a`, `a + x`, `x += a`, `x + y`, `y + x`, `x += y` | `Expansion<T, 2>`, `T` | canonical; the result of [`add_2_1`](add_2_1.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`add_2_1_full`](add_2_1_full.md) |
 | `x - y`, `x -= y` | `Expansion<T, 2>`, `Expansion<T, 2>` | canonical; the result of [`sub_2_2`](sub_2_2.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`sub_2_2_full`](sub_2_2_full.md) |
 | `x - a`, `x -= a`, `x - y`, `x -= y` | `Expansion<T, 2>`, `T` | canonical; the result of [`sub_2_1`](sub_2_1.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`sub_2_1_full`](sub_2_1_full.md) |
 | `a - y`, `x - y` | `T`, `Expansion<T, 2>` | canonical; the result of [`sub_1_2`](sub_1_2.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`sub_1_2_full`](sub_1_2_full.md) |
 | `x * y`, `x *= y` | `Expansion<T, 2>`, `Expansion<T, 2>` | canonical; the result of [`mul_2_2`](mul_2_2.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`mul_2_2_full`](mul_2_2_full.md) |
+| `square(x)` | `Expansion<T, 2>` | canonical; the result of [`sqr_2`](sqr_2.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`sqr_2_full`](sqr_2_full.md) |
 | `x * a`, `a * x`, `x *= a`, `x * y`, `y * x`, `x *= y` | `Expansion<T, 2>`, `T` | canonical; the result of [`mul_2_1_entry`](mul_2_1_entry.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`mul_2_1_full_entry`](mul_2_1_full_entry.md) |
 | `add_fast(x, y)` | `Expansion<T, 2>`, `Expansion<T, 2>` | canonical; the result of [`add_fast_2_2`](add_fast_2_2.md) when finite, $(\pm\infty, 0)$ on overflow, as `T` for infinite and NaN operands | [`add_fast_2_2_full`](add_fast_2_2_full.md) |
 | `-x` | `Expansion<T, 2>` | $z = -x$ exactly, normalized | [`neg_2`](neg_2.md) |
@@ -99,15 +102,37 @@ Whether one value is below, at most, or equal to another.
 
 | C++ | Operands | What it gives | Kernel |
 |---|---|---|---|
-| `x < y`, `y > x` | `Expansion<T, 2>`, `Expansion<T, 2>` | exactly whether $x < y$ | [`lt_2_2`](lt_2_2.md) |
+| `x < y`, `y > x`, `x <=> y` | `Expansion<T, 2>`, `Expansion<T, 2>` | exactly whether $x < y$ | [`lt_2_2`](lt_2_2.md) |
 | `x <= y`, `y >= x` | `Expansion<T, 2>`, `Expansion<T, 2>` | exactly whether $x \le y$ | [`le_2_2`](le_2_2.md) |
-| `x == y`, `x != y` | `Expansion<T, 2>`, `Expansion<T, 2>` | exactly whether $x = y$ | [`eq_2_2`](eq_2_2.md) |
-| `x < a`, `a > x`, `x < y`, `y > x` | `Expansion<T, 2>`, `T` | exactly whether $x < a$ | [`lt_2_1`](lt_2_1.md) |
+| `x == y`, `x != y`, `x <=> y` | `Expansion<T, 2>`, `Expansion<T, 2>` | exactly whether $x = y$ | [`eq_2_2`](eq_2_2.md) |
+| `x < a`, `a > x`, `x < y`, `y > x`, `sign(x)` | `Expansion<T, 2>`, `T` | exactly whether $x < a$ | [`lt_2_1`](lt_2_1.md) |
 | `x <= a`, `a >= x`, `x <= y`, `y >= x` | `Expansion<T, 2>`, `T` | exactly whether $x \le a$ | [`le_2_1`](le_2_1.md) |
 | `x == a`, `a == x`, `x != a`, `a != x`, `x == y`, `y == x`, `x != y`, `y != x` | `Expansion<T, 2>`, `T` | exactly whether $x = a$ | [`eq_2_1`](eq_2_1.md) |
-| `a < y`, `y > a`, `x < y`, `y > x` | `T`, `Expansion<T, 2>` | exactly whether $a < y$ | [`lt_1_2`](lt_1_2.md) |
+| `a < y`, `y > a`, `x < y`, `y > x`, `sign(y)` | `T`, `Expansion<T, 2>` | exactly whether $a < y$ | [`lt_1_2`](lt_1_2.md) |
 | `a <= y`, `y >= a`, `x <= y`, `y >= x` | `T`, `Expansion<T, 2>` | exactly whether $a \le y$ | [`le_1_2`](le_1_2.md) |
+| `x <=> y` | `Expansion<T, 1>`, `Expansion<T, 1>` | the order of `T`: exact, unordered when an operand is NaN | none |
 | `x < y, x > y, x <= y, x >= y, x == y, x != y` | `Expansion<T, 1>`, `Expansion<T, 1>` | the comparison of `T`: exact; false if an operand is NaN (true for `!=`) | none |
+
+## Roundings to an integer, minimum and maximum
+
+The exact operations of numbers: `floor`, `ceil`, `trunc`, `round` (ties away from zero) and `roundeven` (ties to even), whose result is an integer of the number's own type, and IEEE 754's minimum and maximum, a NaN when an operand is one. Each result is exact.
+
+| C++ | Operands | What it gives | Kernel |
+|---|---|---|---|
+| `floor(x)` | `Expansion<T, 1>` | $t = \mathrm{RN}(\lfloor a\rfloor)$ in the extended reals; infinite and NaN operands as IEEE 754 gives them | [`floor_1`](floor_1.md) |
+| `floor(x)` | `Expansion<T, 2>` | $z = \lfloor x\rfloor$ exactly, canonical | [`floor_2`](floor_2.md) |
+| `ceil(x)` | `Expansion<T, 1>` | $t = \mathrm{RN}(\lceil a\rceil)$ in the extended reals; infinite and NaN operands as IEEE 754 gives them | [`ceil_1`](ceil_1.md) |
+| `ceil(x)` | `Expansion<T, 2>` | $z = \lceil x\rceil$ exactly, canonical | [`ceil_2`](ceil_2.md) |
+| `trunc(x)` | `Expansion<T, 1>` | $t = \mathrm{RN}(\operatorname{trunc}(a))$ in the extended reals; infinite and NaN operands as IEEE 754 gives them | [`trunc_1`](trunc_1.md) |
+| `trunc(x)` | `Expansion<T, 2>` | $z = \operatorname{trunc}(x)$ exactly, canonical | [`trunc_2`](trunc_2.md) |
+| `round(x)` | `Expansion<T, 1>` | $t = \mathrm{RN}(\operatorname{round}(a))$ in the extended reals; infinite and NaN operands as IEEE 754 gives them | [`round_away_1`](round_away_1.md) |
+| `round(x)` | `Expansion<T, 2>` | $z = \operatorname{round}(x)$ exactly, canonical | [`round_away_2`](round_away_2.md) |
+| `roundeven(x)` | `Expansion<T, 1>` | $t = \mathrm{RN}(\operatorname{roundeven}(a))$ in the extended reals; infinite and NaN operands as IEEE 754 gives them | [`round_even_1`](round_even_1.md) |
+| `roundeven(x)` | `Expansion<T, 2>` | $z = \operatorname{roundeven}(x)$ exactly, canonical | [`round_even_2`](round_even_2.md) |
+| `min(x, y)` | `Expansion<T, 1>`, `Expansion<T, 1>` | $t = \mathrm{RN}(\min(a, b))$ in the extended reals; infinite and NaN operands as IEEE 754 gives them | [`min_1_1`](min_1_1.md) |
+| `max(x, y)` | `Expansion<T, 1>`, `Expansion<T, 1>` | $t = \mathrm{RN}(\max(a, b))$ in the extended reals; infinite and NaN operands as IEEE 754 gives them | [`max_1_1`](max_1_1.md) |
+| `min(x, y)` | `Expansion<T, 2>`, `Expansion<T, 2>` | $z = \min(x, y)$ exactly, canonical | [`min_2_2`](min_2_2.md) |
+| `max(x, y)` | `Expansion<T, 2>`, `Expansion<T, 2>` | $z = \max(x, y)$ exactly, canonical | [`max_2_2`](max_2_2.md) |
 
 ## Conversions to one limb
 
@@ -214,13 +239,13 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `X.intersection(Y)` | `Interval<T, 1>`, `Interval<T, 1>` | the intersection of the intervals, exactly | [`interval_intersection_1`](interval_intersection_1.md) |
 | `X.hull(Y)` | `Interval<T, 2>`, `Interval<T, 2>` | the hull of the intervals, exactly | [`interval_hull_2`](interval_hull_2.md) |
 | `X.intersection(Y)` | `Interval<T, 2>`, `Interval<T, 2>` | the intersection of the intervals, exactly | [`interval_intersection_2`](interval_intersection_2.md) |
-| `X.midpoint()`, `X.radius()`, `X.mid_rad()` | `Interval<T, 1>` | the midpoint and radius, the values of IEEE 1788 when unbounded or empty | [`interval_mid_rad_1`](interval_mid_rad_1.md) |
+| `X.midpoint()`, `X.radius()`, `X.mid_rad()`, `ieee1788::mid(X)`, `ieee1788::rad(X)` | `Interval<T, 1>` | the midpoint and radius, the values of IEEE 1788 when unbounded or empty | [`interval_mid_rad_1`](interval_mid_rad_1.md) |
 | `Ball<T, 1>(X)` | `Interval<T, 1>` | a canonical ball that contains the interval; the whole line when it is unbounded | [`interval_to_ball_1`](interval_to_ball_1.md) |
 | `X.split()` | `Interval<T, 1>` | two intervals that together are the operand, split at a point of it | [`interval_split_1`](interval_split_1.md) |
 | `Interval<T, 1>(X)` | `Ball<T, 1>` | the smallest interval of `T` that contains the ball; empty for the empty ball | [`ball_to_interval_1`](ball_to_interval_1.md) |
-| `X.is_empty()` | `Interval<T, 1>` | whether $X = \emptyset$; exact | [`interval_empty_1`](interval_empty_1.md) |
-| `X.is_whole()` | `Interval<T, 1>` | whether $X = \mathbb{R}$; exact | [`interval_entire_1`](interval_entire_1.md) |
-| `X.contains(t)`, `member(t, X)` | `Interval<T, 1>`, `T` | whether $t \in X$; exact | [`interval_contains_1`](interval_contains_1.md) |
+| `X.is_empty()`, `ieee1788::isEmpty(X)` | `Interval<T, 1>` | whether $X = \emptyset$; exact | [`interval_empty_1`](interval_empty_1.md) |
+| `X.is_whole()`, `ieee1788::isEntire(X)` | `Interval<T, 1>` | whether $X = \mathbb{R}$; exact | [`interval_entire_1`](interval_entire_1.md) |
+| `X.contains(t)`, `member(t, X)`, `ieee1788::isMember(t, X)` | `Interval<T, 1>`, `T` | whether $t \in X$; exact | [`interval_contains_1`](interval_contains_1.md) |
 | `Y.contains(X)`, `ieee1788::subset(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | whether $X \subseteq Y$; exact | [`interval_subset_1`](interval_subset_1.md) |
 | `X.certainly_positive()` | `Interval<T, 1>` | whether $X \ne \emptyset \text{ and } 0 < x \text{ for every } x \in X$; exact | [`interval_positive_1`](interval_positive_1.md) |
 | `X.certainly_negative()` | `Interval<T, 1>` | whether $X \ne \emptyset \text{ and } x < 0 \text{ for every } x \in X$; exact | [`interval_negative_1`](interval_negative_1.md) |
@@ -231,9 +256,9 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `ieee1788::equal(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | whether $X = Y$; exact | [`interval_rel_equal_1`](interval_rel_equal_1.md) |
 | `ieee1788::interior(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | whether $X \subseteq \operatorname{int} Y$; exact | [`interval_rel_interior_1`](interval_rel_interior_1.md) |
 | `ieee1788::disjoint(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | whether $X \cap Y = \emptyset$; exact | [`interval_rel_disjoint_1`](interval_rel_disjoint_1.md) |
-| `X.is_empty()` | `Interval<T, 2>` | whether $X = \emptyset$; exact | [`interval_empty_2`](interval_empty_2.md) |
-| `X.is_whole()` | `Interval<T, 2>` | whether $X = \mathbb{R}$; exact | [`interval_entire_2`](interval_entire_2.md) |
-| `X.contains(t)`, `member(t, X)` | `Interval<T, 2>`, `Expansion<T, 2>` | whether $t = t_0 + t_1 \in X$; exact | [`interval_contains_2`](interval_contains_2.md) |
+| `X.is_empty()`, `ieee1788::isEmpty(X)` | `Interval<T, 2>` | whether $X = \emptyset$; exact | [`interval_empty_2`](interval_empty_2.md) |
+| `X.is_whole()`, `ieee1788::isEntire(X)` | `Interval<T, 2>` | whether $X = \mathbb{R}$; exact | [`interval_entire_2`](interval_entire_2.md) |
+| `X.contains(t)`, `member(t, X)`, `ieee1788::isMember(t, X)` | `Interval<T, 2>`, `Expansion<T, 2>` | whether $t = t_0 + t_1 \in X$; exact | [`interval_contains_2`](interval_contains_2.md) |
 | `Y.contains(X)`, `ieee1788::subset(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | whether $X \subseteq Y$; exact | [`interval_subset_2`](interval_subset_2.md) |
 | `X.certainly_positive()` | `Interval<T, 2>` | whether $X \ne \emptyset \text{ and } 0 < x \text{ for every } x \in X$; exact | [`interval_positive_2`](interval_positive_2.md) |
 | `X.certainly_negative()` | `Interval<T, 2>` | whether $X \ne \emptyset \text{ and } x < 0 \text{ for every } x \in X$; exact | [`interval_negative_2`](interval_negative_2.md) |
@@ -244,16 +269,53 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `ieee1788::equal(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | whether $X = Y$; exact | [`interval_rel_equal_2`](interval_rel_equal_2.md) |
 | `ieee1788::interior(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | whether $X \subseteq \operatorname{int} Y$; exact | [`interval_rel_interior_2`](interval_rel_interior_2.md) |
 | `ieee1788::disjoint(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | whether $X \cap Y = \emptyset$; exact | [`interval_rel_disjoint_2`](interval_rel_disjoint_2.md) |
-| `X.midpoint()`, `X.radius()`, `X.mid_rad()` | `Interval<T, 2>` | the midpoint and radius, the values of IEEE 1788 when unbounded or empty | [`interval_mid_rad_2`](interval_mid_rad_2.md) |
+| `abs(X)`, `ieee1788::abs(X)` | `Interval<T, 1>` | a canonical interval that contains every $\lvert x\rvert$; exactly the range | [`interval_abs_1`](interval_abs_1.md) |
+| `abs(X)`, `ieee1788::abs(X)` | `Interval<T, 2>` | a canonical interval that contains every $\lvert x\rvert$; exactly the range | [`interval_abs_2`](interval_abs_2.md) |
+| `min(X, Y)`, `ieee1788::min(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | a canonical interval that contains every $\min(x, y)$; exactly the range | [`interval_min_1`](interval_min_1.md) |
+| `min(X, Y)`, `ieee1788::min(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | a canonical interval that contains every $\min(x, y)$; exactly the range | [`interval_min_2`](interval_min_2.md) |
+| `max(X, Y)`, `ieee1788::max(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | a canonical interval that contains every $\max(x, y)$; exactly the range | [`interval_max_1`](interval_max_1.md) |
+| `max(X, Y)`, `ieee1788::max(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | a canonical interval that contains every $\max(x, y)$; exactly the range | [`interval_max_2`](interval_max_2.md) |
+| `floor(X)`, `ieee1788::floor(X)` | `Interval<T, 1>` | a canonical interval that contains every $\lfloor x\rfloor$; exactly the range | [`interval_floor_1`](interval_floor_1.md) |
+| `floor(X)`, `ieee1788::floor(X)` | `Interval<T, 2>` | a canonical interval that contains every $\lfloor x\rfloor$; exactly the range | [`interval_floor_2`](interval_floor_2.md) |
+| `ceil(X)`, `ieee1788::ceil(X)` | `Interval<T, 1>` | a canonical interval that contains every $\lceil x\rceil$; exactly the range | [`interval_ceil_1`](interval_ceil_1.md) |
+| `ceil(X)`, `ieee1788::ceil(X)` | `Interval<T, 2>` | a canonical interval that contains every $\lceil x\rceil$; exactly the range | [`interval_ceil_2`](interval_ceil_2.md) |
+| `trunc(X)`, `ieee1788::trunc(X)` | `Interval<T, 1>` | a canonical interval that contains every $\operatorname{trunc}(x)$; exactly the range | [`interval_trunc_1`](interval_trunc_1.md) |
+| `trunc(X)`, `ieee1788::trunc(X)` | `Interval<T, 2>` | a canonical interval that contains every $\operatorname{trunc}(x)$; exactly the range | [`interval_trunc_2`](interval_trunc_2.md) |
+| `roundeven(X)`, `ieee1788::roundTiesToEven(X)` | `Interval<T, 1>` | a canonical interval that contains every $\operatorname{roundeven}(x)$; exactly the range | [`interval_round_even_1`](interval_round_even_1.md) |
+| `roundeven(X)`, `ieee1788::roundTiesToEven(X)` | `Interval<T, 2>` | a canonical interval that contains every $\operatorname{roundeven}(x)$; exactly the range | [`interval_round_even_2`](interval_round_even_2.md) |
+| `round(X)`, `ieee1788::roundTiesToAway(X)` | `Interval<T, 1>` | a canonical interval that contains every $\operatorname{round}(x)$; exactly the range | [`interval_round_away_1`](interval_round_away_1.md) |
+| `round(X)`, `ieee1788::roundTiesToAway(X)` | `Interval<T, 2>` | a canonical interval that contains every $\operatorname{round}(x)$; exactly the range | [`interval_round_away_2`](interval_round_away_2.md) |
+| `sqr(X)`, `ieee1788::sqr(X)` | `Interval<T, 1>` | a canonical interval that contains every $x^{2}$; the range rounded outward, within a step | [`interval_sqr_1`](interval_sqr_1.md) |
+| `sqr(X)`, `ieee1788::sqr(X)` | `Interval<T, 2>` | a canonical interval that contains every $x^{2}$; within $A\lvert v\rvert + B$ of the range | [`interval_sqr_2`](interval_sqr_2.md) |
+| `X.width()`, `ieee1788::wid(X)` | `Interval<T, 1>` | the width, rounded up; NaN for the empty set | [`interval_width_1`](interval_width_1.md) |
+| `X.width()`, `ieee1788::wid(X)` | `Interval<T, 2>` | an upper bound of the width, at most $\mathrm{RU}(v + A\,v + B)$ up to $2^{e_{\max} - 2}$; NaN for the empty set | [`interval_width_2`](interval_width_2.md) |
+| `X.magnitude()`, `ieee1788::mag(X)` | `Interval<T, 1>` | the magnitude $\sup \lvert x\rvert$, exactly; NaN for the empty set | [`interval_magnitude_1`](interval_magnitude_1.md) |
+| `X.magnitude()`, `ieee1788::mag(X)` | `Interval<T, 2>` | the magnitude $\sup \lvert x\rvert$, exactly; NaN for the empty set | [`interval_magnitude_2`](interval_magnitude_2.md) |
+| `X.mignitude()`, `ieee1788::mig(X)` | `Interval<T, 1>` | the mignitude $\min \lvert x\rvert$, exactly; NaN for the empty set | [`interval_mignitude_1`](interval_mignitude_1.md) |
+| `X.mignitude()`, `ieee1788::mig(X)` | `Interval<T, 2>` | the mignitude $\min \lvert x\rvert$, exactly; NaN for the empty set | [`interval_mignitude_2`](interval_mignitude_2.md) |
+| `X.is_singleton()`, `ieee1788::isSingleton(X)` | `Interval<T, 1>` | whether $X \text{ has one member}$; exact | [`interval_singleton_1`](interval_singleton_1.md) |
+| `X.is_singleton()`, `ieee1788::isSingleton(X)` | `Interval<T, 2>` | whether $X \text{ has one member}$; exact | [`interval_singleton_2`](interval_singleton_2.md) |
+| `X.is_common()`, `X.is_finite()`, `ieee1788::isCommonInterval(X)` | `Interval<T, 1>` | whether $X \ne \emptyset \text{ and bounded}$; exact | [`interval_common_1`](interval_common_1.md) |
+| `X.is_common()`, `X.is_finite()`, `ieee1788::isCommonInterval(X)` | `Interval<T, 2>` | whether $X \ne \emptyset \text{ and bounded}$; exact | [`interval_common_2`](interval_common_2.md) |
+| `ieee1788::less(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | whether $X \mathrel{\preceq} Y$; exact | [`interval_rel_less_1`](interval_rel_less_1.md) |
+| `ieee1788::less(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | whether $X \mathrel{\preceq} Y$; exact | [`interval_rel_less_2`](interval_rel_less_2.md) |
+| `ieee1788::strictLess(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | whether $X \mathrel{\prec} Y$; exact | [`interval_rel_strict_less_1`](interval_rel_strict_less_1.md) |
+| `ieee1788::strictLess(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | whether $X \mathrel{\prec} Y$; exact | [`interval_rel_strict_less_2`](interval_rel_strict_less_2.md) |
+| `ieee1788::precedes(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | whether $x \le y \text{ for every } x \in X, y \in Y$; exact | [`interval_rel_precedes_1`](interval_rel_precedes_1.md) |
+| `ieee1788::precedes(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | whether $x \le y \text{ for every } x \in X, y \in Y$; exact | [`interval_rel_precedes_2`](interval_rel_precedes_2.md) |
+| `ieee1788::strictPrecedes(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | whether $x < y \text{ for every } x \in X, y \in Y$; exact | [`interval_rel_strict_precedes_1`](interval_rel_strict_precedes_1.md) |
+| `ieee1788::strictPrecedes(X, Y)` | `Interval<T, 2>`, `Interval<T, 2>` | whether $x < y \text{ for every } x \in X, y \in Y$; exact | [`interval_rel_strict_precedes_2`](interval_rel_strict_precedes_2.md) |
+| `cancel_minus(X, Y)`, `cancel_plus(X, Y)`, `ieee1788::cancelMinus(X, Y)`, `ieee1788::cancelPlus(X, Y)` | `Interval<T, 1>`, `Interval<T, 1>` | the inner difference (IEEE 1788's cancelMinus), rounded outward, for bounded operands where it is not empty; empty for an empty minuend and an empty or bounded subtrahend; otherwise the whole line | [`interval_cancel_minus_1`](interval_cancel_minus_1.md) |
+| `X.midpoint()`, `X.radius()`, `X.mid_rad()`, `ieee1788::mid(X)`, `ieee1788::rad(X)` | `Interval<T, 2>` | the midpoint and radius, the values of IEEE 1788 when unbounded or empty | [`interval_mid_rad_2`](interval_mid_rad_2.md) |
 | `Ball<T, 2>(X)` | `Interval<T, 2>` | a canonical ball that contains the interval; the whole line when it is unbounded | [`interval_to_ball_2`](interval_to_ball_2.md) |
 | `X.split()` | `Interval<T, 2>` | two intervals that together are the operand, split at a point of it | [`interval_split_2`](interval_split_2.md) |
 | `Interval<T, 2>(X)` | `Ball<T, 2>` | an interval of two limbs that contains the ball, within $A\lvert v\rvert + B$ of its bounds; empty for the empty ball | [`ball_to_interval_2`](ball_to_interval_2.md) |
 | `Interval<T, K>()` | none | the point 0: $[0, 0]$ | none |
 | `Interval<T, K>::empty()` | none | the empty set: $(+\infty, -\infty)$ | none |
 | `Interval<T, K>::whole()` | none | the whole line: $[-\infty, +\infty]$ | none |
-| `X.is_finite()` | `Interval<T, K>` | whether it is a nonempty bounded interval (both bounds finite, tested on the bit patterns of their leading limbs): false for the empty set, the whole line and the half-lines, the meaning of a ball's `is_finite()` | none |
 | `X.lower(), X.upper()` | `Interval<T, K>` | the stored bounds; $+\infty$ and $-\infty$ for the empty set | none |
 | `X.lower_as<T>(), X.upper_as<T>()` | `Interval<T, 1>` | the stored bounds; $+\infty$ and $-\infty$ for the empty set | none |
+| `ieee1788::inf(X), ieee1788::sup(X)` | `Interval<T, K>` | the stored bounds under the standard's names; $+\infty$ and $-\infty$ for the empty set, the sign of a zero bound as stored | none |
 
 ## The round-up interval
 
@@ -285,6 +347,24 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `ieee1788::equal(X, Y)` | `upward::Interval<T>`, `upward::Interval<T>` | whether $X = Y$; exact | [`upward_rel_equal_1`](upward_rel_equal_1.md) |
 | `ieee1788::interior(X, Y)` | `upward::Interval<T>`, `upward::Interval<T>` | whether $X \subseteq \operatorname{int} Y$; exact | [`upward_rel_interior_1`](upward_rel_interior_1.md) |
 | `ieee1788::disjoint(X, Y)` | `upward::Interval<T>`, `upward::Interval<T>` | whether $X \cap Y = \emptyset$; exact | [`upward_rel_disjoint_1`](upward_rel_disjoint_1.md) |
+| `abs(X)` | `upward::Interval<T>` | a canonical state that contains every $\lvert x\rvert$; exactly the range | [`upward_abs_1`](upward_abs_1.md) |
+| `min(X, Y)` | `upward::Interval<T>`, `upward::Interval<T>` | a canonical state that contains every $\min(x, y)$; exactly the range | [`upward_min_1`](upward_min_1.md) |
+| `max(X, Y)` | `upward::Interval<T>`, `upward::Interval<T>` | a canonical state that contains every $\max(x, y)$; exactly the range | [`upward_max_1`](upward_max_1.md) |
+| `floor(X)` | `upward::Interval<T>` | a canonical state that contains every $\lfloor x\rfloor$; exactly the range | [`upward_floor_1`](upward_floor_1.md) |
+| `ceil(X)` | `upward::Interval<T>` | a canonical state that contains every $\lceil x\rceil$; exactly the range | [`upward_ceil_1`](upward_ceil_1.md) |
+| `trunc(X)` | `upward::Interval<T>` | a canonical state that contains every $\operatorname{trunc}(x)$; exactly the range | [`upward_trunc_1`](upward_trunc_1.md) |
+| `round(X)` | `upward::Interval<T>` | a canonical state that contains every $\operatorname{round}(x)$; exactly the range | [`upward_round_away_1`](upward_round_away_1.md) |
+| `roundeven(X)` | `upward::Interval<T>` | a canonical state that contains every $\operatorname{roundeven}(x)$; exactly the range | [`upward_round_even_1`](upward_round_even_1.md) |
+| `sqr(X)` | `upward::Interval<T>` | a canonical state that contains every $x^{2}$; the range rounded outward | [`upward_sqr_1`](upward_sqr_1.md) |
+| `width(X)` | `upward::Interval<T>` | the width, rounded up; NaN for the empty set | [`upward_width_1`](upward_width_1.md) |
+| `X.magnitude()` | `upward::Interval<T>` | the magnitude $\max \lvert x\rvert$, exactly; NaN for the empty set | [`upward_magnitude_1`](upward_magnitude_1.md) |
+| `X.mignitude()` | `upward::Interval<T>` | the mignitude $\min \lvert x\rvert$, exactly; NaN for the empty set | [`upward_mignitude_1`](upward_mignitude_1.md) |
+| `X.is_singleton()` | `upward::Interval<T>` | whether $X \text{ has one member}$; exact | [`upward_singleton_1`](upward_singleton_1.md) |
+| `X.is_common()`, `X.is_finite()` | `upward::Interval<T>` | whether $X \ne \emptyset \text{ and bounded}$; exact | [`upward_common_1`](upward_common_1.md) |
+| `ieee1788::less(X, Y)` | `upward::Interval<T>`, `upward::Interval<T>` | whether $X \mathrel{\preceq} Y$; exact | [`upward_rel_less_1`](upward_rel_less_1.md) |
+| `ieee1788::strictLess(X, Y)` | `upward::Interval<T>`, `upward::Interval<T>` | whether $X \mathrel{\prec} Y$; exact | [`upward_rel_strict_less_1`](upward_rel_strict_less_1.md) |
+| `ieee1788::precedes(X, Y)` | `upward::Interval<T>`, `upward::Interval<T>` | whether $x \le y \text{ for every } x \in X, y \in Y$; exact | [`upward_rel_precedes_1`](upward_rel_precedes_1.md) |
+| `ieee1788::strictPrecedes(X, Y)` | `upward::Interval<T>`, `upward::Interval<T>` | whether $x < y \text{ for every } x \in X, y \in Y$; exact | [`upward_rel_strict_precedes_1`](upward_rel_strict_precedes_1.md) |
 | `upward::Interval<T>()` | none | the point 0: $[0, 0]$, the pair $(+0, +0)$ | none |
 | `upward::Interval<T>::empty(), upward::Interval<T>::whole()` | none | the empty set, $(\mathrm{NaN}, \mathrm{NaN})$, and the whole line, $(+\infty, +\infty)$ | none |
 | `upward::Interval<T>::from_limbs(p), X.to_limbs(p)` | `const T*` | the stored pair $(u, n)$ read from `p[0]`, `p[1]` (one load; a canonical state, checked when `KAIRN_CHECKS` is 1) and written there (one store), every bit kept | none |
@@ -321,6 +401,12 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `sqr(X)` | `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $x^2$; each bound within $40u^2\,\lvert v\rvert + 8\eta$ of the range's | [`upward_sqr_2`](upward_sqr_2.md) |
 | `width(X)` | `upward::Interval<double, 2>` | at least the width $W$, at most $\mathrm{RU}(W + 64u^2\,W + 16\eta)$ for $W \le 2^{e_{\max}-1}$; a NaN for the empty set | [`upward_width_2`](upward_width_2.md) |
 | `radius(X)` | `upward::Interval<double, 2>` | at least half the width $W$, at most $\mathrm{RU}(\mathrm{RU}(W + 64u^2\,W + 16\eta) / 2)$ for $W \le 2^{e_{\max}-1}$; a NaN for the empty set | [`upward_radius_2`](upward_radius_2.md) |
+| `abs(X)` | `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $\lvert x\rvert$; exactly the range | [`upward_abs_2`](upward_abs_2.md) |
+| `min(X, Y)` | `upward::Interval<double, 2>`, `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $\min(x, y)$; exactly the range | [`upward_min_2`](upward_min_2.md) |
+| `max(X, Y)` | `upward::Interval<double, 2>`, `upward::Interval<double, 2>` | a canonical state of two limbs that contains every $\max(x, y)$; exactly the range | [`upward_max_2`](upward_max_2.md) |
+| `X.is_common()`, `X.is_finite()` | `upward::Interval<double, 2>` | true exactly when $X$ is nonempty and bounded, as IEEE 1788's isCommonInterval: a member of $X$ exists, and a $d$ with $\lvert z\rvert \le d$ for every $z \in X$; exact | [`upward_common_2`](upward_common_2.md) |
+| `ieee1788::less(X, Y)` | `upward::Interval<double, 2>`, `upward::Interval<double, 2>` | true exactly when every member $z$ of $X$ has a member $w$ of $Y$ with $z \le w$, and every member $w$ of $Y$ a member $z$ of $X$ with $z \le w$, as IEEE 1788's less: true when both are empty, false when one is; exact | [`upward_rel_less_2`](upward_rel_less_2.md) |
+| `ieee1788::strictLess(X, Y)` | `upward::Interval<double, 2>`, `upward::Interval<double, 2>` | true exactly when every member $z$ of $X$ has a member $w$ of $Y$ with $z < w$, and every member $w$ of $Y$ a member $z$ of $X$ with $z < w$, as IEEE 1788's strictLess: true when both are empty, false when one is; exact | [`upward_rel_strict_less_2`](upward_rel_strict_less_2.md) |
 | `upward::Interval<double, 2>()` | none | the point 0: $[0, 0]$, every limb $+0$ | none |
 | `upward::Interval<double, 2>::empty(), upward::Interval<double, 2>::whole()` | none | the empty set, every limb a NaN, and the whole line, $(+\infty, 0)$ twice | none |
 | `upward::Interval<double, 2>::from_limbs(p), X.to_limbs(p)` | `const double*` | the limbs $(u_h, n_h, u_l, n_l)$ read from `p[0]` to `p[3]` (a canonical state, checked when `KAIRN_CHECKS` is 1) and written there, every bit kept | none |
@@ -355,6 +441,12 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `sqr(X)` | `upward::Interval<double, 4>` | a canonical state of four limbs that contains every $x^2$; no distance to the range claimed | [`upward_sqr_4`](upward_sqr_4.md) |
 | `width(X)` | `upward::Interval<double, 4>` | at least the width $W$, no bound from above claimed; a NaN for the empty set | [`upward_width_4`](upward_width_4.md) |
 | `radius(X)` | `upward::Interval<double, 4>` | at least half the width $W$, no bound from above claimed; a NaN for the empty set | [`upward_radius_4`](upward_radius_4.md) |
+| `abs(X)` | `upward::Interval<double, 4>` | a canonical state of four limbs that contains every $\lvert x\rvert$; exactly the range | [`upward_abs_4`](upward_abs_4.md) |
+| `min(X, Y)` | `upward::Interval<double, 4>`, `upward::Interval<double, 4>` | a canonical state of four limbs that contains every $\min(x, y)$; exactly the range | [`upward_min_4`](upward_min_4.md) |
+| `max(X, Y)` | `upward::Interval<double, 4>`, `upward::Interval<double, 4>` | a canonical state of four limbs that contains every $\max(x, y)$; exactly the range | [`upward_max_4`](upward_max_4.md) |
+| `X.is_common()`, `X.is_finite()` | `upward::Interval<double, 4>` | true exactly when $X$ is nonempty and bounded, as IEEE 1788's isCommonInterval: a member of $X$ exists, and a $d$ with $\lvert z\rvert \le d$ for every $z \in X$; exact | [`upward_common_4`](upward_common_4.md) |
+| `ieee1788::less(X, Y)` | `upward::Interval<double, 4>`, `upward::Interval<double, 4>` | true exactly when every member $z$ of $X$ has a member $w$ of $Y$ with $z \le w$, and every member $w$ of $Y$ a member $z$ of $X$ with $z \le w$, as IEEE 1788's less: true when both are empty, false when one is; exact | [`upward_rel_less_4`](upward_rel_less_4.md) |
+| `ieee1788::strictLess(X, Y)` | `upward::Interval<double, 4>`, `upward::Interval<double, 4>` | true exactly when every member $z$ of $X$ has a member $w$ of $Y$ with $z < w$, and every member $w$ of $Y$ a member $z$ of $X$ with $z < w$, as IEEE 1788's strictLess: true when both are empty, false when one is; exact | [`upward_rel_strict_less_4`](upward_rel_strict_less_4.md) |
 | `upward::Interval<double, 4>()` | none | the point 0: $[0, 0]$, every limb $+0$ | none |
 | `upward::Interval<double, 4>::empty(), upward::Interval<double, 4>::whole()` | none | the empty set, every limb a NaN, and the whole line, $(+\infty, 0, 0, 0)$ twice | none |
 | `upward::Interval<double, 4>::from_limbs(p), X.to_limbs(p)` | `const double*` | the limbs $(u_0, n_0, u_1, n_1, u_2, n_2, u_3, n_3)$ read from `p[0]` to `p[7]` (a canonical state, checked when `KAIRN_CHECKS` is 1) and written there, every bit kept | none |
@@ -415,6 +507,7 @@ Kernels that other kernels call, and that no public operation computes on its ow
 
 | C++ | Operands | What it gives | Kernel |
 |---|---|---|---|
+| none (internal) | - | $\lvert z - x x\rvert \le 3\,u^2\,\lvert x x\rvert + \eta$, normalized | [`sqr_2`](sqr_2.md) |
 | none (internal) | - | a canonical ball that contains every $x a$; the empty set and the whole line included | [`ball_scale_2_full`](ball_scale_2_full.md) |
 | none (internal) | - | $d \le a b$, at most 1 step below $\mathrm{RD}(a b)$; $v \ge a b$, at most 1 step above $\mathrm{RU}(a b)$ | [`mul_dir_1`](mul_dir_1.md) |
 | none (internal) | - | $\lvert z - (x + y)\rvert \le \frac{3u^2}{1 - 4u}\,\lvert x + y\rvert$; $\lvert (x + y) - z\rvert \le d$, normalized | [`add_ball_2_2`](add_ball_2_2.md) |
@@ -448,12 +541,14 @@ The kernels of the loops over arrays (the folds of Milestone 2) that `kairn/batc
 | C++ | Operands | What it gives | Kernel |
 |---|---|---|---|
 | none of its own (in the loop `bv_conv_1`) | - | $t = \mathrm{RN}(s + x y)$ | [`dot_step_1`](dot_step_1.md) |
-| `dot(x, y)`, `dot(sequential, x, y)`, `conv(x, y, z)` | `SoAView<const T, 1>`, `SoAView<const T, 1>` | $t = \mathrm{RN}(s + x y)$ | [`dot_entry_step_1`](dot_entry_step_1.md) |
+| `dot(x, y)`, `dot(sequential, x, y)`, `conv(x, y, z)`, `sum_square(x)`, `sum_square(sequential, x)` | `SoAView<const T, 1>`, `SoAView<const T, 1>` | $t = \mathrm{RN}(s + x y)$ | [`dot_entry_step_1`](dot_entry_step_1.md) |
 | none of its own (in the loop `bv_conv_2`) | - | $\lvert t - (s + x y)\rvert \le \left(\frac{3(1 + 4u u)}{1 - 4u} + 4\right) u^2\,(\lvert s\rvert + \lvert x y\rvert) + 2\,\eta$, normalized | [`dot_step_2`](dot_step_2.md) |
-| `dot(x, y)`, `dot(sequential, x, y)`, `conv(x, y, z)` | `SoAView<const T, 2>`, `SoAView<const T, 2>` | $\lvert t - (s + x y)\rvert \le \left(\frac{3(1 + 4u u)}{1 - 4u} + 4\right) u^2\,(\lvert s\rvert + \lvert x y\rvert) + 2\,\eta$, normalized | [`dot_entry_step_2`](dot_entry_step_2.md) |
+| `dot(x, y)`, `dot(sequential, x, y)`, `conv(x, y, z)`, `sum_square(x)`, `sum_square(sequential, x)` | `SoAView<const T, 2>`, `SoAView<const T, 2>` | $\lvert t - (s + x y)\rvert \le \left(\frac{3(1 + 4u u)}{1 - 4u} + 4\right) u^2\,(\lvert s\rvert + \lvert x y\rvert) + 2\,\eta$, normalized | [`dot_entry_step_2`](dot_entry_step_2.md) |
 | `sum(x)`, `sum(sequential, x)`, `sum_fast(x)` | `SoAView<const T, 1>` | $t = \mathrm{RN}(s + x)$; $\lvert t - (s + x)\rvert \le \frac{u}{1 + u}\,\lvert s + x\rvert$ | [`sum_entry_step_1`](sum_entry_step_1.md) |
 | `sum(x)`, `sum(sequential, x)` | `SoAView<const T, 2>` | $\lvert t - (s + x)\rvert \le \frac{3u^2}{1 - 4u}\,\lvert s + x\rvert$, normalized | [`sum_entry_step_2`](sum_entry_step_2.md) |
 | `sum_fast(x)`, `sum_fast(sequential, x)` | `SoAView<const T, 2>` | $\lvert t - (s + x)\rvert \le 3\,u^2\,(\lvert s\rvert + \lvert x\rvert)$, normalized | [`sum_fast_entry_step_2`](sum_fast_entry_step_2.md) |
+| `sum_abs(x)`, `sum_abs(sequential, x)` | `SoAView<const T, 1>` | $t = \mathrm{RN}(s + \lvert x\rvert)$; $\lvert t - (s + \lvert x\rvert)\rvert \le \frac{u}{1 + u}\,\lvert s + \lvert x\rvert\rvert$ | [`sum_abs_entry_step_1`](sum_abs_entry_step_1.md) |
+| `sum_abs(x)`, `sum_abs(sequential, x)` | `SoAView<const T, 2>` | $\lvert t - (s + \lvert x\rvert)\rvert \le \frac{3u^2}{1 - 4u}\,\lvert s + \lvert x\rvert\rvert$, normalized | [`sum_abs_entry_step_2`](sum_abs_entry_step_2.md) |
 | `A.sum()` | `Accumulator<T, 1>` | $s$ when its leading limb is finite, flag true; otherwise NaN, flag false | [`fold_finish_1`](fold_finish_1.md) |
 | `A.sum()` | `Accumulator<T, 2>` | $s$ when its leading limb is finite, flag true; otherwise NaN, flag false | [`fold_finish_2`](fold_finish_2.md) |
 | `traits<T>::sum(n)`, `traits<T>::sum_height(h)` | `std::size_t` | when $\mathit{ok}$ is true, $m \mathrm{unit}(\mathtt{add\_1\_1}) \le \frac{1}{2}$; when $\mathit{ok}$ is true, $g \ge \frac{m \mathrm{unit}(\mathtt{add\_1\_1})}{1 - m \mathrm{unit}(\mathtt{add\_1\_1})}$ | [`bound_sum_1`](bound_sum_1.md) |
@@ -529,6 +624,15 @@ The steps of the maps of Milestone 2 (z = x + y, x - y, a x + y, x a, x c entry 
 | `x - y`, `x - a`, `a - x`, `x -= y`, `x < y`, `x == y` | `Expansion<T, 4>`, `Expansion<T, 4>` | $\lvert z - (x - y)\rvert \le 8\,u^4\,\lvert x - y\rvert$, normalized | [`sub_4_4`](sub_4_4.md) **UNVERIFIED** |
 | `x * y`, `x * a`, `a * x`, `x * y2`, `x *= y` | `Expansion<T, 4>`, `Expansion<T, 4>` | $\lvert z - x y\rvert \le 256\,u^4\,\lvert x y\rvert + 5\,\eta$, normalized | [`mul_4_4`](mul_4_4.md) **UNVERIFIED** |
 | `square(x)` | `Expansion<T, 4>` | $\lvert z - x x\rvert \le 256\,u^4\,\lvert x x\rvert + 3\,\eta$, normalized | [`sqr_4`](sqr_4.md) **UNVERIFIED** |
+| `floor(x), ceil(x), trunc(x), round(x), roundeven(x)` | `Expansion<T, 4>` | the integer below, above, toward zero, nearest with ties away from zero, nearest with ties to even: exactly, as a canonical four-limb number; the limbs up to the first that is not an integer, that limb rounded, the rest zero, renormalized (Hida, Li and Bailey); infinities and NaN as they are | none: written by hand in the header, EXPERIMENTAL, NOT VERIFIED (argued and tested, not proved); uses the one-limb roundings and TwoSum |
+| `min(x, y), max(x, y)` | `Expansion<T, 4>`, `Expansion<T, 4>` | IEEE 754's minimum and maximum: a NaN when either is a NaN, otherwise the smaller (larger) operand as it is, `x` when they are equal; no limb computed | none: written by hand in the header, EXPERIMENTAL, NOT VERIFIED (argued and tested, not proved); the choice is `y < x` (`x < y`), which calls `sub_4_4` |
+| `x <=> y` | `Expansion<T, 4>`, `Expansion<T, 4>` | the order of the values as `std::partial_ordering`: less, greater or equivalent from the sign of the leading limb of `x - y`, as `x < y` reads it; unordered with a NaN; on infinities, the order of `T` on the leading limbs | none: written by hand in the header, EXPERIMENTAL, NOT VERIFIED (argued and tested, not proved); calls `sub_4_4` once |
+| `sign(x)` | `Expansion<T, 4>` | $-1$, $0$ or $+1$ from the leading limb (a normalized number is zero exactly when its leading limb is, and otherwise has its sign); $0$ for NaN | none: written by hand in the header, EXPERIMENTAL, NOT VERIFIED (argued and tested, not proved) |
+| `isfinite(x), isnan(x), isinf(x), signbit(x)` | `Expansion<T, 4>` | whether the leading limb is finite, a NaN, an infinity, negative: tests of its bit pattern, which for a canonical number classify the value (the sign of a zero is not specified) | none: written by hand in the header, EXPERIMENTAL, NOT VERIFIED (argued and tested, not proved) |
+| `ldexp(x, n)` | `Expansion<T, 4>`, `int` | $x 2^n$ for every `n`: each limb scaled and rounded, guarded, then renormalized; within $\eta$, exact when no limb's product falls below the normal range; finite when $\lvert 2^n x\rvert \le \Omega$ | none: written by hand in the header, EXPERIMENTAL, NOT VERIFIED (argued and tested, not proved); uses the one-limb `ldexp` and TwoSum |
+| `half(x)` | `Expansion<T, 4>` | $x / 2$: `ldexp(x, -1)` | none: written by hand in the header, EXPERIMENTAL, NOT VERIFIED (argued and tested, not proved); uses the one-limb `ldexp` and TwoSum |
+| `to_down(x), to_up(x)` | `Expansion<T, 4>` | the largest (smallest) `T` not above (below) `x`: that of the leading pair $(x_0, x_1)$ | none: written by hand in the header, EXPERIMENTAL, NOT VERIFIED (argued and tested, not proved); the two-limb `to_down` and `to_up` on $(x_0, x_1)$ |
+| `std::numeric_limits<Expansion<T, 4>>` | none | the constants of `Expansion<T, 4>`, derived in the header from the definition of a normalized four-limb number (`digits` $= 4p$, `max()`, `epsilon()` $= 2u^4$, ...); `round_error()` rests on a bound that is tested, not proved | none |
 
 ## Ball vectors: N centers and one radius
 

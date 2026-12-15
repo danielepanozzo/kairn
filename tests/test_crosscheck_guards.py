@@ -297,6 +297,11 @@ class ExtendedGuards(unittest.TestCase):
         for kernel in ("make_2_limbs", "ball_make_2", "radd", "neg_2"):
             s = pipeline(kernel, "fp:3:-3:0", "--exhaustive")
             self.passes(s, kernel, "fp:3:-3:0", "--exhaustive")
+        # The exact operations of one limb round to nearest a value that is always a number of the
+        # format: no run sees an inexact case, and the guards do not ask for one (identity_value).
+        for kernel in ("floor_1", "round_away_1", "min_1_1"):
+            s = pipeline(kernel, "fp:3:-5:3", "--exhaustive")
+            self.passes(s, kernel, "fp:3:-5:3", "--exhaustive")
 
     # extends: a finite result, an overflow, a non-finite operand, and F3 put to the test.
     def test_extends_without_an_overflow(self):
@@ -725,6 +730,22 @@ class FoldGuards(unittest.TestCase):
         self.fails(s, "dot_2", "fp:5:-12:5", *self.args, reason="below 1/16: a bound far too loose")
         s = edited(self.sum, 0, lambda e: e.update(max_ratio=["1", "3"]))
         self.fails(s, "sum_1", "fp:4:-6:1", *self.args, reason="below 1/2")
+
+    def test_a_sum_of_magnitudes(self):
+        # sum_abs_1_entry and sum_abs_2_entry, whose values |x_i| do not cancel: they pass without
+        # a case of heavy cancellation, and the other guards still hold of them.
+        for fold, fmt in (("sum_abs_1_entry", "fp:4:-6:1"), ("sum_abs_2_entry", "fp:4:-10:5")):
+            s = pipeline(fold, fmt, *self.args)
+            e = s["keys"][0]["stats"]["entries"]
+            self.assertFalse(any(x["counts"].get("heavy cancellation: |sum| <= u * sum of magnitudes")
+                                 for x in e))
+            self.passes(s, fold, fmt, *self.args)
+            s = edited(s, len(e) - 2, lambda x: x["counts"].pop("length 9", None))
+            self.fails(s, fold, fmt, *self.args, reason="saw no judged array of length 9")
+        import crosscheck_guards as CG
+        for value, expected in (("abs(x)", True), (" abs( x ) ", True), ("abs(x)+abs(y)", False),
+                                ("x*abs(y)", False), ("x", False), (None, False)):
+            self.assertEqual(CG.magnitudes({"value": value}), expected, value)
 
     def test_a_ratio_beyond_the_floats(self):
         # As StageBGuards.test_a_ratio_beyond_the_floats, for a fold: the ratio is printed.

@@ -1,0 +1,26 @@
+# The mignitude of an interval with one-limb bounds (IEEE 1788, mig): the least magnitude of a
+# member, xl when xl > 0, -xu when xu < 0, 0 otherwise; a NaN for the empty set. Exact.
+kernel:        interval_mignitude_1
+input:         stored xl
+input:         stored xu
+output:        m
+requires:      interval xl xu
+ensures:       interval_number m mignitude x=xl,xu tight=exact
+min_precision: 1
+source:        the bounds compared with zero and selected (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Select.v interval_mignitude_1_correct
+entry:         yes
+cone_exempt:   the number is selected after explicit tests, and the empty set gives the sum of its two bounds, +inf and -inf, a NaN; interval_number states what comes out
+
+p  = lt(0, xl)
+n  = lt(xu, 0)
+w  = neg(xu)
+q  = select(n, w, 0)
+s  = select(p, xl, q)
+e  = add(xl, xu)
+ne = lt(xl, const inf)
+m  = select(ne, s, e)

@@ -75,6 +75,10 @@ KNOWN = {
                          "smallest_radius", "finite_when"},
     "interval_of_ball": {"kind", "lower", "upper", "set", "balls", "tight", "bounded_when"},
     "splits": {"kind", "parts", "from"},
+    # Stage S1 (architecture.md, "Claims of the interval kernels of stage S1"): a number of an
+    # interval (width, magnitude, mignitude), and the cancellative subtraction of IEEE 1788.
+    "interval_number": {"kind", "of", "function", "intervals", "tight"},
+    "interval_cancel": {"kind", "lower", "upper", "intervals", "tight"},
 }
 ADDED_FIELDS = {"bound": {"zero_factor"}, "rounded": {"zero_factor"},
                 "makes_ball": {"midpoint_when", "rel", "abs", "smallest_radius"}}
@@ -166,6 +170,27 @@ SET_TOUCH = "nonempty operands, touching (one common point)"
 SET_OVERLAP = "nonempty operands, overlapping"
 ZF_ZERO = "zero_factor: a zero operand"
 ZF_ZERO_INF = "zero_factor: a zero against an infinite operand"
+# Stage S1: interval_number and interval_cancel.
+NUM_EMPTY = "X: empty"
+NUM_UNBOUNDED = "X: nonempty, unbounded"
+NUM_BOUNDED = "X: bounded"
+NUM_ZERO = "value zero"
+NUM_EXACT = "output the value exactly"
+NUM_AT = "output at the directed rounding"
+NUM_REPRESENTABLE = "value a number of the format"
+NUM_INEXACT = "value not a number of the format"
+NUM_OVER = "value beyond Omega"
+NUM_WITHIN = "outward: value within 2^(emax+E), the distance claimed"
+NUM_BEYOND = "outward: value beyond 2^(emax+E), the side only"
+NUM_RATIO = "outward: (output - value) / (rel*value + abs)"
+CAN_CASE = "X %s, Y %s"
+CAN_CASES = tuple(CAN_CASE % (a, b) for a in ("empty", "unbounded", "bounded")
+                  for b in ("empty", "unbounded", "bounded"))
+CAN_HOLDS = "bounded operands, xl - yl <= xu - yu: the inner difference"
+CAN_FAILS = "bounded operands, xl - yl > xu - yu: the whole line"
+CAN_BAND_HOLDS = "bounded operands, xl - yl <= xu - yu within 4 ulps of each other"
+CAN_BAND_FAILS = "bounded operands, xl - yl > xu - yu within 4 ulps of each other"
+CAN_OVER = "inner difference: a bound beyond Omega"
 GROUP_NONFINITE = "the leading limb of its output is not finite: nothing claimed"
 GROUP_TAIL = "a lower limb of its output is not finite: nothing claimed"
 
@@ -551,11 +576,14 @@ def _ball_names(kernel, raw, where):
     return out
 
 
-def _set_over(text, names, where, square=False):
+def _set_over(text, names, where, square=False, functions=False):
     """The tree of a set over the given names, each exactly once, without abs (the range is then
     that of interval arithmetic, exactly). With square (the two-limb round-up interval, upward2.py),
     the set may also be X*X, the square of the one name X: its range is that of t^2 over X
-    (range_eval)."""
+    (range_eval). With functions (the default intervals, stage S1: architecture.md, "Claims of the
+    interval kernels of stage S1"), the set may also be X*X, or a function of names that is the
+    whole set: F(X) for F abs or a rounding to an integer (expr.INTEGERS), min(X, Y) or max(X, Y)
+    of the two names, each once."""
     if not isinstance(text, str):
         raise _error("%s: set must be an expression" % where)
     try:
@@ -566,11 +594,17 @@ def _set_over(text, names, where, square=False):
     for n in nm:
         if n not in names:
             raise _error("%s: set names %r, which is not one of %s" % (where, n, ", ".join(names)))
-    if square and len(names) == 1 and tree == ("*", ("name", names[0]), ("name", names[0])):
+    if (square or functions) and len(names) == 1 and tree == ("*", ("name", names[0]), ("name", names[0])):
         return tree
     for n in names:
         if nm.count(n) != 1:
             raise _error("%s: %s must occur exactly once in set" % (where, n))
+    if functions and any(X.uses(tree, f) for f in X.FUNCTIONS):
+        if not ((tree[0] in ("abs",) + X.INTEGERS and tree[1][0] == "name")
+                or (tree[0] in X.EXTREMES and tree[1][0] == "name" and tree[2][0] == "name")):
+            raise _error("%s: a function of a set applies to names and is the whole set: F(X) for "
+                         "F abs, %s, or min(X, Y), max(X, Y)" % (where, ", ".join(X.INTEGERS)))
+        return tree
     if X.uses(tree, "abs"):
         raise _error("%s: abs() is not allowed in set" % where)
     return tree
@@ -727,8 +761,15 @@ def _read_encloses_interval(e, kernel, raw, where):
         from . import upward as UP
         e.numbers = UP.read_numbers(kernel, raw["numbers"], e.intervals, where)
     e.set_text = str(raw["set"]).strip()
+    # The default intervals (no stored pair, no number) take the functions of stage S1.
+    default = (e.nlower is None and not e.numbers
+               and not any(isinstance(p, Stored) for p in e.intervals.values()))
+    # Stage S1: and so do the states of one limb of the round-up interval, without numbers.
+    default = default or (isinstance(e.nlower, str) and not e.numbers)
+    # Stage S1: and the states of two and four limbs, without numbers (abs, min, max).
+    default = default or (isinstance(e.nlower, list) and not e.numbers)
     e.set_tree = _set_over(raw["set"], list(e.intervals) + e.numbers, where,
-                           square=isinstance(e.nlower, list))
+                           square=isinstance(e.nlower, list), functions=default)
     t = raw["tight"]
     if not isinstance(t, dict) or t.get("kind") not in TIGHT_KINDS:
         raise _error("%s: tight must have a kind exact, rounded, outward or none" % where)
@@ -1065,10 +1106,83 @@ def read_zero_factor(e, kernel, raw, where):
     e.label += ", a zero factor gives zero"
 
 
+NUMBER_FUNCTIONS = ("width", "magnitude", "mignitude")
+
+
+def _default_intervals(kernel, raw, where, count):
+    """The intervals of an entry of stage S1: `count` default intervals (interval() requirements,
+    no stored pair of the round-up interval)."""
+    ivs = _interval_names(kernel, raw, where, count=count)
+    for n, pair in ivs.items():
+        if not type(pair) is tuple:
+            raise _error("%s: interval %s must be a default interval {lower, upper}" % (where, n))
+    return ivs
+
+
+def _read_interval_number(e, kernel, raw, where):
+    """interval_number (stage S1): of a one- or two-limb output (two with tight exact), the width,
+    magnitude or mignitude of one default interval; tight exact, rounded (one limb: up, and down
+    for the mignitude) or outward with rel, abs and finite (one limb, bounds of two limbs, the
+    width or the magnitude)."""
+    _require(raw, ("of", "function", "intervals", "tight"), where)
+    e.of = kernel.resolve_outputs(raw["of"], where)
+    if len(e.of) != 1 or e.of[0] in kernel.masks or kernel.limbs_of(e.of[0]) not in (1, 2):
+        raise _error("%s: 'of' must name one output of one limb or two" % where)
+    e.out_limbs = kernel.limbs_of(e.of[0])
+    e.function = raw["function"]
+    if e.function not in NUMBER_FUNCTIONS:
+        raise _error("%s: function must be one of %s, got %r" % (where, ", ".join(NUMBER_FUNCTIONS),
+                                                                 e.function))
+    e.intervals = _default_intervals(kernel, raw, where, 1)
+    (pair,) = e.intervals.values()
+    t = raw["tight"]
+    if not isinstance(t, dict) or t.get("kind") not in ("exact", "rounded", "outward"):
+        raise _error("%s: tight must have a kind exact, rounded or outward" % where)
+    e.tight = t["kind"]
+    e.finite = None
+    if e.tight in ("exact", "rounded"):
+        if set(t) != {"kind"}:
+            raise _error("%s: tight %s has no other field" % (where, e.tight))
+        if e.tight == "rounded" and e.out_limbs != 1:
+            raise _error("%s: tight rounded is about an output of one limb" % where)
+    else:
+        if set(t) != {"kind", "rel", "abs", "finite"}:
+            raise _error("%s: tight outward has rel, abs and finite, and nothing else" % where)
+        f = t["finite"]
+        if type(f) is not int or f > 0:
+            raise _error("%s: tight: finite must be an integer at most 0, got %r" % (where, f))
+        e.finite = f
+        if e.out_limbs != 1 or kernel.limbs_of(pair[0]) != 2:
+            raise _error("%s: tight outward is about an output of one limb and bounds of two" % where)
+        if e.function == "mignitude":
+            raise _error("%s: tight outward is a bound above: of the width or the magnitude" % where)
+        _const_field(e, t, "rel", where)
+        _const_field(e, t, "abs", where)
+
+
+def _read_interval_cancel(e, kernel, raw, where):
+    """interval_cancel (stage S1): one-limb bounds of the result, two default intervals of one-limb
+    bounds (the minuend, then the subtrahend), tight rounded."""
+    if "nlower" in raw:
+        raise _error("%s: the outputs are lower and upper" % where)
+    _require(raw, ("lower", "upper", "intervals", "tight"), where)
+    lo_l, hi_l = _bound_outputs(e, kernel, raw, where)
+    if e.lower == e.upper or lo_l != 1 or hi_l != 1:
+        raise _error("%s: lower and upper must be two outputs of one limb each" % where)
+    e.intervals = _default_intervals(kernel, raw, where, 2)
+    for lo, _hi in e.intervals.values():
+        if kernel.limbs_of(lo) != 1:
+            raise _error("%s: the bounds of the operands have one limb each" % where)
+    if raw["tight"] != {"kind": "rounded"}:
+        raise _error("%s: tight must be {\"kind\": \"rounded\"}" % where)
+    e.of = _outs_of(e)
+
+
 READERS = {"outward": _read_outward, "makes_interval": _read_makes_interval,
            "encloses_interval": _read_encloses_interval, "set_bound": _read_set_bound,
            "interval_set": _read_interval_set, "ball_of_interval": _read_ball_of_interval,
-           "interval_of_ball": _read_interval_of_ball, "splits": _read_splits}
+           "interval_of_ball": _read_interval_of_ball, "splits": _read_splits,
+           "interval_number": _read_interval_number, "interval_cancel": _read_interval_cancel}
 
 
 def _iv_text(names):
@@ -1154,6 +1268,16 @@ def label(e):
             ", steps %d" % e.steps if e.steps else "")
     if k == "splits":
         return "splits [%s, %s], [%s, %s] of [%s, %s]" % (e.parts[0] + e.parts[1] + e.from_pair)
+    if k == "interval_number":
+        s = "interval_number(%s) %s of %s, tight %s" % (e.of[0], e.function, _iv_text(e.intervals),
+                                                        e.tight)
+        if e.tight == "outward":
+            s += ", rel %s, abs %s, the distance where the value is at most 2^(emax%s)" % (
+                e.consts["rel"][1], e.consts["abs"][1], "%+d" % e.finite if e.finite else "")
+        return s
+    if k == "interval_cancel":
+        return "interval_cancel(%s, %s) the inner difference of %s, tight rounded" % (
+            e.lower, e.upper, _iv_text(e.intervals))
     raise _error("no label for %s" % k)
 
 
@@ -1353,8 +1477,27 @@ def range_eval(tree, env):
     if k == "neg":
         lo, hi, s = range_eval(tree[1], env)
         return XT.x_neg(hi), XT.x_neg(lo), s
+    if k == "abs":
+        # Stage S1: [mig, mag], the least magnitude 0 when the set contains 0.
+        lo, hi, s = range_eval(tree[1], env)
+        mags = [XT.x_abs(v) for v in (lo, hi)]
+        mag = max(mags, key=_key)
+        mig = 0 if XT.x_cmp(lo, 0, 0, 0) <= 0 <= XT.x_cmp(hi, 0, 0, 0) else min(mags, key=_key)
+        return mig, mag, s
+    if k in X.INTEGERS:
+        # Stage S1: a rounding to an integer is nondecreasing, so the range is that of the bounds
+        # rounded; an infinity stays.
+        lo, hi, s = range_eval(tree[1], env)
+        return tuple(X.rounded_integer(k, v, -s) if type(v) is int else v for v in (lo, hi)) + (s,)
     a = range_eval(tree[1], env)
     b = range_eval(tree[2], env)
+    if k in X.EXTREMES:
+        # Stage S1: of independent operands, the minimum (maximum) of the lower bounds and of the
+        # upper bounds.
+        s = min(a[2], b[2])
+        pick = min if k == "min" else max
+        return tuple(pick(_align(a[j], a[2], s), _align(b[j], b[2], s), key=_key)
+                     for j in (0, 1)) + (s,)
     if k == "*":
         ps = [_xmul0(p, q) for p in a[:2] for q in b[:2]]
         if NAN in ps:
@@ -1501,6 +1644,12 @@ def plan_entry(pl, e, claims):
             c.update(mid_consts=True, smallest=e.smallest_radius)
     elif k in ("bound", "rounded"):
         c["factors"] = [sl[n][0] for n in e.factors]
+    elif k == "interval_number":
+        (pair,) = e.intervals.values()
+        c.update(out=os_[e.of[0]], iv=_pair_sl(sl, pair), function=e.function, tight=e.tight,
+                 finite=e.finite)
+    elif k == "interval_cancel":
+        c.update(_out_plan(e, os_), ivs=[_pair_sl(sl, pair) for pair in e.intervals.values()])
     return c
 
 
@@ -1749,6 +1898,8 @@ def _judge_rounded_side(fmt, es, name, zv, v, s, steps, exact_needed, down):
 def _product_large(c, fmt, x, ivs):
     """Each product of a finite bound of x and a finite bound of y is zero or at least
     2^(2p-1) eta in magnitude (fixed values at scale 2 qmin)."""
+    if len(ivs) == 1:
+        ivs = ivs * 2             # X*X (stage S1): the products of the bounds of X
     (xa, xb), (ya, yb) = ivs
     thr = c["pl_thr"]
     xs = [v for v in (bound_value(fmt, x[xa[0]:xa[1]]), bound_value(fmt, x[xb[0]:xb[1]]))
@@ -2636,11 +2787,161 @@ def k_rounded_zf(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
     return out if done else XT.k_rounded(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus)
 
 
+def number_value(function, L, U):
+    """The width, the magnitude or the mignitude of a nonempty interval [L, U] (bounds at one
+    scale, or infinite): U - L, max(|L|, |U|), and 0 when the interval contains 0, else
+    min(|L|, |U|); +inf where it is unbounded."""
+    if function == "width":
+        return U - L if type(L) is int and type(U) is int else INF
+    mags = [XT.x_abs(v) for v in (L, U)]
+    if function == "magnitude":
+        return max(mags, key=_key)
+    if XT.x_cmp(L, 0, 0, 0) <= 0 <= XT.x_cmp(U, 0, 0, 0):
+        return 0
+    return min(mags, key=_key)
+
+
+def _at_most_ru(fmt, w, t, q):
+    """Whether the number w of the format (an integer at scale q) is at most RU(t), the rounding
+    up of the real t >= 0 (a Fraction, in units of 2^q) with the exponent range unbounded above:
+    w <= t, or no number of the format lies in [t, w), that is the number below w is below t."""
+    if w <= t:
+        return True
+    below = w - F.gap_below(fmt, w) if w > 0 else w - 1
+    return below < t
+
+
+def k_interval_number(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
+    """interval_number (stage S1: architecture.md, "Claims of the interval kernels of stage S1"):
+    a NaN for the empty set; otherwise of the exact value v (the width, the magnitude, the
+    mignitude): with exact the output is v (two limbs: canonical, their exact sum); with rounded
+    its directed rounding with overflow (up, and down for the mignitude); with outward at least v,
+    and where v is a real at most 2^(emax + E) finite and at most RU(v + rel v + abs)."""
+    fmt = pl.fmt
+    q = fmt.qmin
+    es.applicable += 1
+    out = []
+    fail = XT._failer(es, out)
+    xs = _state_of(fmt, x, c["iv"])
+    lo, hi = c["out"]
+    w = z[lo:hi]
+    if xs[0] == "empty":
+        es.count(NUM_EMPTY)
+        if w[0] != NAN:
+            fail("empty", "the interval is empty and the output's leading limb %s is not a NaN"
+                 % F.fixed_hex(fmt, w[0]))
+        return out
+    es.count(NUM_BOUNDED if bounded(xs) else NUM_UNBOUNDED)
+    v = number_value(c["function"], xs[1], xs[2])
+    if v == 0:
+        es.count(NUM_ZERO)
+    if type(v) is int:
+        if D.overflow_class(fmt, v, q):
+            es.count(NUM_OVER)
+        elif D.round_overflow(fmt, v, q, "down") == D.round_overflow(fmt, v, q, "up"):
+            es.count(NUM_REPRESENTABLE)
+        else:
+            es.count(NUM_INEXACT)
+    tight = c["tight"]
+    if tight == "exact":
+        if len(w) == 2 and not XT.canonical(fmt, w):
+            fail("canonical", "the output of two limbs is not canonical")
+            return out
+        got = bound_value(fmt, w)
+        if got != v:
+            fail("exact", "the output is %s, not the %s %s" % (
+                _hexv(fmt, got, q), c["function"], _hexv(fmt, v, q)))
+        else:
+            es.count(NUM_EXACT)
+        return out
+    got = w[0]
+    if tight == "rounded":
+        down = c["function"] == "mignitude"
+        want = D.round_overflow(fmt, v, q, "down" if down else "up") if type(v) is int else v
+        if got != want:
+            fail("rounded", "the output is %s, not the %s %s rounded %s (%s)" % (
+                F.fixed_hex(fmt, got), c["function"], _hexv(fmt, v, q), "down" if down else "up",
+                F.fixed_hex(fmt, want)))
+        else:
+            es.count(NUM_AT)
+        return out
+    if got == NAN:
+        fail("NaN", "a nonempty interval gives a NaN")
+        return out
+    if XT.x_cmp(v, q, got, q) > 0:
+        fail("side", "the output %s is below the %s %s" % (F.fixed_hex(fmt, got), c["function"],
+                                                           _hexv(fmt, v, q)))
+    limit_s = fmt.qmax + fmt.p + c["finite"]
+    if type(v) is not int or (v << max(q - limit_s, 0)) > (1 << max(limit_s - q, 0)):
+        es.count(NUM_BEYOND)
+        return out
+    es.count(NUM_WITHIN)
+    if type(got) is not int:
+        fail("finite", "the %s %s is within 2^(emax%+d) and the output is %s" % (
+            c["function"], _hexv(fmt, v, q), c["finite"], got))
+        return out
+    rel, ab = c["consts"]["rel"], c["consts"]["abs"]
+    t = v + rel * v + ab * (Fraction(1 << -q) if q < 0 else Fraction(1, 1 << q))
+    _ok, r = ratio_le(got - v, v, rel, ab, q)
+    es.track_max(NUM_RATIO, r, line)
+    if not _at_most_ru(fmt, got, t, q):
+        fail("outward", "the output %s is above RU(v + rel*v + abs) for v = %s" % (
+            F.fixed_hex(fmt, got), _hexv(fmt, v, q)))
+    return out
+
+
+def k_interval_cancel(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
+    """interval_cancel (stage S1: architecture.md, "Claims of the interval kernels of stage S1"),
+    IEEE 1788's cancelMinus: the empty set when X is empty and Y is empty or bounded; for bounded
+    nonempty X and Y with xl - yl <= xu - yu (exactly), [RD(xl - yl), RU(xu - yu)] with overflow;
+    the whole line in every other case."""
+    fmt = pl.fmt
+    q = fmt.qmin
+    es.applicable += 1
+    out = []
+    fail = XT._failer(es, out)
+    a, b = (_state_of(fmt, x, pair) for pair in c["ivs"])
+
+    def cls(st_):
+        return "empty" if st_[0] == "empty" else "bounded" if bounded(st_) else "unbounded"
+    es.count(CAN_CASE % (cls(a), cls(b)))
+    zs = _out_state(fmt, z, c)
+    if zs is None:
+        fail("canonical", "the result is not a canonical interval")
+        return out
+    es.count(RES_EMPTY if zs[0] == "empty" else RES_BOUNDED if bounded(zs) else RES_UNBOUNDED)
+    whole = ("nonempty", NINF, INF)
+    if a[0] == "empty":
+        want = ("empty", INF, NINF) if b[0] == "empty" or bounded(b) else whole
+    elif not (bounded(a) and bounded(b)):
+        want = whole
+    else:
+        lo, hi = a[1] - b[1], a[2] - b[2]
+        g = F.ulp(fmt, min(max(abs(lo), abs(hi), 1), fmt.omega))
+        near = abs(lo - hi) <= 4 * g
+        if lo <= hi:
+            es.count(CAN_HOLDS)
+            if near:
+                es.count(CAN_BAND_HOLDS)
+            want = ("nonempty", D.round_overflow(fmt, lo, q, "down"), D.round_overflow(fmt, hi, q, "up"))
+            if D.overflow_class(fmt, lo, q) or D.overflow_class(fmt, hi, q):
+                es.count(CAN_OVER)
+        else:
+            es.count(CAN_FAILS)
+            if near:
+                es.count(CAN_BAND_FAILS)
+            want = whole
+    if zs != want:
+        fail("cancel", "the result is %s, not %s" % (_iv_show(fmt, zs), _iv_show(fmt, want)))
+    return out
+
+
 EXT_KINDS = {"outward": k_outward, "encloses_interval": k_encloses_interval,
              "makes_interval": k_makes_interval, "set_bound": k_set_bound,
              "interval_of_ball": k_interval_of_ball, "interval_set": k_interval_set,
              "ball_of_interval": k_ball_of_interval, "splits": k_splits,
-             "makes_ball_iv": k_makes_ball_iv, "bound_zf": k_bound_zf, "rounded_zf": k_rounded_zf}
+             "makes_ball_iv": k_makes_ball_iv, "bound_zf": k_bound_zf, "rounded_zf": k_rounded_zf,
+             "interval_number": k_interval_number, "interval_cancel": k_interval_cancel}
 FINITE_KINDS = {"outward": finite_outward}
 
 

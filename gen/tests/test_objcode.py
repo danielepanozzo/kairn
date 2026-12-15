@@ -89,6 +89,10 @@ class Counts(unittest.TestCase):
             # inline form and in packed code, in the fix-up function's own in the other form.
             'mul_2_2_full': [('scalar', 6, 5, 1, 0), ('scalar_call', 6, 6, 1, 0), ('packed', 6, 5, 1, 0)],
             'mul_2_1_full': [('scalar', 4, 3, 1, 0), ('scalar_call', 4, 4, 1, 0), ('packed', 4, 3, 1, 0)],
+            # S1: the square of two limbs, one FMA fewer than mul_2_2 (the cross products one FMA),
+            # and its full kernel, whose fix-up recomputes prod(x0, x0) as mul_2_2_full's does.
+            'sqr_2': [('scalar', 4, 4, 0, 0), ('scalar_call', 4, 4, 0, 0), ('packed', 4, 4, 0, 0)],
+            'sqr_2_full': [('scalar', 5, 4, 1, 0), ('scalar_call', 5, 5, 1, 0), ('packed', 5, 4, 1, 0)],
             # constexpr by the rule of the product: each of its three prods has a plain product in
             # the arm that only constant evaluation takes, in the scalar forms.
             'mul_pow2_2_full': [('scalar', 3, 2, 1, 3), ('scalar_call', 3, 3, 1, 3), ('packed', 3, 2, 1, 0)],
@@ -127,7 +131,10 @@ class Counts(unittest.TestCase):
             if len(set(rows.values())) > 1:
                 differ.add(name)
         product_rule = {n for n, k in self.ks.items() if cpp.product_rule(k, self.ks)}
-        self.assertEqual(product_rule, {'rmul', 'mul_1_1', 'split', 'two_prod_dekker', 'mul_pow2_2', 'mul_pow2_2_full',
+        # Stage S1: the roundings of an interval ties away from zero, through round_away_1 and round_away_2.
+        s1 = {'interval_round_away_1', 'interval_round_away_2'}
+        self.assertLessEqual(s1, product_rule)
+        self.assertEqual(product_rule - s1, {'rmul', 'mul_1_1', 'split', 'two_prod_dekker', 'mul_pow2_2', 'mul_pow2_2_full',
                                         'ball_mul_pow2_1', 'ball_mul_pow2_2', 'ball_mul_pow2_1_full',
                                         'ball_mul_pow2_2_full', 'bound_sum_1', 'bound_sum_2', 'bound_dot_1',
                                         'bound_dot_2', 'scale_step_1', 'mul_pow2_step_1', 'mul_pow2_step_2',
@@ -138,11 +145,14 @@ class Counts(unittest.TestCase):
                                         # the ball from an interval of one limb, the split of an
                                         # interval of two limbs
                                         'ball_hull_1', 'ball_intersection_1', 'ball_from_interval_1',
-                                        'interval_split_2'})
+                                        'interval_split_2',
+                                        # the roundings ties away from zero: the step 2e, exact
+                                        'round_away_1', 'round_away_2'})
         # two_prod_entry has two_prod's branch of constant evaluation (rule R3, the factors of a fused
         # operation).
+        # S1: sqr_2_full, whose fix-up recomputes the core's product as mul_2_2_full's does.
         self.assertEqual(differ, {'mul_2_1_full', 'mul_2_2_full', 'mul_pow2_2_full', 'mul_ext_2_2', 'two_prod',
-                                  'two_prod_entry'} |
+                                  'two_prod_entry', 'sqr_2_full'} |
                          product_rule)
         for name in product_rule:
             prods = sum(1 for p in ir.prims(self.ks[name], self.ks) if p.op == 'prod')

@@ -1,0 +1,29 @@
+# The square of an interval of the round-up interval, IEEE 1788 sqr (docs/developer/design/upward.md,
+# "The exact operations of stage S1"): the image {t^2 : t in X} = [mig^2, mag^2], each bound rounded
+# outward: the lanes of abs(X), (mag, -mig), times (mag, mig) rounded upward give (RU(mag^2),
+# RU(-mig^2)), the stored pair of [RD(mig^2), RU(mag^2)]; never 0 times an infinity (mig is finite).
+# The empty set stays empty. Requires the rounding mode upward set by kairn::upward::Scope and the
+# options of docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_sqr_1
+rounding:      upward
+input:         pair stored x = xu xn
+output:        pair z = zu zn
+requires:      upward xu xn
+ensures:       encloses_interval zu zn x*x x=xu,xn tight=rounded bounded_when=abs_le(x*x,omega) bounded_exactly
+min_precision: 1
+source:        the lanes of the absolute value (upward_abs_1) times themselves with one sign changed, rounded upward (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardExtremes.v upward_sqr_1_correct
+entry:         yes
+cone_exempt:   the factors are selected among the lanes of the operand and 0, and a lane that is not finite is part of a state (an unbounded interval, or with the other lane the empty set); encloses_interval states what comes out
+
+cu = lt(xu, xn)                | cn = lt(xn, xu)                # x against swap(x)
+gu = select(cu, xn, xu)        | gn = select(cn, xn, xu)        # (max(u, n), min(n, u))
+qu = lt(const inf, gu)         | qn = lt(0, gn)
+au = select(qu, const inf, gu) | an = select(qn, 0, gn)         # abs(x): (mag, -mig)
+bu = copy(au)                  | bn = neg(an)                   # (mag, mig)
+zu = mul_ru(bu, au)            | zn = mul_ru(bn, an)            # (mag * mag, mig * -mig) rounded upward

@@ -2,6 +2,104 @@
   "schema": 1,
   "kernels": [
     {
+      "name": "upward_abs_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "abs(x)",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "abs(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Order.v",
+        "name": "upward_abs_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared lexicographically, the greater and the lesser of the two selected, and the lesser raised to 0 (the listing of the round-up interval, upward_abs_1, on pairs of limbs)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "upward_add_2",
       "domain": "extended",
       "ieee_only": true,
@@ -332,6 +430,80 @@
       }
     },
     {
+      "name": "upward_common_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "common",
+          "args": [
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Order.v",
+        "name": "upward_common_2_correct"
+      },
+      "source": {
+        "cite": "the heads compared with +inf (the listing of the round-up interval, upward_common_1, on the heads)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "upward_empty_2",
       "domain": "extended",
       "ieee_only": true,
@@ -539,6 +711,256 @@
       },
       "source": {
         "cite": "the constructor R0 of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_max_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "yuh",
+          "limbs": 1
+        },
+        {
+          "name": "ynh",
+          "limbs": 1
+        },
+        {
+          "name": "yul",
+          "limbs": 1
+        },
+        {
+          "name": "ynl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)",
+        "upward(yuh, yul, ynh, ynl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "max(x,y)",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yuh",
+                "yul"
+              ],
+              "nlower": [
+                "ynh",
+                "ynl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "max(x,y)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Order.v",
+        "name": "upward_max_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared lexicographically, the lower bounds through their negations, the bounds selected whole, and a test of emptiness (the listing of the round-up interval, upward_max_1, on pairs of limbs)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_min_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "yuh",
+          "limbs": 1
+        },
+        {
+          "name": "ynh",
+          "limbs": 1
+        },
+        {
+          "name": "yul",
+          "limbs": 1
+        },
+        {
+          "name": "ynl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zuh",
+          "limbs": 1
+        },
+        {
+          "name": "znh",
+          "limbs": 1
+        },
+        {
+          "name": "zul",
+          "limbs": 1
+        },
+        {
+          "name": "znl",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)",
+        "upward(yuh, yul, ynh, ynl)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zuh",
+            "zul"
+          ],
+          "nlower": [
+            "znh",
+            "znl"
+          ],
+          "set": "min(x,y)",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yuh",
+                "yul"
+              ],
+              "nlower": [
+                "ynh",
+                "ynl"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "min(x,y)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Order.v",
+        "name": "upward_min_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared lexicographically, the lower bounds through their negations, the bounds selected whole, and a test of emptiness (the listing of the round-up interval, upward_min_1, on pairs of limbs)",
         "license": "algorithm and proof: MIT"
       },
       "flops": 0,
@@ -1366,6 +1788,210 @@
         "license": "algorithm: MIT"
       },
       "flops": 41,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_rel_less_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "yuh",
+          "limbs": 1
+        },
+        {
+          "name": "ynh",
+          "limbs": 1
+        },
+        {
+          "name": "yul",
+          "limbs": 1
+        },
+        {
+          "name": "ynl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)",
+        "upward(yuh, yul, ynh, ynl)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yuh",
+                "yul"
+              ],
+              "nlower": [
+                "ynh",
+                "ynl"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Order.v",
+        "name": "upward_rel_less_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared lexicographically, lane by lane, and tests of emptiness (the listing of the round-up interval, upward_rel_less_1, on pairs of limbs)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_rel_strict_less_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xuh",
+          "limbs": 1
+        },
+        {
+          "name": "xnh",
+          "limbs": 1
+        },
+        {
+          "name": "xul",
+          "limbs": 1
+        },
+        {
+          "name": "xnl",
+          "limbs": 1
+        },
+        {
+          "name": "yuh",
+          "limbs": 1
+        },
+        {
+          "name": "ynh",
+          "limbs": 1
+        },
+        {
+          "name": "yul",
+          "limbs": 1
+        },
+        {
+          "name": "ynl",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xuh, xul, xnh, xnl)",
+        "upward(yuh, yul, ynh, ynl)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "strict_less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xuh",
+                "xul"
+              ],
+              "nlower": [
+                "xnh",
+                "xnl"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yuh",
+                "yul"
+              ],
+              "nlower": [
+                "ynh",
+                "ynl"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward2Order.v",
+        "name": "upward_rel_strict_less_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared lexicographically, lane by lane, tests of the infinite bounds and of emptiness (the listing of the round-up interval, upward_rel_strict_less_1, on pairs of limbs)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
       "instances": {
         "binary64": [],
         "binary32": []

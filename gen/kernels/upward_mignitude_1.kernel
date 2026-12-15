@@ -1,0 +1,27 @@
+# The mignitude of an interval of the round-up interval, IEEE 1788 mig (docs/developer/design/
+# upward.md, "The exact operations of stage S1"): inf{|t| : t in X} = max(a, -b, 0) =
+# max(-min(u, n), 0), a NaN for the empty set. Exact, in every rounding mode. Requires the rounding
+# mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang
+# -frounding-math, MSVC /fp:strict).
+kernel:        upward_mignitude_1
+rounding:      upward
+input:         pair stored x = xu xn
+output:        m
+requires:      upward xu xn
+ensures:       interval_number m mignitude x=xu,xn tight=exact
+min_precision: 1
+source:        the lesser of the two lanes, its sign changed, and 0 where that is negative (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardExtremes.v upward_mignitude_1_correct
+entry:         yes
+cone_exempt:   the result is selected among a lane with its sign changed and 0, a NaN only for the empty set; interval_number states what comes out for every canonical state
+
+c  = lt(xu, xn)
+s  = select(c, xu, xn)                                          # min(u, n); a NaN for the empty set
+ns = neg(s)                                                     # max(-b, a)
+p  = lt(ns, 0)
+m  = select(p, 0, ns)                                           # max(a, -b, 0)

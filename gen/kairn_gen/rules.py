@@ -68,8 +68,12 @@ REQUIRES = {'normalized': 1, 'abs_ge': 2, 'power_of_two': 1, 'nonneg': 1, 'canon
 REQUIRES_FINITE = ('normalized', 'abs_ge', 'power_of_two', 'nonneg', 'count')
 REQUIRES_EXTENDED = ('canonical', 'ball', 'power_of_two', 'nonneg', 'interval', 'not_nan')
 # Requirements about the format rather than an input (milestone2.md, "Additions to the claims"):
-# format half, the format contains 1/2.
-FORMAT_REQUIRES = ('half',)
+# format half, the format contains 1/2, in the finite domain; format wide, 2 prec < emax (the
+# numbers below half the gap at the largest finite number that are at least a quarter of it are
+# integers), in the extended domain (the integer roundings of two limbs: architecture.md, "Claims
+# of the exact operations").
+FORMAT_REQUIRES = ('half', 'wide')
+FORMAT_REQUIRES_EXTENDED = ('wide',)
 # The expressions of the claims of Milestone 2 that name inputs and constants of the format: an
 # upper entry's own value, the operands of holds. Those of up(EXPR), with names.
 CONSTANT_TREES = {'int', 'name', 'add', 'sub', 'mul', 'div', 'neg', 'pow', 'call'}
@@ -80,6 +84,11 @@ SIDES = {'neighbor': ('up', 'down'), 'bound': ('below', 'above')}
 # The conditions of `when` (error, rounded): a closed vocabulary.
 WHEN = ('product_large',)
 VALUE_TREES = {'name', 'add', 'sub', 'mul', 'neg', 'abs'}
+# The functions of the value of an exact operation (expr.INTEGERS, expr.EXTREMES): the roundings to
+# an integer, the minimum and the maximum. Only in the value of a kernel of the extended domain
+# with no real-model statement (ieee_only), whose claims are represents or rounded to nearest.
+FUNCTION_TREES = set(expr.INTEGERS) | set(expr.EXTREMES)
+FUNCTION_CLAIMS = ('represents', 'rounded')
 # The expression of a condition of exact_when: a value expression that may also name limbs; and
 # its threshold, an exact expression over u, eta and integers.
 EXACT_TREES = VALUE_TREES | {'limb'}
@@ -90,12 +99,13 @@ ENSURES_FINITE = ('normalized', 'leading_rounded', 'error', 'rounded', 'upper', 
 ENSURES_EXTENDED = ('normalized', 'error', 'rounded', 'upper', 'predicate', 'encloses', 'extends',
                     'represents', 'makes_ball', 'neighbor', 'bound', 'finite_or_nan', 'makes_interval',
                     'encloses_interval', 'set_bound', 'outward', 'interval_set', 'ball_of_interval', 'interval_of_ball',
-                    'splits', 'certain', 'trit', 'ball_set', 'ball_splits')
+                    'splits', 'certain', 'trit', 'ball_set', 'ball_splits', 'interval_number', 'interval_cancel')
 # Entries that say something about the value: a kernel needs at least one.
 ABOUT_THE_VALUE = ('error', 'leading_rounded', 'rounded', 'upper', 'predicate', 'encloses', 'extends',
                    'represents', 'makes_ball', 'neighbor', 'bound', 'holds', 'finite_or_nan', 'maximum', 'outward',
                    'makes_interval', 'encloses_interval', 'set_bound', 'interval_set', 'ball_of_interval',
-                   'interval_of_ball', 'splits', 'certain', 'trit', 'ball_set', 'ball_splits')
+                   'interval_of_ball', 'splits', 'certain', 'trit', 'ball_set', 'ball_splits', 'interval_number',
+                   'interval_cancel')
 # The forms of an error entry: relative to |value| (R), to the sum of the magnitudes of the inputs
 # (A), to the sum of the magnitudes of the terms of value (T: s+x*y gives |s| + |x*y|).
 ERROR_FORMS = ('R', 'A', 'T')
@@ -103,8 +113,15 @@ ERROR_FORMS = ('R', 'A', 'T')
 # of them has no value (Milestone 2: the interval kernels, the one-limb bounds of a ball, and the
 # set operations, the conversions and the split of the enclosure interface).
 OWN_SET = ('makes_ball', 'makes_interval', 'encloses_interval', 'set_bound', 'interval_set', 'ball_of_interval',
-           'interval_of_ball', 'splits', 'certain', 'trit', 'ball_set', 'ball_splits')
+           'interval_of_ball', 'splits', 'certain', 'trit', 'ball_set', 'ball_splits', 'interval_number',
+           'interval_cancel')
 SIDES_OUTWARD = ('below', 'above')
+# Stage S1 (architecture.md, "Claims of the interval kernels of stage S1"): the functions of a set of
+# encloses_interval, each of names only: F(x) for F of SET_FUNCTIONS, min(x,y) and max(x,y) of two
+# distinct names (independent operands); and the numbers of an interval of interval_number, with
+# the side of the bound that tight=rounded and tight=outward give.
+SET_FUNCTIONS = ('abs',) + expr.INTEGERS
+NUMBER_FUNCTIONS = {'width': 'above', 'magnitude': 'above', 'mignitude': 'below'}
 # The set operations of interval_set, and the special values of ball_of_interval (Milestone 2).
 SET_OPERATIONS = ('union', 'intersection')
 BALL_SPECIALS = ('ieee1788', 'ball')
@@ -827,7 +844,8 @@ def claims(k, kernels):
             err(f'{what}: unknown name {", ".join(sorted(extra))} in {text!r}')
             return None
         if trees is not None and not _only(tree, trees):
-            err(f'{what} {text!r}: only + - *, unary minus and abs( ) of names')
+            err(f'{what} {text!r}: only + - *, unary minus and abs( ) of names'
+                + (f', and {", ".join(sorted(FUNCTION_TREES))}( )' if FUNCTION_TREES <= trees else ''))
             return None
         if trees is None and not _only(tree, {'int', 'name', 'add', 'sub', 'mul', 'div', 'neg'}):
             err(f'{what} {text!r}: a rational expression has no abs( )')
@@ -1000,16 +1018,28 @@ def claims(k, kernels):
     elif not k.value:
         err('no value')
     else:
-        parsed(k.value, limb_ins, 'value', VALUE_TREES)
+        tree = parsed(k.value, limb_ins, 'value', VALUE_TREES | FUNCTION_TREES)
+        if tree is not None and not _only(tree, VALUE_TREES):
+            # A rounding to an integer, a minimum or a maximum: an exact operation, whose statement
+            # is about the IEEE model only (the real model has no reading of them).
+            if not k.extended or not k.ieee_only:
+                err(f'value {k.value!r}: {", ".join(sorted(FUNCTION_TREES))}( ) are in the value of a kernel '
+                    'of the extended domain with ieee_only: yes')
+            for e in k.ensures:
+                if e['kind'] not in FUNCTION_CLAIMS or (e['kind'] == 'rounded' and e['mode'] != 'nearest'):
+                    err(f'value {k.value!r}: a value with {", ".join(sorted(FUNCTION_TREES))}( ) goes with '
+                        f'represents and rounded nearest, not {e["kind"]}')
     one_limb_outs = {n for n, g in outs.items() if g.kind == ir.LIMB and len(g.limbs) == 1}
     mask_outs = {n for n, g in outs.items() if g.kind == ir.MASK}
     allowed = REQUIRES_EXTENDED if k.extended else REQUIRES_FINITE
     for req in k.requires:
         if req[0] == 'format':
             if len(req) != 2 or req[1] not in FORMAT_REQUIRES:
-                err(f'requires {" ".join(req)!r}: the requirement on the format is "format half"')
-            elif k.extended:
-                err('requires format half: a requirement of the finite domain')
+                err(f'requires {" ".join(req)!r}: the requirement on the format is "format half" or '
+                    '"format wide"')
+            elif k.extended != (req[1] in FORMAT_REQUIRES_EXTENDED):
+                err(f'requires format {req[1]}: a requirement of the '
+                    f'{"extended" if req[1] in FORMAT_REQUIRES_EXTENDED else "finite"} domain')
             continue
         if req[0] == 'at_most':
             # A one-limb input at most a positive integer (g of conv_radius, the exported bound of a
@@ -1141,6 +1171,10 @@ def claims(k, kernels):
             _makes_interval(e, k, ins, outs, err)
         elif kind == 'encloses_interval':
             _encloses_interval(e, k, ins, outs, parsed, err, claim_constants, exact_when)
+        elif kind == 'interval_number':
+            _interval_number(e, k, ins, outs, err, claim_constants)
+        elif kind == 'interval_cancel':
+            _interval_cancel(e, k, ins, outs, err)
         elif kind == 'set_bound':
             output(e['of'], kind, one=True)
             if e['side'] not in SIDES_OUTWARD:
@@ -1270,8 +1304,10 @@ def claims(k, kernels):
 def _extends(e, k, kernels, ins, outs, parsed, err):
     """A full kernel (milestone1.md, "IEEE-like results"): its core has the same inputs, the same
     shape of outputs, the same value and minimum precision, and the core's requirements with
-    canonical for normalized; the output is the first, of two limbs; the leading operation applies
-    to the leading limbs of the two operands; the conditions are expressions over the inputs."""
+    canonical for normalized (and without format half, which every IEEE format meets); the output
+    is the first, of two limbs; the leading operation applies to the leading limbs of the two
+    operands, or for a square (value x*x, lead mul) to the leading limb of its one operand twice;
+    the conditions are expressions over the inputs."""
     limb_ins = {n for n, g in ins.items() if g.kind == ir.LIMB}
     if len(k.ensures) != 1:
         err('a kernel that extends a core claims nothing else: its core\'s claims are part of extends')
@@ -1279,8 +1315,13 @@ def _extends(e, k, kernels, ins, outs, parsed, err):
         err(f'extends {e["of"]!r}: the output of a full kernel is its first, of two limbs')
     if e['lead'] not in LEADS:
         err(f'extends lead={e["lead"]!r}: it is {", ".join(LEADS)}')
-    if len([g for g in k.inputs if g.kind == ir.LIMB]) != 2:
-        err('extends: the leading operation takes the leading limbs of exactly two operands')
+    operands = [g.name for g in k.inputs if g.kind == ir.LIMB]
+    # A square (sqr_2_full): one operand, whose leading limb the leading product takes twice.
+    square = (len(operands) == 1 and e['lead'] == 'mul' and k.value is not None
+              and expr.parse(k.value) == ('mul', ('name', operands[0]), ('name', operands[0])))
+    if len(operands) != 2 and not square:
+        err('extends: the leading operation takes the leading limbs of exactly two operands, or the '
+            'leading limb of one operand twice (lead=mul, value x*x: a square)')
     for c in e['finite_when']:
         parsed(c['abs_le'], limb_ins, 'finite_when', VALUE_TREES)
     core = kernels.get(e['core'])
@@ -1297,10 +1338,16 @@ def _extends(e, k, kernels, ins, outs, parsed, err):
         err(f'extends core={core.name}: the value must be the core\'s, {core.value}')
     if core.min_precision != k.min_precision:
         err(f'extends core={core.name}: the minimum precision is the core\'s, {core.min_precision}')
-    want = [('canonical',) + r[1:] if r[0] == 'normalized' else r for r in core.requires]
+    # format half is left out: every IEEE format has it (eta = 2^(3 - emax - prec) <= 1/2 from
+    # prec >= 2, as prec < emax), so the full kernel's statement needs no such hypothesis.
+    want = [('canonical',) + r[1:] if r[0] == 'normalized' else r for r in core.requires
+            if r != ('format', 'half')]
     if want != k.requires:
-        err(f'extends core={core.name}: the requirements are the core\'s with canonical for normalized: '
-            + ', '.join(' '.join(r) for r in want))
+        err(f'extends core={core.name}: the requirements are the core\'s with canonical for normalized '
+            '(and without format half): ' + ', '.join(' '.join(r) for r in want))
+    if ('format', 'half') in core.requires and (core.min_precision or 0) < 2:
+        err(f'extends core={core.name}: a core that requires format half has a minimum precision of at '
+            'least 2 (the IEEE formats of precision 1 do not contain 1/2)')
 
 
 def domains(k, kernels):
@@ -1432,7 +1479,13 @@ def _encloses_interval(e, k, ins, outs, parsed, err, claim_constants, exact_when
         taken |= {b['lower'], b['upper']}
     if not 1 <= len(e['intervals']) <= 2:
         err('encloses_interval names one or two intervals (range_1 and range_2 of the statements)')
-    tree = parsed(e['set'], set(e['intervals']), 'encloses_interval set', VALUE_TREES)
+    tree = parsed(e['set'], set(e['intervals']), 'encloses_interval set', VALUE_TREES | FUNCTION_TREES)
+    if tree is not None and expr.uses_any(tree, set(SET_FUNCTIONS) | FUNCTION_TREES):
+        # Stage S1: a function of names, and nothing else (no nesting, no function inside a sum).
+        if not ((tree[0] in SET_FUNCTIONS and tree[1][0] == 'name') or
+                (tree[0] in expr.EXTREMES and all(x[0] == 'name' for x in tree[1:]) and tree[1] != tree[2])):
+            err(f'encloses_interval set {e["set"]!r}: a function applies to names, and is the whole set: F(x) for F '
+                f'one of {", ".join(SET_FUNCTIONS)}, or min(x,y), max(x,y) of two distinct names')
     t = e['tight']
     if t['kind'] == 'rounded':
         if len(lo.limbs) != 1:
@@ -1495,6 +1548,79 @@ def _interval_set(e, k, ins, outs, err):
         taken |= {b['lower'], b['upper']}
     if None not in n and len(n) != 1:
         err('interval_set: the bounds of the result and of the operands have as many limbs each')
+
+
+def _stage_s1_interval(name, b, k, ins, outs, err, what):
+    """The number of limbs of an interval operand NAME=LOWER,UPPER of a claim of stage S1, of an
+    `interval` requirement, or None."""
+    if name in ins or name in outs or not ir.VALUE_NAME.match(name):
+        err(f'interval name {name!r} is the name of a group, or not a value name')
+    if not (isinstance(b['lower'], str) and isinstance(b['upper'], str)):
+        err(f'{what}: the operand is a default interval, NAME=LOWER,UPPER')
+        return None
+    return _interval_operand(b, k, ins, err, what)
+
+
+def _interval_number(e, k, ins, outs, err, claim_constants):
+    """A number of an interval (stage S1: architecture.md, "Claims of the interval kernels of stage
+    S1"): the width, the magnitude or the mignitude of one interval operand of an `interval`
+    requirement, a NaN for the empty set. The output is a limb output of one limb, or of two with
+    tight=exact; tight is exact, rounded (on the side of the function: above for the width and the
+    magnitude, below for the mignitude), or for the bounds of two limbs outward;rel=EXPR;abs=EXPR;
+    finite=E (above only), the distance claimed where the number is at most 2^(emax + E)."""
+    if e['function'] not in NUMBER_FUNCTIONS:
+        err(f'interval_number {e["function"]!r}: the number is {", ".join(NUMBER_FUNCTIONS)}')
+    g = outs.get(e['of'])
+    if g is None or g.kind != ir.LIMB or len(g.limbs) not in (1, 2):
+        err(f'interval_number {e["of"]!r}: not a limb output of one limb or two')
+        g = None
+    if len(e['intervals']) != 1:
+        err('interval_number names one interval')
+    n = None
+    for name, b in e['intervals'].items():
+        n = _stage_s1_interval(name, b, k, ins, outs, err, f'interval {name}')
+    t = e['tight']
+    if t['kind'] == 'exact':
+        pass
+    elif t['kind'] == 'rounded':
+        if set(t) != {'kind'}:
+            err('interval_number: tight rounded is the directed rounding, without steps or when')
+        if g is not None and len(g.limbs) != 1:
+            err('interval_number: tight rounded is about an output of one limb')
+    elif t['kind'] == 'outward':
+        if set(t) != {'kind', 'rel', 'abs', 'finite'}:
+            err('interval_number: tight outward is outward;rel=EXPR;abs=EXPR;finite=E')
+        else:
+            claim_constants(t, ('rel', 'abs'))
+        if g is not None and len(g.limbs) != 1:
+            err('interval_number: tight outward is about an output of one limb')
+        if n is not None and n != 2:
+            err('interval_number: tight outward is about the bounds of two limbs')
+        if NUMBER_FUNCTIONS.get(e['function']) != 'above':
+            err('interval_number: tight outward is a bound above, of the width or the magnitude')
+    else:
+        err('interval_number: tight is exact, rounded or outward;rel=EXPR;abs=EXPR;finite=E')
+
+
+def _interval_cancel(e, k, ins, outs, err):
+    """The cancellative subtraction of IEEE 1788 (stage S1: architecture.md, "Claims of the interval
+    kernels of stage S1"): the bounds of the result are limb outputs of one limb each; two interval
+    operands of `interval` requirements, of one-limb bounds, the first the minuend; tight=rounded."""
+    n = {_interval_bounds(e[side], outs, err, f'interval_cancel {side}') for side in ('lower', 'upper')}
+    if len(e['intervals']) != 2:
+        err('interval_cancel names two intervals, the minuend and the subtrahend')
+    taken = set()
+    for name, b in e['intervals'].items():
+        n.add(_stage_s1_interval(name, b, k, ins, outs, err, f'interval {name}'))
+        if isinstance(b['lower'], str) and isinstance(b['upper'], str):
+            if taken & {b['lower'], b['upper']}:
+                err(f'interval {name}: a bound belongs to two intervals')
+            taken |= {b['lower'], b['upper']}
+    if None not in n and n != {1}:
+        err('interval_cancel: the bounds of the result and of the operands have one limb each')
+    if e['tight'] != {'kind': 'rounded'}:
+        err('interval_cancel: tight is rounded, each bound the directed rounding of the bound of the inner '
+            'difference')
 
 
 def _ball_of_interval(e, k, ins, outs, err, claim_constants):
@@ -3429,12 +3555,17 @@ def _fold_theorem(fd):
 FAMILY_OPS = frozenset({'add_ru', 'mul_ru', 'max_nl', 'unord', 'neg', 'abs', 'copy', 'lt', 'le', 'eq', 'and',
                         'or', 'not', 'select'})
 FAMILY_CONSTANTS = (ir.ZERO, 'inf', 'nan')
+# Stage S1: the constants up(EXPR) of the integer roundings of the family, 1, 1/2 and
+# 2^(p-1), each a number of every format of the statements (docs/developer/design/upward.md, "The
+# exact operations of stage S1").
+FAMILY_UP = ('1', '1/2', '1/(2*u)')
 # U3: the operations through which a rounded result passes as it is.
 ROUNDED_FORWARDING = {'select': (1, 2), 'copy': (0,), 'max_nl': (0, 1)}
 # P1: two different operations that are one instruction, a sign change of one lane.
 SIGN_PAIRS = ({'neg', 'copy'},)
-# The claims of the family: their kinds; each kernel has one.
-UPWARD_ENSURES = ('encloses_interval', 'interval_set', 'makes_interval', 'same_set', 'certain', 'trit')
+# The claims of the family: their kinds; each kernel has one (interval_number: stage S1).
+UPWARD_ENSURES = ('encloses_interval', 'interval_set', 'makes_interval', 'same_set', 'certain', 'trit',
+                  'interval_number')
 
 
 def _family_vocabulary(k):
@@ -3533,9 +3664,10 @@ def upward_rules(k, family):
                                      f'only {", ".join(sorted(FAMILY_OPS))} and calls of kernels of the family '
                                      '(nothing that rounds to nearest, no succ or pred)')
         for a in st.args:
-            if a.const and a.name not in FAMILY_CONSTANTS:
+            if a.const and a.name not in FAMILY_CONSTANTS and ir.up(a.name) not in FAMILY_UP:
                 err(a.name, RULE_U1, f'line {st.line}: const {a.name}: the upward family has no constant but 0, '
-                                     'const inf and const nan')
+                                     'const inf, const nan and the constants up(1), up(1/2) and up(1/(2*u)) of '
+                                     'its integer roundings')
     values = set(k.input_limbs) | {d for st in k.body for d in st.dsts}
     for v in sorted(values & upward.RESERVED):
         err(v, WELL_FORMED, f'{v} is a name the model of the round-up interval gives a meaning to (upward.RESERVED)')
@@ -3752,12 +3884,22 @@ def upward_claims(k, kernels):
             tree = None
         if tree is not None:
             names = expr.names(tree)
-            if names - set(found) - set(numbers) or not _only(tree, VALUE_TREES):
+            if names - set(found) - set(numbers) or not _only(tree, VALUE_TREES | FUNCTION_TREES):
                 err(f'encloses_interval set {e["set"]!r}: + - *, unary minus and abs( ) of the names of its sets and '
-                    'numbers')
+                    'numbers, or a function of stage S1')
             elif set(found) | set(numbers) != names or len(names) not in (1, 2):
                 err(f'encloses_interval set {e["set"]!r}: one or two operands (range_1 and range_2 of the '
                     'statements), each a set or a number of the entry')
+            elif expr.uses_any(tree, FUNCTION_TREES) or tree[0] == 'abs':
+                # Stage S1: a function of a set applies to names of sets and is the whole set,
+                # as for the default intervals: F(x), F abs or a rounding to an integer, min(x,y) and
+                # max(x,y) of two distinct sets; no number operand.
+                if numbers or not ((tree[0] in SET_FUNCTIONS and tree[1][0] == 'name') or
+                                   (tree[0] in expr.EXTREMES and all(x[0] == 'name' for x in tree[1:]) and
+                                    tree[1] != tree[2])):
+                    err(f'encloses_interval set {e["set"]!r}: a function applies to the names of sets and is the '
+                        f'whole set: F(x) for F one of {", ".join(SET_FUNCTIONS)}, or min(x,y), max(x,y) of two '
+                        'distinct sets')
         if e['tight'] not in ({'kind': 'rounded'}, {'kind': 'exact'}):
             err('encloses_interval: in the round-up interval tight is rounded (each bound the rounding of the bound '
                 'of the exact range) or exact')
@@ -3802,6 +3944,18 @@ def upward_claims(k, kernels):
             err(f'same_set from: a default interval, required "interval {src.get("lower")} {src.get("upper")}"')
         if 'nlower' not in of and 'nlower' not in src:
             err('same_set: the result or the operand is a state of the round-up interval')
+    elif kind == 'interval_number':
+        # Stage S1: a number of one state (the width, the magnitude, the mignitude), a NaN
+        # for the empty set: exact, or (one limb) its directed rounding on the side of the function.
+        g = outs.get(e['of'])
+        if g is None or g.kind != ir.LIMB or len(g.limbs) != 1 or e['of'] in out_lanes:
+            err(f'interval_number {e["of"]!r}: a one-limb output that is no lane of a pair')
+        if e['function'] not in NUMBER_FUNCTIONS:
+            err(f'interval_number {e["function"]!r}: the number is {", ".join(NUMBER_FUNCTIONS)}')
+        sets(1)
+        if e['tight'] not in ({'kind': 'rounded'}, {'kind': 'exact'}):
+            err('interval_number: in the round-up interval tight is exact or rounded (the directed rounding on the '
+                'side of the function)')
     else:   # certain, trit
         masks = [e['yes'], e['no']] if kind == 'trit' else [e['of']]
         for m in masks:
@@ -4196,14 +4350,23 @@ def upward2_claims(k, kernels):
             square = len(found) == 1 and not numbers and tree == ('mul', ('name', next(iter(found))),
                                                                     ('name', next(iter(found))))
             tree_names = _count_names(tree)
-            if names - set(found) - set(numbers) or not _only(tree, VALUE_TREES):
+            if names - set(found) - set(numbers) or not _only(tree, VALUE_TREES | set(expr.EXTREMES)):
                 err(f'encloses_interval set {e["set"]!r}: + - *, unary minus and abs( ) of the names of its sets and '
-                    'numbers')
+                    'numbers, or min( ), max( ) of stage S1')
             elif set(found) | set(numbers) != names or len(names) not in (1, 2):
                 err(f'encloses_interval set {e["set"]!r}: one or two operands (range_1 and range_2 of the '
                     'statements), each a set or a number of the entry')
             elif not square and any(tree_names.get(n, 0) != 1 for n in names):
                 err(f'encloses_interval set {e["set"]!r}: each operand once, or X*X (the square)')
+            elif expr.uses_any(tree, expr.EXTREMES) or expr.uses_any(tree, ('abs',)):
+                # Stage S1: as at one limb, abs, min and max apply to names of sets and are
+                # the whole set, abs(x), min(x,y) or max(x,y) of two distinct sets, no number; the
+                # kernel selects bounds of the operands, so the claim is exact.
+                if numbers or tight != {'kind': 'exact'} or not (
+                        (tree[0] == 'abs' and tree[1][0] == 'name') or
+                        (tree[0] in expr.EXTREMES and all(x[0] == 'name' for x in tree[1:]) and tree[1] != tree[2])):
+                    err(f'encloses_interval set {e["set"]!r}: abs, min and max apply to the names of sets and are the '
+                        'whole set, abs(x), min(x,y) or max(x,y) of two distinct sets, with tight=exact')
         if outward:
             if not state_out(e):
                 err(f'encloses_interval tight outward: the result is a state of {limbs} limbs, each limb of its bounds '
@@ -4297,7 +4460,9 @@ def upward2_claims(k, kernels):
         if m not in outs or outs[m].kind != ir.MASK:
             err(f'certain: {m!r} is not a mask output')
         rel = e['rel']
-        allowed = ('lt', 'le', 'eq', 'member', 'empty', 'entire')
+        # Stage S1: and the relations of IEEE 1788 that compare bounds of the same side,
+        # less, strict_less (lexicographic comparisons of the bounds) and common (the heads).
+        allowed = ('lt', 'le', 'eq', 'member', 'empty', 'entire', 'less', 'strict_less', 'common')
         if 'balls' in e:
             err('certain: the sets of the round-up interval are states')
         if rel not in allowed:

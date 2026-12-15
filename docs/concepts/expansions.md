@@ -151,6 +151,37 @@ vectorized the core's loop and not the operator's
 ([Benchmarks, Milestone 1](../developer/results/bench-milestone1.md#2-the-fix-up-for-non-finite-results)).
 `kairn::finite::` is for code that knows its values stay finite and wants those operations back.
 
+## Exact operations
+
+Some operations of a number give a number of its own type exactly, with no error bound:
+
+- `kairn::floor(x)`, `ceil(x)`, `trunc(x)`: the integer below $x$, above it, and toward zero;
+  `kairn::round(x)` the nearest integer with ties away from zero, as `std::round`, and
+  `kairn::roundeven(x)` with ties to even, as C23's `roundeven`. Every number of `T` from
+  $2^{p-1}$ up is an integer, so of one limb these round only below it; of two, the result is a
+  canonical pair, and the statements of `floor`, `ceil`, `round` and `roundeven` are for formats
+  with $2p < e_{\max}$, which `float` and `double` are: in a narrower format the integer next to
+  $\pm\Omega$ can lie beyond the largest pair.
+- `kairn::min(x, y)` and `kairn::max(x, y)`: IEEE 754's minimum and maximum, a NaN when either
+  operand is one. This differs from `std::fmin` and `std::fmax`, which return the other operand,
+  and from `std::min`, whose answer depends on the order of the operands; for two limbs the result
+  is one of the operands, its limbs unchanged.
+- `kairn::sign(x)`, $-1$, $0$ or $+1$ ($0$ for a NaN), and `x <=> y`, a `std::partial_ordering`,
+  unordered when an operand is a NaN: from the proved comparisons.
+- `kairn::square(x)` is not exact: of one limb it is `x * x`, with the product's bound; of two it
+  has a kernel of its own, [`sqr_2_full`](../reference/sqr_2_full.md), the product's listing with
+  its two cross products one fused operation on $2x_1$ and $x_1^2$ left out, so one rounding below
+  the leading product where `x * x` has four: $|w - x^2| \le 3u^2x^2 + \eta$ (the product's
+  $4u^2x^2 + \tfrac32\eta$), finite when $x^2 \le 2^{e_{\max}-1}$, as `x * x`, and not `constexpr`.
+
+The roundings, the minimum and the maximum are generated from descriptions and proved exact in
+the model of IEEE 754, for every binary format from two bits of precision (one for the minimum and
+the maximum), non-finite operands included
+([Roundings to an integer, minimum and maximum](../reference/index.md#roundings-to-an-integer-minimum-and-maximum));
+`std::numeric_limits<kairn::Expansion<T, 2>>` gives the properties of the type, `digits` $2p$
+(106 for `double`), the largest pair, and the smallest power of two from which every number of
+$2p$ bits is a pair, written in the header from the definition of a canonical pair.
+
 ## Where to go next
 
 - [Precision and magnitude](precision.md): how many bits a number has at each magnitude, and the

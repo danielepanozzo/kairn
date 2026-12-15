@@ -61,9 +61,9 @@
    real number. IeeeUpwardMax.v proves it of max_sel and of max_num.
    A second property, max_nl_nan_ok, says what max_nl_ok leaves free: on two NaN operands the
    result is a NaN. Both machine forms have it (max_sel returns its second operand, max_num its
-   first: IeeeUpwardMax.v, max_sel_nan_ok and max_num_nan_ok). Only the statement of the two-limb
-   square assumes it (upward-multi.md, decision 10): its first maximum is of the two heads,
-   both NaNs for the empty set.
+   first: IeeeUpwardMax.v, max_sel_nan_ok and max_num_nan_ok). Only the statements of the two-limb
+   square (upward-multi.md, decision 10: its first maximum is of the two heads, both NaNs for the
+   empty set) and of the one-limb magnitude (stage S1: the maximum of the two lanes) assume it.
 
    The minimum is the mirror image, min_nl_ok with "at most" for "at least" (upward-multi.md,
    "The minimum and the tests of bits"):
@@ -156,7 +156,8 @@ Definition max_nl_ok (m : float -> float -> float) : Prop :=
   (~ nan a -> (m a b = a \/ m a b = b) /\
                xle (xval a) (xval (m a b)) = true /\ xle (xval b) (xval (m a b)) = true).
 
-(* On two NaN operands, a NaN: what max_nl_ok leaves free (assumed by the square only). *)
+(* On two NaN operands, a NaN: what max_nl_ok leaves free (assumed by the two-limb square and the
+   one-limb magnitude only). *)
 Definition max_nl_nan_ok (m : float -> float -> float) : Prop :=
   forall a b : float, nan a -> nan b -> nan (m a b).
 

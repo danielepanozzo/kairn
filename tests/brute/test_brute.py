@@ -23,7 +23,8 @@ class Plan(unittest.TestCase):
         # Every kernel but the round-up interval's, whose enumerations are tests/brute/upward.py's.
         self.assertEqual(self.errors, [])
         upward = {k["name"] for k in self.kernels if brute.is_upward(k)}
-        self.assertEqual(len(upward), 24)
+        # The 24 of the first delivery and the 18 of stage S1 (the round-up interval of one limb).
+        self.assertEqual(len(upward), 24 + 18)
         self.assertEqual({e["kernel"] for e in self.plan}, {k["name"] for k in self.kernels} - upward)
 
     def test_every_fold_is_planned(self):

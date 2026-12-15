@@ -1,0 +1,35 @@
+# The width of an interval with 2-limb bounds (IEEE 1788, wid), as one limb: an upper bound of
+# xu - xl by sub_up_2_2 rounded up to one limb by to_up_2, with the tightness of the directed
+# difference of two limbs (within A W + B of the width W before the last rounding up), finite
+# when W is at most 2^(emax - 2); +inf for an unbounded interval and where the core does not
+# return a finite number; a NaN for the empty set.
+kernel:        interval_width_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+output:        w
+requires:      interval xl xu
+ensures:       interval_number w width x=xl,xu tight=outward;rel=(2*(1+u)^3*up((1+u)^3)*up(unit(add_2_2)/(1-unit(add_2_2))*(1+u))+2*u^2)*(1+unit(add_2_2))/(1-u);abs=2*(1+u)^2*(1/2*up((1+u)^3)*eta+up((1+u)*((1+u)^2*eta+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^3)*up(unit(add_2_2)/(1-unit(add_2_2))*(1+u))+2*u^2)/(1-u)*tiny(add_2_2);finite=-2
+min_precision: 3
+source:        the directed difference of two limbs of the bounds, rounded up to one limb (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1SqrWidth.v interval_width_2_correct
+entry:         yes
+cone_exempt:   the number is selected after explicit tests, and the empty set gives the sum of its two bounds, +inf and -inf, a NaN; interval_number states what comes out
+
+(h0, h1) = sub_up_2_2(xu0, xu1, xl0, xl1)
+t  = to_up_2(h0, h1)
+ah = abs(h0)
+fh = lt(ah, const inf)
+v  = select(fh, t, const inf)
+al = abs(xl0)
+au = abs(xu0)
+fl = lt(al, const inf)
+fu = lt(au, const inf)
+fx = and(fl, fu)
+r  = select(fx, v, const inf)
+e  = add(xl0, xu0)
+ne = lt(xl0, const inf)
+w  = select(ne, r, e)

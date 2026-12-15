@@ -61,8 +61,9 @@ true and false on both sides of the limit of m*unit(K), a count that is not an i
 its stated value, and in binary64 and binary32 no false mask at or below 1/5 (count_problems);
 the finishes every class of their state; a fold (--orders, --max-length: the stream asked for)
 every length class and order asked for, both outcomes of its flag and no false one far from
-overflow, heavy cancellation, for a dot product the term tau mattering, and an error of at least
-1/2 (one limb) or 1/16 (two limbs) of the bound (fold_problems).
+overflow, heavy cancellation (but a sum of magnitudes, whose values do not cancel), for a dot
+product the term tau mattering, and an error of at least 1/2 (one limb) or 1/16 (two limbs) of the
+bound (fold_problems).
 
 A run of the emulated tier (--emulated: the kernels printed for the emulated limb type,
 tests/emulated/runner.cpp) also fails when its format is not a format of the statements of
@@ -424,11 +425,16 @@ def bv_family(kernel):
 def identity_value(kernel, e):
     """A rounding to nearest of an input's value, or of its negation (a copy, a negation, a
     guard: bv_center_entry_1, neg_1, bv_neg_radius, bv_make_radius), is exact on every operand:
-    no run can see an inexact case."""
+    no run can see an inexact case. So is one of an integer rounding of an input, or of the
+    minimum or the maximum of two (the exact operations of one limb, floor_1 ... max_1_1: every
+    such value of numbers of the format is a number of the format, or an infinity or a NaN)."""
     if e.get("kind") != "rounded" or "value" in e:
         return False
     v = (kernel.get("value") or "").replace(" ", "")
     names = {i.get("name") for i in kernel.get("inputs", []) if i.get("type") != "mask"}
+    m = re.fullmatch(r"(floor|ceil|trunc|round_even|round_away)\((\w+)\)|(min|max)\((\w+),(\w+)\)", v)
+    if m:
+        return all(n in names for n in m.groups()[1:2] + m.groups()[3:] if n)
     return v in names or (v.startswith("-") and v[1:] in names)
 
 
@@ -519,7 +525,35 @@ IV_STRATA = {
     ("ivmid", "two"): ("special", "point", "step", "oddeta", "top", "beyond", "threshold"),
     ("ballbound", "two"): ("ballstates", "radii", "cross", "beyond", "exactend", "threshold",
                            "zeroend"),
+    # Stage S1 (architecture.md, "Claims of the interval kernels of stage S1"): a function of a set
+    # (abs, the roundings to an integer, min, max, the square of a name), interval_number (ivnum)
+    # and interval_cancel (ivcancel).
+    ("ivop", "abs"): ("special", "point", "straddle"),
+    ("ivop", "min"): ("special", "point", "disjoint", "touch", "nested"),
+    ("ivop", "max"): ("special", "point", "disjoint", "touch", "nested"),
+    ("ivop", "sqr"): ("special", "point", "straddle", "threshold", "aroundp"),
+    ("ivnum", None): ("special", "point", "step", "straddle", "top"),
+    ("ivnum", "two"): ("special", "point", "step", "straddle", "top", "beyond", "threshold"),
+    ("ivcancel", None): ("special", "point", "nested", "band", "top"),
 }
+IV_S1_INTEGERS = ("floor", "ceil", "trunc", "round_even", "round_away")
+IV_STRATA.update({("ivop", f): ("special", "point", "integers") for f in IV_S1_INTEGERS})
+IV_S1_FUNCTIONS = ("abs", "min", "max", "sqr") + IV_S1_INTEGERS
+# interval_number and interval_cancel (oracle/kairn_oracle/intervals.py).
+IV_NUM_STATES = ("X: empty", "X: nonempty, unbounded", "X: bounded", "value zero")
+IV_NUM_EXACT = "output the value exactly"
+IV_NUM_ROUNDED = ("output at the directed rounding", "value a number of the format")
+IV_NUM_WIDTH = ("value not a number of the format", "value beyond Omega")
+IV_NUM_OUTWARD = ("outward: value within 2^(emax+E), the distance claimed",
+                  "outward: value beyond 2^(emax+E), the side only")
+IV_NUM_RATIO = "outward: (output - value) / (rel*value + abs)"
+IV_CANCEL = tuple("X %s, Y %s" % (a, b) for a in ("empty", "unbounded", "bounded")
+                  for b in ("empty", "unbounded", "bounded")) + (
+    "bounded operands, xl - yl <= xu - yu: the inner difference",
+    "bounded operands, xl - yl > xu - yu: the whole line",
+    "bounded operands, xl - yl <= xu - yu within 4 ulps of each other",
+    "bounded operands, xl - yl > xu - yu within 4 ulps of each other",
+    "inner difference: a bound beyond Omega", "result: empty", "result: bounded", "result: unbounded")
 IV_OUTWARD_EXTENDED = ("nonfinite", "zeroinf", "edge")
 IV_OPS = ("operands: an empty operand", "operands: nonempty, an unbounded operand",
           "operands: bounded", "result: empty", "result: bounded", "result: unbounded")
@@ -582,9 +616,23 @@ def iv_family(kernel):
         return "neg" if t.startswith("-") else "*" if "*" in t else "-" if "-" in t else "+"
     if "encloses_interval" in kinds:
         e = next(e for e in ens if e.get("kind") == "encloses_interval")
+        t = (e.get("set") or "").replace(" ", "")
+        # Stage S1: a function of names, the whole set, or the square of a name.
+        f = re.match(r"(\w+)\(", t)
+        if f and f.group(1) in IV_S1_FUNCTIONS:
+            return "ivop", f.group(1)
+        if re.fullmatch(r"(\w+)\*\1", t):
+            return "ivop", "sqr"
         return "ivop", op_of(e.get("set"))
     if "interval_set" in kinds:
         return "ivset", None
+    if "interval_number" in kinds:
+        e = next(e for e in ens if e.get("kind") == "interval_number")
+        lo = next(iter((e.get("intervals") or {}).values()), {}).get("lower")
+        limbs = {i.get("name"): i.get("limbs", 1) for i in kernel.get("inputs", [])}
+        return "ivnum", "two" if limbs.get(lo) == 2 else None
+    if "interval_cancel" in kinds:
+        return "ivcancel", None
     if "makes_interval" in kinds:
         return "ivmake", "interval"
     if any(e.get("kind") == "makes_ball" and set(e.get("from") or {}) == {"lower", "upper"}
@@ -655,17 +703,21 @@ def iv_needs(kernel, e, a):
     if kind == "encloses_interval":
         need += IV_OPS
         names = e.get("intervals") or {}
+        # Stage S1: a function of names (abs, a rounding, min, max) keeps a bounded set within
+        # Omega, so bounded_when never fails there; the lower bound of a square is never infinite.
+        fn = (iv_family(kernel) or (None, None))[1]
         if e.get("bounded_when"):
             need.append(IV_I5[0])
-            if len(names) >= 2:
+            if len(names) >= 2 and fn not in IV_S1_FUNCTIONS:
                 need.append(IV_I5[1])
         t = e.get("tight") or {}
         sides = ("lower", "upper")
         if t.get("kind") == "rounded":
             for s in sides:
                 need += ["%s: range bound a number of the format" % s,
-                         "%s: range bound not a number of the format" % s,
-                         "%s: range bound infinite" % s]
+                         "%s: range bound not a number of the format" % s]
+                if not (fn == "sqr" and s == "lower"):
+                    need.append("%s: range bound infinite" % s)
                 if t.get("steps"):
                     need.append("%s: one step beyond the directed rounding" % s)
                 if t.get("when"):
@@ -673,12 +725,14 @@ def iv_needs(kernel, e, a):
                              "%s: product_large does not hold (within the steps)" % s]
         elif t.get("kind") == "outward":
             for s in sides:
-                need.append("%s: range bound infinite" % s)
+                if not (fn == "sqr" and s == "lower"):
+                    need.append("%s: range bound infinite" % s)
                 for c in (t.get("exact_when") or {}).get(s, []):
                     need.append("%s: exact_when holds" % s)
                     need.append("%s: exact_when fails: %s" % (s, iv_condition_text(c)))
         if e.get("zero_factor"):
-            need += IV_I6
+            # The square has one operand: no [0, 0] against another, unbounded one.
+            need += IV_I6[:1] if fn == "sqr" else IV_I6
     elif kind == "outward":
         if kernel.get("domain") == "extended":
             need += IV_OUT_EXT if e.get("zero_factor") else IV_OUT_EXT[1:]
@@ -714,6 +768,19 @@ def iv_needs(kernel, e, a):
                      "%s: range bound not a number of the format" % s]
     elif kind == "interval_set":
         need += IV_SET
+    elif kind == "interval_number":
+        need += IV_NUM_STATES
+        tight = (e.get("tight") or {}).get("kind")
+        if tight == "exact":
+            need.append(IV_NUM_EXACT)
+        elif tight == "rounded":
+            need += IV_NUM_ROUNDED
+            if e.get("function") == "width":
+                need += IV_NUM_WIDTH
+        else:
+            need += IV_NUM_OUTWARD
+    elif kind == "interval_cancel":
+        need += IV_CANCEL
     elif kind in ("ball_of_interval", "splits"):
         need += IV_X
         if kind == "ball_of_interval":
@@ -792,7 +859,8 @@ def iv_problems(kernel, entries, merged, keys, a):
                        'there' % (label, name))
         kind = e.get("kind")
         if kind == "encloses_interval" and e.get("bounded_when") and len(e.get("intervals") or
-                                                                         {}) >= 2:
+                                                                         {}) >= 2 and \
+                (iv_family(kernel) or (None, None))[1] not in IV_S1_FUNCTIONS:
             # Results near the limit of bounded_when on each side: within a factor 2 of it.
             hi = _iv_ratio(keys, j, IV_I5_NEAR[0], "maxima")
             lo = _iv_ratio(keys, j, IV_I5_NEAR[1], "minima")
@@ -819,6 +887,9 @@ def iv_problems(kernel, entries, merged, keys, a):
         elif kind == "makes_ball" and "rel" in e:
             # The center of ball_from_interval_1 within u|m| + eta: 0.4 to 0.85 in 2 000 cases.
             ratios = [(IV_MID_RATIO, IV_OUTWARD_FLOOR)]
+        elif kind == "interval_number" and (e.get("tight") or {}).get("kind") == "outward":
+            # Stage S1: the width of bounds of two limbs within rel*v + abs, rounded up.
+            ratios = [(IV_NUM_RATIO, IV_OUTWARD_FLOOR)]
         for name, (num, den) in ratios:
             r = _iv_ratio(keys, j, name)
             if r is None or r[1] == 0 or r[0] * den < num * r[1]:
@@ -1143,6 +1214,21 @@ def axpy_problems(kernel, keys, a):
                                          _ratio(best[0], best[1], 3), num, den))
 
 
+def magnitudes(fold):
+    """Whether the value of a fold is a magnitude, abs( ) of the whole expression (sum_abs_1_entry
+    and sum_abs_2_entry, the sums of the magnitudes |x_i|): its values are not negative and do not
+    cancel, so that it has no case of heavy cancellation to see."""
+    v = "".join((fold.get("value") or "").split())
+    if not (v.startswith("abs(") and v.endswith(")")):
+        return False
+    depth = 0
+    for i, c in enumerate(v[3:], 3):
+        depth += (c == "(") - (c == ")")
+        if depth == 0 and i != len(v) - 1:
+            return False
+    return True
+
+
 def fold_problems(fold, summary, a, desc, ranges):
     """The guards of a fold (oracle/README.md, "Folds"; docs/developer/testing.md, "What a pass
     requires")."""
@@ -1249,8 +1335,9 @@ def fold_problems(fold, summary, a, desc, ranges):
                         "order: lanes, W = 9 to 64" if W <= 64 else "order: lanes, W above 64")
             if not counts.get(name):
                 yield 'the claim "%s" saw no judged case of "%s"' % (label, name)
-        if (not a.exhaustive or (maxlen or 0) >= 2) and not counts.get(FOLD_CANCEL):
-            # (An enumeration of arrays of one element cannot cancel.)
+        if ((not a.exhaustive or (maxlen or 0) >= 2) and not magnitudes(fold)
+                and not counts.get(FOLD_CANCEL)):
+            # (An enumeration of arrays of one element cannot cancel, nor can magnitudes.)
             yield 'the claim "%s" saw no judged case of "%s"' % (label, FOLD_CANCEL)
         tau = "*" in (fold.get("value") or "")
         if tau:

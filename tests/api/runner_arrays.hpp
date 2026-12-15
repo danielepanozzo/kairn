@@ -98,6 +98,11 @@ void af_sum_fast(ArrayLine<T>& l) {
     else put_number<K>(l, kairn::sum_fast(in_view<K>(l, 0)));
 }
 template <int K, bool Seq, class T>
+void af_sum_abs(ArrayLine<T>& l) {
+    if constexpr (Seq) put_number<K>(l, kairn::sum_abs(kairn::sequential, in_view<K>(l, 0)));
+    else put_number<K>(l, kairn::sum_abs(in_view<K>(l, 0)));
+}
+template <int K, bool Seq, class T>
 void af_dot(ArrayLine<T>& l) {
     if constexpr (Seq) put_number<K>(l, kairn::dot(kairn::sequential, in_view<K>(l, 0), in_view<K>(l, 1)));
     else put_number<K>(l, kairn::dot(in_view<K>(l, 0), in_view<K>(l, 1)));
@@ -187,6 +192,10 @@ const ArrayForm array_forms[] = {
     AROW(sum_2_entry, sum_sequential, 'r', 2, 1, "", false, af_sum, 2, true)
     AROW(sum_fast_2_entry, sum_fast, 'r', 2, 1, "", true, af_sum_fast, 2, false)
     AROW(sum_fast_2_entry, sum_fast_sequential, 'r', 2, 1, "", false, af_sum_fast, 2, true)
+    AROW(sum_abs_1_entry, sum_abs, 'r', 1, 1, "", true, af_sum_abs, 1, false)
+    AROW(sum_abs_1_entry, sum_abs_sequential, 'r', 1, 1, "", false, af_sum_abs, 1, true)
+    AROW(sum_abs_2_entry, sum_abs, 'r', 2, 1, "", true, af_sum_abs, 2, false)
+    AROW(sum_abs_2_entry, sum_abs_sequential, 'r', 2, 1, "", false, af_sum_abs, 2, true)
     AROW(dot_1_entry, dot, 'r', 1, 2, "", true, af_dot, 1, false)
     AROW(dot_1_entry, dot_sequential, 'r', 1, 2, "", false, af_dot, 1, true)
     AROW(dot_2_entry, dot, 'r', 2, 2, "", true, af_dot, 2, false)

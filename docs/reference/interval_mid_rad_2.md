@@ -19,6 +19,8 @@ A number of several limbs stands for their exact sum: $x_l = x_{l0} + x_{l1}$, $
 | `X.midpoint()` | `Interval<T, 2>` | `Expansion<T, 2>` | $m$; computes the whole kernel, as the other does: `X.mid_rad()` gives both from one call; rounds, and is preceded by the debug build's check of the rounding mode; not `constexpr` |
 | `X.radius()` | `Interval<T, 2>` | `T` | $r$; computes the whole kernel, as the other does: `X.mid_rad()` gives both from one call; rounds, and is preceded by the debug build's check of the rounding mode; not `constexpr` |
 | `X.mid_rad()` | `Interval<T, 2>` | `MidRad<T, 2>` | $m$ and $r$ from one call; rounds, and is preceded by the debug build's check of the rounding mode; not `constexpr` |
+| `ieee1788::mid(X)` | `Interval<T, 2>` | `Expansion<T, 2>` | the standard's name of `X.midpoint()`; computes the whole kernel, as the other does: `X.mid_rad()` gives both from one call; rounds, and is preceded by the debug build's check of the rounding mode; not `constexpr` |
+| `ieee1788::rad(X)` | `Interval<T, 2>` | `T` | the standard's name of `X.radius()`; computes the whole kernel, as the other does: `X.mid_rad()` gives both from one call; rounds, and is preceded by the debug build's check of the rounding mode; not `constexpr` |
 
 `T` is `float` or `double`; the operations are in namespace `kairn`, header `kairn/kairn.hpp`. The operators and functions also accept the marker `kairn::unverified` on an operand, which they need while the kernel is UNVERIFIED.
 

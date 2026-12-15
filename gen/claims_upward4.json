@@ -2,6 +2,144 @@
   "schema": 1,
   "kernels": [
     {
+      "name": "upward_abs_4",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu0",
+          "limbs": 1
+        },
+        {
+          "name": "xn0",
+          "limbs": 1
+        },
+        {
+          "name": "xu1",
+          "limbs": 1
+        },
+        {
+          "name": "xn1",
+          "limbs": 1
+        },
+        {
+          "name": "xu2",
+          "limbs": 1
+        },
+        {
+          "name": "xn2",
+          "limbs": 1
+        },
+        {
+          "name": "xu3",
+          "limbs": 1
+        },
+        {
+          "name": "xn3",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu0",
+          "limbs": 1
+        },
+        {
+          "name": "zn0",
+          "limbs": 1
+        },
+        {
+          "name": "zu1",
+          "limbs": 1
+        },
+        {
+          "name": "zn1",
+          "limbs": 1
+        },
+        {
+          "name": "zu2",
+          "limbs": 1
+        },
+        {
+          "name": "zn2",
+          "limbs": 1
+        },
+        {
+          "name": "zu3",
+          "limbs": 1
+        },
+        {
+          "name": "zn3",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu0, xu1, xu2, xu3, xn0, xn1, xn2, xn3)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zu0",
+            "zu1",
+            "zu2",
+            "zu3"
+          ],
+          "nlower": [
+            "zn0",
+            "zn1",
+            "zn2",
+            "zn3"
+          ],
+          "set": "abs(x)",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xu0",
+                "xu1",
+                "xu2",
+                "xu3"
+              ],
+              "nlower": [
+                "xn0",
+                "xn1",
+                "xn2",
+                "xn3"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "abs(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Order.v",
+        "name": "upward_abs_4_correct"
+      },
+      "source": {
+        "cite": "gen/kairn_gen/upward_k.py: lexless of the bounds against each other, the bounds selected whole (upward_abs_1 on expansions)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "upward_add_4",
       "domain": "extended",
       "ieee_only": true,
@@ -436,6 +574,100 @@
       }
     },
     {
+      "name": "upward_common_4",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu0",
+          "limbs": 1
+        },
+        {
+          "name": "xn0",
+          "limbs": 1
+        },
+        {
+          "name": "xu1",
+          "limbs": 1
+        },
+        {
+          "name": "xn1",
+          "limbs": 1
+        },
+        {
+          "name": "xu2",
+          "limbs": 1
+        },
+        {
+          "name": "xn2",
+          "limbs": 1
+        },
+        {
+          "name": "xu3",
+          "limbs": 1
+        },
+        {
+          "name": "xn3",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xu0, xu1, xu2, xu3, xn0, xn1, xn2, xn3)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "common",
+          "args": [
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xu0",
+                "xu1",
+                "xu2",
+                "xu3"
+              ],
+              "nlower": [
+                "xn0",
+                "xn1",
+                "xn2",
+                "xn3"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Order.v",
+        "name": "upward_common_4_correct"
+      },
+      "source": {
+        "cite": "gen/kairn_gen/upward_k.py: the heads (upward_common_1 on the heads)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "upward_empty_4",
       "domain": "extended",
       "ieee_only": true,
@@ -810,6 +1042,376 @@
       },
       "source": {
         "cite": "gen/kairn_gen/upward_k.py: the two-limb make, the later limbs 0",
+        "license": "algorithm: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_max_4",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu0",
+          "limbs": 1
+        },
+        {
+          "name": "xn0",
+          "limbs": 1
+        },
+        {
+          "name": "xu1",
+          "limbs": 1
+        },
+        {
+          "name": "xn1",
+          "limbs": 1
+        },
+        {
+          "name": "xu2",
+          "limbs": 1
+        },
+        {
+          "name": "xn2",
+          "limbs": 1
+        },
+        {
+          "name": "xu3",
+          "limbs": 1
+        },
+        {
+          "name": "xn3",
+          "limbs": 1
+        },
+        {
+          "name": "yu0",
+          "limbs": 1
+        },
+        {
+          "name": "yn0",
+          "limbs": 1
+        },
+        {
+          "name": "yu1",
+          "limbs": 1
+        },
+        {
+          "name": "yn1",
+          "limbs": 1
+        },
+        {
+          "name": "yu2",
+          "limbs": 1
+        },
+        {
+          "name": "yn2",
+          "limbs": 1
+        },
+        {
+          "name": "yu3",
+          "limbs": 1
+        },
+        {
+          "name": "yn3",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu0",
+          "limbs": 1
+        },
+        {
+          "name": "zn0",
+          "limbs": 1
+        },
+        {
+          "name": "zu1",
+          "limbs": 1
+        },
+        {
+          "name": "zn1",
+          "limbs": 1
+        },
+        {
+          "name": "zu2",
+          "limbs": 1
+        },
+        {
+          "name": "zn2",
+          "limbs": 1
+        },
+        {
+          "name": "zu3",
+          "limbs": 1
+        },
+        {
+          "name": "zn3",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu0, xu1, xu2, xu3, xn0, xn1, xn2, xn3)",
+        "upward(yu0, yu1, yu2, yu3, yn0, yn1, yn2, yn3)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zu0",
+            "zu1",
+            "zu2",
+            "zu3"
+          ],
+          "nlower": [
+            "zn0",
+            "zn1",
+            "zn2",
+            "zn3"
+          ],
+          "set": "max(x,y)",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xu0",
+                "xu1",
+                "xu2",
+                "xu3"
+              ],
+              "nlower": [
+                "xn0",
+                "xn1",
+                "xn2",
+                "xn3"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yu0",
+                "yu1",
+                "yu2",
+                "yu3"
+              ],
+              "nlower": [
+                "yn0",
+                "yn1",
+                "yn2",
+                "yn3"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "max(x,y)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Order.v",
+        "name": "upward_max_4_correct"
+      },
+      "source": {
+        "cite": "gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_max_1 on expansions)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_min_4",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu0",
+          "limbs": 1
+        },
+        {
+          "name": "xn0",
+          "limbs": 1
+        },
+        {
+          "name": "xu1",
+          "limbs": 1
+        },
+        {
+          "name": "xn1",
+          "limbs": 1
+        },
+        {
+          "name": "xu2",
+          "limbs": 1
+        },
+        {
+          "name": "xn2",
+          "limbs": 1
+        },
+        {
+          "name": "xu3",
+          "limbs": 1
+        },
+        {
+          "name": "xn3",
+          "limbs": 1
+        },
+        {
+          "name": "yu0",
+          "limbs": 1
+        },
+        {
+          "name": "yn0",
+          "limbs": 1
+        },
+        {
+          "name": "yu1",
+          "limbs": 1
+        },
+        {
+          "name": "yn1",
+          "limbs": 1
+        },
+        {
+          "name": "yu2",
+          "limbs": 1
+        },
+        {
+          "name": "yn2",
+          "limbs": 1
+        },
+        {
+          "name": "yu3",
+          "limbs": 1
+        },
+        {
+          "name": "yn3",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu0",
+          "limbs": 1
+        },
+        {
+          "name": "zn0",
+          "limbs": 1
+        },
+        {
+          "name": "zu1",
+          "limbs": 1
+        },
+        {
+          "name": "zn1",
+          "limbs": 1
+        },
+        {
+          "name": "zu2",
+          "limbs": 1
+        },
+        {
+          "name": "zn2",
+          "limbs": 1
+        },
+        {
+          "name": "zu3",
+          "limbs": 1
+        },
+        {
+          "name": "zn3",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu0, xu1, xu2, xu3, xn0, xn1, xn2, xn3)",
+        "upward(yu0, yu1, yu2, yu3, yn0, yn1, yn2, yn3)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": [
+            "zu0",
+            "zu1",
+            "zu2",
+            "zu3"
+          ],
+          "nlower": [
+            "zn0",
+            "zn1",
+            "zn2",
+            "zn3"
+          ],
+          "set": "min(x,y)",
+          "intervals": {
+            "x": {
+              "upper": [
+                "xu0",
+                "xu1",
+                "xu2",
+                "xu3"
+              ],
+              "nlower": [
+                "xn0",
+                "xn1",
+                "xn2",
+                "xn3"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yu0",
+                "yu1",
+                "yu2",
+                "yu3"
+              ],
+              "nlower": [
+                "yn0",
+                "yn1",
+                "yn2",
+                "yn3"
+              ]
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "min(x,y)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Order.v",
+        "name": "upward_min_4_correct"
+      },
+      "source": {
+        "cite": "gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_min_1 on expansions)",
         "license": "algorithm: MIT"
       },
       "flops": 0,
@@ -1746,6 +2348,290 @@
         "license": "algorithm: MIT"
       },
       "flops": 273,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_rel_less_4",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu0",
+          "limbs": 1
+        },
+        {
+          "name": "xn0",
+          "limbs": 1
+        },
+        {
+          "name": "xu1",
+          "limbs": 1
+        },
+        {
+          "name": "xn1",
+          "limbs": 1
+        },
+        {
+          "name": "xu2",
+          "limbs": 1
+        },
+        {
+          "name": "xn2",
+          "limbs": 1
+        },
+        {
+          "name": "xu3",
+          "limbs": 1
+        },
+        {
+          "name": "xn3",
+          "limbs": 1
+        },
+        {
+          "name": "yu0",
+          "limbs": 1
+        },
+        {
+          "name": "yn0",
+          "limbs": 1
+        },
+        {
+          "name": "yu1",
+          "limbs": 1
+        },
+        {
+          "name": "yn1",
+          "limbs": 1
+        },
+        {
+          "name": "yu2",
+          "limbs": 1
+        },
+        {
+          "name": "yn2",
+          "limbs": 1
+        },
+        {
+          "name": "yu3",
+          "limbs": 1
+        },
+        {
+          "name": "yn3",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xu0, xu1, xu2, xu3, xn0, xn1, xn2, xn3)",
+        "upward(yu0, yu1, yu2, yu3, yn0, yn1, yn2, yn3)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xu0",
+                "xu1",
+                "xu2",
+                "xu3"
+              ],
+              "nlower": [
+                "xn0",
+                "xn1",
+                "xn2",
+                "xn3"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yu0",
+                "yu1",
+                "yu2",
+                "yu3"
+              ],
+              "nlower": [
+                "yn0",
+                "yn1",
+                "yn2",
+                "yn3"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Order.v",
+        "name": "upward_rel_less_4_correct"
+      },
+      "source": {
+        "cite": "gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), and tests of emptiness (upward_rel_less_1 on expansions)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_rel_strict_less_4",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu0",
+          "limbs": 1
+        },
+        {
+          "name": "xn0",
+          "limbs": 1
+        },
+        {
+          "name": "xu1",
+          "limbs": 1
+        },
+        {
+          "name": "xn1",
+          "limbs": 1
+        },
+        {
+          "name": "xu2",
+          "limbs": 1
+        },
+        {
+          "name": "xn2",
+          "limbs": 1
+        },
+        {
+          "name": "xu3",
+          "limbs": 1
+        },
+        {
+          "name": "xn3",
+          "limbs": 1
+        },
+        {
+          "name": "yu0",
+          "limbs": 1
+        },
+        {
+          "name": "yn0",
+          "limbs": 1
+        },
+        {
+          "name": "yu1",
+          "limbs": 1
+        },
+        {
+          "name": "yn1",
+          "limbs": 1
+        },
+        {
+          "name": "yu2",
+          "limbs": 1
+        },
+        {
+          "name": "yn2",
+          "limbs": 1
+        },
+        {
+          "name": "yu3",
+          "limbs": 1
+        },
+        {
+          "name": "yn3",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xu0, xu1, xu2, xu3, xn0, xn1, xn2, xn3)",
+        "upward(yu0, yu1, yu2, yu3, yn0, yn1, yn2, yn3)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "strict_less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "upper": [
+                "xu0",
+                "xu1",
+                "xu2",
+                "xu3"
+              ],
+              "nlower": [
+                "xn0",
+                "xn1",
+                "xn2",
+                "xn3"
+              ]
+            },
+            "y": {
+              "upper": [
+                "yu0",
+                "yu1",
+                "yu2",
+                "yu3"
+              ],
+              "nlower": [
+                "yn0",
+                "yn1",
+                "yn2",
+                "yn3"
+              ]
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpward4Order.v",
+        "name": "upward_rel_strict_less_4_correct"
+      },
+      "source": {
+        "cite": "gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), tests of the infinite bounds and of emptiness (upward_rel_strict_less_1 on expansions)",
+        "license": "algorithm: MIT"
+      },
+      "flops": 0,
       "instances": {
         "binary64": [],
         "binary32": []

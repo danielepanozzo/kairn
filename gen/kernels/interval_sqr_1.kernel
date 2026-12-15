@@ -1,0 +1,37 @@
+# The square of an interval with one-limb bounds (IEEE 1788, sqr; the image {t^2 : t in X}):
+# [mig(X)^2, mag(X)^2], the lower product by mul_down_1 and the upper by mul_up_1, the directed
+# products of interval_mul_1 (mul_dir_1 computes both): at most one step beyond the directed
+# rounding, and exactly it where the products of the bounds are zero or not tiny (product_large);
+# the empty set gives the empty set.
+kernel:        interval_sqr_1
+input:         stored xl
+input:         stored xu
+output:        zl
+output:        zu
+requires:      interval xl xu
+ensures:       encloses_interval zl zu x*x x=xl,xu tight=rounded;steps=1;when=product_large bounded_when=abs_le(x*x,omega) bounded_exactly
+min_precision: 2
+source:        the least and the greatest magnitude of a member, squared by mul_down_1 and mul_up_1 (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1SqrWidth.v interval_sqr_1_correct
+entry:         yes
+cone_exempt:   the bounds are directed products of selected magnitudes, which select, and the empty set is selected after an explicit test; encloses_interval states what comes out
+
+a  = abs(xl)
+b  = abs(xu)
+c  = lt(a, b)
+g  = select(c, b, a)
+p  = lt(0, xl)
+n  = lt(xu, 0)
+w  = neg(xu)
+q  = select(n, w, 0)
+s  = select(p, xl, q)
+d  = mul_down_1(s, s)
+h  = mul_up_1(g, g)
+ne = lt(xl, const inf)
+mi = neg(const inf)
+zl = select(ne, d, const inf)
+zu = select(ne, h, mi)

@@ -8,7 +8,9 @@
 //   10     reading an error constant of an UNVERIFIED operation from kairn::traits (the control
 //          reads only whether it is verified)
 //   12-14  an UNVERIFIED constructor: the narrowing to one limb, from a T, a ball from a center
-// Cases 1 to 14 are compiled against headers in which every kernel is marked unverified.
+//   147-150 the same of the exact operations of two limbs: floor, min, sign and the order <=>
+// Cases 1 to 14 and 147 to 150 are compiled against headers in which every kernel is marked
+// unverified.
 //   20-26  one kernel UNVERIFIED and every other proved: the operation must not compile through a
 //          conversion to another kernel (x + a through x + Expansion(a) and add_2_2_full, a ball
 //          times a T through a point ball and ball_mul_2_full, a comparison with a limb through a
@@ -349,6 +351,14 @@ int main() {
     sink = I1(MARK(s), s).lower().limb[0];
 #elif KAIRN_TEST_CASE == 41
     sink = B1(MARK(i)).radius();
+#elif KAIRN_TEST_CASE == 147
+    sink = kairn::floor(MARK(x)).limb[0];
+#elif KAIRN_TEST_CASE == 148
+    sink = kairn::min(MARK(x), y).limb[0];
+#elif KAIRN_TEST_CASE == 149
+    sink = kairn::sign(MARK(x));
+#elif KAIRN_TEST_CASE == 150
+    sink = (MARK(x) <=> y) < 0;
 #elif (KAIRN_TEST_CASE >= 42 && KAIRN_TEST_CASE <= 51) || KAIRN_TEST_CASE == 53 || \
     (KAIRN_TEST_CASE >= 114 && KAIRN_TEST_CASE <= 116)
     double h[4] = {1, 2, 3, 4}, l[4] = {0, 0, 0, 0};

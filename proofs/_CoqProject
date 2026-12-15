@@ -19,6 +19,7 @@ theories/Normalized.v
 theories/Add22.v
 theories/Add21.v
 theories/Mul22.v
+theories/Sqr22.v
 theories/Mul21.v
 theories/AddFast22.v
 theories/Split.v
@@ -75,6 +76,7 @@ theories/IeeeOps.v
 theories/IeeeRange.v
 theories/IeeeAdd22Top.v
 theories/IeeeFull.v
+theories/IeeeSqr22.v
 theories/IeeeMake.v
 theories/IeeeFinite.v
 theories/IeeeExt.v
@@ -105,6 +107,7 @@ theories/IeeeBvConvFinite2.v
 theories/IeeeFoldNorm.v
 theories/IeeeBallConvert.v
 theories/IeeeIntervalExact.v
+theories/IeeeExactOne.v
 theories/IeeeIntervalSub2.v
 theories/IeeeIntervalConvert.v
 theories/IeeeIntervalMul2.v
@@ -117,6 +120,11 @@ theories/IeeeBallPredicates2.v
 theories/IeeeBallConvert2.v
 theories/IeeeBallCompare2.v
 theories/IeeeIntervalConvert2.v
+theories/IeeeIntervalS1Select.v
+theories/IeeeIntervalS1Relations.v
+theories/IeeeIntervalS1Round.v
+theories/IeeeIntervalS1SqrWidth.v
+theories/IeeeIntervalS1Cancel.v
 theories/IeeeBallContains2.v
 theories/IeeeBallHull.v
 theories/IeeeMakeEntry.v
@@ -133,6 +141,9 @@ theories/IeeeUpwardExact.v
 theories/IeeeUpwardPredicates.v
 theories/IeeeUpwardOps2.v
 theories/IeeeUpwardBits.v
+theories/IeeeUpwardExtremes.v
+theories/IeeeUpwardOrder.v
+theories/IeeeUpwardInteger.v
 theories/Upward2RealSum.v
 theories/Upward2RealDefs.v
 theories/Upward2RealOrder.v
@@ -165,6 +176,7 @@ theories/IeeeUpward2SumFacts.v
 theories/IeeeUpward2Sum.v
 theories/IeeeUpward2Facts.v
 theories/IeeeUpward2Predicates.v
+theories/IeeeUpward2Order.v
 theories/IeeeUpward2Exact.v
 theories/IeeeUpward2MulSpecial.v
 theories/IeeeUpward2MulLane.v
@@ -185,6 +197,7 @@ theories/IeeeUpward4MulFacts.v
 theories/IeeeUpward4MulSpecial.v
 theories/IeeeUpward4Glue.v
 theories/IeeeUpward4Predicates.v
+theories/IeeeUpward4Order.v
 theories/IeeeUpward4Exact.v
 theories/IeeeUpward4FromInterval.v
 theories/IeeeUpward4MulGlue.v
@@ -211,3 +224,4 @@ theories/UpwardKMulSums.v
 theories/IeeeUpwardKMulNet.v
 theories/IeeeUpwardKMulLane.v
 theories/IeeeUpwardKMul.v
+theories/IeeeExactTwo.v
