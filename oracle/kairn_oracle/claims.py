@@ -32,12 +32,14 @@ _BALL_RE = re.compile(r"\s*ball\(\s*(%s)\s*,\s*(%s)\s*\)\s*\Z" % (_NAME, _NAME))
 # count(NAME), a one-limb input that is 0 or at least 1, and format(half), which names no input.
 _COUNT_RE = re.compile(r"\s*count\(\s*(%s)\s*\)\s*\Z" % _NAME)
 _FORMAT_RE = re.compile(r"\s*format\(\s*(%s)\s*\)\s*\Z" % _NAME)
-FORMAT_PROPERTIES = ("half", "wide")
+# format(roots), the square root (divsqrt.py): q_min <= 2 - 2p.
+FORMAT_PROPERTIES = ("half", "wide", "roots")
 DOMAINS = ("finite", "extended")
 IEEE_STATUSES = ("proved", "unverified")
 # The operation of T that `extends` applies to the leading limbs, and the operator the kernel's
-# value must have for it.
-LEADS = {"add": "+", "sub": "-", "mul": "*"}
+# value must have for it; div and sqrt, with the variant of F2 and F5 for a quotient and a square
+# root, are read by divsqrt.py.
+LEADS = {"add": "+", "sub": "-", "mul": "*", "div": "/", "sqrt": "sqrt"}
 # Kinds that exist only in the extended domain, and the kinds a core of `extends` may have.
 EXTENDED_KINDS = ("extends", "represents", "makes_ball", "finite_or_nan")
 CORE_KINDS = ("normalized", "error", "leading_rounded")
@@ -293,7 +295,9 @@ class Entry:
     """One `ensures` entry."""
 
     KNOWN = {"normalized": {"kind", "of"},
-             "error": {"kind", "of", "form", "c", "k", "t", "when", "instances", "exact_when"},
+             # tden and den: the term tden eta / |den| of a quotient or a square root (divsqrt.py).
+             "error": {"kind", "of", "form", "c", "k", "t", "when", "instances", "exact_when",
+                       "tden", "den"},
              "leading_rounded": {"kind", "of"},
              "rounded": {"kind", "of", "mode", "when"},
              # gaps; or, the folds' stage, a value of its own and the mask it holds under.
@@ -503,6 +507,8 @@ class Entry:
             if "exact_flag" in raw:
                 # The steps of the scalings of a ball vector (bvec.py).
                 BV.read_exact_flag(self, kernel, raw, where)
+            # tden and den, a quotient or a square root (divsqrt.py).
+            DS.read_error(self, kernel, raw, where)
         self.label = self._label()
         if self.kind in ("bound", "rounded"):
             # zero_factor (the interval kernels): a zero operand gives a zero output.
@@ -749,7 +755,11 @@ class Entry:
                 raise ClaimsError("%s: exp must be an integer, got %r" % (w, e))
             if not isinstance(cond["abs_le"], str):
                 raise ClaimsError("%s: abs_le must be an expression" % w)
-            tree = kernel.input_expression(cond["abs_le"], w.split(": ", 1)[1])
+            ds = getattr(kernel, "divsqrt", None) is not None
+            tree = kernel.input_expression(cond["abs_le"], w.split(": ", 1)[1], quotients=ds)
+            if ds:
+                # A condition over a quotient (divsqrt.py).
+                DS.check_condition(kernel, tree, w.split(": ", 1)[1])
             out.append((tree, cond["abs_le"].strip(), e))
         return out
 
@@ -764,8 +774,14 @@ class Entry:
             raise ClaimsError("%s: a kernel cannot be its own core" % where)
         self.lead = raw.get("lead")
         if self.lead not in LEADS:
-            raise ClaimsError("%s: lead must be add, sub or mul, got %r" % (where, self.lead))
+            raise ClaimsError("%s: lead must be add, sub, mul, div or sqrt, got %r"
+                              % (where, self.lead))
         self.finite_when = self._read_finite_when(kernel, raw, where)
+        self.core = None
+        if self.lead in DS.LEADS:
+            # A quotient or a square root (divsqrt.py): one operand for sqrt.
+            DS.read_extends(self, kernel, where)
+            return
         # lead is applied to the leading limbs of the inputs, in order; F4 takes the sign of
         # value.  Both describe one operation, so the value must be that operation of the two
         # operands, in input order for a sum or a difference.  A square (sqr_2_full) has one
@@ -835,6 +851,8 @@ class Entry:
                 of, self.core_name, self.lead, _fw_text(self.finite_when))
         if self.kind == "error":
             s = "error(%s) form %s, c=%s, k=%d, t=%s" % (of, self.form, self.c, self.k, self.t)
+            if getattr(self, "tden", None) is not None:
+                s += ", tden=%s, den=%s" % (self.tden, self.den_text)
             if self.when:
                 s += ", when %s" % self.when
             if self.exact_when is not None:
@@ -900,6 +918,8 @@ class Kernel:
         self.value_tree = None
         self.value_text = None
         self.limb_products = None
+        # A quotient or a square root (divsqrt.Form), or None.
+        self.divsqrt = None
         if v is not None:
             m = _VALUE_RE.match(v) if isinstance(v, str) else None
             mi = _IDENTITY_RE.match(v) if isinstance(v, str) else None
@@ -910,11 +930,13 @@ class Kernel:
                 # in architecture.md's list; proposed as an addition.
                 self.value = ("=", mi.group(1), mi.group(1))
             try:
-                self.value_tree = self.input_expression(v, "value")
+                self.value_tree = self.input_expression(v, "value", quotients=True)
             except ClaimsError:
                 raise ClaimsError("%s: value %r is not an expression over the limb inputs "
-                                  "(names, + - *, unary minus, abs( ), parentheses)" % (self.name, v))
+                                  "(names, + - *, unary minus, abs( ), parentheses; / and sqrt( ) "
+                                  "for a quotient or a square root)" % (self.name, v))
             self.value_text = v.strip()
+            self.divsqrt = DS.read_value(self)
             t = self.value_tree
             if t[0] == "*" and t[1][0] == "name" and t[2][0] == "name":
                 self.limb_products = (t[1][1], t[2][1])
@@ -949,7 +971,8 @@ class Kernel:
             if m:
                 if m.group(1) not in FORMAT_PROPERTIES:
                     raise ClaimsError("%s: requirement %r: the format property %r is not in the "
-                                      "vocabulary (half, wide)" % (self.name, r, m.group(1)))
+                                      "vocabulary (%s)" % (self.name, r, m.group(1),
+                                                           ", ".join(FORMAT_PROPERTIES)))
                 if m.group(1) in self.format_requires:
                     raise ClaimsError("%s: requirement %r is listed twice" % (self.name, r))
                 self.format_requires.append(m.group(1))
@@ -1009,13 +1032,17 @@ class Kernel:
             if BV.read_requirement(self, r, limbs):
                 # at_most(NAME, K): conv_radius (bvec.py).
                 continue
+            if DS.read_requirement(self, r, limbs):
+                # nonzero(NAME), positive(NAME): a quotient or a square root (divsqrt.py).
+                continue
             raise ClaimsError("%s: requirement %r is outside the vocabulary "
                               "(normalized(NAME), abs_ge(NAME, NAME), power_of_two(NAME), "
-                              "nonneg(NAME), count(NAME), format(half), at_most(NAME, K); in the "
-                              "extended domain canonical(NAME), ball(CENTER, RADIUS))"
-                              % (self.name, r))
+                              "nonneg(NAME), count(NAME), nonzero(NAME), positive(NAME), "
+                              "format(half), format(roots), at_most(NAME, K); in the extended "
+                              "domain canonical(NAME), ball(CENTER, RADIUS))" % (self.name, r))
         IV.finish_requirements(self)
         UP.finish_requirements(self)
+        DS.finish_kernel(self)
         ens = raw.get("ensures")
         if not isinstance(ens, list):
             raise ClaimsError("%s: ensures must be a list" % self.name)
@@ -1026,6 +1053,7 @@ class Kernel:
             if ent.kind == "error":
                 nerr += 1
             self.ensures.append(ent)
+        DS.finish_entries(self)
         if self.extended:
             # An operand of several limbs is canonical or the center of a ball: nothing else
             # says what its limbs may be once they need not be finite.  The one exception is a
@@ -1110,10 +1138,11 @@ class Kernel:
     def limbs_of(self, name):
         return dict(self.inputs + self.outputs).get(name)
 
-    def input_expression(self, text, where):
-        """The syntax tree of an expression over the limb inputs."""
+    def input_expression(self, text, where, quotients=False):
+        """The syntax tree of an expression over the limb inputs (with / and sqrt( ) when
+        quotients is true: a value, a condition of finite_when of a quotient)."""
         try:
-            tree = X.parse(text)
+            tree = X.parse(text, quotients=quotients)
         except X.ExprError as ex:
             raise ClaimsError("%s: %s: %s" % (self.name, where, ex))
         for n in X.names(tree):
@@ -1146,6 +1175,9 @@ class Kernel:
         a list in the order of the error entries (first wave); or under each error entry."""
         errs = [e for e in self.ensures if e.kind == "error"]
         out = {}
+        # abs_den = tden eta of the entries with the term tden eta / |den| (divsqrt.py), by
+        # (format, error index).
+        self._instances_den = {}
         if not isinstance(inst, (dict, list)):
             raise ClaimsError("%s: instances must be a list or an object" % self.name)
 
@@ -1154,9 +1186,15 @@ class Kernel:
                 f = parse_format(fmtname)
             except FormatError as ex:
                 raise ClaimsError("%s: instances: %s" % (self.name, ex))
-            if not isinstance(d, dict) or set(d) - {"rel", "abs"} or not {"rel", "abs"} <= set(d):
-                raise ClaimsError("%s: instances[%s] entry must have rel and abs" %
-                                  (self.name, fmtname))
+            den = idx < len(errs) and getattr(errs[idx], "tden", None) is not None
+            keys = {"rel", "abs", "abs_den"} if den else {"rel", "abs"}
+            if not isinstance(d, dict) or set(d) != keys:
+                raise ClaimsError("%s: instances[%s] entry must have %s" % (
+                    self.name, fmtname, "rel, abs and abs_den (the entry has tden)" if den
+                    else "rel and abs"))
+            if den:
+                self._instances_den[(f.triple, idx)] = parse_fraction(
+                    d["abs_den"], "%s %s abs_den" % (self.name, fmtname))
             lst = out.setdefault(f.triple, [None] * len(errs))
             if lst[idx] is not None:
                 raise ClaimsError("%s: instances for %s given twice" % (self.name, fmtname))
@@ -1232,6 +1270,20 @@ class Kernel:
             raise ClaimsError("%s, %s: negative bound" % (self.name, fmt.name))
         self._bounds[key] = b
         return b
+
+    def bound_den(self, fmt, entry):
+        """abs_den = tden eta of an error entry with the term tden eta / |den| of a quotient or a
+        square root (divsqrt.py): the listed instance, which must agree with tden, or tden eta for a
+        format instances omit; 0 for an entry without the term."""
+        if getattr(entry, "tden", None) is None:
+            return Fraction(0)
+        eta = Fraction(1, 1 << -fmt.qmin) if fmt.qmin < 0 else Fraction(1 << fmt.qmin)
+        ev = entry.tden * eta
+        listed = self._instances_den.get((fmt.triple, entry.error_index))
+        if listed is not None and listed != ev:
+            raise ClaimsError("%s, %s, %s: instances give abs_den=%s but tden=%s gives %s"
+                              % (self.name, fmt.name, entry.label, listed, entry.tden, ev))
+        return ev
 
 
 class Claims:
@@ -1399,6 +1451,12 @@ class Claims:
                 where, _io_text(c.outputs), _io_text(k.outputs)))
         # The core's requirements are the kernel's with normalized for canonical.
         want = {("normalized",) + r[1:] if r[0] == "canonical" else r for r in k.requires}
+        # A quotient's core requires its divisor nonzero, a square root's its radicand positive
+        # (divsqrt.py), and both the same format properties.
+        want |= DS.core_requires(k)
+        if k.divsqrt is not None and set(c.format_requires) != set(k.format_requires):
+            raise ClaimsError("%s requires format(%s), the kernel format(%s)" % (
+                where, ", ".join(c.format_requires), ", ".join(k.format_requires)))
         if set(c.requires) != want:
             raise ClaimsError("%s requires %s, which is not the kernel's requirements with "
                               "normalized() for canonical()" % (
@@ -1411,7 +1469,8 @@ class Claims:
         if c.min_precision != k.min_precision:
             raise ClaimsError("%s has min_precision %s and the kernel %s; a full kernel's is "
                               "that of its core" % (where, c.min_precision, k.min_precision))
-        if c.value_tree is None or not _same_polynomial(c, k):
+        if c.value_tree is None or not (DS.same_value(c, k) if k.divsqrt is not None
+                                        else c.divsqrt is None and _same_polynomial(c, k)):
             raise ClaimsError("%s has the value %r, the kernel %r (inputs matched by position)"
                               % (where, c.value_text, k.value_text))
         return c
@@ -1427,6 +1486,7 @@ class Claims:
                     for e in k.ensures:
                         if e.kind == "error":
                             k.bound(f, e)
+                            k.bound_den(f, e)
             except ClaimsError as ex:
                 self.mark_broken(k.name, str(ex))
 
@@ -1485,3 +1545,7 @@ Entry.KNOWN.update(EN.KNOWN)
 from . import upward as UP  # noqa: E402
 from . import upward2 as UP2  # noqa: E402
 Entry.KNOWN.update(UP.KNOWN)
+
+# The division and the square root of two limbs (divsqrt.py): values with / and sqrt( ), the
+# requirements nonzero and positive, the error's tden and den, extends with lead div or sqrt.
+from . import divsqrt as DS  # noqa: E402

@@ -126,13 +126,21 @@ class Problem:
         from . import gen6
         from . import gen7
         from . import gen8
+        from . import gendiv
         from . import genup
         self.valid5 = None
         if genup.family_of(kernel) is not None:
             raise SearchError("%s: the kernels of the round-up interval are not searched or shrunk "
                               "(oracle/README.md, \"The round-up interval\")" % kernel.name)
         try:
-            if gen8.family_of(kernel) is not None:
+            if gendiv.family_of(kernel) is not None:
+                # The division and the square root (gendiv.py): the strata of the core, finite
+                # operands (a full kernel through its finite view, a zero divisor allowed).
+                from . import gen3
+                self.view = gen3.FiniteView(kernel) if kernel.extended else kernel
+                self.shape = gendiv.ShapeDs(kernel)
+                self.make, self.strata = gendiv.make_case, tuple(self.shape.fstrata)
+            elif gen8.family_of(kernel) is not None:
                 # The kernels of the ball vectors and of the accumulator (gen8.py).
                 self.view = kernel
                 self.shape = gen8.Shape8(kernel)

@@ -475,6 +475,12 @@ def valid(fmt, kernel, vals):
             v, q = sum(vals[r[1]]), fmt.qmin
             if (v << q) > r[2] if q >= 0 else v > (r[2] << -q):
                 return False
+        elif r[0] == "nonzero":
+            if sum(vals[r[1]]) == 0:
+                return False
+        elif r[0] == "positive":
+            if sum(vals[r[1]]) <= 0:
+                return False
         elif abs(sum(vals[r[1]])) < abs(sum(vals[r[2]])):
             return False
     return True
@@ -482,13 +488,17 @@ def valid(fmt, kernel, vals):
 
 def check_format(kernel, fmt):
     """A kernel that requires format(half) is not generated in a format without 1/2, nor one
-    that requires format(wide) in a format with qmax <= p."""
+    that requires format(wide) in a format with qmax <= p, or format(roots) in a format with
+    q_min > 2 - 2p (the square root)."""
     for prop in getattr(kernel, "format_requires", ()):
         if prop == "half" and fmt.qmin > -1:
             raise GenError("%s requires format(half): %s does not contain 1/2" % (kernel.name,
                                                                                   fmt.name))
         if prop == "wide" and fmt.qmax <= fmt.p:
             raise GenError("%s requires format(wide): %s has qmax <= p" % (kernel.name, fmt.name))
+        if prop == "roots" and fmt.qmin > 2 - 2 * fmt.p:
+            raise GenError("%s requires format(roots): %s has q_min > 2 - 2p" % (kernel.name,
+                                                                                 fmt.name))
 
 
 def limb_text(fmt, v, neg):
@@ -519,8 +529,15 @@ class RandomGen:
         from . import gen7
         from . import genenc
         from . import gen8
+        from . import gendiv
         from . import genup
-        if genup.family_of(kernel) is not None:
+        if gendiv.family_of(kernel) is not None:
+            # The division and the square root (gendiv.py), before every other family.
+            self.shape = gendiv.ShapeDs(kernel)
+            known, schedule = self.shape.strata, self.shape.schedule
+            self.make = gendiv.make_case
+            self.valid = gendiv.valid_ds
+        elif genup.family_of(kernel) is not None:
             # The kernels of the round-up interval (genup.py), before every other family.
             self.shape = genup.ShapeUp(kernel)
             known, schedule = self.shape.strata, self.shape.schedule
@@ -736,6 +753,11 @@ def domain(fmt, limbs, restrictions, requires=(), mask=False):
     if "count" in requires:
         one = (1 << -fmt.qmin) if fmt.qmin < 0 else 1
         base = [t for t in base if sum(t) == 0 or sum(t) >= one]
+    # A divisor, a radicand (divsqrt.py).
+    if "nonzero" in requires:
+        base = [t for t in base if sum(t) != 0]
+    if "positive" in requires:
+        base = [t for t in base if sum(t) > 0]
     return [t for t in base if all(r.keep(fmt, t[0]) for r in restrictions)]
 
 
@@ -746,10 +768,13 @@ class ExhaustiveGen:
         if cls is ExhaustiveGen and getattr(kernel, "extended", False):
             from . import gen3
             from . import gen6
+            from . import gendiv
             from . import genup
             # The interval kernels take an interval as one operand (gen6.py), and those of the
-            # round-up interval a stored pair (genup.py).
-            cls = (genup.UpExhaustiveGen if genup.enumerates(kernel) else
+            # round-up interval a stored pair (genup.py); the full kernels of the division and
+            # the square root have zeros of both signs (gendiv.py).
+            cls = (gendiv.DsExhaustiveGen if gendiv.family_of(kernel) is not None else
+                   genup.UpExhaustiveGen if genup.enumerates(kernel) else
                    gen6.IvExhaustiveGen if gen6.enumerates(kernel) else gen3.ExtExhaustiveGen)
         return super().__new__(cls)
 

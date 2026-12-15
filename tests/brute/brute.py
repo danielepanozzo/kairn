@@ -280,6 +280,23 @@ KERNEL_FORMATS = {
         ("fp:4:-30:12", []), ("fp:5:-30:12", []), ("fp:13:-30:12", []),
         ("fp:16:-50:14", []), ("fp:20:-50:20", []),
     ]),
+    # The square root of two limbs (stage S2), whose inputs have the shape "2" of the square of
+    # stage S1: the quick tier's format (tests/CMakeLists.txt, _toy_kernel_sqrt_2) and its
+    # exponent range at precision 5 and 6 (min_precision and one more), then one bit more and more
+    # exponents; every format with roots (qmin <= 2 - 2p, docs/developer/design/divsqrt.md).
+    # 0.02 to 1.2 million cases.
+    "sqrt_2": ("fp:7:-12:1", [
+        ("fp:5:-12:1", []), ("fp:6:-12:1", []), ("fp:8:-14:1", []), ("fp:7:-16:5", []),
+    ]),
+    # The quotients by two limbs (stage S2), from precision 7: at precision 8 the six exponents of
+    # their shapes' ranges come to 267 million indices each, which no bin of the nightly
+    # enumerations finishes in its budget (about 34 000 indices a second on one pipeline of the
+    # Mac, a third of that on a hosted runner); one exponent fewer is a quarter of it. So
+    # precision 7 in the shape's range (67 million each) and precision 8 with five exponents
+    # (67 million) or, in the shape of the IEEE-model statements (qmin + qmax = 3 - 2p), four
+    # (17 million).
+    "div_2_2": ("fp:7:-12:1", [("fp:7:-3:2", []), ("fp:8:-3:1", [])]),
+    "div_2_2_full": ("fp:7:-12:1", [("fp:7:-8:-3", []), ("fp:8:-8:-5", [])]),
 }
 
 # The folds (gen/claims.json, "folds"), by their arrays as tests/CMakeLists.txt names them (_1 a
@@ -705,6 +722,11 @@ def interp_plan(kernels, only=None):
         for fmt, restrict, _ in entries:
             p, qmin, qmax = parse_fmt(fmt)
             if p < pmin:
+                continue
+            # A square root claims nothing in a format without roots (qmin <= 2 - 2p,
+            # docs/developer/design/divsqrt.md), and the oracle's gen refuses such a format.
+            if "format(roots)" in [r.replace(" ", "") for r in k.get("requires", [])] and (
+                    qmin > 2 - 2 * p):
                 continue
             refused = refusal(name, fmt)
             if refused:

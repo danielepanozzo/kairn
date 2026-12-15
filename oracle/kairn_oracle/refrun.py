@@ -3043,6 +3043,9 @@ _refbv.install(sys.modules[__name__])
 # The kernels of the round-up interval (refup.py).
 from . import refup as _refup  # noqa: E402
 _refup.install(sys.modules[__name__])
+# The kernels of division and square root of two limbs (refdiv.py).
+from . import refdiv as _refdiv  # noqa: E402
+_refdiv.install(sys.modules[__name__])
 
 
 def main(argv):

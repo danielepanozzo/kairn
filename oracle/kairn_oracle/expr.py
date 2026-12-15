@@ -3,10 +3,13 @@
 
 Grammar (architecture.md, "Claims of the second wave"): names, binary `+`, `-`, `*`, unary
 minus, `abs( )` and parentheses; in the conditions of `exact_when` only ("Claims of
-Milestone 2"), `NAME[I]`, limb I of the input NAME; and in the value of an exact operation
-("Claims of the exact operations"), the roundings to an integer `floor( )`, `ceil( )`, `trunc( )`,
+Milestone 2"), `NAME[I]`, limb I of the input NAME; in the value of an exact operation ("Claims
+of the exact operations"), the roundings to an integer `floor( )`, `ceil( )`, `trunc( )`,
 `round_even( )` (to nearest, ties to even) and `round_away( )` (to nearest, ties away from
-zero), and `min( , )` and `max( , )`.  An expression is compiled, once per format,
+zero), and `min( , )` and `max( , )`; and in a value and the conditions of `finite_when` only
+(the division and the square root, docs/developer/design/divsqrt.md), binary `/` and
+`sqrt( )`, which divsqrt.py judges: compile_tree refuses them, since neither has a value at a
+scale known in advance.  An expression is compiled, once per format,
 into Python source over integers: every leaf is an integer N standing for N * 2^s with a scale s
 known before any operand is seen (the format's qmin for a limb sum), a product adds scales and a
 sum aligns its operands to the smaller scale with a constant shift.  The exact value of the
@@ -23,22 +26,29 @@ class ExprError(ValueError):
 _TOKEN = re.compile(r"\s*(?:([A-Za-z_][A-Za-z0-9_]*)|([-+*(),]))")
 # With limb references: NAME[I] as one token.
 _TOKEN_LIMBS = re.compile(r"\s*(?:([A-Za-z_][A-Za-z0-9_]*)(?:\s*\[\s*(\d+)\s*\])?|([-+*(),]))")
+# With quotients: `/` as one more operator.
+_TOKEN_QUOTIENTS = re.compile(r"\s*(?:([A-Za-z_][A-Za-z0-9_]*)|([-+*/(),]))")
 # The roundings to an integer, of one argument, and the extremes, of two.
 INTEGERS = ("floor", "ceil", "trunc", "round_even", "round_away")
 EXTREMES = ("min", "max")
 FUNCTIONS = ("abs",) + INTEGERS + EXTREMES
+# The functions of a value read with quotients: those above and sqrt (divsqrt.py).
+QUOTIENT_FUNCTIONS = FUNCTIONS + ("sqrt",)
 
 
-def parse(text, limbs=False):
+def parse(text, limbs=False, quotients=False):
     """The syntax tree: ("name", n), ("neg", a), ("abs", a), (f, a) for f in INTEGERS,
     ("min", a, b), ("max", a, b), ("+", a, b), ("-", a, b) or ("*", a, b); with limbs=True also
-    ("limb", n, i) for NAME[I]."""
+    ("limb", n, i) for NAME[I]; with quotients=True also ("/", a, b) and ("sqrt", a)."""
+    if limbs and quotients:
+        raise ExprError("limb references and quotients are not read together")
+    functions = QUOTIENT_FUNCTIONS if quotients else FUNCTIONS
     if not isinstance(text, str):
         raise ExprError("expression %r is not a string" % (text,))
     toks = []
     s = text.rstrip()
     pos = 0
-    rx = _TOKEN_LIMBS if limbs else _TOKEN
+    rx = _TOKEN_LIMBS if limbs else _TOKEN_QUOTIENTS if quotients else _TOKEN
     while pos < len(s):
         m = rx.match(s, pos)
         if m is None or m.end() == pos:
@@ -47,7 +57,7 @@ def parse(text, limbs=False):
         if not limbs:
             toks.append(("name", m.group(1)) if m.group(1) else ("op", m.group(2)))
         elif m.group(1) and m.group(2) is not None:
-            if m.group(1) in FUNCTIONS:
+            if m.group(1) in functions:
                 raise ExprError("%s is not an input in %r" % (m.group(1), text))
             toks.append(("limb", (m.group(1), int(m.group(2)))))
         else:
@@ -72,9 +82,9 @@ def parse(text, limbs=False):
 
     def prod_():
         a = unary_()
-        while peek() == ("op", "*"):
-            take()
-            a = ("*", a, unary_())
+        while peek() in (("op", "*"), ("op", "/")):
+            op = take()[1]
+            a = (op, a, unary_())
         return a
 
     def unary_():
@@ -88,7 +98,7 @@ def parse(text, limbs=False):
         if t[0] == "limb":
             return ("limb", t[1][0], t[1][1])
         if t[0] == "name":
-            if t[1] in FUNCTIONS:
+            if t[1] in functions:
                 if take() != ("op", "("):
                     raise ExprError("%s must be followed by '(' in %r" % (t[1], text))
                 a = sum_()
@@ -152,7 +162,7 @@ def to_text(tree):
         return "%s[%d]" % (tree[1], tree[2])
     if k == "neg":
         return "-(%s)" % to_text(tree[1])
-    if k in ("abs",) + INTEGERS:
+    if k in ("abs", "sqrt") + INTEGERS:
         return "%s(%s)" % (k, to_text(tree[1]))
     if k in EXTREMES:
         return "%s(%s, %s)" % (k, to_text(tree[1]), to_text(tree[2]))
@@ -179,6 +189,9 @@ def compile_tree(tree, leaf):
         # operand is seen, so the rounding keeps it (an integer at scale s >= 0 is itself).
         c, s = compile_tree(tree[1], leaf)
         return "_%s(%s,%d)" % (k, c, -s), s
+    if k in ("/", "sqrt"):
+        raise ExprError("%s has no value at a scale known in advance (divsqrt.py judges it)"
+                        % to_text(tree))
     a, sa = compile_tree(tree[1], leaf)
     b, sb = compile_tree(tree[2], leaf)
     if k == "*":

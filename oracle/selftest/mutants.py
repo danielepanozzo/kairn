@@ -182,7 +182,8 @@ MUTANTS = {
         "claims.py", "        if shape(c.inputs, c.masks, True) != shape(k.inputs, k.masks, True):",
         "        if False:"),
     "claims: finite_when names not checked": (
-        "claims.py", '            tree = kernel.input_expression(cond["abs_le"], w.split(": ", 1)[1])',
+        "claims.py",
+        '            tree = kernel.input_expression(cond["abs_le"], w.split(": ", 1)[1], quotients=ds)',
         '            tree = X.parse(cond["abs_le"])'),
     "bounds evaluated below min_precision": (
         "check.py", '            if e.kind == "error" and not self.in_scope:', "            if False:"),
@@ -1328,6 +1329,91 @@ MUTANTS.update({
 })
 LONG_UPWARD = ("up_exhaustive", "up_definition")
 
+# The division and the square root of two limbs (divsqrt.py, its hooks in check.py and claims.py,
+# the requirements of gen.py, gendiv.py, refdiv.py).
+MUTANTS.update({
+    "divsqrt: the term tden eta/|den| of a quotient left out": (
+        "divsqrt.py",
+        '        rhs = e["cR"] * Nn * Y0 + ((e["cT"] * aD * Y0 + e["cB"] * aD) << -m)',
+        '        rhs = e["cR"] * Nn * Y0 + ((e["cT"] * aD * Y0) << -m)'),
+    "divsqrt: the term of a quotient over its whole divisor": (
+        "divsqrt.py", "        Y0 = abs(x[self.dlead])\n        m = min(e1, 0)",
+        "        Y0 = abs(D)\n        m = min(e1, 0)"),
+    "divsqrt: the term of a square root over the whole radicand": (
+        "divsqrt.py", "            b, bh = isqrt_interval(M0, k)", "            b, bh = isqrt_interval(M, k)"),
+    "divsqrt: the pass test of a square root at one end of its interval": (
+        "divsqrt.py", "            maxd = max(abs(Zk - a), abs(Zk - ah))", "            maxd = abs(Zk - a)"),
+    "divsqrt: the pass test with the relative term at the high end": (
+        "divsqrt.py", "            rhs = cR * a * bh + ((cT * bh) << k) + (cB << (2 * k))",
+        "            rhs = cR * ah * bh + ((cT * bh) << k) + (cB << (2 * k))"),
+    "divsqrt: the pass test with the term's root at the low end": (
+        "divsqrt.py", "            lhs = maxd * bh * cL\n            rhs = cR * a * bh + ((cT * bh) << k)",
+        "            lhs = maxd * b * cL\n            rhs = cR * a * b + ((cT * b) << k)"),
+    "divsqrt: the fail test of a square root at one end of its interval": (
+        "divsqrt.py", "            dist = max(a - Zk, Zk - ah, 0)", "            dist = max(a - Zk, Zk - a, 0)"),
+    "divsqrt: an undecided square root passed": (
+        "divsqrt.py", "            if k >= MAX_BITS:\n", "            if k >= MAX_BITS:\n                return None\n"),
+    "divsqrt: the requirement nonzero not checked": (
+        "check.py", "                if sum(x[lo:hi]) == 0:\n                    return \"requires nonzero",
+        "                if False:\n                    return \"requires nonzero"),
+    "divsqrt: the requirement positive read as nonzero": (
+        "check.py", "                if sum(x[lo:hi]) <= 0:\n                    return \"requires positive",
+        "                if sum(x[lo:hi]) == 0:\n                    return \"requires positive"),
+    "divsqrt: format(roots) read as format(half)": (
+        "check.py", "        return fmt.qmin <= 2 - 2 * fmt.p", "        return fmt.qmin <= -1"),
+    "divsqrt: abs_den not compared with tden": (
+        "claims.py", "        if listed is not None and listed != ev:", "        if False:"),
+    "divsqrt: the sign of a zero result not judged (F5)": (
+        "divsqrt.py", '        elif t == 0 and outs[w0_at].startswith("-") != tneg:', "        elif False:"),
+    "divsqrt: inf / finite of the other sign": (
+        "divsqrt.py", "        return (NINF if s else INF), False   # inf / finite",
+        "        return (INF if s else NINF), False   # inf / finite"),
+    "divsqrt: 0 / 0 a zero": (
+        "divsqrt.py", "        return NAN, False                    # 0 / 0",
+        "        return 0, False                    # 0 / 0"),
+    "divsqrt: the square root of -0 a +0": (
+        "divsqrt.py", "    return 0, neg[0]                     # sqrt(+-0)",
+        "    return 0, False                     # sqrt(+-0)"),
+    "divsqrt: the square root of a negative number a zero": (
+        "divsqrt.py", "        if a == NAN or a == NINF or (type(a) is int and a < 0):",
+        "        if a == NAN or a == NINF:"),
+    "divsqrt: a zero divisor read as ordinary": (
+        "divsqrt.py", "        ordinary = type(vals[0]) is int and type(vals[1]) is int and vals[1] != 0",
+        "        ordinary = type(vals[0]) is int and type(vals[1]) is int"),
+    "divsqrt: an overflow of the numerator's sign (F4)": (
+        "divsqrt.py", "        want = INF if (N > 0) == (D > 0) else NINF", "        want = INF if N > 0 else NINF"),
+    "divsqrt: F3 judged outside the formats of the statements": (
+        "divsqrt.py", "    if holds and claimed:", "    if holds:"),
+    "divsqrt: F3 not judged": (
+        "divsqrt.py", "    if holds and claimed:", "    if False:"),
+    "divsqrt: a condition of finite_when one binade high": (
+        "divsqrt.py", "    k = ep.T + e + q - sN", "    k = ep.T + e + q - sN + 1"),
+    "divsqrt: a square root that is not finite accepted": (
+        "divsqrt.py", "        if claimed:\n            fail(\"F2\", \"the square root",
+        "        if False:\n            fail(\"F2\", \"the square root"),
+    "gen: a zero radicand in the enumeration": (
+        "gen.py", "        base = [t for t in base if sum(t) > 0]", "        base = [t for t in base if sum(t) >= 0]"),
+    "gen: format(roots) not required": (
+        "gen.py", '        if prop == "roots" and fmt.qmin > 2 - 2 * fmt.p:', "        if False:"),
+    "gendiv: the stratum tiny above 2^(q_min + 2p)": (
+        "gendiv.py", "    en = rng.between(fmt.qmin, min(fmt.emax, fmt.qmin + 2 * fmt.p - 1))",
+        "    en = rng.between(fmt.qmin + 2 * fmt.p, fmt.emax)"),
+    "gendiv: the stratum subdiv with normal divisors": (
+        "gendiv.py", "    ed = rng.between(fmt.qmin, max(fmt.qmin, fmt.emin_normal - 1))",
+        "    ed = rng.between(fmt.emin_normal, fmt.emin_normal + 2)"),
+    "gendiv: the stratum special without its first row": (
+        "gendiv.py", "    k = rng.below(7)", "    k = rng.below(7) or 1"),
+    "gendiv: the stratum threshold always inside": (
+        "gendiv.py", "    out_at = rng.below(2) if rng.chance(1, 4) else -1", "    out_at = -1"),
+    "gendiv: the enumeration without -0": (
+        "gendiv.py", "            dom.append(z)\n", "            continue\n"),
+    "refdiv: a quotient's tie rounded up": (
+        "refdiv.py", "            r = down if A._canonical(down)[0] % 2 == 0 else up", "            r = up"),
+    "refdiv: a square root rounded down": (
+        "refdiv.py", "        if s < 4 * M:\n            return c", "        if False:\n            return c"),
+})
+LONG_DIVSQRT = ("ds_exhaustive", "ds_planted")
+
 
 # The selftest's longest tests (the exhaustive ones, the planted faults on every case), which
 # --fail-fast runs after the others: a mutant is caught at the first test that fails, and most
@@ -1335,7 +1421,7 @@ LONG_UPWARD = ("up_exhaustive", "up_definition")
 LONG = ("correct_runner_toy_exhaustive", "exhaustive_wave2", "injected_wave2_exhaustive",
         "injected_wave3_exhaustive", "exhaustive_wave3", "iv_planted", "fold_planted",
         "injected_wave3", "injected_exhaustive", "fold_brackets", "fold_reference", "iv_exhaustive")
-LONG = LONG + LONG_ENCLOSURE + LONG_UPWARD
+LONG = LONG + LONG_ENCLOSURE + LONG_UPWARD + LONG_DIVSQRT
 FAIL_FAST = False
 
 
