@@ -1,6 +1,7 @@
-(* EXPERIMENT (experiments/expansion4/README.md, step E3): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E3 of experiments/expansion4
+   (README.md, where the method is described).
 
-   The abstract attributes of a real number used by the abstraction of accumulation networks (E3Gen.v).
+   The abstract attributes of a real number used by the abstraction of accumulation networks (AbsClauses.v).
    A nonzero real x that is a multiple of some power of two is described by integers:
      Z   1 if x = 0, else 0
      S   1 if x > 0, else 0

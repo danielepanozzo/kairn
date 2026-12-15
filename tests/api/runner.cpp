@@ -78,7 +78,7 @@
 #include <kairn/packed.hpp>
 #include <kairn/soa.hpp>
 #include <kairn/ball_vector.hpp>
-// The experimental Expansion<T, 4> (EXPERIMENTAL, NOT VERIFIED): its operators are the public forms
+// The experimental Expansion<T, 4> (EXPERIMENTAL, PARTLY VERIFIED): its operators are the public forms
 // of the kernels of four limbs, as a client who opted in calls them (docs/concepts/experimental.md).
 #define KAIRN_EXPERIMENTAL_UNVERIFIED
 #include <kairn/experimental/expansion4.hpp>
@@ -1101,7 +1101,7 @@ FORM(ball_contains_point_2_contains_limb, const B2<T> x = ball2(in);
 
 // --- Four limbs (the experimental Expansion<T, 4>) -----------------------------------------------
 //
-// The operators of kairn/experimental/expansion4.hpp (EXPERIMENTAL, NOT VERIFIED), each the core of
+// The operators of kairn/experimental/expansion4.hpp (EXPERIMENTAL, PARTLY VERIFIED), each the core of
 // its kernel followed by the fix-up; the oracle sends finite normalized quadruples, on which what
 // reaches it is the core's result, or a non-finite one after an overflow (counted, not judged). No
 // form takes the marker: kairn::unverified does not apply to four limbs, the opt-in stands for it.

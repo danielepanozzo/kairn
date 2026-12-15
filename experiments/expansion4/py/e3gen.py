@@ -2,7 +2,7 @@
 and PL gates; Fast2Sum gates are modeled as TwoSum, sound once earlier gates are proved exact). Atoms:
 sigma(x) - sigma(y) <= c0 + c1 p. Each object r has variables Z (1 iff r = 0), S (1 iff r > 0), M (mag),
 V (2-adic valuation), H (least H with |r| <= 2^H), N (mag(2^M - |r|) - 1), L (mag(|r| - 2^(M-1))). Each
-rule is tagged with its schema name. The clauses must equal those of rocq/E3Gen.v (the trusted mirror):
+rule is tagged with its schema name. The clauses must equal those of rocq/E3Gen.v, now proofs/theories/AbsClauses.v (the trusted mirror):
 a certificate is checked against the Rocq clauses, so a difference only makes the check fail."""
 import sys
 

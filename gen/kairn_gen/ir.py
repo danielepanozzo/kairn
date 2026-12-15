@@ -150,6 +150,9 @@ kernel is described in one file, gen/kernels/NAME.kernel:
                                       claims for finite operands and a finite output limb 0;
                                       `bridge`, that every value it computes is then finite and
                                       its outputs are the real model's
+    ieee_when:     all_limbs_finite   optional, with `ieee:` and cone_exempt only: the statements
+                                      of `ieee:` assume every output limb finite, not only limb
+                                      0 (a value that is not finite need not reach limb 0)
     ieee_bridge_theorem: FILE K_ieee_bridge   the finite domain only, once K_ieee_bridge_spec is
                                       proved (with `ieee: bridge`)
     ieee_spec_theorem: FILE K_ieee_correct    likewise for K_ieee_spec (with `ieee: spec`)
@@ -585,6 +588,9 @@ class Kernel:
     # The IEEE-model statements of a kernel of the finite domain (ieee.py): which of `bridge` and
     # `spec`, and the thresholds under which every value it computes is finite.
     ieee: tuple = ()
+    # `ieee_when: all_limbs_finite`: the statements of `ieee:` assume every output limb finite, not
+    # only limb 0 (a kernel that declares cone_exempt).
+    ieee_all_limbs: bool = False
     ieee_finite: list = field(default_factory=list)          # conditions, as in finite_when
     ieee_finite_result: list = field(default_factory=list)
     # Rule R3 (architecture.md, "The kernel IR").
@@ -1544,7 +1550,7 @@ def parse_kernel(text, path):
     k = Kernel(name=None, path=path)
     single = {'kernel', 'value', 'min_precision', 'theorem', 'source', 'license', 'status',
               'ce_variant', 'cone_exempt', 'domain', 'ieee_status', 'ieee_theorem', 'entry', 'ieee_only',
-              'ieee', 'ieee_finite', 'ieee_finite_result', 'ordinary_inline', 'rounding',
+              'ieee', 'ieee_when', 'ieee_finite', 'ieee_finite_result', 'ordinary_inline', 'rounding',
               'assumes'} | set(IEEE_THEOREM_KEYS)
     seen = set()
     for lineno, raw in enumerate(text.splitlines(), 1):
@@ -1621,6 +1627,11 @@ def parse_kernel(text, path):
             if not words or any(w not in IEEE_STATEMENTS for w in words) or len(set(words)) < len(words):
                 raise DescriptionError(f'{where}: expected "ieee: " and some of {", ".join(IEEE_STATEMENTS)}')
             k.ieee = tuple(w for w in IEEE_STATEMENTS if w in words)
+        elif key == 'ieee_when':
+            if val != 'all_limbs_finite':
+                raise DescriptionError(f'{where}: expected "ieee_when: all_limbs_finite" (leave the line out '
+                                       'for output limb 0)')
+            k.ieee_all_limbs = True
         elif key in ('ieee_finite', 'ieee_finite_result'):
             conditions = _finite_when(val.replace(' ', ''), where)
             if not conditions:

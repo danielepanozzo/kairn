@@ -20,6 +20,7 @@ docker run --rm -it --user root -e OPAMROOT=/home/rocq/.opam -e OPAMROOTISOK=1 \
     -v "$PWD":/kairn -w /kairn rocq/rocq-prover:9.0 bash
 # then, inside the container:
 opam install -y coq-flocq.4.2.2       # a minute or two
+opam exec -- make -C proofs -j1 certificates   # hours: see below
 opam exec -- make -C proofs -j4
 ```
 
@@ -29,12 +30,16 @@ installation the image ships. The files the build writes into `proofs/` then bel
 `make -C proofs clean`, in the container, removes them.
 
 **With opam.** Install Rocq 9.0 (the opam package `rocq-prover`), then Flocq 4.2
-(`opam install coq-flocq.4.2.2`, the version of the CI), and run `make -C proofs -j4` in a shell
-where `rocq` is on the `PATH`.
+(`opam install coq-flocq.4.2.2`, the version of the CI), and run `make -C proofs -j1 certificates`
+then `make -C proofs -j4` in a shell where `rocq` is on the `PATH`.
 
-A full build and audit takes a minute or two with four cores. `make -C proofs build` builds without
-the audit, `make -C proofs audit` builds and audits, and `make -C proofs clean` removes what the
-build wrote.
+A full build and audit takes about three hours of one processor. Most of it, about 2.4 hours, is the
+21 certificates of the four-limb sum ([below](#the-four-limb-sum)), each of which needs up to 13 GB
+of memory while Rocq writes it out: `make -C proofs -j1 certificates` builds them, and what they
+need, one at a time, so that two never share a machine of 16 GB. The rest, about three quarters of
+an hour of one processor, runs in parallel with `-j4`. `make -C proofs build` builds without the
+audit, `make -C proofs audit` builds and audits, and `make -C proofs clean` removes what the build
+wrote.
 
 ## What `make -C proofs` does
 
@@ -357,7 +362,9 @@ theorems), each theorem also applied to binary64 and binary32 for every $k$, and
 at both formats at the numbers of limbs of the tests ($k$ = 3, 5, 6 and 8) and at binary32 at
 $k = 2049$, the largest its precision condition allows, the conditions on $k$ computed by Rocq; then
 a second negative control, `proofs/audit/UpwardKBoundary.v`: the same term at $k = 2050$ must be
-refused.
+refused. And a third, for the certificates of the four-limb sum ([below](#the-four-limb-sum)),
+`proofs/audit/BadCertificate.v`: the proved checker must accept two certificates as their files
+have them and refuse five wrong ones (no step, another goal's certificate, the last step dropped).
 
 What it prints, after the compilation lines, shortened where it says `...` (a run of this version):
 
@@ -378,6 +385,8 @@ What it prints, after the compilation lines, shortened where it says `...` (a ru
   ...
 == negative control: the products' condition at binary32 holds at k = 2049, not at k = 2050
   k = 2049 accepted, k = 2050 refused, as they must be
+== negative control: the checker of the four-limb sum's certificates refuses wrong ones
+  two certificates accepted, five wrong ones refused, as they must be
 == text scan of the proof files
   207 files: no Admitted, admit, Axiom or Parameter
 == assumptions of every theorem that establishes a generated statement
@@ -1132,6 +1141,73 @@ header does when a value is not finite or a mask is false (it returns the whole 
 count as a machine integer and its conversion to `T`, and that the header calls the kernels
 in this way.
 
+## The four-limb sum
+
+The sum and the difference of the experimental `Expansion<T, 4>`
+([The experimental header](../getting-started/guarantees.md#the-experimental-header)), `add_4_4` and
+`sub_4_4`, are proved in a way of their own: by certificates that a program outside Rocq finds and
+Rocq checks. The kernel is a network of 13 TwoSum, 14 Fast2Sum and 4 rounded sums (Zhang and Aiken's,
+from MultiFloats.jl); proving its bound by hand, value by value, as for two limbs, is out of reach.
+
+**The proof, in plain terms.** Each value of the network is described by a few integers: its sign,
+the exponent of its leading bit and of its last bit, and whether it is exactly a power of two
+(`proofs/theories/AbsAttr.v`). What rounding to nearest says about a sum of two numbers, and what
+TwoSum and Fast2Sum say about their two results, is written as clauses over those integers:
+constraints of the form "this exponent is at most that one plus a constant", combined with "and"
+and "or" (`AbsClauses.v`), each one proved to hold of every run of the network over the real numbers,
+for every precision from 3 bits on (`AbsFacts1.v`, `AbsFacts2.v`, `AbsSound.v`, `AbsSem.v`). The
+bound of the sum then follows from 21 facts, each of the form "these clauses together with the
+negation of the fact are contradictory": that each Fast2Sum is exact, that the result is normalized,
+and that each dropped rounding error is small (`Add44Top.v`); one of them holds only from a
+precision of 18 bits, hence the kernels' minimum precision. A solver outside Rocq
+(`experiments/expansion4/cpp/`) finds, for each fact, a certificate of that contradiction: a list of
+steps, each a clause that follows from the earlier ones by unit propagation or a cycle of
+constraints whose sum is negative. Rocq checks each certificate with a checker proved sound
+(`DlCheck.v`, `AbsRefute.v`): if the checker accepts, the clauses are contradictory, whatever the
+solver did. The solver is not trusted; the checker is proved, not trusted.
+
+**Compact certificates, written out at build time.** The certificates are stored compressed
+(`proofs/theories/certs/Add44Cert_NAME.v`, 21 files, 12.9 MB): each is a string, the steps without
+the hints of unit propagation, with a range coder. At build time, an untrusted decoder
+(`DlDecode.v`) runs in Rocq's virtual machine on the string, finds the hints again by unit
+propagation, and writes out the full certificate as a plain list of steps (`Eval vm_compute`); the
+lemma of the file then checks that list with the proved checker (`vm_cast_no_check`). The string
+and the decoder never occur in the proof: a wrong string or a wrong decoder can only make the build
+fail, never prove something false. The decoder uses Rocq's primitive strings, arrays and 63-bit
+integers for speed; since the written-out list is a plain term, those primitives are not among the
+assumptions of the theorems, and the audit's `Print Assumptions` still finds only the four allowed
+axioms. The written-out certificates are not stored in the repository; the build writes them out.
+The certificate files are written by
+`experiments/expansion4/cpp/run_e3.sh` from the solver's output; the build checks them as they
+are, so the solver and the scripts are needed only to make them again.
+
+**What is trusted in addition.** Rocq's virtual machine computes the written-out certificates and
+the checker's verdict, so it is part of the trusted base of these two kernels: the owner's decision
+of 2026-12-15 ([Trusted base](../developer/design/phase0/verification.md#trusted-base)). No other
+proof of Kairn uses it.
+
+**The link to the kernel description.** The network the abstraction is about is a list of gates
+(`Add44Value.v`, `add44_gates`); the generated model of the kernel (`proofs/gen/Model.v`,
+`Model.add_4_4`, printed from `gen/kernels/add_4_4.kernel`) is proved to compute it, by a symbolic
+run that names the result of each call (`NetProg.v`, `Add44.v`, `add_4_4_grun`), and the generated
+program of the IEEE model (`IeeeModel.add_4_4_prog`) is proved to be the network's program
+(`IeeeAdd44.v`, `add_compile`, by computation). Nothing is transcribed by hand and compared by
+testing.
+
+**In the IEEE model** (`IeeeAdd44.v`): if the four limbs of the result are finite, every operation of
+the kernel is finite and the result is that of the real model, so within the bound
+(`add_4_4_ieee_bridge`, `add_4_4_ieee_correct`); the leading limb alone would not do, because 13
+values of the network reach only the later limbs. If the leading limbs of the operands are at most
+$2^{e_{\max}-2}$, every operation is finite (`add_4_4_ieee_finite`): the sum of the magnitudes of
+the network's registers grows by at most one unit in the last place of the largest numbers per gate,
+because each Fast2Sum of the network is exact (proved from the certificates). The same holds for `sub_4_4`, the sum
+with $-y$. The audit prints the assumptions of all these, the generic ones and their instances at
+`double` ($p = 53$, $e_{\max} = 1024$) and `float` ($p = 24$, $e_{\max} = 128$)
+(`proofs/audit/HandAudit.v`).
+
+**What it costs.** The certificates take most of the time of `make -C proofs`; the numbers are
+in the [decisions log](../developer/design/phase0/decisions.md) entry of 2026-12-15.
+
 ## What a proof does not cover
 
 A checked proof establishes its statement, nothing more. It does not show that the statement says
@@ -1140,6 +1216,8 @@ It does not cover the generator, which prints the Rocq model and the C++ from on
 must print both faithfully, nor the compiler, the hardware and the floating-point environment. The
 tests are aimed at those
 ([Testing](../developer/testing.md), [Trusted base](../developer/design/phase0/verification.md#trusted-base)).
+The proofs of the four-limb sum and difference also trust Rocq's virtual machine, which checks their
+certificates ([above](#the-four-limb-sum)).
 
 The kernels of $k$ limbs for every $k$ add to what must be trusted. The kernels of one size are
 listings, printed line for line into Rocq and into C++. The kernels of every size are printed from a

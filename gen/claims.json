@@ -18884,30 +18884,33 @@
           "kind": "error",
           "of": "z",
           "form": "R",
-          "c": "8",
+          "c": "16/(1-2*u)",
           "k": 4,
           "t": "0",
           "when": null
         }
       ],
-      "min_precision": 3,
-      "status": "unverified",
-      "theorem": null,
+      "min_precision": 18,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/Add44.v",
+        "name": "add_4_4_correct"
+      },
       "source": {
-        "cite": "Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound)",
-        "license": "algorithm: MIT (MultiFloats.jl); no proof"
+        "cite": "Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444); bound and proof: Kairn",
+        "license": "algorithm: MIT (MultiFloats.jl); proof: MIT"
       },
       "flops": 124,
       "instances": {
         "binary64": [
           {
-            "rel": "1/822752278660603021077484591278675252491367932816789931674304512",
+            "rel": "1/411376139330301419194889962457905238515381921640706237341368320",
             "abs": "0"
           }
         ],
         "binary32": [
           {
-            "rel": "1/9903520314283042199192993792",
+            "rel": "1/4951759566845710740890845184",
             "abs": "0"
           }
         ]
@@ -19062,30 +19065,33 @@
           "kind": "error",
           "of": "z",
           "form": "R",
-          "c": "8",
+          "c": "16/(1-2*u)",
           "k": 4,
           "t": "0",
           "when": null
         }
       ],
-      "min_precision": 3,
-      "status": "unverified",
-      "theorem": null,
+      "min_precision": 18,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/Add44.v",
+        "name": "sub_4_4_correct"
+      },
       "source": {
         "cite": "add_4_4 on -y",
-        "license": "algorithm: MIT (MultiFloats.jl); no proof"
+        "license": "algorithm: MIT (MultiFloats.jl); proof: MIT"
       },
       "flops": 124,
       "instances": {
         "binary64": [
           {
-            "rel": "1/822752278660603021077484591278675252491367932816789931674304512",
+            "rel": "1/411376139330301419194889962457905238515381921640706237341368320",
             "abs": "0"
           }
         ],
         "binary32": [
           {
-            "rel": "1/9903520314283042199192993792",
+            "rel": "1/4951759566845710740890845184",
             "abs": "0"
           }
         ]

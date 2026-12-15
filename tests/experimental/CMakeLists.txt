@@ -1,8 +1,9 @@
 # The tests of the experimental four-limb number, Expansion<T, 4> of
-# include/kairn/experimental/expansion4.hpp (docs/concepts/experimental.md): EXPERIMENTAL, NOT
-# VERIFIED, opt-in. No bound of the header is proved; these tests are exact checks on the cases they
-# run, not proofs. Its kernels (add_4_4, sub_4_4, mul_4_4, sqr_4 of gen/claims.json, status
-# unverified) are also cross-checked by the oracle as every kernel is (../CMakeLists.txt:
+# include/kairn/experimental/expansion4.hpp (docs/concepts/experimental.md): EXPERIMENTAL, PARTLY
+# VERIFIED, opt-in. The bounds of its sum and difference are proved (add_4_4 and sub_4_4 of
+# gen/claims.json, status proved), those of its product and square are not (mul_4_4 and sqr_4,
+# unverified); these tests are exact checks on the cases they run, not proofs. Its kernels are also
+# cross-checked by the oracle as every kernel is (../CMakeLists.txt:
 # crosscheck.compiled.KERNEL.FORMAT, and in the full tier the interpreter on toy formats and the
 # emulated formats), and the header's operators through the runner of the public interface
 # (../api/runner.cpp, api.oracle.KERNEL.FORMAT). Label experimental, in the quick tier
@@ -22,9 +23,11 @@
 #   to_up, the classification functions), on a quarter of the cases, against the exact results;
 #   the constants of std::numeric_limits.
 # - experimental.headers (headers.cmake): every header of include/kairn/experimental/ starts with
-#   the banner and the guard of the opt-in; nothing of the library includes one or defines the
-#   opt-in; every kernel such a header calls that no other header calls is unverified in
-#   gen/claims.json, and its reference page says it is experimental.
+#   a banner, NOT VERIFIED or PARTLY VERIFIED, and the guard of the opt-in; nothing of the library
+#   includes one or defines the opt-in; every kernel such a header calls that no other header calls
+#   is unverified in gen/claims.json, or proved and named in the banner of a header PARTLY
+#   VERIFIED, which must also have an unverified one; its reference page says which, and that the
+#   kernel is experimental.
 # - experimental.opt_in.expansion4 (opt_in.cpp, through ../api/compile_fail.cmake): the header
 #   refuses to compile without KAIRN_EXPERIMENTAL_UNVERIFIED, with its message, and compiles with
 #   it under the tests' warnings as errors, as a strict client compiles it.
@@ -127,7 +130,7 @@ if(CMAKE_OSX_SYSROOT)
 endif()
 add_test(NAME experimental.opt_in.expansion4
   COMMAND "${CMAKE_COMMAND}" ${_opt_in_common} -DCASE=1
-    "-DEXPECT=kairn/experimental/expansion4\\.hpp is EXPERIMENTAL and NOT VERIFIED"
+    "-DEXPECT=kairn/experimental/expansion4\\.hpp is EXPERIMENTAL and PARTLY VERIFIED"
     -P "${PROJECT_SOURCE_DIR}/tests/api/compile_fail.cmake")
 
 add_executable(kairn-experimental-example "${PROJECT_SOURCE_DIR}/docs/examples/cpp/concepts_experimental.cpp")

@@ -1,4 +1,5 @@
-(* EXPERIMENT (experiments/expansion4/README.md, "Step E2"): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E2 of experiments/expansion4
+   (README.md, where the method is described).
 
    The first Fast2Sum of the four-limb sum is exact, for every precision >= 2 and every emin
    (gradual underflow included), whenever the operands are normalized four-limb numbers, and more
@@ -6,7 +7,7 @@
 
    The gate is the fifth operation of add_4_4 (proofs/gen/Model.v): fast_two_sum a c with
    a = RN (x0 + y0) and c = RN (x1 + y1). Fast2Sum is exact when a is a nonzero multiple of 2^k
-   and |c| < 2^(k+1) (fs_exact_grid: then mag c <= mag a, and E4Net.v's Fast2Sum_mag_exact
+   and |c| < 2^(k+1) (fs_exact_grid: then mag c <= mag a, and Add44Net.v's Fast2Sum_mag_exact
    applies). With cx <= cy the exponents of the last places of x0 and y0:
    - if cy <= cx + 1, a is a multiple of 2^cx and |c| <= 3 2^(cx-1) < 2^(cx+1);
    - if cy >= cx + 2, the heads do not cancel: |x0 + y0| >= 2^(cy+prec-2), so a is a multiple of
@@ -16,7 +17,7 @@ From Stdlib Require Import Reals ZArith Lia Lra.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
 From Kairn Require Import Format EFT.
-From E4 Require Import E4Net.
+From Kairn Require Import Add44Net.
 Open Scope R_scope.
 
 Section Gate5.

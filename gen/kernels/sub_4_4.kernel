@@ -1,5 +1,5 @@
-# x - y for four-limb numbers: the four-limb sum with the negation of y, whose claims it inherits.
-# UNVERIFIED, as add_4_4 is.
+# x - y for four-limb numbers: the four-limb sum with the negation of y, whose claims it inherits
+# (proved, as add_4_4's are: proofs/theories/Add44.v and IeeeAdd44.v).
 kernel:        sub_4_4
 input:         x = x0 x1 x2 x3
 input:         y = y0 y1 y2 y3
@@ -8,12 +8,18 @@ value:         x-y
 requires:      normalized x
 requires:      normalized y
 ensures:       normalized z
-ensures:       error z R c=8 k=4 t=0
-min_precision: 3
+ensures:       error z R c=16/(1-2*u) k=4 t=0
+min_precision: 18
+theorem:       proofs/theories/Add44.v sub_4_4_correct
 source:        add_4_4 on -y
-license:       algorithm: MIT (MultiFloats.jl); no proof
-status:        unverified
-cone_exempt:   the networks end in Fast2Sums of later limbs, so some values reach only z1 to z3 and a non-finite one need not show in z0; UNVERIFIED: the full kernel tests z0, and the tests of experiments/expansion4 (Part B) found every limb of its result finite whenever the operands and the result are at most the largest finite number; the exact tests of the library (tests/experimental/check.cpp) then found results infinite where the exact sum is finite (as small as half the largest finite number), each time with a leading limb of an operand equal to the largest finite number: the header claims a finite result only for operands at most 2^(emax-2) in magnitude
+license:       algorithm: MIT (MultiFloats.jl); proof: MIT
+status:        proved
+ieee:          bridge spec
+ieee_when:     all_limbs_finite
+ieee_bridge_theorem: proofs/theories/IeeeAdd44.v sub_4_4_ieee_bridge
+ieee_spec_theorem: proofs/theories/IeeeAdd44.v sub_4_4_ieee_correct
+ieee_finite:   abs_le(x0,-2);abs_le(y0,-2)
+cone_exempt:   as add_4_4 (the sum with -y, whose values it computes): the statements in the IEEE model assume every output limb finite (ieee_when); with the leading limbs of the operands at most 2^(emax-2) every value is finite (ieee_finite)
 
 n0                   = neg(y0)
 n1                   = neg(y1)

@@ -1,12 +1,13 @@
-(* EXPERIMENT (experiments/expansion4/README.md, step E3): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E3 of experiments/expansion4
+   (README.md, where the method is described).
 
-   Facts about the attributes of E3Defs.v that need no rounding: existence and uniqueness of the
+   Facts about the attributes of AbsAttr.v that need no rounding: existence and uniqueness of the
    attributes of a dyadic number, the facts of one number, the facts of an exact sum of two numbers, the
    generic facts of a sum of three nonnegative quantities, and the identities between the quantities
-   of an exact sum, case by case. Each fact is stated in the integer form the clauses of E3Gen.v use. *)
+   of an exact sum, case by case. Each fact is stated in the integer form the clauses of AbsClauses.v use. *)
 From Stdlib Require Import Reals ZArith Lia Lra.
 From Flocq Require Import Core.
-From E4 Require Import E3Defs.
+From Kairn Require Import AbsAttr.
 Open Scope R_scope.
 
 (** * Helpers: powers of two, multiples, valuations *)
@@ -45,9 +46,9 @@ assert (a - 1 < b)%Z by (apply (lt_bpow radix2); lra).
 assert (b - 1 < a)%Z by (apply (lt_bpow radix2); lra). lia.
 Qed.
 
-(* Multiples of 2^k (the multk of E4Net.v): closed under sum, negation and absolute value; a multiple
+(* Multiples of 2^k (the multk of Add44Net.v): closed under sum, negation and absolute value; a multiple
    of 2^k is one of 2^j for j <= k. A positive multiple n 2^k has n >= 1, so it is at least 2^k; hence
-   two distinct multiples of 2^k are 2^k apart at least (E4Net's multk_gap), and the only multiple of
+   two distinct multiples of 2^k are 2^k apart at least (Add44Net's multk_gap), and the only multiple of
    2^e in [2^e, 2^(e+1)) is 2^e. *)
 Lemma mult_0 : forall k, mult k 0.
 Proof. intros k. exists 0%Z. ring. Qed.

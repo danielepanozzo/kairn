@@ -8,6 +8,7 @@ From Kairn.Gen Require Import IeeeFoldStatements.
 From Kairn.Gen Require Import IeeeWith.
 From Kairn Require IeeeTwoExecutions.
 From Kairn Require Import IeeeAccKernels.
+From Kairn Require Import IeeeAdd44.
 From Kairn Require Import IeeeBallCompare2.
 From Kairn Require Import IeeeBallContains2.
 From Kairn Require Import IeeeBallConvert.
@@ -825,6 +826,18 @@ Print Assumptions sum_fast_entry_step_2_ieee_bridge.
 
 Definition sum_fast_entry_step_2_ieee_audit : sum_fast_entry_step_2_ieee_spec := sum_fast_entry_step_2_ieee_correct.
 Print Assumptions sum_fast_entry_step_2_ieee_correct.
+
+Definition add_4_4_ieee_bridge_audit : add_4_4_ieee_bridge_spec := add_4_4_ieee_bridge.
+Print Assumptions add_4_4_ieee_bridge.
+
+Definition add_4_4_ieee_audit : add_4_4_ieee_spec := add_4_4_ieee_correct.
+Print Assumptions add_4_4_ieee_correct.
+
+Definition sub_4_4_ieee_bridge_audit : sub_4_4_ieee_bridge_spec := sub_4_4_ieee_bridge.
+Print Assumptions sub_4_4_ieee_bridge.
+
+Definition sub_4_4_ieee_audit : sub_4_4_ieee_spec := sub_4_4_ieee_correct.
+Print Assumptions sub_4_4_ieee_correct.
 
 Definition add_1_1_ieee_lead_audit : add_1_1_ieee_lead_spec := add_1_1_ieee_lead.
 Print Assumptions add_1_1_ieee_lead.

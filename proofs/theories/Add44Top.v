@@ -1,7 +1,8 @@
-(* EXPERIMENT (experiments/expansion4/README.md, step E3): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E3 of experiments/expansion4
+   (README.md, where the method is described).
 
    The sum add_4_4 and the difference sub_4_4 of four-limb numbers, proved from the 21 checked
-   certificates (the files E3Chk_NAME.v):
+   certificates (the files certs/Add44Cert_NAME.v):
      O1  every Fast2Sum gate is exact (14 certificates, crit5 to crit31: a = 0 or b = 0 or
          M_b <= V_a + 1, hence mag b <= mag a);
      O3  the result is normalized (3 certificates, o3_0 to o3_2: each limb absorbs the next);
@@ -13,21 +14,24 @@ From Stdlib Require Import Reals ZArith List Lia Lra.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
 From Kairn Require Import Format EFT.
-From E4 Require Import E4Net E4Add E3Dl E3Defs E3Facts1 E3Facts2 E3Gen E3Sem E3Bridge E3Run E3Ref.
-From E4 Require Import E3Chk_crit5 E3Chk_crit10 E3Chk_crit12 E3Chk_crit13 E3Chk_crit15 E3Chk_crit19
-  E3Chk_crit22 E3Chk_crit24 E3Chk_crit25 E3Chk_crit26 E3Chk_crit28 E3Chk_crit29 E3Chk_crit30
-  E3Chk_crit31 E3Chk_o3_0 E3Chk_o3_1 E3Chk_o3_2 E3Chk_o2r_6_2 E3Chk_o2r_16_1 E3Chk_o2r_21_0
-  E3Chk_o2r_27_0.
+From Kairn Require Import Add44Net Add44Value DlCheck AbsAttr AbsFacts1 AbsFacts2 AbsClauses AbsSem AbsSound Add44Run AbsRefute.
+From Kairn.certs Require Import Add44Cert_crit5 Add44Cert_crit10 Add44Cert_crit12 Add44Cert_crit13
+  Add44Cert_crit15 Add44Cert_crit19 Add44Cert_crit22 Add44Cert_crit24 Add44Cert_crit25
+  Add44Cert_crit26 Add44Cert_crit28 Add44Cert_crit29 Add44Cert_crit30 Add44Cert_crit31
+  Add44Cert_o3_0 Add44Cert_o3_1 Add44Cert_o3_2 Add44Cert_o2r_6_2 Add44Cert_o2r_16_1
+  Add44Cert_o2r_21_0 Add44Cert_o2r_27_0.
 Import ListNotations.
 Open Scope R_scope.
 
-Ltac cbn_l := cbn [E3Sem.csem E3Sem.lsem isz nz pos npos le ng rx ry rc0 rc1 rp negb] in *.
+Ltac cbn_l := cbn [AbsSem.csem AbsSem.lsem isz nz pos npos le ng rx ry rc0 rc1 rp negb] in *.
 
 (* a list of clauses, each proved by tac *)
 Ltac all_cls tac := repeat (apply Forall_cons; [tac|]); apply Forall_nil.
 
 (* a goal refuted by a checked certificate H, given the base clauses B *)
-Ltac refuted H B := apply (refutes_sound _ _ _ _ _ _ H); [lia | exact B].
+Ltac refuted H B :=
+  let c := fresh "c" in let Hc := fresh "Hc" in
+  destruct H as [c Hc]; apply (refutes_sound _ _ _ _ _ _ Hc); [lia | exact B].
 
 (** * What a refuted goal says *)
 
@@ -64,8 +68,8 @@ destruct (Req_dec (V a) 0) as [A|A]; [now left|].
 destruct (Req_dec (V b) 0) as [B|B]; [right; now left|].
 right; right; right.
 pose proof (att_xnz _ _ Ta A) as Za0. pose proof (att_xnz _ _ Tb B) as Zb0.
-rewrite <- (E3Facts2.att_M _ _ Ta A), <- (E3Facts2.att_M _ _ Tb B).
-pose proof (E3Facts2.att_VM _ _ Ta A) as VMa.
+rewrite <- (AbsFacts2.att_M _ _ Ta A), <- (AbsFacts2.att_M _ _ Tb B).
+pose proof (AbsFacts2.att_VM _ _ Ta A) as VMa.
 cbn [att_of aZ aM aV] in *.
 destruct (Z_le_gt_dec (sigma (va 2 b)) (sigma (va 2 a))) as [L|L]; [exact L|].
 exfalso. apply N. unfold crit_goal. all_cls ltac:(cbn_l; lia).
@@ -108,7 +112,7 @@ split; [exact Z|].
 assert (M : (sigma (va 2 e) <= sigma (va 2 z) + k - 4 * prec)%Z).
 { destruct (Z_le_gt_dec (sigma (va 2 e)) (sigma (va 2 z) + k - 4 * prec)) as [L|L]; [exact L|].
   exfalso. apply N. unfold o2r_goal. all_cls ltac:(cbn_l; lia). }
-pose proof (E3Facts2.att_Mb _ _ Te E) as [_ B]. pose proof (E3Facts2.att_M _ _ Tz Z) as Mz.
+pose proof (AbsFacts2.att_Mb _ _ Te E) as [_ B]. pose proof (AbsFacts2.att_M _ _ Tz Z) as Mz.
 cbn [att_of aM] in B, Mz. rewrite <- Mz.
 apply Rlt_le. eapply Rlt_le_trans; [exact B|]. apply bpow_le. exact M.
 Qed.
@@ -131,8 +135,8 @@ destruct (Req_dec b 0) as [B|B]; [rewrite B, Rabs_R0; nra|].
 assert (A : a <> 0).
 { intros A. apply (att_Z0 _ _ Hb (att_xnz _ _ Hb B)). apply (att_Z1 _ _ Hb). apply I1. exact (att_x0 _ _ Ha A). }
 specialize (I2 (att_xnz _ _ Hb B)).
-pose proof (E3Facts2.att_H _ _ Hb B) as [H1 _].
-pose proof (E3Facts2.att_Mb _ _ Ha A) as [M1 _].
+pose proof (AbsFacts2.att_H _ _ Hb B) as [H1 _].
+pose proof (AbsFacts2.att_Mb _ _ Ha A) as [M1 _].
 apply (Rle_trans _ _ _ H1).
 apply (Rle_trans _ (bpow radix2 (aM ta - 1) * u prec)).
 - unfold u. rewrite <- bpow_plus. apply bpow_le. lia.
@@ -284,7 +288,7 @@ Lemma gates_from_add44 : gates_from add44_net 0 init_regs = add44_gates_o.
 Proof. reflexivity. Qed.
 
 Lemma ts_run :
-  E4Net.run emin prec (map tsify (map net_gate add44_net)) (add44_init x0 x1 x2 x3 y0 y1 y2 y3) =
+  Add44Net.run emin prec (map tsify (map net_gate add44_net)) (add44_init x0 x1 x2 x3 y0 y1 y2 y3) =
     (map (oval V) add44_out, 0 + dsum V add44_net 0) /\
   (forall k a b t', In (k, a, b, t') add44_gates_o -> format (V a) /\ format (V b)) /\
   ((forall a b t', In (KFS, a, b, t') add44_gates_o -> fs_ok (V a) (V b)) ->
@@ -360,7 +364,7 @@ refine (conj (aok_lt a _) (conj (aok_lt b _) (conj (aok_lt (oc t) _) (conj (aok_
   unfold oc, os, oe in *; lia.
 Qed.
 
-Lemma base_ok : Forall (E3Sem.csem prec sigma) base_cls.
+Lemma base_ok : Forall (AbsSem.csem prec sigma) base_cls.
 Proof. exact (base_sound emin prec Hp3' sigma S0 V inputs_0 inputs_4 gates_ok). Qed.
 
 (* O1 in the run of TwoSum gates *)
@@ -402,7 +406,7 @@ Qed.
 
 Lemma real_run :
   add44_run emin prec x0 x1 x2 x3 y0 y1 y2 y3 = (map (oval V) add44_out, 0 + dsum V add44_net 0) /\
-  E4Net.pre emin prec add44_gates (add44_init x0 x1 x2 x3 y0 y1 y2 y3).
+  Add44Net.pre emin prec add44_gates (add44_init x0 x1 x2 x3 y0 y1 y2 y3).
 Proof.
 destruct ts_run as [R _].
 destruct (run_ts emin prec Hp3' (map net_gate add44_net) (add44_init x0 x1 x2 x3 y0 y1 y2 y3) init_fmt
@@ -411,7 +415,7 @@ rewrite add44_net_gates in E, P. unfold add44_run. rewrite E. split; [|exact P].
 rewrite <- add44_net_gates. exact R.
 Qed.
 
-Theorem O1 : E4Net.pre emin prec add44_gates (add44_init x0 x1 x2 x3 y0 y1 y2 y3).
+Theorem O1 : Add44Net.pre emin prec add44_gates (add44_init x0 x1 x2 x3 y0 y1 y2 y3).
 Proof using All. exact (proj2 real_run). Qed.
 
 Lemma result_eq : add_4_4 emin prec x0 x1 x2 x3 y0 y1 y2 y3 = (V 90, V 96, V 99, V 100).

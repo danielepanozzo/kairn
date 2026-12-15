@@ -1,7 +1,7 @@
 # Benchmarks, the experimental four-limb number
 
 What the experimental `kairn::Expansion<T, 4>` of `<kairn/experimental/expansion4.hpp>` costs
-(**EXPERIMENTAL, NOT VERIFIED**: no bound of it is proved; [the concept page](../../concepts/experimental.md)),
+(**EXPERIMENTAL**; when these were measured no bound of it was proved, and since the owner's decisions of 2026-12-15 its sum and difference are, its product and square not; [the concept page](../../concepts/experimental.md)),
 next to `Expansion<T, 2>` and next to the prototype of the probe that chose its networks
 (`experiments/expansion4/cpp/rn4.hpp`: the same networks and the same fix-up, written by hand and
 inlined by force). Two machines, three compilers, `-O2` and `-O3`, three runs of each

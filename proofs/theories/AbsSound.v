@@ -1,13 +1,14 @@
-(* EXPERIMENT (experiments/expansion4/README.md, step E3): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E3 of experiments/expansion4
+   (README.md, where the method is described).
 
-   The soundness of the clauses of E3Gen.v: for the values of the objects of a run (val) and their
-   attributes (sigma: the attributes of object o are the variables 8 o + 1 .. 8 o + 7 of E3Gen.v, those
+   The soundness of the clauses of AbsClauses.v: for the values of the objects of a run (val) and their
+   attributes (sigma: the attributes of object o are the variables 8 o + 1 .. 8 o + 7 of AbsClauses.v, those
    of 0 being fixed to Z = 1 and 0 else), every clause the generator writes holds. Each family of
-   clauses follows from the facts of E3Facts1.v and E3Facts2.v by integer arithmetic (lia). *)
+   clauses follows from the facts of AbsFacts1.v and AbsFacts2.v by integer arithmetic (lia). *)
 From Stdlib Require Import Reals ZArith List Lia Lra.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
-From E4 Require Import E4Net E3Dl E3Defs E3Facts1 E3Facts2 E3Gen E3Sem.
+From Kairn Require Import Add44Net DlCheck AbsAttr AbsFacts1 AbsFacts2 AbsClauses AbsSem.
 Import ListNotations.
 Open Scope R_scope.
 
@@ -53,7 +54,7 @@ Ltac cl1 :=
   [ solve [clear_imps; lia]
   | match goal with H : ?A -> ?B |- _ => is_prop_imp H; solve [clear_imps_but H; lia] end ].
 
-Ltac cbn_lits := cbn [E3Sem.csem E3Sem.lsem isz nz pos npos le ng eqv rx ry rc0 rc1 rp negb app].
+Ltac cbn_lits := cbn [AbsSem.csem AbsSem.lsem isz nz pos npos le ng eqv rx ry rc0 rc1 rp negb app].
 
 Ltac forall_cls :=
   match goal with
@@ -85,7 +86,7 @@ Definition zero_att : att := mkAtt 1 0 0 0 0 0 0.
 (* the attributes of object o are those of its value, those of 0 being fixed *)
 Definition aok (o : N) : Prop := att_ok (val o) (att_of o) /\ (val o = 0 -> att_of o = zero_att).
 
-Ltac cbn_cl := cbn [E3Sem.csem E3Sem.lsem isz nz pos npos le ng eqv rx ry rc0 rc1 rp negb app zl qA qQ qR qv qo
+Ltac cbn_cl := cbn [AbsSem.csem AbsSem.lsem isz nz pos npos le ng eqv rx ry rc0 rc1 rp negb app zl qA qQ qR qv qo
   qz qw qobj aZ aS aM aV aH aN aL att_of zero_att] in *.
 
 (* the integer facts of one object *)
@@ -126,7 +127,7 @@ assert (Hx : x <> 0) by (intros E; apply att_x0 in H; [lia | exact E]).
 destruct H as [_ [_ H]]. destruct (H Hx) as [HM [Hv _]].
 assert (Hm : mult (aM t - prec) x).
 { apply (multk_fmt emin prec); auto. unfold cexp. rewrite <- HM. unfold FLT_exp. lia. }
-assert (aM t - prec <= aV t)%Z by (eapply E3Facts1.isval_ge; eauto). lia.
+assert (aM t - prec <= aV t)%Z by (eapply AbsFacts1.isval_ge; eauto). lia.
 Qed.
 
 (** * One object *)
@@ -224,9 +225,9 @@ Qed.
 
 (** * The quantities of an object *)
 
-Definition rA (o : N) : R := E3Defs.qA (val o) (att_of o).
-Definition rQ (o : N) : R := E3Defs.qQ (val o) (att_of o).
-Definition rR (o : N) : R := E3Defs.qR (val o) (att_of o).
+Definition rA (o : N) : R := AbsAttr.qA (val o) (att_of o).
+Definition rQ (o : N) : R := AbsAttr.qQ (val o) (att_of o).
+Definition rR (o : N) : R := AbsAttr.qR (val o) (att_of o).
 
 Lemma aok_z : forall o, aok o -> val o <> 0 -> sigma (va 0 o) = 0%Z.
 Proof. intros o H E. exact (att_xnz _ _ (proj1 H) E). Qed.
@@ -238,7 +239,7 @@ Proof. intros o H E. exact (att_x0 _ _ (proj1 H) E). Qed.
 Lemma qty_conv : forall X z z' m m' w w', qty_ok X z m w -> (z <-> z') -> m = m' -> w = w' -> qty_ok X z' m' w'.
 Proof. intros X z z' m m' w w' [H1 [H2 H3]] Hz -> ->. split; [exact H1|split; [rewrite <- Hz; exact H2|exact H3]]. Qed.
 
-Lemma qsem_A : forall o, aok o -> qsem (E3Gen.qA o) (rA o).
+Lemma qsem_A : forall o, aok o -> qsem (AbsClauses.qA o) (rA o).
 Proof.
 intros o H. pose proof (aok_int o H) as [[F1 _] _]. split.
 - eapply qty_conv; [exact (qA_ok _ _ (proj1 H)) | | cbn; ring | reflexivity].
@@ -246,21 +247,21 @@ intros o H. pose proof (aok_int o H) as [[F1 _] _]. split.
 - cbn. split; [reflexivity|split; [exact H|split; [reflexivity|split; reflexivity]]].
 Qed.
 
-Lemma qsem_Q : forall o, aok o -> val o <> 0 -> qsem (E3Gen.qQ o) (rQ o).
+Lemma qsem_Q : forall o, aok o -> val o <> 0 -> qsem (AbsClauses.qQ o) (rQ o).
 Proof.
 intros o H E. split; [|exact I].
 eapply qty_conv; [exact (qQ_ok _ _ (proj1 H) E) | | reflexivity | reflexivity]. cbn. tauto.
 Qed.
 
-Lemma qsem_R : forall o, aok o -> val o <> 0 -> qsem (E3Gen.qR o) (rR o).
+Lemma qsem_R : forall o, aok o -> val o <> 0 -> qsem (AbsClauses.qR o) (rR o).
 Proof.
 intros o H E. split; [|exact I].
 eapply qty_conv; [exact (qR_ok _ _ (proj1 H) E) | | cbn; ring | reflexivity]. cbn. lia.
 Qed.
 
-Lemma qok_A : forall o, qok (E3Gen.qA o). Proof. intros. cbn. auto. Qed.
-Lemma qok_Q : forall o, qok (E3Gen.qQ o). Proof. intros. cbn. auto. Qed.
-Lemma qok_R : forall o, qok (E3Gen.qR o). Proof. intros. cbn. auto. Qed.
+Lemma qok_A : forall o, qok (AbsClauses.qA o). Proof. intros. cbn. auto. Qed.
+Lemma qok_Q : forall o, qok (AbsClauses.qQ o). Proof. intros. cbn. auto. Qed.
+Lemma qok_R : forall o, qok (AbsClauses.qR o). Proof. intros. cbn. auto. Qed.
 
 Lemma plus_sound : forall pre X Y Z, qok X -> qok Y -> qok Z ->
   (~ csem pre -> exists xr yr zr, xr = yr + zr /\ qsem X xr /\ qsem Y yr /\ qsem Z zr) ->
@@ -297,7 +298,7 @@ Ltac sum_facts_in :=
   destruct SF as [_ [_ SF]]; cbn [att_of aZ aS aM aV aH aN aL] in SF; split_hyp SF;
   facts_obj u Hu; facts_obj w Hw; facts_obj c Hc.
 
-(* the identity lemmas of E3Facts1 for c = u + w, u and w nonzero *)
+(* the identity lemmas of AbsFacts1 for c = u + w, u and w nonzero *)
 Ltac idc lem := apply (lem (val u) (val w) (val c) (att_of u) (att_of w) (att_of c) E (proj1 Hu) (proj1 Hw) (proj1 Hc)
   Ku Kw); cbn [att_of aZ aS aM aV aH aN aL]; lia.
 
@@ -353,7 +354,7 @@ pose proof (sum_facts (val u) (val w) (val c) (att_of u) (att_of w) (att_of c) E
 Qed.
 
 Ltac pre_of Hpre := destruct (Hpre ltac:(tauto)) as [Zu [Zw [Su Sw]]]; split_neg;
-  repeat match goal with H : ~ E3Sem.csem _ _ ?x |- _ => is_var x; clear H end;
+  repeat match goal with H : ~ AbsSem.csem _ _ ?x |- _ => is_var x; clear H end;
   ranges_obj c Hc; ranges_obj u Hu; ranges_obj w Hw.
 
 Lemma sum_opp_uw_sound : forall pre eqM (pu : bool),
@@ -551,7 +552,7 @@ Ltac gate lem H := pose proof (lem emin prec _ Hp3 (val a) (val b) (val c) (val 
 Definition Ine : Prop := (sigma (va 0 c) = 0 /\ sigma (va 2 c) - sigma (va 3 c) >= prec + 1)%Z.
 
 Lemma g_exact : sigma (va 0 c) = 0%Z -> (sigma (va 2 c) - sigma (va 3 c) <= prec)%Z -> val s = val c /\ val e = 0.
-Proof. intros Z0 X. gate E3Facts2.rnd_exact H. exact (H Z0 X). Qed.
+Proof. intros Z0 X. gate AbsFacts2.rnd_exact H. exact (H Z0 X). Qed.
 
 Lemma g_ine_nz : Ine -> val c <> 0 /\ val s <> 0 /\ val e <> 0.
 Proof.
@@ -644,11 +645,11 @@ Proof.
 intros sg. unfold rnd_dir.
 assert (Tw : forall l, (~ csem l -> sigma (va 1 e) = sigma (va 1 c)) ->
   Forall csem (plus ([isz c; le (va 2 c) (va 3 c) 0 1] ++ [ng (le (va 2 s) (va 2 c) 0 0)] ++ l)
-                    (E3Gen.qA c) (E3Gen.qA s) (E3Gen.qA e)) /\
+                    (AbsClauses.qA c) (AbsClauses.qA s) (AbsClauses.qA e)) /\
   Forall csem (plus ([isz c; le (va 2 c) (va 3 c) 0 1] ++ [ng (le (va 2 s) (va 2 c) 0 0)] ++ l)
-                    (E3Gen.qQ s) (E3Gen.qQ c) (E3Gen.qA e)) /\
+                    (AbsClauses.qQ s) (AbsClauses.qQ c) (AbsClauses.qA e)) /\
   Forall csem (plus ([isz c; le (va 2 c) (va 3 c) 0 1] ++ [ng (le (va 2 s) (va 2 c) 0 0)] ++ l)
-                    (E3Gen.qR c) (E3Gen.qR s) (E3Gen.qA e))).
+                    (AbsClauses.qR c) (AbsClauses.qR s) (AbsClauses.qA e))).
 { intros l Hl. split; [|split]; (apply plus_sound; [apply qok_A || apply qok_Q || apply qok_R ..|]);
   intros Hn; destruct (dir_ids l Hn) as [[Nc [Ns Ne]] [T1 [_ L]]]; specialize (T1 (Hl L)).
   - exists (rA c), (rA s), (rA e). split; [apply T1|]. split; [|split]; apply qsem_A; auto.
@@ -656,11 +657,11 @@ assert (Tw : forall l, (~ csem l -> sigma (va 1 e) = sigma (va 1 c)) ->
   - exists (rR c), (rR s), (rA e). split; [apply T1|]. split; [|split]; [apply qsem_R | apply qsem_R | apply qsem_A]; auto. }
 assert (Aw : forall l, (~ csem l -> sigma (va 1 e) <> sigma (va 1 c)) ->
   Forall csem (plus ([isz c; le (va 2 c) (va 3 c) 0 1] ++ [ng (le (va 2 s) (va 2 c) 0 0)] ++ l)
-                    (E3Gen.qA s) (E3Gen.qA c) (E3Gen.qA e)) /\
+                    (AbsClauses.qA s) (AbsClauses.qA c) (AbsClauses.qA e)) /\
   Forall csem (plus ([isz c; le (va 2 c) (va 3 c) 0 1] ++ [ng (le (va 2 s) (va 2 c) 0 0)] ++ l)
-                    (E3Gen.qQ c) (E3Gen.qQ s) (E3Gen.qA e)) /\
+                    (AbsClauses.qQ c) (AbsClauses.qQ s) (AbsClauses.qA e)) /\
   Forall csem (plus ([isz c; le (va 2 c) (va 3 c) 0 1] ++ [ng (le (va 2 s) (va 2 c) 0 0)] ++ l)
-                    (E3Gen.qR s) (E3Gen.qR c) (E3Gen.qA e))).
+                    (AbsClauses.qR s) (AbsClauses.qR c) (AbsClauses.qA e))).
 { intros l Hl. split; [|split]; (apply plus_sound; [apply qok_A || apply qok_Q || apply qok_R ..|]);
   intros Hn; destruct (dir_ids l Hn) as [[Nc [Ns Ne]] [_ [T2 L]]]; specialize (T2 (Hl L)).
   - exists (rA s), (rA c), (rA e). split; [apply T2|]. split; [|split]; apply qsem_A; auto.
@@ -737,7 +738,7 @@ unfold rnd_cls; cbv zeta.
 apply Forall_app2; [apply obj_cls_sound; [exact Hs | intros _; exact Fs]|].
 apply Forall_app2; [apply obj_cls_sound; [exact He | intros _; exact Fe]|].
 apply Forall_app2.
-{ gate E3Facts2.rnd_zero GR. cbn [att_of aZ] in GR. split_hyp GR. ranges_obj c Hc. ranges_obj s Hs. ranges_obj e He.
+{ gate AbsFacts2.rnd_zero GR. cbn [att_of aZ] in GR. split_hyp GR. ranges_obj c Hc. ranges_obj s Hs. ranges_obj e He.
   cbn_lits; forall_cls. }
 apply Forall_app2.
 { apply same_sound; auto. intros Hn. ranges_obj c Hc. cbn_cl. split_neg.

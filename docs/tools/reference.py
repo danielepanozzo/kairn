@@ -220,10 +220,11 @@ IEEE_ONLY_KINDS.add("interval_number")
 OWN_SET_KINDS.add("interval_number")
 
 # The group of the kernels of the experimental header kairn/experimental/expansion4.hpp (EXPERIMENTAL,
-# NOT VERIFIED; docs/tools/reference_operations.py), and what their pages say in place of the marker.
+# PARTLY VERIFIED: its sum and difference are proved; docs/tools/reference_operations.py), and what the
+# pages of its UNVERIFIED kernels say in place of the marker.
 EXPERIMENTAL_GROUP = "experimental"
 EXPERIMENTAL_CALLS = ("The operations that call it are those of the experimental header "
-                      "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, NOT VERIFIED), which compiles only in a file "
+                      "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, PARTLY VERIFIED), which compiles only in a file "
                       "that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` first: that opt-in stands for the marker "
                       "`kairn::unverified`, which does not apply to four limbs, and `kairn::traits` exports no "
                       "constants for it ([Experimental headers](../concepts/experimental.md))")
@@ -2543,7 +2544,9 @@ class Site:
                 # The experimental four-limb number: a header of its own, the opt-in, no marker.
                 text = "\n".join(rows) + "\n\n" + (
                     "`T` is `float` or `double`%s. The operations are in namespace `kairn`, header "
-                    "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, NOT VERIFIED), which `kairn/kairn.hpp` does "
+                    "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, PARTLY VERIFIED: its sum and difference "
+                    "are proved; its product, its square and its operations written by hand are not), which "
+                    "`kairn/kairn.hpp` does "
                     "not include and which compiles only in a file that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` "
                     "first. They take no marker: the opt-in stands for `kairn::unverified` ([Experimental "
                     "headers](../concepts/experimental.md))." % (
@@ -4600,9 +4603,18 @@ class Site:
             w("No public operation calls an UNVERIFIED kernel, so none needs the marker `kairn::unverified`.")
         if experimental:
             w("")
-            w("The kernels of the experimental header `kairn/experimental/expansion4.hpp`, %s, are UNVERIFIED; its "
-              "operations need the header's opt-in, `KAIRN_EXPERIMENTAL_UNVERIFIED`, in place of the marker "
-              "([Experimental headers](../concepts/experimental.md))." % ", ".join(experimental))
+            proved_exp = [self.link(n) for n in sorted(n for n in self.kernels if self.kernels[n].proved and
+                                                         self.ops.KERNELS.get(n, {}).get("group") == EXPERIMENTAL_GROUP)]
+            if proved_exp:
+                w("Of the kernels of the experimental header `kairn/experimental/expansion4.hpp`, %s %s proved and "
+                  "%s **UNVERIFIED**; all its operations need the header's opt-in, `KAIRN_EXPERIMENTAL_UNVERIFIED`, "
+                  "in place of the marker ([Experimental headers](../concepts/experimental.md))." % (
+                      " and ".join(proved_exp), "are" if len(proved_exp) > 1 else "is",
+                      " and ".join(experimental) + (" are" if len(experimental) > 1 else " is")))
+            else:
+                w("The kernels of the experimental header `kairn/experimental/expansion4.hpp`, %s, are UNVERIFIED; "
+                  "its operations need the header's opt-in, `KAIRN_EXPERIMENTAL_UNVERIFIED`, in place of the marker "
+                  "([Experimental headers](../concepts/experimental.md))." % ", ".join(experimental))
         w("")
         w("Notation: $u = 2^{-p}$ is the unit roundoff of the limb type `T` ($2^{-53}$ for `double`, "
           "$2^{-24}$ for `float`), $\\eta$ its smallest positive number, $\\mathrm{RN}$ rounding to nearest "

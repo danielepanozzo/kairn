@@ -1374,6 +1374,17 @@ def domains(k, kernels):
     if (k.ieee or k.ieee_finite or k.ieee_finite_result) and k.extended:
         err('-', 'ieee, ieee_finite and ieee_finite_result are about a kernel of the finite domain; one '
                  'of the extended domain has its IEEE-model statement from its claims')
+    # ieee_when: all_limbs_finite replaces the hypothesis "output limb 0 is finite" of the statements
+    # of `ieee:` by "every output limb is finite": for a kernel exempt from the cone rule (rule 4), where
+    # a value that is not finite need not reach limb 0; with one output group, whose claims it states.
+    if k.ieee_all_limbs:
+        if not k.ieee:
+            err('-', 'ieee_when is about the statements of ieee:, and the kernel has none')
+        if not k.cone_exempt:
+            err('-', 'ieee_when: all_limbs_finite is for a kernel that declares cone_exempt (otherwise '
+                     'output limb 0 finite is enough, by rule 4)')
+        if len(k.outputs) != 1 or any(kind != ir.LIMB for kind in k.output_kinds):
+            err('-', 'ieee_when: all_limbs_finite needs one output group of limbs')
     if ('bridge' in k.ieee or k.ieee_finite or k.ieee_finite_result) and not ieee.has_program(k, kernels):
         err('-', 'a bridge or a threshold is about the values of a straight-line program, and this kernel '
                  'is not one (an operation or a constant that Program.v has not)')

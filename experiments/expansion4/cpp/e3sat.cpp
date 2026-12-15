@@ -1,7 +1,7 @@
 // EXPERIMENT (step E3), untrusted: CDCL(T) for integer difference logic with constants c0 + c1 p,
 // decided for all large p (weights compared lexicographically: c1 first). On UNSAT writes a certificate (theory steps with their cycle,
 // RUP steps with LRAT-style hints) and the least pmin for which every theory step is valid. The
-// certificate is checked in Rocq (rocq/E3Dl.v); nothing here is trusted.
+// certificate is checked in Rocq (rocq/E3Dl.v, now proofs/theories/DlCheck.v); nothing here is trusted.
 //   c++ -std=c++17 -O2 -o e3sat e3sat.cpp ; e3sat problem.txt [cert.txt] [budget]
 #include <algorithm>
 #include <cstdio>

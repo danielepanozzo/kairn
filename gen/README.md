@@ -639,7 +639,9 @@ rule:
    non-finite operand non-finite (not `select`, `succ`, `pred` or comparisons), unless it is
    computed from output limb 0. A kernel that cannot comply declares `cone_exempt:` with the
    reason and what stands in for the check (`two_prod_dekker`; in the second wave, every kernel
-   that selects, steps to a neighbor, returns a mask, or computes a radius).
+   that selects, steps to a neighbor, returns a mask, or computes a radius; `add_4_4` and
+   `sub_4_4`, whose header tests all four limbs, and whose IEEE-model statements then assume
+   every output limb finite: `ieee_when: all_limbs_finite`).
 5. Every kernel names its theorem, source and license, or is marked `unverified`. A kernel of the
    extended domain also gives `ieee_status` (and `ieee_theorem` once that is proved); a kernel
    without a real-model statement has no `theorem`, and its `status` is its `ieee_status`. A

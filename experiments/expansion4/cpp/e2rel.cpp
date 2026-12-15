@@ -1,6 +1,6 @@
 // Step E2: for every step of add44 and every ordered pair of live registers (A, B), which relations
 // hold on every case: |B| <= |A|, mag B <= mag A, |B| < 2^(v(A)+1) (v the 2-adic valuation; the
-// exactness criterion of Fast2Sum proved in rocq/E4Gate5.v, fs_exact_grid), |B| < 2^v(A), A = RN(A+B),
+// exactness criterion of Fast2Sum proved in rocq/E4Gate5.v, now proofs/theories/Add44Gate5.v, fs_exact_grid), |B| < 2^v(A), A = RN(A+B),
 // |B| <= ulp A, |B| <= ulp(A)/2, |B| <= u|A|; and which Fast2Sum gates were inexact.
 //   e2rel P N [G [seed]]     (c++ -std=c++20 -O2 -o e2rel e2rel.cpp)
 #include "e2net.hpp"

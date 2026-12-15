@@ -525,8 +525,8 @@ nav:
           - "a x + y of two limbs, a of T, a, x and y stored": reference/axpy_step_2_1.md
           - "a x + y of two limbs, a of T, a, x and y of the program, guarded": reference/axpy_entry_step_2_1.md
       - "Experimental: numbers of four limbs":
-          - Sum of two four-limb numbers (experimental): reference/add_4_4.md
-          - Difference of two four-limb numbers (experimental): reference/sub_4_4.md
+          - Sum of two four-limb numbers (experimental header): reference/add_4_4.md
+          - Difference of two four-limb numbers (experimental header): reference/sub_4_4.md
           - Product of two four-limb numbers (experimental): reference/mul_4_4.md
           - Square of a four-limb number (experimental): reference/sqr_4.md
       - "Ball vectors: N centers and one radius":

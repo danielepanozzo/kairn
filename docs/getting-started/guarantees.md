@@ -5,8 +5,8 @@ Kairn's public headers cover `Expansion<T, 1>`, `Expansion<T, 2>`, `Ball<T, 1>`,
 numbers, the functions on arrays and the accumulator, and the opt-in round-up intervals
 `kairn::upward::Interval<T>`, `kairn::upward::Interval<T, 2>` and
 `kairn::upward::Interval<T, 4>`, `T` = `float` and `double` ([below](#the-round-up-interval)); and,
-opt-in and **NOT VERIFIED**, the experimental `Expansion<T, 4>` of
-`kairn/experimental/expansion4.hpp` ([below](#the-experimental-header)). This page says, for each
+opt-in and **PARTLY VERIFIED** (its sum and difference proved; its product, its square and its
+operations written by hand not), the experimental `Expansion<T, 4>` of `kairn/experimental/expansion4.hpp` ([below](#the-experimental-header)). This page says, for each
 operation, what is proved, what the
 library returns at overflow and for infinite and NaN values, and what is not proved yet. It
 describes the repository as `gen/claims.json` stands in this version; the compiler enforces the
@@ -63,7 +63,8 @@ included, needs the marker ([below](#the-round-up-interval)), and so are those o
 limbs at every number of limbs that their type allows. It is how the
 operations still to come (three and four limbs, division, square root) will ship before their
 proofs. The experimental header `kairn/experimental/expansion4.hpp` is the one place where UNVERIFIED
-kernels are called today, through an opt-in of its own instead of the marker
+kernels are called today (its product and square; its sum and difference are proved), through an
+opt-in of its own instead of the marker
 ([below](#the-experimental-header)); the experimental headers of earlier versions, which had no
 kernel at all, are removed.
 
@@ -827,32 +828,79 @@ On MSVC the assurance is weaker ([MSVC](../concepts/upward.md#msvc)).
 ## The experimental header
 
 `kairn/experimental/expansion4.hpp` holds `Expansion<T, 4>`, a number of four limbs of `float` or
-`double` under rounding to nearest. It is **EXPERIMENTAL and NOT VERIFIED**: by the owner's decision
-recorded on 2026-12-11, a stated exception to the rule that every bound Kairn ships is
+`double` under rounding to nearest. It is **EXPERIMENTAL and PARTLY VERIFIED**: by the owner's
+decision recorded on 2026-12-11, a stated exception to the rule that every bound Kairn ships is
 machine-checked, so that programs can use four limbs while the proofs are worked on. A file
 includes it only after it defines `KAIRN_EXPERIMENTAL_UNVERIFIED`, which stands for the marker
 `kairn::unverified`; `kairn/kairn.hpp` does not include it and `kairn::traits` exports nothing for
-it. Its four kernels are generated and stated like every other, in `gen/claims.json` with the status
-UNVERIFIED, and none is proved. What each claims, **tested and not proved**, for canonical operands
-whose result has a finite leading limb, every operand finite:
+it. Its four kernels are generated and stated like every other, in `gen/claims.json`: the sum and
+the difference with the status **proved**, the product and the square **UNVERIFIED**. For
+canonical operands, every operand finite:
 
-| Operation | Kernel | Claim (UNVERIFIED) |
-|---|---|---|
-| `x + y`, `x - y` | [`add_4_4`](../reference/add_4_4.md), [`sub_4_4`](../reference/sub_4_4.md) | normalized; $\lvert w - (x \pm y)\rvert \le 8u^4\lvert x \pm y\rvert$ |
-| `x * y` | [`mul_4_4`](../reference/mul_4_4.md) | normalized; $\lvert w - xy\rvert \le 256u^4\lvert xy\rvert + 5\eta$ |
-| `square(x)` | [`sqr_4`](../reference/sqr_4.md) | normalized; $\lvert w - x^2\rvert \le 256u^4x^2 + 3\eta$ |
+| Operation | Kernel | Claim | Status |
+|---|---|---|---|
+| `x + y`, `x - y` | [`add_4_4`](../reference/add_4_4.md), [`sub_4_4`](../reference/sub_4_4.md) | normalized; $\lvert w - (x \pm y)\rvert \le \frac{16}{1 - 2u}u^4\lvert x \pm y\rvert$ | **proved**, from precision 18, when the four limbs of the result are finite |
+| `x * y` | [`mul_4_4`](../reference/mul_4_4.md) | normalized; $\lvert w - xy\rvert \le 256u^4\lvert xy\rvert + 5\eta$ | **UNVERIFIED** (tested), when the leading limb of the result is finite |
+| `square(x)` | [`sqr_4`](../reference/sqr_4.md) | normalized; $\lvert w - x^2\rvert \le 256u^4x^2 + 3\eta$ | **UNVERIFIED** (tested), when the leading limb of the result is finite |
 
-The constants 8 and 256 are those Zhang and Aiken's automatic search published for these networks
-(their check of the product covers their form of it, not the chain of fused operations Kairn's
-uses), in a model without underflow; the square has no published bound, and its constant and the
-terms in $\eta$ are Kairn's. They are tested against exact arithmetic: 2.2 million results of the
-type's operations in the quick tier and 21.6 million in each of the full tier's four builds, after
-the probe's $1.2 \cdot 10^{11}$ cases of formats of 2 to 6 bits; the largest errors seen are
-$2.0u^4\lvert x \pm y\rvert$ for the sum, $11.0u^4\lvert xy\rvert$ and $3.50\eta$ for the product,
-$10.1u^4x^2$ and $2.00\eta$ for the square. At overflow and for infinities and NaN the operators
-return what `T` would, as two limbs do; the comparisons compare values through the sign of the
-difference. With `float` limbs, four limbs give their full accuracy only for results of at least
-about $2^{-30}$. The tests and the rest are on [Experimental headers](../concepts/experimental.md).
+**The sum and the difference, proved.** Rocq checks, for every binary format of at least 18 bits
+of precision (`float` has 24, `double` 53), rounding to nearest with ties to even and gradual
+underflow: in the model where no operation overflows, the result of the kernel is normalized and
+within $\frac{16}{1-2u}u^4\lvert x \pm y\rvert$ of the exact $x \pm y$ (`add_4_4_correct` and
+`sub_4_4_correct`, `proofs/theories/Add44.v`); in the IEEE model, if the four limbs of the result
+are finite then every operation of the kernel is finite and the result is that of the first model,
+so within the bound (`add_4_4_ieee_correct`, `add_4_4_ieee_bridge` and those of `sub_4_4`,
+`proofs/theories/IeeeAdd44.v`); and if the leading limbs of the operands are at most
+$2^{e_{\max}-2}$ in magnitude, a quarter of the overflow threshold ($2^{1022}$ for `double`,
+$2^{126}$ for `float`), every operation of the kernel is finite, the four limbs of the result
+included (`add_4_4_ieee_finite`, `sub_4_4_ieee_finite`). The bound is relative to the exact
+$\lvert x \pm y\rvert$, and its constant is Kairn's: Zhang and Aiken's automatic search published
+$8u^4$ for this network, without underflow; the tests have seen at most $2.0u^4$.
+
+Three things are weaker than for two limbs, and said plainly:
+
+- **The minimum precision is 18 bits**, not 3: below it the proof's case analysis does not close.
+  `float` and `double` are well above it.
+- **All four limbs, not the leading one.** The proof in the IEEE model needs the four limbs of the
+  result finite: the network ends in Fast2Sums of later limbs, so an overflow inside the kernel can
+  leave the leading limb finite and make a later limb infinite or NaN. The header's fix-up
+  therefore tests the four limbs of the sum and of the difference (not only the leading one, as it
+  does for the product and the square and as the two-limb full kernels do): a result it returns
+  with finite limbs is the proved one, never a finite wrong result; otherwise it returns
+  $(\pm\infty, 0, 0, 0)$, with the sign of the operation of `T` on the leading limbs, or four NaN.
+- **A range.** Below the threshold of $2^{e_{\max}-2}$ on the leading limbs the result is proved
+  finite. Above it, an operation inside the kernel can overflow although $x \pm y$ is finite (an
+  operand whose leading limb is the largest finite number shows it), and the result is then
+  infinite (by the fix-up), never a finite wrong value.
+
+**The trusted base grows**, by the owner's decision of 2026-12-15: the proof of the sum checks
+certificates written by an untrusted solver for an abstraction of the network (21 goals, each
+refuted by a certificate, `proofs/theories/certs/`), and Rocq checks them by computation with its
+virtual machine (`vm_compute`, `vm_cast_no_check`), which is therefore trusted for these two
+kernels, beside Rocq's kernel and the four axioms; no other proof of Kairn uses it. The audit's
+`Print Assumptions` still finds no axiom beyond the four allowed. How the certificates are made and
+checked is on the [proofs page](../proofs/index.md#the-four-limb-sum).
+
+**The product and the square, not proved.** The constant 256 is the one Zhang and Aiken's automatic
+search published for the product (their check covers their form of it, not the chain of fused
+operations Kairn's uses), in a model without underflow; the square has no published bound, and its
+constant and the terms in $\eta$ are Kairn's. They are tested against exact arithmetic: 2.2 million
+results of the type's operations in the quick tier and 21.6 million in each of the full tier's four
+builds, after the probe's $1.2 \cdot 10^{11}$ cases of formats of 2 to 6 bits; the largest errors
+seen are $11.0u^4\lvert xy\rvert$ and $3.50\eta$ for the product, $10.1u^4x^2$ and $2.00\eta$ for
+the square. At overflow and for infinities and NaN the operators return what `T` would, as two
+limbs do; the comparisons compare values through the sign of the difference. With `float` limbs,
+four limbs give their full accuracy only for results of at least about $2^{-30}$. The tests and
+the rest are on [Experimental headers](../concepts/experimental.md).
+
+**The operations written by hand, not proved.** Since version 0.11.0 the header also has the exact
+operations of the reference interval library's first stage: `floor`, `ceil`, `trunc`, `round`,
+`roundeven`, `min`, `max`, `<=>`, `sign`, `isfinite`, `isnan`, `isinf`, `signbit`, `ldexp`, `half`,
+`to_down`, `to_up` and `std::numeric_limits`. They are written by hand in the header, not generated:
+no kernel states them and no Rocq theorem is about them. Each is argued in the header and tested,
+exhaustively on every normalized four-limb number of formats of 2 to 4 bits and against exact
+arithmetic in `float` and `double` ([The exact operations](../concepts/experimental.md#the-exact-operations)).
+`min`, `max` and `<=>` read the sign of the proved difference.
 
 **Removed.** `kairn/experimental/upward4.hpp`, with its functions on arrays, held an interval of four limbs of
 `double` computed under the rounding mode upward. It was **EXPERIMENTAL and NOT VERIFIED**: the

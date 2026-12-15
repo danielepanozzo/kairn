@@ -1,7 +1,8 @@
-(* EXPERIMENT (experiments/expansion4/README.md, step E3): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E3 of experiments/expansion4
+   (README.md, where the method is described).
 
    Facts about rounding to nearest (ties to even, the format FLT emin prec with gradual underflow) in the
-   integer form the clauses of E3Gen.v use: for format numbers a, b, the exact sum c = a + b, its
+   integer form the clauses of AbsClauses.v use: for format numbers a, b, the exact sum c = a + b, its
    rounding s = RN(c) and the error e = c - s; the conditions under which RN(u + w) = u; and the facts
    of a normalized pair x0 = RN(x0 + x1) of an input. "Inexact" below is the hypothesis
    Ine : aZ tc = 0 /\ aM tc - aV tc >= prec + 1 (c has more than prec significant bits).
@@ -10,11 +11,11 @@
    (section Att), and two facts on the rounding itself: rnd_at (if x lies within half a unit of the
    grid 2^k of its exponent from a multiple u of 2^k, strictly or at a tie with u even, then RN(x) = u)
    and rnd_even (a midpoint rounds to an even multiple). The statements of the section are generalized
-   over every section variable ("Proof using All"), as they were when admitted. *)
+   over every section variable ("Proof using All"), the form in which they were first stated. *)
 From Stdlib Require Import Reals ZArith Lia Lra.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
-From E4 Require Import E4Net E4Gate5 E4Gate10 E3Defs E3Facts1.
+From Kairn Require Import Add44Net Add44Gate5 Add44Gate10 AbsAttr AbsFacts1.
 Open Scope R_scope.
 
 (** * Tools on powers of two, multiples and valuations *)

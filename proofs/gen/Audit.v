@@ -8,6 +8,7 @@ From Kairn.Gen Require Import FoldStatements.
 From Kairn Require Import AccKernels.
 From Kairn Require Import Add21.
 From Kairn Require Import Add22.
+From Kairn Require Import Add44.
 From Kairn Require Import AddFast22.
 From Kairn Require Import Ball2.
 From Kairn Require Import BallPow2.
@@ -432,6 +433,12 @@ Print Assumptions sum_fast_entry_step_2_correct.
 
 Definition to_nearest_2_audit : to_nearest_2_spec := to_nearest_2_correct.
 Print Assumptions to_nearest_2_correct.
+
+Definition add_4_4_audit : add_4_4_spec := add_4_4_correct.
+Print Assumptions add_4_4_correct.
+
+Definition sub_4_4_audit : sub_4_4_spec := sub_4_4_correct.
+Print Assumptions sub_4_4_correct.
 
 Definition add_1_audit : add_1_spec := add_1_correct.
 Print Assumptions add_1_correct.

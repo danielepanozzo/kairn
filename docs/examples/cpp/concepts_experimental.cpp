@@ -1,5 +1,5 @@
 // The example of "Experimental headers" (docs/concepts/experimental.md): the experimental four-limb
-// number, Expansion<double, 4> of kairn/experimental/expansion4.hpp (EXPERIMENTAL, NOT VERIFIED).
+// number, Expansion<double, 4> of kairn/experimental/expansion4.hpp (EXPERIMENTAL, PARTLY VERIFIED).
 // ctest builds and runs it (tests/experimental/CMakeLists.txt, experimental.example) and compares
 // what it prints with concepts_experimental.txt, which the page shows; it also checks each result
 // itself and exits with 1 if one is not what the page says.

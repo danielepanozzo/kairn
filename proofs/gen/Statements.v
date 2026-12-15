@@ -1575,15 +1575,15 @@ Definition to_nearest_2_spec : Prop :=
   fmt emin prec t /\
   t = RN emin prec (x0 + x1).
 
-(* add_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound). Status: unverified. *)
+(* add_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444); bound and proof: Kairn. Status: proved. *)
 Definition add_4_4_spec : Prop :=
-  forall emin prec : Z, (3 <= prec)%Z ->
+  forall emin prec : Z, (18 <= prec)%Z ->
   forall x0 x1 x2 x3 y0 y1 y2 y3 : R,
   normalized_4 emin prec x0 x1 x2 x3 ->
   normalized_4 emin prec y0 y1 y2 y3 ->
   let '(z0, z1, z2, z3) := add_4_4 emin prec tie_even x0 x1 x2 x3 y0 y1 y2 y3 in
   normalized_4 emin prec z0 z1 z2 z3 /\
-  Rabs ((z0 + z1 + z2 + z3) - ((x0 + x1 + x2 + x3) + (y0 + y1 + y2 + y3))) <= 8 * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) + (y0 + y1 + y2 + y3)).
+  Rabs ((z0 + z1 + z2 + z3) - ((x0 + x1 + x2 + x3) + (y0 + y1 + y2 + y3))) <= (16 / (1 - (2 * u prec))) * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) + (y0 + y1 + y2 + y3)).
 
 (* mul_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfmul; FPANVerifier mul444, its bound); level 3 as one FMA chain (Kairn). Status: unverified. *)
 Definition mul_4_4_spec : Prop :=
@@ -1604,12 +1604,12 @@ Definition sqr_4_spec : Prop :=
   normalized_4 emin prec z0 z1 z2 z3 /\
   Rabs ((z0 + z1 + z2 + z3) - ((x0 + x1 + x2 + x3) * (x0 + x1 + x2 + x3))) <= 256 * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) * (x0 + x1 + x2 + x3)) + 3 * eta emin.
 
-(* sub_4_4: add_4_4 on -y. Status: unverified. *)
+(* sub_4_4: add_4_4 on -y. Status: proved. *)
 Definition sub_4_4_spec : Prop :=
-  forall emin prec : Z, (3 <= prec)%Z ->
+  forall emin prec : Z, (18 <= prec)%Z ->
   forall x0 x1 x2 x3 y0 y1 y2 y3 : R,
   normalized_4 emin prec x0 x1 x2 x3 ->
   normalized_4 emin prec y0 y1 y2 y3 ->
   let '(z0, z1, z2, z3) := sub_4_4 emin prec tie_even x0 x1 x2 x3 y0 y1 y2 y3 in
   normalized_4 emin prec z0 z1 z2 z3 /\
-  Rabs ((z0 + z1 + z2 + z3) - ((x0 + x1 + x2 + x3) - (y0 + y1 + y2 + y3))) <= 8 * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) - (y0 + y1 + y2 + y3)).
+  Rabs ((z0 + z1 + z2 + z3) - ((x0 + x1 + x2 + x3) - (y0 + y1 + y2 + y3))) <= (16 / (1 - (2 * u prec))) * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) - (y0 + y1 + y2 + y3)).

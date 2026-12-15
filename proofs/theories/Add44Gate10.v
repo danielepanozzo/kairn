@@ -1,21 +1,22 @@
-(* EXPERIMENT (experiments/expansion4/README.md, "Step E2"): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E2 of experiments/expansion4
+   (README.md, where the method is described).
 
    The second Fast2Sum of the four-limb sum is exact, for every precision >= 3 and every emin
    (gradual underflow included), for normalized operands (more generally: each limb at most half an
    ulp of the limb before it).
 
    The gate is the tenth operation of add_4_4 (proofs/gen/Model.v): fast_two_sum cv1 dv1, where
-   cv1 is the error of the first Fast2Sum (exact by E4Gate5.v), cv1 = s0 + s1 - RN (s0 + s1), and
+   cv1 is the error of the first Fast2Sum (exact by Add44Gate5.v), cv1 = s0 + s1 - RN (s0 + s1), and
    dv1 = RN (e1 + s2), with s_i = RN (x_i + y_i) and e1 = x1 + y1 - s1. The argument: cv1 is a
    multiple of 2^g, g = min (K - 1, G1), where s0 is a multiple of 2^(K-1) (K the larger exponent
-   of the last places of the heads; E4Gate5.v's case analysis) and s1 a multiple of 2^G1; then
+   of the last places of the heads; Add44Gate5.v's case analysis) and s1 a multiple of 2^G1; then
    |dv1| < 2^(g+1), by the sizes of the limbs of levels 1 and 2 (the levels bound by the halves of
    the ulps of the levels above), with a case analysis on the cancellation of x1 + y1. *)
 From Stdlib Require Import Reals ZArith Lia Lra.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
 From Kairn Require Import Format EFT.
-From E4 Require Import E4Net E4Gate5.
+From Kairn Require Import Add44Net Add44Gate5.
 Open Scope R_scope.
 
 Lemma le_2_of_3 : forall p, (3 <= p)%Z -> (2 <= p)%Z.

@@ -176,7 +176,10 @@ and 0.1 s for the same network as a plain function).
 
 A Kairn bound is as trustworthy as the following, and no more:
 
-1. The Rocq kernel and the four axioms.
+1. The Rocq kernel and the four axioms; and, for the sum and the difference of four limbs
+   (`add_4_4`, `sub_4_4`) only, Rocq's virtual machine, which checks their certificates
+   (`vm_compute`, `vm_cast_no_check`; the owner's decision of 2026-12-15,
+   [the four-limb sum](../../../proofs/index.md#the-four-limb-sum)).
 2. The **statements** of the theorems (a proved theorem can still say the wrong thing); the
    plain-math versions on the website are mapped one to one to the formal statements so that they
    can be read against each other.

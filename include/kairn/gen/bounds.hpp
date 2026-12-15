@@ -3235,10 +3235,24 @@ template <> struct to_nearest_2<float> {
     static constexpr bool proved = true;
 };
 
-// add_4_4: UNVERIFIED. Claims: normalized; error, form R, c = 8, k = 4, t = 0.
+// add_4_4: proved. Claims: normalized; error, form R, c = 16/(1-2*u), k = 4, t = 0.
 template <class T> struct add_4_4;
-template <> struct add_4_4<double> { static constexpr bool proved = false; };
-template <> struct add_4_4<float> { static constexpr bool proved = false; };
+template <> struct add_4_4<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.0000000000002p-208;
+    static constexpr double tiny = 0.0;
+    static constexpr double unit_computed = 0x1.0000000000002p-208;
+    static constexpr double tiny_computed = 0.0;
+};
+template <> struct add_4_4<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.000004p-92f;
+    static constexpr float tiny = 0.0f;
+    static constexpr float unit_computed = 0x1.000004p-92f;
+    static constexpr float tiny_computed = 0.0f;
+};
 
 // mul_4_4: UNVERIFIED. Claims: normalized; error, form R, c = 256, k = 4, t = 5.
 template <class T> struct mul_4_4;
@@ -3250,10 +3264,24 @@ template <class T> struct sqr_4;
 template <> struct sqr_4<double> { static constexpr bool proved = false; };
 template <> struct sqr_4<float> { static constexpr bool proved = false; };
 
-// sub_4_4: UNVERIFIED. Claims: normalized; error, form R, c = 8, k = 4, t = 0.
+// sub_4_4: proved. Claims: normalized; error, form R, c = 16/(1-2*u), k = 4, t = 0.
 template <class T> struct sub_4_4;
-template <> struct sub_4_4<double> { static constexpr bool proved = false; };
-template <> struct sub_4_4<float> { static constexpr bool proved = false; };
+template <> struct sub_4_4<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.0000000000002p-208;
+    static constexpr double tiny = 0.0;
+    static constexpr double unit_computed = 0x1.0000000000002p-208;
+    static constexpr double tiny_computed = 0.0;
+};
+template <> struct sub_4_4<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.000004p-92f;
+    static constexpr float tiny = 0.0f;
+    static constexpr float unit_computed = 0x1.000004p-92f;
+    static constexpr float tiny_computed = 0.0f;
+};
 
 // The loops: the folds, maps, folds of maxima, convolutions and ball vectors of
 // gen/kernels/*.fold (docs/developer/architecture.md, "Folds"). Per loop F and limb type T,

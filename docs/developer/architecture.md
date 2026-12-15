@@ -2443,7 +2443,9 @@ left out):
 
 A kernel description also has fields that drive the IEEE-model printer and are not written to
 the claims: `ieee`, `ieee_finite` and `ieee_finite_result` name the IEEE-model statements of a
-finite core (the bridge, and the two forms of "no overflow below a threshold"), and `ieee_only`
+finite core (the bridge, and the two forms of "no overflow below a threshold"), `ieee_when:
+all_limbs_finite` makes the statements of `ieee` assume every output limb finite rather than limb 0
+alone (for a kernel exempt from the non-finite cone, `add_4_4` and `sub_4_4`), and `ieee_only`
 marks a kernel that has no real-model statement (`gen/README.md`).
 
 The minimum precision of a full kernel is that of its core (2 for the one-limb full Ball

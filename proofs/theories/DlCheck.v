@@ -1,4 +1,4 @@
-(* E3Dl.v -- a reflective checker of refutation certificates for clauses over
+(* DlCheck.v -- a reflective checker of refutation certificates for clauses over
    integer difference constraints whose constants are linear in a parameter p.
 
    WHAT IS CHECKED

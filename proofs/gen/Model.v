@@ -1225,7 +1225,7 @@ Definition to_nearest_2 (x0 x1 : R) : R :=
   let t := x0 in
   t.
 
-(* add_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound). *)
+(* add_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444); bound and proof: Kairn. *)
 Definition add_4_4 (x0 x1 x2 x3 y0 y1 y2 y3 : R) : R * R * R * R :=
   let '(a, b) := two_sum x0 y0 in
   let '(c, d) := two_sum x1 y1 in

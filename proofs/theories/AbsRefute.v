@@ -1,11 +1,12 @@
-(* EXPERIMENT (experiments/expansion4/README.md, step E3): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E3 of experiments/expansion4
+   (README.md, where the method is described).
 
-   A goal refuted by a certificate: the checker of E3Dl.v accepts the certificate for the clauses cs
-   followed by the goal's clauses gs (all numbered by E3Gen.intern). The checked instances
-   (E3Chk_NAME.v, by the virtual machine) are stated through the definition refutes, so that using
+   A goal refuted by a certificate: the checker of DlCheck.v accepts the certificate for the clauses cs
+   followed by the goal's clauses gs (all numbered by AbsClauses.intern). The checked instances
+   (certs/Add44Cert_NAME.v, by the virtual machine) are stated through the definition refutes, so that using
    them elsewhere matches its arguments and never makes Rocq unfold the computation again. *)
 From Stdlib Require Import ZArith List.
-From E4 Require Import E3Dl E3Gen E3Sem.
+From Kairn Require Import DlCheck AbsClauses AbsSem.
 Import ListNotations.
 
 Definition refutes (cs : list rclause) (pmin : Z) (gs : list rclause) (cert : list step) : bool :=

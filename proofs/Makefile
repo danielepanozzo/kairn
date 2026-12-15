@@ -2,6 +2,8 @@
 # make -C proofs build    build only
 # make -C proofs audit    audit only (builds first)
 # make -C proofs gen      only the generated model and statement files and what they import
+# make -C proofs certificates   only the certificates of the four-limb sum and what they import
+#                               (up to 13 GB of memory each: run it with -j1 on a machine of 16 GB)
 # make -C proofs clean
 #
 # Needs `rocq` (Rocq 9.x) with Flocq 4.2 on the PATH, and python3.
@@ -63,12 +65,19 @@ GENERATED := gen/Model.vo gen/Statements.vo gen/IeeeModel.vo gen/IeeeStatements.
 gen: Makefile.rocq
 	+$(MAKE) --no-print-directory -f Makefile.rocq $(GENERATED)
 
+# The certificates of the sum and the difference of four limbs (docs/proofs/index.md, "The
+# four-limb sum"): most of the build's time, and up to 13 GB of memory each while Rocq writes one
+# out, so that the CI builds them first, one at a time (.github/workflows/proofs.yml).
+CERTIFICATES := $(patsubst %.v,%.vo,$(filter theories/certs/%,$(VFILES)))
+certificates: Makefile.rocq
+	+$(MAKE) --no-print-directory -f Makefile.rocq $(CERTIFICATES)
+
 clean:
 	@if [ -f Makefile.rocq ]; then $(MAKE) --no-print-directory -f Makefile.rocq cleanall; fi
 	rm -f gen/IeeeAudit.vo* gen/IeeeAudit.glob gen/.IeeeAudit.aux
 	rm -f Makefile.rocq Makefile.rocq.conf .Makefile.rocq.d audit/*.out audit/*.vo audit/*.vok audit/*.vos audit/*.glob audit/.*.aux
 
-.PHONY: all build audit gen clean
+.PHONY: all build audit gen certificates clean
 
 # The two-limb round-up interval (docs/developer/design/upward-multi.md, "Statements"): its generated
 # model and statements among the generated files, and the audit of the theorems of its statements,
@@ -113,3 +122,14 @@ audit-upwardk: build
 	@$(ROCQ) compile $(LIBS) -Q audit KairnAudit audit/UpwardKBoundary.v > audit/UpwardKBoundary.out
 	@echo "  k = 2049 accepted, k = 2050 refused, as they must be"
 .PHONY: audit-upwardk
+
+# The sum and the difference of four limbs (docs/proofs/index.md, "The four-limb sum"): the
+# negative control of the certificates their proof rests on, a prerequisite of audit. The file
+# compiles only if the proved checker accepts two certificates as their files have them and refuses
+# five wrong ones (no step, another goal's certificate, the last step dropped).
+audit: audit-certificates
+audit-certificates: build
+	@echo "== negative control: the checker of the four-limb sum's certificates refuses wrong ones"
+	@$(ROCQ) compile $(LIBS) -Q audit KairnAudit audit/BadCertificate.v > audit/BadCertificate.out
+	@echo "  two certificates accepted, five wrong ones refused, as they must be"
+.PHONY: audit-certificates

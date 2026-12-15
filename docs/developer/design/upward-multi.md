@@ -39,7 +39,7 @@ M8 has put the generated header behind the library's `<kairn/upward2.hpp>`,
 [the generic plan](upward-k.md) and its 21 kernels are proved (stage 1: soundness, no width claim);
 the experimental four-limb header and its arrays header are removed, decision 19. No experimental
 header is left.)* *(Since, version 0.9.0, 2026-12-11: `kairn/experimental/` holds a header again,
-`expansion4.hpp`, the experimental and unverified number of four limbs under rounding to nearest,
+`expansion4.hpp`, the experimental number of four limbs under rounding to nearest (partly verified: its sum and difference proved),
 `kairn::Expansion<T, 4>`, the first step of Milestone 4: not an interval and not of this page
 ([Experimental headers](../../concepts/experimental.md)).)*
 

@@ -386,9 +386,9 @@ def _limbs(k, limbs, what, sizes=(2,)):
 
 
 def _normalized_ieee(limbs, k=None):
-    if len(limbs) != 2:
+    if len(limbs) not in (2, 4):
         raise PrintError(f'kernel {k.name if k else "?"}: normalized of {len(limbs)} limbs in the IEEE model')
-    return f'normalized_2 {EMIN} prec (val {limbs[0]}) (val {limbs[1]})'
+    return f'normalized_{len(limbs)} {EMIN} prec ' + ' '.join(f'(val {v})' for v in limbs)
 
 
 def _claim(e, k, t, outs):
@@ -550,6 +550,13 @@ def _finite_ieee_spec(k, kernels):
     # finite (architecture.md, "An output group other than the first"): the accumulator's sum of
     # magnitudes. A kernel without them has the statement it had: every claim under output limb 0.
     own = [g for g in k.outputs[1:] if g.kind == ir.LIMB and any(e.get('of') == g.name for e in k.ensures)]
+    if k.ieee_all_limbs:
+        # ieee_when: all_limbs_finite: the claims under every output limb finite (rules.py checks
+        # that there is one output group).
+        lines.append('  ' + ' -> '.join(f'finite {v}' for v in out) + ' ->')
+        claims = [_claim(e, k, t, outs) for e in k.ensures]
+        lines.append('  ' + ' /\\\n  '.join(claims) + '.')
+        return _statement(f'{k.name}_ieee_spec', _comment(k, k.ieee_spec_theorem), lines)
     if not own:
         lines.append(f'  finite {out[0]} ->')
         claims = [f'finite {v}' for v, kind in zip(k.output_limbs, k.output_kinds) if kind == ir.LIMB][1:]
@@ -577,8 +584,12 @@ def _bridge_spec(k, kernels):
     args = rocq.section_args(k, kernels)
     real = ' '.join([k.name] + [{'emin': EMIN, 'prec': 'prec', 'choice': 'tie_even'}[v] for v in args] +
                     [f'(val {v})' for v in k.input_limbs])
-    lines += [f'  finite {out[0]} ->', _run(k) + ' /\\']
-    lines += [f'  finite {v} /\\' for v in out[1:]]
+    if k.ieee_all_limbs:
+        # ieee_when: all_limbs_finite: every output limb finite is the hypothesis.
+        lines += ['  ' + ' -> '.join(f'finite {v}' for v in out) + ' ->', _run(k) + ' /\\']
+    else:
+        lines += [f'  finite {out[0]} ->', _run(k) + ' /\\']
+        lines += [f'  finite {v} /\\' for v in out[1:]]
     lines += [f'  ({", ".join(f"val {v}" for v in out)})', f'  = {real}.']
     return _statement(f'{k.name}_ieee_bridge_spec', _comment(k, k.ieee_bridge_theorem), lines)
 

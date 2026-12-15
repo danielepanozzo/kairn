@@ -4899,3 +4899,101 @@ Definition to_nearest_2_ieee_spec : Prop :=
   canonical_2 x0 x1 ->
   let t := IeeeModel.to_nearest_2 prec emax x0 x1 in
   xval t = xround emax (RN (ieee_emin prec emax) prec) (xval_2 x0 x1).
+
+(* add_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444); bound and proof: Kairn. IEEE-model status: proved. *)
+Definition add_4_4_ieee_bridge_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (18 <= prec)%Z ->
+  forall x0 x1 x2 x3 y0 y1 y2 y3 : binary_float prec emax,
+  finite x0 -> finite x1 -> finite x2 -> finite x3 -> finite y0 -> finite y1 -> finite y2 -> finite y3 ->
+  normalized_4 (ieee_emin prec emax) prec (val x0) (val x1) (val x2) (val x3) ->
+  normalized_4 (ieee_emin prec emax) prec (val y0) (val y1) (val y2) (val y3) ->
+  let '(z0, z1, z2, z3) := IeeeModel.add_4_4 prec emax nan_plus nan_minus x0 x1 x2 x3 y0 y1 y2 y3 in
+  finite z0 -> finite z1 -> finite z2 -> finite z3 ->
+  Forall finite (run (stepB prec emax nan_plus nan_minus nan_opp nan_fma)
+                     IeeeModel.add_4_4_prog [x0; x1; x2; x3; y0; y1; y2; y3]) /\
+  (val z0, val z1, val z2, val z3)
+  = add_4_4 (ieee_emin prec emax) prec tie_even (val x0) (val x1) (val x2) (val x3) (val y0) (val y1) (val y2) (val y3).
+
+(* add_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444); bound and proof: Kairn. IEEE-model status: proved. *)
+Definition add_4_4_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax),
+  (18 <= prec)%Z ->
+  forall x0 x1 x2 x3 y0 y1 y2 y3 : binary_float prec emax,
+  finite x0 -> finite x1 -> finite x2 -> finite x3 -> finite y0 -> finite y1 -> finite y2 -> finite y3 ->
+  normalized_4 (ieee_emin prec emax) prec (val x0) (val x1) (val x2) (val x3) ->
+  normalized_4 (ieee_emin prec emax) prec (val y0) (val y1) (val y2) (val y3) ->
+  let '(z0, z1, z2, z3) := IeeeModel.add_4_4 prec emax nan_plus nan_minus x0 x1 x2 x3 y0 y1 y2 y3 in
+  finite z0 -> finite z1 -> finite z2 -> finite z3 ->
+  normalized_4 (ieee_emin prec emax) prec (val z0) (val z1) (val z2) (val z3) /\
+  Rabs ((val z0 + val z1 + val z2 + val z3) - ((val x0 + val x1 + val x2 + val x3) + (val y0 + val y1 + val y2 + val y3))) <= (16 / (1 - (2 * u prec))) * u prec ^ 4 * Rabs ((val x0 + val x1 + val x2 + val x3) + (val y0 + val y1 + val y2 + val y3)).
+
+(* add_4_4: Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444); bound and proof: Kairn. IEEE-model status: unverified. *)
+Definition add_4_4_ieee_finite_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (18 <= prec)%Z ->
+  forall x0 x1 x2 x3 y0 y1 y2 y3 : binary_float prec emax,
+  finite x0 -> finite x1 -> finite x2 -> finite x3 -> finite y0 -> finite y1 -> finite y2 -> finite y3 ->
+  normalized_4 (ieee_emin prec emax) prec (val x0) (val x1) (val x2) (val x3) ->
+  normalized_4 (ieee_emin prec emax) prec (val y0) (val y1) (val y2) (val y3) ->
+  Rabs (val x0) <= bpow radix2 (emax - 2) ->
+  Rabs (val y0) <= bpow radix2 (emax - 2) ->
+  Forall finite (run (stepB prec emax nan_plus nan_minus nan_opp nan_fma)
+                     IeeeModel.add_4_4_prog [x0; x1; x2; x3; y0; y1; y2; y3]) /\
+  let '(z0, z1, z2, z3) := IeeeModel.add_4_4 prec emax nan_plus nan_minus x0 x1 x2 x3 y0 y1 y2 y3 in
+  finite z0 /\ finite z1 /\ finite z2 /\ finite z3.
+
+(* sub_4_4: add_4_4 on -y. IEEE-model status: proved. *)
+Definition sub_4_4_ieee_bridge_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (18 <= prec)%Z ->
+  forall x0 x1 x2 x3 y0 y1 y2 y3 : binary_float prec emax,
+  finite x0 -> finite x1 -> finite x2 -> finite x3 -> finite y0 -> finite y1 -> finite y2 -> finite y3 ->
+  normalized_4 (ieee_emin prec emax) prec (val x0) (val x1) (val x2) (val x3) ->
+  normalized_4 (ieee_emin prec emax) prec (val y0) (val y1) (val y2) (val y3) ->
+  let '(z0, z1, z2, z3) := IeeeModel.sub_4_4 prec emax nan_plus nan_minus nan_opp x0 x1 x2 x3 y0 y1 y2 y3 in
+  finite z0 -> finite z1 -> finite z2 -> finite z3 ->
+  Forall finite (run (stepB prec emax nan_plus nan_minus nan_opp nan_fma)
+                     IeeeModel.sub_4_4_prog [x0; x1; x2; x3; y0; y1; y2; y3]) /\
+  (val z0, val z1, val z2, val z3)
+  = sub_4_4 (ieee_emin prec emax) prec tie_even (val x0) (val x1) (val x2) (val x3) (val y0) (val y1) (val y2) (val y3).
+
+(* sub_4_4: add_4_4 on -y. IEEE-model status: proved. *)
+Definition sub_4_4_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax),
+  (18 <= prec)%Z ->
+  forall x0 x1 x2 x3 y0 y1 y2 y3 : binary_float prec emax,
+  finite x0 -> finite x1 -> finite x2 -> finite x3 -> finite y0 -> finite y1 -> finite y2 -> finite y3 ->
+  normalized_4 (ieee_emin prec emax) prec (val x0) (val x1) (val x2) (val x3) ->
+  normalized_4 (ieee_emin prec emax) prec (val y0) (val y1) (val y2) (val y3) ->
+  let '(z0, z1, z2, z3) := IeeeModel.sub_4_4 prec emax nan_plus nan_minus nan_opp x0 x1 x2 x3 y0 y1 y2 y3 in
+  finite z0 -> finite z1 -> finite z2 -> finite z3 ->
+  normalized_4 (ieee_emin prec emax) prec (val z0) (val z1) (val z2) (val z3) /\
+  Rabs ((val z0 + val z1 + val z2 + val z3) - ((val x0 + val x1 + val x2 + val x3) - (val y0 + val y1 + val y2 + val y3))) <= (16 / (1 - (2 * u prec))) * u prec ^ 4 * Rabs ((val x0 + val x1 + val x2 + val x3) - (val y0 + val y1 + val y2 + val y3)).
+
+(* sub_4_4: add_4_4 on -y. IEEE-model status: unverified. *)
+Definition sub_4_4_ieee_finite_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax),
+  (18 <= prec)%Z ->
+  forall x0 x1 x2 x3 y0 y1 y2 y3 : binary_float prec emax,
+  finite x0 -> finite x1 -> finite x2 -> finite x3 -> finite y0 -> finite y1 -> finite y2 -> finite y3 ->
+  normalized_4 (ieee_emin prec emax) prec (val x0) (val x1) (val x2) (val x3) ->
+  normalized_4 (ieee_emin prec emax) prec (val y0) (val y1) (val y2) (val y3) ->
+  Rabs (val x0) <= bpow radix2 (emax - 2) ->
+  Rabs (val y0) <= bpow radix2 (emax - 2) ->
+  Forall finite (run (stepB prec emax nan_plus nan_minus nan_opp nan_fma)
+                     IeeeModel.sub_4_4_prog [x0; x1; x2; x3; y0; y1; y2; y3]) /\
+  let '(z0, z1, z2, z3) := IeeeModel.sub_4_4 prec emax nan_plus nan_minus nan_opp x0 x1 x2 x3 y0 y1 y2 y3 in
+  finite z0 /\ finite z1 /\ finite z2 /\ finite z3.

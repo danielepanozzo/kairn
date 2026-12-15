@@ -1,10 +1,11 @@
-(* EXPERIMENT (experiments/expansion4/README.md, step E3): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E3 of experiments/expansion4
+   (README.md, where the method is described).
 
-   The meaning of the raw clauses of E3Gen.v, and the soundness of the numbering of their atoms: if every
-   raw clause holds, every numbered clause given to the checker (E3Dl.v) holds. *)
+   The meaning of the raw clauses of AbsClauses.v, and the soundness of the numbering of their atoms: if every
+   raw clause holds, every numbered clause given to the checker (DlCheck.v) holds. *)
 From Stdlib Require Import ZArith List Lia.
 From Stdlib Require Import FSets.FMapPositive.
-From E4 Require Import E3Dl E3Gen.
+From Kairn Require Import DlCheck AbsClauses.
 Import ListNotations.
 Open Scope Z_scope.
 

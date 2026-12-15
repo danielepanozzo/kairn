@@ -1,19 +1,25 @@
 # Experimental headers
 
-!!! warning "EXPERIMENTAL, NOT VERIFIED: no bound stated by `kairn/experimental/expansion4.hpp` is proved"
+!!! warning "EXPERIMENTAL, PARTLY VERIFIED: the sum and the difference of `kairn/experimental/expansion4.hpp` are proved; its product, its square and its operations written by hand are not"
 
     Kairn's rule is that every bound it ships is machine-checked. The header on this page is the
     stated exception: by the owner's decision recorded on 2026-12-11
-    ([decisions log](../developer/design/phase0/decisions.md#decisions-log)) it ships **without
-    proofs**, so that programs can use numbers of four limbs while the proofs are worked on. Its
-    bounds are the ones Zhang and Aiken's automatic search published for these networks, $8u^4$ for
-    the sum and $256u^4$ for the product, with terms in $\eta$ and the square's bound added by
-    Kairn; **none is proved**. What protects a user meanwhile is the banner at the top of the
-    header, the opt-in that each file which includes it must write, and the exact checks of its
-    tests, which are tests, not proofs. Its interface may change in any version, and the header goes
-    away when the type moves into `kairn/expansion.hpp` with its proofs. `kairn/kairn.hpp` does not
-    include it, `kairn::traits` exports nothing for it, and `kairn::unverified` does not apply to it:
-    the opt-in stands for the marker.
+    ([decisions log](../developer/design/phase0/decisions.md#decisions-log)) it ships **before all
+    its proofs**, so that programs can use numbers of four limbs while the proofs are worked on.
+    **Proved**: the sum and the difference, within $\frac{16}{1-2u}u^4\lvert x \pm y\rvert$, from
+    a precision of 18 bits (`float` and `double` both), with Rocq's virtual machine in the trusted
+    base of that proof by the owner's decision of 2026-12-15
+    ([Guarantees](../getting-started/guarantees.md#the-experimental-header)). **Not proved**: the
+    product, $256u^4\lvert xy\rvert + 5\eta$, Zhang and Aiken's published constant for another form
+    of its network, the square, $256u^4x^2 + 3\eta$, Kairn's, and the operations written by hand in
+    the header ([below](#the-exact-operations): the roundings to an integer, `min`, `max`, `<=>`,
+    `sign`, the classifications, `ldexp`, `half`, `to_down`, `to_up` and `std::numeric_limits`),
+    argued and tested; what protects a user of those meanwhile is the banner at the top of the header, the opt-in that each file which includes
+    it must write, and the exact checks of its tests, which are tests, not proofs. Its interface
+    may change in any version, and the header goes away when the type moves into
+    `kairn/expansion.hpp` with all its proofs. `kairn/kairn.hpp` does not include it,
+    `kairn::traits` exports nothing for it, and `kairn::unverified` does not apply to it: the
+    opt-in stands for the marker.
 
 `kairn/experimental/expansion4.hpp` (since version 0.9.0) holds `kairn::Expansion<T, 4>`, a number of four limbs of
 `float` or `double` under rounding to nearest: the value is the exact sum of the four limbs, each at
@@ -22,10 +28,10 @@ with `float` limbs. It is the first type of [Milestone 4](../developer/design/ph
 numbers of four limbs, shipped as the milestone's plan says, "the networks first, marked
 unverified, then their Rocq proofs": its four kernels are generated from descriptions in
 `gen/kernels/` (`add_4_4`, `sub_4_4`, `mul_4_4`, `sqr_4`) like every other kernel, with claims in
-`gen/claims.json` whose status is UNVERIFIED and a reference page each
-([Experimental: numbers of four limbs](../reference/index.md#experimental-numbers-of-four-limbs)).
-The proofs are the next step: a bound with a larger constant, relative to $\lvert x\rvert +
-\lvert y\rvert$ for the sum; the constants above stay as tested claims.
+`gen/claims.json` and a reference page each
+([Experimental: numbers of four limbs](../reference/index.md#experimental-numbers-of-four-limbs)):
+`add_4_4` and `sub_4_4` have the status proved, `mul_4_4` and `sqr_4` UNVERIFIED. The proofs of the
+product and the square are the next step.
 
 ## How to use it
 
@@ -117,7 +123,8 @@ its operands are canonical, as the two-limb operations do.
 It does not have yet (later steps): `Ball<T, 4>` and `Interval<T, 4>`; arrays, `Packed` and the
 functions on arrays; division and square root; kernels with an operand of one or two limbs (`x + a`
 goes through the four-limb kernel, after converting `a`); the forms of `kairn::finite::` without the
-fix-up; entries of `kairn::traits`; numbers of three limbs; and any proof.
+fix-up; entries of `kairn::traits`; numbers of three limbs; and the proofs of the product and
+the square.
 
 ## The exact operations
 
@@ -151,24 +158,28 @@ derived.
 
 **Choices to know.** `ldexp` returns $(\pm\infty, 0, 0, 0)$ when its leading limb overflows, also
 for values between $\Omega$ and `max()` that a four-limb number could hold. The comparisons, and so
-`min`, `max` and `<=>`, rest on the difference's bound, which is tested; `<=>` uses one subtraction
+`min`, `max` and `<=>`, rest on the difference's bound, which is proved (that the comparisons
+follow from it is argued, not machine-checked); `<=>` uses one subtraction
 where `x < y` and `y < x` use one each, and the tests check that they agree.
 
-## What it states, and what is tested
+## What it states, what is proved and what is tested
 
-Every statement below is **tested, not proved**. With $u = 2^{-p}$ the unit roundoff of `T`
-($2^{-53}$ for `double`, $2^{-24}$ for `float`) and $\eta$ its smallest subnormal number
-($2^{-1074}$, $2^{-149}$), each operator returns, for canonical operands, a canonical result $w$; if
-$w_0$ is finite and every operand is finite, $w$ is normalized and within the operation's bound:
+With $u = 2^{-p}$ the unit roundoff of `T` ($2^{-53}$ for `double`, $2^{-24}$ for `float`) and
+$\eta$ its smallest subnormal number ($2^{-1074}$, $2^{-149}$), each operator returns, for canonical
+operands, a canonical result $w$; if every operand is finite and $w_0$ is finite (for the sum and
+the difference: its four limbs), $w$ is normalized and within the operation's bound. The bounds of
+the sum and the difference are **proved**, those of the product and the square **tested, not
+proved**:
 
-| Operation | Kernel | Bound stated (UNVERIFIED) | Where the constant comes from | Largest error seen |
+| Operation | Kernel | Bound stated | Where the constant comes from | Largest error seen |
 |---|---|---|---|---|
-| `x + y`, `x - y` | `add_4_4`, `sub_4_4` (124 operations) | $8u^4\lvert x \pm y\rvert$ | Zhang and Aiken's automatic search (FPANVerifier, `add444`), which assumes no underflow; no term in $\eta$ (*argued*: the network's roundings are of sums, exact where they are subnormal) | $2.0u^4\lvert x \pm y\rvert$ |
-| `x * y` | `mul_4_4` (121 operations) | $256u^4\lvert x y\rvert + 5\eta$ | 256: their search, for their form of the network (`mul444`), without underflow; Kairn's form computes the four products of the third level as one chain of fused operations, as the two-limb product does, which their check does not cover. $5\eta$: Kairn's, $\eta/2$ for each of the ten roundings of a product, the count that gives the proved two-limb product its $\frac{3}{2}\eta$ | $11.0u^4\lvert xy\rvert$ away from underflow; $3.50\eta$ beyond $256u^4\lvert xy\rvert$ near it |
-| `square(x)` | `sqr_4` (93 operations) | $256u^4 x^2 + 3\eta$ | **no published bound**: 256 is the product's, claimed by Kairn; $3\eta$ for its six roundings of a product | $10.1u^4x^2$; $2.00\eta$ |
+| `x + y`, `x - y` | `add_4_4`, `sub_4_4` (124 operations) | **PROVED**: $\frac{16}{1-2u}u^4\lvert x \pm y\rvert$, from a precision of 18 bits, gradual underflow included, no term in $\eta$ | Kairn's proof ([The four-limb sum](../proofs/index.md#the-four-limb-sum)); Zhang and Aiken's automatic search (FPANVerifier, `add444`) published $8u^4$ without underflow, which the tests keep as a tested claim | $2.0u^4\lvert x \pm y\rvert$ |
+| `x * y` | `mul_4_4` (121 operations) | UNVERIFIED: $256u^4\lvert x y\rvert + 5\eta$ | 256: their search, for their form of the network (`mul444`), without underflow; Kairn's form computes the four products of the third level as one chain of fused operations, as the two-limb product does, which their check does not cover. $5\eta$: Kairn's, $\eta/2$ for each of the ten roundings of a product, the count that gives the proved two-limb product its $\frac{3}{2}\eta$ | $11.0u^4\lvert xy\rvert$ away from underflow; $3.50\eta$ beyond $256u^4\lvert xy\rvert$ near it |
+| `square(x)` | `sqr_4` (93 operations) | UNVERIFIED: $256u^4 x^2 + 3\eta$ | **no published bound**: 256 is the product's, claimed by Kairn; $3\eta$ for its six roundings of a product | $10.1u^4x^2$; $2.00\eta$ |
 
-**Precision near underflow.** The relative bounds give the full accuracy of four limbs only where the
-result is at least $2^{e_{\min} + 4p}$: about $2^{-810}$ for `double`, and **only $2^{-30}$ for
+**Precision near underflow.** The sum and the difference keep their relative bound at every
+magnitude (proved, gradual underflow included). The bounds of the product and the square give the
+full accuracy of four limbs only where the result is at least $2^{e_{\min} + 4p}$: about $2^{-810}$ for `double`, and **only $2^{-30}$ for
 `float`**, whose range is narrow. Below that, the later limbs fall into the subnormal range and the
 term in $\eta$ dominates: with `float` limbs the probe saw errors of $6 \cdot 10^7 u^4$ times the
 result at results near $2^{-80}$, which are still within $3\eta$
@@ -177,12 +188,18 @@ result at results near $2^{-80}$, which are still within $3\eta$
 **Overflow and special values**, as two limbs ([Overflow, infinities and NaN](expansions.md#overflow-infinities-and-nan)):
 an operation with an infinite or NaN operand gives the canonical form of the operation of `T` on the
 leading limbs ($(\pm\infty, 0, 0, 0)$ or four NaN); an overflow gives $(\pm\infty, 0, 0, 0)$, with
-the sign of that operation. The result is finite when the operands of a sum or difference are at
-most $2^{e_{\max} - 2}$ in magnitude ($2^{1021}$ for `double`) and when a product or a square is at
-most $2^{e_{\max} - 1}$. Above those thresholds a step of the network can overflow although the
-exact result is finite, and the result is then infinite: the tests saw it for sums and differences
-as small as half the largest finite number $\Omega$, every time with the leading limb of an operand
-equal to $\Omega$ (the probe's tests had seen none).
+the sign of that operation. The result of a sum or a difference is finite when the leading limbs of
+its operands are at most $2^{e_{\max} - 1}$ in magnitude, a quarter of the overflow threshold
+($2^{1022}$ for `double`, $2^{126}$ for `float`): **proved**
+(`add_4_4_ieee_finite`, `sub_4_4_ieee_finite`); that of a product or a square when it is at most
+$2^{e_{\max} - 1}$ (tested). Above those thresholds a step of the network can overflow although the
+exact result is finite, and the result is then infinite, never a wrong finite value (proved for
+the sum and the difference: a result whose four limbs are finite is the one of the real model):
+the tests saw it for sums and differences as small as half the largest finite number $\Omega$,
+every time with the leading limb of an operand equal to $\Omega$ (the probe's tests had seen none).
+The sum and the difference test the four limbs of the network's result before they return it, and
+take the overflow path if one of them is not finite; the product and the square test the leading
+limb.
 
 **What is tested.** The networks are the probe's, bit for bit (`experiments/expansion4/`, checked on
 2 million cases of each format): $1.2 \cdot 10^{11}$ cases of formats of 2 to 6 bits, exhaustive in
@@ -194,7 +211,7 @@ with the label `experimental` and the oracle's:
   `float` and `double` limbs, on random operands of six classes (uniform exponents, close, cancelling
   to a depth of one to three limbs, ties in the tails, near underflow, near overflow), the result
   against the exact one computed in integer arithmetic: canonical, normalized and within the bound
-  above, or after an overflow the canonical infinity, and never where the result should be finite;
+  above (for the sum and the difference, the published $8u^4$, tighter than the proved bound), or after an overflow the canonical infinity, and never where the result should be finite;
   every pair of a list of special values; the comparisons against the exact sign of the difference,
   on pairs of the classes and on pairs of equal values written in two different normalized forms;
   the conversions. 20 000 cases per class, operation and type in the quick tier
@@ -209,18 +226,21 @@ with the label `experimental` and the oracle's:
   scalings in the quick tier).
 - **The oracle on the kernels**, as on every kernel: the compiled kernels of each runner and each
   contraction setting, scalar and packed, on 6 000 random cases of each format in the quick tier and
-  20 000 in the full tier (`crosscheck.compiled.KERNEL.FORMAT`); the generator's interpreter on every
-  pair of four-limb numbers of a toy format of 3 bits with $x$ in $[1/2, 1)$ and $y$ in $[1/8, 1)$
-  (106 272 cases of each kernel of two operands; the square: all 130 013 numbers of a format of 5
+  20 000 in the full tier (`crosscheck.compiled.KERNEL.FORMAT`). For the product and the square, the
+  generator's interpreter on every pair of four-limb numbers of a toy format of 3 bits with $x$ in
+  $[1/2, 1)$ and $y$ in $[1/8, 1)$ (106 272 cases; the square: all 130 013 numbers of a format of 5
   bits), and on random cases of a format of 5 bits and 64 binades; and an emulated format of 8 bits
-  (`full.crosscheck.*`).
+  (`full.crosscheck.*`). The sum and the difference are claimed from 18 bits, where they are proved,
+  which no enumeration reaches: the interpreter runs them on 20 000 random cases of a format of 18
+  bits.
 - **The oracle on the operators** (`api.oracle.KERNEL.FORMAT`): each operator as a client writes it
   (`x + y`, `x += y`, `x + a`, `a + x`, `x + y2`, ...), 2 000 cases of each format in the quick tier
   and 10 000 in the full tier.
 - **The header's own rules** (`experimental.headers`, `experimental.opt_in.expansion4`): the
-  banner and the guard; nothing of the library includes the header or defines the opt-in; its
-  kernels are UNVERIFIED in `gen/claims.json` and their reference pages say so; the header refuses
-  to compile without the opt-in. A consumer project builds a program that includes it, installed
+  banner and the guard; nothing of the library includes the header or defines the opt-in; of its
+  kernels, `mul_4_4` and `sqr_4` are UNVERIFIED in `gen/claims.json`, `add_4_4` and `sub_4_4` proved
+  and named in the banner, which says PARTLY VERIFIED, and their reference pages say which; the
+  header refuses to compile without the opt-in. A consumer project builds a program that includes it, installed
   and from the source tree.
 
 The largest errors of the table are the maxima of all of those runs and of hill climbs on the
@@ -228,8 +248,9 @@ error (the probe's for the relative error, this version's for the term in $\eta$
 shown at most $1.27\eta$, and a climb found $3.50\eta$, which is why the product's term is $5\eta$
 rather than the $2\eta$ the probe suggested).
 
-**What none of this shows**: that a result is within its bound on operands the checks did not try.
-Tests sample; a proof covers every operand.
+**What none of this shows**: that a result of the product or the square is within its bound on
+operands the checks did not try. Tests sample; a proof covers every operand, as the proofs of the
+sum and the difference do.
 
 ## How fast it is
 

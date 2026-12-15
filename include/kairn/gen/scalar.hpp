@@ -23756,7 +23756,7 @@ KAIRN_GEN_FORCEINLINE constexpr void to_nearest_2(float x0, [[maybe_unused]] flo
 }
 
 // add_4_4(x = (x0, x1, x2, x3), y = (y0, y1, y2, y3)) -> z = (z0, z1, z2, z3)
-// Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound). Status: unverified; constexpr.
+// Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444); bound and proof: Kairn. Status: proved; constexpr.
 inline constexpr void add_4_4(double x0, double x1, double x2, double x3, double y0, double y1, double y2, double y3, double& z0_out, double& z1_out, double& z2_out, double& z3_out) noexcept {
     // (a, b) = two_sum(x0, y0)
     const double a = x0 + y0;
@@ -24627,7 +24627,7 @@ inline void sqr_4(float x0, float x1, float x2, float x3, float& z0_out, float& 
 }
 
 // sub_4_4(x = (x0, x1, x2, x3), y = (y0, y1, y2, y3)) -> z = (z0, z1, z2, z3)
-// add_4_4 on -y. Status: unverified; constexpr.
+// add_4_4 on -y. Status: proved; constexpr.
 inline constexpr void sub_4_4(double x0, double x1, double x2, double x3, double y0, double y1, double y2, double y3, double& z0_out, double& z1_out, double& z2_out, double& z3_out) noexcept {
     const double n0 = -y0;
     const double n1 = -y1;

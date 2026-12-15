@@ -2,15 +2,15 @@
 
    The third Fast2Sum of the four-limb sum (the twelfth operation of add_4_4, fast_two_sum av1 cv2)
    is exact, for every precision >= 3, for normalized operands. av1 = RN (s0 + s1) and cv1 its
-   error (exact by E4Gate5.v), cv2 the error of fast_two_sum cv1 dv1 (exact by E4Gate10.v). The
+   error (exact by Add44Gate5.v), cv2 the error of fast_two_sum cv1 dv1 (exact by Add44Gate10.v). The
    error of a rounded sum is at most each of its two operands, so |cv2| <= |cv1| <= 2^(e-1), e the
    exponent of the last place of av1, and av1 is a multiple of 2^e: Fast2Sum is exact
-   (fs_exact_grid of E4Gate5.v). *)
+   (fs_exact_grid of Add44Gate5.v). *)
 From Stdlib Require Import Reals ZArith Lia Lra.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
 From Kairn Require Import Format EFT.
-From E4 Require Import E4Net E4Gate5 E4Gate10.
+From Kairn Require Import Add44Net Add44Gate5 Add44Gate10.
 Open Scope R_scope.
 
 Section Gate12.

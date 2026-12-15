@@ -33,7 +33,8 @@ Two parts:
   supplementary run made the enumerations of precision 1), the quick
   tier's format one and two bits more precise, and other exponent
   ranges; for the two-limb balls with two operands, complete enumerations of formats with fewer
-  exponents and larger restricted domains (`SHAPES` and `EXPLICIT` in `brute.py`). For the
+  exponents and larger restricted domains (`SHAPES` and `EXPLICIT` in `brute.py`). The sum and
+  the difference of four limbs, claimed from precision 18, have none (`NOT_ENUMERABLE`). For the
   kernels of the extended domain (the non-finite layer) every format has the shape of the
   IEEE-model statements, `qmin + qmax = 3 - 2p`, as in the quick tier, so a format with more
   precision keeps the quick tier's number of exponents rather than its exponent range; their

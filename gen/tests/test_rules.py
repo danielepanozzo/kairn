@@ -2058,7 +2058,9 @@ class TheKernels(unittest.TestCase):
     # (IeeeMakeEntry.v), with the IEEE-model statement only, as their cores.
     CONSTRUCTOR_ENTRY = {'ball_make_2_entry', 'interval_make_2_entry'}
     # The experimental kernels of four limbs (kairn/experimental/expansion4.hpp): finite cores with a
-    # real-model statement, UNVERIFIED, which only the experimental header calls.
+    # real-model statement, which only the experimental header calls. The sum and the difference are
+    # proved, in both models (Add44.v, IeeeAdd44.v, the owner's decisions of 2026-12-15); the product
+    # and the square are UNVERIFIED.
     EXPANSION4 = {'add_4_4', 'sub_4_4', 'mul_4_4', 'sqr_4'}
     # The exact operations of numbers of one and two limbs (the first stage of the operations of a
     # reference interval library, architecture.md, "Claims of the exact operations"): the roundings to
@@ -2071,6 +2073,7 @@ class TheKernels(unittest.TestCase):
     # sqr_2_full, which extends it, an entry kernel that square(x) calls; both proved.
     SQUARE = {'sqr_2', 'sqr_2_full'}
     SQUARE_FULL = {'sqr_2_full'}
+    EXPANSION4_PROVED = {'add_4_4', 'sub_4_4'}
     # milestone2.md, "Interval kernels" and "One enclosure interface" (wave 2, first stage),
     # which were unverified until their proofs were about the generated text: the interval kernels of one
     # limb and the sum of two, with the IEEE-model statement only; mul_dir_1, of the extended domain
@@ -2183,15 +2186,19 @@ class TheKernels(unittest.TestCase):
         # The kernels of the constructor, the negation, the scaling by a power of two and the product
         # of BallVectors are proved (BV_UNVERIFIED is empty).
         # The guarded constructors of two limbs, proved by reduction to their cores (IeeeMakeEntry.v).
+        # The sum and the difference of four limbs, by certificates that Rocq's virtual machine
+        # checks (Add44.v; the owner's decision of 2026-12-15 puts it in the trusted base).
         self.assertEqual({name for name, k in ks.items() if k.status == 'proved'},
                          self.MILESTONE1 | self.WAVE_1 | (self.FOLDS - self.BV_UNVERIFIED) | self.WAVE_2_PROVED |
-                         self.FACTOR_ENTRY | self.CONSTRUCTOR_ENTRY | self.EXACT_PROVED | self.SQUARE)
-        # No other kernel is unverified but the experimental ones of four limbs: the kernels of wave 2
-        # were, in both models, until their proofs were about the generated text, and so were those of
-        # the accumulator and the radius kernels of BallVector (BvRadius.v).
+                         self.FACTOR_ENTRY | self.CONSTRUCTOR_ENTRY | self.EXACT_PROVED | self.SQUARE |
+                         self.EXPANSION4_PROVED)
+        # No other kernel is unverified but the product and the square of four limbs: the kernels of
+        # wave 2 were, in both models, until their proofs were about the generated text, and so were
+        # those of the accumulator and the radius kernels of BallVector (BvRadius.v), and the sum and
+        # the difference of four limbs.
         self.assertEqual({name for name, k in ks.items() if k.status == 'unverified'},
-                         (self.WAVE_2 - self.WAVE_2_PROVED) | self.BV_UNVERIFIED | self.EXPANSION4 |
-                         (self.EXACT - self.EXACT_PROVED))
+                         (self.WAVE_2 - self.WAVE_2_PROVED) | self.BV_UNVERIFIED |
+                         (self.EXPANSION4 - self.EXPANSION4_PROVED) | (self.EXACT - self.EXACT_PROVED))
         self.assertEqual({name: k.theorem for name, k in ks.items() if name in self.BALL_CORES},
                          {name: ('proofs/theories/Ball2.v', f'{name}_correct') for name in self.BALL_CORES})
         self.assertEqual(ks['add_2_1'].theorem, ('proofs/theories/Add21.v', 'add_2_1_correct'))
@@ -2291,9 +2298,11 @@ class TheKernels(unittest.TestCase):
             # products from 4.
             'mul_dir_1': 2, 'add_ball_2_2': 3, 'add_down_2_2': 3, 'add_up_2_2': 3, 'sub_down_2_2': 3,
             'sub_up_2_2': 3, 'mul_ball_2_2': 4, 'mul_dir_2_2': 4,
-            # The experimental kernels of four limbs (UNVERIFIED): stated from 3, as the probe chose
-            # (experiments/expansion4/README.md, which found nothing failing at 2 either).
-            'add_4_4': 3, 'sub_4_4': 3, 'mul_4_4': 3, 'sqr_4': 3})
+            # The experimental kernels of four limbs: the product and the square (UNVERIFIED) stated
+            # from 3, as the probe chose (experiments/expansion4/README.md, which found nothing failing
+            # at 2 either); the sum and the difference from 18, where they are proved (Add44.v: one
+            # fact of the proof needs it, experiments/expansion4/README.md, section 10).
+            'add_4_4': 18, 'sub_4_4': 18, 'mul_4_4': 3, 'sqr_4': 3})
         # And of the interval kernels: none for the constructor, the negation and the product of one
         # limb (their theorems are for every precision), 2 for the sum and the difference, 3 for the
         # sum of two limbs; 2 for the bounds of a ball, the ball from an interval and the narrowing.

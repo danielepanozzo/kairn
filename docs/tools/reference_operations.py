@@ -40,7 +40,7 @@ results, and the reference pages print them from there.
 
 E1 = "Expansion<T, 1>"
 E2 = "Expansion<T, 2>"
-# The experimental four-limb number (kairn/experimental/expansion4.hpp: EXPERIMENTAL, NOT VERIFIED).
+# The experimental four-limb number (kairn/experimental/expansion4.hpp: EXPERIMENTAL, PARTLY VERIFIED).
 E4 = "Expansion<T, 4>"
 B1 = "Ball<T, 1>"
 B2 = "Ball<T, 2>"
@@ -163,12 +163,14 @@ GROUPS = [
      "the steps of the scaling, and `+`, `-` and `*` of `Packed<T, 1>` call the steps of one limb of the sum, the "
      "difference and the scaling on their own."),
     ("experimental", "Experimental: numbers of four limbs",
-     "`Expansion<T, 4>` of `kairn/experimental/expansion4.hpp` (**EXPERIMENTAL, NOT VERIFIED**): an opt-in header "
-     "that `kairn/kairn.hpp` does not include and that compiles only in a file that defines "
-     "`KAIRN_EXPERIMENTAL_UNVERIFIED` first ([Experimental headers](../concepts/experimental.md)). Its kernels are "
-     "UNVERIFIED: no proof is checked, their constants are those of the literature's automatic search (the sum's "
-     "and the product's) or Kairn's (the square's, and the terms in $\\eta$), and the oracle tests them. The opt-in "
-     "stands for the marker `kairn::unverified`, which does not apply to four limbs."),
+     "`Expansion<T, 4>` of `kairn/experimental/expansion4.hpp` (**EXPERIMENTAL, PARTLY VERIFIED**): an opt-in "
+     "header that `kairn/kairn.hpp` does not include and that compiles only in a file that defines "
+     "`KAIRN_EXPERIMENTAL_UNVERIFIED` first ([Experimental headers](../concepts/experimental.md)). The sum and the "
+     "difference are proved, with Kairn's constant; the product and the square are UNVERIFIED: no proof is "
+     "checked, their constants are the literature's automatic search's (the product's) or Kairn's (the square's, "
+     "and the terms in $\\eta$), and the oracle tests them; the operations written by hand in the header, with no "
+     "kernel (the rows below the square), are NOT VERIFIED either: argued and tested, not proved. The opt-in stands "
+     "for the marker `kairn::unverified`, which does not apply to four limbs."),
     ("ball-vectors", "Ball vectors: N centers and one radius",
      "`BallVector<T, k, N>` and `BallVectorView<T, k>` (`kairn/ball_vector.hpp`, "
      "[Ball vectors](ball_vector.md)): each operation is one generated loop over the arrays of the centers, "
@@ -221,7 +223,13 @@ E4_OP = ("EXPERIMENTAL, NOT VERIFIED: the core, then the fix-up of the two-limb 
          "(../concepts/experimental.md))")
 E4_CONVERTED = ("EXPERIMENTAL, NOT VERIFIED: the operand of `T` (or of two limbs) converts exactly to "
                 "`Expansion<T, 4>`, its later limbs zero, and the four-limb operation follows")
-E4_COMPARE = ("EXPERIMENTAL, NOT VERIFIED: the sign of the leading limb of the difference, exact where the "
+# The sum and the difference, proved: the header is experimental, their kernels are not unverified.
+E4_OP_PROVED = ("EXPERIMENTAL header, proved kernel: the core, then the fix-up of the two-limb full kernels, "
+                "taken when a limb of the core's result is not finite (infinities and NaN canonical); needs the "
+                "opt-in `KAIRN_EXPERIMENTAL_UNVERIFIED` ([Experimental headers](../concepts/experimental.md))")
+E4_CONVERTED_PROVED = ("EXPERIMENTAL header, proved kernel: the operand of `T` (or of two limbs) converts exactly to "
+                       "`Expansion<T, 4>`, its later limbs zero, and the four-limb operation follows")
+E4_COMPARE = ("EXPERIMENTAL header, proved kernel: the sign of the leading limb of the difference, exact where the "
               "difference's claims hold; `>`, `<=`, `>=` and `!=` the same; on infinities and NaN, the comparison "
               "of `T` on the leading limbs")
 # The functions on arrays reach the step of their loop for every element: the page of the step says
@@ -1698,18 +1706,18 @@ KERNELS = {
     # The experimental four-limb number (kairn/experimental/expansion4.hpp): each operator is the core
     # of its kernel followed by the fix-up of the two-limb full kernels, written in the header.
     "add_4_4": page(
-        "experimental", "Sum of two four-limb numbers (experimental)",
-        form("x + y", E4, E4, result=E4, note=E4_OP),
-        form("x + a", E4, T, result=E4, note=E4_CONVERTED),
-        form("a + x", T, E4, result=E4, note=E4_CONVERTED),
-        form("x + y2", E4, E2, result=E4, note=E4_CONVERTED),
-        form("x += y", E4, E4, result=E4, note=E4_OP)),
+        "experimental", "Sum of two four-limb numbers (experimental header)",
+        form("x + y", E4, E4, result=E4, note=E4_OP_PROVED),
+        form("x + a", E4, T, result=E4, note=E4_CONVERTED_PROVED),
+        form("a + x", T, E4, result=E4, note=E4_CONVERTED_PROVED),
+        form("x + y2", E4, E2, result=E4, note=E4_CONVERTED_PROVED),
+        form("x += y", E4, E4, result=E4, note=E4_OP_PROVED)),
     "sub_4_4": page(
-        "experimental", "Difference of two four-limb numbers (experimental)",
-        form("x - y", E4, E4, result=E4, note=E4_OP),
-        form("x - a", E4, T, result=E4, note=E4_CONVERTED),
-        form("a - x", T, E4, result=E4, note=E4_CONVERTED),
-        form("x -= y", E4, E4, result=E4, note=E4_OP),
+        "experimental", "Difference of two four-limb numbers (experimental header)",
+        form("x - y", E4, E4, result=E4, note=E4_OP_PROVED),
+        form("x - a", E4, T, result=E4, note=E4_CONVERTED_PROVED),
+        form("a - x", T, E4, result=E4, note=E4_CONVERTED_PROVED),
+        form("x -= y", E4, E4, result=E4, note=E4_OP_PROVED),
         form("x < y", E4, E4, result="bool", note=E4_COMPARE),
         form("x == y", E4, E4, result="bool", note=E4_COMPARE)),
     "mul_4_4": page(

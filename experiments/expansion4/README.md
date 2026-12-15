@@ -113,21 +113,23 @@ non-normalized result, special values as IEEE does them on the heads). In plain 
 | `cpp/hw4.cpp`, `cpp/exact.hpp`, `cpp/run_hw.sh` | binary32 and binary64 on the hardware: random strata, a hill climb on the error, the oracle's line protocol |
 | `py/nets4.py`, `py/crosscheck.py` | an independent transcription in Python over the oracle's exact rounding; the cross-check of completed lines |
 | `claims/expansion4.json` | the claims of the four kernels for `oracle/kairn-oracle check` (status `unverified`) |
-| `rocq/E4Net.v`, `rocq/E4Add.v` | the proof route: networks as programs over registers, the sum's statement and its reduction |
+| `proofs/theories/Add44Net.v`, `Add44Value.v` (moved from `rocq/E4Net.v`, `rocq/E4Add.v` in step E4) | the proof route: networks as programs over registers, the sum's statement and its reduction |
 | `cpp/neg4.hpp`, `cpp/negru.cpp` | Part B: the negation network of upper expansions and its checks |
 | `py/lane.py`, `cpp/ru4_gen.hpp`, `cpp/ru4.hpp` | Part B: lane u of the library's interval kernels as C++ (generated), the one-lane round-up number |
 | `cpp/rn4.hpp` | Part B: the nearest number (Part A's networks with the full kernels' fix-up) |
 | `cpp/checkb.cpp`, `cpp/run_partb_checks.sh` | Part B: random checks of both numbers against exact results |
 | `bench/` | Part B: the speed measurement (`build.sh`, `run_bench_linux.sh`) |
 | `results/exh/`, `results/hw/`, `results/oracle/`, `results/partb/` | the outputs, each with its command line and its last lines |
-| `rocq/E4Gate5.v`, `rocq/E4Gate10.v`, `rocq/E4Gate12.v`, `rocq/E4Check.v` | step E2 ([section 9](#9-step-e2-the-first-gates-of-the-sum-machine-checked)): the first three Fast2Sum gates of the sum proved exact; the axioms they rest on |
+| `rocq/E4Gate12.v`, `rocq/E4Check.v`, and `proofs/theories/Add44Gate5.v`, `Add44Gate10.v` (moved from `rocq/E4Gate5.v`, `rocq/E4Gate10.v` in step E4) | step E2 ([section 9](#9-step-e2-the-first-gates-of-the-sum-machine-checked)): the first three Fast2Sum gates of the sum proved exact; the axioms they rest on |
 | `cpp/e2net.hpp`, `cpp/e2rel.cpp`, `cpp/e2crit.cpp`, `cpp/e2tail.cpp`, `cpp/e2chain.cpp` | step E2: the relations between the registers at every step, the exactness condition of each Fast2Sum gate under several input invariants, the last gates |
 | `py/e2abs.py`, `py/e2clauses.py`, `py/e2emit.py`, `cpp/e2dl.cpp`, `py/e2levels.py` | step E2: an abstraction of the sum (magnitudes and valuations) and a solver for it; the magnitude bound of the dropped errors |
 | `results/e2/` | step E2's outputs |
-| `rocq/E3Dl.v`, `rocq/E3Sem.v`, `rocq/E3Ref.v` | step E3 ([section 10](#10-step-e3-a-checked-abstraction-and-the-sum-proved)): the certificate checker and its soundness |
-| `rocq/E3Defs.v`, `rocq/E3Facts1.v`, `rocq/E3Facts2.v`, `rocq/E3Gen.v`, `rocq/E3Bridge.v` | step E3: the abstraction (attributes, rules, the sum's clauses) and the proof that every clause holds |
-| `rocq/E3Cert.v`, `rocq/E3Goals.v`, `rocq/E3Run.v`, `rocq/E3Top.v`, `rocq/E3Check.v` | step E3: the certificates' format, the problems, the run with TwoSum gates, the theorems, their axioms |
-| `py/e3gen.py`, `cpp/e3sat.cpp`, `py/e3cert2v.py`, `py/e3mkchk.py`, `cpp/run_e3.sh`, `py/e3sound.py`, `py/e3listing.py` | step E3, untrusted: the clauses, the solver, the certificates as Rocq files (`rocq/certs/`, `rocq/E3Chk_*.v`, generated, not committed), a random test of the clauses, the Rocq network against the library's listing |
+| `proofs/theories/DlCheck.v`, `AbsSem.v`, `AbsRefute.v` (moved in step E4 from `rocq/E3Dl.v`, `rocq/E3Sem.v`, `rocq/E3Ref.v`) | step E3 ([section 10](#10-step-e3-a-checked-abstraction-and-the-sum-proved)): the certificate checker and its soundness |
+| `proofs/theories/AbsAttr.v`, `AbsFacts1.v`, `AbsFacts2.v`, `AbsClauses.v`, `AbsSound.v` (from `rocq/E3Defs.v`, `E3Facts1.v`, `E3Facts2.v`, `E3Gen.v`, `E3Bridge.v`) | step E3: the abstraction (attributes, rules, the sum's clauses) and the proof that every clause holds |
+| `proofs/theories/Add44Run.v`, `Add44Top.v` (from `rocq/E3Run.v`, `rocq/E3Top.v`) | step E3: the run with TwoSum gates, the theorems |
+| `proofs/theories/DlDecode.v`, `proofs/theories/certs/Add44Cert_*.v`, `cpp/e3pack.cpp`, `py/e3mkcert.py` | step E4 ([section 11](#11-step-e4-compact-certificates-and-the-sum-landed)): the compact certificates, their decoder (untrusted), the packer and the writer of the certificate files |
+| `proofs/theories/NetProg.v`, `Add44.v`, `IeeeAdd44.v` | step E4: the network tied to the generated model and program, the generated statements proved, the IEEE layer |
+| `py/e3gen.py`, `cpp/e3sat.cpp`, `cpp/run_e3.sh`, `py/e3sound.py`, `py/e3listing.py` | steps E3 and E4, untrusted: the clauses, the solver, the script that makes the certificate files again (and checks that they are reproduced), a random test of the clauses, the Rocq network against the library's listing |
 
 Two transcriptions agree: 4800 lines of the emulator (precisions 3, 5, 8, all four kernels) and
 4800 hardware lines (binary32 and binary64, six strata) recomputed by `py/nets4.py` with the
@@ -498,19 +500,19 @@ c++ -std=c++20 -O2 -mfma -ffp-contract=off -o hw4 hw4.cpp && ./run_hw.sh 8 # res
 python3 py/lane.py > cpp/ru4_gen.hpp
 # the exact operations of kairn/experimental/expansion4.hpp (S1), exhaustive in formats of 2 to 5 bits
 python3 py/exact_ops.py                                                    # about 15 seconds
-# Rocq: from experiments/expansion4/rocq, with the library's gen/Model, gen/Statements,
-# theories/Format, Guard, Transfer and EFT compiled in proofs/, compile in the order of _CoqProject:
-#   rocq compile $(grep '^-[QR]' _CoqProject) E4Net.v   (then E4Add.v, E4Gate5.v, E4Gate10.v, E4Gate12.v, E4Check.v)
+# Rocq: since step E4 the proofs are in proofs/ (make -C proofs builds and audits them); what is left
+# here, from experiments/expansion4/rocq with proofs/ built, in the order of _CoqProject:
+#   rocq compile $(grep '^-[QR]' _CoqProject) E4Gate12.v   (then E4Check.v)
 # step E2, from experiments/expansion4 (results/e2):
 #   c++ -std=c++20 -O2 -o e2rel cpp/e2rel.cpp && ./e2rel 5 2000000 3 1
 #   c++ -std=c++20 -O2 -o e2crit cpp/e2crit.cpp && ./e2crit 5 2000000 0 50
 #   c++ -std=c++20 -O2 -o e2tail cpp/e2tail.cpp && ./e2tail 5 2000000 3 5
 #   c++ -std=c++17 -O2 -o e2dl cpp/e2dl.cpp && python3 py/e2emit.py 5 10 crit p.txt && ./e2dl p.txt
 #   python3 py/e2levels.py
-# step E3, from experiments/expansion4: the certificates (writes rocq/certs/ and rocq/E3Chk_*.v),
-# then, in rocq/, compile _CoqProject's files in order, the data files rocq/certs/D_*.v (in parallel),
-# the E3Chk_*.v, then E3Top.v and E3Check.v (its output: the theorems' axioms)
+# steps E3 and E4, from experiments/expansion4: the certificate files proofs/theories/certs/ again
+# (make -C proofs checks them; --check compares with the committed ones instead of writing them)
 #   cpp/run_e3.sh <work dir> 8
+#   cpp/run_e3.sh --check <work dir> 8
 #   python3 py/e3sound.py 5 2000           # optional: the clauses on random runs at precision 5
 #   (from the repository's root) python3 experiments/expansion4/py/e3listing.py gen/kernels/add_4_4.kernel
 ```
@@ -621,7 +623,9 @@ and validated it on the sum. **It closed in the real-number model**: `add_4_4` a
 *machine-checked* (O1, O2 and O3 of section 4) from precision 18, with the constant 16 / (1 - 2u).
 Nothing is wired into the library: no generated statement, no IEEE layer, no change to
 `proofs/` or `gen/`; the kernels' status stays `unverified` (the owner's decision: the owner makes
-that change). Why the wiring was not started: section 10.6.
+that change). Why the wiring was not started: section 10.6. (Step E4, [section
+11](#11-step-e4-compact-certificates-and-the-sum-landed), moved these files into `proofs/theories/`
+under new names, section 1's table, and wired them in; the names below are those of step E3.)
 
 ### 10.1 The theorems
 
@@ -796,3 +800,103 @@ first make the certificates compact (one to three agent-days; the parsing cost i
 binary encoding decoded in the virtual machine should cut most of it). The IEEE layer itself would
 follow the two-limb route (a range condition on the operands, then `Transfer.v`), 3 to 5
 agent-days.
+
+## 11. Step E4: compact certificates, and the sum landed
+
+Step E4 (2026-12-15) followed the owner's decisions of that day, taken in the question dialog after
+step E3: (1) make the certificates compact first; (2) Rocq's virtual machine in the trusted base is
+accepted, to be documented on the guarantees page; (3) the order: the compact certificates, then the
+sum and the difference landed (the IEEE layer and the wiring), then the product, then the square.
+This step did (1) and the landing of the sum and the difference; the product and the square are not
+started. What landed is in the library, `proofs/` and `gen/` (the proofs page, "The four-limb
+sum"); this section says how it was done and what it cost.
+
+### 11.1 The compact certificates
+
+A certificate of step E3 was the solver's output as Rocq text: every step with its hints, the
+clauses it uses by unit propagation, about 120 MB for the 21 goals. The compact form drops the
+hints, which a decoder finds again by unit propagation (a propagation over watched literals, as the
+solver's), and codes what is left with an adaptive binary range coder: the kind of each step, its
+clause or its cycle of constraints, each number by its length and its bits, each with a context of
+its own. The result is a string of 6-bit symbols (the characters `0` to `o`), in
+`proofs/theories/certs/Add44Cert_NAME.v`, one file per goal: 12.9 MB for the 21 (9.8 MB compressed
+by git), against about 120 MB (*measured*). The writers are untrusted: `cpp/e3pack.cpp` (the packer,
+from the solver's certificate) and `py/e3mkcert.py` (the Rocq file); `cpp/run_e3.sh` runs the whole
+chain, and `cpp/run_e3.sh --check DIR J` makes the 21 files again and compares them with the
+committed ones (on 21 processes of the shared Linux machine, 5 min 18 s and 1,794 s of processor
+time: the same bytes, *measured*).
+
+In each file, `DlDecode.decode` (untrusted, in Rocq, with the kernel's primitive strings, arrays and
+63-bit integers) writes the full certificate out in Rocq's virtual machine, as a plain list of steps
+(`Definition cert_NAME := Eval vm_compute in ...`), and the lemma checks that list with the proved
+checker (`vm_cast_no_check`). The string and the decoder do not occur in the lemma's proof, so its
+assumptions are still the four axioms of the library: had the proof run the decoder itself, `Print
+Assumptions` would have listed 18 primitives of the kernel as well (`PrimInt63.add`,
+`PrimArray.get`, `PrimString.get`, ...; *measured* on `crit22`).
+
+### 11.2 The landing
+
+- **The network from the description.** The gate list of the abstraction (`Add44Value.v`,
+  `add44_gates`) is tied to the generated model by proofs, not by tests: `NetProg.v` runs a gate
+  list symbolically over registers, and `Add44.v` proves that `Model.add_4_4`, printed by
+  `kairn-gen` from `gen/kernels/add_4_4.kernel`, is the run of `add44_gates` (`add_4_4_grun`),
+  then the generated statements `Statements.add_4_4_spec` and `sub_4_4_spec`; `IeeeAdd44.v` proves
+  that the generated program `IeeeModel.add_4_4_prog` is the compiled gate list (`add_compile`, by
+  computation). `py/e3listing.py`'s random comparison is no longer the link.
+- **The IEEE layer** (`IeeeAdd44.v`), for every precision from 18 and every `emax`: if the four
+  output limbs are finite, every value of the program is finite and equal to the real model's
+  (`add_4_4_ieee_bridge`; through `IeeeBridge.run_sim` and the cones of the four limbs: 13 values
+  reach only the later limbs, so the leading limb alone does not do); the claims then hold
+  (`add_4_4_ieee_correct`); and if the leading limbs of the operands are at most $2^{e_{\max}-2}$
+  (Flocq's $e_{\max}$: $2^{1022}$ for binary64), every value is finite (`add_4_4_ieee_finite`): the
+  sum of the magnitudes of the registers grows by at most $2^{e_{\max}-p}$ per gate (a TwoSum and
+  an exact Fast2Sum keep the sum of their operands, a rounding adds at most half of that), and 31
+  gates stay below the overflow threshold from $p \ge 8$. The same for `sub_4_4`. The instances
+  at binary64 and binary32 are in `proofs/audit/HandAudit.v`.
+- **The header.** The fix-up of the sum and the difference tests the four limbs of the network's
+  result (`all_finite`), not the leading one: a result it returns as finite is then the proved one.
+- **Status.** `add_4_4` and `sub_4_4` have the status proved in `gen/claims.json`, with the
+  constant $\frac{16}{1-2u}$ and the minimum precision 18; the header stays experimental, PARTLY
+  VERIFIED, because `mul_4_4` and `sqr_4` are not.
+
+### 11.3 What it costs (*measured*)
+
+Rocq 9.0.1 in the project's container on the shared Linux machine (128 cores, a load of 25 to 70
+from other users):
+
+| part | files | time |
+|---|---|---|
+| the tool and the run (`DlCheck`, `AbsAttr`, `AbsFacts1`, `AbsFacts2`, `AbsClauses`, `AbsSem`, `AbsSound`, `AbsRefute`, `DlDecode`, `Add44Run`) | 10 | 44 s in all (`AbsSound` 30 s) |
+| the certificates, `certs/Add44Cert_*.v` (12.9 MB) | 21 | 8,708 s of processor time (2.4 h); from 9.4 s (the smallest) to 2,368 s and 12.7 GB (`o3_1`); 1,458 s and 9.4 GB (`crit24`), 1,688 s and 7.6 GB (`o3_0`), the others at most 633 s and 5.0 GB |
+| the network and the theorems (`Add44Net`, `Add44Value`, `Add44Gate5`, `Add44Gate10`, `NetProg`, `Add44Top`, `Add44`) | 7 | 11 s |
+| the IEEE layer `IeeeAdd44.v` | 1 | 15 s, 1.7 GB |
+| the audit: `Print Assumptions` of each theorem that rests on the certificates walks them (`Audit.v`, `IeeeAudit.v`, `HandAudit.v`); the negative control `BadCertificate.v` | 4 | about 260 s more (94, 88 and 79 s); 36 s |
+
+The whole build without the audit: 10,696 s of processor time on 20 processes (40 min), against
+2,651 s (16 min on 24) before. Where a certificate's time goes (*measured* on `crit28`, 156 s in
+the build): 35 s decoding in the virtual machine (the unit propagation that finds the hints again),
+about 100 s writing the decoded certificate out as a term (reading the machine's result back, then
+the kernel's type check of a term of millions of nodes), 6 s checking it. The text form of step E3
+cost 5,506 s (at most 1.2 GB a file, 250 files that run in parallel); this form costs more, in one
+file per goal: the written-out term is the same certificate, and reading it back costs more than
+parsing its text did.
+
+### 11.4 Not met, and the options
+
+The targets of the step were a few MB and minutes of processor time, with the four axioms alone
+in the theorems' assumptions. Reached: 12.9 MB, and 2.4 hours more; the four axioms alone. Two
+options, measured on the same 21 certificates, for the owner:
+
+- **The decoder in the proof** (`Lemma NAME_ok : exists c, refutes ... c = true. Proof. exists
+  (decode ... data). vm_cast_no_check (eq_refl true). Qed.`): nothing is written out; 1,338 s of
+  processor time in all, at most 286 s and 1.9 GB a file. But the decoder's primitive integers,
+  arrays and strings are then in the proof, and `Print Assumptions` lists 18 primitives of Rocq's
+  kernel beside the four axioms (`PrimInt63.int`, `PrimInt63.add`, ..., `PrimArray.get`,
+  `PrimString.get`): they are implemented in the kernel and its virtual machine, already in the
+  trusted base by decision (2), but the audit would have to allow them for these theorems.
+- **The form landed**: the four axioms alone, at 2.4 hours of processor time; on the CI's runner
+  (four processors, 16 GB) the certificates must be built one at a time, which takes the proofs
+  workflow from about half an hour to about three hours.
+
+In the landed form the time is that of writing out the full certificate, whatever the encoding of
+the committed string: a smaller string would not make it faster.

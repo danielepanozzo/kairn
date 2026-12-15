@@ -1,12 +1,13 @@
-(* EXPERIMENT (experiments/expansion4/README.md, step E3): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from step E3 of experiments/expansion4
+   (README.md, where the method is described).
 
-   The run of the sum network add44 (E4Add.v) and the objects of the abstraction (E3Gen.v).
+   The run of the sum network add44 (Add44Value.v) and the objects of the abstraction (AbsClauses.v).
    - TwoSum for Fast2Sum: when a Fast2Sum gate meets fs_ok, it computes what TwoSum computes, so a run
      whose Fast2Sum gates all meet fs_ok in the run where they are TwoSum gates is that run (run_ts).
    - The objects: the eight inputs, then for gate t the exact sum c = a + b (object 8 + 3 t), its
      rounding s = RN(c) (9 + 3 t) and the error e = c - s (10 + 3 t). Their values (vals) are defined
-     from the gate list of E3Gen.v; along the run with TwoSum gates, every register holds the value of
-     the object E3Gen.v says it holds, and the sum d of the dropped errors is that of the objects e of
+     from the gate list of AbsClauses.v; along the run with TwoSum gates, every register holds the value of
+     the object AbsClauses.v says it holds, and the sum d of the dropped errors is that of the objects e of
      the gates PL (net_inv).
    - The attributes: for any values that are multiples of 2^emin, there are integers sigma with which
      every object has its attributes (sigma_exists). *)
@@ -14,11 +15,11 @@ From Stdlib Require Import Reals ZArith List Lia Lra.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
 From Kairn Require Import Format EFT.
-From E4 Require Import E4Net E4Add E3Defs E3Facts1 E3Facts2 E3Gen E3Bridge.
+From Kairn Require Import Add44Net Add44Value AbsAttr AbsFacts1 AbsFacts2 AbsClauses AbsSound.
 Import ListNotations.
 Open Scope R_scope.
 
-(** * The gates of E3Gen.v are those of E4Add.v *)
+(** * The gates of AbsClauses.v are those of Add44Value.v *)
 
 Definition net_gate (g : kind * nat * nat) : gate :=
   match g with (KTS, i, j) => TS i j | (KFS, i, j) => FS i j | (KPL, i, j) => PL i j end.

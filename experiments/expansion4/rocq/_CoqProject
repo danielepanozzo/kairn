@@ -3,20 +3,5 @@
 -R ../../../proofs/third_party/mr22 Double
 -Q . E4
 
-E4Net.v
-E4Add.v
-E4Gate5.v
-E4Gate10.v
 E4Gate12.v
 E4Check.v
-E3Dl.v
-E3Defs.v
-E3Facts1.v
-E3Facts2.v
-E3Gen.v
-E3Cert.v
-E3Goals.v
-E3Sem.v
-E3Bridge.v
-E3Ref.v
-E3Run.v

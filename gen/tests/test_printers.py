@@ -1079,10 +1079,11 @@ class Rocq(unittest.TestCase):
     # the core of the square of two limbs (S1), proved: its model, statement and audit line added.
     # Then the interval kernels of stage S1, of the IEEE model only, whose square calls mul_up_1:
     # mul_up_1 is printed before mul_down_entry and mul_pow2_step_1 in the three files, which hold
-    # the same lines as before, in another order.
-    DIGESTS = {'Model.v': 'cd045b3e936957f41617acc9d6d93b7770b0a42b9c8e5a41e36907b02b8f71fa',
-               'Statements.v': '189984066772c9eb0c8191d1630d1cbb5c78f5279942367196e627787a73295d',
-               'Audit.v': 'abf2774ddf0631f2759189c8a39b6ac4535231f0abdd624cc8e8c434715f082f'}
+    # the same lines as before, in another order. Then add_4_4 and sub_4_4 proved (Add44.v): their
+    # minimum precision 18 in their statements, and their audit lines added.
+    DIGESTS = {'Model.v': 'e70d82b961f7ab3e1c29587537e9befcfeac17938e9d4e33ea9bf788149e6270',
+               'Statements.v': 'a9baaf4590944fb4925a41d01821409ad98c206365d2407adbac10fcf8c7e139',
+               'Audit.v': '97017d62428ac7f5d7ca425a77b973eeb76833e1cb2d39e6a801878e09ce3085'}
 
 
     def test_the_non_finite_layer_leaves_the_real_model_as_it_was(self):

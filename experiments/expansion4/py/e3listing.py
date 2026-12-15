@@ -1,4 +1,4 @@
-"""EXPERIMENT (step E3), evidence, not proof: the network of rocq/E4Add.v (add44_gates, registers) and the
+"""EXPERIMENT (step E3), evidence, not proof: the network of rocq/E4Add.v, now proofs/theories/Add44Value.v (add44_gates, registers) and the
 listing of gen/kernels/add_4_4.kernel compute the same results, on random binary64 operands (Python's
 floats round to nearest, ties to even).
    python3 experiments/expansion4/py/e3listing.py gen/kernels/add_4_4.kernel   (from the repository root)"""
