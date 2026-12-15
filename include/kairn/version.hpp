@@ -5,6 +5,20 @@
 /// What each version has. Until 1.0 a minor version may change the interface, and a version names
 /// what a tree has, not a release.
 ///
+/// - 0.13.0: the division, the reciprocal and the square root of kairn::Expansion<T, 2> for T float
+///   or double: x / y, x / a and a / y (a a T or an Expansion<T, 1>), x /= y, x /= a,
+///   kairn::recip(x) and kairn::sqrt(x), found by argument-dependent lookup (std::sqrt unchanged);
+///   their finite:: forms; and the same on Packed<T, 2>. Over ten generated kernels, all proved in
+///   the real model and, the full kernels, in the IEEE model: within (15 + 56u) u^2 |v| + eta +
+///   2 eta / |y0| for a quotient by two limbs (JMP17's DWDivDW2 with DWTimesFP3, p >= 7),
+///   3 u^2 |v| + eta + 2 eta / |a| by a limb (DWDivFP3, p >= 4), 25/8 u^2 |v| + eta/2 +
+///   (eta/2) / sqrt(x0) for the square root (LLMPR23's SQRTDWtoDW, p >= 5). Special values are
+///   IEEE 754's on the leading limbs, made canonical; a quotient is finite when |x| and |x / y| are
+///   at most 2^(e_max - 1). kairn::traits gains div, div_limb, limb_div, recip and sqrt, and
+///   Bound<T> the members tiny_den, tiny_den_computed and denominator (BoundDenominator). No
+///   division or square root of one limb, Ball, Interval, the round-up intervals, the arrays or
+///   four limbs. Measured: x / y 1.5 to 2.4 times x * y, sqrt(x) 0.9 to 1.8 times
+///   (docs/developer/results/bench-divsqrt.md).
 /// - 0.12.0: kairn/experimental/expansion4.hpp is EXPERIMENTAL and PARTLY VERIFIED: the sum and the
 ///   difference of Expansion<T, 4>, the kernels add_4_4 and sub_4_4, are proved (the owner's
 ///   decisions of 2026-12-15 and 2026-12-16); the product and the square, mul_4_4 and sqr_4, are
@@ -213,12 +227,12 @@
 /// The major version.
 #define KAIRN_VERSION_MAJOR 0
 /// The minor version.
-#define KAIRN_VERSION_MINOR 12
+#define KAIRN_VERSION_MINOR 13
 /// The patch version.
 #define KAIRN_VERSION_PATCH 0
 
 /// "MAJOR.MINOR.PATCH", as a string literal.
-#define KAIRN_VERSION_STRING "0.12.0"
+#define KAIRN_VERSION_STRING "0.13.0"
 
 /// MAJOR * 10000 + MINOR * 100 + PATCH, for comparisons in `#if`.
 #define KAIRN_VERSION (KAIRN_VERSION_MAJOR * 10000 + KAIRN_VERSION_MINOR * 100 + KAIRN_VERSION_PATCH)

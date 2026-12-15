@@ -4,8 +4,10 @@ This page is the plan for bringing the operations of a reference interval librar
 where it stands, and what was decided, written so that the work can be resumed from here. It
 gathers the plan made when the work was asked for (2026-12-14), the findings of the feasibility
 probe that calibrated it (stage S0), the owner's decisions of 2026-12-14 to 2026-12-16, and the
-state after version 0.11.0, which lands the first stage, and version 0.12.0, which lands the proved
-sum and difference of the four-limb number ([below](#the-four-limb-number)). The README's
+state after version 0.11.0, which lands the first stage, version 0.12.0, which lands the proved
+sum and difference of the four-limb number ([below](#the-four-limb-number)), and version 0.13.0,
+which lands the proved division, reciprocal and square root of the two-limb number, the first part
+of stage S2 ([below](#the-division-and-the-square-root-of-two-limbs)). The README's
 [Milestones](https://github.com/danielepanozzo/kairn/blob/main/README.md#milestones) list carries the
 same work as a short checklist; the [plan](phase0/plan.md#milestones) has its row, and the
 [decisions log](phase0/decisions.md#decisions-log) its decisions. **The work is paused** after the
@@ -91,7 +93,7 @@ reductions, GPU code, `constexpr`, `ldexp`, stream input, `float` bounds, any ty
 |---|---|---|---|
 | S0, the probe | division and square root on the numbers and the enclosures, `exp` on the enclosures by composition, its certificates; a calibrated cost | none: `experiments/t1-s0/` on the branch [`t1-s0-probe`](https://github.com/danielepanozzo/kairn/tree/t1-s0-probe/experiments/t1-s0) | done, 2026-12-14 ([findings](#the-probes-findings)) |
 | S1, the exact operations | on numbers, arrays, intervals, balls and the round-up intervals: the operations that do not approximate ([below](#what-stage-s1-delivered)) | 0.11.0 | landed |
-| S2, the algebraic operations of the numbers | `Expansion<T, 2>` proved: division by a two-limb number and by a `T`, a `T` divided by a two-limb number, the reciprocal, the square root; then `rsqrt`, `hypot`, `pown`, `cbrt` and `fma`; `Expansion<T, 4>` tested | division, reciprocal and square root of two limbs as 0.13.0 | the first part in progress, landing next; the rest to do |
+| S2, the algebraic operations of the numbers | `Expansion<T, 2>` proved: division by a two-limb number and by a `T`, a `T` divided by a two-limb number, the reciprocal, the square root; then `rsqrt`, `hypot`, `pown`, `cbrt` and `fma`; `Expansion<T, 4>` tested | division, reciprocal and square root of two limbs: 0.13.0 | the first part landed ([below](#the-division-and-the-square-root-of-two-limbs)); the rest to do |
 | S3, the algebraic operations of the enclosures | on `Interval<T, 2>`, `Ball<T, 2>` and the round-up intervals of two and four limbs: division with every case of IEEE 1788 (a divisor containing zero, half-lines, the empty set), `recip`, `sqrt`, `rsqrt`, `cbrt`, `hypot`, `pown`, `fma`, `mulRevToPair`; containment proved; the one-limb directed division and root in the IEEE model; compositions in the generator | later | to do |
 | S4, text and constants | exact hexadecimal text, proved; decimal input and output, tested; for numbers (nearest) and enclosures (outward), two and four limbs; `operator<<`, `to_chars`, `from_chars`, IEEE 1788 literals, rationals of any length; the constants $\pi$, $\pi/2$, $3\pi/2$, $2\pi$, $\ln 2$, $\ln 10$, $e$ as numbers and enclosures | later | to do |
 | S5, elementary functions at two limbs | the 38 functions on `Interval<T, 2>`, `Ball<T, 2>` and the round-up `Interval<T, 2>` with containment proved, on `Expansion<T, 2>` tested and marked unverified; by families: exp, log, trigonometric, inverse trigonometric and `atan2`, hyperbolic and inverse hyperbolic, `pow`, `erf` and `erfc`; `double` limbs first, then `float` | later | to do |
@@ -135,10 +137,8 @@ sections 10 and 11, has the steps E2 to E4b with what each cost).
 
 - **What is proved.** For the kernels `add_4_4` and `sub_4_4`, in Rocq, for every binary format of
   at least 18 bits of precision (`float` and `double`), rounding to nearest with gradual underflow:
-  for normalized operands the result is normalized and $\lvert z - (x \pm y)
-vert \le
-  \frac{16}{1-2u}u^4\lvert x \pm y
-vert$ (`Add44.v`); in the IEEE model, when the four limbs of the
+  for normalized operands the result is normalized and $\lvert z - (x \pm y)\rvert \le
+  \frac{16}{1-2u}u^4\lvert x \pm y\rvert$ (`Add44.v`); in the IEEE model, when the four limbs of the
   result are finite, so is every operation of the kernel and the bound holds, and the result is
   finite when the leading limbs of the operands are at most $2^{e_{\max}-2}$ (`IeeeAdd44.v`). Their
   status in `gen/claims.json` is proved; the header is PARTLY VERIFIED: its product, its square and
@@ -165,14 +165,70 @@ vert$ (`Add44.v`); in the IEEE model, when the four limbs of the
   processor time at the sum's rate, would not fit the proofs workflow's limit, and where they are
   checked is a question for the owner when they exist.
 
+## The division and the square root of two limbs
+
+Version 0.13.0 lands the first part of stage S2: `x / y`, `x / a`, `a / y`, `x /= y`, `x /= a`,
+`kairn::recip(y)` and `kairn::sqrt(x)` of `Expansion<T, 2>` and `Packed<T, 2>`, `T` `float` or
+`double`, with their `finite::` forms (`include/kairn/version.hpp` has the full entry; the
+[design](divsqrt.md) the algorithms, claims and choices; [What holds
+today](../../getting-started/guarantees.md#the-operations) the table).
+
+- **What is proved.** Ten generated kernels, the cores in the real model and the full kernels in the
+  IEEE model, for every binary format from a minimum precision of 4, 5 or 7 bits (`float` and
+  `double` included): within $(15 + 56u)u^2\lvert v\rvert + \eta + 2\eta/\lvert y_0\rvert$ for a
+  quotient by two limbs (Joldes, Muller and Popescu's DWDivDW2), $3u^2\lvert v\rvert + \eta +
+  2\eta/\lvert a\rvert$ by a number (DWDivFP3), $\frac{25}{8}u^2\lvert v\rvert + \frac12\eta +
+  \frac12\eta/\sqrt{x_0}$ for the square root (Lefèvre, Louvet, Muller, Picot and Rideau's
+  SQRTDWtoDW); special values those of IEEE 754 on the leading limbs, made canonical. Each theorem
+  rests on the four allowed axioms; nothing new enters the trusted base.
+- **Measured.** The largest errors seen are half the quotient's bound or less and close to the
+  others ($7.4u^2$, $2.8u^2$; a search found $3.1249999999993u^2$ for the square root, just below
+  $\frac{25}{8}$); a quotient costs 1.5 to 2.4 times a product, a square root 0.9 to 1.8 times
+  ([results](../results/bench-divsqrt.md)).
+
+**What S2 taught, for the stages after it.**
+
+- **Proving directly in the format with gradual underflow was the route, not porting.** The three
+  published analyses are in a format without underflow, and the formal proofs of one of them (MIT
+  licensed) are too; the bounds were proved again in Flocq's format with gradual underflow (FLT),
+  from the operations' definitions and Kairn's own lemmas, with no published Rocq text reused. The
+  same is likely for the rest of S2's compositions.
+- **Underflow leaves a term of its own, $\eta$ over the divisor.** Inside each algorithm a
+  remainder is computed whose rounding error is lost below $\eta$, and the last step divides it by
+  the divisor (or by $2\sqrt{x_0}$). The term is genuine: it exceeds the relative bound only for
+  operands below about $2^{-968}$ in `double` and $2^{-101}$ in `float`. The generator, the oracle
+  and the reference pages gained a field for it (`tden`, `den`); `kairn::traits` gives its
+  constant (`tiny_den`).
+- **A quotient's finite range is half the overflow threshold.** Inside the algorithm a product of
+  the divisor and the first quotient can round above the largest number, so a quotient is
+  guaranteed finite only when the dividend and the quotient are at most $2^{e_{\max}-1}$; above
+  that it may come out as an infinity with the right sign, never a wrong finite value. The tests
+  found such cases in small formats only.
+- **No new proof library was needed.** The proofs use Flocq and Kairn's lemmas only; CoqInterval,
+  which the owner accepted as a proof-time dependency, was not needed here and is still not in the
+  proofs' container or CI.
+
+**Open questions for the owner**, two choices of the work that make these theorems weaker in form
+than those of the sum and the product (the [decisions log](phase0/decisions.md#decisions-log) has
+them as choices of the work, not the owner's):
+
+- **A. The term $\eta$ over the divisor.** The sum's and the product's bounds have only constant
+  multiples of $\eta$; these have a term that grows when the divisor (or the radicand's leading
+  limb) is tiny. It is stated over all inputs, as the proofs found it. Is that the form wanted, or
+  should the claim instead exclude tiny divisors and keep the sum's form?
+- **F. The finite range of a quotient.** A finite result is guaranteed when the dividend and the
+  quotient are at most $2^{e_{\max}-1}$ ($2^{1023}$ for `double`), and these hypotheses are written
+  in the theorem. Above that, a quotient that would fit may overflow to an infinity. Is that
+  acceptable, or should the work look for a scaling that removes the gap, at some cost in speed?
+
 ## What remains
 
 In the order the owner set on 2026-12-16 for landing, then the order of the stages:
 
-1. **Next, in progress**: the division, reciprocal and square root of `Expansion<T, 2>`, proved
-   (the first part of S2, as 0.13.0). The proved sum and difference of the experimental
-   `Expansion<T, 4>`, the other item of the batch, landed as 0.12.0
-   ([above](#the-four-limb-number)).
+1. **Landed**: the division, reciprocal and square root of `Expansion<T, 2>`, proved (the first
+   part of S2, version 0.13.0, [above](#the-division-and-the-square-root-of-two-limbs)), and the
+   proved sum and difference of the experimental `Expansion<T, 4>`, the other item of the batch,
+   as 0.12.0 ([above](#the-four-limb-number)).
 2. **The rest of S2**: `rsqrt`, `hypot`, `pown`, `cbrt` and `fma` of the numbers (each composition
    with a statement of its own; `cbrt` has no published double-word bound), and the four-limb
    number's division and roots, tested.
