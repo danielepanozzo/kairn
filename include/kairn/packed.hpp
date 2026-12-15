@@ -879,6 +879,33 @@ template <class T>
 KAIRN_FORCEINLINE Packed<T, 2> operator*(const Packed<T, 1>& a, const Packed<T, 2>& x) noexcept {
     return x * a;
 }
+/// In each lane, x / y (kernel div_2_2_full).
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_2_2_full<T>>
+KAIRN_FORCEINLINE Packed<T, 2> operator/(const Packed<T, 2>& x, const Packed<T, 2>& y) noexcept {
+    packed_detail::check(x, y);
+    Packed<T, 2> w;
+    gen::div_2_2_full(x.limb[0], x.limb[1], y.limb[0], y.limb[1], w.limb[0], w.limb[1]);
+    return w;
+}
+/// In each lane, x / a (kernel div_2_1_full_entry, which guards a).
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_2_1_full_entry<T>>
+KAIRN_FORCEINLINE Packed<T, 2> operator/(const Packed<T, 2>& x, const Packed<T, 1>& a) noexcept {
+    packed_detail::check(x, a);
+    Packed<T, 2> w;
+    gen::div_2_1_full_entry(x.limb[0], x.limb[1], a.limb[0], w.limb[0], w.limb[1]);
+    return w;
+}
+/// In each lane, a / y (kernel div_1_2_full, which guards a).
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_1_2_full<T>>
+KAIRN_FORCEINLINE Packed<T, 2> operator/(const Packed<T, 1>& a, const Packed<T, 2>& y) noexcept {
+    packed_detail::check(a, y);
+    Packed<T, 2> w;
+    gen::div_1_2_full(a.limb[0], y.limb[0], y.limb[1], w.limb[0], w.limb[1]);
+    return w;
+}
 /// x = x + y (kernel add_2_2_full).
 template <class T>
     requires kairn::detail::proof_checked<gen::bounds::add_2_2_full<T>>
@@ -914,6 +941,36 @@ template <class T>
     requires kairn::detail::proof_checked<gen::bounds::mul_2_1_full_entry<T>>
 KAIRN_FORCEINLINE Packed<T, 2>& operator*=(Packed<T, 2>& x, const Packed<T, 1>& a) noexcept {
     return x = x * a;
+}
+/// x = x / y (kernel div_2_2_full).
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_2_2_full<T>>
+KAIRN_FORCEINLINE Packed<T, 2>& operator/=(Packed<T, 2>& x, const Packed<T, 2>& y) noexcept {
+    return x = x / y;
+}
+/// x = x / a (kernel div_2_1_full_entry).
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_2_1_full_entry<T>>
+KAIRN_FORCEINLINE Packed<T, 2>& operator/=(Packed<T, 2>& x, const Packed<T, 1>& a) noexcept {
+    return x = x / a;
+}
+/// In each lane, 1 / x (kernel div_1_2_full, with a = 1).
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_1_2_full<T>>
+KAIRN_FORCEINLINE Packed<T, 2> recip(const Packed<T, 2>& x) noexcept {
+    packed_detail::check(x);
+    Packed<T, 2> w;
+    gen::div_1_2_full(packed_detail::ops<T>::broadcast(T(1)), x.limb[0], x.limb[1], w.limb[0], w.limb[1]);
+    return w;
+}
+/// In each lane, the square root of x (kernel sqrt_2_full).
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::sqrt_2_full<T>>
+KAIRN_FORCEINLINE Packed<T, 2> sqrt(const Packed<T, 2>& x) noexcept {
+    packed_detail::check(x);
+    Packed<T, 2> w;
+    gen::sqrt_2_full(x.limb[0], x.limb[1], w.limb[0], w.limb[1]);
+    return w;
 }
 /// In each lane, -x, limb by limb (kernel neg_2).
 /// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
@@ -1234,6 +1291,51 @@ template <class T>
     requires kairn::detail::proof_checked<gen::bounds::mul_2_1_entry<T>>
 KAIRN_FORCEINLINE Packed<T, 2> mul(const Packed<T, 1>& a, const Packed<T, 2>& x) noexcept {
     return finite::mul(x, a);
+}
+/// In each lane, x / y, the core alone (kernel div_2_2): y nonzero in every lane.
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_2_2<T>>
+KAIRN_FORCEINLINE Packed<T, 2> div(const Packed<T, 2>& x, const Packed<T, 2>& y) noexcept {
+    packed_detail::check_core(x, y);
+    Packed<T, 2> z;
+    gen::div_2_2(x.limb[0], x.limb[1], y.limb[0], y.limb[1], z.limb[0], z.limb[1]);
+    return z;
+}
+/// In each lane, x / a, the core alone (kernel div_2_1_entry), which guards a: a nonzero.
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_2_1_entry<T>>
+KAIRN_FORCEINLINE Packed<T, 2> div(const Packed<T, 2>& x, const Packed<T, 1>& a) noexcept {
+    packed_detail::check_core(x);
+    Packed<T, 2> z;
+    gen::div_2_1_entry(x.limb[0], x.limb[1], a.limb[0], z.limb[0], z.limb[1]);
+    return z;
+}
+/// In each lane, a / y, the core alone (kernel div_1_2), which guards a: y nonzero.
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_1_2<T>>
+KAIRN_FORCEINLINE Packed<T, 2> div(const Packed<T, 1>& a, const Packed<T, 2>& y) noexcept {
+    packed_detail::check_core(y);
+    Packed<T, 2> z;
+    gen::div_1_2(a.limb[0], y.limb[0], y.limb[1], z.limb[0], z.limb[1]);
+    return z;
+}
+/// In each lane, 1 / x, the core alone (kernel div_1_2, with a = 1): x nonzero.
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::div_1_2<T>>
+KAIRN_FORCEINLINE Packed<T, 2> recip(const Packed<T, 2>& x) noexcept {
+    packed_detail::check_core(x);
+    Packed<T, 2> z;
+    gen::div_1_2(packed_detail::ops<T>::broadcast(T(1)), x.limb[0], x.limb[1], z.limb[0], z.limb[1]);
+    return z;
+}
+/// In each lane, the square root of x, the core alone (kernel sqrt_2): x positive.
+template <class T>
+    requires kairn::detail::proof_checked<gen::bounds::sqrt_2<T>>
+KAIRN_FORCEINLINE Packed<T, 2> sqrt(const Packed<T, 2>& x) noexcept {
+    packed_detail::check_core(x);
+    Packed<T, 2> z;
+    gen::sqrt_2(x.limb[0], x.limb[1], z.limb[0], z.limb[1]);
+    return z;
 }
 /// In each lane, the fast addition, the core alone (kernel add_fast_2_2).
 template <class T>

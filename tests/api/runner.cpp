@@ -145,6 +145,18 @@ E2<T> two(const T* in) {
         return x;
     }
 }
+// An operand of a quotient or a square root, whose result depends on the sign of a zero leading
+// limb (1 / -0 = -inf, -0 / -inf = +0, sqrt(-0) = -0): from_limbs turns a limb -0 into +0 (its
+// guard), so an operand whose leading limb is -0 is built as a client gets one, the negation of
+// the zero that from_limbs makes. Any other operand is two(in).
+template <class T>
+E2<T> two_z(const T* in) {
+    if (in[0] == 0 && std::signbit(in[0])) {
+        const T neg[2] = {-in[0], -in[1]};
+        return -two(neg);
+    }
+    return two(in);
+}
 // A ball operand from the limbs the oracle gives, a canonical ball, whose empty set is every limb
 // a NaN. The constructor makes the whole line of a NaN radius (it is a value from the program,
 // and a NaN from the program never makes the empty set), so the empty operand is built as what
@@ -496,6 +508,25 @@ FORM(mul_2_1_full_entry_times_one, put(out, AS(mul_2_1_full_entry, two(in)) * on
 FORM(mul_2_1_full_entry_one_times, put(out, one(in + 2) * AS(mul_2_1_full_entry, two(in))))
 FORM(mul_2_1_full_entry_times_assign_one, E2<T> x = two(in); x *= AS(mul_2_1_full_entry, one(in + 2)); put(out, x))
 FORM(mul_2_1_full_entry_marked, put(out, kairn::unverified(two(in)) * in[2]))
+// The quotients and the square root (docs/developer/design/divsqrt.md). kairn::recip(y), which is
+// 1 / y through the same call of div_1_2_full, has no form here: the oracle's lines of div_1_2_full
+// almost never have a = 1, and a form must reach its own operation on some line of a stream; the
+// test api.divsqrt compares it with 1 / y bit for bit instead.
+FORM(div_2_2_full_divide, put(out, AS(div_2_2_full, two_z(in)) / two_z(in + 2)))
+FORM(div_2_2_full_divide_assign, E2<T> x = two_z(in); x /= AS(div_2_2_full, two_z(in + 2)); put(out, x))
+FORM(div_2_2_full_marked, put(out, two_z(in) / kairn::unverified(two_z(in + 2))))
+FORM(div_2_1_full_entry_divide, put(out, AS(div_2_1_full_entry, two_z(in)) / in[2]))
+FORM(div_2_1_full_entry_divide_assign, E2<T> x = two_z(in); x /= AS(div_2_1_full_entry, in[2]); put(out, x))
+FORM(div_2_1_full_entry_divide_one, put(out, AS(div_2_1_full_entry, two_z(in)) / one(in + 2)))
+FORM(div_2_1_full_entry_divide_assign_one, E2<T> x = two_z(in); x /= AS(div_2_1_full_entry, one(in + 2)); put(out, x))
+FORM(div_2_1_full_entry_marked, put(out, kairn::unverified(two_z(in)) / in[2]))
+FORM(div_1_2_full_divide, put(out, in[0] / AS(div_1_2_full, two_z(in + 1))))
+FORM(div_1_2_full_one_divide, put(out, one(in) / AS(div_1_2_full, two_z(in + 1))))
+FORM(div_1_2_full_marked, put(out, kairn::unverified(in[0]) / two_z(in + 1)))
+FORM(sqrt_2_full_sqrt, put(out, kairn::sqrt(AS(sqrt_2_full, two_z(in)))))
+// Unqualified, as generic code writes it beside std::sqrt: argument-dependent lookup finds Kairn's.
+FORM(sqrt_2_full_sqrt_adl, using std::sqrt; put(out, sqrt(AS(sqrt_2_full, two_z(in)))))
+FORM(sqrt_2_full_marked, put(out, kairn::sqrt(kairn::unverified(two_z(in)))))
 FORM(add_fast_2_2_full_add_fast, put(out, kairn::add_fast(AS(add_fast_2_2_full, two(in)), two(in + 2))))
 FORM(add_fast_2_2_full_marked, put(out, kairn::add_fast(two(in), kairn::unverified(two(in + 2)))))
 // c is a positive power of two of T, 2^m with m = ilogb(c) (subnormal powers included).
@@ -527,6 +558,14 @@ FORM(mul_2_1_entry_finite_mul, put(out, finite::mul(AS(mul_2_1_entry, two(in)), 
 FORM(mul_2_1_entry_finite_limb_mul, put(out, finite::mul(in[2], AS(mul_2_1_entry, two(in)))))
 FORM(mul_2_1_entry_finite_mul_one, put(out, finite::mul(AS(mul_2_1_entry, two(in)), one(in + 2))))
 FORM(mul_2_1_entry_finite_one_mul, put(out, finite::mul(one(in + 2), AS(mul_2_1_entry, two(in)))))
+FORM(div_2_2_finite_div, put(out, finite::div(AS(div_2_2, two_z(in)), two_z(in + 2))))
+FORM(div_2_2_marked, put(out, finite::div(two_z(in), kairn::unverified(two_z(in + 2)))))
+FORM(div_2_1_entry_finite_div, put(out, finite::div(AS(div_2_1_entry, two_z(in)), in[2])))
+FORM(div_2_1_entry_finite_div_one, put(out, finite::div(AS(div_2_1_entry, two_z(in)), one(in + 2))))
+FORM(div_1_2_finite_div, put(out, finite::div(in[0], AS(div_1_2, two_z(in + 1)))))
+FORM(div_1_2_finite_one_div, put(out, finite::div(one(in), AS(div_1_2, two_z(in + 1)))))
+FORM(sqrt_2_finite_sqrt, put(out, finite::sqrt(AS(sqrt_2, two_z(in)))))
+FORM(sqrt_2_marked, put(out, finite::sqrt(kairn::unverified(two_z(in)))))
 FORM(add_fast_2_2_finite_add_fast, put(out, finite::add_fast(AS(add_fast_2_2, two(in)), two(in + 2))))
 FORM(mul_pow2_2_finite_ldexp, put(out, finite::ldexp(AS(mul_pow2_2, two(in)), std::ilogb(in[2]))))
 FORM(mul_pow2_2_finite_ldexp_far, int n = 0; T y[2];
@@ -1196,6 +1235,20 @@ PK2<T> ptwo(const Lanes<T>& b, int k) {
     }
     return PK2<T>::load(h, l);
 }
+// The same for a quotient or a square root (two_z): the lanes whose leading limb is -0 are loaded
+// negated, then negated back.
+template <class T>
+PK2<T> ptwo_z(const Lanes<T>& b, int k) {
+    T h[lanes_of<T>], l[lanes_of<T>], s[lanes_of<T>];
+    for (int i = 0; i < lanes_of<T>; ++i) {
+        const bool neg = b.in[i][k] == 0 && std::signbit(b.in[i][k]);
+        h[i] = neg ? -b.in[i][k] : b.in[i][k];
+        l[i] = neg ? -b.in[i][k + 1] : b.in[i][k + 1];
+        s[i] = neg ? T(-1) : T(1);
+    }
+    const PK2<T> x = PK2<T>::load(h, l);
+    return kairn::select(PK1<T>::load(s) < PK1<T>(), -x, x);
+}
 // Results: stored into arrays, then into the outputs of each lane.
 template <class T>
 void pput(const Lanes<T>& b, const PK1<T>& z) {
@@ -1291,6 +1344,12 @@ PFORM(times_assign, mul_2_2_full, PK2<T> x = ptwo(b, 0); x *= ptwo(b, 2); pput(b
 PFORM(times, mul_2_1_full_entry, pput(b, ptwo(b, 0) * pone(b, 2)))
 PFORM(limb_times, mul_2_1_full_entry, pput(b, pone(b, 2) * ptwo(b, 0)))
 PFORM(times_assign, mul_2_1_full_entry, PK2<T> x = ptwo(b, 0); x *= pone(b, 2); pput(b, x))
+PFORM(divide, div_2_2_full, pput(b, ptwo_z(b, 0) / ptwo_z(b, 2)))
+PFORM(divide_assign, div_2_2_full, PK2<T> x = ptwo_z(b, 0); x /= ptwo_z(b, 2); pput(b, x))
+PFORM(divide, div_2_1_full_entry, pput(b, ptwo_z(b, 0) / pone(b, 2)))
+PFORM(divide_assign, div_2_1_full_entry, PK2<T> x = ptwo_z(b, 0); x /= pone(b, 2); pput(b, x))
+PFORM(divide, div_1_2_full, pput(b, pone(b, 0) / ptwo_z(b, 1)))
+PFORM(sqrt, sqrt_2_full, pput(b, kairn::sqrt(ptwo_z(b, 0))))
 PFORM(add_fast, add_fast_2_2_full, pput(b, kairn::add_fast(ptwo(b, 0), ptwo(b, 2))))
 // ldexp(x, ilogb(c)) with each lane's c in turn; half and the steps of ldexp where the scalar
 // forms compute them, ldexp in the other lanes.
@@ -1362,6 +1421,10 @@ PFORM(finite_sub, sub_1_2, pput(b, finite::sub(pone(b, 0), ptwo(b, 1))))
 PFORM(finite_mul, mul_2_2, pput(b, finite::mul(ptwo(b, 0), ptwo(b, 2))))
 PFORM(finite_mul, mul_2_1_entry, pput(b, finite::mul(ptwo(b, 0), pone(b, 2))))
 PFORM(finite_limb_mul, mul_2_1_entry, pput(b, finite::mul(pone(b, 2), ptwo(b, 0))))
+PFORM(finite_div, div_2_2, pput(b, finite::div(ptwo_z(b, 0), ptwo_z(b, 2))))
+PFORM(finite_div, div_2_1_entry, pput(b, finite::div(ptwo_z(b, 0), pone(b, 2))))
+PFORM(finite_div, div_1_2, pput(b, finite::div(pone(b, 0), ptwo_z(b, 1))))
+PFORM(finite_sqrt, sqrt_2, pput(b, finite::sqrt(ptwo_z(b, 0))))
 PFORM(finite_add_fast, add_fast_2_2, pput(b, finite::add_fast(ptwo(b, 0), ptwo(b, 2))))
 PFORM(finite_ldexp, mul_pow2_2, packed_ldexp_2<T, true>(b))
 PFORM(finite_ldexp_far, mul_pow2_2, packed_ldexp_far_2<T, true>(b))
@@ -1685,6 +1748,20 @@ const Form forms[] = {
     ROW(mul_2_1_full_entry, one_times, "lll", "ll")
     ROW(mul_2_1_full_entry, times_assign_one, "lll", "ll")
     ROW(mul_2_1_full_entry, marked, "lll", "ll")
+    ROW(div_2_2_full, divide, "llll", "ll")
+    ROW(div_2_2_full, divide_assign, "llll", "ll")
+    ROW(div_2_2_full, marked, "llll", "ll")
+    ROW(div_2_1_full_entry, divide, "lll", "ll")
+    ROW(div_2_1_full_entry, divide_assign, "lll", "ll")
+    ROW(div_2_1_full_entry, divide_one, "lll", "ll")
+    ROW(div_2_1_full_entry, divide_assign_one, "lll", "ll")
+    ROW(div_2_1_full_entry, marked, "lll", "ll")
+    ROW(div_1_2_full, divide, "lll", "ll")
+    ROW(div_1_2_full, one_divide, "lll", "ll")
+    ROW(div_1_2_full, marked, "lll", "ll")
+    ROW(sqrt_2_full, sqrt, "ll", "ll")
+    ROW(sqrt_2_full, sqrt_adl, "ll", "ll")
+    ROW(sqrt_2_full, marked, "ll", "ll")
     ROW(add_fast_2_2_full, add_fast, "llll", "ll")
     ROW(add_fast_2_2_full, marked, "llll", "ll")
     ROW(mul_pow2_2_full, ldexp, "lll", "ll")
@@ -1707,6 +1784,14 @@ const Form forms[] = {
     ROW(mul_2_1_entry, finite_limb_mul, "lll", "ll")
     ROW(mul_2_1_entry, finite_mul_one, "lll", "ll")
     ROW(mul_2_1_entry, finite_one_mul, "lll", "ll")
+    ROW(div_2_2, finite_div, "llll", "ll")
+    ROW(div_2_2, marked, "llll", "ll")
+    ROW(div_2_1_entry, finite_div, "lll", "ll")
+    ROW(div_2_1_entry, finite_div_one, "lll", "ll")
+    ROW(div_1_2, finite_div, "lll", "ll")
+    ROW(div_1_2, finite_one_div, "lll", "ll")
+    ROW(sqrt_2, finite_sqrt, "ll", "ll")
+    ROW(sqrt_2, marked, "ll", "ll")
     ROW(add_fast_2_2, finite_add_fast, "llll", "ll")
     ROW(mul_pow2_2, finite_ldexp, "lll", "ll")
     SOME(mul_pow2_2, finite_ldexp_far, "lll", "ll")
@@ -1936,6 +2021,12 @@ const PackedForm packed_forms[] = {
     PROW(mul_2_1_full_entry, times, "lll", "ll")
     PROW(mul_2_1_full_entry, limb_times, "lll", "ll")
     PROW(mul_2_1_full_entry, times_assign, "lll", "ll")
+    PROW(div_2_2_full, divide, "llll", "ll")
+    PROW(div_2_2_full, divide_assign, "llll", "ll")
+    PROW(div_2_1_full_entry, divide, "lll", "ll")
+    PROW(div_2_1_full_entry, divide_assign, "lll", "ll")
+    PROW(div_1_2_full, divide, "lll", "ll")
+    PROW(sqrt_2_full, sqrt, "ll", "ll")
     PROW(add_fast_2_2_full, add_fast, "llll", "ll")
     PROW(mul_pow2_2_full, ldexp, "lll", "ll")
     PSOME(mul_pow2_2_full, half, "lll", "ll")
@@ -1949,6 +2040,10 @@ const PackedForm packed_forms[] = {
     PROW(mul_2_2, finite_mul, "llll", "ll")
     PROW(mul_2_1_entry, finite_mul, "lll", "ll")
     PROW(mul_2_1_entry, finite_limb_mul, "lll", "ll")
+    PROW(div_2_2, finite_div, "llll", "ll")
+    PROW(div_2_1_entry, finite_div, "lll", "ll")
+    PROW(div_1_2, finite_div, "lll", "ll")
+    PROW(sqrt_2, finite_sqrt, "ll", "ll")
     PROW(add_fast_2_2, finite_add_fast, "llll", "ll")
     PROW(mul_pow2_2, finite_ldexp, "lll", "ll")
     PSOME(mul_pow2_2, finite_ldexp_far, "lll", "ll")
@@ -2010,6 +2105,9 @@ const char* const internal[] = {
     // And the scaling of a ball of two limbs, core and full form, which the operators reach through
     // ball_scale_2_full_entry, which guards the scalar first.
     "ball_scale_2", "ball_scale_2_full",
+    // And the quotients of two limbs by one, core and full form, which x / a and finite::div(x, a)
+    // reach through div_2_1_entry and div_2_1_full_entry, which guard the divisor first.
+    "div_2_1", "div_2_1_full",
     "radd",                                  // radius arithmetic of the first Ball design
     "two_sum_ord",                           // Milestone 2: building blocks of the directed sums
     "add_down_1", "add_up_1", "sub_down_1", "sub_up_1",

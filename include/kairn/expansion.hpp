@@ -413,6 +413,52 @@ template <class T>
 KAIRN_FORCEINLINE Expansion<T, 2> mul(Expansion<T, 1> x, Expansion<T, 2> y) noexcept {
     return mul(y, x.limb[0]);
 }
+// The quotients and the square root (docs/developer/design/divsqrt.md). Not constexpr: the kernels
+// divide, take a square root and have fused operations, with no constant-evaluation variant. The
+// divisor a of x / a needs no guard where it divides (no operation fuses a quotient), but it is a
+// factor of the product inside the kernel: div_2_1_full_entry guards it, in div_2_1_entry; the
+// numerator a of a / y is subtracted from, and div_1_2_full guards it, in div_1_2.
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> div(Expansion<T, 2> x, Expansion<T, 2> y) noexcept {
+    check(x, y);
+    Expansion<T, 2> w;
+    gen::div_2_2_full(x.limb[0], x.limb[1], y.limb[0], y.limb[1], w.limb[0], w.limb[1]);
+    return w;
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> div(Expansion<T, 2> x, std::type_identity_t<T> a) noexcept {
+    check(x);
+    Expansion<T, 2> w;
+    gen::div_2_1_full_entry(x.limb[0], x.limb[1], a, w.limb[0], w.limb[1]);
+    return w;
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> div(std::type_identity_t<T> a, Expansion<T, 2> y) noexcept {
+    check(y);
+    Expansion<T, 2> w;
+    gen::div_1_2_full(a, y.limb[0], y.limb[1], w.limb[0], w.limb[1]);
+    return w;
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> div(Expansion<T, 2> x, Expansion<T, 1> y) noexcept {
+    return div(x, y.limb[0]);
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> div(Expansion<T, 1> x, Expansion<T, 2> y) noexcept {
+    return div(x.limb[0], y);
+}
+// 1 / x: a / x with a = 1 (div_1_2_full).
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> recip(Expansion<T, 2> x) noexcept {
+    return div(T(1), x);
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> sqrt(Expansion<T, 2> x) noexcept {
+    check(x);
+    Expansion<T, 2> w;
+    gen::sqrt_2_full(x.limb[0], x.limb[1], w.limb[0], w.limb[1]);
+    return w;
+}
 template <class T>
 KAIRN_FORCEINLINE constexpr Expansion<T, 2> neg(Expansion<T, 2> x) noexcept {
     check_exact(x);
@@ -694,6 +740,38 @@ KAIRN_FORCEINLINE Expansion<T, 2> core_mul(Expansion<T, 2> x, std::type_identity
     return z;
 }
 template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> core_div(Expansion<T, 2> x, Expansion<T, 2> y) noexcept {
+    check_core(x, y);
+    Expansion<T, 2> z;
+    gen::div_2_2(x.limb[0], x.limb[1], y.limb[0], y.limb[1], z.limb[0], z.limb[1]);
+    return z;
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> core_div(Expansion<T, 2> x, std::type_identity_t<T> a) noexcept {
+    check_core(x);
+    Expansion<T, 2> z;
+    gen::div_2_1_entry(x.limb[0], x.limb[1], a, z.limb[0], z.limb[1]);
+    return z;
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> core_div(std::type_identity_t<T> a, Expansion<T, 2> y) noexcept {
+    check_core(y);
+    Expansion<T, 2> z;
+    gen::div_1_2(a, y.limb[0], y.limb[1], z.limb[0], z.limb[1]);
+    return z;
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> core_recip(Expansion<T, 2> x) noexcept {
+    return core_div(T(1), x);
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> core_sqrt(Expansion<T, 2> x) noexcept {
+    check_core(x);
+    Expansion<T, 2> z;
+    gen::sqrt_2(x.limb[0], x.limb[1], z.limb[0], z.limb[1]);
+    return z;
+}
+template <class T>
 KAIRN_FORCEINLINE constexpr Expansion<T, 2> core_add_fast(Expansion<T, 2> x, Expansion<T, 2> y) noexcept {
     check_core(x, y);
     Expansion<T, 2> z;
@@ -737,6 +815,14 @@ KAIRN_FORCEINLINE Expansion<T, 2> core_mul(Expansion<T, 2> x, Expansion<T, 1> y)
 template <class T>
 KAIRN_FORCEINLINE Expansion<T, 2> core_mul(Expansion<T, 1> x, Expansion<T, 2> y) noexcept {
     return core_mul(y, x.limb[0]);
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> core_div(Expansion<T, 2> x, Expansion<T, 1> y) noexcept {
+    return core_div(x, y.limb[0]);
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> core_div(Expansion<T, 1> x, Expansion<T, 2> y) noexcept {
+    return core_div(x.limb[0], y);
 }
 // One limb: the operations themselves.
 template <class T>
@@ -919,10 +1005,10 @@ struct Expansion<T, 1> {
 /// (+inf, 0), (-inf, 0), or (NaN, NaN). Constructors and operators return canonical numbers;
 /// operators require canonical operands (checked when KAIRN_CHECKS is 1).
 ///
-/// Arithmetic (+, -, *, add_fast, ldexp, half) is IEEE-like (decision D5): each operator calls a
-/// full kernel, the finite core of the operation followed by a fix-up. Proved in Flocq's model of
-/// IEEE 754, for canonical operands (statements F1 to F5 of docs/developer/design/milestone1.md,
-/// "IEEE-like results"), with w the result:
+/// Arithmetic (+, -, *, /, add_fast, ldexp, half, recip, sqrt) is IEEE-like (decision D5): each
+/// operator calls a full kernel, the finite core of the operation followed by a fix-up. Proved in
+/// Flocq's model of IEEE 754, for canonical operands (statements F1 to F5 of
+/// docs/developer/design/milestone1.md, "IEEE-like results"), with w the result:
 /// - w is canonical;
 /// - if w0 is finite, every operand is finite and w satisfies the claim of the core, as quoted
 ///   on each operator: normalized, and within its bound;
@@ -931,6 +1017,10 @@ struct Expansion<T, 1> {
 ///   exact result;
 /// - if an operand is not finite, w is the canonical form of T's operation on the leading limbs:
 ///   inf + 1 = inf, inf - inf = NaN, 0 * inf = NaN; which NaN is not specified.
+/// For a quotient and a square root, the variant of docs/developer/design/divsqrt.md, "IEEE-like
+/// results": "every operand finite" reads "the operands ordinary", that is their leading limbs
+/// finite, the divisor's nonzero and the radicand's positive; otherwise w is the canonical form of
+/// T's quotient or square root of the leading limbs, (t, +0) for a zero t (x / inf, sqrt(-0)).
 /// u = 2^-p is the unit roundoff of T (2^-53 for double), eta its smallest subnormal number
 /// (2^-1074), and 2^e_max its overflow threshold (2^1024 for double, 2^128 for float).
 /// kairn::finite:: has the same operations without the fix-up.
@@ -1193,6 +1283,71 @@ template <class T>
     requires detail::proof_checked<gen::bounds::mul_2_1_full_entry<T>>
 KAIRN_FORCEINLINE Expansion<T, 2>& operator*=(Expansion<T, 2>& x, const Expansion<T, 1>& y) noexcept {
     return x = detail::mul(x, y);
+}
+/// x / y (kernel div_2_2_full: the core div_2_2, JMP17 Algorithm 17 with Algorithm 9 for its
+/// product, and the fix-up of a quotient). Not usable in constant evaluation.
+///
+/// Core, for y nonzero: z normalized, |z - x/y| <= (15 + 56u) u^2 |x/y| + eta + 2 eta / |y0|. The
+/// last term exceeds the first only when |x| is below about 2^(q_min + 2p) (2^-968 for double,
+/// 2^-101 for float, q_min the exponent of eta). Finite when |x| and |x/y| are at most
+/// 2^(e_max - 1) (2^1023 for double, 2^127 for float): above, the result may be (+-inf, 0), with
+/// the sign of x/y, for a finite quotient. A zero divisor, an infinity or a NaN gives the canonical
+/// form of T's x0 / y0: x / +-0 an infinity for a nonzero x, 0 / 0 and inf / inf a NaN, x / inf a
+/// zero (docs/developer/design/divsqrt.md, "IEEE-like results").
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_2_2_full<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> operator/(const Expansion<T, 2>& x, const Expansion<T, 2>& y) noexcept {
+    return detail::div(x, y);
+}
+/// x / a (kernel div_2_1_full_entry: the core div_2_1_entry, which is JMP17 Algorithm 15 on the
+/// guarded a, and the fix-up of a quotient). Not usable in constant evaluation.
+///
+/// Core, for a nonzero: z normalized, |z - x/a| <= 3u^2 |x/a| + eta + 2 eta / |a|. Finite when |x|
+/// and |x/a| are at most 2^(e_max - 1). Otherwise as x / y.
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_2_1_full_entry<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> operator/(const Expansion<T, 2>& x, std::type_identity_t<T> a) noexcept {
+    return detail::div(x, a);
+}
+/// a / y (kernel div_1_2_full: the core div_1_2, which is div_2_2 on the guarded a and 0, and the
+/// fix-up of a quotient). Not usable in constant evaluation.
+///
+/// Core, for y nonzero: z normalized, |z - a/y| <= (15 + 56u) u^2 |a/y| + eta + 2 eta / |y0|.
+/// Finite when |a| and |a/y| are at most 2^(e_max - 1). Otherwise as x / y.
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_1_2_full<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> operator/(std::type_identity_t<T> a, const Expansion<T, 2>& y) noexcept {
+    return detail::div(a, y);
+}
+/// x / y for a one-limb y: x / a with a its limb (kernel div_2_1_full_entry).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_2_1_full_entry<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> operator/(const Expansion<T, 2>& x, const Expansion<T, 1>& y) noexcept {
+    return detail::div(x, y);
+}
+/// x / y for a one-limb x: a / y with a its limb (kernel div_1_2_full).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_1_2_full<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> operator/(const Expansion<T, 1>& x, const Expansion<T, 2>& y) noexcept {
+    return detail::div(x, y);
+}
+/// x = x / y (kernel div_2_2_full).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_2_2_full<T>>
+KAIRN_FORCEINLINE Expansion<T, 2>& operator/=(Expansion<T, 2>& x, const Expansion<T, 2>& y) noexcept {
+    return x = detail::div(x, y);
+}
+/// x = x / a (kernel div_2_1_full_entry).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_2_1_full_entry<T>>
+KAIRN_FORCEINLINE Expansion<T, 2>& operator/=(Expansion<T, 2>& x, std::type_identity_t<T> a) noexcept {
+    return x = detail::div(x, a);
+}
+/// x = x / y for a one-limb y (kernel div_2_1_full_entry).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_2_1_full_entry<T>>
+KAIRN_FORCEINLINE Expansion<T, 2>& operator/=(Expansion<T, 2>& x, const Expansion<T, 1>& y) noexcept {
+    return x = detail::div(x, y);
 }
 /// -x, limb by limb (kernel neg_2): exactly -x, normalized; for (+-inf, 0) the opposite
 /// infinity, and a NaN for (NaN, NaN). No fix-up is needed.
@@ -1480,6 +1635,19 @@ KAIRN_FORCEINLINE constexpr auto operator*=(X& x, const Y& y) noexcept
     -> decltype(x = detail::mul(x, detail::unmark(y))) {
     return x = detail::mul(x, detail::unmark(y));
 }
+/// x / y with a marked operand.
+template <class X, class Y>
+    requires detail::marked_expansion_pair<X, Y>
+KAIRN_FORCEINLINE auto operator/(const X& x, const Y& y) noexcept
+    -> decltype(detail::div(detail::unmark(x), detail::unmark(y))) {
+    return detail::div(detail::unmark(x), detail::unmark(y));
+}
+/// x = x / y with a marked right operand.
+template <class X, class Y>
+    requires detail::marked_expansion_rhs<X, Y>
+KAIRN_FORCEINLINE auto operator/=(X& x, const Y& y) noexcept -> decltype(x = detail::div(x, detail::unmark(y))) {
+    return x = detail::div(x, detail::unmark(y));
+}
 /// Whether x < y, with a marked operand.
 /// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
 template <class X, class Y>
@@ -1643,6 +1811,43 @@ template <class X>
     requires detail::marked<X> && (!detail::ball<X>)
 KAIRN_FORCEINLINE constexpr auto half(const X& x) noexcept -> decltype(detail::half(detail::unmark(x))) {
     return detail::half(detail::unmark(x));
+}
+
+/// 1 / x (kernel div_1_2_full, with a = 1: the core div_1_2 and the fix-up of a quotient), as
+/// 1 / x is written with a limb. Not usable in constant evaluation.
+///
+/// Core, for x nonzero: z normalized, |z - 1/x| <= (15 + 56u) u^2 |1/x| + eta + 2 eta / |x0|.
+/// Finite when |1/x| is at most 2^(e_max - 1). recip(+-0) is (+-inf, 0), recip(+-inf) a zero, and a
+/// NaN gives (NaN, NaN).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_1_2_full<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> recip(const Expansion<T, 2>& x) noexcept {
+    return detail::recip(x);
+}
+/// 1 / x with a marked operand.
+template <class X>
+    requires detail::marked<X> && (!detail::enclosure<X>)
+KAIRN_FORCEINLINE auto recip(const X& x) noexcept -> decltype(detail::recip(detail::unmark(x))) {
+    return detail::recip(detail::unmark(x));
+}
+/// The square root of x (kernel sqrt_2_full: the core sqrt_2, LLMPR23 Algorithm 8, and the fix-up
+/// of a square root), found by argument-dependent lookup: sqrt(x) for a number of two limbs, while
+/// sqrt of a float or a double stays std::sqrt. Not usable in constant evaluation.
+///
+/// Core, for x positive: z normalized, |z - sqrt(x)| <= (25/8) u^2 sqrt(x) + eta/2 +
+/// (eta/2) / sqrt(x0). The last term exceeds the first only when x is below about 2^(q_min + 2p).
+/// Always finite for a finite positive x. sqrt(+0) is (+0, +0) and sqrt(-0) is (-0, +0), as T
+/// gives; a negative x, -inf and a NaN give (NaN, NaN), and +inf gives (+inf, 0).
+template <class T>
+    requires detail::proof_checked<gen::bounds::sqrt_2_full<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> sqrt(const Expansion<T, 2>& x) noexcept {
+    return detail::sqrt(x);
+}
+/// The square root of x with a marked operand.
+template <class X>
+    requires detail::marked<X> && (!detail::enclosure<X>)
+KAIRN_FORCEINLINE auto sqrt(const X& x) noexcept -> decltype(detail::sqrt(detail::unmark(x))) {
+    return detail::sqrt(detail::unmark(x));
 }
 
 /// x rounded to nearest, ties to even. One limb: x itself.
@@ -2044,8 +2249,9 @@ KAIRN_FORCEINLINE constexpr auto square(const X& x) noexcept -> decltype(detail:
 /// few operations back.
 ///
 /// Contract, for each function, that of its core, proved in Flocq's model of IEEE 754 for
-/// normalized operands: either the leading limb of the result is not finite, or the result is
-/// normalized and within the bound quoted on the corresponding operator. Which non-finite pattern
+/// normalized operands (and a nonzero divisor for div and recip, a positive operand for sqrt):
+/// either the leading limb of the result is not finite, or the result is normalized and within the
+/// bound quoted on the corresponding operator. Which non-finite pattern
 /// comes out (it may be (inf, NaN)) is not specified, and such a result is not canonical: test it
 /// with isfinite() before passing it to an operator, which requires canonical operands (checked
 /// when KAIRN_CHECKS is 1). The functions themselves accept it and return a non-finite leading
@@ -2141,6 +2347,54 @@ template <class T>
     requires detail::proof_checked<gen::bounds::mul_2_1_entry<T>>
 KAIRN_FORCEINLINE Expansion<T, 2> mul(const Expansion<T, 1>& x, const Expansion<T, 2>& y) noexcept {
     return detail::core_mul(y, x.limb[0]);
+}
+/// x / y, the core alone (kernel div_2_2): see operator/ for the bound. Requires y nonzero besides
+/// normalized operands: the claim says nothing of a zero divisor (the listing then computes a NaN
+/// leading limb, x0 / 0 times 0 inside its product, which is argued here, not machine-checked).
+/// Not usable in constant evaluation.
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_2_2<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> div(const Expansion<T, 2>& x, const Expansion<T, 2>& y) noexcept {
+    return detail::core_div(x, y);
+}
+/// x / a, the core alone (kernel div_2_1_entry), which guards a. Requires a nonzero, as div(x, y).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_2_1_entry<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> div(const Expansion<T, 2>& x, std::type_identity_t<T> a) noexcept {
+    return detail::core_div(x, a);
+}
+/// a / y, the core alone (kernel div_1_2), which guards a. Requires y nonzero, as div(x, y).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_1_2<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> div(std::type_identity_t<T> a, const Expansion<T, 2>& y) noexcept {
+    return detail::core_div(a, y);
+}
+/// x / y for a one-limb y, the core alone (kernel div_2_1_entry).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_2_1_entry<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> div(const Expansion<T, 2>& x, const Expansion<T, 1>& y) noexcept {
+    return detail::core_div(x, y.limb[0]);
+}
+/// x / y for a one-limb x, the core alone (kernel div_1_2).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_1_2<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> div(const Expansion<T, 1>& x, const Expansion<T, 2>& y) noexcept {
+    return detail::core_div(x.limb[0], y);
+}
+/// 1 / x, the core alone (kernel div_1_2, with a = 1). Requires x nonzero, as div(x, y).
+template <class T>
+    requires detail::proof_checked<gen::bounds::div_1_2<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> recip(const Expansion<T, 2>& x) noexcept {
+    return detail::core_recip(x);
+}
+/// The square root of x, the core alone (kernel sqrt_2): see kairn::sqrt for the bound. Requires x
+/// positive besides normalized: the claim says nothing of a zero or a negative x (the listing then
+/// computes a NaN leading limb, 0 / 0 or the square root of a negative x0, which is argued here,
+/// not machine-checked). Not usable in constant evaluation.
+template <class T>
+    requires detail::proof_checked<gen::bounds::sqrt_2<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> sqrt(const Expansion<T, 2>& x) noexcept {
+    return detail::core_sqrt(x);
 }
 /// The fast addition, the core alone (kernel add_fast_2_2).
 template <class T>
@@ -2243,6 +2497,25 @@ template <class X, class Y>
 KAIRN_FORCEINLINE constexpr auto mul(const X& x, const Y& y) noexcept
     -> decltype(kairn::detail::core_mul(kairn::detail::unmark(x), kairn::detail::unmark(y))) {
     return kairn::detail::core_mul(kairn::detail::unmark(x), kairn::detail::unmark(y));
+}
+/// x / y with a marked operand, for every combination above.
+template <class X, class Y>
+    requires kairn::detail::marked_expansion_pair<X, Y>
+KAIRN_FORCEINLINE auto div(const X& x, const Y& y) noexcept
+    -> decltype(kairn::detail::core_div(kairn::detail::unmark(x), kairn::detail::unmark(y))) {
+    return kairn::detail::core_div(kairn::detail::unmark(x), kairn::detail::unmark(y));
+}
+/// 1 / x with a marked operand.
+template <class X>
+    requires kairn::detail::marked<X>
+KAIRN_FORCEINLINE auto recip(const X& x) noexcept -> decltype(kairn::detail::core_recip(kairn::detail::unmark(x))) {
+    return kairn::detail::core_recip(kairn::detail::unmark(x));
+}
+/// The square root of x with a marked operand.
+template <class X>
+    requires kairn::detail::marked<X>
+KAIRN_FORCEINLINE auto sqrt(const X& x) noexcept -> decltype(kairn::detail::core_sqrt(kairn::detail::unmark(x))) {
+    return kairn::detail::core_sqrt(kairn::detail::unmark(x));
 }
 /// The fast addition with a marked operand.
 template <class X, class Y>

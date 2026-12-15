@@ -9,7 +9,7 @@
 //          reads only whether it is verified)
 //   12-14  an UNVERIFIED constructor: the narrowing to one limb, from a T, a ball from a center
 //   147-150 the same of the exact operations of two limbs: floor, min, sign and the order <=>
-// Cases 1 to 14 and 147 to 150 are compiled against headers in which every kernel is marked
+// Cases 1 to 14 and 147 to 153 are compiled against headers in which every kernel is marked
 // unverified.
 //   20-26  one kernel UNVERIFIED and every other proved: the operation must not compile through a
 //          conversion to another kernel (x + a through x + Expansion(a) and add_2_2_full, a ball
@@ -133,6 +133,12 @@
 //          upward_mul_num_1, upward_contains_1): x + t, x * t and x.contains(t) must not compile
 //          through the interval of t (Interval(T) is implicit, and its kernel upward_make_1 is
 //          proved, as are upward_add_1, upward_mul_1 and upward_subset_1); the control marks x or t
+//   151-153 an UNVERIFIED quotient, square root and reciprocal of two limbs (div_2_2_full,
+//          sqrt_2_full, div_1_2_full), written without the marker, against headers in which every
+//          kernel is unverified (as 1-14)
+//   154-155 one kernel of a quotient UNVERIFIED and every other proved (div_2_1_full_entry,
+//          div_1_2_full): x / t and t / x must not compile through x / Expansion(t) and
+//          Expansion(t) / x, whose kernel div_2_2_full is proved; the control marks t
 #if KAIRN_TEST_CASE >= 120 && KAIRN_TEST_CASE <= 146
 #include <kairn/upward.hpp>
 #endif
@@ -239,6 +245,16 @@ int main() {
     sink = (p + MARK(s)).radius();
 #elif KAIRN_TEST_CASE == 26
     sink = x < MARK(s);
+#elif KAIRN_TEST_CASE == 151
+    sink = (MARK(x) / y).limb[0];
+#elif KAIRN_TEST_CASE == 152
+    sink = kairn::sqrt(MARK(x)).limb[0];
+#elif KAIRN_TEST_CASE == 153
+    sink = kairn::recip(MARK(x)).limb[0];
+#elif KAIRN_TEST_CASE == 154
+    sink = (x / MARK(s)).limb[0];
+#elif KAIRN_TEST_CASE == 155
+    sink = (MARK(s) / x).limb[0];
 #elif KAIRN_TEST_CASE == 117
     sink = B2(MARK(x), 0.5).radius();
 #elif KAIRN_TEST_CASE == 118

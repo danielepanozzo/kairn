@@ -34,6 +34,13 @@ enum class BoundForm {
     terms,
 };
 
+/// What the denominator of the third term of a bound, tiny_den / |den|, is (Bound).
+enum class BoundDenominator {
+    none,     ///< The bound has no such term, and tiny_den and tiny_den_computed are 0.
+    divisor,  ///< den is the leading limb of the divisor: y0 for x / y, a for x / a, x0 for 1 / x.
+    root,     ///< den is the square root of the leading limb of the operand: sqrt(x0) for sqrt(x).
+};
+
 /// An entry of the error model, for an operation whose proof is checked.
 ///
 /// For finite normalized operands whose computation does not overflow (see each operation for
@@ -46,6 +53,17 @@ enum class BoundForm {
 /// written relative to the computed value (Higham's (2.5)), with unit_computed >=
 /// unit / (1 - unit) and tiny_computed >= tiny / (1 - unit). For the other two forms no bound
 /// relative to the computed value follows, and those two are +infinity.
+///
+/// A quotient and a square root have a third term (docs/developer/design/divsqrt.md, "Claims"):
+/// their bound is unit * |exact| + tiny + tiny_den / |den|, and the one relative to the computed
+/// value unit_computed * |computed| + tiny_computed + tiny_den_computed / |den|, with den what
+/// denominator says (the divisor's leading limb, or the square root of the operand's), tiny_den >=
+/// tden eta and tiny_den_computed >= tiny_den / (1 - unit). The term comes from the remainder that
+/// these algorithms compute, whose last bits are lost below the subnormal range and then divided by
+/// den: it exceeds unit * |exact| only when the numerator (the operand of a square root) is below
+/// about 2^(q_min + 2p) in magnitude, 2^-968 for double and 2^-101 for float (q_min the exponent of
+/// eta, p the precision of T). Every other entry has denominator BoundDenominator::none and these
+/// two constants 0, so that the same formula reads every entry.
 ///
 /// The bounds of a sum and of a dot product as functions of the length (traits<X>::sum(n),
 /// sum_height(h), dot(n)) are of BoundForm::terms and are computed by a generated, proved kernel:
@@ -61,6 +79,12 @@ struct Bound {
     T unit_computed;      ///< The relative term of the bound relative to the computed value.
     T tiny_computed;      ///< The absolute term of the bound relative to the computed value.
     BoundForm reference;  ///< What unit multiplies.
+    /// The numerator of the third term, tiny_den / |den|, rounded up (0 without such a term).
+    T tiny_den = T(0);
+    /// The numerator of the third term of the bound relative to the computed value (0 without it).
+    T tiny_den_computed = T(0);
+    /// What den is, or BoundDenominator::none.
+    BoundDenominator denominator = BoundDenominator::none;
     /// True: the statement these constants come from has a proof checked by Rocq.
     static constexpr bool verified = true;
 };
@@ -78,7 +102,14 @@ namespace detail {
 template <class T, class G>
 constexpr auto bound_of() noexcept {
     if constexpr (G::proved && requires { G::unit; }) {
-        if constexpr (G::form == gen::bounds::Form::result) {
+        if constexpr (G::form == gen::bounds::Form::result && requires { G::tiny_den; }) {
+            // A quotient or a square root: the third term (bounds.hpp exports it for form result only).
+            constexpr BoundDenominator den = G::denominator == gen::bounds::Denominator::divisor
+                                                 ? BoundDenominator::divisor
+                                                 : BoundDenominator::root;
+            return Bound<T>{G::unit,           G::tiny,     G::unit_computed,      G::tiny_computed,
+                            BoundForm::result, G::tiny_den, G::tiny_den_computed, den};
+        } else if constexpr (G::form == gen::bounds::Form::result) {
             return Bound<T>{G::unit, G::tiny, G::unit_computed, G::tiny_computed, BoundForm::result};
         } else {
             constexpr T inf = std::numeric_limits<T>::infinity();
@@ -98,9 +129,16 @@ constexpr auto bound_of_either() noexcept {
     constexpr auto b = bound_of<T, H>();
     if constexpr (a.verified && b.verified) {
         static_assert(a.reference == b.reference, "the two kernels of one operation have bounds of different forms");
+        static_assert(a.denominator == b.denominator, "the two kernels of one operation have bounds of different terms");
         auto larger = [](T x, T y) { return y > x ? y : x; };  // b > a, never a < b: see detail::canonical
-        return Bound<T>{larger(a.unit, b.unit), larger(a.tiny, b.tiny), larger(a.unit_computed, b.unit_computed),
-                        larger(a.tiny_computed, b.tiny_computed), a.reference};
+        return Bound<T>{larger(a.unit, b.unit),
+                        larger(a.tiny, b.tiny),
+                        larger(a.unit_computed, b.unit_computed),
+                        larger(a.tiny_computed, b.tiny_computed),
+                        a.reference,
+                        larger(a.tiny_den, b.tiny_den),
+                        larger(a.tiny_den_computed, b.tiny_den_computed),
+                        a.denominator};
     } else {
         return UnverifiedBound{};
     }
@@ -248,7 +286,9 @@ struct traits_one_limb {
 /// one entry of the error model per operation: `add`, `add_limb` (a k-number and a limb),
 /// `add_fast`, `sub`, `sub_limb`, `mul`, `mul_limb`, `ldexp`, `axpy` (and `axpy_limb` for two
 /// limbs: a scalar of T), and the bounds of the functions on arrays of batch.hpp as functions of
-/// the length, `sum(n)`, `sum_height(h)` and `dot(n)`. An entry is a Bound<limb_type> when the
+/// the length, `sum(n)`, `sum_height(h)` and `dot(n)`. Two limbs also have `div`, `div_limb`
+/// (x / a), `limb_div` (a / x), `recip` and `sqrt`, whose bounds have a third term (Bound); one limb
+/// has no kernel of a quotient or a square root, so no such entry. An entry is a Bound<limb_type> when the
 /// operation's kernel is proved, and an UnverifiedBound, without constants, otherwise;
 /// `entry.verified` says which in both cases. The entries of float and double are those of one
 /// IEEE 754 operation, the same as Expansion<T, 1>. For two limbs the kernel is the finite core
@@ -291,6 +331,18 @@ struct traits<Expansion<T, 2>> {
     static constexpr auto mul = detail::bound_of<T, gen::bounds::mul_2_2<T>>();
     /// x * a and a * x (kernel mul_2_1).
     static constexpr auto mul_limb = detail::bound_of<T, gen::bounds::mul_2_1<T>>();
+    /// x / y (kernel div_2_2): with the third term tiny_den / |y0| (BoundDenominator::divisor).
+    static constexpr auto div = detail::bound_of<T, gen::bounds::div_2_2<T>>();
+    /// x / a (kernel div_2_1_entry): with the third term tiny_den / |a|.
+    static constexpr auto div_limb = detail::bound_of<T, gen::bounds::div_2_1_entry<T>>();
+    /// a / y (kernel div_1_2): with the third term tiny_den / |y0|. Not the constants of x / a: a
+    /// divisor of two limbs costs the larger bound of x / y.
+    static constexpr auto limb_div = detail::bound_of<T, gen::bounds::div_1_2<T>>();
+    /// 1 / x, kairn::recip (kernel div_1_2, with a = 1): with the third term tiny_den / |x0|.
+    static constexpr auto recip = limb_div;
+    /// The square root, kairn::sqrt (kernel sqrt_2): with the third term tiny_den / sqrt(x0)
+    /// (BoundDenominator::root).
+    static constexpr auto sqrt = detail::bound_of<T, gen::bounds::sqrt_2<T>>();
     /// x times a power of two (kernel mul_pow2_2).
     static constexpr auto ldexp = detail::bound_of<T, gen::bounds::mul_pow2_2<T>>();
     /// a x + y, element by element, of kairn::axpy (batch.hpp) with a of two limbs:

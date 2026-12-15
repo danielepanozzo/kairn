@@ -423,6 +423,16 @@ void arithmetic(const Corpus<T>& c) {
     binary<T, 2, 1>("p2 -= p1", c, [](P2<T> x, P1<T> a) { return x -= a; }, [](A2 x, A1 a) { return x -= a.limb[0]; });
     binary<T, 2, 2>("p2 *= p2", c, [](P2<T> x, P2<T> y) { return x *= y; }, [](A2 x, A2 y) { return x *= y; });
     binary<T, 2, 1>("p2 *= p1", c, [](P2<T> x, P1<T> a) { return x *= a; }, [](A2 x, A1 a) { return x *= a.limb[0]; });
+    expect_mixed("p2 / p2", binary<T, 2, 2>("p2 / p2", c, [](P2<T> x, P2<T> y) { return x / y; },
+                                            [](A2 x, A2 y) { return x / y; }), true);
+    binary<T, 2, 1>("p2 / p1", c, [](P2<T> x, P1<T> a) { return x / a; }, [](A2 x, A1 a) { return x / a.limb[0]; });
+    binary<T, 1, 2>("p1 / p2", c, [](P1<T> a, P2<T> x) { return a / x; }, [](A1 a, A2 x) { return a.limb[0] / x; });
+    binary<T, 2, 2>("p2 /= p2", c, [](P2<T> x, P2<T> y) { return x /= y; }, [](A2 x, A2 y) { return x /= y; });
+    binary<T, 2, 1>("p2 /= p1", c, [](P2<T> x, P1<T> a) { return x /= a; }, [](A2 x, A1 a) { return x /= a.limb[0]; });
+    // recip is 1 / x, bit for bit; sqrt is Kairn's, found by argument-dependent lookup.
+    unary<T, 2>("recip p2", c, [](P2<T> x) { return kairn::recip(x); }, [](A2 x) { return T(1) / x; });
+    unary<T, 2>("recip p2 against recip", c, [](P2<T> x) { return kairn::recip(x); }, [](A2 x) { return kairn::recip(x); });
+    expect_mixed("sqrt p2", unary<T, 2>("sqrt p2", c, [](P2<T> x) { return sqrt(x); }, [](A2 x) { return sqrt(x); }), true);
     binary<T, 2, 2>("add_fast p2", c, [](P2<T> x, P2<T> y) { return kairn::add_fast(x, y); },
                     [](A2 x, A2 y) { return kairn::add_fast(x, y); });
     unary<T, 2>("-p2", c, [](P2<T> x) { return -x; }, [](A2 x) { return -x; });
@@ -454,6 +464,18 @@ void arithmetic(const Corpus<T>& c) {
                     [](A1 a, A2 x) { return kairn::finite::mul(a.limb[0], x); });
     binary<T, 2, 2>("finite::add_fast p2", c, [](P2<T> x, P2<T> y) { return kairn::finite::add_fast(x, y); },
                     [](A2 x, A2 y) { return kairn::finite::add_fast(x, y); });
+    // The cores of the quotients and the square root, outside their domain too (a zero divisor, a
+    // negative radicand): the same bits as the scalar cores, whatever those are.
+    binary<T, 2, 2>("finite::div p2", c, [](P2<T> x, P2<T> y) { return kairn::finite::div(x, y); },
+                    [](A2 x, A2 y) { return kairn::finite::div(x, y); });
+    binary<T, 2, 1>("finite::div p2 p1", c, [](P2<T> x, P1<T> a) { return kairn::finite::div(x, a); },
+                    [](A2 x, A1 a) { return kairn::finite::div(x, a.limb[0]); });
+    binary<T, 1, 2>("finite::div p1 p2", c, [](P1<T> a, P2<T> x) { return kairn::finite::div(a, x); },
+                    [](A1 a, A2 x) { return kairn::finite::div(a.limb[0], x); });
+    unary<T, 2>("finite::recip p2", c, [](P2<T> x) { return kairn::finite::recip(x); },
+                [](A2 x) { return kairn::finite::div(T(1), x); });
+    unary<T, 2>("finite::sqrt p2", c, [](P2<T> x) { return kairn::finite::sqrt(x); },
+                [](A2 x) { return kairn::finite::sqrt(x); });
     for (int n : {-2200, -1100, -1074, -60, -1, 0, 1, 60, 1023, 1024, 2200}) {
         unary<T, 2>("finite::ldexp p2", c, [n](P2<T> x) { return kairn::finite::ldexp(x, n); },
                     [n](A2 x) { return kairn::finite::ldexp(x, n); });

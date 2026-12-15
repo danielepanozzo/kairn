@@ -111,6 +111,8 @@ const OperandCase operand_cases[] = {
     {"operator.core_result", not_canonical,
      [] { return (unverified(raw(infinity, not_a_number)) * o.y).limb[1]; }},
     {"operator.second", not_canonical, [] { return (unverified(o.y) - raw(1.0, double(v_a))).limb[1]; }},
+    {"division.divisor", not_canonical, [] { return (unverified(o.y) / raw(1.0, double(v_a))).limb[1]; }},
+    {"sqrt.unnormalized", not_canonical, [] { return kairn::sqrt(unverified(raw(1.0, double(v_a)))).limb[1]; }},
     // The functions that do not round check their operands too, in the default environment.
     {"comparison.unnormalized", not_canonical, [] { return double(unverified(raw(1.0, double(v_a))) < o.y); }},
     {"conversion.unnormalized", not_canonical, [] { return kairn::to_down(unverified(raw(1.0, double(v_a)))); }},

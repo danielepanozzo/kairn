@@ -99,6 +99,11 @@ double use_every_operation(UseT use_a, UseT use_b) {
     use_z *= use_y;
     use_z *= use_a;
     use_z *= use_p;
+    use_add((use_x / use_y).limb[1] + (use_x / use_a).limb[1] + (use_a / use_x).limb[1] + (use_x / use_p).limb[1] +
+            (use_p / use_x).limb[1] + kairn::recip(use_x).limb[1] + kairn::sqrt(use_x).limb[1] + sqrt(use_y).limb[1]);
+    use_z /= use_y;
+    use_z /= use_a;
+    use_z /= use_p;
     use_add(use_z.limb[1] + use_w.limb[1] + use_m.limb[1] + use_n.limb[1]);
     use_add((use_x < use_y) + (use_x > use_y) + (use_x <= use_y) + (use_x >= use_y) + (use_x == use_y) +
             (use_x != use_y));
@@ -124,6 +129,10 @@ double use_every_operation(UseT use_a, UseT use_b) {
     use_add(kairn::finite::mul(use_x, use_y).limb[1] + kairn::finite::mul(use_x, use_a).limb[1] +
             kairn::finite::mul(use_a, use_x).limb[1] + kairn::finite::mul(use_x, use_p).limb[1] +
             kairn::finite::mul(use_p, use_x).limb[1]);
+    use_add(kairn::finite::div(use_x, use_y).limb[1] + kairn::finite::div(use_x, use_a).limb[1] +
+            kairn::finite::div(use_a, use_x).limb[1] + kairn::finite::div(use_x, use_p).limb[1] +
+            kairn::finite::div(use_p, use_x).limb[1] + kairn::finite::recip(use_x).limb[1] +
+            kairn::finite::sqrt(use_x).limb[1]);
     use_add(kairn::finite::add_fast(use_x, use_y).limb[1] + kairn::finite::ldexp(use_x, 3000).limb[0] +
             kairn::finite::ldexp(use_x, -3000).limb[0]);
     // The marked forms.
@@ -132,6 +141,11 @@ double use_every_operation(UseT use_a, UseT use_b) {
     use_z += unverified(use_y);
     use_z -= unverified(use_a);
     use_z *= unverified(use_p);
+    use_z /= unverified(use_y);
+    use_add((unverified(use_x) / use_y).limb[1] + (use_a / unverified(use_x)).limb[1] + (use_x / unverified(use_p)).limb[1] +
+            kairn::recip(unverified(use_x)).limb[1] + kairn::sqrt(unverified(use_x)).limb[1]);
+    use_add(kairn::finite::div(unverified(use_x), use_y).limb[1] + kairn::finite::recip(unverified(use_x)).limb[1] +
+            kairn::finite::sqrt(unverified(use_x)).limb[1]);
     use_add((unverified(use_x) < use_y) + (use_x > unverified(use_a)) + (unverified(use_a) <= use_x) +
             (use_x >= unverified(use_p)) + (unverified(use_x) == use_y) + (unverified(use_x) != use_a));
     use_add(kairn::abs(unverified(use_x)).limb[1] + kairn::add_fast(unverified(use_x), use_y).limb[1] +
@@ -321,6 +335,11 @@ double use_every_operation(UseT use_a, UseT use_b) {
         use_pz -= use_pa;
         use_pz *= use_py;
         use_pz *= use_pa;
+        use_pz /= use_py;
+        use_pz /= use_pa;
+        use_pz = (use_pz / use_py) + (use_pz / use_pa) + (use_pa / use_pz) + kairn::recip(use_pz) + kairn::sqrt(use_px) +
+                 sqrt(use_py) + kairn::finite::div(use_px, use_py) + kairn::finite::div(use_px, use_pa) +
+                 kairn::finite::div(use_pa, use_px) + kairn::finite::recip(use_px) + kairn::finite::sqrt(use_px);
         use_pz = (use_pa * use_pz) + (-use_pz) + kairn::abs(use_pz) + kairn::add_fast(use_pz, use_px) +
                  kairn::ldexp(use_pz, 3) + kairn::half(use_pz) + P2(use_pa) + P2::broadcast(use_x);
         use_pz = kairn::finite::add(use_px, use_py) + kairn::finite::add(use_px, use_pa) +
