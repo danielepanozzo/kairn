@@ -131,7 +131,10 @@ class Claims(unittest.TestCase):
               # Stage B2: the predicates and the three-valued comparisons of the enclosure interface.
               'certain': ['kind', 'of', 'rel', 'args'], 'trit': ['kind', 'yes', 'no', 'rel', 'args'],
               # and the set operations of a ball
-              'ball_set': ['kind', 'center', 'radius', 'set', 'balls'], 'ball_splits': ['kind', 'parts', 'from']}
+              'ball_set': ['kind', 'center', 'radius', 'set', 'balls'], 'ball_splits': ['kind', 'parts', 'from'],
+              # Stage S1: a number of an interval, and the cancellative subtraction.
+              'interval_number': ['kind', 'of', 'function', 'intervals', 'tight'],
+              'interval_cancel': ['kind', 'lower', 'upper', 'intervals', 'tight']}
     # The fields that some entries of a kind have, after the others, and only when they say
     # something: a rounding under a condition, an exactness condition, the zero of a product of
     # bounds, the midpoint of a ball made from an interval, an equivalence for the bounded result,
@@ -159,7 +162,8 @@ class Claims(unittest.TestCase):
     # The kinds whose entries name their own set or make a value from the inputs: a kernel whose
     # every entry is one of them has no value.
     OWN_SET = ('makes_ball', 'makes_interval', 'encloses_interval', 'set_bound', 'interval_set', 'ball_of_interval',
-               'interval_of_ball', 'splits', 'certain', 'trit', 'ball_set', 'ball_splits')
+               'interval_of_ball', 'splits', 'certain', 'trit', 'ball_set', 'ball_splits', 'interval_number',
+               'interval_cancel')
 
     def test_schema(self):
         self.assertEqual(self.doc['schema'], 1)
@@ -189,8 +193,9 @@ class Claims(unittest.TestCase):
                                   {'name': g['name'], 'limbs': 1, 'type': 'mask'}))
             for r in k['requires']:
                 if extended:
+                    # format(wide): the roundings to an integer of two limbs (floor_2 and the others of stage S1).
                     self.assertRegex(r, r'^(canonical\(\w+\)|ball\(\w+, \w+\)|power_of_two\(\w+\)|nonneg\(\w+\)'
-                                        r'|interval\(\w+, \w+\)|not_nan\(\w+\))$')
+                                        r'|interval\(\w+, \w+\)|not_nan\(\w+\)|format\(wide\))$')
                 else:
                     self.assertRegex(r, r'^(normalized\(\w+\)|abs_ge\(\w+, \w+\)|power_of_two\(\w+\)|nonneg\(\w+\)'
                                         r'|count\(\w+\)|format\(half\)|at_most\(\w+, [1-9][0-9]*\))$')
@@ -265,6 +270,16 @@ class Claims(unittest.TestCase):
                     names = e.get('intervals', e.get('balls'))
                     for b in names.values():
                         self.assertIn(list(b), (['lower', 'upper'], ['center', 'radius']), k['name'])
+                if e['kind'] in ('interval_number', 'interval_cancel'):
+                    # Stage S1: intervals NAME=LOWER,UPPER; finite, an integer, only with outward.
+                    self.assertEqual([list(b) for b in e['intervals'].values()],
+                                     [['lower', 'upper']] * (1 if e['kind'] == 'interval_number' else 2), k['name'])
+                    self.assertIn(list(e['tight']), (['kind'], ['kind', 'rel', 'abs', 'finite']), k['name'])
+                    self.assertIsInstance(e['tight'].get('finite', 0), int)
+                    if e['kind'] == 'interval_number':
+                        self.assertIn(e['function'], ('width', 'magnitude', 'mignitude'), k['name'])
+                    else:
+                        self.assertEqual(e['tight'], {'kind': 'rounded'}, k['name'])
             for inst in k['instances'].values():
                 # Always a list, one object per error entry (second wave; it was an object when
                 # there was one entry).
@@ -371,6 +386,8 @@ class Claims(unittest.TestCase):
                 'sub_2_1_full': [bound('x', -2), bound('a', -2)],
                 'sub_1_2_full': [bound('a', -2), bound('y', -2)],
                 'mul_2_2_full': [bound('x*y', -1)],
+                # S1: the square of two limbs, finite up to the product's threshold
+                'sqr_2_full': [bound('x*x', -1)],
                 'mul_2_1_full': [bound('x*a', -1)],
                 # its entry form, which guards a first (rule R3, the factors of a fused operation)
                 'mul_2_1_full_entry': [bound('x*a', -1)],
@@ -464,6 +481,19 @@ class Claims(unittest.TestCase):
             want = [(key, v) for key, v in self.by[e['name']].items()
                     if key not in ('source', 'flops', 'theorem', 'ieee_theorem')]
             self.assertEqual(list(e.items()), want, e['name'])
+
+    def test_the_entries_of_stage_s1_in_architecture_md(self):
+        # The ensures that architecture.md writes out ("Claims of the interval kernels of stage S1").
+        with open(os.path.join(common.ROOT, 'docs', 'developer', 'architecture.md'), encoding='utf-8') as f:
+            text = f.read()
+        section = text.split('### Claims of the interval kernels of stage S1')[1].split('\n### ')[0]
+        blocks = re.findall(r'```json\n(.*?)```', section, re.S)
+        ensures = json.loads('[' + blocks[0] + ']')
+        names = ('interval_floor_1', 'interval_sqr_1', 'interval_rel_less_1', 'interval_singleton_1',
+                 'interval_magnitude_1', 'interval_width_1', 'interval_cancel_minus_1')
+        self.assertEqual(len(ensures), len(names))
+        for name, e in zip(names, ensures):
+            self.assertEqual(e, self.by[name]['ensures'], name)
 
     def test_the_entries_of_the_interval_kernels_in_architecture_md(self):
         # The entries that architecture.md writes out ("Claims of the interval kernels"), field for
@@ -651,6 +681,8 @@ class Claims(unittest.TestCase):
         # and the entry forms of mul_2_1_full and ball_scale_2_full, which guard a first (rule R3, the
         # factors of a fused operation)
         full |= {'mul_2_1_full_entry', 'ball_scale_2_full_entry'}
+        # S1: the square of two limbs (sqr_2_full, which extends sqr_2)
+        full |= {'sqr_2_full'}
         # and the finishes of the folds, which say what comes out when the state is not finite
         finishes = {'fold_finish_1', 'fold_finish_2', 'norm_finish_1', 'norm_finish_2'}
         # and the finish of the constructors of a BallVector (finite_or_nan with nonneg)
@@ -681,8 +713,15 @@ class Claims(unittest.TestCase):
         # owner's decision of 2026-11-23 for the ball): their cores' listings on the guarded limbs.
         constructors |= {'ball_make_2_entry'}
         milestone2 |= {'interval_make_2_entry'}
+        # Stage S1: the value functions of a number (format wide for two limbs), and the interval
+        # kernels of stage S1 (architecture.md, "Claims of the interval kernels of stage S1").
+        stage_s1 = {f'{name}_{k}' for k in (1, 2) for name in ('floor', 'ceil', 'trunc', 'round_even', 'round_away')}
+        stage_s1 |= {'min_1_1', 'max_1_1', 'min_2_2', 'max_2_2', 'interval_cancel_minus_1'}
+        stage_s1 |= {f'interval_{name}_{k}' for k in (1, 2) for name in (
+            'abs', 'floor', 'ceil', 'trunc', 'round_even', 'round_away', 'min', 'max', 'sqr', 'singleton', 'common',
+            'rel_less', 'rel_strict_less', 'rel_precedes', 'rel_strict_precedes', 'magnitude', 'mignitude', 'width')}
         self.assertEqual({k['name'] for k in self.entries if 'ieee_only' in k},
-                         full | full_ball | constructors | finishes | milestone2)
+                         full | full_ball | constructors | finishes | milestone2 | stage_s1)
         self.assertTrue(all(k['ieee_only'] is True for k in self.doc['kernels'] if 'ieee_only' in k))
         self.assertEqual(list(self.by['ball_add_1_full'])[:3], ['name', 'domain', 'ieee_only'])
         for name in ('ball_neg_1', 'ball_neg_2', 'neg_2', 'ball_add_1'):
@@ -733,7 +772,9 @@ class FoldClaims(unittest.TestCase):
                             for n in products))
         self.assertEqual(set(self.by) - maps - convs - bvs - products, {'sum_1', 'sum_1_entry', 'sum_2', 'sum_2_entry', 'sum_fast_2',
                                                       'sum_fast_2_entry', 'dot_1', 'dot_1_entry', 'dot_2', 'dot_2_entry',
-                                                      'norm_upper_1', 'norm_upper_2'})
+                                                      'norm_upper_1', 'norm_upper_2',
+                                                      # the sums of the magnitudes (S1)
+                                                      'sum_abs_1_entry', 'sum_abs_2_entry'})
         self.assertEqual(list(self.doc), ['schema', 'kernels', 'folds'])
         # Without folds the file has the shape it had: the test kernels have none.
         self.assertEqual(list(json.loads(claims.claims(common.kernels(common.TEST_KERNELS)))), ['schema', 'kernels'])
@@ -783,6 +824,15 @@ class FoldClaims(unittest.TestCase):
                 for fmt in ('binary64', 'binary32'):
                     self.assertEqual(len(f['instances'][fmt]), 1)
                     self.assertEqual(set(f['instances'][fmt][0]), {'eps', 'term', 'tau'})
+                if f['name'].startswith('sum_abs_'):
+                    # The sums of the magnitudes (S1): the bound of the sum of the same limbs, on the
+                    # values |x_i|, whose sum of magnitudes is the exact result itself.
+                    k = f['arrays'][0]['limbs']
+                    self.assertEqual(f['value'], 'abs(x)')
+                    self.assertEqual((f['step'], f['combine']), (f'sum_abs_entry_step_{k}', f'add_{k}_{k}'))
+                    same = self.by[f'sum_{k}_entry']
+                    self.assertEqual(e, next(x for x in same['ensures'] if x['kind'] == 'fold_error'))
+                    self.assertEqual(f['instances'], same['instances'])
 
     def test_the_example_of_architecture_md(self):
         f = self.by['dot_2']

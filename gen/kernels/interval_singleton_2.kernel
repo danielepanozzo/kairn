@@ -1,0 +1,19 @@
+# Whether an interval with 2-limb bounds has exactly one member (IEEE 1788, isSingleton): its
+# bounds are equal values (eq_2_2). Exact. For every precision.
+kernel:        interval_singleton_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+output:        mask m
+requires:      interval xl xu
+ensures:       certain m singleton x x=xl,xu exact
+min_precision: 1
+source:        the bounds compared (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Relations.v interval_singleton_2_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+
+m  = eq_2_2(xl0, xl1, xu0, xu1)

@@ -676,6 +676,17 @@ Definition mul_down_1_spec : Prop :=
   r <= (a * b) /\ pred radix2 (FLT_exp emin prec) (RD emin prec (a * b)) <= r /\
   (((a * b) = 0 \/ bpow radix2 (2 * prec - 1) * eta emin <= Rabs (a * b)) -> r = RD emin prec (a * b)).
 
+(* mul_up_1: two_prod and the sign of its error term (Milestone 2 listing). Status: proved. *)
+Definition mul_up_1_spec : Prop :=
+  forall emin prec : Z, (2 <= prec)%Z ->
+  forall a b : R,
+  fmt emin prec a ->
+  fmt emin prec b ->
+  let r := mul_up_1 emin prec tie_even a b in
+  fmt emin prec r /\
+  (a * b) <= r /\ r <= succ radix2 (FLT_exp emin prec) (RU emin prec (a * b)) /\
+  (((a * b) = 0 \/ bpow radix2 (2 * prec - 1) * eta emin <= Rabs (a * b)) -> r = RU emin prec (a * b)).
+
 (* mul_down_entry: mul_down_1 on its guarded operands (rule R3, the factors of a fused operation). Status: proved. *)
 Definition mul_down_entry_spec : Prop :=
   forall emin prec : Z, (2 <= prec)%Z ->
@@ -698,17 +709,6 @@ Definition mul_pow2_step_1_spec : Prop :=
   fmt emin prec z /\
   z = RN emin prec (x * c) /\
   Rabs (z - (x * c)) <= (1 / 2) * eta emin.
-
-(* mul_up_1: two_prod and the sign of its error term (Milestone 2 listing). Status: proved. *)
-Definition mul_up_1_spec : Prop :=
-  forall emin prec : Z, (2 <= prec)%Z ->
-  forall a b : R,
-  fmt emin prec a ->
-  fmt emin prec b ->
-  let r := mul_up_1 emin prec tie_even a b in
-  fmt emin prec r /\
-  (a * b) <= r /\ r <= succ radix2 (FLT_exp emin prec) (RU emin prec (a * b)) /\
-  (((a * b) = 0 \/ bpow radix2 (2 * prec - 1) * eta emin <= Rabs (a * b)) -> r = RU emin prec (a * b)).
 
 (* mul_up_entry: mul_up_1 on its guarded operands (rule R3, the factors of a fused operation). Status: proved. *)
 Definition mul_up_entry_spec : Prop :=
@@ -868,6 +868,17 @@ Definition sub_up_entry_spec : Prop :=
   let r := sub_up_entry emin prec tie_even a b in
   fmt emin prec r /\
   r = RU emin prec (a - b).
+
+(* sum_abs_entry_step_1: add_1_1 on the magnitude of a guarded element (rule R3). Status: proved. *)
+Definition sum_abs_entry_step_1_spec : Prop :=
+  forall emin prec : Z, (1 <= prec)%Z ->
+  forall s x : R,
+  fmt emin prec s ->
+  fmt emin prec x ->
+  let t := sum_abs_entry_step_1 emin prec tie_even s x in
+  fmt emin prec t /\
+  t = RN emin prec (s + (Rabs x)) /\
+  Rabs (t - (s + (Rabs x))) <= (1 / (1 + u prec)) * u prec ^ 1 * Rabs (s + (Rabs x)).
 
 (* sum_entry_step_1: add_1_1 on a guarded element (rule R3). Status: proved. *)
 Definition sum_entry_step_1_spec : Prop :=
@@ -1475,6 +1486,16 @@ Definition scale_entry_step_2_spec : Prop :=
   normalized_2 emin prec z0 z1 /\
   Rabs ((z0 + z1) - ((x0 + x1) * a)) <= 2 * u prec ^ 2 * Rabs ((x0 + x1) * a) + 1 * eta emin.
 
+(* sqr_2: the square of a double-word number: JMP17's DWTimesDW with y = x, the cross products one FMA (as the double-double square of Hida, Li and Bailey's QD library, 2001), x1 x1 left out (JMP17 Algs. 10, 11); bound proved by Kairn. Status: proved. *)
+Definition sqr_2_spec : Prop :=
+  forall emin prec : Z, (4 <= prec)%Z ->
+  forall x0 x1 : R,
+  normalized_2 emin prec x0 x1 ->
+  eta emin <= / 2 ->
+  let '(z0, z1) := sqr_2 emin prec tie_even x0 x1 in
+  normalized_2 emin prec z0 z1 /\
+  Rabs ((z0 + z1) - ((x0 + x1) * (x0 + x1))) <= 3 * u prec ^ 2 * Rabs ((x0 + x1) * (x0 + x1)) + 1 * eta emin.
+
 (* sub_1_2: add_2_1 (JMP17 Alg. 4) on -y and a. Status: proved. *)
 Definition sub_1_2_spec : Prop :=
   forall emin prec : Z, (3 <= prec)%Z ->
@@ -1514,6 +1535,16 @@ Definition sub_entry_step_2_spec : Prop :=
   let '(z0, z1) := sub_entry_step_2 emin prec tie_even x0 x1 y0 y1 in
   normalized_2 emin prec z0 z1 /\
   Rabs ((z0 + z1) - ((x0 + x1) - (y0 + y1))) <= (3 / (1 - (4 * u prec))) * u prec ^ 2 * Rabs ((x0 + x1) - (y0 + y1)).
+
+(* sum_abs_entry_step_2: abs_2, then add_2_2, on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. Status: proved. *)
+Definition sum_abs_entry_step_2_spec : Prop :=
+  forall emin prec : Z, (3 <= prec)%Z ->
+  forall s0 s1 x0 x1 : R,
+  normalized_2 emin prec s0 s1 ->
+  normalized_2 emin prec x0 x1 ->
+  let '(t0, t1) := sum_abs_entry_step_2 emin prec tie_even s0 s1 x0 x1 in
+  normalized_2 emin prec t0 t1 /\
+  Rabs ((t0 + t1) - ((s0 + s1) + (Rabs (x0 + x1)))) <= (3 / (1 - (4 * u prec))) * u prec ^ 2 * Rabs ((s0 + s1) + (Rabs (x0 + x1))).
 
 (* sum_entry_step_2: add_2_2 on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. Status: proved. *)
 Definition sum_entry_step_2_spec : Prop :=

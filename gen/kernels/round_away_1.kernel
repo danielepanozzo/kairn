@@ -1,0 +1,42 @@
+# The integer nearest a one-limb a, ties away from zero (IEEE 754's roundToIntegralTiesToAway, C's
+# round): a building block of the integer roundings of two limbs and of the intervals. r is the
+# integer nearest a, ties to even, as in round_even_1; e = a - r is exact (|e| <= 1/2), and where it
+# is 1/2 in magnitude (a tie) the other neighbour r + 2e (2e an opaque product, rule R1) replaces r when it is the larger in
+# magnitude. A larger |a| is an integer already, and an infinity and a NaN come out as they are.
+# Exact.
+kernel:        round_away_1
+input:         a
+output:        t
+value:         round_away(a)
+ensures:       rounded t nearest
+min_precision: 2
+source:        the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then the tie moved away from zero (the listing of the exact operations)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeExactOne.v round_away_1_correct
+entry:         yes
+cone_exempt:   the output is selected: the guarded a itself where |a| is at least 2^(p-1), infinite or a NaN, after an explicit test (sm); rounded states what comes out for every value
+
+g  = guard(a)
+m  = abs(g)
+sm = lt(m, const up(1/(2*u)))
+n  = lt(g, 0)
+nk = neg(const up(1/(2*u)))
+kp = select(n, nk, const up(1/(2*u)))
+s  = add(g, kp)
+r  = sub(s, kp)
+e  = sub(g, r)
+ae = abs(e)
+h  = eq(ae, const up(1/2))
+ee = prod(e, const up(2))
+w  = add(r, ee)
+ar = abs(r)
+aw = abs(w)
+fa = lt(ar, aw)
+c  = and(h, fa)
+d  = select(c, ee, 0)
+v  = add(r, d)
+t  = select(sm, v, g)

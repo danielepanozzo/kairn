@@ -804,6 +804,46 @@ Definition sum_2_entry_lanes_spec : Prop :=
   Rabs ((fst s + snd s) - sumR (map (fun x => (fst x + snd x)) xs)) <=
     ((1 + ((3 * (u prec ^ 2)) / (1 - (4 * u prec)))) ^ (length xs - 1) - 1) * sumabs (map (fun x => (fst x + snd x)) xs).
 
+(* sum_abs_1_entry, the sequential order: Higham's bound for summation over any tree, with the bound of one rounding, on the magnitudes. Status: proved. *)
+Definition sum_abs_1_entry_seq_spec : Prop :=
+  forall emin prec : Z, (1 <= prec)%Z ->
+  forall xs : list R,
+  Forall (fun x => fmt emin prec x) xs ->
+  let s := sum_abs_1_entry_seq emin prec tie_even xs in
+  fmt emin prec s /\
+  Rabs (s - sumR (map (fun x => (Rabs x)) xs)) <=
+    ((1 + (u prec / (1 + u prec))) ^ (length xs - 1) - 1) * sumabs (map (fun x => (Rabs x)) xs).
+
+(* sum_abs_1_entry, the lane order, for every number of lanes W: Higham's bound for summation over any tree, with the bound of one rounding, on the magnitudes. Status: proved. *)
+Definition sum_abs_1_entry_lanes_spec : Prop :=
+  forall emin prec : Z, (1 <= prec)%Z ->
+  forall (W : nat) (xs : list R),
+  Forall (fun x => fmt emin prec x) xs ->
+  let s := sum_abs_1_entry_lanes emin prec tie_even W xs in
+  fmt emin prec s /\
+  Rabs (s - sumR (map (fun x => (Rabs x)) xs)) <=
+    ((1 + (u prec / (1 + u prec))) ^ (length xs - 1) - 1) * sumabs (map (fun x => (Rabs x)) xs).
+
+(* sum_abs_2_entry, the sequential order: Higham's bound for summation over any tree, with the bound of add_2_2 (MR22), on the magnitudes. Status: proved. *)
+Definition sum_abs_2_entry_seq_spec : Prop :=
+  forall emin prec : Z, (3 <= prec)%Z ->
+  forall xs : list (R * R),
+  Forall (fun x => normalized_2 emin prec (fst x) (snd x)) xs ->
+  let s := sum_abs_2_entry_seq emin prec tie_even xs in
+  normalized_2 emin prec (fst s) (snd s) /\
+  Rabs ((fst s + snd s) - sumR (map (fun x => (Rabs (fst x + snd x))) xs)) <=
+    ((1 + ((3 * (u prec ^ 2)) / (1 - (4 * u prec)))) ^ (length xs - 1) - 1) * sumabs (map (fun x => (Rabs (fst x + snd x))) xs).
+
+(* sum_abs_2_entry, the lane order, for every number of lanes W: Higham's bound for summation over any tree, with the bound of add_2_2 (MR22), on the magnitudes. Status: proved. *)
+Definition sum_abs_2_entry_lanes_spec : Prop :=
+  forall emin prec : Z, (3 <= prec)%Z ->
+  forall (W : nat) (xs : list (R * R)),
+  Forall (fun x => normalized_2 emin prec (fst x) (snd x)) xs ->
+  let s := sum_abs_2_entry_lanes emin prec tie_even W xs in
+  normalized_2 emin prec (fst s) (snd s) /\
+  Rabs ((fst s + snd s) - sumR (map (fun x => (Rabs (fst x + snd x))) xs)) <=
+    ((1 + ((3 * (u prec ^ 2)) / (1 - (4 * u prec)))) ^ (length xs - 1) - 1) * sumabs (map (fun x => (Rabs (fst x + snd x))) xs).
+
 (* sum_fast_2, the sequential order: Higham's bound for summation over any tree, with the bound of add_fast_2_2. Status: proved. *)
 Definition sum_fast_2_seq_spec : Prop :=
   forall emin prec : Z, (2 <= prec)%Z ->

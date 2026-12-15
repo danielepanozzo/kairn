@@ -60,6 +60,30 @@ Local Notation unord := (IeeeUpwardOperations.unord prec emax).
 Definition up_half : float :=
   IeeeOperations.const_of prec emax (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (1 / 2)).
 
+(* upward_abs_2: the bounds compared lexicographically, the greater and the lesser of the two selected, and the lesser raised to 0 (the listing of the round-up interval, upward_abs_1, on pairs of limbs). *)
+Definition upward_abs_2 (xuh xul xnh xnl : float) : float * float * float * float :=
+  let chu := lt xuh xnh in
+  let chn := lt xnh xuh in
+  let ehu := eq xuh xnh in
+  let ehn := eq xnh xuh in
+  let clu := lt xul xnl in
+  let cln := lt xnl xul in
+  let ceu := andb ehu clu in
+  let cen := andb ehn cln in
+  let cu := orb chu ceu in
+  let cn := orb chn cen in
+  let ghu := if cu then xnh else xuh in
+  let ghn := if cn then xnh else xuh in
+  let glu := if cu then xnl else xul in
+  let gln := if cn then xnl else xul in
+  let qu := lt pinf ghu in
+  let qn := lt pzero ghn in
+  let zuh := if qu then pinf else ghu in
+  let znh := if qn then pzero else ghn in
+  let zul := if qu then pzero else glu in
+  let znl := if qn then pzero else gln in
+  (zuh, zul, znh, znl).
+
 (* upward_add_2: add_r of the experimental header of 0.5.0, the form "accurate" (kairn/experimental/upward2.hpp). *)
 Definition upward_add_2 (xuh xul xnh xnl yuh yul ynh ynl : float) : float * float * float * float :=
   let su := add_ru xuh yuh in
@@ -188,6 +212,13 @@ Definition upward_bounds_2 (xuh xul xnh xnl : float) : float * float :=
   let zu := if em then ninf else xuh in
   (zl, zu).
 
+(* upward_common_2: the heads compared with +inf (the listing of the round-up interval, upward_common_1, on the heads). *)
+Definition upward_common_2 (xuh xul xnh xnl : float) : bool :=
+  let hu := lt xuh pinf in
+  let hn := lt xnh pinf in
+  let m := andb hu hn in
+  m.
+
 (* upward_empty_2: is_empty of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp). *)
 Definition upward_empty_2 (xuh xul xnh xnl : float) : bool :=
   let m := unord xuh xuh in
@@ -223,6 +254,70 @@ Definition upward_make_2 (lo hi : float) : float * float * float * float :=
   let znh := if v then mlo else ohn in
   let zul := if v then pzero else olu in
   let znl := if v then pzero else oln in
+  (zuh, zul, znh, znl).
+
+(* upward_max_2: the bounds compared lexicographically, the lower bounds through their negations, the bounds selected whole, and a test of emptiness (the listing of the round-up interval, upward_max_1, on pairs of limbs). *)
+Definition upward_max_2 (xuh xul xnh xnl yuh yul ynh ynl : float) : float * float * float * float :=
+  let shu := xuh in
+  let shn := neg xnh in
+  let slu := xul in
+  let sln := neg xnl in
+  let thu := yuh in
+  let thn := neg ynh in
+  let tlu := yul in
+  let tln := neg ynl in
+  let chu := lt shu thu in
+  let chn := lt shn thn in
+  let ehu := eq shu thu in
+  let ehn := eq shn thn in
+  let clu := lt slu tlu in
+  let cln := lt sln tln in
+  let ceu := andb ehu clu in
+  let cen := andb ehn cln in
+  let cu := orb chu ceu in
+  let cn := orb chn cen in
+  let whu := if cu then yuh else xuh in
+  let whn := if cn then ynh else xnh in
+  let wlu := if cu then yul else xul in
+  let wln := if cn then ynl else xnl in
+  let eu := unord xuh yuh in
+  let en := unord xnh ynh in
+  let zuh := if eu then cnan else whu in
+  let znh := if en then cnan else whn in
+  let zul := if eu then pzero else wlu in
+  let znl := if en then pzero else wln in
+  (zuh, zul, znh, znl).
+
+(* upward_min_2: the bounds compared lexicographically, the lower bounds through their negations, the bounds selected whole, and a test of emptiness (the listing of the round-up interval, upward_min_1, on pairs of limbs). *)
+Definition upward_min_2 (xuh xul xnh xnl yuh yul ynh ynl : float) : float * float * float * float :=
+  let shu := xuh in
+  let shn := neg xnh in
+  let slu := xul in
+  let sln := neg xnl in
+  let thu := yuh in
+  let thn := neg ynh in
+  let tlu := yul in
+  let tln := neg ynl in
+  let chu := lt shu thu in
+  let chn := lt shn thn in
+  let ehu := eq shu thu in
+  let ehn := eq shn thn in
+  let clu := lt slu tlu in
+  let cln := lt sln tln in
+  let ceu := andb ehu clu in
+  let cen := andb ehn cln in
+  let cu := orb chu ceu in
+  let cn := orb chn cen in
+  let whu := if cu then xuh else yuh in
+  let whn := if cn then xnh else ynh in
+  let wlu := if cu then xul else yul in
+  let wln := if cn then xnl else ynl in
+  let eu := unord xuh yuh in
+  let en := unord xnh ynh in
+  let zuh := if eu then cnan else whu in
+  let znh := if en then cnan else whn in
+  let zul := if eu then pzero else wlu in
+  let znl := if en then pzero else wln in
   (zuh, zul, znh, znl).
 
 (* upward_mul_special_2: upward_mul_1 on the first limbs, padded with second limbs +0 (the slow path mul_special of the experimental header of 0.5.0, kairn/experimental/upward2.hpp, replaced). *)
@@ -611,6 +706,64 @@ Definition upward_radius_2 (xuh xul xnh xnl : float) : float :=
   let '(wuh, wul, wnh, wnl) := upward_add_2 xuh xul xnh xnl xnh xnl xuh xul in
   let r := mul_ru wuh up_half in
   r.
+
+(* upward_rel_less_2: the bounds compared lexicographically, lane by lane, and tests of emptiness (the listing of the round-up interval, upward_rel_less_1, on pairs of limbs). *)
+Definition upward_rel_less_2 (xuh xul xnh xnl yuh yul ynh ynl : float) : bool :=
+  let shu := xuh in
+  let shn := neg xnh in
+  let slu := xul in
+  let sln := neg xnl in
+  let thu := yuh in
+  let thn := neg ynh in
+  let tlu := yul in
+  let tln := neg ynl in
+  let lhu := lt shu thu in
+  let lhn := lt shn thn in
+  let ehu := eq shu thu in
+  let ehn := eq shn thn in
+  let llu := le slu tlu in
+  let lln := le sln tln in
+  let elu := andb ehu llu in
+  let eln := andb ehn lln in
+  let gu := orb lhu elu in
+  let gn := orb lhn eln in
+  let bo := andb gu gn in
+  let ex := unord xuh xuh in
+  let ey := unord yuh yuh in
+  let ee := andb ex ey in
+  let m := orb bo ee in
+  m.
+
+(* upward_rel_strict_less_2: the bounds compared lexicographically, lane by lane, tests of the infinite bounds and of emptiness (the listing of the round-up interval, upward_rel_strict_less_1, on pairs of limbs). *)
+Definition upward_rel_strict_less_2 (xuh xul xnh xnl yuh yul ynh ynl : float) : bool :=
+  let shu := xuh in
+  let shn := neg xnh in
+  let slu := xul in
+  let sln := neg xnl in
+  let thu := yuh in
+  let thn := neg ynh in
+  let tlu := yul in
+  let tln := neg ynl in
+  let lhu := lt shu thu in
+  let lhn := lt shn thn in
+  let ehu := eq shu thu in
+  let ehn := eq shn thn in
+  let llu := lt slu tlu in
+  let lln := lt sln tln in
+  let elu := andb ehu llu in
+  let eln := andb ehn lln in
+  let ru := orb lhu elu in
+  let rn := orb lhn eln in
+  let ju := eq yuh pinf in
+  let jn := eq xnh pinf in
+  let gu := orb ru ju in
+  let gn := orb rn jn in
+  let bo := andb gu gn in
+  let ex := unord xuh xuh in
+  let ey := unord yuh yuh in
+  let ee := andb ex ey in
+  let m := orb bo ee in
+  m.
 
 (* upward_sqr_2: sqr_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp). *)
 Definition upward_sqr_2 (xuh xul xnh xnl : float) : float * float * float * float :=

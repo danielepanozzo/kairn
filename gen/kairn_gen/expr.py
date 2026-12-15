@@ -8,16 +8,21 @@ A small explicit parser, so that no claim text is ever evaluated as Python:
     unary := '-' unary | power
     power := atom ('^' ['-'] INTEGER)?
     atom  := INTEGER | 'abs' '(' expr ')' | 'up' '(' expr ')' | ('unit' | 'tiny') '(' NAME ')'
+           | INTEGERS '(' expr ')' | EXTREMES '(' expr ',' expr ')'
            | NAME '[' INTEGER ']' | NAME | '(' expr ')'
 
 The result is a tree of tuples: ('int', n), ('name', s), ('limb', s, i) for limb i of the input
 group s (0 the leading limb), ('neg', a), ('abs', a), ('pow', a, n) with an integer n, ('call', f,
 K) for unit(K) and tiny(K), ('up', a) for a constant up(EXPR) named inside an expression of a
-claim (the constants rel and abs of outward, Milestone 2), and (op, a, b) for op in add, sub, mul,
-div. Where each kind of tree may appear is the rules' business: only constants up(EXPR) and the
-constants of a claim have powers and calls, only the latter up( ), and only the conditions of
-exact_when name a limb.
+claim (the constants rel and abs of outward, Milestone 2), (f, a) for f in INTEGERS, the roundings
+to an integer (floor, ceil, trunc, round_even: to nearest, ties to even, round_away: to nearest,
+ties away from zero), (f, a, b) for f in EXTREMES (min, max), and (op, a, b) for op in add, sub,
+mul, div. Where each kind of tree may appear is the rules' business: only constants up(EXPR) and
+the constants of a claim have powers and calls, only the latter up( ), only the conditions of
+exact_when name a limb, and only the value of a kernel of the exact operations rounds to an
+integer or takes a minimum or a maximum.
 """
+import math
 import re
 from fractions import Fraction
 
@@ -27,6 +32,11 @@ _TOKEN = re.compile(r'\s*(?:([0-9]+)|([A-Za-z][A-Za-z0-9_]*)|(\S))')
 
 # The functions of a constant up(EXPR): unit(K) = c u^k and tiny(K) = t eta of K's error claim.
 CALLS = ('unit', 'tiny')
+
+# The functions of a value of the exact operations: the roundings to an integer, of one argument,
+# and the minimum and the maximum, of two.
+INTEGERS = ('floor', 'ceil', 'trunc', 'round_even', 'round_away')
+EXTREMES = ('min', 'max')
 
 
 class ExprError(Exception):
@@ -41,7 +51,7 @@ def parse(text):
         elif m.group(2):
             tokens.append(('name', m.group(2)))
         elif m.group(3):
-            if m.group(3) not in '+-*/()^[]':
+            if m.group(3) not in '+-*/()^[],':
                 raise ExprError(f'unexpected character {m.group(3)!r} in {text!r}')
             tokens.append(('op', m.group(3)))
     pos = 0
@@ -99,12 +109,17 @@ def parse(text):
                 raise ExprError(f'{val}( ) takes the name of a kernel, in {text!r}')
             pos += 4
             return ('call', val, tokens[pos - 2][1])
-        if val in ('abs', 'up') and kind == 'name' and pos + 1 < len(tokens) and tokens[pos + 1] == ('op', '('):
+        if (val in ('abs', 'up') + INTEGERS + EXTREMES and kind == 'name' and pos + 1 < len(tokens)
+                and tokens[pos + 1] == ('op', '(')):
             pos += 2
             a = expr()
+            if val in EXTREMES:
+                if not take(','):
+                    raise ExprError(f'{val}( ) takes two arguments, in {text!r}')
+                b = expr()
             if not take(')'):
                 raise ExprError(f'missing ")" in {text!r}')
-            return (val, a)
+            return (val, a, b) if val in EXTREMES else (val, a)
         if kind == 'name' and pos + 1 < len(tokens) and tokens[pos + 1] == ('op', '['):
             if pos + 3 >= len(tokens) or tokens[pos + 2][0] != 'int' or tokens[pos + 3] != ('op', ']'):
                 raise ExprError(f'{val}[ ] takes the index of a limb, in {text!r}')
@@ -133,6 +148,11 @@ def names(tree):
     if tree[0] in ('int', 'call'):
         return set()
     return set().union(*(names(t) for t in tree[1:] if isinstance(t, tuple)))
+
+
+def uses_any(tree, kinds):
+    """Whether a tree has a node of one of the kinds."""
+    return tree[0] in kinds or any(uses_any(t, kinds) for t in tree[1:] if isinstance(t, tuple))
 
 
 def limbs(tree):
@@ -183,6 +203,11 @@ def evaluate(tree, env, up=None):
         if key not in env:
             raise ExprError(f'unknown {key}')
         return env[key]
+    if kind in INTEGERS:
+        return Fraction(rounding(kind, evaluate(tree[1], env, up)))
+    if kind in EXTREMES:
+        a, b = evaluate(tree[1], env, up), evaluate(tree[2], env, up)
+        return min(a, b) if kind == 'min' else max(a, b)
     if kind == 'pow':
         base = evaluate(tree[1], env, up)
         if base == 0 and tree[2] < 0:
@@ -198,3 +223,20 @@ def evaluate(tree, env, up=None):
     if b == 0:
         raise ExprError('division by zero')
     return a / b
+
+
+def rounding(kind, v):
+    """The integer that the rounding `kind` of INTEGERS makes of the rational v."""
+    if kind == 'floor':
+        return math.floor(v)
+    if kind == 'ceil':
+        return math.ceil(v)
+    if kind == 'trunc':
+        return math.trunc(v)
+    f = math.floor(v)
+    d = v - f                       # in [0, 1)
+    if d != Fraction(1, 2):
+        return f + 1 if d > Fraction(1, 2) else f
+    if kind == 'round_even':
+        return f if f % 2 == 0 else f + 1
+    return f + 1 if v > 0 else f    # round_away: the halfway case away from zero

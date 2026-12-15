@@ -1,0 +1,28 @@
+# The relation strictPrecedes of IEEE 1788 of two intervals with one-limb bounds: every member of
+# X is below every member of Y; true when an operand is empty. xu < yl, or an operand empty.
+# Exact. For every precision.
+kernel:        interval_rel_strict_precedes_1
+input:         stored xl
+input:         stored xu
+input:         stored yl
+input:         stored yu
+output:        mask m
+requires:      interval xl xu
+requires:      interval yl yu
+ensures:       certain m strict_precedes x y x=xl,xu y=yl,yu exact
+min_precision: 1
+source:        the bounds compared, and tests of emptiness (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Relations.v interval_rel_strict_precedes_1_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+unused:        yu the lower bound of Y and the tests of emptiness decide
+
+a  = lt(xu, yl)
+ex = eq(xl, const inf)
+ey = eq(yl, const inf)
+e  = or(ex, ey)
+m  = or(e, a)

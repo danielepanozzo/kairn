@@ -364,6 +364,11 @@
    "scalar_call": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]},
    "packed": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]}
   },
+  "ceil_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "conv_radius": {
    "scalar": {"double": [8, 8, 0, 0, 0, 0], "float": [8, 8, 0, 0, 0, 0]},
    "scalar_call": {"double": [8, 8, 0, 0, 0, 0], "float": [8, 8, 0, 0, 0, 0]},
@@ -384,7 +389,32 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
+  "floor_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_abs_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "interval_add_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_cancel_minus_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_ceil_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_common_1": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
@@ -409,6 +439,11 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
+  "interval_floor_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "interval_intersection_1": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
@@ -424,7 +459,27 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
+  "interval_magnitude_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "interval_make_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_max_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_mignitude_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_min_1": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
@@ -474,10 +529,70 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
+  "interval_rel_less_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_rel_precedes_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_rel_strict_less_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_rel_strict_precedes_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "round_away_1": {
+   "scalar": {"double": [1, 1, 0, 0, 1, 0], "float": [1, 1, 0, 0, 1, 0]},
+   "scalar_call": {"double": [1, 1, 0, 0, 1, 0], "float": [1, 1, 0, 0, 1, 0]},
+   "packed": {"double": [1, 1, 0, 0, 0, 0], "float": [1, 1, 0, 0, 0, 0]}
+  },
+  "interval_round_away_1": {
+   "scalar": {"double": [2, 2, 0, 0, 2, 0], "float": [2, 2, 0, 0, 2, 0]},
+   "scalar_call": {"double": [2, 2, 0, 0, 2, 0], "float": [2, 2, 0, 0, 2, 0]},
+   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  },
+  "round_even_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_round_even_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_singleton_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "interval_split_1": {
    "scalar": {"double": [2, 2, 0, 0, 2, 0], "float": [2, 2, 0, 0, 2, 0]},
    "scalar_call": {"double": [2, 2, 0, 0, 2, 0], "float": [2, 2, 0, 0, 2, 0]},
    "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  },
+  "mul_down_1": {
+   "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "scalar_call": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  },
+  "mul_up_1": {
+   "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "scalar_call": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  },
+  "interval_sqr_1": {
+   "scalar": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]},
+   "scalar_call": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]},
+   "packed": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]}
   },
   "interval_sub_1": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
@@ -485,6 +600,21 @@
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
   "interval_subset_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "trunc_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_trunc_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_width_1": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
@@ -499,10 +629,15 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
-  "mul_down_1": {
-   "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
-   "scalar_call": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
-   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  "max_1_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "min_1_1": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
   "mul_down_entry": {
    "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
@@ -513,11 +648,6 @@
    "scalar": {"double": [1, 1, 0, 0, 1, 0], "float": [1, 1, 0, 0, 1, 0]},
    "scalar_call": {"double": [1, 1, 0, 0, 1, 0], "float": [1, 1, 0, 0, 1, 0]},
    "packed": {"double": [1, 1, 0, 0, 0, 0], "float": [1, 1, 0, 0, 0, 0]}
-  },
-  "mul_up_1": {
-   "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
-   "scalar_call": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
-   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
   },
   "mul_up_entry": {
    "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
@@ -595,6 +725,11 @@
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
   "sub_up_entry": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "sum_abs_entry_step_1": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
@@ -964,12 +1099,27 @@
    "scalar_call": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]},
    "packed": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]}
   },
+  "ceil_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "dot_entry_step_2": {
    "scalar": {"double": [5, 5, 0, 0, 0, 0], "float": [5, 5, 0, 0, 0, 0]},
    "scalar_call": {"double": [5, 5, 0, 0, 0, 0], "float": [5, 5, 0, 0, 0, 0]},
    "packed": {"double": [5, 5, 0, 0, 0, 0], "float": [5, 5, 0, 0, 0, 0]}
   },
+  "floor_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "fold_finish_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_abs_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
@@ -978,6 +1128,16 @@
    "scalar": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]},
    "scalar_call": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]},
    "packed": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]}
+  },
+  "interval_ceil_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_common_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
   "interval_contains_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
@@ -999,6 +1159,11 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
+  "interval_floor_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "interval_less_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
@@ -1009,12 +1174,32 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
+  "interval_magnitude_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "interval_make_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
   "interval_make_2_entry": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_max_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_mignitude_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_min_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
@@ -1069,10 +1254,60 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
+  "interval_rel_less_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_rel_precedes_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_rel_strict_less_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_rel_strict_precedes_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "round_away_2": {
+   "scalar": {"double": [2, 2, 0, 0, 2, 0], "float": [2, 2, 0, 0, 2, 0]},
+   "scalar_call": {"double": [2, 2, 0, 0, 2, 0], "float": [2, 2, 0, 0, 2, 0]},
+   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  },
+  "interval_round_away_2": {
+   "scalar": {"double": [4, 4, 0, 0, 4, 0], "float": [4, 4, 0, 0, 4, 0]},
+   "scalar_call": {"double": [4, 4, 0, 0, 4, 0], "float": [4, 4, 0, 0, 4, 0]},
+   "packed": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]}
+  },
+  "round_even_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_round_even_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_singleton_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
   "interval_split_2": {
    "scalar": {"double": [4, 4, 0, 0, 4, 0], "float": [4, 4, 0, 0, 4, 0]},
    "scalar_call": {"double": [4, 4, 0, 0, 4, 0], "float": [4, 4, 0, 0, 4, 0]},
    "packed": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]}
+  },
+  "interval_sqr_2": {
+   "scalar": {"double": [16, 14, 0, 0, 0, 0], "float": [16, 14, 0, 0, 0, 0]},
+   "scalar_call": {"double": [16, 14, 0, 0, 0, 0], "float": [16, 14, 0, 0, 0, 0]},
+   "packed": {"double": [16, 14, 0, 0, 0, 0], "float": [16, 14, 0, 0, 0, 0]}
   },
   "sub_down_2_2": {
    "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
@@ -1094,6 +1329,21 @@
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
+  "trunc_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_trunc_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "interval_width_2": {
+   "scalar": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "scalar_call": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]},
+   "packed": {"double": [2, 2, 0, 0, 0, 0], "float": [2, 2, 0, 0, 0, 0]}
+  },
   "interval_zero_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
@@ -1105,6 +1355,16 @@
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
   },
   "make_2_limbs": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "max_2_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "min_2_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
@@ -1149,6 +1409,16 @@
    "scalar_call": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]},
    "packed": {"double": [3, 3, 0, 0, 0, 0], "float": [3, 3, 0, 0, 0, 0]}
   },
+  "sqr_2": {
+   "scalar": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]},
+   "scalar_call": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]},
+   "packed": {"double": [4, 4, 0, 0, 0, 0], "float": [4, 4, 0, 0, 0, 0]}
+  },
+  "sqr_2_full": {
+   "scalar": {"double": [5, 4, 1, 1, 0, 0], "float": [5, 4, 1, 1, 0, 0]},
+   "scalar_call": {"double": [5, 5, 1, 1, 0, 0], "float": [5, 5, 1, 1, 0, 0]},
+   "packed": {"double": [5, 4, 1, 1, 0, 0], "float": [5, 4, 1, 1, 0, 0]}
+  },
   "sub_1_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
@@ -1180,6 +1450,11 @@
    "packed": {"double": [0, 0, 1, 1, 0, 0], "float": [0, 0, 1, 1, 0, 0]}
   },
   "sub_entry_step_2": {
+   "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
+   "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
+  },
+  "sum_abs_entry_step_2": {
    "scalar": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "scalar_call": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]},
    "packed": {"double": [0, 0, 0, 0, 0, 0], "float": [0, 0, 0, 0, 0, 0]}
@@ -1456,6 +1731,16 @@
    "lanes": {"double": [["step", 2, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["step", 2, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]},
    "packed": {"double": [["packed step", 1, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["packed step", 1, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]}
   },
+  "sum_abs_1_entry": {
+   "seq": {"double": [["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]},
+   "lanes": {"double": [["step", 2, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["step", 2, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]},
+   "packed": {"double": [["packed step", 1, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["packed step", 1, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]}
+  },
+  "sum_abs_2_entry": {
+   "seq": {"double": [["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]},
+   "lanes": {"double": [["step", 2, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["step", 2, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]},
+   "packed": {"double": [["packed step", 1, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["packed step", 1, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]}
+  },
   "sum_fast_2": {
    "seq": {"double": [["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["step", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]},
    "lanes": {"double": [["step", 2, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]], "float": [["step", 2, 0, 0, 0, 0, 0, 0], ["combine", 1, 0, 0, 0, 0, 0, 0], ["finish", 1, 0, 0, 0, 0, 0, 0]]},
@@ -1471,6 +1756,11 @@
  "upward_counts": ["mul", "max", "fmax"],
  "upward_parts": ["part", "least", "mul", "max", "fmax"],
  "upward": {
+  "upward_abs_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
   "upward_add_1": {
    "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
    "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
@@ -1484,6 +1774,16 @@
    "numbers": {"double": [0, null, 0], "float": [0, null, 0]},
    "avx2": {"double": [["packed", 1, 0, 0, 0], ["tail", 1, 0, 0, 0]], "float": [["packed", 1, 0, 0, 0], ["tail", 1, 0, 0, 0]]},
    "neon_arrays": {"double": [["packed", 1, 0, 0, 0], ["tail", 1, 0, 0, 0]], "float": [["packed", 1, 0, 0, 0], ["tail", 1, 0, 0, 0]]}
+  },
+  "upward_ceil_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_common_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
   },
   "upward_contains_1": {
    "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
@@ -1501,6 +1801,11 @@
    "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
   },
   "upward_equal_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_floor_1": {
    "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
    "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
    "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
@@ -1530,9 +1835,29 @@
    "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
    "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
   },
+  "upward_magnitude_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 1, 0], "float": [0, 1, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
   "upward_make_1": {
    "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
    "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_max_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 1], "float": [0, 0, 1]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_mignitude_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_min_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 1], "float": [0, 0, 1]},
    "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
   },
   "upward_mul_1": {
@@ -1581,6 +1906,46 @@
    "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
    "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
   },
+  "upward_rel_less_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_rel_precedes_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_rel_strict_less_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_rel_strict_precedes_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_round_away_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_round_even_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_singleton_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_sqr_1": {
+   "sse2": {"double": [1, 0, 0], "float": [1, 0, 0]},
+   "neon": {"double": [1, 0, 0], "float": [1, 0, 0]},
+   "numbers": {"double": [2, null, 0], "float": [2, null, 0]}
+  },
   "upward_sub_1": {
    "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
    "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
@@ -1594,6 +1959,16 @@
    "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
   },
   "upward_to_interval_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_trunc_1": {
+   "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
+   "numbers": {"double": [0, null, 0], "float": [0, null, 0]}
+  },
+  "upward_width_1": {
    "sse2": {"double": [0, 0, 0], "float": [0, 0, 0]},
    "neon": {"double": [0, 0, 0], "float": [0, 0, 0]},
    "numbers": {"double": [0, null, 0], "float": [0, null, 0]}

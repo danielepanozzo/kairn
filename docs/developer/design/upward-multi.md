@@ -519,8 +519,13 @@ call.
 | `certainly_positive()`, `certainly_negative()`, `contains_zero()` | `upward_positive_2`, `upward_negative_2`, `upward_zero_2` | sign tests of the heads |
 | arrays `add`, `sub` | `upward_add_2`, `upward_sub_2` | the packed printers on the same listings |
 | arrays `mul` | `upward_mul_sel2_2` | the form `sel2` (two candidates per bound, operands by masks) with a fix-up to the element-wise product |
+| `abs(x)` | `upward_abs_2` | stage S1 ([below](#the-exact-operations-of-stage-s1)): the bounds compared lexicographically, $(\max(U, N), \min(U, N, 0))$ selected whole |
+| `(min)(x, y)`, `(max)(x, y)` | `upward_min_2`, `upward_max_2` | stage S1: each side's bounds compared lexicographically, the lower bounds negated, and selected whole; the empty set after a test |
+| `ieee1788::less`, `ieee1788::strictLess` | `upward_rel_less_2`, `upward_rel_strict_less_2` | stage S1: the same comparisons, as masks |
+| `is_common()` | `upward_common_2` | stage S1: both heads below $+\infty$ |
 
-That is 21 kernels, every one a listing; none has to wait. `upward_to_interval_2` is the one kernel
+That is 21 kernels, every one a listing; none has to wait; stage S1 added the six of its exact
+operations (27 in all). `upward_to_interval_2` is the one kernel
 that rounds to nearest: the conversion runs outside a scope, and its proof is the existing
 Fast2Sum of the default library (`EFT.v`, `IeeeEFT.v`), exact when $|h| \ge |l|$, which an
 upper-normalized pair has. It is not a kernel of the default family: it is named `upward_*_2` and
@@ -683,6 +688,123 @@ proof must establish where the header only argues it. The form `sloppy` of the s
 $3.8 \cdot 10^{15}\,u^4$ in the checks, and the measured gain is 6 to 24% of the sum's time. The
 forms of `upward4_forms.hpp` (`tested`, `cascade4`, `warm`, `inexact`, `sel2`, `sel4`, `table`,
 `sqr_sel`) stay experiment files.
+
+### The exact operations of stage S1
+
+Stage S1 gives the round-up intervals of two and four limbs the operations of IEEE 1788 that
+select or compare bounds of the same side (the owner's decision of 2026-12-14: the list of
+operations on every Kairn type): `abs`, `(min)`, `(max)`, `ieee1788::less`,
+`ieee1788::strictLess` and `is_common()`. Each is one kernel per number of limbs,
+`upward_abs_2` to `upward_common_2` (listings in `gen/kernels/`) and `upward_abs_4` to
+`upward_common_4` (written by `gen/kairn_gen/upward_k.py` from functions of $k$), each exact and
+proved in the IEEE model on all values, every precision (`IeeeUpward2Order.v`,
+`IeeeUpward4Order.v`). What they rest on, and the choices of the work:
+
+1. **A comparison of two bounds is lexicographic.** Two canonical bounds of the same side compare as
+   the lexicographic order of their limbs, each limb compared by an IEEE comparison: for two upper
+   pairs this is `upper_normalized_order` (`Upward2RealOrder.v`), for upper expansions of $k$
+   limbs `lexlt_iff` (`UpwardKRealInvariant.v`); the bound $(+\infty, 0, \dots)$ is above every
+   finite one (its head is above every finite head) and equal to itself (its later limbs are
+   zeros); zeros of both signs compare equal. Lexicographic comparisons are exact, so none of the
+   kernels reads `min_nl`, `max_nl`, `le0`, `lt0` or `same`, and their statements assume no
+   property of those functions.
+2. **A lower bound through its negation.** Rule P2 (an operand of a pair line is one register)
+   forbids comparing lane 0 of `x` with lane 1 of `y` in one line, so the listings compare the
+   registers $(u_i, -n_i)$ of the two operands, as `upward_min_1` does at one limb: the negations
+   $(-n_0, -n_1, \dots)$ compare lexicographically as the values $-n = a$ do, an IEEE comparison of
+   two negations being the reversed comparison, exactly (the NaN of a negation, `nan_opp`, is a
+   variable of the statements, and a NaN reaches comparisons only, which are false).
+3. **A bound is selected whole.** `(min)` and `(max)` select each bound with one mask for all its
+   limbs, from one operand, so the result's bounds are bounds of the operands, canonical as they
+   are; `abs` selects $\max(U, N)$ for lane 0 and $\min(U, N)$ for lane 1, raised to
+   $(0, 0, \dots)$ when its head is above 0 (a head compares with 0 as its value does,
+   `upward_bound_sign`), so the result is $[\mathrm{mig}, \mathrm{mag}]$. An empty operand: the
+   heads are NaNs, every comparison false, and `abs` passes the NaN heads on; `(min)` and `(max)`
+   select the empty set after a test (`unord`), with later limbs $+0$.
+4. **The masks.** `less`: $a \le c$ and $b \le d$, the two lexicographic comparisons of a pair line;
+   `strictLess`: $(a < c$ or $a = -\infty)$ and $(b < d$ or $d = +\infty)$, an infinite bound told
+   by its head; both true for two empty sets and false for one, as IEEE 1788 and the one-limb
+   kernels say. `is_common()`: both heads below $+\infty$, false for the empty set (NaN heads).
+
+The other exact operations of the one-limb type of stage S1 are left out at two and four limbs, with
+their evidence in [What stage S1 leaves out](#what-stage-s1-leaves-out).
+
+### What stage S1 leaves out
+
+Of the one-limb type's exact operations of stage S1, the intervals of two and four limbs do not have
+`precedes`, `strictPrecedes`, `is_singleton()`, `magnitude()`, `mignitude()` and the five integer
+roundings; each is a function whose body fails to compile with a message that says so
+(`api.upward2.reject.no_is_singleton` and the others). The assessment made with the one-limb operations, checked here, holds for
+the first three and needs a correction for the rest. The evidence, labelled as on the rest of this
+page:
+
+1. **`precedes`, `strictPrecedes`: the exact sign of a sum of limbs of two sides.** `precedes(X, Y)`
+   is $b \le c$, the upper bound of $X$ against the lower bound of $Y$, and the state holds $c$ as
+   the upper pair $N_Y$ of $-c$. A negated upper pair $(-n_h, -n_l)$ has a second limb at least zero,
+   so it is not upper-normalized, and the lexicographic order of $(u_h, u_l)$ against
+   $(-n_h, -n_l)$ is not the order of the values: $U = (1 + 2^{-52}, -255 \cdot 2^{-60})$ and $N =
+   (-1, -2^{-60})$ both stand for $1 + 2^{-60}$, and the heads differ (*argued*; and *measured*: a
+   scratch probe of stage S1, exhaustive over the upper pairs of a 3-bit format with heads of
+   magnitude in $[\tfrac14, 4]$, finds the lexicographic answer wrong on 1168 of 1982464 pairs of
+   bounds, and on 12224 of 24760576 at 4 bits). What decides is the sign of $b - c = (u_h + n_h) + (u_l + n_l)$, a sum of four limbs.
+   *At two limbs it has a short exact algorithm* (a choice of the work, not built):
+   $d = \mathrm{RU}(u_h + n_h)$, then $s = \mathrm{RU}(\mathrm{RU}(d + m) + M)$ with $m$ and $M$ the
+   smaller and the larger of the two second limbs; `precedes` is $s \le 0$ and `strictPrecedes`
+   $s < 0$ (with the cases of the empty set and of infinite heads). Every operation rounds up, so
+   $s \ge b - c$ always; where $b - c \le 0$ with $u_h > -n_h$, the heads are adjacent numbers
+   ($b > \mathrm{pred}(u_h)$ and $c < \mathrm{succ}(-n_h)$), so $d = u_h + n_h$ is exact (the gap
+   between them), both second limbs are in $(-d, 0]$, $m \le -d/2$, so $d + m$ is exact (Sterbenz's
+   lemma), and the last sum of two numbers has the sign of its exact value. The same probe checks
+   both answers against exact rationals on every pair of those bounds, finite ones: no difference
+   at 3 bits (1982464 pairs) or at 4 bits (24760576 pairs). It needs a new kernel per relation and a new proof (Sterbenz's lemma
+   in the IEEE model, the gaps around an upper pair's head): about two to four days at two limbs.
+   *At four limbs no such algorithm is known here:* $b - c$ is a sum of eight limbs, the published
+   ways to the exact sign of a sum (Shewchuk's expansion arithmetic and adaptive predicates) rest on
+   the error of a sum being a number, which rounding to nearest gives and rounding upward does not
+   ($\mathrm{RU}(1 + 2^{-2p}) = 1 + 2^{1-p}$, whose error $2^{-2p} - 2^{1-p}$ needs $p + 1$ bits); a
+   kernel would run under rounding to nearest, with statements in that model, which the family does
+   not have, or need a cascade of Sterbenz steps that is not worked out. An estimate: one to two
+   weeks, and the generic $k$ after it.
+2. **`is_singleton()`: the same sign.** $a = b$ is $(u_h + n_h) + (u_l + n_l) = 0$ for the state's
+   own two pairs. At two limbs it is `precedes(X, X)` for a nonempty $X$ ($b \le a$ with $a \le b$),
+   the algorithm above with $y = x$, and as cheap; at four limbs, as `precedes`. A chain of sums
+   rounded up is sound ($s \le 0$ proves $a = b$) but not complete at four limbs: the later limbs'
+   sums need not be exact, and an overshoot answers false for a singleton.
+3. **`magnitude()`, `mignitude()`: a result type, not a comparison.** That assessment groups the
+   mignitude with the relations, which it is not: $\mathrm{mag}\,X$ and $\mathrm{mig}\,X$ are exactly
+   the bounds of `abs(X)`, which the proved `upward_abs_2` and `upward_abs_4` compute (a lexicographic
+   maximum of $U$ and $N$, and the smaller raised to zero). What is missing is the type of the
+   number they return. The one-limb type returns the bound, a `T`, exactly; at two limbs the bound is
+   an upper pair, which `T` holds only rounded, and which is not a canonical `Expansion<T, 2>` (that
+   is normalized to nearest; the conversion is a renormalization under rounding to nearest, exact by
+   Fast2Sum, and a statement in that model). Three ways, for the owner to choose: `T` rounded
+   outward, `abs(X).upper()` for the magnitude ($\mathrm{RU}(\mathrm{mag}\,X)$) and
+   `abs(X).lower()` for the mignitude ($\mathrm{RD}(\mathrm{mig}\,X)$), two proved kernels and no
+   new proof, but a meaning that differs from one limb's; `Expansion<T, 2>` (`<T, 4>` is experimental
+   and unverified, the owner's decision of 2026-12-14), exact, with the conversion's new statement;
+   or none, `abs(X)` being the exact answer as an interval.
+4. **The integer roundings: an algorithm on an upper pair, not a comparison.** That assessment
+   says they compare a bound with a negated bound; they do not: $\lfloor a\rfloor = -\lceil N
+   \rceil$, so each bound is the rounding of its own upper pair. For an upper pair $(h, l)$ whose head
+   is not an integer, $\lfloor h + l\rfloor = \lfloor h\rfloor$ and $\lceil h + l\rceil = \lceil
+   h\rceil$ (no number lies strictly between $\mathrm{pred}(h)$ and $h$, and integers of magnitude
+   up to $2^p$ are numbers); where it is an integer, the result is $h$ plus the rounding of $l$,
+   renormalized where that rounding reaches the gap below $h$. So each rounding is a new listing on
+   pairs with its cases (`round` and `roundeven` have the ties), and a new statement of
+   `encloses_interval` with a set the claims of several limbs cannot write yet (`floor(x)`), and new
+   proofs: about two to three days for the five at two limbs, a week at four limbs (the case of an
+   integer head propagates limb by limb).
+5. **The generic $k$.** The kernels of `kairn/upward_k.hpp` are printed from one description for every
+   $k$, `gen/kairn_gen/upward_generic.desc`, whose entry points return states; the six exact
+   operations of stage S1 would need entry points that return masks, recursive lexicographic
+   comparisons over lists in that description, statements of a new form in
+   `proofs/gen/UpwardKStatements.v` (a mask, not `in_upward_k`), and proofs over lists for every $k$:
+   none of it comes for free, which is the condition the owner set for any number of limbs. Not
+   done; an estimate of three to five days. `sqr`, `width` and `radius` are not missing there: the
+   generic type has them (`upward_sqr_k`, and the width and the radius from `upward_sub_k`).
+
+These are choices of the work and estimates, not the owner's decisions; the report of stage S1
+carries them.
 
 ## The four-limb fallback
 

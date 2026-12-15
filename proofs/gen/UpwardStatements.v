@@ -4,7 +4,8 @@
    the claims in the shapes of docs/developer/design/upward.md, "Statements", in the vocabulary
    of IeeeUpwardVocabulary.v, IeeeIntervalVocabulary.v and IeeeVocabulary.v: for all precisions
    from the kernel's minimum on and all emax with prec < emax, for every choice of the NaN each
-   operation returns and every max_nl with the property max_nl_ok (IeeeUpwardOperations.v);
+   operation returns and every max_nl with the property max_nl_ok (IeeeUpwardOperations.v),
+   and max_nl_nan_ok where a kernel's description says so (assumes:, stage S1: the magnitude);
    the sums and the products are rounded toward +infinity, and emin = 3 - emax - prec. A
    hand-written proof of statement S is a theorem whose type is exactly S. *)
 From Stdlib Require Import Reals ZArith.
@@ -12,6 +13,28 @@ From Flocq Require Import Core Binary.
 From Kairn Require Import IeeeVocabulary IeeeIntervalVocabulary IeeeUpwardOperations IeeeUpwardVocabulary.
 From Kairn.Gen Require UpwardModel.
 Open Scope R_scope.
+
+(* upward_abs_1: the lanes selected, the greater of the two and the lesser of the two and 0 (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_abs_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let '(zu, zn) := UpwardModel.upward_abs_1 prec emax xu xn in
+  upward_1 zu zn /\
+  (upward_empty_1 zu zn <-> upward_empty_1 xu xn) /\
+  (forall x : R, in_upward_1 xu xn x ->
+   in_upward_1 zu zn (Rabs x)) /\
+  (upward_nonempty_1 xu xn ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => Rabs x) (in_upward_1 xu xn)) lo ->
+   range_upper (range_1 (fun x : R => Rabs x) (in_upward_1 xu xn)) hi ->
+   xopp (xval zn) = lo /\ xval zu = hi) /\
+  (upward_bounded_1 xu xn ->
+   (upward_bounded_1 zu zn <->
+    forall z : R,
+    range_1 (fun x : R => Rabs x) (in_upward_1 xu xn) z ->
+    Rabs z <= omega prec emax)).
 
 (* upward_add_1: the sums of the lanes rounded upward (the listing of the round-up interval). IEEE-model status: proved. *)
 Definition upward_add_1_spec : Prop :=
@@ -60,6 +83,40 @@ Definition upward_add_num_1_spec : Prop :=
     range_2 (fun x t' : R => x + t') (in_upward_1 xu xn) (in_number_1 t) z ->
     Rabs z <= omega prec emax)).
 
+(* upward_ceil_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down in lane 1 where it rounded up (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_ceil_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let '(zu, zn) := UpwardModel.upward_ceil_1 prec emax nan_plus nan_opp nan_abs xu xn in
+  upward_1 zu zn /\
+  (upward_empty_1 zu zn <-> upward_empty_1 xu xn) /\
+  (forall x : R, in_upward_1 xu xn x ->
+   in_upward_1 zu zn (IZR (Zceil x))) /\
+  (upward_nonempty_1 xu xn ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (Zceil x)) (in_upward_1 xu xn)) lo ->
+   range_upper (range_1 (fun x : R => IZR (Zceil x)) (in_upward_1 xu xn)) hi ->
+   xopp (xval zn) = lo /\ xval zu = hi) /\
+  (upward_bounded_1 xu xn ->
+   (upward_bounded_1 zu zn <->
+    forall z : R,
+    range_1 (fun x : R => IZR (Zceil x)) (in_upward_1 xu xn) z ->
+    Rabs z <= omega prec emax)).
+
+(* upward_common_1: each lane compared with +inf (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_common_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let m := UpwardModel.upward_common_1 prec emax xu xn in
+  (m = true <->
+    ((exists z : R, in_upward_1 xu xn z) /\
+    (exists d : R, forall z : R, in_upward_1 xu xn z -> Rabs z <= d))).
+
 (* upward_contains_1: the lanes compared with the point and its negation, and a test that the point is finite (the listing of the round-up interval). IEEE-model status: proved. *)
 Definition upward_contains_1_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -107,6 +164,29 @@ Definition upward_equal_1_spec : Prop :=
     upward_nonempty_1 xu xn /\ upward_nonempty_1 yu yn /\
     (forall x y : R, in_upward_1 xu xn x -> in_upward_1 yu yn y -> ~ (x = y))) /\
   ~ (yes = true /\ no = true).
+
+(* upward_floor_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down in lane 0 where it rounded up (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_floor_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let '(zu, zn) := UpwardModel.upward_floor_1 prec emax nan_plus nan_opp nan_abs xu xn in
+  upward_1 zu zn /\
+  (upward_empty_1 zu zn <-> upward_empty_1 xu xn) /\
+  (forall x : R, in_upward_1 xu xn x ->
+   in_upward_1 zu zn (IZR (Zfloor x))) /\
+  (upward_nonempty_1 xu xn ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (Zfloor x)) (in_upward_1 xu xn)) lo ->
+   range_upper (range_1 (fun x : R => IZR (Zfloor x)) (in_upward_1 xu xn)) hi ->
+   xopp (xval zn) = lo /\ xval zu = hi) /\
+  (upward_bounded_1 xu xn ->
+   (upward_bounded_1 zu zn <->
+    forall z : R,
+    range_1 (fun x : R => IZR (Zfloor x)) (in_upward_1 xu xn) z ->
+    Rabs z <= omega prec emax)).
 
 (* upward_from_interval_1: the upper bound and the negated lower bound, the empty set after a test (the listing of the round-up interval). IEEE-model status: proved. *)
 Definition upward_from_interval_1_spec : Prop :=
@@ -191,6 +271,20 @@ Definition upward_less_equal_1_spec : Prop :=
     (forall x y : R, in_upward_1 xu xn x -> in_upward_1 yu yn y -> ~ (x <= y))) /\
   ~ (yes = true /\ no = true).
 
+(* upward_magnitude_1: the greater of the two lanes (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_magnitude_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (max_nl : binary_float prec emax -> binary_float prec emax -> binary_float prec emax) (max_nl_ok_ : max_nl_ok prec emax max_nl)
+         (max_nl_nan_ok_ : max_nl_nan_ok prec emax max_nl),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let m := UpwardModel.upward_magnitude_1 prec emax max_nl xu xn in
+  (upward_empty_1 xu xn -> nan m) /\
+  (upward_nonempty_1 xu xn ->
+   forall v : xreal, range_upper (range_1 (fun t : R => Rabs t) (in_upward_1 xu xn)) v ->
+   xval m = v).
+
 (* upward_make_1: constructor of an interval, the cases of interval_make_1 (the listing of the round-up interval). IEEE-model status: proved. *)
 Definition upward_make_1_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -203,6 +297,67 @@ Definition upward_make_1_spec : Prop :=
   (nan lo \/ nan hi \/ (exists s : bool, xval lo = XInf s /\ xval hi = XInf s) ->
    zu = infinity prec emax false /\ zn = infinity prec emax false) /\
   (xlt (xval hi) (xval lo) = true -> upward_empty_1 zu zn).
+
+(* upward_max_1: the bounds compared with the lower bounds' signs changed, the lanes selected, and a test of emptiness (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_max_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax) (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  forall xu xn yu yn : binary_float prec emax,
+  upward_1 xu xn ->
+  upward_1 yu yn ->
+  let '(zu, zn) := UpwardModel.upward_max_1 prec emax nan_opp nan_const xu xn yu yn in
+  upward_1 zu zn /\
+  (upward_empty_1 zu zn <-> upward_empty_1 xu xn \/ upward_empty_1 yu yn) /\
+  (forall x y : R, in_upward_1 xu xn x -> in_upward_1 yu yn y ->
+   in_upward_1 zu zn (Rmax x y)) /\
+  (upward_nonempty_1 xu xn -> upward_nonempty_1 yu yn ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmax x y) (in_upward_1 xu xn) (in_upward_1 yu yn)) lo ->
+   range_upper (range_2 (fun x y : R => Rmax x y) (in_upward_1 xu xn) (in_upward_1 yu yn)) hi ->
+   xopp (xval zn) = lo /\ xval zu = hi) /\
+  (upward_bounded_1 xu xn -> upward_bounded_1 yu yn ->
+   (upward_bounded_1 zu zn <->
+    forall z : R,
+    range_2 (fun x y : R => Rmax x y) (in_upward_1 xu xn) (in_upward_1 yu yn) z ->
+    Rabs z <= omega prec emax)).
+
+(* upward_mignitude_1: the lesser of the two lanes, its sign changed, and 0 where that is negative (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_mignitude_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let m := UpwardModel.upward_mignitude_1 prec emax nan_opp xu xn in
+  (upward_empty_1 xu xn -> nan m) /\
+  (upward_nonempty_1 xu xn ->
+   forall v : xreal, range_lower (range_1 (fun t : R => Rabs t) (in_upward_1 xu xn)) v ->
+   xval m = v).
+
+(* upward_min_1: the bounds compared with the lower bounds' signs changed, the lanes selected, and a test of emptiness (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_min_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax) (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  forall xu xn yu yn : binary_float prec emax,
+  upward_1 xu xn ->
+  upward_1 yu yn ->
+  let '(zu, zn) := UpwardModel.upward_min_1 prec emax nan_opp nan_const xu xn yu yn in
+  upward_1 zu zn /\
+  (upward_empty_1 zu zn <-> upward_empty_1 xu xn \/ upward_empty_1 yu yn) /\
+  (forall x y : R, in_upward_1 xu xn x -> in_upward_1 yu yn y ->
+   in_upward_1 zu zn (Rmin x y)) /\
+  (upward_nonempty_1 xu xn -> upward_nonempty_1 yu yn ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmin x y) (in_upward_1 xu xn) (in_upward_1 yu yn)) lo ->
+   range_upper (range_2 (fun x y : R => Rmin x y) (in_upward_1 xu xn) (in_upward_1 yu yn)) hi ->
+   xopp (xval zn) = lo /\ xval zu = hi) /\
+  (upward_bounded_1 xu xn -> upward_bounded_1 yu yn ->
+   (upward_bounded_1 zu zn <->
+    forall z : R,
+    range_2 (fun x y : R => Rmin x y) (in_upward_1 xu xn) (in_upward_1 yu yn) z ->
+    Rabs z <= omega prec emax)).
 
 (* upward_mul_1: the greatest of the products of the lanes rounded upward, the NaN candidates dropped (the listing of the round-up interval). IEEE-model status: proved. *)
 Definition upward_mul_1_spec : Prop :=
@@ -332,6 +487,134 @@ Definition upward_rel_interior_1_spec : Prop :=
     (forall z : R, in_upward_1 xu xn z ->
     exists d : R, 0 < d /\ (forall w : R, Rabs (w - z) < d -> in_upward_1 yu yn w))).
 
+(* upward_rel_less_1: the lanes compared lane by lane, and tests of emptiness (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_rel_less_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xu xn yu yn : binary_float prec emax,
+  upward_1 xu xn ->
+  upward_1 yu yn ->
+  let m := UpwardModel.upward_rel_less_1 prec emax xu xn yu yn in
+  (m = true <->
+    ((forall z : R, in_upward_1 xu xn z -> exists w : R, in_upward_1 yu yn w /\ z <= w) /\
+    (forall w : R, in_upward_1 yu yn w -> exists z : R, in_upward_1 xu xn z /\ z <= w))).
+
+(* upward_rel_precedes_1: the upper bound of the first compared with the negated lane of the second, and a test of emptiness (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_rel_precedes_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xu xn yu yn : binary_float prec emax,
+  upward_1 xu xn ->
+  upward_1 yu yn ->
+  let m := UpwardModel.upward_rel_precedes_1 prec emax nan_opp xu xn yu yn in
+  (m = true <->
+    (forall z w : R, in_upward_1 xu xn z -> in_upward_1 yu yn w -> z <= w)).
+
+(* upward_rel_strict_less_1: the lanes compared lane by lane and with +inf, and tests of emptiness (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_rel_strict_less_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xu xn yu yn : binary_float prec emax,
+  upward_1 xu xn ->
+  upward_1 yu yn ->
+  let m := UpwardModel.upward_rel_strict_less_1 prec emax xu xn yu yn in
+  (m = true <->
+    ((forall z : R, in_upward_1 xu xn z -> exists w : R, in_upward_1 yu yn w /\ z < w) /\
+    (forall w : R, in_upward_1 yu yn w -> exists z : R, in_upward_1 xu xn z /\ z < w))).
+
+(* upward_rel_strict_precedes_1: the upper bound of the first compared with the negated lane of the second, and a test of emptiness (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_rel_strict_precedes_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xu xn yu yn : binary_float prec emax,
+  upward_1 xu xn ->
+  upward_1 yu yn ->
+  let m := UpwardModel.upward_rel_strict_precedes_1 prec emax nan_opp xu xn yu yn in
+  (m = true <->
+    (forall z w : R, in_upward_1 xu xn z -> in_upward_1 yu yn w -> z < w)).
+
+(* upward_round_away_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then its distance to the lane compared with 1/2 (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_round_away_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let '(zu, zn) := UpwardModel.upward_round_away_1 prec emax nan_plus nan_opp nan_abs xu xn in
+  upward_1 zu zn /\
+  (upward_empty_1 zu zn <-> upward_empty_1 xu xn) /\
+  (forall x : R, in_upward_1 xu xn x ->
+   in_upward_1 zu zn (IZR (ZnearestA x))) /\
+  (upward_nonempty_1 xu xn ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (ZnearestA x)) (in_upward_1 xu xn)) lo ->
+   range_upper (range_1 (fun x : R => IZR (ZnearestA x)) (in_upward_1 xu xn)) hi ->
+   xopp (xval zn) = lo /\ xval zu = hi) /\
+  (upward_bounded_1 xu xn ->
+   (upward_bounded_1 zu zn <->
+    forall z : R,
+    range_1 (fun x : R => IZR (ZnearestA x)) (in_upward_1 xu xn) z ->
+    Rabs z <= omega prec emax)).
+
+(* upward_round_even_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), its distance to the lane compared with 1/2, and on a tie the even integer by adding 2^(p-1) twice (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_round_even_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let '(zu, zn) := UpwardModel.upward_round_even_1 prec emax nan_plus nan_opp nan_abs xu xn in
+  upward_1 zu zn /\
+  (upward_empty_1 zu zn <-> upward_empty_1 xu xn) /\
+  (forall x : R, in_upward_1 xu xn x ->
+   in_upward_1 zu zn (IZR (ZnearestE x))) /\
+  (upward_nonempty_1 xu xn ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (ZnearestE x)) (in_upward_1 xu xn)) lo ->
+   range_upper (range_1 (fun x : R => IZR (ZnearestE x)) (in_upward_1 xu xn)) hi ->
+   xopp (xval zn) = lo /\ xval zu = hi) /\
+  (upward_bounded_1 xu xn ->
+   (upward_bounded_1 zu zn <->
+    forall z : R,
+    range_1 (fun x : R => IZR (ZnearestE x)) (in_upward_1 xu xn) z ->
+    Rabs z <= omega prec emax)).
+
+(* upward_singleton_1: the upper bound compared with the negated lower bound (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_singleton_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let m := UpwardModel.upward_singleton_1 prec emax nan_opp xu xn in
+  (m = true <->
+    (exists z : R, forall w : R, in_upward_1 xu xn w <-> w = z)).
+
+(* upward_sqr_1: the lanes of the absolute value (upward_abs_1) times themselves with one sign changed, rounded upward (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_sqr_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_mult : nan2 prec emax) (nan_opp : nan1 prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let '(zu, zn) := UpwardModel.upward_sqr_1 prec emax nan_mult nan_opp xu xn in
+  upward_1 zu zn /\
+  (upward_empty_1 zu zn <-> upward_empty_1 xu xn) /\
+  (forall x : R, in_upward_1 xu xn x ->
+   in_upward_1 zu zn (x * x)) /\
+  (upward_nonempty_1 xu xn ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => x * x) (in_upward_1 xu xn)) lo ->
+   range_upper (range_1 (fun x : R => x * x) (in_upward_1 xu xn)) hi ->
+   xopp (xval zn) = xrd prec emax lo /\ xval zu = xru prec emax hi) /\
+  (upward_bounded_1 xu xn ->
+   (upward_bounded_1 zu zn <->
+    forall z : R,
+    range_1 (fun x : R => x * x) (in_upward_1 xu xn) z ->
+    Rabs z <= omega prec emax)).
+
 (* upward_sub_1: the sums of the lanes of x and of y swapped, rounded upward (the listing of the round-up interval). IEEE-model status: proved. *)
 Definition upward_sub_1_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -379,6 +662,42 @@ Definition upward_to_interval_1_spec : Prop :=
   (interval_empty_1 zl zu <-> upward_empty_1 xu xn) /\
   (forall z : R, in_interval_1 zl zu z <-> in_upward_1 xu xn z) /\
   (upward_nonempty_1 xu xn -> xval zl = xopp (xval xn) /\ xval zu = xval xu).
+
+(* upward_trunc_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where a lane is not negative and it rounded up (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_trunc_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let '(zu, zn) := UpwardModel.upward_trunc_1 prec emax nan_plus nan_opp nan_abs xu xn in
+  upward_1 zu zn /\
+  (upward_empty_1 zu zn <-> upward_empty_1 xu xn) /\
+  (forall x : R, in_upward_1 xu xn x ->
+   in_upward_1 zu zn (IZR (Ztrunc x))) /\
+  (upward_nonempty_1 xu xn ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => IZR (Ztrunc x)) (in_upward_1 xu xn)) lo ->
+   range_upper (range_1 (fun x : R => IZR (Ztrunc x)) (in_upward_1 xu xn)) hi ->
+   xopp (xval zn) = lo /\ xval zu = hi) /\
+  (upward_bounded_1 xu xn ->
+   (upward_bounded_1 zu zn <->
+    forall z : R,
+    range_1 (fun x : R => IZR (Ztrunc x)) (in_upward_1 xu xn) z ->
+    Rabs z <= omega prec emax)).
+
+(* upward_width_1: the two lanes added, rounded upward (the listing of the round-up interval). IEEE-model status: proved. *)
+Definition upward_width_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax),
+  forall xu xn : binary_float prec emax,
+  upward_1 xu xn ->
+  let w := UpwardModel.upward_width_1 prec emax nan_plus xu xn in
+  (upward_empty_1 xu xn -> nan w) /\
+  (upward_nonempty_1 xu xn ->
+   forall v : xreal, range_upper (range_2 (fun s t : R => t - s) (in_upward_1 xu xn) (in_upward_1 xu xn)) v ->
+   xval w = xru prec emax v).
 
 (* upward_zero_1: both lanes compared with 0 (the listing of the round-up interval). IEEE-model status: proved. *)
 Definition upward_zero_1_spec : Prop :=

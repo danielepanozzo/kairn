@@ -15,12 +15,16 @@
 /// comparisons and the relations of IEEE 1788 of the enclosure interface: interval_empty_k,
 /// interval_entire_k, interval_contains_k, interval_subset_k, interval_positive_k,
 /// interval_negative_k, interval_zero_k, interval_less_k, interval_less_equal_k, interval_equal_k,
-/// interval_rel_equal_k, interval_rel_interior_k and interval_rel_disjoint_k. Besides the
-/// accessors, the default constructor and empty() and whole(), which copy limbs, one function calls
-/// no kernel: is_finite(), a test of the bit patterns of the stored bounds written here, as the
-/// states of a ball are written in ball.hpp, and not machine-checked. Like every
-/// operation, each needs the kairn::unverified marker while gen/claims.json does not mark its
-/// kernel proved. Two kinds of function compose kernels, each documented as such: a constructor of
+/// interval_rel_equal_k, interval_rel_interior_k and interval_rel_disjoint_k; and, since stage S1,
+/// the functions of a set interval_abs_k, interval_min_k, interval_max_k, interval_floor_k,
+/// interval_ceil_k, interval_trunc_k, interval_round_even_k, interval_round_away_k, interval_sqr_k
+/// and interval_cancel_minus_1, the numbers interval_width_k, interval_magnitude_k and
+/// interval_mignitude_k, the tests interval_singleton_k and interval_common_k (is_common(), and
+/// is_finite(), the same question), and the relations interval_rel_less_k,
+/// interval_rel_strict_less_k, interval_rel_precedes_k and interval_rel_strict_precedes_k. Besides
+/// the accessors, the default constructor and empty() and whole(), which copy limbs, every function
+/// calls a kernel. Like every operation, each needs the kairn::unverified marker while
+/// gen/claims.json does not mark its kernel proved. Two kinds of function compose kernels, each documented as such: a constructor of
 /// two limbs from a T builds the two-limb number first (make_2), as Ball<T, 2>(a) does, and so do
 /// contains(t) and kairn::member of two limbs with a point t of T. make_2 gives t exactly, which
 /// is the argument for both; it is not machine-checked as one statement.
@@ -72,6 +76,25 @@ struct interval_kernels<T, 1> {
     using rel_equal = gen::bounds::interval_rel_equal_1<T>;
     using rel_interior = gen::bounds::interval_rel_interior_1<T>;
     using rel_disjoint = gen::bounds::interval_rel_disjoint_1<T>;
+    using abs = gen::bounds::interval_abs_1<T>;
+    using min = gen::bounds::interval_min_1<T>;
+    using max = gen::bounds::interval_max_1<T>;
+    using floor = gen::bounds::interval_floor_1<T>;
+    using ceil = gen::bounds::interval_ceil_1<T>;
+    using trunc = gen::bounds::interval_trunc_1<T>;
+    using round_even = gen::bounds::interval_round_even_1<T>;
+    using round_away = gen::bounds::interval_round_away_1<T>;
+    using sqr = gen::bounds::interval_sqr_1<T>;
+    using width = gen::bounds::interval_width_1<T>;
+    using magnitude = gen::bounds::interval_magnitude_1<T>;
+    using mignitude = gen::bounds::interval_mignitude_1<T>;
+    using singleton = gen::bounds::interval_singleton_1<T>;
+    using common = gen::bounds::interval_common_1<T>;
+    using rel_less = gen::bounds::interval_rel_less_1<T>;
+    using rel_strict_less = gen::bounds::interval_rel_strict_less_1<T>;
+    using rel_precedes = gen::bounds::interval_rel_precedes_1<T>;
+    using rel_strict_precedes = gen::bounds::interval_rel_strict_precedes_1<T>;
+    using cancel_minus = gen::bounds::interval_cancel_minus_1<T>;
 };
 template <class T>
 struct interval_kernels<T, 2> {
@@ -99,6 +122,24 @@ struct interval_kernels<T, 2> {
     using rel_equal = gen::bounds::interval_rel_equal_2<T>;
     using rel_interior = gen::bounds::interval_rel_interior_2<T>;
     using rel_disjoint = gen::bounds::interval_rel_disjoint_2<T>;
+    using abs = gen::bounds::interval_abs_2<T>;
+    using min = gen::bounds::interval_min_2<T>;
+    using max = gen::bounds::interval_max_2<T>;
+    using floor = gen::bounds::interval_floor_2<T>;
+    using ceil = gen::bounds::interval_ceil_2<T>;
+    using trunc = gen::bounds::interval_trunc_2<T>;
+    using round_even = gen::bounds::interval_round_even_2<T>;
+    using round_away = gen::bounds::interval_round_away_2<T>;
+    using sqr = gen::bounds::interval_sqr_2<T>;
+    using width = gen::bounds::interval_width_2<T>;
+    using magnitude = gen::bounds::interval_magnitude_2<T>;
+    using mignitude = gen::bounds::interval_mignitude_2<T>;
+    using singleton = gen::bounds::interval_singleton_2<T>;
+    using common = gen::bounds::interval_common_2<T>;
+    using rel_less = gen::bounds::interval_rel_less_2<T>;
+    using rel_strict_less = gen::bounds::interval_rel_strict_less_2<T>;
+    using rel_precedes = gen::bounds::interval_rel_precedes_2<T>;
+    using rel_strict_precedes = gen::bounds::interval_rel_strict_precedes_2<T>;
 };
 
 /// Whether the kernels that build the interval of a point of T are proved: interval_make_1, or
@@ -219,6 +260,19 @@ KAIRN_FORCEINLINE constexpr MidRad<T, 1> mid_rad(const Interval<T, 1>& x) noexce
 template <class T>
 KAIRN_FORCEINLINE MidRad<T, 2> mid_rad(const Interval<T, 2>& x) noexcept;
 
+// The numbers and the tests of one interval of stage S1, defined after the class (one kernel
+// each): the members width(), magnitude(), mignitude(), is_singleton() and is_common() call them,
+// and so do the aliases of kairn::ieee1788 for a marked operand.
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr T width(const Interval<T, K>& x) noexcept;
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Expansion<T, K> magnitude(const Interval<T, K>& x) noexcept;
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Expansion<T, K> mignitude(const Interval<T, K>& x) noexcept;
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr bool is_singleton(const Interval<T, K>& x) noexcept;
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr bool is_common(const Interval<T, K>& x) noexcept;
 }  // namespace detail
 
 /// An interval with bounds of K limbs of type T; defined for K = 1 and K = 2. A value is one of
@@ -533,12 +587,34 @@ public:
     /// set, the whole line and the half-lines [l, +inf] and [-inf, h]. The meaning of
     /// Ball::is_finite(), a set that is neither empty nor unbounded, which for a ball is "its
     /// radius is finite": a ball has no half-lines, and Ball(X) of a half-line is the whole line.
-    /// For a canonical interval it is decided by the leading limbs of the stored bounds, each tested
-    /// for finiteness on its bit pattern (the empty set (+inf, -inf) has none finite, and a finite
-    /// bound of two limbs has a finite leading limb): a test written here, as the states of a ball
-    /// are, with no kernel, so exact by the reading of the canonical forms and not machine-checked.
-    /// Does not round and checks nothing, as Ball::is_finite() (config.hpp). constexpr.
-    constexpr bool is_finite() const noexcept { return detail::finite(lo_.limb[0]) && detail::finite(hi_.limb[0]); }
+    /// The same question as is_common(), the common interval of IEEE 1788, and an alias of it: the
+    /// kernel interval_common_1 or interval_common_2, exact, proved in the IEEE model for a
+    /// canonical interval. Does not round, and is checked, as is_empty(); constexpr.
+    constexpr bool is_finite() const noexcept
+        requires detail::proof_checked<typename detail::interval_kernels<T, K>::common>
+    {
+        return is_common();
+    }
+    /// Whether this is a common interval of IEEE 1788 (isCommonInterval): nonempty and bounded,
+    /// some real number a member and every member within some bound (kernel interval_common_1 or
+    /// interval_common_2): both bounds finite, on the leading limbs. Proved, in the IEEE model, for
+    /// a canonical interval: exact; false for the empty set, the whole line and the half-lines.
+    /// is_finite() is the same function. Does not round (comparisons): not preceded by the debug
+    /// build's check of the rounding mode (config.hpp). constexpr.
+    constexpr bool is_common() const noexcept
+        requires detail::proof_checked<typename detail::interval_kernels<T, K>::common>
+    {
+        return detail::is_common(*this);
+    }
+    /// Whether the interval has exactly one member (IEEE 1788, isSingleton; kernel
+    /// interval_singleton_1 or interval_singleton_2): its bounds are equal. Proved, in the IEEE
+    /// model, for a canonical interval: exact; false for the empty set and for every unbounded
+    /// interval. Does not round (comparisons). constexpr.
+    constexpr bool is_singleton() const noexcept
+        requires detail::proof_checked<typename detail::interval_kernels<T, K>::singleton>
+    {
+        return detail::is_singleton(*this);
+    }
 
     /// Whether t, a value of T, is a member (kernel interval_contains_1 or interval_contains_2, for two
     /// limbs with t made a number of two limbs by make_2 first): lo <= t <= hi and t finite. Proved, in the IEEE model, for a canonical
@@ -637,6 +713,44 @@ public:
             gen::interval_zero_2(lo_.limb[0], lo_.limb[1], hi_.limb[0], hi_.limb[1], m);
         }
         return m;
+    }
+
+    /// The width, an upper bound of hi - lo as a number of T (IEEE 1788, wid; kernel
+    /// interval_width_1 or interval_width_2). Proved, in the IEEE model, for a canonical interval:
+    /// for one limb RU(hi - lo), the smallest number of T not below the width, +inf where it
+    /// overflows; for two limbs a number of T not below the width W, finite and at most
+    /// RU(W + A W + B) when W is at most 2^(e_max - 2), with A and B the constants of the directed
+    /// difference of two limbs (about 8 u^2 and twice the smallest normal number,
+    /// docs/reference/interval_width_2.md); +inf for an unbounded interval; a NaN for the empty set,
+    /// as wid in IEEE 1788. Rounds (a directed difference): preceded, when KAIRN_CHECKS is 1, by the
+    /// check of the environment, the rounding mode included, and of a canonical interval
+    /// (config.hpp). constexpr for one limb; for two not, its kernel having fused operations
+    /// without a variant for constant evaluation.
+    constexpr T width() const noexcept
+        requires detail::proof_checked<typename detail::interval_kernels<T, K>::width>
+    {
+        return detail::width(*this);
+    }
+    /// The magnitude, the greatest magnitude of a member, max(|lo|, |hi|) (IEEE 1788, mag; kernel
+    /// interval_magnitude_1 or interval_magnitude_2), a number of K limbs. Proved, in the IEEE
+    /// model, for a canonical interval: exact (for two limbs a canonical number); +inf for an
+    /// unbounded interval; a NaN for the empty set, as mag in IEEE 1788. Does not round
+    /// (comparisons and changes of sign): not preceded by the debug build's check of the rounding
+    /// mode (config.hpp). constexpr.
+    constexpr Expansion<T, K> magnitude() const noexcept
+        requires detail::proof_checked<typename detail::interval_kernels<T, K>::magnitude>
+    {
+        return detail::magnitude(*this);
+    }
+    /// The mignitude, the least magnitude of a member: 0 when the interval contains 0, otherwise
+    /// min(|lo|, |hi|) (IEEE 1788, mig; kernel interval_mignitude_1 or interval_mignitude_2), a
+    /// number of K limbs. Proved, in the IEEE model, for a canonical interval: exact (for two limbs a
+    /// canonical number); a NaN for the empty set, as mig in IEEE 1788; the sign of a zero result
+    /// is not specified. Does not round. constexpr.
+    constexpr Expansion<T, K> mignitude() const noexcept
+        requires detail::proof_checked<typename detail::interval_kernels<T, K>::mignitude>
+    {
+        return detail::mignitude(*this);
     }
 
     /// The midpoint (kernel interval_mid_rad_1 or interval_mid_rad_2): the sum of the halves of the
@@ -1015,6 +1129,149 @@ KAIRN_FORCEINLINE constexpr Interval<T, K> neg(const Interval<T, K>& x) noexcept
     return Interval<T, K>(kernel_result, l, h);
 }
 
+// The numbers and the tests of one interval (declared above the class).
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr T width(const Interval<T, K>& x) noexcept {
+    check_interval(x);
+    T w = T(0);
+    if constexpr (K == 1) {
+        gen::interval_width_1(x.lower().limb[0], x.upper().limb[0], w);
+    } else {
+        gen::interval_width_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0], x.upper().limb[1], w);
+    }
+    return w;
+}
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Expansion<T, K> magnitude(const Interval<T, K>& x) noexcept {
+    check_interval_exact(x);
+    Expansion<T, K> m;
+    if constexpr (K == 1) {
+        gen::interval_magnitude_1(x.lower().limb[0], x.upper().limb[0], m.limb[0]);
+    } else {
+        gen::interval_magnitude_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0], x.upper().limb[1], m.limb[0],
+                                  m.limb[1]);
+    }
+    return m;
+}
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Expansion<T, K> mignitude(const Interval<T, K>& x) noexcept {
+    check_interval_exact(x);
+    Expansion<T, K> m;
+    if constexpr (K == 1) {
+        gen::interval_mignitude_1(x.lower().limb[0], x.upper().limb[0], m.limb[0]);
+    } else {
+        gen::interval_mignitude_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0], x.upper().limb[1], m.limb[0],
+                                  m.limb[1]);
+    }
+    return m;
+}
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr bool is_singleton(const Interval<T, K>& x) noexcept {
+    check_interval_exact(x);
+    bool m = false;
+    if constexpr (K == 1) {
+        gen::interval_singleton_1(x.lower().limb[0], x.upper().limb[0], m);
+    } else {
+        gen::interval_singleton_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0], x.upper().limb[1], m);
+    }
+    return m;
+}
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr bool is_common(const Interval<T, K>& x) noexcept {
+    check_interval_exact(x);
+    bool m = false;
+    if constexpr (K == 1) {
+        gen::interval_common_1(x.lower().limb[0], x.upper().limb[0], m);
+    } else {
+        gen::interval_common_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0], x.upper().limb[1], m);
+    }
+    return m;
+}
+
+// The functions of a set of stage S1 (abs, min, max, the roundings to an integer, the cancellative
+// difference and sum) and the relations less, strictLess, precedes and strictPrecedes of IEEE 1788,
+// without their markers and constraints: one kernel each, inline in every setting. abs, min, max
+// and the relations do not round (check_interval_exact); the roundings to an integer and
+// cancel_minus round inside their kernels (check_interval). constexpr.
+#define KAIRN_DETAIL_INTERVAL_UNARY(NAME, KERNEL, CHECK)                                                     \
+    template <class T, int K>                                                                               \
+    KAIRN_FORCEINLINE constexpr Interval<T, K> NAME(const Interval<T, K>& x) noexcept {                     \
+        CHECK(x);                                                                                           \
+        Expansion<T, K> l, h;                                                                               \
+        if constexpr (K == 1) {                                                                             \
+            gen::interval_##KERNEL##_1(x.lower().limb[0], x.upper().limb[0], l.limb[0], h.limb[0]);         \
+        } else {                                                                                            \
+            gen::interval_##KERNEL##_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0],             \
+                                       x.upper().limb[1], l.limb[0], l.limb[1], h.limb[0], h.limb[1]);      \
+        }                                                                                                   \
+        return Interval<T, K>(kernel_result, l, h);                                                         \
+    }
+KAIRN_DETAIL_INTERVAL_UNARY(abs, abs, check_interval_exact)
+KAIRN_DETAIL_INTERVAL_UNARY(floor, floor, check_interval)
+KAIRN_DETAIL_INTERVAL_UNARY(ceil, ceil, check_interval)
+KAIRN_DETAIL_INTERVAL_UNARY(trunc, trunc, check_interval)
+KAIRN_DETAIL_INTERVAL_UNARY(round_even, round_even, check_interval)
+KAIRN_DETAIL_INTERVAL_UNARY(round_away, round_away, check_interval)
+#undef KAIRN_DETAIL_INTERVAL_UNARY
+#define KAIRN_DETAIL_INTERVAL_BINARY(NAME, KERNEL, CHECK)                                                    \
+    template <class T, int K>                                                                               \
+    KAIRN_FORCEINLINE constexpr auto(NAME)(const Interval<T, K>& x, const Interval<T, K>& y) noexcept        \
+        -> Interval<T, K> {                                                                                 \
+        CHECK(x);                                                                                           \
+        CHECK(y);                                                                                           \
+        Expansion<T, K> l, h;                                                                               \
+        if constexpr (K == 1) {                                                                             \
+            gen::interval_##KERNEL##_1(x.lower().limb[0], x.upper().limb[0], y.lower().limb[0],             \
+                                       y.upper().limb[0], l.limb[0], h.limb[0]);                            \
+        } else {                                                                                            \
+            gen::interval_##KERNEL##_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0],             \
+                                       x.upper().limb[1], y.lower().limb[0], y.lower().limb[1],             \
+                                       y.upper().limb[0], y.upper().limb[1], l.limb[0], l.limb[1],          \
+                                       h.limb[0], h.limb[1]);                                               \
+        }                                                                                                   \
+        return Interval<T, K>(kernel_result, l, h);                                                         \
+    }
+KAIRN_DETAIL_INTERVAL_BINARY(min, min, check_interval_exact)
+KAIRN_DETAIL_INTERVAL_BINARY(max, max, check_interval_exact)
+#undef KAIRN_DETAIL_INTERVAL_BINARY
+#define KAIRN_DETAIL_INTERVAL_RELATION(NAME, KERNEL)                                                         \
+    template <class T, int K>                                                                               \
+    KAIRN_FORCEINLINE constexpr bool NAME(const Interval<T, K>& x, const Interval<T, K>& y) noexcept {      \
+        check_interval_exact(x);                                                                            \
+        check_interval_exact(y);                                                                            \
+        bool m = false;                                                                                     \
+        if constexpr (K == 1) {                                                                             \
+            gen::interval_##KERNEL##_1(x.lower().limb[0], x.upper().limb[0], y.lower().limb[0],             \
+                                       y.upper().limb[0], m);                                               \
+        } else {                                                                                            \
+            gen::interval_##KERNEL##_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0],             \
+                                       x.upper().limb[1], y.lower().limb[0], y.lower().limb[1],             \
+                                       y.upper().limb[0], y.upper().limb[1], m);                            \
+        }                                                                                                   \
+        return m;                                                                                           \
+    }
+KAIRN_DETAIL_INTERVAL_RELATION(rel_less, rel_less)
+KAIRN_DETAIL_INTERVAL_RELATION(rel_strict_less, rel_strict_less)
+KAIRN_DETAIL_INTERVAL_RELATION(rel_precedes, rel_precedes)
+KAIRN_DETAIL_INTERVAL_RELATION(rel_strict_precedes, rel_strict_precedes)
+#undef KAIRN_DETAIL_INTERVAL_RELATION
+// The cancellative difference of one limb (kernel interval_cancel_minus_1); there is none of two
+// limbs (see kairn::cancel_minus).
+template <class T>
+KAIRN_FORCEINLINE constexpr Interval<T, 1> cancel_minus(const Interval<T, 1>& x, const Interval<T, 1>& y) noexcept {
+    check_interval(x);
+    check_interval(y);
+    Expansion<T, 1> l, h;
+    gen::interval_cancel_minus_1(x.lower().limb[0], x.upper().limb[0], y.lower().limb[0], y.upper().limb[0], l.limb[0],
+                                 h.limb[0]);
+    return Interval<T, 1>(kernel_result, l, h);
+}
+// The cancellative sum: cancelMinus(X, -Y) (IEEE 1788.1, 4.5.3), the negation exact.
+template <class T>
+KAIRN_FORCEINLINE constexpr Interval<T, 1> cancel_plus(const Interval<T, 1>& x, const Interval<T, 1>& y) noexcept {
+    return cancel_minus(x, neg(y));
+}
+
 // The operations that round, without their markers and constraints: one kernel each. Where their
 // code is depends on KAIRN_ENCLOSURE_CODE (config.hpp), as for the operations of Ball that round:
 // declared here, defined in interval_operations.hpp, which the end of this header includes unless
@@ -1037,6 +1294,10 @@ template <class T>
 KAIRN_DETAIL_ENCLOSURE Interval<T, 2> sub(const Interval<T, 2>& x, const Interval<T, 2>& y) noexcept;
 template <class T>
 KAIRN_DETAIL_ENCLOSURE Interval<T, 2> mul(const Interval<T, 2>& x, const Interval<T, 2>& y) noexcept;
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 1> sqr(const Interval<T, 1>& x) noexcept;
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 2> sqr(const Interval<T, 2>& x) noexcept;
 KAIRN_DETAIL_ENCLOSURE_END
 
 // The instances of those operations that KAIRN_ENCLOSURE_CODE_EXTERNAL leaves to
@@ -1048,7 +1309,9 @@ KAIRN_DETAIL_ENCLOSURE_END
     PREFIX template Interval<T, 1> mul<T>(const Interval<T, 1>&, const Interval<T, 1>&) noexcept;           \
     PREFIX template Interval<T, 2> add<T>(const Interval<T, 2>&, const Interval<T, 2>&) noexcept;           \
     PREFIX template Interval<T, 2> sub<T>(const Interval<T, 2>&, const Interval<T, 2>&) noexcept;           \
-    PREFIX template Interval<T, 2> mul<T>(const Interval<T, 2>&, const Interval<T, 2>&) noexcept;
+    PREFIX template Interval<T, 2> mul<T>(const Interval<T, 2>&, const Interval<T, 2>&) noexcept;           \
+    PREFIX template Interval<T, 1> sqr<T>(const Interval<T, 1>&) noexcept;                                  \
+    PREFIX template Interval<T, 2> sqr<T>(const Interval<T, 2>&) noexcept;
 
 template <class X, class Y>
 concept marked_interval_pair = (marked<X> || marked<Y>) && (interval<X> || interval<Y>);
@@ -1181,6 +1444,418 @@ template <class X, class Y>
     requires detail::marked_interval_rhs<X, Y>
 KAIRN_FORCEINLINE auto operator*=(X& x, const Y& y) noexcept -> decltype(x = detail::mul(x, detail::unmark(y))) {
     return x = detail::mul(x, detail::unmark(y));
+}
+
+// The functions of a set of stage S1 (IEEE 1788.1, Table 4.1: abs, min, max, sqr, the roundings to
+// an integer; 4.5.3: the cancellative difference and sum): each the image of the operands' members,
+// or its hull, as an interval of the same T and K. Function templates, so that no operand converts.
+// The names are those of the numbers of expansion.hpp (abs, min, max, floor, ceil, trunc, round,
+// roundeven) and of the round-up interval (sqr); kairn::ieee1788 has the standard's spellings.
+
+/// |X|, the image {|x| : x in X} (IEEE 1788, abs; kernel interval_abs_1 or interval_abs_2):
+/// [mig(X), mag(X)], 0 below when X contains 0. Proved, in the IEEE model, for a canonical X
+/// (I1 to I5): the result is canonical, empty exactly when X is, contains |x| for every member x,
+/// and its bounds are those of the image exactly (exact); bounded when X is. Does not round
+/// (comparisons and changes of sign): not preceded by the debug build's check of the rounding mode
+/// (config.hpp). constexpr.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::abs>
+KAIRN_FORCEINLINE constexpr Interval<T, K> abs(const Interval<T, K>& x) noexcept {
+    return detail::abs(x);
+}
+/// abs(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto abs(const X& x) noexcept -> decltype(detail::abs(detail::unmark(x))) {
+    return detail::abs(detail::unmark(x));
+}
+/// min(X, Y), the image {min(x, y) : x in X, y in Y} of independent operands (IEEE 1788, min;
+/// kernel interval_min_1 or interval_min_2): [min(xl, yl), min(xu, yu)]. Proved, in the IEEE model,
+/// for canonical X and Y: canonical, empty exactly when an operand is, the bounds of the image
+/// exactly. Does not round. constexpr.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::min>
+KAIRN_FORCEINLINE constexpr auto(min)(const Interval<T, K>& x, const Interval<T, K>& y) noexcept -> Interval<T, K> {
+    return (detail::min)(x, y);
+}
+/// max(X, Y), the image {max(x, y) : x in X, y in Y} (IEEE 1788, max; kernel interval_max_1 or
+/// interval_max_2): [max(xl, yl), max(xu, yu)]; the statements of min. Does not round. constexpr.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::max>
+KAIRN_FORCEINLINE constexpr auto(max)(const Interval<T, K>& x, const Interval<T, K>& y) noexcept -> Interval<T, K> {
+    return (detail::max)(x, y);
+}
+/// min(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto(min)(const X& x, const Y& y) noexcept
+    -> decltype((detail::min)(detail::unmark(x), detail::unmark(y))) {
+    return (detail::min)(detail::unmark(x), detail::unmark(y));
+}
+/// max(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto(max)(const X& x, const Y& y) noexcept
+    -> decltype((detail::max)(detail::unmark(x), detail::unmark(y))) {
+    return (detail::max)(detail::unmark(x), detail::unmark(y));
+}
+// The roundings to an integer of a set: the hull of the image, [f(xl), f(xu)], f being
+// nondecreasing; an infinite bound stays; for two limbs in a wide format only (2p < e_max: float
+// and double), the requirement of their kernels.
+/// floor(X), the hull of {floor(x) : x in X} (IEEE 1788, floor; kernel interval_floor_1 or
+/// interval_floor_2): [floor(xl), floor(xu)]. Proved, in the IEEE model, for a canonical X: the
+/// result is canonical, empty exactly when X is, contains floor(x) for every member x, and its
+/// bounds are those of the image exactly. Rounds inside (a sum with 2^(p-1)): preceded, when
+/// KAIRN_CHECKS is 1, by the check of the environment, the rounding mode included, and of a
+/// canonical interval (config.hpp). constexpr.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::floor>
+KAIRN_FORCEINLINE constexpr Interval<T, K> floor(const Interval<T, K>& x) noexcept {
+    return detail::floor(x);
+}
+/// floor(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto floor(const X& x) noexcept -> decltype(detail::floor(detail::unmark(x))) {
+    return detail::floor(detail::unmark(x));
+}
+/// ceil(X), the hull of {ceil(x) : x in X} (IEEE 1788, ceil; kernel interval_ceil_1 or
+/// interval_ceil_2): [ceil(xl), ceil(xu)]; the statements of floor(X).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::ceil>
+KAIRN_FORCEINLINE constexpr Interval<T, K> ceil(const Interval<T, K>& x) noexcept {
+    return detail::ceil(x);
+}
+/// ceil(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto ceil(const X& x) noexcept -> decltype(detail::ceil(detail::unmark(x))) {
+    return detail::ceil(detail::unmark(x));
+}
+/// trunc(X), the hull of {trunc(x) : x in X}, the rounding toward zero (IEEE 1788, trunc; kernel
+/// interval_trunc_1 or interval_trunc_2): [trunc(xl), trunc(xu)]; the statements of floor(X).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::trunc>
+KAIRN_FORCEINLINE constexpr Interval<T, K> trunc(const Interval<T, K>& x) noexcept {
+    return detail::trunc(x);
+}
+/// trunc(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto trunc(const X& x) noexcept -> decltype(detail::trunc(detail::unmark(x))) {
+    return detail::trunc(detail::unmark(x));
+}
+/// round(X), the hull of the image of the rounding to the nearest integer, ties away from zero,
+/// as std::round (IEEE 1788, roundTiesToAway; kernel interval_round_away_1 or
+/// interval_round_away_2); the statements of floor(X).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::round_away>
+KAIRN_FORCEINLINE constexpr Interval<T, K> round(const Interval<T, K>& x) noexcept {
+    return detail::round_away(x);
+}
+/// round(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto round(const X& x) noexcept -> decltype(detail::round_away(detail::unmark(x))) {
+    return detail::round_away(detail::unmark(x));
+}
+/// roundeven(X), the hull of the image of the rounding to the nearest integer, ties to even, as
+/// C23 roundeven (IEEE 1788, roundTiesToEven; kernel interval_round_even_1 or
+/// interval_round_even_2); the statements of floor(X).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::round_even>
+KAIRN_FORCEINLINE constexpr Interval<T, K> roundeven(const Interval<T, K>& x) noexcept {
+    return detail::round_even(x);
+}
+/// roundeven(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto roundeven(const X& x) noexcept -> decltype(detail::round_even(detail::unmark(x))) {
+    return detail::round_even(detail::unmark(x));
+}
+/// sqr(X), the image {x^2 : x in X} (IEEE 1788, sqr; kernel interval_sqr_1 or interval_sqr_2):
+/// [mig(X)^2, mag(X)^2], each square rounded outward as the products of X * Y are, and tighter
+/// than X * X, which for an X that contains 0 in its interior has a negative lower bound. Proved,
+/// in the IEEE model, for a canonical X: the result is canonical, empty exactly when X is, and
+/// contains x^2 for every member x. For one limb, of a nonempty X with exact range [l, h]: zl is
+/// RD(l) or the number of T below it, zu is RU(h) or the number above it, and exactly RD(l) and
+/// RU(h) when each product of two finite bounds of X is zero or at least 2^(2p-1) eta in
+/// magnitude (the condition of X * Y); for a bounded X, bounded exactly when h is at most Omega.
+/// For two limbs, of a bounded X and a bounded result, each bound within A |v| + B of the bound v
+/// of the exact range, the constants of X * Y (docs/reference/interval_sqr_2.md); [0, 0] gives
+/// [0, 0]; bounded when h is at most 2^(e_max - 2). Rounds. Not usable in constant evaluation: its
+/// kernels have fused operations, and its code is where KAIRN_ENCLOSURE_CODE puts it.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::sqr>
+KAIRN_FORCEINLINE Interval<T, K> sqr(const Interval<T, K>& x) noexcept {
+    return detail::sqr(x);
+}
+/// sqr(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE auto sqr(const X& x) noexcept -> decltype(detail::sqr(detail::unmark(x))) {
+    return detail::sqr(detail::unmark(x));
+}
+/// cancel_minus(X, Y), the cancellative difference of IEEE 1788 (cancelMinus, IEEE 1788.1 4.5.3):
+/// the inner (Hukuhara) difference, the interval Z with Y + Z = X (S. M. Markov, "On directed
+/// interval arithmetic and its applications", J. UCS 1(7), 1995), for intervals of one limb
+/// (kernel interval_cancel_minus_1). Proved, in the IEEE model, for canonical X and Y: for nonempty
+/// bounded X and Y with wid(Y) <= wid(X), [RD(xl - yl), RU(xu - yu)], the tightest interval of T
+/// that contains the set of the t with t + Y inside X (that set is [xl - yl, xu - yu]); the empty
+/// set when X is empty and Y empty or bounded; the whole line otherwise (an unbounded operand, X
+/// nonempty and Y empty, or wid(Y) > wid(X): the standard's case of no value). The condition
+/// wid(Y) <= wid(X) is decided exactly. There is none for two limbs: deciding the condition exactly
+/// takes the sign of a sum of eight numbers of T, for which no proved kernel exists. Rounds.
+/// constexpr.
+template <class T>
+    requires detail::proof_checked<typename detail::interval_kernels<T, 1>::cancel_minus>
+KAIRN_FORCEINLINE constexpr Interval<T, 1> cancel_minus(const Interval<T, 1>& x, const Interval<T, 1>& y) noexcept {
+    return detail::cancel_minus(x, y);
+}
+/// cancel_plus(X, Y), the cancellative sum of IEEE 1788 (cancelPlus): cancel_minus(X, -Y), as
+/// the standard defines it (IEEE 1788.1, 4.5.3), of one limb: the negation of Y is exact
+/// (interval_neg_1), so the statements are those of cancel_minus for -Y. A composition of two
+/// proved kernels, not one statement. Rounds. constexpr.
+template <class T>
+    requires detail::proof_checked<typename detail::interval_kernels<T, 1>::cancel_minus> &&
+             detail::proof_checked<typename detail::interval_kernels<T, 1>::neg>
+KAIRN_FORCEINLINE constexpr Interval<T, 1> cancel_plus(const Interval<T, 1>& x, const Interval<T, 1>& y) noexcept {
+    return detail::cancel_plus(x, y);
+}
+/// cancel_minus(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto cancel_minus(const X& x, const Y& y) noexcept
+    -> decltype(detail::cancel_minus(detail::unmark(x), detail::unmark(y))) {
+    return detail::cancel_minus(detail::unmark(x), detail::unmark(y));
+}
+/// cancel_plus(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto cancel_plus(const X& x, const Y& y) noexcept
+    -> decltype(detail::cancel_plus(detail::unmark(x), detail::unmark(y))) {
+    return detail::cancel_plus(detail::unmark(x), detail::unmark(y));
+}
+
+// The functions of a set of stage S1 on a ball (the owner's decision of 2026-12-14: the operation
+// list on every type): abs, min, max, sqr and the roundings to an integer of Ball<T, K>, through
+// the interval of the ball. There is no kernel of a ball for them: each converts the ball to an
+// interval (ball_to_interval_k), applies the function of the interval (one kernel of stage S1) and
+// converts the result back (interval_to_ball_k). Each of the three kernels is proved, in the IEEE
+// model, to contain what it is given, so the result contains the image of the members of X (or its
+// hull, for the roundings): containment by composition, not one statement. abs, min and max first
+// return an operand itself, or its exact negation, when the order of the members is certain, which
+// the relation precedes of the intervals (interval_rel_precedes_k) decides. No relation, width,
+// magnitude or mignitude of a ball: those are of the interval only (the owner's decision).
+namespace detail {
+/// Whether the conversions between a ball and an interval of K limbs (ball_to_interval_k,
+/// interval_to_ball_k) and the kernel F of the interval are proved.
+template <class T, int K, class F>
+concept ball_through_interval = proof_checked<typename interval_kernels<T, K>::from_ball> &&
+                                proof_checked<typename ball_kernels<T, K>::to_ball> && proof_checked<F>;
+/// Whether, besides, the relation precedes of the intervals and the negation of a ball are proved
+/// (abs, min, max).
+template <class T, int K, class F>
+concept ball_select_through_interval = ball_through_interval<T, K, F> &&
+                                       proof_checked<typename interval_kernels<T, K>::rel_precedes> &&
+                                       proof_checked<typename ball_kernels<T, K>::neg>;
+/// Two Ball operands, at least one marked.
+template <class X, class Y>
+concept marked_ball_both = (marked<X> || marked<Y>) && ball<X> && ball<Y>;
+
+/// [0, 0] as an interval of K limbs.
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Interval<T, K> zero_interval() noexcept {
+    return Interval<T, K>(kernel_result, Expansion<T, K>(), Expansion<T, K>());
+}
+// The functions without their markers and constraints. The image of the empty set is the empty
+// set, which each returns at once (the conversions would give it too, but not in constant
+// evaluation, where their arithmetic on its NaN limbs is refused); for min and max precedes could
+// not decide it (it is true when an operand is empty).
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Ball<T, K> ball_abs(const Ball<T, K>& x) noexcept {
+    if (x.is_empty()) return x;
+    const Interval<T, K> i = detail::to_interval(x);
+    const Interval<T, K> z = detail::zero_interval<T, K>();
+    if (detail::rel_precedes(z, i)) return x;  // every member of X is at least 0
+    if (detail::rel_precedes(i, z)) return detail::neg(x);  // every member of X is at most 0
+    return detail::to_ball(detail::abs(i));
+}
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Ball<T, K> ball_min(const Ball<T, K>& x, const Ball<T, K>& y) noexcept {
+    if (x.is_empty() || y.is_empty()) return Ball<T, K>::empty();
+    const Interval<T, K> i = detail::to_interval(x), j = detail::to_interval(y);
+    if (detail::rel_precedes(i, j)) return x;  // every member of X is at most every member of Y
+    if (detail::rel_precedes(j, i)) return y;
+    return detail::to_ball((detail::min)(i, j));
+}
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Ball<T, K> ball_max(const Ball<T, K>& x, const Ball<T, K>& y) noexcept {
+    if (x.is_empty() || y.is_empty()) return Ball<T, K>::empty();
+    const Interval<T, K> i = detail::to_interval(x), j = detail::to_interval(y);
+    if (detail::rel_precedes(i, j)) return y;
+    if (detail::rel_precedes(j, i)) return x;
+    return detail::to_ball((detail::max)(i, j));
+}
+template <class T, int K>
+KAIRN_FORCEINLINE Ball<T, K> ball_sqr(const Ball<T, K>& x) noexcept {
+    if (x.is_empty()) return x;
+    return detail::to_ball(detail::sqr(detail::to_interval(x)));
+}
+#define KAIRN_DETAIL_BALL_ROUNDING(NAME, FUNCTION)                                                          \
+    template <class T, int K>                                                                               \
+    KAIRN_FORCEINLINE constexpr Ball<T, K> NAME(const Ball<T, K>& x) noexcept {                             \
+        if (x.is_empty()) return x;                                                                         \
+        return detail::to_ball(detail::FUNCTION(detail::to_interval(x)));                                   \
+    }
+KAIRN_DETAIL_BALL_ROUNDING(ball_floor, floor)
+KAIRN_DETAIL_BALL_ROUNDING(ball_ceil, ceil)
+KAIRN_DETAIL_BALL_ROUNDING(ball_trunc, trunc)
+KAIRN_DETAIL_BALL_ROUNDING(ball_round_even, round_even)
+KAIRN_DETAIL_BALL_ROUNDING(ball_round_away, round_away)
+#undef KAIRN_DETAIL_BALL_ROUNDING
+}  // namespace detail
+
+/// |X| of a ball, a ball that contains {|x| : x in X} (kernels ball_to_interval_k,
+/// interval_rel_precedes_k, ball_neg_k, interval_abs_k and interval_to_ball_k, of K = 1 or 2): X
+/// itself when its interval has no negative member, -X (exact) when it has no positive member, and
+/// otherwise the ball of |I|, I the interval of X. Each kernel is proved, in the IEEE model, for
+/// canonical operands; the result contains |x| for every member x by composition (not one
+/// statement), and it is X or -X, exactly, when the sign of the members is certain. Rounds (the
+/// conversions): preceded, when KAIRN_CHECKS is 1, by the check of the environment, the rounding
+/// mode included, and of a canonical ball (config.hpp). constexpr for one limb; for two not, the
+/// conversions of two limbs having fused operations without a variant for constant evaluation.
+template <class T, int K>
+    requires detail::ball_select_through_interval<T, K, typename detail::interval_kernels<T, K>::abs>
+KAIRN_FORCEINLINE constexpr Ball<T, K> abs(const Ball<T, K>& x) noexcept {
+    return detail::ball_abs(x);
+}
+/// abs(X) of a ball with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::ball<X>
+KAIRN_FORCEINLINE constexpr auto abs(const X& x) noexcept -> decltype(detail::ball_abs(detail::unmark(x))) {
+    return detail::ball_abs(detail::unmark(x));
+}
+/// min(X, Y) of balls, a ball that contains {min(x, y) : x in X, y in Y} of independent operands
+/// (kernels ball_to_interval_k, interval_rel_precedes_k, interval_min_k and interval_to_ball_k):
+/// the empty set when an operand is empty; X itself when the interval of X precedes that of Y
+/// (every member of X at most every member of Y), Y itself in the opposite case, and otherwise the
+/// ball of min(I, J) of the intervals. Containment by composition, as abs(X); the result is an
+/// operand exactly when the order is certain. Rounds, and is checked, as abs(X); constexpr for one
+/// limb.
+template <class T, int K>
+    requires detail::ball_select_through_interval<T, K, typename detail::interval_kernels<T, K>::min>
+KAIRN_FORCEINLINE constexpr auto(min)(const Ball<T, K>& x, const Ball<T, K>& y) noexcept -> Ball<T, K> {
+    return detail::ball_min(x, y);
+}
+/// max(X, Y) of balls (kernels ball_to_interval_k, interval_rel_precedes_k, interval_max_k and
+/// interval_to_ball_k): the statements of min(X, Y), with Y returned when X precedes Y.
+template <class T, int K>
+    requires detail::ball_select_through_interval<T, K, typename detail::interval_kernels<T, K>::max>
+KAIRN_FORCEINLINE constexpr auto(max)(const Ball<T, K>& x, const Ball<T, K>& y) noexcept -> Ball<T, K> {
+    return detail::ball_max(x, y);
+}
+/// min(X, Y) of balls with a marked operand.
+template <class X, class Y>
+    requires detail::marked_ball_both<X, Y>
+KAIRN_FORCEINLINE constexpr auto(min)(const X& x, const Y& y) noexcept
+    -> decltype(detail::ball_min(detail::unmark(x), detail::unmark(y))) {
+    return detail::ball_min(detail::unmark(x), detail::unmark(y));
+}
+/// max(X, Y) of balls with a marked operand.
+template <class X, class Y>
+    requires detail::marked_ball_both<X, Y>
+KAIRN_FORCEINLINE constexpr auto(max)(const X& x, const Y& y) noexcept
+    -> decltype(detail::ball_max(detail::unmark(x), detail::unmark(y))) {
+    return detail::ball_max(detail::unmark(x), detail::unmark(y));
+}
+/// sqr(X) of a ball, a ball that contains {x^2 : x in X} (kernels ball_to_interval_k,
+/// interval_sqr_k and interval_to_ball_k): the ball of sqr(I), I the interval of X, which takes the
+/// dependency of the two factors into account (X * X does not: it contains -r^2 + ... for a ball
+/// around 0). Containment by composition, as abs(X). Rounds, and is checked, as abs(X). Not usable
+/// in constant evaluation: interval_sqr_k has fused operations, and its code is where
+/// KAIRN_ENCLOSURE_CODE puts it.
+template <class T, int K>
+    requires detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::sqr>
+KAIRN_FORCEINLINE Ball<T, K> sqr(const Ball<T, K>& x) noexcept {
+    return detail::ball_sqr(x);
+}
+/// sqr(X) of a ball with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::ball<X>
+KAIRN_FORCEINLINE auto sqr(const X& x) noexcept -> decltype(detail::ball_sqr(detail::unmark(x))) {
+    return detail::ball_sqr(detail::unmark(x));
+}
+// The roundings of a ball to an integer: the ball of the rounding of its interval, [f(l), f(h)]
+// (kernels ball_to_interval_k, interval_F_k and interval_to_ball_k), which contains f(x) for every
+// member x (f nondecreasing): containment by composition, as abs(X). Of two limbs in a wide
+// format only (2p < e_max: float and double), the requirement of the interval kernels. Each rounds,
+// and is checked, as abs(X); constexpr for one limb.
+/// floor(X) of a ball: a ball that contains floor(x) for every member x (kernels ball_to_interval_k,
+/// interval_floor_k and interval_to_ball_k).
+template <class T, int K>
+    requires detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::floor>
+KAIRN_FORCEINLINE constexpr Ball<T, K> floor(const Ball<T, K>& x) noexcept {
+    return detail::ball_floor(x);
+}
+/// ceil(X) of a ball: a ball that contains ceil(x) for every member x (kernels ball_to_interval_k,
+/// interval_ceil_k and interval_to_ball_k).
+template <class T, int K>
+    requires detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::ceil>
+KAIRN_FORCEINLINE constexpr Ball<T, K> ceil(const Ball<T, K>& x) noexcept {
+    return detail::ball_ceil(x);
+}
+/// trunc(X) of a ball: a ball that contains trunc(x) for every member x (kernels
+/// ball_to_interval_k, interval_trunc_k and interval_to_ball_k).
+template <class T, int K>
+    requires detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::trunc>
+KAIRN_FORCEINLINE constexpr Ball<T, K> trunc(const Ball<T, K>& x) noexcept {
+    return detail::ball_trunc(x);
+}
+/// round(X) of a ball, ties away from zero: a ball that contains round(x) for every member x
+/// (kernels ball_to_interval_k, interval_round_away_k and interval_to_ball_k).
+template <class T, int K>
+    requires detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::round_away>
+KAIRN_FORCEINLINE constexpr Ball<T, K> round(const Ball<T, K>& x) noexcept {
+    return detail::ball_round_away(x);
+}
+/// roundeven(X) of a ball, ties to even: a ball that contains roundeven(x) for every member x
+/// (kernels ball_to_interval_k, interval_round_even_k and interval_to_ball_k).
+template <class T, int K>
+    requires detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::round_even>
+KAIRN_FORCEINLINE constexpr Ball<T, K> roundeven(const Ball<T, K>& x) noexcept {
+    return detail::ball_round_even(x);
+}
+/// floor(X) of a ball with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::ball<X>
+KAIRN_FORCEINLINE constexpr auto floor(const X& x) noexcept -> decltype(detail::ball_floor(detail::unmark(x))) {
+    return detail::ball_floor(detail::unmark(x));
+}
+/// ceil(X) of a ball with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::ball<X>
+KAIRN_FORCEINLINE constexpr auto ceil(const X& x) noexcept -> decltype(detail::ball_ceil(detail::unmark(x))) {
+    return detail::ball_ceil(detail::unmark(x));
+}
+/// trunc(X) of a ball with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::ball<X>
+KAIRN_FORCEINLINE constexpr auto trunc(const X& x) noexcept -> decltype(detail::ball_trunc(detail::unmark(x))) {
+    return detail::ball_trunc(detail::unmark(x));
+}
+/// round(X) of a ball with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::ball<X>
+KAIRN_FORCEINLINE constexpr auto round(const X& x) noexcept -> decltype(detail::ball_round_away(detail::unmark(x))) {
+    return detail::ball_round_away(detail::unmark(x));
+}
+/// roundeven(X) of a ball with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::ball<X>
+KAIRN_FORCEINLINE constexpr auto roundeven(const X& x) noexcept
+    -> decltype(detail::ball_round_even(detail::unmark(x))) {
+    return detail::ball_round_even(detail::unmark(x));
 }
 
 // The three-valued comparisons (milestone2.md, "Comparisons"), as functions and not operators:
@@ -1323,8 +1998,12 @@ KAIRN_FORCEINLINE constexpr auto member(const P& t, const X& x) noexcept
 /// point, kairn::ieee1788::equal(X, Y) true when they have the same members. Each is one kernel,
 /// exact, on intervals of one and of two limbs; none rounds. Balls have none of these:
 /// Ball::contains, the three-valued comparisons and the conversion to an interval answer for them.
-/// The relations of the full standard IEEE Std 1788-2015 that the simplified one does not require
-/// (less, precedes, strict_less, strict_precedes) are not provided.
+/// The relations of the full standard IEEE Std 1788-2015 that the simplified one does not require,
+/// less, strictLess, precedes and strictPrecedes, are here too (stage S1), with the tests
+/// isEmpty, isEntire, isMember, isSingleton and isCommonInterval, and the standard's spellings of
+/// the numbers and the functions of an interval (inf, sup, mid, rad, wid, mag, mig, sqr, abs, min,
+/// max, floor, ceil, trunc, roundTiesToEven, roundTiesToAway, cancelMinus, cancelPlus), each the
+/// Kairn function of the same meaning, under its name in camelCase as the standard spells it.
 namespace ieee1788 {
 
 /// The relation equal: X and Y have the same members, x_l = y_l and x_u = y_u on the stored bounds
@@ -1390,6 +2069,255 @@ template <class X, class Y>
 KAIRN_FORCEINLINE constexpr auto disjoint(const X& x, const Y& y) noexcept
     -> decltype(detail::rel_disjoint(detail::unmark(x), detail::unmark(y))) {
     return detail::rel_disjoint(detail::unmark(x), detail::unmark(y));
+}
+
+/// The relation less of IEEE 1788-2015: every member of X is at most some member of Y, and every
+/// member of Y at least some member of X (kernel interval_rel_less_1 or interval_rel_less_2): for
+/// nonempty operands xl <= yl and xu <= yu. Proved, in the IEEE model, for canonical intervals,
+/// against that definition over members: exact; true for two empty sets, false when one operand is
+/// empty. Does not round (comparisons). constexpr.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::rel_less>
+KAIRN_FORCEINLINE constexpr bool less(const Interval<T, K>& x, const Interval<T, K>& y) noexcept {
+    return detail::rel_less(x, y);
+}
+/// The relation strictLess: every member of X is below some member of Y, and every member of Y
+/// above some member of X (kernel interval_rel_strict_less_1 or interval_rel_strict_less_2): for
+/// nonempty operands xl < yl or both are -inf, and xu < yu or both are +inf. Exact; true for two
+/// empty sets, false when one operand is empty. Does not round. constexpr.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::rel_strict_less>
+KAIRN_FORCEINLINE constexpr bool strictLess(const Interval<T, K>& x, const Interval<T, K>& y) noexcept {
+    return detail::rel_strict_less(x, y);
+}
+/// The relation precedes: every member of X is at most every member of Y (kernel
+/// interval_rel_precedes_1 or interval_rel_precedes_2): xu <= yl. Exact; true when an operand is
+/// empty. Does not round. constexpr.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::rel_precedes>
+KAIRN_FORCEINLINE constexpr bool precedes(const Interval<T, K>& x, const Interval<T, K>& y) noexcept {
+    return detail::rel_precedes(x, y);
+}
+/// The relation strictPrecedes: every member of X is below every member of Y (kernel
+/// interval_rel_strict_precedes_1 or interval_rel_strict_precedes_2): xu < yl. Exact; true when an
+/// operand is empty. Does not round. constexpr.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::rel_strict_precedes>
+KAIRN_FORCEINLINE constexpr bool strictPrecedes(const Interval<T, K>& x, const Interval<T, K>& y) noexcept {
+    return detail::rel_strict_precedes(x, y);
+}
+/// less(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto less(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_less(detail::unmark(x), detail::unmark(y))) {
+    return detail::rel_less(detail::unmark(x), detail::unmark(y));
+}
+/// strictLess(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto strictLess(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_strict_less(detail::unmark(x), detail::unmark(y))) {
+    return detail::rel_strict_less(detail::unmark(x), detail::unmark(y));
+}
+/// precedes(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto precedes(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_precedes(detail::unmark(x), detail::unmark(y))) {
+    return detail::rel_precedes(detail::unmark(x), detail::unmark(y));
+}
+/// strictPrecedes(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto strictPrecedes(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_strict_precedes(detail::unmark(x), detail::unmark(y))) {
+    return detail::rel_strict_precedes(detail::unmark(x), detail::unmark(y));
+}
+
+// The tests and the numbers of one interval under the standard's names: X.is_empty(),
+// X.is_whole(), X.contains(t), X.is_singleton(), X.is_common(), X.lower(), X.upper(),
+// X.midpoint(), X.radius(), X.width(), X.magnitude(), X.mignitude(), with their statements. inf
+// and sup are the bounds as stored, K limbs exact: +inf and -inf for the empty set, as the
+// standard's; the sign of a zero bound is not specified (the standard's inf returns -0 for a zero).
+// The marked forms of those with a kernel of their own (isSingleton, isCommonInterval, wid, mag,
+// mig) take kairn::unverified(X).
+/// isEmpty(X): X.is_empty() (kernel interval_empty_1 or interval_empty_2).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::empty>
+KAIRN_FORCEINLINE constexpr bool isEmpty(const Interval<T, K>& x) noexcept {
+    return x.is_empty();
+}
+/// isEntire(X): X.is_whole() (kernel interval_entire_1 or interval_entire_2).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::entire>
+KAIRN_FORCEINLINE constexpr bool isEntire(const Interval<T, K>& x) noexcept {
+    return x.is_whole();
+}
+/// isMember(t, X): X.contains(t), t a number of T (kernel interval_contains_1, or make_2 and
+/// interval_contains_2).
+template <class T, int K>
+    requires detail::interval_member_proved<T, K>
+KAIRN_FORCEINLINE constexpr bool isMember(std::type_identity_t<T> t, const Interval<T, K>& x) noexcept {
+    return x.contains(t);
+}
+/// isMember(t, X): X.contains(t), t a number of K limbs (kernel interval_contains_1 or
+/// interval_contains_2).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::contains>
+KAIRN_FORCEINLINE constexpr bool isMember(const Expansion<T, K>& t, const Interval<T, K>& x) noexcept {
+    return x.contains(t);
+}
+/// isSingleton(X): X.is_singleton() (kernel interval_singleton_1 or interval_singleton_2).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::singleton>
+KAIRN_FORCEINLINE constexpr bool isSingleton(const Interval<T, K>& x) noexcept {
+    return detail::is_singleton(x);
+}
+/// isCommonInterval(X): X.is_common() (kernel interval_common_1 or interval_common_2).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::common>
+KAIRN_FORCEINLINE constexpr bool isCommonInterval(const Interval<T, K>& x) noexcept {
+    return detail::is_common(x);
+}
+/// inf(X): X.lower(), the lower bound as stored, exact (no kernel: an accessor).
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Expansion<T, K> inf(const Interval<T, K>& x) noexcept {
+    return x.lower();
+}
+/// sup(X): X.upper(), the upper bound as stored, exact (no kernel: an accessor).
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr Expansion<T, K> sup(const Interval<T, K>& x) noexcept {
+    return x.upper();
+}
+/// mid(X): X.midpoint() (kernel interval_mid_rad_1 or interval_mid_rad_2), with its statements.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::mid_rad>
+KAIRN_FORCEINLINE constexpr Expansion<T, K> mid(const Interval<T, K>& x) noexcept {
+    return x.midpoint();
+}
+/// rad(X): X.radius() (kernel interval_mid_rad_1 or interval_mid_rad_2), with its statements.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::mid_rad>
+KAIRN_FORCEINLINE constexpr T rad(const Interval<T, K>& x) noexcept {
+    return x.radius();
+}
+/// wid(X): X.width() (kernel interval_width_1 or interval_width_2).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::width>
+KAIRN_FORCEINLINE constexpr T wid(const Interval<T, K>& x) noexcept {
+    return detail::width(x);
+}
+/// mag(X): X.magnitude() (kernel interval_magnitude_1 or interval_magnitude_2).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::magnitude>
+KAIRN_FORCEINLINE constexpr Expansion<T, K> mag(const Interval<T, K>& x) noexcept {
+    return detail::magnitude(x);
+}
+/// mig(X): X.mignitude() (kernel interval_mignitude_1 or interval_mignitude_2).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::mignitude>
+KAIRN_FORCEINLINE constexpr Expansion<T, K> mig(const Interval<T, K>& x) noexcept {
+    return detail::mignitude(x);
+}
+/// isSingleton(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto isSingleton(const X& x) noexcept -> decltype(detail::is_singleton(detail::unmark(x))) {
+    return detail::is_singleton(detail::unmark(x));
+}
+/// isCommonInterval(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto isCommonInterval(const X& x) noexcept -> decltype(detail::is_common(detail::unmark(x))) {
+    return detail::is_common(detail::unmark(x));
+}
+/// wid(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto wid(const X& x) noexcept -> decltype(detail::width(detail::unmark(x))) {
+    return detail::width(detail::unmark(x));
+}
+/// mag(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto mag(const X& x) noexcept -> decltype(detail::magnitude(detail::unmark(x))) {
+    return detail::magnitude(detail::unmark(x));
+}
+/// mig(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE constexpr auto mig(const X& x) noexcept -> decltype(detail::mignitude(detail::unmark(x))) {
+    return detail::mignitude(detail::unmark(x));
+}
+
+// The functions of a set under the standard's names: each forwards to the function of kairn of the
+// same meaning, marked operands included, with its statements.
+/// sqr(X): kairn::sqr(X).
+template <class X>
+    requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)
+KAIRN_FORCEINLINE auto sqr(const X& x) noexcept -> decltype(::kairn::sqr(x)) {
+    return ::kairn::sqr(x);
+}
+/// abs(X): kairn::abs(X).
+template <class X>
+    requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)
+KAIRN_FORCEINLINE constexpr auto abs(const X& x) noexcept -> decltype(::kairn::abs(x)) {
+    return ::kairn::abs(x);
+}
+/// min(X, Y): kairn::min(X, Y).
+template <class X, class Y>
+    requires (detail::interval<X> && detail::interval<Y>) || detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto(min)(const X& x, const Y& y) noexcept -> decltype((::kairn::min)(x, y)) {
+    return (::kairn::min)(x, y);
+}
+/// max(X, Y): kairn::max(X, Y).
+template <class X, class Y>
+    requires (detail::interval<X> && detail::interval<Y>) || detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto(max)(const X& x, const Y& y) noexcept -> decltype((::kairn::max)(x, y)) {
+    return (::kairn::max)(x, y);
+}
+/// floor(X): kairn::floor(X).
+template <class X>
+    requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)
+KAIRN_FORCEINLINE constexpr auto floor(const X& x) noexcept -> decltype(::kairn::floor(x)) {
+    return ::kairn::floor(x);
+}
+/// ceil(X): kairn::ceil(X).
+template <class X>
+    requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)
+KAIRN_FORCEINLINE constexpr auto ceil(const X& x) noexcept -> decltype(::kairn::ceil(x)) {
+    return ::kairn::ceil(x);
+}
+/// trunc(X): kairn::trunc(X).
+template <class X>
+    requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)
+KAIRN_FORCEINLINE constexpr auto trunc(const X& x) noexcept -> decltype(::kairn::trunc(x)) {
+    return ::kairn::trunc(x);
+}
+/// roundTiesToEven(X): kairn::roundeven(X).
+template <class X>
+    requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)
+KAIRN_FORCEINLINE constexpr auto roundTiesToEven(const X& x) noexcept -> decltype(::kairn::roundeven(x)) {
+    return ::kairn::roundeven(x);
+}
+/// roundTiesToAway(X): kairn::round(X).
+template <class X>
+    requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)
+KAIRN_FORCEINLINE constexpr auto roundTiesToAway(const X& x) noexcept -> decltype(::kairn::round(x)) {
+    return ::kairn::round(x);
+}
+/// cancelMinus(X, Y): kairn::cancel_minus(X, Y), of one limb.
+template <class X, class Y>
+    requires (detail::interval<X> && detail::interval<Y>) || detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto cancelMinus(const X& x, const Y& y) noexcept -> decltype(::kairn::cancel_minus(x, y)) {
+    return ::kairn::cancel_minus(x, y);
+}
+/// cancelPlus(X, Y): kairn::cancel_plus(X, Y), of one limb.
+template <class X, class Y>
+    requires (detail::interval<X> && detail::interval<Y>) || detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto cancelPlus(const X& x, const Y& y) noexcept -> decltype(::kairn::cancel_plus(x, y)) {
+    return ::kairn::cancel_plus(x, y);
 }
 
 }  // namespace ieee1788

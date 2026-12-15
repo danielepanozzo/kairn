@@ -280,9 +280,12 @@ it, with `from_limbs` and `to_limbs` inside one `Scope`, is the same code
    for](#what-it-is-for)); no comparison operators, as for the default type (the three-valued
    `less`, `less_equal`, `greater`, `greater_equal`, `equal` and `not_equal`, and the relations of
    `kairn::upward::ieee1788`, as the default type has them), and no division.
-6. **The operations that round run only inside an upward scope.** The exact ones (the negation, the
-   hull, the intersection, the predicates, the comparisons, the conversions, the constructors) give
-   the same result in every rounding mode.
+6. **The operations that round run only inside an upward scope**, and so do the five integer
+   roundings, which are exact but compute with sums that are exact only under the mode upward
+   ([The functions of an interval](#the-functions-of-an-interval)). The other exact ones (the
+   negation, the hull, the intersection, `abs`, `min`, `max`, the magnitude and the mignitude, the
+   predicates, the comparisons, the relations, the conversions, the constructors) give the same
+   result in every rounding mode.
 7. **Storage and accessors.** `from_limbs` and `to_limbs` read and write $(u, n)$, where the default
    type's `from_limbs` reads the limbs of the bounds, the lower first; `lower()` and `upper()`
    return the default type's convention, $+\infty$ and $-\infty$ for the empty set.
@@ -298,6 +301,33 @@ operand, on the marked interval itself, `kairn::unverified(x).is_empty()`; a fun
 marked first input, `kairn::upward::add(z, kairn::unverified(x), y)`. In this version every kernel
 of the one-limb round-up interval is proved, so no operation of it needs the marker (for two limbs,
 [Two limbs](#two-limbs)).
+
+## The functions of an interval
+
+The operations of the owner's list of 2026-12-14 that the one-limb round-up interval has, each one
+proved kernel with the meaning IEEE 1788 gives it, the empty set and unbounded intervals included
+([The exact operations of stage S1](../developer/design/upward.md#the-exact-operations-of-stage-s1)):
+
+| Operation | What it is | Rounding |
+|---|---|---|
+| `abs(x)`, `min(x, y)`, `max(x, y)` | the hull of the image: $[\mathrm{mig}\,x, \mathrm{mag}\,x]$, $[\min(a, c), \min(b, d)]$, $[\max(a, c), \max(b, d)]$ | exact, every mode |
+| `floor(x)`, `ceil(x)`, `trunc(x)`, `round(x)`, `roundeven(x)` | the bounds rounded to integers: $[\lfloor a\rfloor, \lfloor b\rfloor]$ and so on, `round` with ties away from zero (C `round`), `roundeven` with ties to even (C23 `roundeven`) | exact, inside a scope |
+| `sqr(x)` | $\{x^2 : x \in X\}$, tighter than `x * x` where $0$ is inside | rounded outward, inside a scope |
+| `width(x)` | $b - a$ rounded up; NaN for the empty set | rounded up, inside a scope |
+| `x.magnitude()`, `x.mignitude()` | $\max(\lvert a\rvert, \lvert b\rvert)$; $0$ when $0 \in X$, otherwise $\min(\lvert a\rvert, \lvert b\rvert)$; NaN for the empty set | exact, every mode |
+| `x.is_singleton()`, `x.is_common()` | one member; nonempty and bounded (the answer of `is_finite()`) | exact, every mode |
+| `ieee1788::less`, `strictLess`, `precedes`, `strictPrecedes` | the order relations of IEEE 1788, under the names of `kairn::ieee1788` | exact, every mode |
+
+`min` and `max` are declared `(min)` and `(max)`, so that a macro `min` or `max` (`<windows.h>`)
+does not expand in them; call them qualified, `kairn::upward::min(x, y)`, or as `(min)(x, y)` where
+such a macro is defined. The five integer roundings compute each bound with two sums that are exact
+under the mode upward only (the ceiling by the addition and subtraction of $2^{p-1}$): like the
+operations that round they are of internal linkage and run inside a `Scope`, and a checked build
+reports one called outside. The two- and four-limb intervals have `sqr` and `width` (and `radius`)
+of their own, and, since stage S1, `abs`, `min`, `max`, `ieee1788::less`, `ieee1788::strictLess` and
+`is_common()`, each a kernel of their own; none has the others. That of any number of limbs has
+`sqr` and `width` only ([Two limbs](#two-limbs), [Four limbs](#four-limbs),
+[Any number of limbs](#any-number-of-limbs)).
 
 ## Checks
 
@@ -503,6 +533,12 @@ operation returns a canonical state and requires canonical operands (checked in 
 - `+`, `-` and `*` of two intervals and with a `double` on either side, unary `-`, `+=`, `-=` and
   `*=`, `kairn::upward::sqr(x)` (tighter than `x * x` where `x` contains zero), and
   `kairn::upward::width(x)` and `radius(x)`, rounded up;
+- the exact operations of stage S1 ([The functions of an interval](#the-functions-of-an-interval)):
+  `kairn::upward::abs(x)`, `(min)(x, y)` and `(max)(x, y)`, the relations
+  `kairn::upward::ieee1788::less(x, y)` and `strictLess(x, y)`, and `x.is_common()` (the answer of
+  `is_finite()`, from a kernel). Each is one kernel that compares the bounds of two limbs as pairs,
+  the heads first and the second limbs on a tie, and copies whole bounds: no limb is computed, so
+  the result is exact, the same in every mode, and needs no scope;
 - the conversions, none implicit: `Interval<double, 2>(x)` of a one-limb `x` and `Interval<double>(y)`
   of a two-limb `y` (the narrowest one-limb interval that contains it), both exact, in any mode;
   `kairn::upward::from_interval(d)` of a default `kairn::Interval<double, 2>`, under the mode upward
@@ -581,7 +617,7 @@ or NaN number operand. The sign of a zero bound is unspecified, as for one limb.
 operation compiles without the marker `kairn::unverified` only when its kernel is proved, and with
 the marker on an operand in every state (`kairn::unverified(x) * y`,
 `kairn::upward::sqr(kairn::unverified(x))`, `kairn::upward::mul(z, kairn::unverified(xs), ys)`). In
-this version all 21 kernels of two limbs are proved, so no operation of the type needs the marker;
+this version all 27 kernels of two limbs are proved, so no operation of the type needs the marker;
 the example above marks its products all the same, so that it does not depend on the statuses.
 What is not machine-checked is what it is for one limb ([above](#what-the-program-guarantees)):
 that the operations that round run as IEEE 754's rounded upward, which the options and the scopes
@@ -590,13 +626,19 @@ the functions on arrays as loops of their kernels.
 
 **What it does not have**, because no kernel of two limbs computes it: division, square root, the
 hull and the intersection, membership and inclusion (`contains`, `member`, the relations of
-`kairn::upward::ieee1788`), the comparisons (`less` and the others), `is_whole()` and
+`kairn::upward::ieee1788` but `less` and `strictLess`), the comparisons (`<` and the others), `is_whole()` and
 `certainly_zero()`, the conversion to the default type as a member (`x.to_interval()`; the function
-`kairn::upward::to_interval(x)` is there), and the functions on arrays of a negation or with a number;
-nor, as for one limb, a midpoint, `split`, a `Ball`, or anything `constexpr`. Each fails to compile with
-a message that says so, as `x / y` does with
-`kairn::upward::Interval<T, 2> has no division: no two-limb kernel computes it`; the tests
-compile each (`api.upward2.reject.*`).
+`kairn::upward::to_interval(x)` is there), and the functions on arrays of a negation or with a
+number; nor, as for one limb, a midpoint, `split`, a `Ball`, or anything `constexpr`. Each fails to
+compile with a message that says so, as `x / y` does with `kairn::upward::Interval<T, 2> has no
+division: no two-limb kernel computes it`; the tests compile each (`api.upward2.reject.*`). Of the
+functions of stage S1 ([The functions of an interval](#the-functions-of-an-interval)), the type
+does not have the integer roundings (`floor`, `ceil`, `trunc`, `round`, `roundeven`),
+`magnitude()` and `mignitude()`, `is_singleton()`, and `ieee1788::precedes` and `strictPrecedes`:
+each needs the exact sign or value of a sum of limbs of the two bounds, or a result type, that no
+kernel of two limbs states yet
+([What stage S1 leaves out](../developer/design/upward-multi.md#what-stage-s1-leaves-out)), and each
+fails to compile with a message that says so (`api.upward2.reject.no_is_singleton` and the others).
 
 **Where it compiles.** GCC and Clang, on x86-64 with fused multiply-add and on AArch64, which the
 tests run on Linux x86-64 and arm64 (GCC and Clang) and macOS arm64 (Apple clang): on x86-64 the
@@ -685,6 +727,10 @@ operands (checked in a checked build).
 - `+`, `-` and `*` of two intervals and with a `double` on either side, unary `-`, `+=`, `-=` and
   `*=`, `kairn::upward::sqr(x)` (tighter than `x * x` where `x` contains zero), and
   `kairn::upward::width(x)` and `radius(x)`, rounded up;
+- the exact operations of stage S1, as two limbs: `kairn::upward::abs(x)`, `(min)(x, y)`,
+  `(max)(x, y)`, `kairn::upward::ieee1788::less(x, y)` and `strictLess(x, y)`, and `x.is_common()`;
+  each compares bounds of four limbs limb by limb, the first difference deciding, and copies whole
+  bounds: exact, in every mode, with no scope;
 - the conversions, none implicit: `Interval<double, 4>(x)` of a one-limb or two-limb `x`, and
   `Interval<double>(y)` and `Interval<double, 2>(y)` of a four-limb `y` (its first limbs: the
   narrowest interval of fewer limbs that contains it), all exact, in any mode;
@@ -735,7 +781,7 @@ output it compares with the text above (`api.example.concepts_upward4`).
 
 **What is guaranteed.** Each kernel has a statement in the model of IEEE 754 with its operations
 rounded upward (`gen/claims_upward4.json`; the design page's
-[Claims](../developer/design/upward-k.md#claims)), and **all 21 are proved** in that model, on all
+[Claims](../developer/design/upward-k.md#claims)), and **all 27 are proved** in that model, on all
 values ([proofs page](../proofs/index.md)), so no operation needs the marker `kairn::unverified`.
 Those of the arithmetic (the sum, the difference, the products, the square, the operations with a
 `double`, the width and the radius) are the design page's stage 1, soundness: the result is
@@ -805,11 +851,16 @@ pins it). The containment holds there too. And the network has no such bound for
 limbs: the generic product's is false from six limbs, and five limbs are neither proved nor refuted.
 
 **What it does not have**, because no four-limb kernel computes it: division, square root, the hull
-and the intersection, membership and inclusion, the comparisons and relations, `is_whole()` and
+and the intersection, membership and inclusion, the comparisons and the relations but
+`ieee1788::less` and `strictLess`, `is_whole()` and
 `certainly_zero()`, the conversion to the default type as a member (`x.to_interval()`; the function
 `kairn::upward::to_interval(x)` is there), and the functions on arrays of a negation or with a
 number; nor a midpoint, `split`, a `Ball`, or anything `constexpr`. Each fails to compile with a
-message that says so; the tests compile each (`api.upward4.reject.*`).
+message that says so; the tests compile each (`api.upward4.reject.*`). Of the functions of stage
+S1, the type does not have what two limbs do not (the integer roundings, `magnitude()` and
+`mignitude()`, `is_singleton()`, `ieee1788::precedes` and `strictPrecedes`), for the same reasons
+([What stage S1 leaves out](../developer/design/upward-multi.md#what-stage-s1-leaves-out)); each
+fails to compile with a message that says so.
 
 **Where it compiles.** As two limbs: GCC and Clang, on x86-64 with fused multiply-add and on AArch64,
 which the tests run on Linux x86-64 and arm64 (GCC and Clang) and macOS arm64 (Apple clang); on x86-64 the generated header refuses a build
@@ -976,7 +1027,10 @@ which inlines them at every `K`).
 membership and inclusion, the comparisons and relations, `is_whole()` and `certainly_zero()`, the
 member `x.to_interval()`, the functions on arrays of a negation or with a number, an operation that
 mixes two formats or two numbers of limbs; each fails to compile with a message that says so
-(`api.upward_k.reject.*`).
+(`api.upward_k.reject.*`). The functions of stage S1 but `sqr` and `width` (`abs`, `min`, `max`, the
+integer roundings, the magnitude and the mignitude, `is_singleton()`, `is_common()` and the order
+relations: [The functions of an interval](#the-functions-of-an-interval)) have no overload of this
+type; a call does not compile, with the compiler's own message.
 
 **The self-check.** In a file that includes `kairn/upward_k.hpp` before the call,
 `kairn::upward::self_test()` checks the generic kernels too, after those of one, two and four limbs:

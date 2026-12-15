@@ -1,0 +1,42 @@
+# Whether an interval of two limbs rounded upward is weakly less than another (IEEE 1788 less,
+# docs/developer/design/upward-multi.md, "The exact operations of stage S1"): a <= c and b <= d,
+# each bound compared lexicographically, which is the order of the values of two bounds
+# (upper_normalized_order), the lower bounds through their negations: (-xnh, -xnl) <= (-ynh, -ynl)
+# and (xuh, xul) <= (yuh, yul); true for two empty sets, false for one. Exact, in every rounding mode. Requires the rounding mode upward set by
+# kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math,
+# MSVC /fp:strict).
+kernel:        upward_rel_less_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+input:         pair stored yh = yuh ynh
+input:         pair stored yl = yul ynl
+output:        mask m
+requires:      upward xuh xul xnh xnl
+requires:      upward yuh yul ynh ynl
+ensures:       certain m less x y x=xuh,xul,xnh,xnl y=yuh,yul,ynh,ynl exact
+min_precision: 1
+source:        the bounds compared lexicographically, lane by lane, and tests of emptiness (the listing of the round-up interval, upward_rel_less_1, on pairs of limbs)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Order.v upward_rel_less_2_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+
+shu = copy(xuh)                  | shn = neg(xnh)                   # the bounds of x, (b, a): the heads
+slu = copy(xul)                  | sln = neg(xnl)                   # and the second limbs
+thu = copy(yuh)                  | thn = neg(ynh)                   # the bounds of y, (d, c)
+tlu = copy(yul)                  | tln = neg(ynl)
+lhu = lt(shu, thu)               | lhn = lt(shn, thn)               # the heads: b < d | a < c
+ehu = eq(shu, thu)               | ehn = eq(shn, thn)               # the heads equal
+llu = le(slu, tlu)               | lln = le(sln, tln)               # the second limbs
+elu = and(ehu, llu)              | eln = and(ehn, lln)
+gu  = or(lhu, elu)               | gn  = or(lhn, eln)               # (b <= d, a <= c)
+bo = and(gu, gn)
+ex = unord(xuh, xuh)
+ey = unord(yuh, yuh)
+ee = and(ex, ey)                                                    # both empty
+m  = or(bo, ee)

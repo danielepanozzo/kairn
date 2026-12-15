@@ -2029,6 +2029,34 @@ inline const char* bv_scale_radius_entry_2_float() noexcept {
     return !same(o0, 0x1.33efbcp-15f) ? "bv_scale_radius_entry_2 (float)" : nullptr;
 }
 
+// ceil_1 (double)
+inline const char* ceil_1_double() noexcept {
+    volatile double i0 = 0x1.c84bfe918f0eap+6;
+    double o0;
+    ceil_1(i0, o0);
+    return !same(o0, 0x1.ccp+6) ? "ceil_1 (double)" : nullptr;
+}
+inline const char* ceil_1_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    double o0;
+    ceil_1(i0, o0);
+    return !same(o0, std::numeric_limits<double>::infinity()) ? "ceil_1 (double, a non-finite operand)" : nullptr;
+}
+
+// ceil_1 (float)
+inline const char* ceil_1_float() noexcept {
+    volatile float i0 = 0x1.b200c2p+1f;
+    float o0;
+    ceil_1(i0, o0);
+    return !same(o0, 0x1p+2f) ? "ceil_1 (float)" : nullptr;
+}
+inline const char* ceil_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    ceil_1(i0, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "ceil_1 (float, a non-finite operand)" : nullptr;
+}
+
 // conv_radius (double)
 inline const char* conv_radius_double() noexcept {
     volatile double i0 = 0x1.8cb900368116ap-18;
@@ -2117,6 +2145,70 @@ inline const char* fast_two_sum_entry_float() noexcept {
     return !same(o0, -0x1.ecd6acp-2f) || !same(o1, -0x1.88p-27f) ? "fast_two_sum_entry (float)" : nullptr;
 }
 
+// floor_1 (double)
+inline const char* floor_1_double() noexcept {
+    volatile double i0 = 0x1.bd4de38817ccfp+3;
+    double o0;
+    floor_1(i0, o0);
+    return !same(o0, 0x1.ap+3) ? "floor_1 (double)" : nullptr;
+}
+inline const char* floor_1_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    double o0;
+    floor_1(i0, o0);
+    return !same(o0, std::numeric_limits<double>::infinity()) ? "floor_1 (double, a non-finite operand)" : nullptr;
+}
+
+// floor_1 (float)
+inline const char* floor_1_float() noexcept {
+    volatile float i0 = 0x1.3ad4d4p+2f;
+    float o0;
+    floor_1(i0, o0);
+    return !same(o0, 0x1p+2f) ? "floor_1 (float)" : nullptr;
+}
+inline const char* floor_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    floor_1(i0, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "floor_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_abs_1 (double)
+inline const char* interval_abs_1_double() noexcept {
+    volatile double i0 = 0x1.b71d7730fffap+2;
+    volatile double i1 = 0x1.b1f4a23d64dcdp+3;
+    double o0;
+    double o1;
+    interval_abs_1(i0, i1, o0, o1);
+    return !same(o0, 0x1.b71d7730fffap+2) || !same(o1, 0x1.b1f4a23d64dcdp+3) ? "interval_abs_1 (double)" : nullptr;
+}
+inline const char* interval_abs_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    double o1;
+    interval_abs_1(i0, i1, o0, o1);
+    return !same(o0, 0.0) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_abs_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_abs_1 (float)
+inline const char* interval_abs_1_float() noexcept {
+    volatile float i0 = 0x1.f5098ep+1f;
+    volatile float i1 = 0x1.51ad62p+2f;
+    float o0;
+    float o1;
+    interval_abs_1(i0, i1, o0, o1);
+    return !same(o0, 0x1.f5098ep+1f) || !same(o1, 0x1.51ad62p+2f) ? "interval_abs_1 (float)" : nullptr;
+}
+inline const char* interval_abs_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    float o1;
+    interval_abs_1(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_abs_1 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_add_1 (double)
 inline const char* interval_add_1_double() noexcept {
     volatile double i0 = -0x1.c3fd3443d392fp+2;
@@ -2159,6 +2251,118 @@ inline const char* interval_add_1_nonfinite_float() noexcept {
     float o1;
     interval_add_1(i0, i1, i2, i3, o0, o1);
     return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_add_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_cancel_minus_1 (double)
+inline const char* interval_cancel_minus_1_double() noexcept {
+    volatile double i0 = -0x1.927fd6402d317p+2;
+    volatile double i1 = 0x1.c61845c26f9f8p+0;
+    volatile double i2 = -0x1.278a8716ab1a5p+1;
+    volatile double i3 = -0x1.96ac830d1269ap-3;
+    double o0;
+    double o1;
+    interval_cancel_minus_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.fd752569af489p+1) || !same(o1, 0x1.f8edd62411eccp+0) ? "interval_cancel_minus_1 (double)" : nullptr;
+}
+inline const char* interval_cancel_minus_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    volatile double i2 = -0x1.278a8716ab1a5p+1;
+    volatile double i3 = -0x1.96ac830d1269ap-3;
+    double o0;
+    double o1;
+    interval_cancel_minus_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_cancel_minus_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_cancel_minus_1 (float)
+inline const char* interval_cancel_minus_1_float() noexcept {
+    volatile float i0 = -0x1.94d54ep+0f;
+    volatile float i1 = 0x1.e4cb88p+0f;
+    volatile float i2 = -0x1.55e8e6p-3f;
+    volatile float i3 = 0x1.c7e13ep+0f;
+    float o0;
+    float o1;
+    interval_cancel_minus_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.6a1832p+0f) || !same(o1, 0x1.cea4ap-4f) ? "interval_cancel_minus_1 (float)" : nullptr;
+}
+inline const char* interval_cancel_minus_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    volatile float i2 = -0x1.55e8e6p-3f;
+    volatile float i3 = 0x1.c7e13ep+0f;
+    float o0;
+    float o1;
+    interval_cancel_minus_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_cancel_minus_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_ceil_1 (double)
+inline const char* interval_ceil_1_double() noexcept {
+    volatile double i0 = 0x1.b34a299dd45cdp+2;
+    volatile double i1 = 0x1.c38f099de264p+3;
+    double o0;
+    double o1;
+    interval_ceil_1(i0, i1, o0, o1);
+    return !same(o0, 0x1.cp+2) || !same(o1, 0x1.ep+3) ? "interval_ceil_1 (double)" : nullptr;
+}
+inline const char* interval_ceil_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    double o1;
+    interval_ceil_1(i0, i1, o0, o1);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_ceil_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_ceil_1 (float)
+inline const char* interval_ceil_1_float() noexcept {
+    volatile float i0 = 0x1.9481dp+3f;
+    volatile float i1 = 0x1.109316p+4f;
+    float o0;
+    float o1;
+    interval_ceil_1(i0, i1, o0, o1);
+    return !same(o0, 0x1.ap+3f) || !same(o1, 0x1.2p+4f) ? "interval_ceil_1 (float)" : nullptr;
+}
+inline const char* interval_ceil_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    float o1;
+    interval_ceil_1(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_ceil_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_common_1 (double)
+inline const char* interval_common_1_double() noexcept {
+    volatile double i0 = -0x1.001e4b1ab67e5p-2;
+    volatile double i1 = 0x1.f100311607f4bp+2;
+    bool o0;
+    interval_common_1(i0, i1, o0);
+    return !same(o0, true) ? "interval_common_1 (double)" : nullptr;
+}
+inline const char* interval_common_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    bool o0;
+    interval_common_1(i0, i1, o0);
+    return !same(o0, false) ? "interval_common_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_common_1 (float)
+inline const char* interval_common_1_float() noexcept {
+    volatile float i0 = -0x1.f98cdp+1f;
+    volatile float i1 = -0x1.569c3ep-1f;
+    bool o0;
+    interval_common_1(i0, i1, o0);
+    return !same(o0, true) ? "interval_common_1 (float)" : nullptr;
+}
+inline const char* interval_common_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    bool o0;
+    interval_common_1(i0, i1, o0);
+    return !same(o0, false) ? "interval_common_1 (float, a non-finite operand)" : nullptr;
 }
 
 // interval_contains_1 (double)
@@ -2305,6 +2509,42 @@ inline const char* interval_equal_1_nonfinite_float() noexcept {
     return !same(o0, false) || !same(o1, false) ? "interval_equal_1 (float, a non-finite operand)" : nullptr;
 }
 
+// interval_floor_1 (double)
+inline const char* interval_floor_1_double() noexcept {
+    volatile double i0 = -0x1.e3a3cc5533f2ep+2;
+    volatile double i1 = 0x1.cc8babf908dc5p+3;
+    double o0;
+    double o1;
+    interval_floor_1(i0, i1, o0, o1);
+    return !same(o0, -0x1p+3) || !same(o1, 0x1.cp+3) ? "interval_floor_1 (double)" : nullptr;
+}
+inline const char* interval_floor_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    double o1;
+    interval_floor_1(i0, i1, o0, o1);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_floor_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_floor_1 (float)
+inline const char* interval_floor_1_float() noexcept {
+    volatile float i0 = 0x1.ed7bc6p+2f;
+    volatile float i1 = 0x1.058e3cp+6f;
+    float o0;
+    float o1;
+    interval_floor_1(i0, i1, o0, o1);
+    return !same(o0, 0x1.cp+2f) || !same(o1, 0x1.04p+6f) ? "interval_floor_1 (float)" : nullptr;
+}
+inline const char* interval_floor_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    float o1;
+    interval_floor_1(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_floor_1 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_intersection_1 (double)
 inline const char* interval_intersection_1_double() noexcept {
     volatile double i0 = -0x1.5fbd8252477c9p+0;
@@ -2437,6 +2677,38 @@ inline const char* interval_less_equal_1_nonfinite_float() noexcept {
     return !same(o0, false) || !same(o1, false) ? "interval_less_equal_1 (float, a non-finite operand)" : nullptr;
 }
 
+// interval_magnitude_1 (double)
+inline const char* interval_magnitude_1_double() noexcept {
+    volatile double i0 = -0x1.bd7993e89df19p+1;
+    volatile double i1 = -0x1.6de11565fb814p-1;
+    double o0;
+    interval_magnitude_1(i0, i1, o0);
+    return !same(o0, 0x1.bd7993e89df19p+1) ? "interval_magnitude_1 (double)" : nullptr;
+}
+inline const char* interval_magnitude_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    interval_magnitude_1(i0, i1, o0);
+    return !same(o0, std::numeric_limits<double>::infinity()) ? "interval_magnitude_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_magnitude_1 (float)
+inline const char* interval_magnitude_1_float() noexcept {
+    volatile float i0 = -0x1.a4368p+1f;
+    volatile float i1 = 0x1.5cc10cp+3f;
+    float o0;
+    interval_magnitude_1(i0, i1, o0);
+    return !same(o0, 0x1.5cc10cp+3f) ? "interval_magnitude_1 (float)" : nullptr;
+}
+inline const char* interval_magnitude_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    interval_magnitude_1(i0, i1, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "interval_magnitude_1 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_make_1 (double)
 inline const char* interval_make_1_double() noexcept {
     volatile double i0 = -0x1.9399c13a99bdep+3;
@@ -2471,6 +2743,126 @@ inline const char* interval_make_1_nonfinite_float() noexcept {
     float o1;
     interval_make_1(i0, i1, o0, o1);
     return !same(o0, -std::numeric_limits<float>::infinity()) || !same(o1, std::numeric_limits<float>::infinity()) ? "interval_make_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_max_1 (double)
+inline const char* interval_max_1_double() noexcept {
+    volatile double i0 = -0x1.f9bca4ec4f8b6p+0;
+    volatile double i1 = 0x1.6d1a8dfbff2f5p-2;
+    volatile double i2 = -0x1.3682808eeb763p-3;
+    volatile double i3 = 0x1.7a428a6160806p-3;
+    double o0;
+    double o1;
+    interval_max_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.3682808eeb763p-3) || !same(o1, 0x1.6d1a8dfbff2f5p-2) ? "interval_max_1 (double)" : nullptr;
+}
+inline const char* interval_max_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    volatile double i2 = -0x1.3682808eeb763p-3;
+    volatile double i3 = 0x1.7a428a6160806p-3;
+    double o0;
+    double o1;
+    interval_max_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.3682808eeb763p-3) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_max_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_max_1 (float)
+inline const char* interval_max_1_float() noexcept {
+    volatile float i0 = -0x1.e59a38p+1f;
+    volatile float i1 = -0x1.b4b2fep-1f;
+    volatile float i2 = -0x1.61a7p+3f;
+    volatile float i3 = 0x1.54191ep-2f;
+    float o0;
+    float o1;
+    interval_max_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.e59a38p+1f) || !same(o1, 0x1.54191ep-2f) ? "interval_max_1 (float)" : nullptr;
+}
+inline const char* interval_max_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    volatile float i2 = -0x1.61a7p+3f;
+    volatile float i3 = 0x1.54191ep-2f;
+    float o0;
+    float o1;
+    interval_max_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_max_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_mignitude_1 (double)
+inline const char* interval_mignitude_1_double() noexcept {
+    volatile double i0 = 0x1.138cd876812e3p+1;
+    volatile double i1 = 0x1.c8f2d51c61894p+1;
+    double o0;
+    interval_mignitude_1(i0, i1, o0);
+    return !same(o0, 0x1.138cd876812e3p+1) ? "interval_mignitude_1 (double)" : nullptr;
+}
+inline const char* interval_mignitude_1_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = -std::numeric_limits<double>::infinity();
+    double o0;
+    interval_mignitude_1(i0, i1, o0);
+    return !same(o0, std::numeric_limits<double>::quiet_NaN()) ? "interval_mignitude_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_mignitude_1 (float)
+inline const char* interval_mignitude_1_float() noexcept {
+    volatile float i0 = 0x1.09b214p-1f;
+    volatile float i1 = 0x1.30d72ep+0f;
+    float o0;
+    interval_mignitude_1(i0, i1, o0);
+    return !same(o0, 0x1.09b214p-1f) ? "interval_mignitude_1 (float)" : nullptr;
+}
+inline const char* interval_mignitude_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    interval_mignitude_1(i0, i1, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "interval_mignitude_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_min_1 (double)
+inline const char* interval_min_1_double() noexcept {
+    volatile double i0 = -0x1.e0500a0304d4ap-2;
+    volatile double i1 = -0x1.0b9e98fbe47f3p-3;
+    volatile double i2 = 0x1.16e5666a87becp+1;
+    volatile double i3 = 0x1.dcfe4e92b2e3dp+2;
+    double o0;
+    double o1;
+    interval_min_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.e0500a0304d4ap-2) || !same(o1, -0x1.0b9e98fbe47f3p-3) ? "interval_min_1 (double)" : nullptr;
+}
+inline const char* interval_min_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    volatile double i2 = 0x1.16e5666a87becp+1;
+    volatile double i3 = 0x1.dcfe4e92b2e3dp+2;
+    double o0;
+    double o1;
+    interval_min_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, 0x1.dcfe4e92b2e3dp+2) ? "interval_min_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_min_1 (float)
+inline const char* interval_min_1_float() noexcept {
+    volatile float i0 = -0x1.19f7bap+2f;
+    volatile float i1 = -0x1.0b553ep+2f;
+    volatile float i2 = -0x1.3e48eap+1f;
+    volatile float i3 = 0x1.5aa28ap-2f;
+    float o0;
+    float o1;
+    interval_min_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.19f7bap+2f) || !same(o1, -0x1.0b553ep+2f) ? "interval_min_1 (float)" : nullptr;
+}
+inline const char* interval_min_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    volatile float i2 = -0x1.3e48eap+1f;
+    volatile float i3 = 0x1.5aa28ap-2f;
+    float o0;
+    float o1;
+    interval_min_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_min_1 (float, a non-finite operand)" : nullptr;
 }
 
 // two_prod (double)
@@ -2777,6 +3169,326 @@ inline const char* interval_rel_interior_1_nonfinite_float() noexcept {
     return !same(o0, true) ? "interval_rel_interior_1 (float, a non-finite operand)" : nullptr;
 }
 
+// interval_rel_less_1 (double)
+inline const char* interval_rel_less_1_double() noexcept {
+    volatile double i0 = 0x1.9fc9d4e022a72p+2;
+    volatile double i1 = 0x1.dc5cb1bf7beafp+2;
+    volatile double i2 = -0x1.d037045a982ecp+1;
+    volatile double i3 = 0x1.776543cd18b51p+0;
+    bool o0;
+    interval_rel_less_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_less_1 (double)" : nullptr;
+}
+inline const char* interval_rel_less_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    volatile double i2 = -0x1.d037045a982ecp+1;
+    volatile double i3 = 0x1.776543cd18b51p+0;
+    bool o0;
+    interval_rel_less_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_less_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_less_1 (float)
+inline const char* interval_rel_less_1_float() noexcept {
+    volatile float i0 = -0x1.eb77a6p-2f;
+    volatile float i1 = -0x1.10f946p-2f;
+    volatile float i2 = -0x1.5ffcf4p+1f;
+    volatile float i3 = 0x1.5b2b0ep-2f;
+    bool o0;
+    interval_rel_less_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_less_1 (float)" : nullptr;
+}
+inline const char* interval_rel_less_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    volatile float i2 = -0x1.5ffcf4p+1f;
+    volatile float i3 = 0x1.5b2b0ep-2f;
+    bool o0;
+    interval_rel_less_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_less_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_precedes_1 (double)
+inline const char* interval_rel_precedes_1_double() noexcept {
+    volatile double i0 = -0x1.430620922bcefp+1;
+    volatile double i1 = -0x1.7bda5997d5afcp+0;
+    volatile double i2 = 0x1.40142689f5a94p-2;
+    volatile double i3 = 0x1.7f50422680658p+2;
+    bool o0;
+    interval_rel_precedes_1(i0, i1, i2, i3, o0);
+    return !same(o0, true) ? "interval_rel_precedes_1 (double)" : nullptr;
+}
+inline const char* interval_rel_precedes_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    volatile double i2 = 0x1.40142689f5a94p-2;
+    volatile double i3 = 0x1.7f50422680658p+2;
+    bool o0;
+    interval_rel_precedes_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_precedes_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_precedes_1 (float)
+inline const char* interval_rel_precedes_1_float() noexcept {
+    volatile float i0 = -0x1.8929e2p+2f;
+    volatile float i1 = -0x1.9a2f5p-1f;
+    volatile float i2 = 0x1.9b72b2p-1f;
+    volatile float i3 = 0x1.fce1e8p+1f;
+    bool o0;
+    interval_rel_precedes_1(i0, i1, i2, i3, o0);
+    return !same(o0, true) ? "interval_rel_precedes_1 (float)" : nullptr;
+}
+inline const char* interval_rel_precedes_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    volatile float i2 = 0x1.9b72b2p-1f;
+    volatile float i3 = 0x1.fce1e8p+1f;
+    bool o0;
+    interval_rel_precedes_1(i0, i1, i2, i3, o0);
+    return !same(o0, true) ? "interval_rel_precedes_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_strict_less_1 (double)
+inline const char* interval_rel_strict_less_1_double() noexcept {
+    volatile double i0 = -0x1.eeb8b8f8511f9p+2;
+    volatile double i1 = -0x1.dd0de6d3d01p+0;
+    volatile double i2 = -0x1.3e5754d8ff406p-2;
+    volatile double i3 = 0x1.64438f0fcf97bp-1;
+    bool o0;
+    interval_rel_strict_less_1(i0, i1, i2, i3, o0);
+    return !same(o0, true) ? "interval_rel_strict_less_1 (double)" : nullptr;
+}
+inline const char* interval_rel_strict_less_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    volatile double i2 = -0x1.3e5754d8ff406p-2;
+    volatile double i3 = 0x1.64438f0fcf97bp-1;
+    bool o0;
+    interval_rel_strict_less_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_strict_less_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_strict_less_1 (float)
+inline const char* interval_rel_strict_less_1_float() noexcept {
+    volatile float i0 = -0x1.f1124cp+2f;
+    volatile float i1 = -0x1.9b1a78p+0f;
+    volatile float i2 = -0x1.ede48ap-3f;
+    volatile float i3 = 0x1.373074p-2f;
+    bool o0;
+    interval_rel_strict_less_1(i0, i1, i2, i3, o0);
+    return !same(o0, true) ? "interval_rel_strict_less_1 (float)" : nullptr;
+}
+inline const char* interval_rel_strict_less_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    volatile float i2 = -0x1.ede48ap-3f;
+    volatile float i3 = 0x1.373074p-2f;
+    bool o0;
+    interval_rel_strict_less_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_strict_less_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_strict_precedes_1 (double)
+inline const char* interval_rel_strict_precedes_1_double() noexcept {
+    volatile double i0 = -0x1.63f3e68211867p+3;
+    volatile double i1 = 0x1.dc4acd161b2cp+0;
+    volatile double i2 = -0x1.a7c4c0679dc41p+2;
+    volatile double i3 = -0x1.859e2e8e93723p+2;
+    bool o0;
+    interval_rel_strict_precedes_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_strict_precedes_1 (double)" : nullptr;
+}
+inline const char* interval_rel_strict_precedes_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    volatile double i2 = -0x1.a7c4c0679dc41p+2;
+    volatile double i3 = -0x1.859e2e8e93723p+2;
+    bool o0;
+    interval_rel_strict_precedes_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_strict_precedes_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_strict_precedes_1 (float)
+inline const char* interval_rel_strict_precedes_1_float() noexcept {
+    volatile float i0 = -0x1.a4fc92p+3f;
+    volatile float i1 = -0x1.9c291ap-2f;
+    volatile float i2 = -0x1.0ed94cp+2f;
+    volatile float i3 = -0x1.261eecp-3f;
+    bool o0;
+    interval_rel_strict_precedes_1(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_rel_strict_precedes_1 (float)" : nullptr;
+}
+inline const char* interval_rel_strict_precedes_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    volatile float i2 = -0x1.0ed94cp+2f;
+    volatile float i3 = -0x1.261eecp-3f;
+    bool o0;
+    interval_rel_strict_precedes_1(i0, i1, i2, i3, o0);
+    return !same(o0, true) ? "interval_rel_strict_precedes_1 (float, a non-finite operand)" : nullptr;
+}
+
+// round_away_1 (double)
+inline const char* round_away_1_double() noexcept {
+    volatile double i0 = -0x1.54d837a58e5f9p+2;
+    double o0;
+    round_away_1(i0, o0);
+    return !same(o0, -0x1.4p+2) ? "round_away_1 (double)" : nullptr;
+}
+inline const char* round_away_1_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    double o0;
+    round_away_1(i0, o0);
+    return !same(o0, std::numeric_limits<double>::infinity()) ? "round_away_1 (double, a non-finite operand)" : nullptr;
+}
+
+// round_away_1 (float)
+inline const char* round_away_1_float() noexcept {
+    volatile float i0 = 0x1.4f6182p+1f;
+    float o0;
+    round_away_1(i0, o0);
+    return !same(o0, 0x1.8p+1f) ? "round_away_1 (float)" : nullptr;
+}
+inline const char* round_away_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    round_away_1(i0, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "round_away_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_round_away_1 (double)
+inline const char* interval_round_away_1_double() noexcept {
+    volatile double i0 = -0x1.0c9fe002df412p+6;
+    volatile double i1 = -0x1.2dc3fe00b7e81p+3;
+    double o0;
+    double o1;
+    interval_round_away_1(i0, i1, o0, o1);
+    return !same(o0, -0x1.0cp+6) || !same(o1, -0x1.2p+3) ? "interval_round_away_1 (double)" : nullptr;
+}
+inline const char* interval_round_away_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    double o1;
+    interval_round_away_1(i0, i1, o0, o1);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_round_away_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_round_away_1 (float)
+inline const char* interval_round_away_1_float() noexcept {
+    volatile float i0 = -0x1.9cfdc2p+4f;
+    volatile float i1 = 0x1.4bff56p+3f;
+    float o0;
+    float o1;
+    interval_round_away_1(i0, i1, o0, o1);
+    return !same(o0, -0x1.ap+4f) || !same(o1, 0x1.4p+3f) ? "interval_round_away_1 (float)" : nullptr;
+}
+inline const char* interval_round_away_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    float o1;
+    interval_round_away_1(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_round_away_1 (float, a non-finite operand)" : nullptr;
+}
+
+// round_even_1 (double)
+inline const char* round_even_1_double() noexcept {
+    volatile double i0 = 0x1.eaa68f6b9f04ep+6;
+    double o0;
+    round_even_1(i0, o0);
+    return !same(o0, 0x1.ecp+6) ? "round_even_1 (double)" : nullptr;
+}
+inline const char* round_even_1_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    double o0;
+    round_even_1(i0, o0);
+    return !same(o0, std::numeric_limits<double>::infinity()) ? "round_even_1 (double, a non-finite operand)" : nullptr;
+}
+
+// round_even_1 (float)
+inline const char* round_even_1_float() noexcept {
+    volatile float i0 = 0x1.d564b2p+5f;
+    float o0;
+    round_even_1(i0, o0);
+    return !same(o0, 0x1.d8p+5f) ? "round_even_1 (float)" : nullptr;
+}
+inline const char* round_even_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    round_even_1(i0, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "round_even_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_round_even_1 (double)
+inline const char* interval_round_even_1_double() noexcept {
+    volatile double i0 = -0x1.a4d0ac9897aa1p+4;
+    volatile double i1 = -0x1.b782e0079c7aap+3;
+    double o0;
+    double o1;
+    interval_round_even_1(i0, i1, o0, o1);
+    return !same(o0, -0x1.ap+4) || !same(o1, -0x1.cp+3) ? "interval_round_even_1 (double)" : nullptr;
+}
+inline const char* interval_round_even_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    double o1;
+    interval_round_even_1(i0, i1, o0, o1);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_round_even_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_round_even_1 (float)
+inline const char* interval_round_even_1_float() noexcept {
+    volatile float i0 = 0x1.05c5b8p+3f;
+    volatile float i1 = 0x1.b3e776p+5f;
+    float o0;
+    float o1;
+    interval_round_even_1(i0, i1, o0, o1);
+    return !same(o0, 0x1p+3f) || !same(o1, 0x1.bp+5f) ? "interval_round_even_1 (float)" : nullptr;
+}
+inline const char* interval_round_even_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    float o1;
+    interval_round_even_1(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_round_even_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_singleton_1 (double)
+inline const char* interval_singleton_1_double() noexcept {
+    volatile double i0 = -0x1.2d93457dab26ep-2;
+    volatile double i1 = 0x1.77f6c63378c75p+2;
+    bool o0;
+    interval_singleton_1(i0, i1, o0);
+    return !same(o0, false) ? "interval_singleton_1 (double)" : nullptr;
+}
+inline const char* interval_singleton_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    bool o0;
+    interval_singleton_1(i0, i1, o0);
+    return !same(o0, false) ? "interval_singleton_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_singleton_1 (float)
+inline const char* interval_singleton_1_float() noexcept {
+    volatile float i0 = -0x1.02d2bp+1f;
+    volatile float i1 = 0x1.c1d38ap+3f;
+    bool o0;
+    interval_singleton_1(i0, i1, o0);
+    return !same(o0, false) ? "interval_singleton_1 (float)" : nullptr;
+}
+inline const char* interval_singleton_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    bool o0;
+    interval_singleton_1(i0, i1, o0);
+    return !same(o0, false) ? "interval_singleton_1 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_split_1 (double)
 inline const char* interval_split_1_double() noexcept {
     volatile double i0 = -0x1.82a11b3313225p+2;
@@ -2819,6 +3531,78 @@ inline const char* interval_split_1_nonfinite_float() noexcept {
     float o3;
     interval_split_1(i0, i1, o0, o1, o2, o3);
     return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) || !same(o2, std::numeric_limits<float>::infinity()) || !same(o3, -std::numeric_limits<float>::infinity()) ? "interval_split_1 (float, a non-finite operand)" : nullptr;
+}
+
+// mul_down_1 (double)
+inline const char* mul_down_1_double() noexcept {
+    volatile double i0 = 0x1.66ac411e86be4p+0;
+    volatile double i1 = 0x1.f021471db7065p+3;
+    double o0;
+    mul_down_1(i0, i1, o0);
+    return !same(o0, 0x1.5b8e2f0179006p+4) ? "mul_down_1 (double)" : nullptr;
+}
+
+// mul_down_1 (float)
+inline const char* mul_down_1_float() noexcept {
+    volatile float i0 = 0x1.944d7p-2f;
+    volatile float i1 = 0x1.0647d4p-1f;
+    float o0;
+    mul_down_1(i0, i1, o0);
+    return !same(o0, 0x1.9e38bp-3f) ? "mul_down_1 (float)" : nullptr;
+}
+
+// mul_up_1 (double)
+inline const char* mul_up_1_double() noexcept {
+    volatile double i0 = -0x1.9bf97deed03cp-2;
+    volatile double i1 = -0x1.f28d649c6b3fap+3;
+    double o0;
+    mul_up_1(i0, i1, o0);
+    return !same(o0, 0x1.912770a70db79p+2) ? "mul_up_1 (double)" : nullptr;
+}
+
+// mul_up_1 (float)
+inline const char* mul_up_1_float() noexcept {
+    volatile float i0 = 0x1.9f30eep-2f;
+    volatile float i1 = 0x1.9afda6p+3f;
+    float o0;
+    mul_up_1(i0, i1, o0);
+    return !same(o0, 0x1.4d47ep+2f) ? "mul_up_1 (float)" : nullptr;
+}
+
+// interval_sqr_1 (double)
+inline const char* interval_sqr_1_double() noexcept {
+    volatile double i0 = -0x1.e6cebb0a5bdd7p-1;
+    volatile double i1 = -0x1.d45104815bfa8p-3;
+    double o0;
+    double o1;
+    interval_sqr_1(i0, i1, o0, o1);
+    return !same(o0, 0x1.ac5c290e691e3p-5) || !same(o1, 0x1.cedaca8e71107p-1) ? "interval_sqr_1 (double)" : nullptr;
+}
+inline const char* interval_sqr_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    double o1;
+    interval_sqr_1(i0, i1, o0, o1);
+    return !same(o0, 0.0) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_sqr_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_sqr_1 (float)
+inline const char* interval_sqr_1_float() noexcept {
+    volatile float i0 = -0x1.206f3p+1f;
+    volatile float i1 = 0x1.6faf46p-2f;
+    float o0;
+    float o1;
+    interval_sqr_1(i0, i1, o0, o1);
+    return !same(o0, 0.0f) || !same(o1, 0x1.44fa5ep+2f) ? "interval_sqr_1 (float)" : nullptr;
+}
+inline const char* interval_sqr_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    float o1;
+    interval_sqr_1(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_sqr_1 (float, a non-finite operand)" : nullptr;
 }
 
 // interval_sub_1 (double)
@@ -2905,6 +3689,102 @@ inline const char* interval_subset_1_nonfinite_float() noexcept {
     return !same(o0, true) ? "interval_subset_1 (float, a non-finite operand)" : nullptr;
 }
 
+// trunc_1 (double)
+inline const char* trunc_1_double() noexcept {
+    volatile double i0 = -0x1.6f3ea63a1c85ap+2;
+    double o0;
+    trunc_1(i0, o0);
+    return !same(o0, -0x1.4p+2) ? "trunc_1 (double)" : nullptr;
+}
+inline const char* trunc_1_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    double o0;
+    trunc_1(i0, o0);
+    return !same(o0, std::numeric_limits<double>::infinity()) ? "trunc_1 (double, a non-finite operand)" : nullptr;
+}
+
+// trunc_1 (float)
+inline const char* trunc_1_float() noexcept {
+    volatile float i0 = -0x1.3fcd9ep+4f;
+    float o0;
+    trunc_1(i0, o0);
+    return !same(o0, -0x1.3p+4f) ? "trunc_1 (float)" : nullptr;
+}
+inline const char* trunc_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    trunc_1(i0, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "trunc_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_trunc_1 (double)
+inline const char* interval_trunc_1_double() noexcept {
+    volatile double i0 = 0x1.77ac9ebfe477cp+2;
+    volatile double i1 = 0x1.9694fc907b1c7p+3;
+    double o0;
+    double o1;
+    interval_trunc_1(i0, i1, o0, o1);
+    return !same(o0, 0x1.4p+2) || !same(o1, 0x1.8p+3) ? "interval_trunc_1 (double)" : nullptr;
+}
+inline const char* interval_trunc_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    double o1;
+    interval_trunc_1(i0, i1, o0, o1);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_trunc_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_trunc_1 (float)
+inline const char* interval_trunc_1_float() noexcept {
+    volatile float i0 = 0x1.1d9906p+1f;
+    volatile float i1 = 0x1.0c809p+6f;
+    float o0;
+    float o1;
+    interval_trunc_1(i0, i1, o0, o1);
+    return !same(o0, 0x1p+1f) || !same(o1, 0x1.0cp+6f) ? "interval_trunc_1 (float)" : nullptr;
+}
+inline const char* interval_trunc_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    float o1;
+    interval_trunc_1(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_trunc_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_width_1 (double)
+inline const char* interval_width_1_double() noexcept {
+    volatile double i0 = 0x1.a14e40c402e8p-2;
+    volatile double i1 = 0x1.2e74b9115a931p+3;
+    double o0;
+    interval_width_1(i0, i1, o0);
+    return !same(o0, 0x1.216a470b3a7bdp+3) ? "interval_width_1 (double)" : nullptr;
+}
+inline const char* interval_width_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    interval_width_1(i0, i1, o0);
+    return !same(o0, std::numeric_limits<double>::infinity()) ? "interval_width_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_width_1 (float)
+inline const char* interval_width_1_float() noexcept {
+    volatile float i0 = 0x1.841d06p-3f;
+    volatile float i1 = 0x1.045b24p-1f;
+    float o0;
+    interval_width_1(i0, i1, o0);
+    return !same(o0, 0x1.46a7c6p-2f) ? "interval_width_1 (float)" : nullptr;
+}
+inline const char* interval_width_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    interval_width_1(i0, i1, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "interval_width_1 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_zero_1 (double)
 inline const char* interval_zero_1_double() noexcept {
     volatile double i0 = -0x1.35dca1476f8d9p-3;
@@ -2969,22 +3849,68 @@ inline const char* make_2_nonfinite_float() noexcept {
     return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "make_2 (float, a non-finite operand)" : nullptr;
 }
 
-// mul_down_1 (double)
-inline const char* mul_down_1_double() noexcept {
-    volatile double i0 = 0x1.66ac411e86be4p+0;
-    volatile double i1 = 0x1.f021471db7065p+3;
+// max_1_1 (double)
+inline const char* max_1_1_double() noexcept {
+    volatile double i0 = -0x1.318fad6d5bb9fp-3;
+    volatile double i1 = -0x1.1f0dbc93090b2p+0;
     double o0;
-    mul_down_1(i0, i1, o0);
-    return !same(o0, 0x1.5b8e2f0179006p+4) ? "mul_down_1 (double)" : nullptr;
+    max_1_1(i0, i1, o0);
+    return !same(o0, -0x1.318fad6d5bb9fp-3) ? "max_1_1 (double)" : nullptr;
+}
+inline const char* max_1_1_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = -0x1.1f0dbc93090b2p+0;
+    double o0;
+    max_1_1(i0, i1, o0);
+    return !same(o0, std::numeric_limits<double>::infinity()) ? "max_1_1 (double, a non-finite operand)" : nullptr;
 }
 
-// mul_down_1 (float)
-inline const char* mul_down_1_float() noexcept {
-    volatile float i0 = 0x1.944d7p-2f;
-    volatile float i1 = 0x1.0647d4p-1f;
+// max_1_1 (float)
+inline const char* max_1_1_float() noexcept {
+    volatile float i0 = 0x1.9d101ep-2f;
+    volatile float i1 = 0x1.dbe6e6p-3f;
     float o0;
-    mul_down_1(i0, i1, o0);
-    return !same(o0, 0x1.9e38bp-3f) ? "mul_down_1 (float)" : nullptr;
+    max_1_1(i0, i1, o0);
+    return !same(o0, 0x1.9d101ep-2f) ? "max_1_1 (float)" : nullptr;
+}
+inline const char* max_1_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = 0x1.dbe6e6p-3f;
+    float o0;
+    max_1_1(i0, i1, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "max_1_1 (float, a non-finite operand)" : nullptr;
+}
+
+// min_1_1 (double)
+inline const char* min_1_1_double() noexcept {
+    volatile double i0 = 0x1.04cdc614a3cd7p+1;
+    volatile double i1 = -0x1.6abde5850f60ep-1;
+    double o0;
+    min_1_1(i0, i1, o0);
+    return !same(o0, -0x1.6abde5850f60ep-1) ? "min_1_1 (double)" : nullptr;
+}
+inline const char* min_1_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = -0x1.6abde5850f60ep-1;
+    double o0;
+    min_1_1(i0, i1, o0);
+    return !same(o0, -std::numeric_limits<double>::infinity()) ? "min_1_1 (double, a non-finite operand)" : nullptr;
+}
+
+// min_1_1 (float)
+inline const char* min_1_1_float() noexcept {
+    volatile float i0 = -0x1.3640ccp-3f;
+    volatile float i1 = -0x1.84b5b4p+0f;
+    float o0;
+    min_1_1(i0, i1, o0);
+    return !same(o0, -0x1.84b5b4p+0f) ? "min_1_1 (float)" : nullptr;
+}
+inline const char* min_1_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = -0x1.84b5b4p+0f;
+    float o0;
+    min_1_1(i0, i1, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "min_1_1 (float, a non-finite operand)" : nullptr;
 }
 
 // mul_down_entry (double)
@@ -3021,24 +3947,6 @@ inline const char* mul_pow2_step_1_float() noexcept {
     float o0;
     mul_pow2_step_1(i0, i1, o0);
     return !same(o0, -0x1.bfea62p-1f) ? "mul_pow2_step_1 (float)" : nullptr;
-}
-
-// mul_up_1 (double)
-inline const char* mul_up_1_double() noexcept {
-    volatile double i0 = -0x1.9bf97deed03cp-2;
-    volatile double i1 = -0x1.f28d649c6b3fap+3;
-    double o0;
-    mul_up_1(i0, i1, o0);
-    return !same(o0, 0x1.912770a70db79p+2) ? "mul_up_1 (double)" : nullptr;
-}
-
-// mul_up_1 (float)
-inline const char* mul_up_1_float() noexcept {
-    volatile float i0 = 0x1.9f30eep-2f;
-    volatile float i1 = 0x1.9afda6p+3f;
-    float o0;
-    mul_up_1(i0, i1, o0);
-    return !same(o0, 0x1.4d47ep+2f) ? "mul_up_1 (float)" : nullptr;
 }
 
 // mul_up_entry (double)
@@ -3349,6 +4257,24 @@ inline const char* sub_up_entry_float() noexcept {
     float o0;
     sub_up_entry(i0, i1, o0);
     return !same(o0, 0x1.73c59p-1f) ? "sub_up_entry (float)" : nullptr;
+}
+
+// sum_abs_entry_step_1 (double)
+inline const char* sum_abs_entry_step_1_double() noexcept {
+    volatile double i0 = 0x1.4109529ea1042p-2;
+    volatile double i1 = -0x1.a14e3ca883bdp-3;
+    double o0;
+    sum_abs_entry_step_1(i0, i1, o0);
+    return !same(o0, 0x1.08d8387971715p-1) ? "sum_abs_entry_step_1 (double)" : nullptr;
+}
+
+// sum_abs_entry_step_1 (float)
+inline const char* sum_abs_entry_step_1_float() noexcept {
+    volatile float i0 = -0x1.481746p+3f;
+    volatile float i1 = 0x1.4eb328p+1f;
+    float o0;
+    sum_abs_entry_step_1(i0, i1, o0);
+    return !same(o0, -0x1.e8d4f8p+2f) ? "sum_abs_entry_step_1 (float)" : nullptr;
 }
 
 // sum_entry_step_1 (double)
@@ -5821,6 +6747,42 @@ inline const char* bv_scale_step_2_float() noexcept {
     return !same(o0, 0x1.8284e8p+1f) || !same(o1, 0x1.ed8112p-24f) ? "bv_scale_step_2 (float)" : nullptr;
 }
 
+// ceil_2 (double)
+inline const char* ceil_2_double() noexcept {
+    volatile double i0 = -0x1.a8837436eb765p+3;
+    volatile double i1 = -0x1.8c70291746255p-51;
+    double o0;
+    double o1;
+    ceil_2(i0, i1, o0, o1);
+    return !same(o0, -0x1.ap+3) || !same(o1, 0.0) ? "ceil_2 (double)" : nullptr;
+}
+inline const char* ceil_2_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    double o0;
+    double o1;
+    ceil_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<double>::infinity()) || !same(o1, 0.0) ? "ceil_2 (double, a non-finite operand)" : nullptr;
+}
+
+// ceil_2 (float)
+inline const char* ceil_2_float() noexcept {
+    volatile float i0 = -0x1.49bb7ep+1f;
+    volatile float i1 = 0x1.e877f8p-24f;
+    float o0;
+    float o1;
+    ceil_2(i0, i1, o0, o1);
+    return !same(o0, -0x1p+1f) || !same(o1, 0.0f) ? "ceil_2 (float)" : nullptr;
+}
+inline const char* ceil_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    float o1;
+    ceil_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "ceil_2 (float, a non-finite operand)" : nullptr;
+}
+
 // dot_entry_step_2 (double)
 inline const char* dot_entry_step_2_double() noexcept {
     volatile double i0 = -0x1.290568a787287p+2;
@@ -5847,6 +6809,42 @@ inline const char* dot_entry_step_2_float() noexcept {
     float o1;
     dot_entry_step_2(i0, i1, i2, i3, i4, i5, o0, o1);
     return !same(o0, 0x1.8d2712p+4f) || !same(o1, 0x1.0b18ep-21f) ? "dot_entry_step_2 (float)" : nullptr;
+}
+
+// floor_2 (double)
+inline const char* floor_2_double() noexcept {
+    volatile double i0 = 0x1.aa875f37f1999p+2;
+    volatile double i1 = -0x1.415eb0920e517p-52;
+    double o0;
+    double o1;
+    floor_2(i0, i1, o0, o1);
+    return !same(o0, 0x1.8p+2) || !same(o1, 0.0) ? "floor_2 (double)" : nullptr;
+}
+inline const char* floor_2_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    double o0;
+    double o1;
+    floor_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<double>::infinity()) || !same(o1, 0.0) ? "floor_2 (double, a non-finite operand)" : nullptr;
+}
+
+// floor_2 (float)
+inline const char* floor_2_float() noexcept {
+    volatile float i0 = -0x1.5215d2p+3f;
+    volatile float i1 = 0x1.330c22p-22f;
+    float o0;
+    float o1;
+    floor_2(i0, i1, o0, o1);
+    return !same(o0, -0x1.6p+3f) || !same(o1, 0.0f) ? "floor_2 (float)" : nullptr;
+}
+inline const char* floor_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    float o1;
+    floor_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "floor_2 (float, a non-finite operand)" : nullptr;
 }
 
 // fold_finish_2 (double)
@@ -5887,6 +6885,58 @@ inline const char* fold_finish_2_nonfinite_float() noexcept {
     bool o2;
     fold_finish_2(i0, i1, o0, o1, o2);
     return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) || !same(o2, false) ? "fold_finish_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_abs_2 (double)
+inline const char* interval_abs_2_double() noexcept {
+    volatile double i0 = -0x1.97c7eaffff64ap+3;
+    volatile double i1 = -0x1.d74e4a9616ff4p-51;
+    volatile double i2 = -0x1.b856e4e1cb0dap+0;
+    volatile double i3 = 0x1.206ab2c002a4ap-59;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_abs_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0x1.b856e4e1cb0dap+0) || !same(o1, -0x1.206ab2c002a4ap-59) || !same(o2, 0x1.97c7eaffff64ap+3) || !same(o3, 0x1.d74e4a9616ff4p-51) ? "interval_abs_2 (double)" : nullptr;
+}
+inline const char* interval_abs_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_abs_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0.0) || !same(o1, 0.0) || !same(o2, std::numeric_limits<double>::infinity()) || !same(o3, -0x0p+0) ? "interval_abs_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_abs_2 (float)
+inline const char* interval_abs_2_float() noexcept {
+    volatile float i0 = -0x1.db0634p+1f;
+    volatile float i1 = -0x1.7342c8p-24f;
+    volatile float i2 = -0x1.9e293ep-2f;
+    volatile float i3 = 0x1.5210e8p-31f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_abs_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0x1.9e293ep-2f) || !same(o1, -0x1.5210e8p-31f) || !same(o2, 0x1.db0634p+1f) || !same(o3, 0x1.7342c8p-24f) ? "interval_abs_2 (float)" : nullptr;
+}
+inline const char* interval_abs_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_abs_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_abs_2 (float, a non-finite operand)" : nullptr;
 }
 
 // interval_add_2 (double)
@@ -5955,6 +7005,98 @@ inline const char* interval_add_2_nonfinite_float() noexcept {
     float o3;
     interval_add_2(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
     return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_add_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_ceil_2 (double)
+inline const char* interval_ceil_2_double() noexcept {
+    volatile double i0 = 0x1.4306a251fc8c7p+4;
+    volatile double i1 = -0x1.9a4a82342170bp-50;
+    volatile double i2 = 0x1.19b8fc5c70eacp+5;
+    volatile double i3 = 0x1.fe9cc39c7d2eap-49;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_ceil_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0x1.5p+4) || !same(o1, 0.0) || !same(o2, 0x1.2p+5) || !same(o3, 0.0) ? "interval_ceil_2 (double)" : nullptr;
+}
+inline const char* interval_ceil_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_ceil_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, 0.0) || !same(o2, std::numeric_limits<double>::infinity()) || !same(o3, 0.0) ? "interval_ceil_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_ceil_2 (float)
+inline const char* interval_ceil_2_float() noexcept {
+    volatile float i0 = 0x1.d37baap+2f;
+    volatile float i1 = 0x1.826e2p-26f;
+    volatile float i2 = 0x1.1a96cep+6f;
+    volatile float i3 = -0x1.1d5188p-20f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_ceil_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0x1p+3f) || !same(o1, 0.0f) || !same(o2, 0x1.1cp+6f) || !same(o3, 0.0f) ? "interval_ceil_2 (float)" : nullptr;
+}
+inline const char* interval_ceil_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_ceil_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_ceil_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_common_2 (double)
+inline const char* interval_common_2_double() noexcept {
+    volatile double i0 = -0x1.4970f01dbaa59p-1;
+    volatile double i1 = 0x1.e8f6109e1a877p-55;
+    volatile double i2 = 0x1.3066c2b083db3p-2;
+    volatile double i3 = -0x1.fb521992afa6ap-57;
+    bool o0;
+    interval_common_2(i0, i1, i2, i3, o0);
+    return !same(o0, true) ? "interval_common_2 (double)" : nullptr;
+}
+inline const char* interval_common_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    bool o0;
+    interval_common_2(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_common_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_common_2 (float)
+inline const char* interval_common_2_float() noexcept {
+    volatile float i0 = -0x1.d70b1p-2f;
+    volatile float i1 = -0x1.36a81ap-27f;
+    volatile float i2 = 0x1.c4803ap-3f;
+    volatile float i3 = -0x1.28d85p-28f;
+    bool o0;
+    interval_common_2(i0, i1, i2, i3, o0);
+    return !same(o0, true) ? "interval_common_2 (float)" : nullptr;
+}
+inline const char* interval_common_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    bool o0;
+    interval_common_2(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_common_2 (float, a non-finite operand)" : nullptr;
 }
 
 // interval_contains_2 (double)
@@ -6145,6 +7287,58 @@ inline const char* interval_equal_2_nonfinite_float() noexcept {
     return !same(o0, false) || !same(o1, false) ? "interval_equal_2 (float, a non-finite operand)" : nullptr;
 }
 
+// interval_floor_2 (double)
+inline const char* interval_floor_2_double() noexcept {
+    volatile double i0 = -0x1.99ffb846c589ep+2;
+    volatile double i1 = 0x1.32578aac04ff6p-52;
+    volatile double i2 = 0x1.51d5410aff63p+6;
+    volatile double i3 = -0x1.de95bd642d4ap-49;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_floor_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -0x1.cp+2) || !same(o1, 0.0) || !same(o2, 0x1.5p+6) || !same(o3, 0.0) ? "interval_floor_2 (double)" : nullptr;
+}
+inline const char* interval_floor_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_floor_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, 0.0) || !same(o2, std::numeric_limits<double>::infinity()) || !same(o3, 0.0) ? "interval_floor_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_floor_2 (float)
+inline const char* interval_floor_2_float() noexcept {
+    volatile float i0 = -0x1.c06a2cp+4f;
+    volatile float i1 = -0x1.8fcba4p-22f;
+    volatile float i2 = 0x1.9ef2fep+3f;
+    volatile float i3 = 0x1.95055p-22f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_floor_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -0x1.dp+4f) || !same(o1, 0.0f) || !same(o2, 0x1.8p+3f) || !same(o3, 0.0f) ? "interval_floor_2 (float)" : nullptr;
+}
+inline const char* interval_floor_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_floor_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_floor_2 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_less_2 (double)
 inline const char* interval_less_2_double() noexcept {
     volatile double i0 = -0x1.c3d2a50e7b402p+3;
@@ -6265,6 +7459,50 @@ inline const char* interval_less_equal_2_nonfinite_float() noexcept {
     return !same(o0, false) || !same(o1, false) ? "interval_less_equal_2 (float, a non-finite operand)" : nullptr;
 }
 
+// interval_magnitude_2 (double)
+inline const char* interval_magnitude_2_double() noexcept {
+    volatile double i0 = -0x1.a3d80c15280dbp+3;
+    volatile double i1 = 0x1.af8ed5066452bp-52;
+    volatile double i2 = -0x1.dd20e9e92dc57p-2;
+    volatile double i3 = -0x1.6002e697d5b4p-61;
+    double o0;
+    double o1;
+    interval_magnitude_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, 0x1.a3d80c15280dbp+3) || !same(o1, -0x1.af8ed5066452bp-52) ? "interval_magnitude_2 (double)" : nullptr;
+}
+inline const char* interval_magnitude_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    double o1;
+    interval_magnitude_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<double>::infinity()) || !same(o1, -0x0p+0) ? "interval_magnitude_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_magnitude_2 (float)
+inline const char* interval_magnitude_2_float() noexcept {
+    volatile float i0 = -0x1.194026p-3f;
+    volatile float i1 = 0x1.41ba56p-29f;
+    volatile float i2 = 0x1.9dc4d4p-2f;
+    volatile float i3 = -0x1.0c6ea4p-30f;
+    float o0;
+    float o1;
+    interval_magnitude_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, 0x1.9dc4d4p-2f) || !same(o1, -0x1.0c6ea4p-30f) ? "interval_magnitude_2 (float)" : nullptr;
+}
+inline const char* interval_magnitude_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    float o1;
+    interval_magnitude_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, 0.0f) ? "interval_magnitude_2 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_make_2 (double)
 inline const char* interval_make_2_double() noexcept {
     volatile double i0 = 0x1.16bf5eb45996p-2;
@@ -6367,6 +7605,186 @@ inline const char* interval_make_2_entry_nonfinite_float() noexcept {
     float o3;
     interval_make_2_entry(i0, i1, i2, i3, o0, o1, o2, o3);
     return !same(o0, -std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_make_2_entry (float, a non-finite operand)" : nullptr;
+}
+
+// interval_max_2 (double)
+inline const char* interval_max_2_double() noexcept {
+    volatile double i0 = -0x1.c420f845202b1p+2;
+    volatile double i1 = 0x1.6c2f2aa923fb9p-53;
+    volatile double i2 = -0x1.4151621b7c8a5p+0;
+    volatile double i3 = 0x1.4726dca21aa46p-55;
+    volatile double i4 = 0x1.d7fe475acf3e1p+0;
+    volatile double i5 = -0x1.77cfa311d2c61p-57;
+    volatile double i6 = 0x1.45b293565bb5dp+1;
+    volatile double i7 = 0x1.3ad151750964fp-53;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_max_2(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, 0x1.d7fe475acf3e1p+0) || !same(o1, -0x1.77cfa311d2c61p-57) || !same(o2, 0x1.45b293565bb5dp+1) || !same(o3, 0x1.3ad151750964fp-53) ? "interval_max_2 (double)" : nullptr;
+}
+inline const char* interval_max_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    volatile double i4 = 0x1.d7fe475acf3e1p+0;
+    volatile double i5 = -0x1.77cfa311d2c61p-57;
+    volatile double i6 = 0x1.45b293565bb5dp+1;
+    volatile double i7 = 0x1.3ad151750964fp-53;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_max_2(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, 0x1.d7fe475acf3e1p+0) || !same(o1, -0x1.77cfa311d2c61p-57) || !same(o2, std::numeric_limits<double>::infinity()) || !same(o3, 0.0) ? "interval_max_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_max_2 (float)
+inline const char* interval_max_2_float() noexcept {
+    volatile float i0 = -0x1.a07b3p+1f;
+    volatile float i1 = 0x1.f212b8p-24f;
+    volatile float i2 = -0x1.036424p-3f;
+    volatile float i3 = -0x1.496c38p-29f;
+    volatile float i4 = -0x1.1ad558p+0f;
+    volatile float i5 = -0x1.0c19b2p-25f;
+    volatile float i6 = 0x1.93dfep+0f;
+    volatile float i7 = 0x1.9bdb06p-29f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_max_2(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, -0x1.1ad558p+0f) || !same(o1, -0x1.0c19b2p-25f) || !same(o2, 0x1.93dfep+0f) || !same(o3, 0x1.9bdb06p-29f) ? "interval_max_2 (float)" : nullptr;
+}
+inline const char* interval_max_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    volatile float i4 = -0x1.1ad558p+0f;
+    volatile float i5 = -0x1.0c19b2p-25f;
+    volatile float i6 = 0x1.93dfep+0f;
+    volatile float i7 = 0x1.9bdb06p-29f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_max_2(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_max_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_mignitude_2 (double)
+inline const char* interval_mignitude_2_double() noexcept {
+    volatile double i0 = 0x1.92f40fa7b2431p-1;
+    volatile double i1 = 0x1.d748c3ba1d6a1p-58;
+    volatile double i2 = 0x1.fe6f91f7e97fcp+0;
+    volatile double i3 = 0x1.2812a11159e5fp-57;
+    double o0;
+    double o1;
+    interval_mignitude_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, 0x1.92f40fa7b2431p-1) || !same(o1, 0x1.d748c3ba1d6a1p-58) ? "interval_mignitude_2 (double)" : nullptr;
+}
+inline const char* interval_mignitude_2_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = -std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    double o1;
+    interval_mignitude_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<double>::quiet_NaN()) || !same(o1, 0.0) ? "interval_mignitude_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_mignitude_2 (float)
+inline const char* interval_mignitude_2_float() noexcept {
+    volatile float i0 = 0x1.521752p-1f;
+    volatile float i1 = -0x1.fd8988p-28f;
+    volatile float i2 = 0x1.bc91p+1f;
+    volatile float i3 = 0x1.7f3a68p-26f;
+    float o0;
+    float o1;
+    interval_mignitude_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, 0x1.521752p-1f) || !same(o1, -0x1.fd8988p-28f) ? "interval_mignitude_2 (float)" : nullptr;
+}
+inline const char* interval_mignitude_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    float o1;
+    interval_mignitude_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, 0.0f) ? "interval_mignitude_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_min_2 (double)
+inline const char* interval_min_2_double() noexcept {
+    volatile double i0 = 0x1.3609224d7cc86p+0;
+    volatile double i1 = 0x1.c3ddf1aa90804p-54;
+    volatile double i2 = 0x1.a4af3d21aa97p+3;
+    volatile double i3 = -0x1.94ddd11ac3338p-51;
+    volatile double i4 = -0x1.0040130be06e7p+2;
+    volatile double i5 = 0x1.24260dcd67bap-52;
+    volatile double i6 = -0x1.3e97be56b4698p+0;
+    volatile double i7 = -0x1.d55263f8e927ap-54;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_min_2(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, -0x1.0040130be06e7p+2) || !same(o1, 0x1.24260dcd67bap-52) || !same(o2, -0x1.3e97be56b4698p+0) || !same(o3, -0x1.d55263f8e927ap-54) ? "interval_min_2 (double)" : nullptr;
+}
+inline const char* interval_min_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    volatile double i4 = -0x1.0040130be06e7p+2;
+    volatile double i5 = 0x1.24260dcd67bap-52;
+    volatile double i6 = -0x1.3e97be56b4698p+0;
+    volatile double i7 = -0x1.d55263f8e927ap-54;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_min_2(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, 0.0) || !same(o2, -0x1.3e97be56b4698p+0) || !same(o3, -0x1.d55263f8e927ap-54) ? "interval_min_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_min_2 (float)
+inline const char* interval_min_2_float() noexcept {
+    volatile float i0 = -0x1.f652e8p+2f;
+    volatile float i1 = 0x1.b2dcbap-23f;
+    volatile float i2 = 0x1.980bccp+0f;
+    volatile float i3 = -0x1.373e32p-29f;
+    volatile float i4 = -0x1.dfe3f2p-3f;
+    volatile float i5 = 0x1.23b536p-29f;
+    volatile float i6 = 0x1.10cf94p+3f;
+    volatile float i7 = 0x1.1bd45ap-22f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_min_2(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, -0x1.f652e8p+2f) || !same(o1, 0x1.b2dcbap-23f) || !same(o2, 0x1.980bccp+0f) || !same(o3, -0x1.373e32p-29f) ? "interval_min_2 (float)" : nullptr;
+}
+inline const char* interval_min_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    volatile float i4 = -0x1.dfe3f2p-3f;
+    volatile float i5 = 0x1.23b536p-29f;
+    volatile float i6 = 0x1.10cf94p+3f;
+    volatile float i7 = 0x1.1bd45ap-22f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_min_2(i0, i1, i2, i3, i4, i5, i6, i7, o0, o1, o2, o3);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_min_2 (float, a non-finite operand)" : nullptr;
 }
 
 // mul_ball_2_2 (double)
@@ -6843,6 +8261,446 @@ inline const char* interval_rel_interior_2_nonfinite_float() noexcept {
     return !same(o0, true) ? "interval_rel_interior_2 (float, a non-finite operand)" : nullptr;
 }
 
+// interval_rel_less_2 (double)
+inline const char* interval_rel_less_2_double() noexcept {
+    volatile double i0 = -0x1.cb394d4a1e496p-2;
+    volatile double i1 = 0x1.6247808631c88p-56;
+    volatile double i2 = 0x1.c089fcd32f98ep+0;
+    volatile double i3 = 0x1.f820766714bb5p-54;
+    volatile double i4 = -0x1.f98a5813bc658p+0;
+    volatile double i5 = -0x1.ded76f9674598p-55;
+    volatile double i6 = -0x1.5823f15038b02p+0;
+    volatile double i7 = 0x1.8a7bca358d4e3p-55;
+    bool o0;
+    interval_rel_less_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_less_2 (double)" : nullptr;
+}
+inline const char* interval_rel_less_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    volatile double i4 = -0x1.f98a5813bc658p+0;
+    volatile double i5 = -0x1.ded76f9674598p-55;
+    volatile double i6 = -0x1.5823f15038b02p+0;
+    volatile double i7 = 0x1.8a7bca358d4e3p-55;
+    bool o0;
+    interval_rel_less_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_less_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_less_2 (float)
+inline const char* interval_rel_less_2_float() noexcept {
+    volatile float i0 = -0x1.6631p+0f;
+    volatile float i1 = 0x1.00803ep-25f;
+    volatile float i2 = 0x1.053e66p-3f;
+    volatile float i3 = -0x1.f07252p-29f;
+    volatile float i4 = 0x1.01c47p+1f;
+    volatile float i5 = -0x1.5e6854p-25f;
+    volatile float i6 = 0x1.a07242p+3f;
+    volatile float i7 = -0x1.7974eap-25f;
+    bool o0;
+    interval_rel_less_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, true) ? "interval_rel_less_2 (float)" : nullptr;
+}
+inline const char* interval_rel_less_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    volatile float i4 = 0x1.01c47p+1f;
+    volatile float i5 = -0x1.5e6854p-25f;
+    volatile float i6 = 0x1.a07242p+3f;
+    volatile float i7 = -0x1.7974eap-25f;
+    bool o0;
+    interval_rel_less_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_less_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_precedes_2 (double)
+inline const char* interval_rel_precedes_2_double() noexcept {
+    volatile double i0 = -0x1.5393cc9d56903p+3;
+    volatile double i1 = -0x1.8abd1c9d14395p-52;
+    volatile double i2 = -0x1.59ac4b897c70ap+1;
+    volatile double i3 = -0x1.701c8b086709dp-56;
+    volatile double i4 = 0x1.002289da6fb62p+3;
+    volatile double i5 = -0x1.fa58777d4470dp-52;
+    volatile double i6 = 0x1.78c311b548b5p+3;
+    volatile double i7 = 0x1.e41b7f2016047p-53;
+    bool o0;
+    interval_rel_precedes_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, true) ? "interval_rel_precedes_2 (double)" : nullptr;
+}
+inline const char* interval_rel_precedes_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    volatile double i4 = 0x1.002289da6fb62p+3;
+    volatile double i5 = -0x1.fa58777d4470dp-52;
+    volatile double i6 = 0x1.78c311b548b5p+3;
+    volatile double i7 = 0x1.e41b7f2016047p-53;
+    bool o0;
+    interval_rel_precedes_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_precedes_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_precedes_2 (float)
+inline const char* interval_rel_precedes_2_float() noexcept {
+    volatile float i0 = -0x1.1984eap+2f;
+    volatile float i1 = -0x1.926336p-26f;
+    volatile float i2 = 0x1.149d4p+3f;
+    volatile float i3 = -0x1.9e52d4p-23f;
+    volatile float i4 = -0x1.2b6208p-3f;
+    volatile float i5 = -0x1.b3fe08p-31f;
+    volatile float i6 = 0x1.54b3ep+0f;
+    volatile float i7 = 0x1.7d096ap-30f;
+    bool o0;
+    interval_rel_precedes_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_precedes_2 (float)" : nullptr;
+}
+inline const char* interval_rel_precedes_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    volatile float i4 = -0x1.2b6208p-3f;
+    volatile float i5 = -0x1.b3fe08p-31f;
+    volatile float i6 = 0x1.54b3ep+0f;
+    volatile float i7 = 0x1.7d096ap-30f;
+    bool o0;
+    interval_rel_precedes_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, true) ? "interval_rel_precedes_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_strict_less_2 (double)
+inline const char* interval_rel_strict_less_2_double() noexcept {
+    volatile double i0 = -0x1.65104bb186f5cp+1;
+    volatile double i1 = 0x1.80d832c7236cbp-54;
+    volatile double i2 = -0x1.12a49683e06f4p+1;
+    volatile double i3 = 0x1.8516a66a6e43cp-53;
+    volatile double i4 = -0x1.1159b513d4367p+3;
+    volatile double i5 = -0x1.b8609663d2489p-52;
+    volatile double i6 = -0x1.4ad12cfa8288bp-3;
+    volatile double i7 = 0x1.89cb16cb9c48cp-61;
+    bool o0;
+    interval_rel_strict_less_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_strict_less_2 (double)" : nullptr;
+}
+inline const char* interval_rel_strict_less_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    volatile double i4 = -0x1.1159b513d4367p+3;
+    volatile double i5 = -0x1.b8609663d2489p-52;
+    volatile double i6 = -0x1.4ad12cfa8288bp-3;
+    volatile double i7 = 0x1.89cb16cb9c48cp-61;
+    bool o0;
+    interval_rel_strict_less_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_strict_less_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_strict_less_2 (float)
+inline const char* interval_rel_strict_less_2_float() noexcept {
+    volatile float i0 = -0x1.05e4eep+3f;
+    volatile float i1 = 0x1.911f4ap-25f;
+    volatile float i2 = 0x1.911fa4p+3f;
+    volatile float i3 = -0x1.d4fbf4p-22f;
+    volatile float i4 = -0x1.260474p+1f;
+    volatile float i5 = -0x1.139ceep-25f;
+    volatile float i6 = -0x1.93afdap-1f;
+    volatile float i7 = -0x1.1dcc3p-26f;
+    bool o0;
+    interval_rel_strict_less_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_strict_less_2 (float)" : nullptr;
+}
+inline const char* interval_rel_strict_less_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    volatile float i4 = -0x1.260474p+1f;
+    volatile float i5 = -0x1.139ceep-25f;
+    volatile float i6 = -0x1.93afdap-1f;
+    volatile float i7 = -0x1.1dcc3p-26f;
+    bool o0;
+    interval_rel_strict_less_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_strict_less_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_strict_precedes_2 (double)
+inline const char* interval_rel_strict_precedes_2_double() noexcept {
+    volatile double i0 = 0x1.c7ead7fb9c87p-3;
+    volatile double i1 = -0x1.ea3f1c6d475e7p-57;
+    volatile double i2 = 0x1.07be65bd2f947p+3;
+    volatile double i3 = -0x1.78cc0220629a6p-52;
+    volatile double i4 = -0x1.be996399bbe77p+3;
+    volatile double i5 = -0x1.e3481943a25b9p-51;
+    volatile double i6 = -0x1.092a825e2dcddp+3;
+    volatile double i7 = 0x1.7d31861f572bdp-51;
+    bool o0;
+    interval_rel_strict_precedes_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_strict_precedes_2 (double)" : nullptr;
+}
+inline const char* interval_rel_strict_precedes_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    volatile double i4 = -0x1.be996399bbe77p+3;
+    volatile double i5 = -0x1.e3481943a25b9p-51;
+    volatile double i6 = -0x1.092a825e2dcddp+3;
+    volatile double i7 = 0x1.7d31861f572bdp-51;
+    bool o0;
+    interval_rel_strict_precedes_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_strict_precedes_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_rel_strict_precedes_2 (float)
+inline const char* interval_rel_strict_precedes_2_float() noexcept {
+    volatile float i0 = 0x1.9e500ap-3f;
+    volatile float i1 = -0x1.b38cb2p-28f;
+    volatile float i2 = 0x1.daf4bep+2f;
+    volatile float i3 = -0x1.ebf56ap-26f;
+    volatile float i4 = -0x1.a0bfaep-2f;
+    volatile float i5 = 0x1.86413ep-27f;
+    volatile float i6 = 0x1.6e87d6p-3f;
+    volatile float i7 = -0x1.97882cp-29f;
+    bool o0;
+    interval_rel_strict_precedes_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, false) ? "interval_rel_strict_precedes_2 (float)" : nullptr;
+}
+inline const char* interval_rel_strict_precedes_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    volatile float i4 = -0x1.a0bfaep-2f;
+    volatile float i5 = 0x1.86413ep-27f;
+    volatile float i6 = 0x1.6e87d6p-3f;
+    volatile float i7 = -0x1.97882cp-29f;
+    bool o0;
+    interval_rel_strict_precedes_2(i0, i1, i2, i3, i4, i5, i6, i7, o0);
+    return !same(o0, true) ? "interval_rel_strict_precedes_2 (float, a non-finite operand)" : nullptr;
+}
+
+// round_away_2 (double)
+inline const char* round_away_2_double() noexcept {
+    volatile double i0 = 0x1.254206883a08ep+5;
+    volatile double i1 = -0x1.fbb76c2564f1ep-50;
+    double o0;
+    double o1;
+    round_away_2(i0, i1, o0, o1);
+    return !same(o0, 0x1.28p+5) || !same(o1, 0.0) ? "round_away_2 (double)" : nullptr;
+}
+inline const char* round_away_2_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    double o0;
+    double o1;
+    round_away_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<double>::infinity()) || !same(o1, 0.0) ? "round_away_2 (double, a non-finite operand)" : nullptr;
+}
+
+// round_away_2 (float)
+inline const char* round_away_2_float() noexcept {
+    volatile float i0 = 0x1.ac99ap+6f;
+    volatile float i1 = 0x1.5cf13p-20f;
+    float o0;
+    float o1;
+    round_away_2(i0, i1, o0, o1);
+    return !same(o0, 0x1.acp+6f) || !same(o1, 0.0f) ? "round_away_2 (float)" : nullptr;
+}
+inline const char* round_away_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    float o1;
+    round_away_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "round_away_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_round_away_2 (double)
+inline const char* interval_round_away_2_double() noexcept {
+    volatile double i0 = -0x1.0e2a7ec550885p+3;
+    volatile double i1 = -0x1.133a809a4e0c4p-52;
+    volatile double i2 = -0x1.1f3326bc351b4p+1;
+    volatile double i3 = -0x1.440d0e7a2f4a5p-56;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_round_away_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -0x1p+3) || !same(o1, 0.0) || !same(o2, -0x1p+1) || !same(o3, 0.0) ? "interval_round_away_2 (double)" : nullptr;
+}
+inline const char* interval_round_away_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_round_away_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, 0.0) || !same(o2, std::numeric_limits<double>::infinity()) || !same(o3, 0.0) ? "interval_round_away_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_round_away_2 (float)
+inline const char* interval_round_away_2_float() noexcept {
+    volatile float i0 = 0x1.0728d6p+4f;
+    volatile float i1 = 0x1.05d3dap-21f;
+    volatile float i2 = 0x1.13d7dcp+4f;
+    volatile float i3 = 0x1.d7b9e2p-24f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_round_away_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0x1p+4f) || !same(o1, 0.0f) || !same(o2, 0x1.1p+4f) || !same(o3, 0.0f) ? "interval_round_away_2 (float)" : nullptr;
+}
+inline const char* interval_round_away_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_round_away_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_round_away_2 (float, a non-finite operand)" : nullptr;
+}
+
+// round_even_2 (double)
+inline const char* round_even_2_double() noexcept {
+    volatile double i0 = 0x1.75e07257c2e25p+6;
+    volatile double i1 = -0x1.2900ada450b5bp-50;
+    double o0;
+    double o1;
+    round_even_2(i0, i1, o0, o1);
+    return !same(o0, 0x1.74p+6) || !same(o1, 0.0) ? "round_even_2 (double)" : nullptr;
+}
+inline const char* round_even_2_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    double o0;
+    double o1;
+    round_even_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<double>::infinity()) || !same(o1, 0.0) ? "round_even_2 (double, a non-finite operand)" : nullptr;
+}
+
+// round_even_2 (float)
+inline const char* round_even_2_float() noexcept {
+    volatile float i0 = -0x1.291812p+1f;
+    volatile float i1 = -0x1.6057e2p-24f;
+    float o0;
+    float o1;
+    round_even_2(i0, i1, o0, o1);
+    return !same(o0, -0x1p+1f) || !same(o1, 0.0f) ? "round_even_2 (float)" : nullptr;
+}
+inline const char* round_even_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    float o1;
+    round_even_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "round_even_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_round_even_2 (double)
+inline const char* interval_round_even_2_double() noexcept {
+    volatile double i0 = -0x1.96c30e098234fp+3;
+    volatile double i1 = -0x1.b71d26c28f03p-53;
+    volatile double i2 = 0x1.8b2717808617cp+4;
+    volatile double i3 = 0x1.7142e54f4e15ap-53;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_round_even_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -0x1.ap+3) || !same(o1, 0.0) || !same(o2, 0x1.9p+4) || !same(o3, 0.0) ? "interval_round_even_2 (double)" : nullptr;
+}
+inline const char* interval_round_even_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_round_even_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, 0.0) || !same(o2, std::numeric_limits<double>::infinity()) || !same(o3, 0.0) ? "interval_round_even_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_round_even_2 (float)
+inline const char* interval_round_even_2_float() noexcept {
+    volatile float i0 = -0x1.d3d30cp+6f;
+    volatile float i1 = -0x1.d7e9e4p-21f;
+    volatile float i2 = -0x1.8dbcb4p+5f;
+    volatile float i3 = 0x1.b3f72ep-20f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_round_even_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -0x1.d4p+6f) || !same(o1, 0.0f) || !same(o2, -0x1.9p+5f) || !same(o3, 0.0f) ? "interval_round_even_2 (float)" : nullptr;
+}
+inline const char* interval_round_even_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_round_even_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_round_even_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_singleton_2 (double)
+inline const char* interval_singleton_2_double() noexcept {
+    volatile double i0 = -0x1.8e058ec603305p-3;
+    volatile double i1 = -0x1.7f493f756296cp-60;
+    volatile double i2 = 0x1.88d227d60f313p-1;
+    volatile double i3 = -0x1.6a7f7b4ff9405p-55;
+    bool o0;
+    interval_singleton_2(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_singleton_2 (double)" : nullptr;
+}
+inline const char* interval_singleton_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    bool o0;
+    interval_singleton_2(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_singleton_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_singleton_2 (float)
+inline const char* interval_singleton_2_float() noexcept {
+    volatile float i0 = -0x1.c4efdcp+1f;
+    volatile float i1 = 0x1.c1c47ap-24f;
+    volatile float i2 = 0x1.d2c2fp+3f;
+    volatile float i3 = 0x1.f46364p-22f;
+    bool o0;
+    interval_singleton_2(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_singleton_2 (float)" : nullptr;
+}
+inline const char* interval_singleton_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    bool o0;
+    interval_singleton_2(i0, i1, i2, i3, o0);
+    return !same(o0, false) ? "interval_singleton_2 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_split_2 (double)
 inline const char* interval_split_2_double() noexcept {
     volatile double i0 = 0x1.89afe361f0a27p-1;
@@ -6909,6 +8767,58 @@ inline const char* interval_split_2_nonfinite_float() noexcept {
     float o7;
     interval_split_2(i0, i1, i2, i3, o0, o1, o2, o3, o4, o5, o6, o7);
     return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) || !same(o4, std::numeric_limits<float>::infinity()) || !same(o5, 0.0f) || !same(o6, -std::numeric_limits<float>::infinity()) || !same(o7, 0.0f) ? "interval_split_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_sqr_2 (double)
+inline const char* interval_sqr_2_double() noexcept {
+    volatile double i0 = -0x1.dd994be0043acp+3;
+    volatile double i1 = -0x1.01e8725530a66p-53;
+    volatile double i2 = 0x1.85345ac05a849p+3;
+    volatile double i3 = 0x1.9a16797e6a0f7p-51;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_sqr_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0.0) || !same(o1, 0.0) || !same(o2, 0x1.bd8250464c028p+7) || !same(o3, 0x1.ff691f2bcbbfdp-48) ? "interval_sqr_2 (double)" : nullptr;
+}
+inline const char* interval_sqr_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_sqr_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0.0) || !same(o1, 0.0) || !same(o2, std::numeric_limits<double>::infinity()) || !same(o3, 0.0) ? "interval_sqr_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_sqr_2 (float)
+inline const char* interval_sqr_2_float() noexcept {
+    volatile float i0 = -0x1.f323a6p-2f;
+    volatile float i1 = 0x1.fc9f54p-27f;
+    volatile float i2 = 0x1.ec7948p+3f;
+    volatile float i3 = 0x1.6b7d8ep-25f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_sqr_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0.0f) || !same(o1, 0.0f) || !same(o2, 0x1.d9b134p+7f) || !same(o3, -0x1.73738p-18f) ? "interval_sqr_2 (float)" : nullptr;
+}
+inline const char* interval_sqr_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_sqr_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_sqr_2 (float, a non-finite operand)" : nullptr;
 }
 
 // sub_down_2_2 (double)
@@ -7083,6 +8993,134 @@ inline const char* interval_subset_2_nonfinite_float() noexcept {
     return !same(o0, true) ? "interval_subset_2 (float, a non-finite operand)" : nullptr;
 }
 
+// trunc_2 (double)
+inline const char* trunc_2_double() noexcept {
+    volatile double i0 = -0x1.0d4de86596b74p+5;
+    volatile double i1 = -0x1.4c3fec9e97fbbp-49;
+    double o0;
+    double o1;
+    trunc_2(i0, i1, o0, o1);
+    return !same(o0, -0x1.08p+5) || !same(o1, 0.0) ? "trunc_2 (double)" : nullptr;
+}
+inline const char* trunc_2_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    double o0;
+    double o1;
+    trunc_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<double>::infinity()) || !same(o1, 0.0) ? "trunc_2 (double, a non-finite operand)" : nullptr;
+}
+
+// trunc_2 (float)
+inline const char* trunc_2_float() noexcept {
+    volatile float i0 = -0x1.e024f6p+5f;
+    volatile float i1 = -0x1.5d998cp-20f;
+    float o0;
+    float o1;
+    trunc_2(i0, i1, o0, o1);
+    return !same(o0, -0x1.ep+5f) || !same(o1, 0.0f) ? "trunc_2 (float)" : nullptr;
+}
+inline const char* trunc_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    float o1;
+    trunc_2(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "trunc_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_trunc_2 (double)
+inline const char* interval_trunc_2_double() noexcept {
+    volatile double i0 = 0x1.fbc40f2c9ebd4p+1;
+    volatile double i1 = -0x1.7e3ab4e00fe21p-53;
+    volatile double i2 = 0x1.031b4b98d10eep+6;
+    volatile double i3 = -0x1.5a4a02786cb4ap-48;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_trunc_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0x1.8p+1) || !same(o1, 0.0) || !same(o2, 0x1p+6) || !same(o3, 0.0) ? "interval_trunc_2 (double)" : nullptr;
+}
+inline const char* interval_trunc_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    double o1;
+    double o2;
+    double o3;
+    interval_trunc_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, 0.0) || !same(o2, std::numeric_limits<double>::infinity()) || !same(o3, 0.0) ? "interval_trunc_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_trunc_2 (float)
+inline const char* interval_trunc_2_float() noexcept {
+    volatile float i0 = 0x1.cb654p+2f;
+    volatile float i1 = -0x1.7eec9cp-23f;
+    volatile float i2 = 0x1.c5a65ap+3f;
+    volatile float i3 = -0x1.593e2ep-24f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_trunc_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, 0x1.cp+2f) || !same(o1, 0.0f) || !same(o2, 0x1.cp+3f) || !same(o3, 0.0f) ? "interval_trunc_2 (float)" : nullptr;
+}
+inline const char* interval_trunc_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    float o1;
+    float o2;
+    float o3;
+    interval_trunc_2(i0, i1, i2, i3, o0, o1, o2, o3);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, 0.0f) || !same(o2, -std::numeric_limits<float>::infinity()) || !same(o3, 0.0f) ? "interval_trunc_2 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_width_2 (double)
+inline const char* interval_width_2_double() noexcept {
+    volatile double i0 = -0x1.42913805cac29p-1;
+    volatile double i1 = 0x1.8911187e3349bp-55;
+    volatile double i2 = -0x1.26c595566fa21p-1;
+    volatile double i3 = -0x1.b5b6e789ada05p-57;
+    double o0;
+    interval_width_2(i0, i1, i2, i3, o0);
+    return !same(o0, 0x1.bcba2af5b2079p-5) ? "interval_width_2 (double)" : nullptr;
+}
+inline const char* interval_width_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = std::numeric_limits<double>::infinity();
+    volatile double i3 = 0.0;
+    double o0;
+    interval_width_2(i0, i1, i2, i3, o0);
+    return !same(o0, std::numeric_limits<double>::infinity()) ? "interval_width_2 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_width_2 (float)
+inline const char* interval_width_2_float() noexcept {
+    volatile float i0 = -0x1.518c8p+3f;
+    volatile float i1 = -0x1.e292f4p-22f;
+    volatile float i2 = 0x1.ec3f24p+0f;
+    volatile float i3 = -0x1.e91feap-30f;
+    float o0;
+    interval_width_2(i0, i1, i2, i3, o0);
+    return !same(o0, 0x1.8f1466p+3f) ? "interval_width_2 (float)" : nullptr;
+}
+inline const char* interval_width_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = 0.0f;
+    volatile float i2 = -std::numeric_limits<float>::infinity();
+    volatile float i3 = 0.0f;
+    float o0;
+    interval_width_2(i0, i1, i2, i3, o0);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) ? "interval_width_2 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_zero_2 (double)
 inline const char* interval_zero_2_double() noexcept {
     volatile double i0 = 0x1.fd1b206ff34ebp-1;
@@ -7177,6 +9215,94 @@ inline const char* make_2_limbs_nonfinite_float() noexcept {
     float o1;
     make_2_limbs(i0, i1, o0, o1);
     return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "make_2_limbs (float, a non-finite operand)" : nullptr;
+}
+
+// max_2_2 (double)
+inline const char* max_2_2_double() noexcept {
+    volatile double i0 = 0x1.98d876acfda12p+3;
+    volatile double i1 = -0x1.c091e734880b7p-54;
+    volatile double i2 = -0x1.86dace60070c4p+2;
+    volatile double i3 = -0x1.f939e43ebdc33p-53;
+    double o0;
+    double o1;
+    max_2_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, 0x1.98d876acfda12p+3) || !same(o1, -0x1.c091e734880b7p-54) ? "max_2_2 (double)" : nullptr;
+}
+inline const char* max_2_2_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = -0x1.86dace60070c4p+2;
+    volatile double i3 = -0x1.f939e43ebdc33p-53;
+    double o0;
+    double o1;
+    max_2_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<double>::infinity()) || !same(o1, 0.0) ? "max_2_2 (double, a non-finite operand)" : nullptr;
+}
+
+// max_2_2 (float)
+inline const char* max_2_2_float() noexcept {
+    volatile float i0 = -0x1.710532p+0f;
+    volatile float i1 = 0x1.02f414p-29f;
+    volatile float i2 = 0x1.e11aap-1f;
+    volatile float i3 = 0x1.eeb90ap-27f;
+    float o0;
+    float o1;
+    max_2_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, 0x1.e11aap-1f) || !same(o1, 0x1.eeb90ap-27f) ? "max_2_2 (float)" : nullptr;
+}
+inline const char* max_2_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i2 = 0x1.e11aap-1f;
+    volatile float i3 = 0x1.eeb90ap-27f;
+    float o0;
+    float o1;
+    max_2_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "max_2_2 (float, a non-finite operand)" : nullptr;
+}
+
+// min_2_2 (double)
+inline const char* min_2_2_double() noexcept {
+    volatile double i0 = 0x1.640ab80d807f8p+0;
+    volatile double i1 = 0x1.06f421d51e112p-54;
+    volatile double i2 = -0x1.24bcfc0e12155p+0;
+    volatile double i3 = -0x1.3814cd43b13f1p-54;
+    double o0;
+    double o1;
+    min_2_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.24bcfc0e12155p+0) || !same(o1, -0x1.3814cd43b13f1p-54) ? "min_2_2 (double)" : nullptr;
+}
+inline const char* min_2_2_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    volatile double i2 = -0x1.24bcfc0e12155p+0;
+    volatile double i3 = -0x1.3814cd43b13f1p-54;
+    double o0;
+    double o1;
+    min_2_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, 0.0) ? "min_2_2 (double, a non-finite operand)" : nullptr;
+}
+
+// min_2_2 (float)
+inline const char* min_2_2_float() noexcept {
+    volatile float i0 = -0x1.cf95fp+2f;
+    volatile float i1 = -0x1.b0071p-27f;
+    volatile float i2 = -0x1.667a8ep+3f;
+    volatile float i3 = -0x1.aacabcp-23f;
+    float o0;
+    float o1;
+    min_2_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.667a8ep+3f) || !same(o1, -0x1.aacabcp-23f) ? "min_2_2 (float)" : nullptr;
+}
+inline const char* min_2_2_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i2 = -0x1.667a8ep+3f;
+    volatile float i3 = -0x1.aacabcp-23f;
+    float o0;
+    float o1;
+    min_2_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "min_2_2 (float, a non-finite operand)" : nullptr;
 }
 
 // mul_2_1_entry (double)
@@ -7433,6 +9559,62 @@ inline const char* scale_entry_step_2_float() noexcept {
     return !same(o0, -0x1.398578p-1f) || !same(o1, -0x1.8a3b24p-32f) ? "scale_entry_step_2 (float)" : nullptr;
 }
 
+// sqr_2 (double)
+inline const char* sqr_2_double() noexcept {
+    volatile double i0 = 0x1.158cd9fe7edb2p+0;
+    volatile double i1 = 0x1.4e6bda72b671p-54;
+    double o0;
+    double o1;
+    sqr_2(i0, i1, o0, o1);
+    return !same(o0, 0x1.2cea1d3fe6827p+0) || !same(o1, -0x1.b0f4771537f1p-56) ? "sqr_2 (double)" : nullptr;
+}
+
+// sqr_2 (float)
+inline const char* sqr_2_float() noexcept {
+    volatile float i0 = -0x1.bd01f6p-1f;
+    volatile float i1 = 0x1.4239e4p-26f;
+    float o0;
+    float o1;
+    sqr_2(i0, i1, o0, o1);
+    return !same(o0, 0x1.82c7e8p-1f) || !same(o1, -0x1.e0916ap-27f) ? "sqr_2 (float)" : nullptr;
+}
+
+// sqr_2_full (double)
+inline const char* sqr_2_full_double() noexcept {
+    volatile double i0 = 0x1.0585e6bdd15c6p+2;
+    volatile double i1 = 0x1.46b8b33b41f5bp-53;
+    double o0;
+    double o1;
+    sqr_2_full(i0, i1, o0, o1);
+    return !same(o0, 0x1.0b2a4e889e1b9p+4) || !same(o1, -0x1.07184565c018p-50) ? "sqr_2_full (double)" : nullptr;
+}
+inline const char* sqr_2_full_nonfinite_double() noexcept {
+    volatile double i0 = std::numeric_limits<double>::infinity();
+    volatile double i1 = 0.0;
+    double o0;
+    double o1;
+    sqr_2_full(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<double>::infinity()) || !same(o1, 0.0) ? "sqr_2_full (double, a non-finite operand)" : nullptr;
+}
+
+// sqr_2_full (float)
+inline const char* sqr_2_full_float() noexcept {
+    volatile float i0 = -0x1.f8d156p+1f;
+    volatile float i1 = 0x1.be4362p-27f;
+    float o0;
+    float o1;
+    sqr_2_full(i0, i1, o0, o1);
+    return !same(o0, 0x1.f1bc76p+3f) || !same(o1, 0x1.5f88b2p-22f) ? "sqr_2_full (float)" : nullptr;
+}
+inline const char* sqr_2_full_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::quiet_NaN();
+    volatile float i1 = std::numeric_limits<float>::quiet_NaN();
+    float o0;
+    float o1;
+    sqr_2_full(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::quiet_NaN()) || !same(o1, std::numeric_limits<float>::quiet_NaN()) ? "sqr_2_full (float, a non-finite operand)" : nullptr;
+}
+
 // sub_1_2 (double)
 inline const char* sub_1_2_double() noexcept {
     volatile double i0 = -0x1.9a2b9dde7dc3p+3;
@@ -7647,6 +9829,30 @@ inline const char* sub_entry_step_2_float() noexcept {
     float o1;
     sub_entry_step_2(i0, i1, i2, i3, o0, o1);
     return !same(o0, 0x1.201546p+2f) || !same(o1, -0x1.98c4f6p-23f) ? "sub_entry_step_2 (float)" : nullptr;
+}
+
+// sum_abs_entry_step_2 (double)
+inline const char* sum_abs_entry_step_2_double() noexcept {
+    volatile double i0 = -0x1.363221ff14bb4p+3;
+    volatile double i1 = -0x1.88426378264ddp-52;
+    volatile double i2 = 0x1.7db935d96ddf6p+1;
+    volatile double i3 = 0x1.220b3c3e01736p-53;
+    double o0;
+    double o1;
+    sum_abs_entry_step_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.ad87a9117286dp+2) || !same(o1, -0x1.ee798ab24b284p-53) ? "sum_abs_entry_step_2 (double)" : nullptr;
+}
+
+// sum_abs_entry_step_2 (float)
+inline const char* sum_abs_entry_step_2_float() noexcept {
+    volatile float i0 = 0x1.63162cp+0f;
+    volatile float i1 = -0x1.ae8aa8p-27f;
+    volatile float i2 = -0x1.267a38p+3f;
+    volatile float i3 = 0x1.e69d86p-22f;
+    float o0;
+    float o1;
+    sum_abs_entry_step_2(i0, i1, i2, i3, o0, o1);
+    return !same(o0, 0x1.52dcfcp+3f) || !same(o1, 0x1.0bee24p-22f) ? "sum_abs_entry_step_2 (float)" : nullptr;
 }
 
 // sum_entry_step_2 (double)
@@ -8059,6 +10265,10 @@ inline const char* run() noexcept {
         bv_scale_radius_2_float,
         bv_scale_radius_entry_2_double,
         bv_scale_radius_entry_2_float,
+        ceil_1_double,
+        ceil_1_nonfinite_double,
+        ceil_1_float,
+        ceil_1_nonfinite_float,
         conv_radius_double,
         conv_radius_float,
         dot_entry_step_1_double,
@@ -8067,10 +10277,30 @@ inline const char* run() noexcept {
         dot_step_1_float,
         fast_two_sum_entry_double,
         fast_two_sum_entry_float,
+        floor_1_double,
+        floor_1_nonfinite_double,
+        floor_1_float,
+        floor_1_nonfinite_float,
+        interval_abs_1_double,
+        interval_abs_1_nonfinite_double,
+        interval_abs_1_float,
+        interval_abs_1_nonfinite_float,
         interval_add_1_double,
         interval_add_1_nonfinite_double,
         interval_add_1_float,
         interval_add_1_nonfinite_float,
+        interval_cancel_minus_1_double,
+        interval_cancel_minus_1_nonfinite_double,
+        interval_cancel_minus_1_float,
+        interval_cancel_minus_1_nonfinite_float,
+        interval_ceil_1_double,
+        interval_ceil_1_nonfinite_double,
+        interval_ceil_1_float,
+        interval_ceil_1_nonfinite_float,
+        interval_common_1_double,
+        interval_common_1_nonfinite_double,
+        interval_common_1_float,
+        interval_common_1_nonfinite_float,
         interval_contains_1_double,
         interval_contains_1_nonfinite_double,
         interval_contains_1_float,
@@ -8087,6 +10317,10 @@ inline const char* run() noexcept {
         interval_equal_1_nonfinite_double,
         interval_equal_1_float,
         interval_equal_1_nonfinite_float,
+        interval_floor_1_double,
+        interval_floor_1_nonfinite_double,
+        interval_floor_1_float,
+        interval_floor_1_nonfinite_float,
         interval_intersection_1_double,
         interval_intersection_1_nonfinite_double,
         interval_intersection_1_float,
@@ -8099,10 +10333,26 @@ inline const char* run() noexcept {
         interval_less_equal_1_nonfinite_double,
         interval_less_equal_1_float,
         interval_less_equal_1_nonfinite_float,
+        interval_magnitude_1_double,
+        interval_magnitude_1_nonfinite_double,
+        interval_magnitude_1_float,
+        interval_magnitude_1_nonfinite_float,
         interval_make_1_double,
         interval_make_1_nonfinite_double,
         interval_make_1_float,
         interval_make_1_nonfinite_float,
+        interval_max_1_double,
+        interval_max_1_nonfinite_double,
+        interval_max_1_float,
+        interval_max_1_nonfinite_float,
+        interval_mignitude_1_double,
+        interval_mignitude_1_nonfinite_double,
+        interval_mignitude_1_float,
+        interval_mignitude_1_nonfinite_float,
+        interval_min_1_double,
+        interval_min_1_nonfinite_double,
+        interval_min_1_float,
+        interval_min_1_nonfinite_float,
         two_prod_double,
         two_prod_float,
         mul_dir_1_double,
@@ -8135,10 +10385,54 @@ inline const char* run() noexcept {
         interval_rel_interior_1_nonfinite_double,
         interval_rel_interior_1_float,
         interval_rel_interior_1_nonfinite_float,
+        interval_rel_less_1_double,
+        interval_rel_less_1_nonfinite_double,
+        interval_rel_less_1_float,
+        interval_rel_less_1_nonfinite_float,
+        interval_rel_precedes_1_double,
+        interval_rel_precedes_1_nonfinite_double,
+        interval_rel_precedes_1_float,
+        interval_rel_precedes_1_nonfinite_float,
+        interval_rel_strict_less_1_double,
+        interval_rel_strict_less_1_nonfinite_double,
+        interval_rel_strict_less_1_float,
+        interval_rel_strict_less_1_nonfinite_float,
+        interval_rel_strict_precedes_1_double,
+        interval_rel_strict_precedes_1_nonfinite_double,
+        interval_rel_strict_precedes_1_float,
+        interval_rel_strict_precedes_1_nonfinite_float,
+        round_away_1_double,
+        round_away_1_nonfinite_double,
+        round_away_1_float,
+        round_away_1_nonfinite_float,
+        interval_round_away_1_double,
+        interval_round_away_1_nonfinite_double,
+        interval_round_away_1_float,
+        interval_round_away_1_nonfinite_float,
+        round_even_1_double,
+        round_even_1_nonfinite_double,
+        round_even_1_float,
+        round_even_1_nonfinite_float,
+        interval_round_even_1_double,
+        interval_round_even_1_nonfinite_double,
+        interval_round_even_1_float,
+        interval_round_even_1_nonfinite_float,
+        interval_singleton_1_double,
+        interval_singleton_1_nonfinite_double,
+        interval_singleton_1_float,
+        interval_singleton_1_nonfinite_float,
         interval_split_1_double,
         interval_split_1_nonfinite_double,
         interval_split_1_float,
         interval_split_1_nonfinite_float,
+        mul_down_1_double,
+        mul_down_1_float,
+        mul_up_1_double,
+        mul_up_1_float,
+        interval_sqr_1_double,
+        interval_sqr_1_nonfinite_double,
+        interval_sqr_1_float,
+        interval_sqr_1_nonfinite_float,
         interval_sub_1_double,
         interval_sub_1_nonfinite_double,
         interval_sub_1_float,
@@ -8147,6 +10441,18 @@ inline const char* run() noexcept {
         interval_subset_1_nonfinite_double,
         interval_subset_1_float,
         interval_subset_1_nonfinite_float,
+        trunc_1_double,
+        trunc_1_nonfinite_double,
+        trunc_1_float,
+        trunc_1_nonfinite_float,
+        interval_trunc_1_double,
+        interval_trunc_1_nonfinite_double,
+        interval_trunc_1_float,
+        interval_trunc_1_nonfinite_float,
+        interval_width_1_double,
+        interval_width_1_nonfinite_double,
+        interval_width_1_float,
+        interval_width_1_nonfinite_float,
         interval_zero_1_double,
         interval_zero_1_nonfinite_double,
         interval_zero_1_float,
@@ -8155,14 +10461,18 @@ inline const char* run() noexcept {
         make_2_nonfinite_double,
         make_2_float,
         make_2_nonfinite_float,
-        mul_down_1_double,
-        mul_down_1_float,
+        max_1_1_double,
+        max_1_1_nonfinite_double,
+        max_1_1_float,
+        max_1_1_nonfinite_float,
+        min_1_1_double,
+        min_1_1_nonfinite_double,
+        min_1_1_float,
+        min_1_1_nonfinite_float,
         mul_down_entry_double,
         mul_down_entry_float,
         mul_pow2_step_1_double,
         mul_pow2_step_1_float,
-        mul_up_1_double,
-        mul_up_1_float,
         mul_up_entry_double,
         mul_up_entry_float,
         neg_1_double,
@@ -8197,6 +10507,8 @@ inline const char* run() noexcept {
         sub_entry_step_1_float,
         sub_up_entry_double,
         sub_up_entry_float,
+        sum_abs_entry_step_1_double,
+        sum_abs_entry_step_1_float,
         sum_entry_step_1_double,
         sum_entry_step_1_float,
         two_prod_dekker_double,
@@ -8403,16 +10715,36 @@ inline const char* run() noexcept {
         scale_step_2_float,
         bv_scale_step_2_double,
         bv_scale_step_2_float,
+        ceil_2_double,
+        ceil_2_nonfinite_double,
+        ceil_2_float,
+        ceil_2_nonfinite_float,
         dot_entry_step_2_double,
         dot_entry_step_2_float,
+        floor_2_double,
+        floor_2_nonfinite_double,
+        floor_2_float,
+        floor_2_nonfinite_float,
         fold_finish_2_double,
         fold_finish_2_nonfinite_double,
         fold_finish_2_float,
         fold_finish_2_nonfinite_float,
+        interval_abs_2_double,
+        interval_abs_2_nonfinite_double,
+        interval_abs_2_float,
+        interval_abs_2_nonfinite_float,
         interval_add_2_double,
         interval_add_2_nonfinite_double,
         interval_add_2_float,
         interval_add_2_nonfinite_float,
+        interval_ceil_2_double,
+        interval_ceil_2_nonfinite_double,
+        interval_ceil_2_float,
+        interval_ceil_2_nonfinite_float,
+        interval_common_2_double,
+        interval_common_2_nonfinite_double,
+        interval_common_2_float,
+        interval_common_2_nonfinite_float,
         interval_contains_2_double,
         interval_contains_2_nonfinite_double,
         interval_contains_2_float,
@@ -8429,6 +10761,10 @@ inline const char* run() noexcept {
         interval_equal_2_nonfinite_double,
         interval_equal_2_float,
         interval_equal_2_nonfinite_float,
+        interval_floor_2_double,
+        interval_floor_2_nonfinite_double,
+        interval_floor_2_float,
+        interval_floor_2_nonfinite_float,
         interval_less_2_double,
         interval_less_2_nonfinite_double,
         interval_less_2_float,
@@ -8437,6 +10773,10 @@ inline const char* run() noexcept {
         interval_less_equal_2_nonfinite_double,
         interval_less_equal_2_float,
         interval_less_equal_2_nonfinite_float,
+        interval_magnitude_2_double,
+        interval_magnitude_2_nonfinite_double,
+        interval_magnitude_2_float,
+        interval_magnitude_2_nonfinite_float,
         interval_make_2_double,
         interval_make_2_nonfinite_double,
         interval_make_2_float,
@@ -8445,6 +10785,18 @@ inline const char* run() noexcept {
         interval_make_2_entry_nonfinite_double,
         interval_make_2_entry_float,
         interval_make_2_entry_nonfinite_float,
+        interval_max_2_double,
+        interval_max_2_nonfinite_double,
+        interval_max_2_float,
+        interval_max_2_nonfinite_float,
+        interval_mignitude_2_double,
+        interval_mignitude_2_nonfinite_double,
+        interval_mignitude_2_float,
+        interval_mignitude_2_nonfinite_float,
+        interval_min_2_double,
+        interval_min_2_nonfinite_double,
+        interval_min_2_float,
+        interval_min_2_nonfinite_float,
         mul_ball_2_2_double,
         mul_ball_2_2_float,
         mul_dir_2_2_double,
@@ -8481,10 +10833,50 @@ inline const char* run() noexcept {
         interval_rel_interior_2_nonfinite_double,
         interval_rel_interior_2_float,
         interval_rel_interior_2_nonfinite_float,
+        interval_rel_less_2_double,
+        interval_rel_less_2_nonfinite_double,
+        interval_rel_less_2_float,
+        interval_rel_less_2_nonfinite_float,
+        interval_rel_precedes_2_double,
+        interval_rel_precedes_2_nonfinite_double,
+        interval_rel_precedes_2_float,
+        interval_rel_precedes_2_nonfinite_float,
+        interval_rel_strict_less_2_double,
+        interval_rel_strict_less_2_nonfinite_double,
+        interval_rel_strict_less_2_float,
+        interval_rel_strict_less_2_nonfinite_float,
+        interval_rel_strict_precedes_2_double,
+        interval_rel_strict_precedes_2_nonfinite_double,
+        interval_rel_strict_precedes_2_float,
+        interval_rel_strict_precedes_2_nonfinite_float,
+        round_away_2_double,
+        round_away_2_nonfinite_double,
+        round_away_2_float,
+        round_away_2_nonfinite_float,
+        interval_round_away_2_double,
+        interval_round_away_2_nonfinite_double,
+        interval_round_away_2_float,
+        interval_round_away_2_nonfinite_float,
+        round_even_2_double,
+        round_even_2_nonfinite_double,
+        round_even_2_float,
+        round_even_2_nonfinite_float,
+        interval_round_even_2_double,
+        interval_round_even_2_nonfinite_double,
+        interval_round_even_2_float,
+        interval_round_even_2_nonfinite_float,
+        interval_singleton_2_double,
+        interval_singleton_2_nonfinite_double,
+        interval_singleton_2_float,
+        interval_singleton_2_nonfinite_float,
         interval_split_2_double,
         interval_split_2_nonfinite_double,
         interval_split_2_float,
         interval_split_2_nonfinite_float,
+        interval_sqr_2_double,
+        interval_sqr_2_nonfinite_double,
+        interval_sqr_2_float,
+        interval_sqr_2_nonfinite_float,
         sub_down_2_2_double,
         sub_down_2_2_float,
         sub_up_2_2_double,
@@ -8497,6 +10889,18 @@ inline const char* run() noexcept {
         interval_subset_2_nonfinite_double,
         interval_subset_2_float,
         interval_subset_2_nonfinite_float,
+        trunc_2_double,
+        trunc_2_nonfinite_double,
+        trunc_2_float,
+        trunc_2_nonfinite_float,
+        interval_trunc_2_double,
+        interval_trunc_2_nonfinite_double,
+        interval_trunc_2_float,
+        interval_trunc_2_nonfinite_float,
+        interval_width_2_double,
+        interval_width_2_nonfinite_double,
+        interval_width_2_float,
+        interval_width_2_nonfinite_float,
         interval_zero_2_double,
         interval_zero_2_nonfinite_double,
         interval_zero_2_float,
@@ -8507,6 +10911,14 @@ inline const char* run() noexcept {
         make_2_limbs_nonfinite_double,
         make_2_limbs_float,
         make_2_limbs_nonfinite_float,
+        max_2_2_double,
+        max_2_2_nonfinite_double,
+        max_2_2_float,
+        max_2_2_nonfinite_float,
+        min_2_2_double,
+        min_2_2_nonfinite_double,
+        min_2_2_float,
+        min_2_2_nonfinite_float,
         mul_2_1_entry_double,
         mul_2_1_entry_float,
         mul_2_1_full_double,
@@ -8531,6 +10943,12 @@ inline const char* run() noexcept {
         norm_step_2_float,
         scale_entry_step_2_double,
         scale_entry_step_2_float,
+        sqr_2_double,
+        sqr_2_float,
+        sqr_2_full_double,
+        sqr_2_full_nonfinite_double,
+        sqr_2_full_float,
+        sqr_2_full_nonfinite_float,
         sub_1_2_double,
         sub_1_2_float,
         sub_1_2_full_double,
@@ -8551,6 +10969,8 @@ inline const char* run() noexcept {
         sub_2_2_full_nonfinite_float,
         sub_entry_step_2_double,
         sub_entry_step_2_float,
+        sum_abs_entry_step_2_double,
+        sum_abs_entry_step_2_float,
         sum_entry_step_2_double,
         sum_entry_step_2_float,
         sum_fast_entry_step_2_double,

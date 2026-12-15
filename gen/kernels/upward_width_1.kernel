@@ -1,0 +1,21 @@
+# The width of an interval of the round-up interval, IEEE 1788 wid (docs/developer/design/upward.md,
+# "The exact operations of stage S1"): b - a = u + n rounded upward, one sum; +inf for an unbounded
+# interval, a NaN for the empty set. Requires the rounding mode upward set by kairn::upward::Scope and
+# the options of docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_width_1
+rounding:      upward
+input:         pair stored x = xu xn
+output:        w
+requires:      upward xu xn
+ensures:       interval_number w width x=xu,xn tight=rounded
+min_precision: 1
+source:        the two lanes added, rounded upward (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardExtremes.v upward_width_1_correct
+entry:         yes
+
+w = add_ru(xu, xn)

@@ -1,0 +1,26 @@
+# The absolute value of an interval of the round-up interval, IEEE 1788 abs (docs/developer/design/
+# upward.md, "The exact operations of stage S1"): the image {|t| : t in X} = [mig X, mag X], stored as
+# (max(u, n), min(n, u, 0)); exact, in every rounding mode; the empty set stays empty. Requires the
+# rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC
+# and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_abs_1
+rounding:      upward
+input:         pair stored x = xu xn
+output:        pair z = zu zn
+requires:      upward xu xn
+ensures:       encloses_interval zu zn abs(x) x=xu,xn tight=exact bounded_when=abs_le(abs(x),omega) bounded_exactly
+min_precision: 1
+source:        the lanes selected, the greater of the two and the lesser of the two and 0 (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardExtremes.v upward_abs_1_correct
+entry:         yes
+cone_exempt:   the lanes are selected among the lanes of the operand and 0, a NaN lane passing through every select; encloses_interval states what comes out for every canonical state
+
+cu = lt(xu, xn)                | cn = lt(xn, xu)                # x against swap(x)
+gu = select(cu, xn, xu)        | gn = select(cn, xn, xu)        # (max(u, n), min(n, u))
+qu = lt(const inf, gu)         | qn = lt(0, gn)                 # (never, 0 below min(n, u))
+zu = select(qu, const inf, gu) | zn = select(qn, 0, gn)         # (max(u, n), min(n, u, 0))

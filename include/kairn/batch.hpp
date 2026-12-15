@@ -1,8 +1,10 @@
 /// @file
-/// Functions on arrays of k-numbers (docs/developer/design/milestone2.md, "Batch kernels"): the sum
-/// and the dot product, which return one number; the maps add, sub, scale, mul_pow2 and axpy, which
-/// write an array; the convolution conv, the coefficients of the product of two polynomials; and
-/// norm_upper, an upper bound of the largest magnitude. For T float or double and k = 1 or 2.
+/// Functions on arrays of k-numbers (docs/developer/design/milestone2.md, "Batch kernels"): the sum,
+/// the sum of the magnitudes sum_abs, the dot product and the sum of the squares sum_square (the dot
+/// product of an array with itself), which return one number; the maps add, sub, scale, mul_pow2
+/// and axpy, which write an array; the convolution conv, the coefficients of the product of two
+/// polynomials; and norm_upper, an upper bound of the largest magnitude. For T float or double and
+/// k = 1 or 2.
 ///
 /// The arrays are views, kairn::SoAView<T, k> (soa.hpp): one array of limbs per limb and a length.
 /// An array that a function only reads is a view of T or of const T; an array it writes is a view
@@ -25,9 +27,10 @@
 /// addition (rule R3 of docs/developer/architecture.md). So every function calls the loop on
 /// supplied arrays (milestone2.md, "Arrays that the program fills"): the sums and the maps that
 /// add an element are the loops named _entry, whose steps pass each limb that they add through the
-/// guard a + 0 first; and every value of the program that is a factor of a fused operation whose
-/// addend is not zero is guarded too, because a compiler that sees the other factor to be 1 (an
-/// array of ones) rewrites fma(x, 1, s) as x + s and fuses the program's product x into it (rule
+/// guard a + 0 first (sum_abs too, before it takes the magnitude); and every value of the program
+/// that is a factor of a fused operation whose addend is not zero is guarded too, because a
+/// compiler that sees the other factor to be 1 (an array of ones) rewrites fma(x, 1, s) as x + s
+/// and fuses the program's product x into it (rule
 /// R3, the factors of a fused operation: measured with Clang 18 on x86-64 and Apple clang 21 under
 /// -ffp-contract=fast in the dot product of one limb, and with Apple clang 21 in the convolution of
 /// one limb and the scaling of two limbs). So the dot product and the convolution are the loops
@@ -40,10 +43,10 @@
 /// (sum_1, sum_2, add_2, axpy_2, dot_1, dot_2, conv_1, conv_2, scale_2, ...), for containers whose
 /// elements only Kairn writes, have no caller here: no container of this library is such.
 ///
-/// The order of summation. sum, sum_fast and dot are folds whose result depends on the order of its
-/// additions; one theorem bounds every order by the same expression of the length
-/// (milestone2.md, "Summation over any tree"), so that their statement is the same in both orders
-/// the loops are emitted in:
+/// The order of summation. sum, sum_fast, sum_abs and dot (and sum_square, which is dot) are folds
+/// whose result depends on the order of its additions; one theorem bounds every order by the same
+/// expression of the length (milestone2.md, "Summation over any tree"), so that their statement is
+/// the same in both orders the loops are emitted in:
 /// - by default, the lane order with W = Packed<T, k>::lanes lanes (packed.hpp: 4 lanes of double
 ///   and 8 of float for AVX2, 2 and 4 for NEON, 1 in the scalar form): element i to lane i mod W of
 ///   the first W floor(n / W), each lane summed from zero, the lanes combined from lane 0 upward, the
@@ -116,9 +119,9 @@
 KAIRN_GEN_PUSH_WARNINGS
 namespace kairn {
 
-// kairn::sequential, which asks sum, sum_fast and dot for the sequential order (element after
-// element, from zero, the same bits on every platform and in every form of Packed), is defined in
-// order.hpp, with the operations of BallVector's.
+// kairn::sequential, which asks sum, sum_fast, sum_abs, dot and sum_square for the sequential order
+// (element after element, from zero, the same bits on every platform and in every form of Packed),
+// is defined in order.hpp, with the operations of BallVector's.
 
 namespace detail {
 
@@ -130,6 +133,9 @@ template <class T, int K>
 concept sum_loop_proved = (K == 1 && loops::sum_1_entry<T>::proved) || (K == 2 && loops::sum_2_entry<T>::proved);
 template <class T, int K>
 concept sum_fast_loop_proved = (K == 1 && sum_loop_proved<T, 1>) || (K == 2 && loops::sum_fast_2_entry<T>::proved);
+template <class T, int K>
+concept sum_abs_loop_proved =
+    (K == 1 && loops::sum_abs_1_entry<T>::proved) || (K == 2 && loops::sum_abs_2_entry<T>::proved);
 template <class T, int K>
 concept dot_loop_proved = (K == 1 && loops::dot_1_entry<T>::proved) || (K == 2 && loops::dot_2_entry<T>::proved);
 template <class T, int K>
@@ -407,6 +413,59 @@ Reduction<Expansion<std::remove_const_t<T>, K>> sum_fast(Sequential, SoAView<T, 
     }
 }
 
+/// The sum of the magnitudes sum_i |x_i| of the elements of x (the 1-norm of the array), in the lane
+/// order of this translation unit: loop sum_abs_1_entry for one limb, sum_abs_2_entry for two (the
+/// steps sum_abs_entry_step_1 and sum_abs_entry_step_2: the limbs of the element guarded, rule R3,
+/// then its magnitude, exact (the sign bit cleared for one limb; for two, abs_2, the pair or its
+/// negation by the sign of its leading limb), added with add_1_1 or add_2_2; the combination add_1_1
+/// or add_2_2, the finish fold_finish_1 or fold_finish_2). Rounds; not constexpr. Returns
+/// Reduction<Expansion<T, K>>.
+///
+/// Statement, proved for every length n, in both orders and for every number of lanes: that of sum,
+/// on the magnitudes. When finite, value is finite (normalized, for two limbs) and
+///   |value - sum_i |x_i|| <= ((1 + e)^(n-1) - 1) sum_i |x_i|  <=  gamma_(n-1)(e) sum_i |x_i|,
+/// with the e of sum (u / (1 + u) for one limb, 3u^2 / (1 - 4u) for two): the magnitudes are exact,
+/// and only the additions round. traits<Expansion<T, K>>::sum(n) bounds this sum as it bounds sum
+/// (proved: proofs/theories/FoldGuarantee.v, sum_abs_k_entry_seq_bound and _lanes_bound). n = 0
+/// gives +0 and finite. An element that is infinite or a NaN, or an overflow, gives finite = false
+/// and the canonical NaN.
+///
+/// Requires, for two limbs, canonical elements (checked with KAIRN_CHECKS). Any value of one limb.
+template <class T, int K>
+    requires detail::sum_abs_loop_proved<std::remove_const_t<T>, K>
+Reduction<Expansion<std::remove_const_t<T>, K>> sum_abs(SoAView<T, K> x) noexcept {
+    detail::check_reduction("sum_abs", x);
+    Reduction<Expansion<std::remove_const_t<T>, K>> r;
+    if constexpr (K == 1) {
+#if KAIRN_DETAIL_BATCH_PACKED
+        gen::sum_abs_1_entry_packed(x.limb(0), x.size(), r.value.limb[0], r.finite);
+#else
+        gen::sum_abs_1_entry_seq(x.limb(0), x.size(), r.value.limb[0], r.finite);
+#endif
+    } else {
+#if KAIRN_DETAIL_BATCH_PACKED
+        gen::sum_abs_2_entry_packed(x.limb(0), x.limb(1), x.size(), r.value.limb[0], r.value.limb[1], r.finite);
+#else
+        gen::sum_abs_2_entry_seq(x.limb(0), x.limb(1), x.size(), r.value.limb[0], r.value.limb[1], r.finite);
+#endif
+    }
+    return r;
+}
+/// The sum of the magnitudes in the sequential order: the same loops, sum_abs_1_entry and
+/// sum_abs_2_entry, element after element; the same statement, and the same bits on every platform.
+template <class T, int K>
+    requires detail::sum_abs_loop_proved<std::remove_const_t<T>, K>
+Reduction<Expansion<std::remove_const_t<T>, K>> sum_abs(Sequential, SoAView<T, K> x) noexcept {
+    detail::check_reduction("sum_abs", x);
+    Reduction<Expansion<std::remove_const_t<T>, K>> r;
+    if constexpr (K == 1) {
+        gen::sum_abs_1_entry_seq(x.limb(0), x.size(), r.value.limb[0], r.finite);
+    } else {
+        gen::sum_abs_2_entry_seq(x.limb(0), x.limb(1), x.size(), r.value.limb[0], r.value.limb[1], r.finite);
+    }
+    return r;
+}
+
 // --- Dot products --------------------------------------------------------------------------------
 
 /// The dot product sum_i x_i y_i of two arrays of the same length, in the lane order of this
@@ -465,6 +524,37 @@ Reduction<Expansion<std::remove_const_t<T>, K>> dot(Sequential, SoAView<T, K> x,
                              r.value.limb[1], r.finite);
     }
     return r;
+}
+
+/// The sum of the squares sum_i x_i^2 of the elements of x: dot(x, x), the loops dot_1_entry and
+/// dot_2_entry with x as both arrays, and no loop of its own (the loops only read their arrays, so
+/// the same array twice is within their theorems, with y = x). Rounds; not constexpr. Returns
+/// Reduction<Expansion<T, K>>.
+///
+/// Statement, proved: that of dot with y = x, in both orders and for every number of lanes. When
+/// finite, value is finite (normalized, for two limbs) and
+///   one limb:  |value - sum x_i^2| <= ((1 + e)^n - 1) sum x_i^2 + (1 + e)^(n-1) n eta/2,
+///              e = u / (1 + u);
+///   two limbs: |value - sum x_i^2| <= ((1 + 4u^2)(1 + e)^(n-1) - 1) sum x_i^2
+///                                     + (1 + e)^(n-1) n (3/2) eta,  e = 3u^2 / (1 - 4u),
+/// eta the smallest positive subnormal number of T: the absolute term is dot's, for squares that
+/// underflow. traits<Expansion<T, K>>::dot(n) gives a g and a t of T with
+/// |value - sum x_i^2| <= g sum x_i^2 + t. n = 0 gives +0 and finite; an element that is not
+/// finite, or an overflow, finite = false and the canonical NaN.
+///
+/// Requires, for two limbs, canonical elements (checked with KAIRN_CHECKS by dot, whose message
+/// names dot; the arrays dot reads may be the same).
+template <class T, int K>
+    requires detail::dot_loop_proved<std::remove_const_t<T>, K>
+Reduction<Expansion<std::remove_const_t<T>, K>> sum_square(SoAView<T, K> x) noexcept {
+    return kairn::dot(x, x);
+}
+/// The sum of the squares in the sequential order: dot(kairn::sequential, x, x), the same statement,
+/// and the same bits on every platform.
+template <class T, int K>
+    requires detail::dot_loop_proved<std::remove_const_t<T>, K>
+Reduction<Expansion<std::remove_const_t<T>, K>> sum_square(Sequential, SoAView<T, K> x) noexcept {
+    return kairn::dot(sequential, x, x);
 }
 
 // --- Maps ----------------------------------------------------------------------------------------

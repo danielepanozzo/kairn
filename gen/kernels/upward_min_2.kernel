@@ -1,0 +1,44 @@
+# The lesser of two intervals of two limbs rounded upward, IEEE 1788 min
+# (docs/developer/design/upward-multi.md, "The exact operations of stage S1"): the image
+# {min(s, t) : s in X, t in Y} = [min(a, c), min(b, d)], stored as (min(b, d), -min(a, c)); each
+# bound compared lexicographically, which is the order of the values of two bounds
+# (upper_normalized_order), and selected whole, both its limbs; the empty set when an operand is
+# empty. Exact, in every rounding mode. Requires the rounding mode upward set by
+# kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math,
+# MSVC /fp:strict).
+kernel:        upward_min_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+input:         pair stored yh = yuh ynh
+input:         pair stored yl = yul ynl
+output:        pair zh = zuh znh
+output:        pair zl = zul znl
+requires:      upward xuh xul xnh xnl
+requires:      upward yuh yul ynh ynl
+ensures:       encloses_interval zuh,zul znh,znl min(x,y) x=xuh,xul,xnh,xnl y=yuh,yul,ynh,ynl tight=exact bounded_when=abs_le(min(x,y),omega) bounded_exactly
+min_precision: 1
+source:        the bounds compared lexicographically, the lower bounds through their negations, the bounds selected whole, and a test of emptiness (the listing of the round-up interval, upward_min_1, on pairs of limbs)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Order.v upward_min_2_correct
+entry:         yes
+cone_exempt:   the limbs are selected among the limbs of the operands, a bound whole, and the empty set after an explicit test; encloses_interval states what comes out for every pair of canonical states
+
+shu = copy(xuh)                  | shn = neg(xnh)                   # the bounds of x, (b, a): the heads
+slu = copy(xul)                  | sln = neg(xnl)                   # and the second limbs
+thu = copy(yuh)                  | thn = neg(ynh)                   # the bounds of y, (d, c)
+tlu = copy(yul)                  | tln = neg(ynl)
+chu = lt(shu, thu)               | chn = lt(shn, thn)               # the heads: b < d | a < c
+ehu = eq(shu, thu)               | ehn = eq(shn, thn)               # the heads equal
+clu = lt(slu, tlu)               | cln = lt(sln, tln)               # the second limbs
+ceu = and(ehu, clu)              | cen = and(ehn, cln)
+cu  = or(chu, ceu)               | cn  = or(chn, cen)               # (b < d, a < c): the order of the values
+whu = select(cu, xuh, yuh)       | whn = select(cn, xnh, ynh)       # (min(b, d), -min(a, c)): the heads
+wlu = select(cu, xul, yul)       | wln = select(cn, xnl, ynl)       # and the second limbs
+eu  = unord(xuh, yuh)            | en  = unord(xnh, ynh)            # an operand is empty
+zuh = select(eu, const nan, whu) | znh = select(en, const nan, whn)
+zul = select(eu, 0, wlu)         | znl = select(en, 0, wln)

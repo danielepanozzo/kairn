@@ -120,6 +120,9 @@ KNOWN_BALL_SPECIALS = {"ieee1788", "ball"}
 # enclosure interface"): those of trit have a three-valued reading.
 KNOWN_SET_RELATIONS = {"lt": 2, "le": 2, "eq": 2, "member": 2, "subset": 2, "equal": 2, "interior": 2,
                        "disjoint": 2, "empty": 1, "entire": 1}
+# Stage S1: the tests and the order relations of IEEE 1788
+KNOWN_SET_RELATIONS.update({"singleton": 1, "common": 1, "less": 2, "strict_less": 2, "precedes": 2,
+                            "strict_precedes": 2})
 KNOWN_TRIT_RELATIONS = {"lt", "le", "eq", "member"}
 
 # The fields of each kind of `ensures` entry: required, optional in the extended domain.
@@ -200,7 +203,7 @@ DOMAIN_KINDS = {
 }
 DOMAIN_REQUIRES = {
     "finite": {"normalized", "abs_ge", "nonneg", "power_of_two", "count", "format", "at_most"},
-    "extended": {"canonical", "ball", "nonneg", "power_of_two", "interval", "not_nan", "upward"},
+    "extended": {"canonical", "ball", "nonneg", "power_of_two", "interval", "not_nan", "upward", "format"},
 }
 # The kinds that exist only for a kernel without a statement on finite operands (a full kernel, a
 # constructor, an interval kernel, the finish of a fold), which the claims mark "ieee_only": true;
@@ -208,6 +211,13 @@ DOMAIN_REQUIRES = {
 IEEE_ONLY_KINDS = {"extends", "makes_ball", "finite_or_nan", "makes_interval", "encloses_interval", "set_bound",
                    "interval_set", "ball_of_interval", "interval_of_ball", "splits", "certain", "trit", "ball_set",
                    "ball_splits", "same_set"}
+# Stage S1: a number of an interval: interval_number, its width rounded up, its magnitude
+# and its mignitude exactly, a NaN for the empty set (architecture.md, "Claims of stage S1")
+KNOWN_INTERVAL_NUMBERS = {"width": "rounded", "magnitude": "exact", "mignitude": "exact"}
+KIND_FIELDS["interval_number"] = ({"of", "function", "intervals", "tight"}, set())
+DOMAIN_KINDS["extended"].add("interval_number")
+IEEE_ONLY_KINDS.add("interval_number")
+OWN_SET_KINDS.add("interval_number")
 
 # The group of the kernels of the experimental header kairn/experimental/expansion4.hpp (EXPERIMENTAL,
 # NOT VERIFIED; docs/tools/reference_operations.py), and what their pages say in place of the marker.
@@ -280,6 +290,23 @@ NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 
 # Every kernel's claims entry by name, for unit(K) and tiny(K) in the constants of a claim: filled
 # by Site before the kernels are read.
 KERNEL_CLAIMS = {}
+# The interval kernels of stage S1 on default intervals (architecture.md, "Claims of the interval
+# kernels of stage S1"): a function of a set in encloses_interval (abs, a rounding to an integer of
+# INTEGERS, min and max of EXTREMES, the square x*x), applied to names and the whole set; six more
+# relations of certain (KNOWN_SET_RELATIONS); a number of an interval, interval_number (its fields
+# are above); and the inner difference of two intervals, interval_cancel (IEEE 1788's cancelMinus).
+KIND_FIELDS["interval_cancel"] = ({"lower", "upper", "intervals", "tight"}, set())
+DOMAIN_KINDS["extended"].add("interval_cancel")
+IEEE_ONLY_KINDS.add("interval_cancel")
+OWN_SET_KINDS.add("interval_cancel")
+# The numbers of interval_number: the tightnesses each may have (outward, a bound from above, is of
+# the width and the magnitude only), and the direction of its rounding with `rounded`.
+INTERVAL_NUMBERS = {"width": ({"exact", "rounded", "outward"}, "up"),
+                    "magnitude": ({"exact", "rounded", "outward"}, "up"),
+                    "mignitude": ({"exact", "rounded"}, "down")}
+# The relations of certain that S1 added, whose readings on the empty set and on the bounds the
+# pages spell out (Site.relation_readings).
+S1_RELATIONS = ("singleton", "common", "less", "strict_less", "precedes", "strict_precedes")
 
 
 class ReferenceError(Exception):
@@ -301,8 +328,34 @@ def read(path):
 # constant c of an error bound as a rational expression in u (`3/(1-4*u)`). Both are parsed here,
 # never evaluated, and printed as TeX.
 
+# The functions of the value of an exact operation (gen/kairn_gen/expr.py): the roundings to an
+# integer, of one argument, and the minimum and the maximum, of two; and their TeX.
+INTEGERS = ("floor", "ceil", "trunc", "round_even", "round_away")
+EXTREMES = ("min", "max")
+FUNCTION_TEX = {"floor": "\\lfloor %s\\rfloor", "ceil": "\\lceil %s\\rceil", "trunc": "\\operatorname{trunc}(%s)",
+                "round_even": "\\operatorname{roundeven}(%s)", "round_away": "\\operatorname{round}(%s)",
+                "min": "\\min(%s, %s)", "max": "\\max(%s, %s)"}
+
+
+def rounded_integer(kind, q):
+    """The integer that the rounding `kind` of INTEGERS makes of the rational q."""
+    f = math.floor(q)
+    if kind == "floor":
+        return f
+    if kind == "ceil":
+        return math.ceil(q)
+    if kind == "trunc":
+        return math.trunc(q)
+    d = q - f
+    if d != fractions.Fraction(1, 2):
+        return f + 1 if d > fractions.Fraction(1, 2) else f
+    if kind == "round_even":
+        return f if f % 2 == 0 else f + 1
+    return f + 1 if q > 0 else f
+
+
 def tokenize(text, where):
-    tokens = re.findall(r"\s*([A-Za-z_][A-Za-z0-9_]*|\d+|[-+*/()^])", text)
+    tokens = re.findall(r"\s*([A-Za-z_][A-Za-z0-9_]*|\d+|[-+*/()^,])", text)
     if "".join(tokens) != re.sub(r"\s+", "", text):
         fail("%s: cannot read the expression %r" % (where, text))
     return tokens
@@ -310,7 +363,8 @@ def tokenize(text, where):
 
 def parse(text, where, names=None, constants=False):
     """An expression into a tree: ('num', Fraction), ('name', s), ('neg', e), ('abs', e),
-    ('+' | '-' | '*' | '/', a, b), and in the expressions of constants of Milestone 2 ('^', e, n) for
+    ('+' | '-' | '*' | '/', a, b), the functions of the exact operations (f, e) for f in INTEGERS
+    and (f, a, b) for f in EXTREMES, and in the expressions of constants of Milestone 2 ('^', e, n) for
     an integer power and ('call', 'unit' | 'tiny', K) for the constants of kernel K's bound, which only
     `constants` admits. Names are checked against `names` when it is given."""
     if not isinstance(text, str):
@@ -373,6 +427,16 @@ def parse(text, where, names=None, constants=False):
             node = expr()
             take(")")
             return ("abs", node)
+        if tok in INTEGERS + EXTREMES and peek() == "(":
+            take("(")
+            node = expr()
+            if tok in EXTREMES:
+                take(",")
+                other = expr()
+                take(")")
+                return (tok, node, other)
+            take(")")
+            return (tok, node)
         if names is not None and tok not in names:
             fail("%s: the name %r in %r is not one of %s" % (where, tok, text, sorted(names)))
         return ("name", tok)
@@ -393,7 +457,7 @@ def claim_constant(text, where, fmt, kernels):
     a name to its claims entry, for unit(K) and tiny(K)."""
     p, qmin = fmt
     u, eta = fractions.Fraction(1, 2 ** p), fractions.Fraction(2) ** qmin
-    tokens = re.findall(r"\s*([A-Za-z_][A-Za-z0-9_]*|\d+|[-+*/()^])", text)
+    tokens = re.findall(r"\s*([A-Za-z_][A-Za-z0-9_]*|\d+|[-+*/()^,])", text)
     if "".join(tokens) != re.sub(r"\s+", "", text):
         fail("%s: cannot read the constant %r" % (where, text))
     pos = [0]
@@ -493,7 +557,11 @@ def value(node, env):
         return -value(node[1], env)
     if kind == "abs":
         return abs(value(node[1], env))
+    if kind in INTEGERS:
+        return fractions.Fraction(rounded_integer(kind, value(node[1], env)))
     a, b = value(node[1], env), value(node[2], env)
+    if kind in EXTREMES:
+        return min(a, b) if kind == "min" else max(a, b)
     return {"+": a + b, "-": a - b, "*": a * b}[kind] if kind != "/" else a / b
 
 
@@ -556,6 +624,7 @@ def num_tex(q, small=True):
 
 
 PREC = {"+": 1, "-": 1, "*": 2, "/": 2, "neg": 3, "num": 4, "name": 4, "abs": 4, "^": 4, "call": 4}
+PREC.update({f: 4 for f in INTEGERS + EXTREMES})
 
 
 def tex(node, parent=0, right=False):
@@ -566,6 +635,8 @@ def tex(node, parent=0, right=False):
         out = name_tex(node[1])
     elif kind == "abs":
         out = "\\lvert %s\\rvert" % tex(node[1])
+    elif kind in FUNCTION_TEX:
+        out = FUNCTION_TEX[kind] % tuple(tex(n) for n in node[1:])
     elif kind == "neg":
         out = "-" + tex(node[1], PREC["neg"])
     elif kind == "^":
@@ -898,8 +969,8 @@ class Kernel:
                 fail("%s: the requirement %r is read only for a kernel of the round-up interval "
                      "(\"rounding\": \"upward\")" % (where, req))
             args = [a.strip() for a in m.group(2).split(",")]
-            if m.group(1) == "format":                # format(half): about the format, not an input
-                if args != ["half"]:
+            if m.group(1) == "format":                # format(half), format(wide): about the format
+                if args != [{"finite": "half", "extended": "wide"}[self.domain]]:
                     fail("%s: the requirement %r has no template" % (where, req))
                 self.requires.append(("format", args))
                 continue
@@ -972,8 +1043,29 @@ class Kernel:
                 fail("%s: zero_factor and bounded_exactly are true, or left out" % where)
             if e.get("smallest_radius") not in (None, True):
                 fail("%s: smallest_radius is true, or left out" % where)
+            # A number of a default interval and the inner difference are read whole here, their
+            # tightness included; a function of a set applies to names, and is the whole set.
+            if kind == "interval_number" and all("lower" in b for b in e["intervals"].values()):
+                self.check_interval_number(e, where)
+                continue
+            if kind == "interval_cancel":
+                self.check_interval_cancel(e, where)
+                continue
+            if kind == "encloses_interval":
+                self.check_set_function(e, where)
             if kind in ("certain", "trit"):
                 self.check_set_predicate(e, where)
+            # Stage S1: interval_number
+            if kind == "interval_number":
+                if e["function"] not in KNOWN_INTERVAL_NUMBERS or len(e["intervals"]) != 1:
+                    fail("%s: the number %r of an interval_number claim has no template" % (where, e["function"]))
+                if e["tight"] != {"kind": KNOWN_INTERVAL_NUMBERS[e["function"]]}:
+                    fail("%s: the %s of an interval_number claim is tight %s" % (
+                        where, e["function"], KNOWN_INTERVAL_NUMBERS[e["function"]]))
+                for b in e["intervals"].values():
+                    for v in b.values():
+                        if v not in self.inputs:
+                            fail("%s: %r of the set of an interval_number claim is not an input" % (where, v))
             if kind == "ball_set" and e["set"] not in KNOWN_SET_OPERATIONS:
                 fail("%s: the set operation %r of a ball_set claim has no template" % (where, e["set"]))
             if kind == "interval_set" and e["set"] not in KNOWN_SET_OPERATIONS:
@@ -1128,6 +1220,9 @@ class Kernel:
             return ("%s is a canonical ball: a finite ball (finite center%s, finite radius $\\ge 0$), the "
                     "whole line (center 0, radius $+\\infty$), or the empty set (every limb a NaN)" % (
                         ball, ", normalized" if len(self.limbs(c)) == 2 else ""))
+        if kind == "format":                          # format(wide), the integer roundings of two limbs
+            return ("The format is wide: $2p < e_{\\max}$, as `float` ($48 < 128$) and `double` ($106 < 1024$) are "
+                    "and binary16 is not")
         if kind == "nonneg":
             return "$%s \\ge 0$, or $+\\infty$, or a NaN" % name_tex(args[0])
         if kind == "power_of_two":
@@ -1171,6 +1266,8 @@ class Kernel:
             if e["kind"] == "same_set" and "lower" in e["from"]:
                 # The default interval that a conversion of the round-up interval reads: its page calls it X.
                 out[(e["from"]["lower"], e["from"]["upper"])] = "x"
+            if e["kind"] in ("interval_number", "interval_cancel"):
+                out.update({(b["lower"], b["upper"]): n for n, b in e["intervals"].items() if "lower" in b})
         return out
 
     def stored_names(self):
@@ -1344,6 +1441,75 @@ class Kernel:
             for v in b.values():
                 if v not in self.inputs:
                     fail("%s: %r of a set of a %s claim is not an input" % (where, v, e["kind"]))
+
+    def default_intervals(self, e, where, count):
+        """The sets of an S1 claim: `count` default intervals, each the lower and upper inputs of an
+        interval() requirement; {name: number of limbs of its bounds}."""
+        if len(e["intervals"]) != count:
+            fail("%s: a %s claim has %d interval%s" % (where, e["kind"], count, "" if count == 1 else "s"))
+        out = {}
+        for n, b in e["intervals"].items():
+            if set(b) != {"lower", "upper"} or ("interval", [b["lower"], b["upper"]]) not in self.requires:
+                fail("%s: the set %s of a %s claim is not the bounds of an interval() requirement" % (
+                    where, n, e["kind"]))
+            out[n] = len(self.limbs(b["lower"]))
+        return out
+
+    def check_interval_number(self, e, where):
+        """interval_number of a default interval: the width, the magnitude or the mignitude, of an
+        output of one limb, or of two when exact; rounded of one limb; outward of one limb from bounds
+        of two, the width or the magnitude, with its constants and the exponent `finite` <= 0."""
+        f, t, of = e["function"], e["tight"], e["of"]
+        if f not in INTERVAL_NUMBERS:
+            fail("%s: the number %r of an interval_number claim has no template" % (where, f))
+        (bounds,) = self.default_intervals(e, where, 1).values()
+        masks = {o["name"] for o in self.entry["outputs"] if o.get("type") == "mask"}
+        if of not in self.outputs or of in masks or len(self.limbs(of)) not in (1, 2):
+            fail("%s: the output %r of an interval_number claim is not an output of one limb or two" % (where, of))
+        kind = t.get("kind") if isinstance(t, dict) else None
+        if kind not in INTERVAL_NUMBERS[f][0]:
+            fail("%s: the %s of an interval_number claim with the tightness %r has no template" % (where, f, t))
+        if kind != "outward" and set(t) != {"kind"}:
+            fail("%s: the tightness %r of an interval_number claim has no template" % (where, t))
+        if kind != "exact" and len(self.limbs(of)) != 1:
+            fail("%s: an interval_number claim of two limbs is exact" % where)
+        if kind == "outward":
+            if set(t) != {"kind", "rel", "abs", "finite"} or type(t["finite"]) is not int or t["finite"] > 0:
+                fail("%s: an outward interval_number claim has rel, abs and an integer finite <= 0: %r" % (where, t))
+            if bounds != 2:
+                fail("%s: an outward interval_number claim is about bounds of two limbs" % where)
+            for key in ("rel", "abs"):
+                for fmt in self.formats():
+                    claim_constant(t[key], "%s, %s" % (where, key), fmt, KERNEL_CLAIMS)
+
+    def check_interval_cancel(self, e, where):
+        """interval_cancel: two one-limb outputs, the minuend and the subtrahend, default intervals
+        of one-limb bounds, and the tightness rounded."""
+        if e["lower"] == e["upper"] or any(o not in self.outputs or len(self.limbs(o)) != 1
+                                           for o in (e["lower"], e["upper"])):
+            fail("%s: the outputs of an interval_cancel claim are two outputs of one limb" % where)
+        if set(self.default_intervals(e, where, 2).values()) != {1}:
+            fail("%s: the operands of an interval_cancel claim have bounds of one limb" % where)
+        if e["tight"] != {"kind": "rounded"}:
+            fail("%s: the tightness %r of an interval_cancel claim has no template" % (where, e["tight"]))
+
+    def check_set_function(self, e, where):
+        """A function of a set (abs, INTEGERS, EXTREMES) is the whole set of an encloses_interval
+        claim and applies to names, two distinct ones for min and max: the pages have no words for
+        floor(x+y), -abs(x) or min(x,x), which the generator and the oracle refuse too."""
+        names = set(e["intervals"]) | set(e.get("numbers", []))
+        node = parse(e["set"], "%s, set" % where, names)
+
+        def functions(n, root):
+            if n[0] in ("abs",) + INTEGERS + EXTREMES:
+                args = n[1:]
+                if not root or any(a[0] != "name" for a in args) or len({a[1] for a in args}) != len(args):
+                    fail("%s: the set %r applies a function to something other than names, or inside a larger "
+                         "set: it has no template" % (where, e["set"]))
+            for a in n[1:]:
+                if isinstance(a, tuple):
+                    functions(a, False)
+        functions(node, True)
 
     def limb_expr(self, text, what):
         """An expression over the inputs and their limbs NAME[I] (a maximum claim), as a tree, each
@@ -2456,7 +2622,9 @@ class Site:
     def extended_requirements(self, k):
         """In the order of the inputs: each requirement where its first input is, and each one-limb
         input that no requirement constrains, which may then be any value of T."""
-        lines = [(min(k.inputs.index(a) for a in args), k.extended_requirement(kind, args))
+        # A requirement about the format (format(wide)) names no input: it comes last.
+        lines = [(min(k.inputs.index(a) for a in args) if kind != "format" else len(k.inputs),
+                  k.extended_requirement(kind, args))
                  for kind, args in k.requires]
         for a in k.extended_free_inputs():
             lines.append((k.inputs.index(a), ("$%s$ is a mask, true or false" if a in k.mask_inputs else
@@ -2535,6 +2703,10 @@ class Site:
                 lines.extend(self.extended_makes_interval(k, x))
             elif kind == "encloses_interval":
                 lines.extend(self.extended_interval(k, x))
+            elif kind == "interval_number" and all("lower" in b for b in x["intervals"].values()):
+                lines.extend(self.extended_default_interval_number(k, x))
+            elif kind == "interval_cancel":
+                lines.extend(self.extended_interval_cancel(k, x))
             elif kind == "set_bound":
                 lines.extend(self.extended_set_bound(k, x))
             elif kind == "outward":
@@ -2555,6 +2727,8 @@ class Site:
                 lines.extend(self.extended_ball_splits(k, x))
             elif kind == "same_set":
                 lines.extend(self.extended_same_set(k, x))
+            elif kind == "interval_number":           # S1 R
+                lines.extend(self.extended_interval_number(k, x))
             else:
                 fail("kernel %s: the claim kind %r has no reading in the extended domain" % (k.name, kind))
         if not kinds:
@@ -2668,13 +2842,18 @@ class Site:
                          "which does not say that it always is." % w0)
         lines.append("**F4.** If every operand is finite and $%s$ is not, then $%s = (\\pm\\infty, 0)$, with the "
                      "sign of $%s$." % (w0, name_tex(w), v))
-        if len(k.inputs) != 2:
-            fail("kernel %s: an extends claim with %d inputs has no template" % (k.name, len(k.inputs)))
-        a, b = (name_tex(k.lead_limb(i)) for i in k.inputs)
-        op = "%s %s %s" % (a, KNOWN_LEADS[x["lead"]], b)
         example = {"add": "$+\\infty + 1 = +\\infty$, $+\\infty + (-\\infty) = \\mathrm{NaN}$",
                    "sub": "$+\\infty - 1 = +\\infty$, $+\\infty - (+\\infty) = \\mathrm{NaN}$",
                    "mul": "$+\\infty \\cdot 2 = +\\infty$, $0 \\cdot \\infty = \\mathrm{NaN}$"}[x["lead"]]
+        if len(k.inputs) == 1 and x["lead"] == "mul":
+            # A square (sqr_2_full): the leading limb of its one operand, twice.
+            a = b = name_tex(k.lead_limb(k.inputs[0]))
+            example = "$(-\\infty) \\cdot (-\\infty) = +\\infty$"
+        elif len(k.inputs) != 2:
+            fail("kernel %s: an extends claim with %d inputs has no template" % (k.name, len(k.inputs)))
+        else:
+            a, b = (name_tex(k.lead_limb(i)) for i in k.inputs)
+        op = "%s %s %s" % (a, KNOWN_LEADS[x["lead"]], b)
         lines.append("**F5.** If an operand is not finite, then $%s$ is the canonical form of $%s$ computed "
                      "in `T`: $(\\pm\\infty, 0)$ for an infinity, $(\\mathrm{NaN}, \\mathrm{NaN})$ for a NaN (for "
                      "example %s)." % (name_tex(w), op, example))
@@ -2763,6 +2942,8 @@ class Site:
         names = list(x["intervals"])
         nums = x.get("numbers", [])
         node = substitute(k.expr(x["set"], "encloses_interval", set(names) | set(nums)), {t: t + "'" for t in nums})
+        if node[0] == "*" and node[1] == node[2] and node[1][0] == "name":     # the square x*x, as x^2
+            node = ("^", node[1], 2)
         each = ", ".join(["$%s \\in %s$" % (name_tex(n), name_tex(n).upper()) for n in names] +
                          ["$%s' \\in \\langle %s\\rangle$" % (name_tex(t), name_tex(t)) for t in nums])
         return tex(node), each, names
@@ -2798,6 +2979,9 @@ class Site:
         members = self.members_tex(x)
         rng = ("$\\ell$ and $h$ are the greatest lower bound and the least upper bound of the exact range "
                "$\\{\\, %s : %s \\,\\}$, as extended real numbers" % (s, members))
+        closed = self.range_bounds(k, x)
+        if closed:
+            rng += " (%s)" % closed
         if t["kind"] == "exact":
             lines.append("**I4.** For nonempty %s, where %s: $%s = \\ell$ and $%s = h$, exactly." % (ops, rng, zl, zu))
         elif t["kind"] == "rounded":
@@ -2810,7 +2994,13 @@ class Site:
             if "nlower" in x and not steps:
                 # The stored pair: the lower bound negated is rounded upward too.
                 text += "; both lanes rounded upward, $%s = \\mathrm{RU}(-\\ell)$" % name_tex(x["nlower"])
-            if t.get("when") == "product_large":
+            # The square x*x (interval_sqr_1): the products of the bounds of X with themselves.
+            if t.get("when") == "product_large" and len(big) == 1:
+                lo, hi = bounds_tex(x["intervals"][names[0]])
+                text += ("; exactly $\\mathrm{RD}(\\ell)$ and $\\mathrm{RU}(h)$ when each product of two finite bounds "
+                         "of $%s$, $%s %s$, $%s %s$ and $%s %s$, is zero or at least $\\eta/(2u^2)$ in magnitude" % (
+                             big[0], lo, lo, lo, hi, hi, hi))
+            elif t.get("when") == "product_large":
                 text += ("; exactly $\\mathrm{RD}(\\ell)$ and $\\mathrm{RU}(h)$ when each product of a finite bound "
                          "of $%s$ and a finite bound of $%s$ is zero or at least $\\eta/(2u^2)$ in magnitude" % tuple(big))
             lines.append(text + ".")
@@ -2821,7 +3011,11 @@ class Site:
                          "B$ and $%s - h \\le A\\,\\lvert h\\rvert + B$, with the constants $A$ and $B$ below. A bound "
                          "of $Z$ is the bound of the range exactly %s. For nonempty operands, an infinite bound of the "
                          "range is returned as such." % (ops, rng, zl, zu, conds or "in no case claimed"))
-        if x.get("zero_factor"):
+        # The square x*x (interval_sqr_2): its one operand.
+        if x.get("zero_factor") and len(big) == 1:
+            lines.append("**I6.** If $%s$ is $[0, 0]$, $Z$ is $[0, 0]$: every limb of $%s$ and of $%s$ is a zero." % (
+                big[0], zl, zu))
+        elif x.get("zero_factor"):
             lines.append("**I6.** For nonempty %s: if an operand is $[0, 0]$, $Z$ is $[0, 0]$, the other operand "
                          "unbounded included ($0 \\cdot \\infty = 0$, the rule of interval arithmetic)." % ops)
         cs = []
@@ -2837,6 +3031,178 @@ class Site:
         else:
             lines.append("**I5.** No condition under which $Z$ is bounded is claimed.")
         return lines
+
+    # The claims of the interval kernels of stage S1 (architecture.md, "Claims of the interval kernels
+    # of stage S1"): the bounds of the range of a function of a set, the readings of the six
+    # relations on the empty set and on the bounds, a number of a default interval, and the inner
+    # difference of two intervals.
+    @staticmethod
+    def range_bounds(k, x):
+        """The bounds l and h of the range of a function of a set, from the bounds of its operands, in
+        words; "" for another set."""
+        node = parse(x["set"], "kernel %s, set" % k.name, set(x["intervals"]) | set(x.get("numbers", [])))
+        b = {n: bounds_tex(v) for n, v in x["intervals"].items()}
+        args = [a[1] for a in node[1:] if isinstance(a, tuple) and a[0] == "name" and a[1] in b]
+        f = node[0]
+        if f == "*" and len(args) == 2 and args[0] == args[1]:
+            f = "square"
+        if len(args) != (2 if f in EXTREMES or f == "square" else 1) or f not in ("abs", "square") + INTEGERS + EXTREMES:
+            return ""
+        X, (lo, hi) = name_tex(args[0]).upper(), b[args[0]]
+        if f == "abs":
+            return ("that is, $\\ell$ is $0$ when $0 \\in %s$ and otherwise $\\min(\\lvert %s\\rvert, \\lvert %s\\rvert)$, "
+                    "and $h = \\max(\\lvert %s\\rvert, \\lvert %s\\rvert)$: the least and the greatest absolute value of "
+                    "a member of $%s$" % (X, lo, hi, lo, hi, X))
+        if f in INTEGERS:
+            return ("that is, $\\ell = %s$ and $h = %s$, as the rounding never decreases; an infinite bound stays "
+                    "infinite" % (FUNCTION_TEX[f] % lo, FUNCTION_TEX[f] % hi))
+        if f in EXTREMES:
+            (yl, yu) = b[args[1]]
+            return "that is, $\\ell = %s$ and $h = %s$" % (FUNCTION_TEX[f] % (lo, yl), FUNCTION_TEX[f] % (hi, yu))
+        sq = ["(%s)^2" % s if s.startswith("-") else "%s^2" % s for s in (lo, hi)]
+        return ("that is, $\\ell$ is $0$ when $0 \\in %s$ and otherwise the smaller of $%s$ and $%s$, and $h$ is the "
+                "larger, $+\\infty$ for an infinite bound; for $%s = [-3, 2]$ the range is $[0, 9]$, where the four "
+                "products of interval multiplication would give $[-6, 9]$" % (X, sq[0], sq[1], X))
+
+    def relation_readings(self, k, x):
+        """What a relation of S1 is on the empty set and, on nonempty intervals, on their bounds."""
+        rel, args, m = x["rel"], x["args"], name_tex(x["of"])
+        (X, (xl, xu)), *other = [(name_tex(a).upper(), bounds_tex(x["intervals"][a])) for a in args]
+        if rel == "singleton":
+            return ["The empty set has no member, and $%s$ is false for it; for a nonempty $%s$ it is true exactly "
+                    "when $%s = %s$." % (m, X, xl, xu)]
+        if rel == "common":
+            return ["The empty set is not a common interval, and $%s$ is false for it; for a nonempty $%s$ it is true "
+                    "exactly when $%s$ and $%s$ are both finite." % (m, X, xl, xu)]
+        (Y, (yl, yu)), = other
+        if rel in ("less", "strict_less"):
+            bounds = ("$%s \\le %s$ and $%s \\le %s$" % (xl, yl, xu, yu) if rel == "less" else
+                      "$%s < %s$ or both are $-\\infty$, and $%s < %s$ or both are $+\\infty$ (a half-line has members "
+                      "beyond every real number on its infinite side)" % (xl, yl, xu, yu))
+            return ["With the empty set: two empty sets satisfy the relation, as neither has a member to compare, "
+                    "and an empty set and a nonempty one do not, in either order, as a member of the nonempty one "
+                    "has nothing in the empty one to be compared with.",
+                    "For nonempty $%s$ and $%s$ it is %s." % (X, Y, bounds)]
+        return ["With the empty set: the empty set and any set satisfy the relation, in either order, as there is "
+                "no pair of members to compare.",
+                "For nonempty $%s$ and $%s$ it is $%s %s %s$." % (X, Y, xu, "\\le" if rel == "precedes" else "<", yl)]
+
+    @staticmethod
+    def number_value(x):
+        """The number v of an interval_number claim on a nonempty default interval, in words."""
+        (n, b), = x["intervals"].items()
+        X, (lo, hi) = name_tex(n).upper(), bounds_tex(b)
+        return {"width": "the width of $%s$, $%s - %s$, which is $+\\infty$ when $%s$ is unbounded" % (X, hi, lo, X),
+                "magnitude": "the magnitude of $%s$, the least upper bound of the absolute values of its members, "
+                             "$\\max(\\lvert %s\\rvert, \\lvert %s\\rvert)$, which is $+\\infty$ when $%s$ is "
+                             "unbounded" % (X, lo, hi, X),
+                "mignitude": "the mignitude of $%s$, the least absolute value of a member: $0$ when $0 \\in %s$, "
+                             "otherwise $\\min(\\lvert %s\\rvert, \\lvert %s\\rvert)$, finite even when $%s$ is "
+                             "unbounded" % (X, X, lo, hi, X)}[x["function"]]
+
+    @staticmethod
+    def number_limit(e):
+        """The values of 2^(e_max + E), the limit of an outward interval_number claim, per format."""
+        return "%s; $2^{e_{\\max}}$ is the overflow threshold of `T`, just above its largest finite number" % (
+            ", ".join("$2^{%d}$ for `%s`" % (q + p + e, ctype) for _, ctype, p, q in FORMATS))
+
+    def extended_default_interval_number(self, k, x):
+        """interval_number of a default interval: a NaN for the empty set; otherwise the number v
+        exactly, rounded, or bounded from above within A v + B up to 2^(e_max + E)."""
+        (n, _), = x["intervals"].items()
+        X, r, t = name_tex(n).upper(), name_tex(x["of"]), x["tight"]
+        if len(k.limbs(x["of"])) == 2:
+            lines = ["If $%s$ is the empty set: $%s$, the leading limb of $%s$, is a NaN; the claims say nothing of "
+                     "the other limb then." % (X, name_tex(k.lead_limb(x["of"])), r)]
+        else:
+            lines = ["If $%s$ is the empty set: $%s$ is a NaN." % (X, r)]
+        v = self.number_value(x)
+        if t["kind"] == "exact":
+            lines.append("Otherwise %s$%s = v$, exactly, where $v$ is %s." % (
+                "$%s$ is canonical and " % r if len(k.limbs(x["of"])) == 2 else "", r, v))
+        elif t["kind"] == "rounded" and INTERVAL_NUMBERS[x["function"]][1] == "up":
+            lines.append("Otherwise $%s = \\mathrm{RU}(v)$, the smallest number of `T` not below $v$, or $+\\infty$ when "
+                         "$v > \\Omega$ ($\\Omega$ is the largest finite number of `T`), where $v$ is %s." % (r, v))
+        elif t["kind"] == "rounded":
+            lines.append("Otherwise $%s = \\mathrm{RD}(v)$, the largest number of `T` not above $v$, which is $\\Omega$ "
+                         "when $v > \\Omega$ ($\\Omega$ is the largest finite number of `T`), where $v$ is %s." % (r, v))
+        else:
+            lines += ["Otherwise $%s \\ge v$, where $v$ is %s, and then so is $%s$." % (r, v, r),
+                      "If moreover $v \\le %s$ (%s), then $%s$ is finite and $%s \\le \\mathrm{RU}(v + A\\,v + B)$, the "
+                      "smallest number of `T` not below $v + A\\,v + B$, with the constants $A$ and $B$ below. For a "
+                      "larger $v$ only $%s \\ge v$ is claimed." % (
+                          power_tex(t["finite"]), self.number_limit(t["finite"]), r, r, r)]
+        return lines
+
+    def extended_interval_cancel(self, k, x):
+        """interval_cancel: IEEE 1788's cancelMinus, the inner difference of X and Y, case by case."""
+        (a, ba), (b, bb) = x["intervals"].items()
+        X, Y = name_tex(a).upper(), name_tex(b).upper()
+        (xl, xu), (yl, yu) = bounds_tex(ba), bounds_tex(bb)
+        zl, zu = bounds_tex(x)
+        return [self.result_text(x),
+                "If $%s$ is empty and $%s$ is empty or bounded: $Z$ is the empty set." % (X, Y),
+                "If $%s$ is not empty and $%s$ is empty, or an operand is not empty and unbounded (an empty $%s$ with an "
+                "unbounded $%s$ included): $Z$ is the whole line, $%s = -\\infty$ and $%s = +\\infty$." % (
+                    X, Y, X, Y, zl, zu),
+                "For bounded $%s$ and $%s$ (both bounds of each finite), let $D$ be their inner difference: the real "
+                "numbers $t$ with $t + y \\in %s$ for every $y \\in %s$, that is with $t + %s \\subseteq %s$." % (
+                    X, Y, X, Y, Y, X),
+                "If $%s$ and $%s$ are bounded and $D$ is empty, which is when $%s - %s > %s - %s$ (the width of $%s$ "
+                "above that of $%s$): $Z$ is the whole line." % (X, Y, xl, yl, xu, yu, Y, X),
+                "If $%s$ and $%s$ are bounded and $D$ is not empty: $D = [%s - %s, %s - %s]$, the interval with "
+                "$%s + D = %s$; every member of $D$ is a member of $Z$, and $%s = \\mathrm{RD}(%s - %s)$ and "
+                "$%s = \\mathrm{RU}(%s - %s)$, the roundings in the format with overflow: $%s = -\\infty$ when "
+                "$%s - %s < -\\Omega$, and $%s = +\\infty$ when $%s - %s > \\Omega$ ($\\Omega$ is the largest finite "
+                "number of `T`)." % (X, Y, xl, yl, xu, yu, Y, X, zl, xl, yl, zu, xu, yu, zl, xl, yl, zu, xu, yu)]
+
+    def computes_number_or_cancel(self, k, x):
+        """What it computes, for interval_number of a default interval and for interval_cancel."""
+        if x["kind"] == "interval_cancel":
+            (a, ba), (b, bb) = x["intervals"].items()
+            X, Y = name_tex(a).upper(), name_tex(b).upper()
+            (xl, xu), (yl, yu) = bounds_tex(ba), bounds_tex(bb)
+            return ("The inner difference of two intervals (IEEE 1788's `cancelMinus`), $%s = [%s, %s]$ minus "
+                    "$%s = [%s, %s]$: for bounded operands, the real numbers $t$ with $t + %s \\subseteq %s$, which, "
+                    "when there are any, are the interval $D = [%s - %s, %s - %s]$ with $%s + D = %s$, here rounded "
+                    "outward; the empty set when $%s$ is empty and $%s$ empty or bounded; the whole line otherwise:"
+                    "\n\n$$Z = [\\mathrm{RD}(%s - %s), \\mathrm{RU}(%s - %s)] \\quad \\text{when } %s, %s \\text{ are "
+                    "bounded and } %s - %s \\le %s - %s.$$" % (
+                        X, xl, xu, Y, yl, yu, Y, X, xl, yl, xu, yu, Y, X, X, Y, xl, yl, xu, yu, X, Y, xl, yl, xu, yu))
+        (n, b), = x["intervals"].items()
+        X, (lo, hi) = name_tex(n).upper(), bounds_tex(b)
+        r, f, t = name_tex(x["of"]), x["function"], x["tight"]
+        about, formula = {
+            "width": ("", "%s - %s" % (hi, lo)),
+            "magnitude": (", the least upper bound of the absolute values of its members ($+\\infty$ when $%s$ is "
+                          "unbounded)" % X, "\\sup \\{\\lvert x\\rvert : x \\in %s\\}" % X),
+            "mignitude": (", the least absolute value of a member", "\\min \\{\\lvert x\\rvert : x \\in %s\\}" % X),
+        }[f]
+        sets = "the interval $%s = [%s, %s]$" % (X, lo, hi)
+        if t["kind"] == "outward":
+            return ("An upper bound, as a number of `T`, of the %s $v$ of %s%s: at most $\\mathrm{RU}(v + A\\,v + B)$ "
+                    "for $v$ up to $%s$; a NaN for the empty set:\n\n$$%s \\ge %s.$$" % (
+                        f, sets, about, power_tex(t["finite"]), r, formula))
+        if t["kind"] == "rounded":
+            mode = "RU" if INTERVAL_NUMBERS[f][1] == "up" else "RD"
+            return ("The %s of %s%s, rounded %s to a number of `T`; a NaN for the empty set:\n\n"
+                    "$$%s = \\mathrm{%s}(%s).$$" % (f, sets, about, INTERVAL_NUMBERS[f][1], r, mode, formula))
+        return "The %s of %s%s, exactly; a NaN for the empty set:\n\n$$%s = %s.$$" % (f, sets, about, r, formula)
+
+    @staticmethod
+    def short_number_or_cancel(k, x):
+        """One line for the index, for interval_number of a default interval and for interval_cancel."""
+        if x["kind"] == "interval_cancel":
+            return ("the inner difference (IEEE 1788's cancelMinus), rounded outward, for bounded operands where it is "
+                    "not empty; empty for an empty minuend and an empty or bounded subtrahend; otherwise the whole line")
+        f, t = x["function"], x["tight"]
+        what = {"width": "the width", "magnitude": "the magnitude $\\sup \\lvert x\\rvert$",
+                "mignitude": "the mignitude $\\min \\lvert x\\rvert$"}[f]
+        if t["kind"] == "outward":
+            return "an upper bound of %s, at most $\\mathrm{RU}(v + A\\,v + B)$ up to $%s$; NaN for the empty set" % (
+                what, power_tex(t["finite"]))
+        return "%s, %s; NaN for the empty set" % (
+            what, "exactly" if t["kind"] == "exact" else "rounded %s" % INTERVAL_NUMBERS[f][1])
 
     def extended_outward(self, k, x):
         """outward in the extended domain (stage B1, mul_ext_2_2)."""
@@ -2977,6 +3343,32 @@ class Site:
                 "$Z$ and $X$ have the same members; so for a nonempty $X$ the same bounds, $%s = %s$ and $%s = %s$, "
                 "exactly, as extended real numbers (a zero bound may change its sign)." % (zl, xl, zu, xu)]
 
+    # Stage S1: interval_number
+    def extended_interval_number(self, k, x):
+        """interval_number (stage S1): the width rounded up, the magnitude or the mignitude of an
+        interval, a NaN for the empty set."""
+        (n, b), = x["intervals"].items()
+        X, (lo, hi) = name_tex(n).upper(), bounds_tex(b)
+        r = name_tex(x["of"])
+        # The width and the magnitudes of the bounds, on a stored pair by its lanes: u + n, |n|, |u|.
+        wid = ("%s + %s" % (name_tex(b["upper"]), name_tex(b["nlower"])) if "nlower" in b else "%s - %s" % (hi, lo))
+        alo = name_tex(b["nlower"]) if "nlower" in b else lo
+        sets = (k.stored_text(b["upper"], b["nlower"]) if "nlower" in b else "$%s = [%s, %s]$," % (X, lo, hi))
+        lines = ["For the interval %s a canonical operand: $%s$ is a NaN exactly when $%s$ is the empty set." % (
+            sets, r, X)]
+        if x["function"] == "width":
+            lines.append("Otherwise $%s$ is the smallest number of `T` not below the width $%s$, or $+\\infty$ "
+                         "when $%s$ is unbounded or the width is above $\\Omega$, the largest finite number of `T`." % (
+                             r, wid, X))
+        elif x["function"] == "magnitude":
+            lines.append("Otherwise $%s = \\max\\{\\lvert x\\rvert : x \\in %s\\} = \\max(\\lvert %s\\rvert, "
+                         "\\lvert %s\\rvert)$, exactly: $+\\infty$ when $%s$ is unbounded." % (r, X, alo, hi, X))
+        else:
+            lines.append("Otherwise $%s = \\min\\{\\lvert x\\rvert : x \\in %s\\}$, exactly: $0$ when $0 \\in %s$, "
+                         "otherwise $\\min(\\lvert %s\\rvert, \\lvert %s\\rvert)$, finite even when $%s$ is "
+                         "unbounded." % (r, X, X, alo, hi, X))
+        return lines
+
     def center_tex(self, k, name):
         """A center input or output in TeX, by its name: the page says once what a name of several
         limbs stands for."""
@@ -3055,6 +3447,12 @@ class Site:
             return "%s = \\emptyset" % X if formula else "$%s$ is the empty set" % X
         if rel == "entire":
             return "%s = \\mathbb{R}" % X if formula else "$%s$ is the whole line" % X
+        # Stage S1: the tests of IEEE 1788
+        if rel == "singleton":
+            return ("%s \\text{ has one member}" % X if formula else "$%s$ has exactly one member" % X)
+        if rel == "common":
+            return ("%s \\ne \\emptyset \\text{ and bounded}" % X if formula else
+                    "$%s$ is not empty and is bounded" % X)
         Y = S(args[1])
         if rel == "subset":
             return "%s \\subseteq %s" % (X, Y) if formula else "$%s \\subseteq %s$, every member of $%s$ a member of $%s$" % (
@@ -3066,6 +3464,18 @@ class Site:
                     "every member of $%s$ is in the interior of $%s$" % (X, Y))
         if rel == "disjoint":
             return "%s \\cap %s = \\emptyset" % (X, Y) if formula else "$%s$ and $%s$ have no member in common" % (X, Y)
+        # Stage S1: the tests and the order relations of IEEE 1788
+        if rel in ("less", "strict_less"):
+            op = "\\le" if rel == "less" else "<"
+            return ("%s \\mathrel{%s} %s" % (X, "\\preceq" if rel == "less" else "\\prec", Y) if formula else
+                    "every member $x$ of $%s$ has a member $y$ of $%s$ with $x %s y$, and every member $y$ of $%s$ a "
+                    "member $x$ of $%s$ with $x %s y$ (IEEE 1788's %s)" % (
+                        X, Y, op, Y, X, op, "less" if rel == "less" else "strictLess"))
+        if rel in ("precedes", "strict_precedes"):
+            op = "\\le" if rel == "precedes" else "<"
+            return ("x %s y \\text{ for every } x \\in %s, y \\in %s" % (op, X, Y) if formula else
+                    "$x %s y$ for every member $x$ of $%s$ and $y$ of $%s$ (IEEE 1788's %s)" % (
+                        op, X, Y, "precedes" if rel == "precedes" else "strictPrecedes"))
         fail("kernel %s: the relation %r has no template" % (k.name, rel))
 
     def extended_set_predicate(self, k, x):
@@ -3077,6 +3487,9 @@ class Site:
             (" and so is the point" if x["rel"] == "member" else "")
         if x["kind"] == "certain":
             m = name_tex(x["of"])
+            if x.get("exact") and x["rel"] in S1_RELATIONS and "intervals" in x:
+                return ["$%s$ is true exactly when %s: the answer is exact." % (m, self.set_relation(k, x))] + \
+                    self.relation_readings(k, x)
             if x.get("exact"):
                 return ["$%s$ is true exactly when %s: the answer is exact." % (m, self.set_relation(k, x))]
             lines = ["$%s$ is true only if %s." % (m, self.set_relation(k, x)),
@@ -3195,15 +3608,25 @@ class Site:
         rows = ["| | %s |" % " | ".join("`%s`" % c for c, _, _ in cols), "|---|" + "---|" * len(cols),
                 "| $A / u^2$ | %s |" % " | ".join("$%s$" % approx(a, 17) for _, a, _ in cols),
                 "| $B / N$ | %s |" % " | ".join("$%s$" % approx(b, 17) for _, _, b in cols)]
+        # A ball's radius (the E, G, H of its kernels) covers the error of its center's kernel; the
+        # other kernels with such constants (the directed sums and the bounds of an interval of two
+        # limbs) name the kernels whose constants they take.
+        whose = ("(the $E$, $G$, $H$ of a radius) and `unit( )`, `tiny( )` are the constants of the center's kernel"
+                 if k.name.startswith("ball_") else
+                 "and `unit( )`, `tiny( )` are the constants of the bound of the kernel they name (its relative "
+                 "and absolute terms)")
         return ("The constants of the bound, from `gen/claims.json`: $A$ is `%s` and $B$ is `%s`, where `up( )` is "
-                "a constant as `T` rounds it up (the $E$, $G$, $H$ of a radius) and `unit( )`, `tiny( )` are the "
-                "constants of the center's kernel; $N$ is the smallest normal number of `T`:\n\n%s\n" % (
-                    x["rel"], x["abs"], "\n".join(rows)))
+                "a constant as `T` rounds it up %s; $N$ is the smallest normal number of `T`:\n\n%s\n" % (
+                    x["rel"], x["abs"], whose, "\n".join(rows)))
 
     def computes(self, k):
         e = dict(k.entry, ensures=k.finite_entries) if k.finite_reading else k.entry
         kinds = [x["kind"] for x in e["ensures"]]
         v = tex(k.value) if k.value is not None else None
+        x = next((x for x in e["ensures"] if x["kind"] == "interval_cancel" or (
+            x["kind"] == "interval_number" and all("lower" in b for b in x["intervals"].values()))), None)
+        if x is not None:
+            return self.computes_number_or_cancel(k, x)
         if "extends" in kinds:
             x = next(x for x in e["ensures"] if x["kind"] == "extends")
             w = name_tex(x["of"])
@@ -3295,6 +3718,17 @@ class Site:
             return ("Two balls that together cover the ball $X$ of center $%s$ and radius $%s$, one each half:\n\n"
                     "$$[%s - %s, %s] \\subseteq [%s - %s, %s + %s], \\qquad [%s, %s + %s] \\subseteq [%s - %s, %s + %s].$$" % (
                         c, r, c, r, c, ca, ra, ca, ra, c, c, r, cb, rb, cb, rb))
+        # Stage S1: interval_number
+        if "interval_number" in kinds:
+            x = next(x for x in e["ensures"] if x["kind"] == "interval_number")
+            (n, b), = x["intervals"].items()
+            X, r = name_tex(n).upper(), name_tex(x["of"])
+            return ("The %s of the interval $%s = [%s, %s]$%s:\n\n$$%s.$$" % (
+                {"width": "width, rounded up,", "magnitude": "magnitude", "mignitude": "mignitude"}[x["function"]],
+                X, *bounds_tex(b), ", a NaN for the empty set",
+                {"width": "%s = \\mathrm{RU}(\\sup X - \\inf X)" % r,
+                 "magnitude": "%s = \\sup \\{\\lvert x\\rvert : x \\in %s\\}" % (r, X),
+                 "mignitude": "%s = \\inf \\{\\lvert x\\rvert : x \\in %s\\}" % (r, X)}[x["function"]]))
         if "certain" in kinds or "trit" in kinds:
             x = next(x for x in e["ensures"] if x["kind"] in ("certain", "trit"))
             sets = self.set_definitions(k, x)
@@ -3528,6 +3962,9 @@ class Site:
                         "exact": "exactly the range", "rounded": "the range rounded outward" + (
                             ", within a step" if x["tight"].get("steps") else ""),
                         "outward": "within $A\\lvert v\\rvert + B$ of the range"}[x["tight"]["kind"]]))
+            elif x["kind"] == "interval_cancel" or (
+                    x["kind"] == "interval_number" and all("lower" in b for b in x["intervals"].values())):
+                parts.append(self.short_number_or_cancel(k, x))
             elif x["kind"] == "same_set":
                 parts.append("the same set as %s, exactly" % (
                     "a state of the round-up interval" if "nlower" in x["of"] else "an interval of the default type"))
@@ -3570,6 +4007,16 @@ class Site:
             elif x["kind"] == "trit":
                 parts.append("yes, no or unknown: whether $%s$; %s" % (
                     self.set_relation(k, x, formula=True), "exact" if x.get("exact") else "never wrong"))
+            elif x["kind"] == "rounded" and k.extended and "value" not in x:
+                # The exact operations of one limb (S1): the value of the extended reals rounded to
+                # nearest, which for an integer rounding or a minimum is the value itself.
+                parts.append("$%s = \\mathrm{RN}(%s)$ in the extended reals; infinite and NaN operands as IEEE 754 "
+                             "gives them" % (name_tex(x["of"]), tex(k.value)))
+            elif x["kind"] == "interval_number":     # S1 R
+                parts.append({"width": "the width, rounded up; NaN for the empty set",
+                              "magnitude": "the magnitude $\\max \\lvert x\\rvert$, exactly; NaN for the empty set",
+                              "mignitude": "the mignitude $\\min \\lvert x\\rvert$, exactly; NaN for the empty set"}[
+                    x["function"]])
             else:
                 fail("kernel %s: no index line for the claim kind %r" % (k.name, x["kind"]))
         return "; ".join(parts)
@@ -4330,6 +4777,13 @@ def tex2(name):
 def set_tex2(expr, numbers):
     """The TeX of the set of a claim of several limbs: x+y, x-t, x*y, -x, x; x*x is x^2, and a number t
     of `numbers` stands for its member t'."""
+    # Stage S1: the sets of the exact operations of several limbs: abs(x), min(x,y),
+    # max(x,y)
+    m = re.fullmatch(r"abs\(([a-z])\)|(min|max)\(([a-z]),([a-z])\)", expr)
+    if m and m.group(1):
+        return "\\lvert %s\\rvert" % m.group(1)
+    if m:
+        return "\\%s(%s, %s)" % (m.group(2), m.group(3), m.group(4))
     if not re.fullmatch(r"-?[a-z](?:[-+*][a-z])?", expr):
         fail("the set %r of the claims of several limbs has no TeX form here" % expr)
     if re.fullmatch(r"([a-z])\*\1", expr):
@@ -4683,6 +5137,9 @@ class UpwardK:
         return lines, consts
 
     def certain(self, name, x):
+        # Stage S1: is_common, and the relations less and strictLess of IEEE 1788, of several limbs
+        if x.get("exact") is True and x["rel"] in ("common", "less", "strict_less"):
+            return self.certain_s1(name, x)
         if x.get("exact") is not True or len(x["intervals"]) != 1:
             fail("kernel %s: a claim certain of several limbs is read only exact, of one interval" % name)
         n = list(x["intervals"])[0]
@@ -4697,6 +5154,28 @@ class UpwardK:
         elif rel == "member" and args == ["0", n]:
             text = ("$%s$ is true exactly when $0$ is a member of $%s$, so false for the empty set, which has no member"
                     % (m, big))
+        else:
+            fail("kernel %s: the claim certain %s(%s) has no template here" % (name, rel, ", ".join(args)))
+        return [text + ": the answer is exact."]
+
+    # Stage S1: is_common, and the relations less and strictLess of IEEE 1788, of several limbs
+    def certain_s1(self, name, x):
+        """The exact claims certain of stage S1 of several limbs: common of one interval (IEEE 1788's
+        isCommonInterval), less and strict_less of two (IEEE 1788's less and strictLess), worded as
+        their statements (proofs/gen/Upward2Statements.v, Upward4Statements.v) conclude."""
+        names, rel, args, m = list(x["intervals"]), x["rel"], x["args"], tex2(x["of"])
+        if rel == "common" and args == names and len(names) == 1:
+            big = names[0].upper()
+            text = ("$%s$ is true exactly when $%s$ is nonempty and bounded, as IEEE 1788's isCommonInterval: "
+                    "a member of $%s$ exists, and a $d$ with $\\lvert z\\rvert \\le d$ for every $z \\in %s$"
+                    % (m, big, big, big))
+        elif rel in ("less", "strict_less") and args == names and len(names) == 2:
+            big, other = (n.upper() for n in names)
+            op = "\\le" if rel == "less" else "<"
+            text = ("$%s$ is true exactly when every member $z$ of $%s$ has a member $w$ of $%s$ with $z %s w$, and "
+                    "every member $w$ of $%s$ a member $z$ of $%s$ with $z %s w$, as IEEE 1788's %s: true when both "
+                    "are empty, false when one is" % (m, big, other, op, other, big, op,
+                                                       "less" if rel == "less" else "strictLess"))
         else:
             fail("kernel %s: the claim certain %s(%s) has no template here" % (name, rel, ", ".join(args)))
         return [text + ": the answer is exact."]

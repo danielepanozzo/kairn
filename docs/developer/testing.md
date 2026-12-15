@@ -264,8 +264,9 @@ oracle's work overlaps the interpreter's. A test's whole cross-check runs by han
   included (`upper` with a value of its own and `holds` under a mask, the error of form `T`,
   `count()` and `format(half)`, `finite_or_nan`, and the folds' `fold_error` on requests of
   arrays; `oracle/README.md`, "The kinds of the folds' stage" and "Folds"). The kernels of that
-  stage (the bounds `bound_sum_k` and `bound_dot_k`, the steps `dot_step_k`, `sum_entry_step_k`
-  and `sum_fast_entry_step_2`, the finishes `fold_finish_k`) are cross-checked as every kernel is.
+  stage (the bounds `bound_sum_k` and `bound_dot_k`, the steps `dot_step_k`, `sum_entry_step_k`,
+  `sum_fast_entry_step_2` and `sum_abs_entry_step_k`, the finishes `fold_finish_k`) are
+  cross-checked as every kernel is.
   `KAIRN_NOT_PUBLIC_YET` names the kernels that no public operation calls, for the public
   interface's tests, which register no form of them and require the runner to list them nowhere
   (`tests/api/coverage.cmake`): the steps of the maps on stored arrays (`axpy_step_k`). The steps,
@@ -333,8 +334,8 @@ oracle's work overlaps the interpreter's. A test's whole cross-check runs by han
 
     | Arrays | Folds | Every array of | Random arrays of |
     |---|---|---|---|
-    | one limb | `sum_1`, `sum_1_entry` | `fp:3:-3:0` up to 3 elements: 225 835 | `fp:5:-7:4` |
-    | two limbs | `sum_2`, `sum_2_entry`, `sum_fast_2`, `sum_fast_2_entry` | `fp:3:-4:1` up to 2: 363 379 | `fp:4:-7:2` |
+    | one limb | `sum_1`, `sum_1_entry`, `sum_abs_1_entry` | `fp:3:-3:0` up to 3 elements: 225 835 | `fp:5:-7:4` |
+    | two limbs | `sum_2`, `sum_2_entry`, `sum_fast_2`, `sum_fast_2_entry`, `sum_abs_2_entry` | `fp:3:-4:1` up to 2: 363 379 | `fp:4:-7:2` |
     | one limb, two arrays | `dot_1` | `fp:2:-1:0` up to 2: 77 029 | `fp:5:-12:-1` |
     | two limbs, two arrays | `dot_2` | `fp:4:-4:-1`, one element: 62 501 | `fp:4:-7:-3` |
 
@@ -570,8 +571,11 @@ calls it in its own process (`run`), `tests/crosscheck.cmake` runs it:
   strata every family has (`uniform`, `underflow`, `overflow`, `zero`, `pow2`, `extreme`).
 - **Every claim was put to the test**: at least one case was judged; every `ensures` entry applied
   to at least one judged case (an `error` entry with a `when` condition, for instance); a
-  comparison saw both outcomes; a rounding to nearest saw an inexact case; a rounding down or up
-  saw a case where it differs from the rounding to nearest.
+  comparison saw both outcomes; a rounding to nearest saw an inexact case, unless its value is
+  always a number of the format (a copy, a negation, or one of the exact operations of one limb:
+  `floor_1` to `round_away_1`, `min_1_1` and `max_1_1`; `identity_value` in
+  `tests/crosscheck_guards.py`); a rounding down or up saw a case where it differs from the
+  rounding to nearest.
 - **The statements of Milestone 2** ([Claims of Milestone 2](architecture.md#claims-of-milestone-2)),
   in either domain, by the oracle's counts for each entry of the kernel's claims
   (`oracle/README.md`, "The kinds of Milestone 2"); and a random run's header lists the strata of
@@ -1076,10 +1080,11 @@ generated headers, whose claims the oracle judges through them, and add nothing 
   `full.api.flags.oracle.FOLD.F`). `tests/api/runner_arrays.hpp` gives the runner of the public
   interface a form for each public function of each loop it calls: `sum` and `sum_sequential` of
   `sum_1_entry` and `sum_2_entry` (and `sum_fast`, `sum_fast_sequential`, which for one limb are
-  `sum`), `sum_fast` and `sum_fast_sequential` of `sum_fast_2_entry`, `dot` and `dot_sequential`
+  `sum`), `sum_fast` and `sum_fast_sequential` of `sum_fast_2_entry`, `sum_abs` and
+  `sum_abs_sequential` of `sum_abs_1_entry` and `sum_abs_2_entry`, `dot` and `dot_sequential`
   of `dot_1` and `dot_2`, `add`, `sub`, `scale`, `mul_pow2`, `axpy` of the maps on supplied
-  arrays, `conv` of `conv_1` and `conv_2`, `norm_upper` of `norm_upper_1` and `norm_upper_2`: 27
-  forms of 20 loops. A form reads the request of a fold of the line protocol
+  arrays, `conv` of `conv_1` and `conv_2`, `norm_upper` of `norm_upper_1` and `norm_upper_2`: 31
+  forms of 22 loops (`sum_square` is `dot(x, x)`, the loop of `dot`, and has no form of its own). A form reads the request of a fold of the line protocol
   ([architecture.md](architecture.md#the-line-protocol), `FOLD FORMAT ORDER N [inplace=I]
   SCALAR... LIMB...`, a convolution's with its two lengths), makes views of its arrays, as a
   program does, calls the public function and writes its result and flag. It chooses its order by
@@ -1094,28 +1099,31 @@ generated headers, whose claims the oracle judges through them, and add nothing 
   product, 100 of up to 24 for a map and a fold of maxima, 100 pairs of polynomials of up to 20
   coefficients for a convolution; the full tier those of its own cross-checks. The runner of the
   packed forms alone, built for AVX2 where the build's flags give the scalar form, has the forms
-  that call a packed loop (all but `sum_sequential`, `dot_sequential`, `sum_fast_sequential` and
-  `conv`), and joins every test of a loop but the convolutions. The loops on stored arrays
+  that call a packed loop (all but `sum_sequential`, `dot_sequential`, `sum_fast_sequential`,
+  `sum_abs_sequential` and `conv`), and joins every test of a loop but the convolutions. The loops on stored arrays
   (`sum_1`, `sum_2`, `sum_fast_2`, `add_k`, `sub_k`, `axpy_k`) have no public caller and are on
   the runner's list of folds not public (`api.oracle.coverage`).
 - **Each function calls its loop, in its order** (`api.batch.FORM`, `tests/api/batch.cpp`), in
-  each form of `Packed`: `sum`, `sum_fast` and `dot` without an order against the generated loop
+  each form of `Packed`: `sum`, `sum_fast`, `sum_abs` and `dot` without an order against the generated loop
   of the lane order with $W$ = `Packed<T, k>::lanes` (`kairn::gen::F_lanes`, the reference of the
   packed loop), with `kairn::sequential` against the sequential one, every limb bit for bit (a zero
   as a zero), and with $W = 1$ the two the same; every map against its sequential loop, and in
   place (`z` the same arrays as `x`, or as `y`) against the same map out of place; `conv` and
-  `norm_upper` against their loops; on arrays of 0, 1, $W - 1$, $W$, $W + 1$, $2W - 1$, $2W$,
+  `norm_upper` against their loops, `sum_abs(x)` against `sum` of the magnitudes, bit for bit, and
+  `sum_square(x)` against `dot(x, x)`; on arrays of 0, 1, $W - 1$, $W$, $W + 1$, $2W - 1$, $2W$,
   $2W + 1$, $3W + 2$ and 97 elements with cancellation, zeros of both signs and subnormal numbers,
   `float` and `double`, one and two limbs. An infinity of either sign or a NaN in every position
   of arrays of every length up to $2W + 1$ makes `finite` false and the value the canonical NaN, for
-  `sum`, `sum_fast`, `dot` and `norm_upper`, and a map's flag false with exactly that element the
-  canonical NaN; a sum, a dot product and a scaling that overflow give `finite` false. The edges:
+  `sum`, `sum_fast`, `sum_abs`, `sum_square`, `dot` and `norm_upper`, and a map's flag false with
+  exactly that element the canonical NaN; a sum, a sum of magnitudes, a sum of squares, a dot
+  product and a scaling that overflow give `finite` false. The edges:
   empty arrays (sums $+0$, `norm_upper` 0 for one limb and the smallest positive number for two, a
   convolution with an empty operand no coefficient), a view of one limb over a plain `const T*`
   array, a view of an `SoA`, and the properties of `Reduction` and `Sequential`.
 - **A product of the program** (`api.boundary.arrays.FORM.S`, `tests/api/boundary_batch.cpp`):
   what `api.boundary.S` checks for a number, for an array the program fills with products in the
-  same function and passes into `sum` and `sum_fast` (both orders, one and two limbs), `add` (the
+  same function and passes into `sum` and `sum_fast` (both orders, one and two limbs), `sum_abs`
+  (one and two limbs, and two in the sequential order), `add` (the
   products as `x`, and as `y`), `sub`, `axpy` (the products as `y`: one limb, two limbs with `a` of
   `T`, and with a two-limb `a`), each computed with the products in place and with the products
   rounded first (through a `volatile`, in a function that is not inlined), on factors in
@@ -1124,7 +1132,8 @@ generated headers, whose claims the oracle judges through them, and add nothing 
   form, `double` and `float`, arrays of two registers of `float` and three elements more. At `-O3`:
   at `-O2` neither GCC 16 nor Apple clang 21 inlined a loop into the function that fills the array,
   and the control showed nothing. Arrays only multiplied or compared (`dot`, in both orders, on a
-  factor 1 read at run time, `scale`, `mul_pow2`, the `x` of `axpy`, `norm_upper`, `conv`) need no
+  factor 1 read at run time, `sum_square` of two limbs, `scale`, `mul_pow2`, the `x` of `axpy`,
+  `norm_upper`, `conv`) need no
   guard by the generator's rule R3 and must agree in every build. The control
   (`api.boundary.arrays.unguarded.FORM.S`), against the copy of the headers without the guard,
   must differ where the compiler was measured to fuse: GCC 16 on AArch64 by default and under
@@ -1235,12 +1244,14 @@ generated headers, whose claims the oracle judges through them, and add nothing 
   `const T`, a dot product of views of `double` and `float`, and of one and two limbs, a scaling by
   a two-limb number; each control writes what compiles instead.
 - **The checks** (`api.checks.*`): the table of `checks_cases.hpp` has every function on arrays
-  that rounds (`sum`, `sum_fast` and `dot` in both orders, a sum of one limb, `add`, `sub` in
+  that rounds (`sum`, `sum_fast`, `sum_abs`, `sum_square` and `dot` in both orders, a sum and a sum
+  of magnitudes of one limb, `add`, `sub` in
   place, `scale`, `mul_pow2`, `axpy` with a scalar of `T` and with a two-limb one, `conv`), each of
   which must stop the program under each state of the environment, and `norm_upper`, which does not
   round, on the corpus element by element and whole, which must give the same bits under every
   rounding mode and stop the program under flush to zero; the operand cases have an element that
-  is not canonical given to `sum`, to the `y` of `dot` and to `norm_upper`, lengths that differ
+  is not canonical given to `sum`, to `sum_abs`, to `sum_square` (whose message names `dot`), to
+  the `y` of `dot` and to `norm_upper`, lengths that differ
   (`dot`, the `x` and the `y` of a map, the coefficients of `conv`), arrays that overlap without
   being the same (a map's `z` over its `x` and over its `y`, the two limbs of `z`, `conv`'s `z` over
   `x`), an `a` of `axpy` that is not canonical and a `c` of `mul_pow2` that is not a positive power
@@ -1415,7 +1426,7 @@ the least, 0.56, `two_prod_dekker`, whose product by the splitter overflows).
 |---|---|
 | `crosscheck.emulated.K` (quick) | Both runners, each path, the interpreter, the same bytes, judged in `KAIRN_EMULATED_FORMAT` (`fp:8:-14:1`): every operand of `next_up`, 1 000 cases of `two_prod` (both paths) and of `mul_2_2_full` (the fix-up branch), 300 arrays of `sum_2` up to 64 elements. |
 | `full.crosscheck.emulated.K` | Every kernel and fold, both runners and each path, the same bytes, judged: every operand of the kernels that read one limb (4 354 numbers, twice or four times that with masks), `KAIRN_EMULATED_CASES` (2 000) random cases of every stratum of the others, `KAIRN_EMULATED_FOLD_CASES` (300) arrays of up to 64 elements of a fold, a map and a ball vector in place too. `bound_sum_2` and `bound_dot_2` are in `fp:8:-29:16`: their mask turns false where $m\,\mathrm{unit}(K)$ passes $\tfrac15$ to $\tfrac12$, at counts near $2^{14}$, beyond the largest number of `fp:8:-14:1` (510), and the guards fail a run that never saw it false. |
-| `full.crosscheck.emulated.same_lines` | `tests/emulated/same_lines.py`: 100 requests of every kernel and fold (about 30 000 lines, maps and ball vectors in place too), completed by the interpreter and by both runners in one process each, then those of the 161 kernels with a path of constant evaluation with `--ce`: the same bytes; and the round-up interval's 24 kernels, 2 400 lines, by the interpreter and by the emulated runner of their family in each form of `max_nl` (`--upward-runner`; `--no-upward` leaves them out). |
+| `full.crosscheck.emulated.same_lines` | `tests/emulated/same_lines.py`: 100 requests of every kernel and fold (38 400 lines of 298 kernels and 53 folds since stage S1, maps and ball vectors in place too), completed by the interpreter and by both runners in one process each, then those of the 216 kernels with a path of constant evaluation with `--ce`: the same bytes; a kernel with a format of its own in the emulated tier (`_emulated_format_kernel_K` of `tests/CMakeLists.txt`: the integer roundings of two limbs, numbers and intervals, which require a wide format, and the bounds of the folds of two limbs) in that format (`--format-of`); and the round-up interval's 42 kernels (24 of the first delivery, 18 of stage S1), 4 200 lines, by the interpreter and by the emulated runner of their family in each form of `max_nl` (`--upward-runner`; `--no-upward` leaves them out). |
 | `full.crosscheck.emulated.upward_K` | A kernel of the round-up interval printed for the emulated type, through `kairn-emulated-upward-runner`, on 2 000 random cases of `fp:8:-14:1`, the interpreter's bytes, judged ([The round-up interval](#the-round-up-interval)). |
 | `full.crosscheck.emulated.fault` | `tests/emulated/emitted_fault.py`: a runner built from a copy of the printed C++ with the arms of one select of `mul_ext_2_2` swapped, which the oracle passes on the quick tier's `binary64` cases and in `fp:8:-14:1`, and the comparison with the interpreter fails (below, "Faults planted in the printed C++"). |
 | `full.emulated.arith`, `emulated.arith` | The type's own tests, above. |
@@ -1813,10 +1824,14 @@ stage B2 of the intervals that make the bounds of a ball of two limbs by the dir
 (`interval_mid_rad_2`, `interval_to_ball_2`) and the split of a ball (`ball_split_1`,
 `ball_split_2`), for `double` and `float`, and the experimental four-limb product `mul_4_4` for
 `double` only (two independent FMAs in one `vfmadd231pd`, measured on 2026-12-10 when the kernel
-was added); with Apple clang 21 on AArch64, the scalar functions of
-`interval_add_2`, `interval_sub_2`, `ball_to_interval_2`, `ball_hull_2`, `ball_intersection_2`,
-`interval_mid_rad_2` and `interval_to_ball_2` for `double` and `float`, in the form of the fix-ups
-that is a call; with GCC 13 on x86-64 and GCC 16 on AArch64, nothing. Their vectorized loops hold
+was added), and since stage S1 the roundings to an integer with ties away from zero of an
+interval (`interval_round_away_1`, `interval_round_away_2`, whose two bounds' products are
+independent) and the square of an interval of one limb (`interval_sqr_1`), for `double` and
+`float` (measured on 2026-12-14 when they were added); with Apple clang 21 on AArch64, the scalar
+functions of `interval_add_2`, `interval_sub_2`, `ball_to_interval_2`, `ball_hull_2`,
+`ball_intersection_2`, `interval_mid_rad_2` and `interval_to_ball_2`, and since stage S1
+`interval_round_away_1` and `interval_round_away_2`, for `double` and `float`, in the form of the
+fix-ups that is a call; with GCC 13 on x86-64 and GCC 16 on AArch64, nothing. Their vectorized loops hold
 whole copies of the step. Measured on 2026-11-20 with each line of work and again on the tree that
 joins them, where both Clangs pack exactly these and nothing else.
 With one of these versions, a compiler that stops packing, or one that starts, fails the control,
@@ -2169,13 +2184,13 @@ writing a core dump, which took 0.3 seconds per case on the Linux machine
 
 ## The round-up interval
 
-The 24 kernels of `kairn/upward.hpp` (`upward_*_1`, `"rounding": "upward"` in `gen/claims.json`;
-[design page](design/upward.md), "Tests and CI") require the rounding mode upward set by
-`kairn::upward::Scope` and the options of `docs/concepts/upward.md` (GCC and Clang
-`-frounding-math`, MSVC `/fp:strict`). Their tests have the label `upward` and are registered with
-`KAIRN_UPWARD_TESTS` on; every program that runs a kernel of the family links `kairn::upward`, which
-adds the option, but those built to show what happens without it. No runner of the other kernels
-runs them, and their runners run nothing else.
+The 42 kernels of `kairn/upward.hpp` (`upward_*_1`, 24 of the first delivery and 18 of stage S1,
+`"rounding": "upward"` in `gen/claims.json`; [design page](design/upward.md), "Tests and CI")
+require the rounding mode upward set by `kairn::upward::Scope` and the options of
+`docs/concepts/upward.md` (GCC and Clang `-frounding-math`, MSVC `/fp:strict`). Their tests have the
+label `upward` and are registered with `KAIRN_UPWARD_TESTS` on; every program that runs a kernel of
+the family links `kairn::upward`, which adds the option, but those built to show what happens
+without it. No runner of the other kernels runs them, and their runners run nothing else.
 
 **The runners.** `gen/tests/upward_runner.cpp` completes the line protocol's requests of the family
 (a state its two lanes as stored, `upward_add_1 binary64 XU XN YU YN -> ZU ZN`), each inside a
@@ -2746,7 +2761,7 @@ run).
 
 | Test | Checks |
 |---|---|
-| `experimental.expansion4.check` | `tests/experimental/check.cpp` with the build's flags: for `float` and `double` limbs, every operator and function of the type (`+`, `-`, `*` of two four-limb numbers, a four-limb number and a `T` on either side, a four-limb and a two-limb number; `square`) on `KAIRN_EXPERIMENTAL_QUICK_CASES` (20 000) random cases of each of six classes of operands (uniform exponents; close; cancelling one, two or three limbs; ties in the tails; near underflow; near overflow), each result against the exact one, computed in integer arithmetic of 4 608 bits: canonical; when its leading limb is finite, normalized and within the claim of its kernel, whose bound the test computes exactly; when an operand is finite and the claim promises a finite result, finite; after an overflow, the canonical infinity of the right sign. Then every pair of a list of special values against the operation of `T` on the leading limbs; the six comparisons against the exact sign of the difference, on pairs of the classes, on pairs of equal values written in two normalized forms and on those moved by $\pm\eta$; the conversions and their round trips. It prints the largest ratio of each operation to its claim and the largest excess in units of $\eta$. |
+| `experimental.expansion4.check` | `tests/experimental/check.cpp` with the build's flags: for `float` and `double` limbs, every operator and function of the type (`+`, `-`, `*` of two four-limb numbers, a four-limb number and a `T` on either side, a four-limb and a two-limb number; `square`) on `KAIRN_EXPERIMENTAL_QUICK_CASES` (20 000) random cases of each of six classes of operands (uniform exponents; close; cancelling one, two or three limbs; ties in the tails; near underflow; near overflow), each result against the exact one, computed in integer arithmetic of 4 608 bits: canonical; when its leading limb is finite, normalized and within the claim of its kernel, whose bound the test computes exactly; when an operand is finite and the claim promises a finite result, finite; after an overflow, the canonical infinity of the right sign. Then every pair of a list of special values against the operation of `T` on the leading limbs; the six comparisons against the exact sign of the difference, on pairs of the classes, on pairs of equal values written in two normalized forms and on those moved by $\pm\eta$; the conversions and their round trips; `<=>`, `min` and `max` with the comparisons; the exact operations (`floor`, `ceil`, `trunc`, `round`, `roundeven`, `sign`, `ldexp`, `half`, `to_down`, `to_up`, `isfinite`, `isnan`, `isinf`, `signbit`) on a quarter as many numbers of the same classes and of five more (exponents spread over the limbs, leading limbs at $2^{p-1}$, $2^{2p}$ and $2^{4p}$, sparse numbers, half-integer limbs, values below 1) and on special values, each against the exact result; the constants of `std::numeric_limits<Expansion<T, 4>>` against their derivations. It prints the largest ratio of each operation to its claim and the largest excess in units of $\eta$. |
 | `experimental.opt_in.expansion4` | A file that includes the header without defining `KAIRN_EXPERIMENTAL_UNVERIFIED` does not compile, with the header's message (`tests/experimental/opt_in.cpp`, through `tests/compile_fail.cmake`); the control defines it and compiles. |
 | `experimental.headers` | `tests/experimental/headers.cmake` reads the tree: each header of `kairn/experimental/` has the banner and the guard; no other header of the library includes one or defines the opt-in, and the CMake package does not name it; every kernel that only the experimental headers call has the status UNVERIFIED in `gen/claims.json`, and its reference page says so and names the header and the opt-in. |
 | `experimental.example` | `docs/examples/cpp/concepts_experimental.cpp`, the example of the concept page, prints the text the page shows. |
@@ -3100,10 +3115,11 @@ with 258 done, and are three jobs of a third each since. The compiled runners' j
 takes 22 to 38 minutes on the hosted Linux and macOS runners and did not finish in 60 on the
 Windows ones, where a cross-check takes 18 seconds against 7 on Linux and the oracle's self-test
 17 minutes against 9: each Windows compiler runs it as three jobs of a third each, every one
-with its own build. On 2026-11-22, with the 2 000 tests of the tree that has the functions on
-arrays, the ball vectors and the exhaustive tier, that job took 40 minutes with Clang on Linux
-x86-64, was cancelled at 60 with GCC there, and took 55 on macOS: those three are two jobs of a
-half each since, and Linux arm64, 29 to 31 minutes, is still one.) The one tier
+with its own build (MSVC as five since version 0.11.0: [Stage S1 on the hosted
+runners](#stage-s1-on-the-hosted-runners)). On 2026-11-22, with the 2 000 tests of the tree that
+has the functions on arrays, the ball vectors and the exhaustive tier, that job took 40 minutes
+with Clang on Linux x86-64, was cancelled at 60 with GCC there, and took 55 on macOS: those three
+are two jobs of a half each since, and Linux arm64, 29 to 31 minutes, is still one.) The one tier
 suggests the rule is cautious indeed: it took 1 040 seconds with GCC on a hosted Linux runner
 against 948 on 4 threads of the Linux machine, a ratio of 1.1, which would make the quick tier
 about 75 seconds there and the compiled runners' job about 100; and 1 011 seconds on a hosted
@@ -3586,6 +3602,48 @@ minutes again. Since 2026-11-27 the job "Windows x64, MSVC" of `build.yml`, alon
 (the owner's decision of that date): on the hosted runners it took 21 to 29 minutes in its last
 four runs on `main`, and on 2026-11-27 a slow runner was cancelled at 30 with nothing wrong (18
 minutes to build what the run before had built in 9); the rerun passed in 21.5.
+
+### Stage S1 on the hosted runners
+
+In pull request 60 (stage S1, version 0.11.0, 2026-12-15) every job passed but three, cancelled at
+their limits with nothing wrong: "Linux arm64, GCC" of `build.yml` at 30 minutes in its tests, and
+"Windows x64, MSVC, 1 of 3" and "2 of 3" of `full.yml` at 60. Their logs, against the same jobs on
+`main` at `d1ce2f7b` (version 0.10.0):
+
+- **"Linux arm64, GCC", the quick tier.** On `main` it took 28.8 minutes of its 30: 17.1 to build,
+  10.8 to test. In the pull request it built in 19.6 and was cancelled after 9.4 minutes of tests,
+  with 1 928 of its 2 010 done: about 32 in all. The 323 tests that stage S1 added to the quick tier
+  took 224 seconds of test time there, about a minute on the runner's cores, so moving them to the
+  full tier would not bring the job under 30; two jobs of half the tests each would each build the
+  whole tree, 17 to 20 minutes, and run about 5.5 of tests, some 23 to 27 of 30. Its limit is 45
+  since, and so is that of "Linux arm64, Clang" and "Windows x64, clang-cl", which took 25.4 minutes
+  (10.7 to build, 13.4 to test; 13.9 on `main`) and 25.9 (7.4 and 16.1; 16.2 and 20.7 in the two
+  runs of version 0.10.0) in the same run: 85 and 86% of 30. On Windows the 227 tests of stage S1
+  took 429 seconds of test time with clang-cl and 293 with MSVC, and that run's runners took 1.6 and
+  1.4 times as long as `main`'s on the tests both trees have. With 45, the longest of the three,
+  about 32 minutes, is at about 70%.
+- **The full tier with MSVC.** On `main` its three jobs took 59.6, 29.9 and 32.7 minutes of their
+  60, the first holding the oracle's self-test and the two longest classes of the guards. In the
+  pull request the first two were cancelled at 60, with 527 and 663 of their 702 tests done, and
+  the third took 41.2. Each builds the whole tree first, 15 to 18.4 minutes with MSVC, and
+  configures in 1.4 to 1.8. Stage S1 added 387 tests to the 1 718 these jobs ran (2 722 seconds of
+  test time for the 353 that finished), and the run's runners took 1.29 times as long as `main`'s
+  on the tests both trees have. Its tests come to about 26 100 seconds of test time (for the 214
+  that did not finish, clang-cl's times in the same run times 1.61, MSVC's median ratio to them),
+  the longest `full.tools.docs.reference.test` (1 347 seconds; 653 on `main`),
+  `full.tools.kairn-oracle.selftest` (1 166) and the guards' classes `IntervalGuards` (502),
+  `ExtendedGuards` (399) and `EnclosureGuards` (384). `ctest -I start,,N` counts the tests that
+  pass the label filter, and the first two are the 1st and the 17th of them: four jobs would put
+  both in one, about 35 minutes of tests and 56 with the build. Five jobs come to about 19 to 27
+  minutes of tests each on those runners (four cores, 3.8 used at a time, as measured on the job
+  that finished), 36 to 48 with the build, within 60: MSVC runs the full tier as five jobs since.
+  clang-cl's three took 30.5 to 32.6 minutes in the same run and stay three.
+- **The others**, against their limits in the same run: in `full.yml` "Linux x86-64, Clang, 2 of
+  2" took 93.2 minutes of its 120 (78%; 43.9 on `main`, its build 23.1 minutes against 12.1),
+  "Linux arm64, GCC" 90.7 (76%), "Linux x86-64, GCC, 2 of 2" 89.8 (75%), "macOS arm64, Apple clang,
+  1 of 2" 85.8 (72%) and "Windows x64, MSVC, 3 of 3" 41.2 of 60 (69%); in `build.yml` "Windows x64,
+  MSVC" 27.7 of 45 (62%) and "Linux x86-64, GCC" 36.6 of 60 (61%); the generator's suite at most
+  77.8 of 120 (65%), the proofs 29.3 of 45 (65%). None is above 80% of its limit, and none changes.
 
 ### The tools' tests leave the quick tier
 
@@ -4362,8 +4420,8 @@ driver:
 
 | Workflow | Jobs |
 |---|---|
-| `build.yml`, "Build and test" | The quick tier: configure, build and `ctest` with Ninja, `Release` and warnings as errors, on Linux x86-64 with GCC and with Clang (packed: AVX2), Linux arm64 with GCC and with Clang (NEON), macOS arm64 with Apple clang (NEON), and Windows x64 with MSVC and with clang-cl (AVX2), the two Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`; and "Windows x64, upward", with MSVC and with clang-cl, which builds the target `kairn-upward-tests` alone and runs the tests labelled `upward` of the quick tier and those of the full tier that depend on the compiler ([The round-up interval](#the-round-up-interval)). Each job has 30 minutes, the job "Windows x64, MSVC" 45, and those of Linux x86-64 and macOS 60 since the `float` forms of the kernels of two and four limbs (about 29 minutes for the longest, Linux x86-64 with GCC, which took 21 on 2026-12-10; the workflow's comments give the times) |
-| `full.yml`, "Full tier" | The full tier's tests that depend on the compiler, and the tools' own tests but the generator's (`ctest --test-dir build/tests/full` with `-LE` of the labels `python` and `generator`: the compiled runners' cross-checks and the public interface on more cases, the [flag sets](#flag-sets), the object code on the whole flag matrix, the adversarial search, and the tests labelled `tools`), on the same seven platforms and compilers, configured and built as in `build.yml` (the Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`, the round-up interval's being the job "Windows x64, upward" of `build.yml`); and those in exact arithmetic (`-L python`), once, on Linux, configured but not built, in two jobs: the interpreter's enumerations (`-L interp`) and the oracle's (`-L python -LE interp`). The jobs of Linux and macOS have 120 minutes since the `float` forms of the kernels of two and four limbs (they took 26 to 59 minutes on 2026-12-10, and those forms bring the longest to about 68), the Windows jobs 60 |
+| `build.yml`, "Build and test" | The quick tier: configure, build and `ctest` with Ninja, `Release` and warnings as errors, on Linux x86-64 with GCC and with Clang (packed: AVX2), Linux arm64 with GCC and with Clang (NEON), macOS arm64 with Apple clang (NEON), and Windows x64 with MSVC and with clang-cl (AVX2), the two Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`; and "Windows x64, upward", with MSVC and with clang-cl, which builds the target `kairn-upward-tests` alone and runs the tests labelled `upward` of the quick tier and those of the full tier that depend on the compiler ([The round-up interval](#the-round-up-interval)). Each job has 45 minutes since version 0.11.0 ([Stage S1 on the hosted runners](#stage-s1-on-the-hosted-runners); 30 before, but the job "Windows x64, MSVC", which has had 45 since 2026-11-27), and those of Linux x86-64 and macOS 60 since the `float` forms of the kernels of two and four limbs (about 29 minutes for the longest, Linux x86-64 with GCC, which took 21 on 2026-12-10; the workflow's comments give the times); the jobs "Windows x64, upward" 30 |
+| `full.yml`, "Full tier" | The full tier's tests that depend on the compiler, and the tools' own tests but the generator's (`ctest --test-dir build/tests/full` with `-LE` of the labels `python` and `generator`: the compiled runners' cross-checks and the public interface on more cases, the [flag sets](#flag-sets), the object code on the whole flag matrix, the adversarial search, and the tests labelled `tools`), on the same seven platforms and compilers, configured and built as in `build.yml` (the Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`, the round-up interval's being the job "Windows x64, upward" of `build.yml`); and those in exact arithmetic (`-L python`), once, on Linux, configured but not built, in two jobs: the interpreter's enumerations (`-L interp`) and the oracle's (`-L python -LE interp`). The jobs of Linux and macOS have 120 minutes since the `float` forms of the kernels of two and four limbs (they took 26 to 59 minutes on 2026-12-10, and those forms bring the longest to about 68), the Windows jobs 60. Linux x86-64 and macOS run the tier as two jobs of every second test each, MSVC as five jobs of every fifth test since version 0.11.0 ([Stage S1 on the hosted runners](#stage-s1-on-the-hosted-runners); three before) and clang-cl as three, each job with its own build (`ctest -I start,,N` counts the tests that pass the label filter) |
 | `generator.yml`, "Generator's full suite" | `python gen/kairn-gen test --cxx CXX`, C++ included, on Linux x86-64 and Linux arm64 with GCC and with Clang, and macOS arm64 with Apple clang, each as two jobs of every second test (`--shard 1/2`, `--shard 2/2`: as one job the suite took 58 of its 60 minutes on the hosted macOS runner at the end of Milestone 2 and was cancelled once, and on 2026-11-22 the job of GCC on Linux x86-64 took 33 to 59 minutes from one run to the next and was cancelled in a third), macOS as three jobs of every third test since the tests of four limbs (`--shard 1/3` to `3/3`: its first shard took 51 minutes on 2026-12-09, and they would add about 7), each job printing its 25 slowest tests (`--durations 25`); and `--no-cxx` on Windows x64, as two jobs of every second test (it took 51 and 58 minutes on 2026-12-09, and the tests of four limbs add about 7). Each job has 120 minutes since the `float` forms of the kernels of two and four limbs: on 2026-12-10 the longest jobs took 49 minutes (Linux x86-64), 41 (Linux arm64), 46 (macOS) and 50 (Windows), and those forms make the tests of the round-up intervals about 1.6 times as long, which comes to about 56, 49, 52 and 59 minutes; the shards stay as they are (the workflow's comment says why). It contains the full tier's `full.kairn-gen.test` and `full.tools.kairn-gen.test` (label `generator`), which `full.yml` leaves out |
 | `proofs.yml`, "Proofs" | `make -C proofs` in the Rocq team's image `rocq/rocq-prover:9.0` (Rocq 9.0.1), with Flocq 4.2.2 from opam, cached between runs; what the audit printed is kept as the run's artifact `proof-audit` |
 | `checks.yml`, "Generated files and documentation" | `gen/kairn-gen check`, `docs/tools/reference.py --check` and its tests, `mkdocs build --strict`, Doxygen 1.18.0 on `docs/Doxyfile` with warnings as errors into the site's `api/`, `docs/tools/check_links.py`; the built site is kept as the run's artifact `site`, and on a push to `main` published at <https://danielepanozzo.github.io/kairn/> |

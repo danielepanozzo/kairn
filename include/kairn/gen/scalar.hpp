@@ -9,7 +9,7 @@
 // the first arms of its selects need come first; when the masks are true the outputs are
 // those arms; otherwise the rest of the listing runs (docs/developer/design/milestone1.md,
 // "Emission").
-// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, mul_dir_1, interval_mul_1, mul_down_1, mul_down_entry, mul_up_1, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, dot_entry_step_2, interval_add_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, sub_down_2_2, sub_up_2_2, interval_sub_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, mul_4_4, sqr_4.
+// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, mul_dir_1, interval_mul_1, mul_down_1, mul_up_1, interval_sqr_1, mul_down_entry, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, dot_entry_step_2, interval_add_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, interval_sqr_2, sub_down_2_2, sub_up_2_2, interval_sub_2, interval_width_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, sqr_2, sqr_2_full, mul_4_4, sqr_4.
 #pragma once
 
 #include <cstddef>
@@ -3901,6 +3901,69 @@ KAIRN_GEN_FORCEINLINE void bv_scale_radius_entry_2(float m, float rx, float a, f
     rz_out = rz;
 }
 
+// ceil_1(a) -> t
+// the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 up where it rounded down (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 1> ceil_1(double g, bool sm, double v) noexcept {
+    const double t = sm ? v : g;
+    return {{t}};
+}
+KAIRN_GEN_COLD constexpr result<float, 1> ceil_1(float g, bool sm, float v) noexcept {
+    const float t = sm ? v : g;
+    return {{t}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void ceil_1(double a, double& t_out) noexcept {
+    const double g = __builtin_is_constant_evaluated() ? a : a + 0.0;
+    const double m = abs_bits(g);
+    const bool sm = 0x1p+52 > m;
+    const bool n = 0.0 > g;
+    const double nk = -0x1p+52;
+    const double kp = n ? nk : 0x1p+52;
+    const double s = g + kp;
+    const double r = s - kp;
+    const bool o = g > r;
+    const double d = o ? 0x1p+0 : 0.0;
+    const double v = r + d;
+    if (sm) [[likely]] {
+        t_out = v;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 1> fixed_ = fixup::ceil_1(g, sm, v);
+        t_out = fixed_.limb[0];
+#else
+        const double t = sm ? v : g;
+        t_out = t;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void ceil_1(float a, float& t_out) noexcept {
+    const float g = __builtin_is_constant_evaluated() ? a : a + 0.0f;
+    const float m = abs_bits(g);
+    const bool sm = 0x1p+23f > m;
+    const bool n = 0.0f > g;
+    const float nk = -0x1p+23f;
+    const float kp = n ? nk : 0x1p+23f;
+    const float s = g + kp;
+    const float r = s - kp;
+    const bool o = g > r;
+    const float d = o ? 0x1p+0f : 0.0f;
+    const float v = r + d;
+    if (sm) [[likely]] {
+        t_out = v;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 1> fixed_ = fixup::ceil_1(g, sm, v);
+        t_out = fixed_.limb[0];
+#else
+        const float t = sm ? v : g;
+        t_out = t;
+#endif
+    }
+}
+
 // conv_radius(ma, mb, rx, ry, m, g, t) -> rz
 // the radius of the product of polynomials of BallVector (milestone2.md, conv_radius). Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 KAIRN_GEN_FORCEINLINE void conv_radius(double ma, double mb, double rx, double ry, double m, double g, double t, double& rz_out) noexcept {
@@ -3973,6 +4036,144 @@ KAIRN_GEN_FORCEINLINE constexpr void fast_two_sum_entry(float a, float b, float&
     const float e = gb - s_z;
     s_out = s;
     e_out = e;
+}
+
+// floor_1(a) -> t
+// the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where it rounded up (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 1> floor_1(double g, bool sm, double v) noexcept {
+    const double t = sm ? v : g;
+    return {{t}};
+}
+KAIRN_GEN_COLD constexpr result<float, 1> floor_1(float g, bool sm, float v) noexcept {
+    const float t = sm ? v : g;
+    return {{t}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void floor_1(double a, double& t_out) noexcept {
+    const double g = __builtin_is_constant_evaluated() ? a : a + 0.0;
+    const double m = abs_bits(g);
+    const bool sm = 0x1p+52 > m;
+    const bool n = 0.0 > g;
+    const double nk = -0x1p+52;
+    const double kp = n ? nk : 0x1p+52;
+    const double s = g + kp;
+    const double r = s - kp;
+    const bool o = r > g;
+    const double d = o ? 0x1p+0 : 0.0;
+    const double v = r - d;
+    if (sm) [[likely]] {
+        t_out = v;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 1> fixed_ = fixup::floor_1(g, sm, v);
+        t_out = fixed_.limb[0];
+#else
+        const double t = sm ? v : g;
+        t_out = t;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void floor_1(float a, float& t_out) noexcept {
+    const float g = __builtin_is_constant_evaluated() ? a : a + 0.0f;
+    const float m = abs_bits(g);
+    const bool sm = 0x1p+23f > m;
+    const bool n = 0.0f > g;
+    const float nk = -0x1p+23f;
+    const float kp = n ? nk : 0x1p+23f;
+    const float s = g + kp;
+    const float r = s - kp;
+    const bool o = r > g;
+    const float d = o ? 0x1p+0f : 0.0f;
+    const float v = r - d;
+    if (sm) [[likely]] {
+        t_out = v;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 1> fixed_ = fixup::floor_1(g, sm, v);
+        t_out = fixed_.limb[0];
+#else
+        const float t = sm ? v : g;
+        t_out = t;
+#endif
+    }
+}
+
+// interval_abs_1(xl, xu) -> zl, zu
+// the magnitudes of the bounds compared and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> interval_abs_1(double g, double s, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl = ne ? s : std::numeric_limits<double>::infinity();
+    const double zu = ne ? g : mi;
+    return {{zl, zu}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> interval_abs_1(float g, float s, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl = ne ? s : std::numeric_limits<float>::infinity();
+    const float zu = ne ? g : mi;
+    return {{zl, zu}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_abs_1(double xl, double xu, double& zl_out, double& zu_out) noexcept {
+    const double a = abs_bits(xl);
+    const double b = abs_bits(xu);
+    const bool c = b > a;
+    const double g = c ? b : a;
+    const bool p = xl > 0.0;
+    const bool n = 0.0 > xu;
+    const double w = -xu;
+    const double q = n ? w : 0.0;
+    const double s = p ? xl : q;
+    const bool ne = std::numeric_limits<double>::infinity() > xl;
+    if (ne) [[likely]] {
+        zl_out = s;
+        zu_out = g;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::interval_abs_1(g, s, ne);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl = ne ? s : std::numeric_limits<double>::infinity();
+        const double zu = ne ? g : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_abs_1(float xl, float xu, float& zl_out, float& zu_out) noexcept {
+    const float a = abs_bits(xl);
+    const float b = abs_bits(xu);
+    const bool c = b > a;
+    const float g = c ? b : a;
+    const bool p = xl > 0.0f;
+    const bool n = 0.0f > xu;
+    const float w = -xu;
+    const float q = n ? w : 0.0f;
+    const float s = p ? xl : q;
+    const bool ne = std::numeric_limits<float>::infinity() > xl;
+    if (ne) [[likely]] {
+        zl_out = s;
+        zu_out = g;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::interval_abs_1(g, s, ne);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl = ne ? s : std::numeric_limits<float>::infinity();
+        const float zu = ne ? g : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
 }
 
 // interval_add_1(xl, xu, yl, yu) -> zl, zu
@@ -4092,6 +4293,385 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_add_1(float xl, float xu, float yl
     }
 }
 
+// interval_cancel_minus_1(xl, xu, yl, yu) -> zl, zu
+// the inner difference of Markov (1995), its condition decided with error-free sums, Fast2Sum of ordered operands (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> interval_cancel_minus_1(double xl, double yl, double yu, double l, double h, bool df) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const bool ex = xl == std::numeric_limits<double>::infinity();
+    const bool oyl = yl > mi;
+    const bool oyu = std::numeric_limits<double>::infinity() > yu;
+    const bool oy = oyl & oyu;
+    const bool em = ex & oy;
+    const double el = em ? std::numeric_limits<double>::infinity() : mi;
+    const double eu = em ? mi : std::numeric_limits<double>::infinity();
+    const double zl = df ? l : el;
+    const double zu = df ? h : eu;
+    return {{zl, zu}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> interval_cancel_minus_1(float xl, float yl, float yu, float l, float h, bool df) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const bool ex = xl == std::numeric_limits<float>::infinity();
+    const bool oyl = yl > mi;
+    const bool oyu = std::numeric_limits<float>::infinity() > yu;
+    const bool oy = oyl & oyu;
+    const bool em = ex & oy;
+    const float el = em ? std::numeric_limits<float>::infinity() : mi;
+    const float eu = em ? mi : std::numeric_limits<float>::infinity();
+    const float zl = df ? l : el;
+    const float zu = df ? h : eu;
+    return {{zl, zu}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_cancel_minus_1(double xl, double xu, double yl, double yu, double& zl_out, double& zu_out) noexcept {
+    // (l) = sub_down_1(xl, yl)
+    const double l_nb = -yl;
+    // (l) = add_down_1(xl, l_nb)
+    // (l_s, l_e) = two_sum_ord(xl, l_nb)
+    const double l_s_aa = abs_bits(xl);
+    const double l_s_ab = abs_bits(l_nb);
+    const bool l_s_m = l_s_ab > l_s_aa;
+    const double l_s_h = l_s_m ? l_nb : xl;
+    const double l_s_l = l_s_m ? xl : l_nb;
+    // (l_s, l_e) = fast_two_sum(l_s_h, l_s_l)
+    const double l_s = l_s_h + l_s_l;
+    const double l_s_z = l_s - l_s_h;
+    const double l_e = l_s_l - l_s_z;
+    const bool l_n = 0.0 > l_e;
+    const double l_p = next_down_bits(l_s);
+    const double l = l_n ? l_p : l_s;
+    // (h) = sub_up_1(xu, yu)
+    const double h_nb = -yu;
+    // (h) = add_up_1(xu, h_nb)
+    // (h_s, h_e) = two_sum_ord(xu, h_nb)
+    const double h_s_aa = abs_bits(xu);
+    const double h_s_ab = abs_bits(h_nb);
+    const bool h_s_m = h_s_ab > h_s_aa;
+    const double h_s_h = h_s_m ? h_nb : xu;
+    const double h_s_l = h_s_m ? xu : h_nb;
+    // (h_s, h_e) = fast_two_sum(h_s_h, h_s_l)
+    const double h_s = h_s_h + h_s_l;
+    const double h_s_z = h_s - h_s_h;
+    const double h_e = h_s_l - h_s_z;
+    const bool h_n = h_e > 0.0;
+    const double h_q = next_up_bits(h_s);
+    const double h = h_n ? h_q : h_s;
+    const double nxl = -xl;
+    const double nyl = -yl;
+    const double nyu = -yu;
+    // (c0, c1) = two_sum_ord(xu, nxl)
+    const double c0_aa = abs_bits(xu);
+    const double c0_ab = abs_bits(nxl);
+    const bool c0_m = c0_ab > c0_aa;
+    const double c0_h = c0_m ? nxl : xu;
+    const double c0_l = c0_m ? xu : nxl;
+    // (c0, c1) = fast_two_sum(c0_h, c0_l)
+    const double c0 = c0_h + c0_l;
+    const double c0_z = c0 - c0_h;
+    const double c1 = c0_l - c0_z;
+    // (d0, d1) = two_sum_ord(yu, nyl)
+    const double d0_aa = abs_bits(yu);
+    const double d0_ab = abs_bits(nyl);
+    const bool d0_m = d0_ab > d0_aa;
+    const double d0_h = d0_m ? nyl : yu;
+    const double d0_l = d0_m ? yu : nyl;
+    // (d0, d1) = fast_two_sum(d0_h, d0_l)
+    const double d0 = d0_h + d0_l;
+    const double d0_z = d0 - d0_h;
+    const double d1 = d0_l - d0_z;
+    // (a0, a1) = two_sum_ord(xl, nyl)
+    const double a0_aa = abs_bits(xl);
+    const double a0_ab = abs_bits(nyl);
+    const bool a0_m = a0_ab > a0_aa;
+    const double a0_h = a0_m ? nyl : xl;
+    const double a0_l = a0_m ? xl : nyl;
+    // (a0, a1) = fast_two_sum(a0_h, a0_l)
+    const double a0 = a0_h + a0_l;
+    const double a0_z = a0 - a0_h;
+    const double a1 = a0_l - a0_z;
+    // (b0, b1) = two_sum_ord(xu, nyu)
+    const double b0_aa = abs_bits(xu);
+    const double b0_ab = abs_bits(nyu);
+    const bool b0_m = b0_ab > b0_aa;
+    const double b0_h = b0_m ? nyu : xu;
+    const double b0_l = b0_m ? xu : nyu;
+    // (b0, b1) = fast_two_sum(b0_h, b0_l)
+    const double b0 = b0_h + b0_l;
+    const double b0_z = b0 - b0_h;
+    const double b1 = b0_l - b0_z;
+    const bool fc = std::numeric_limits<double>::infinity() > c0;
+    const bool fd = std::numeric_limits<double>::infinity() > d0;
+    // (k1) = le_2_2(d0, d1, c0, c1)
+    const bool k1_h = c0 > d0;
+    const bool k1_e = d0 == c0;
+    const bool k1_l = c1 >= d1;
+    const bool k1_t = k1_e & k1_l;
+    const bool k1 = k1_h | k1_t;
+    // (k2) = le_2_2(a0, a1, b0, b1)
+    const bool k2_h = b0 > a0;
+    const bool k2_e = a0 == b0;
+    const bool k2_l = b1 >= a1;
+    const bool k2_t = k2_e & k2_l;
+    const bool k2 = k2_h | k2_t;
+    const bool t1 = fd & k1;
+    const bool t2 = fd | k2;
+    const bool u1 = fc & t1;
+    const bool nc = !fc;
+    const bool u2 = nc & t2;
+    const bool ok = u1 | u2;
+    const double axl = abs_bits(xl);
+    const double axu = abs_bits(xu);
+    const double ayl = abs_bits(yl);
+    const double ayu = abs_bits(yu);
+    const bool bxl = std::numeric_limits<double>::infinity() > axl;
+    const bool bxu = std::numeric_limits<double>::infinity() > axu;
+    const bool byl = std::numeric_limits<double>::infinity() > ayl;
+    const bool byu = std::numeric_limits<double>::infinity() > ayu;
+    const bool fx = bxl & bxu;
+    const bool fy = byl & byu;
+    const bool bb = fx & fy;
+    const bool df = bb & ok;
+    if (df) [[likely]] {
+        zl_out = l;
+        zu_out = h;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::interval_cancel_minus_1(xl, yl, yu, l, h, df);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const bool ex = xl == std::numeric_limits<double>::infinity();
+        const bool oyl = yl > mi;
+        const bool oyu = std::numeric_limits<double>::infinity() > yu;
+        const bool oy = oyl & oyu;
+        const bool em = ex & oy;
+        const double el = em ? std::numeric_limits<double>::infinity() : mi;
+        const double eu = em ? mi : std::numeric_limits<double>::infinity();
+        const double zl = df ? l : el;
+        const double zu = df ? h : eu;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_cancel_minus_1(float xl, float xu, float yl, float yu, float& zl_out, float& zu_out) noexcept {
+    // (l) = sub_down_1(xl, yl)
+    const float l_nb = -yl;
+    // (l) = add_down_1(xl, l_nb)
+    // (l_s, l_e) = two_sum_ord(xl, l_nb)
+    const float l_s_aa = abs_bits(xl);
+    const float l_s_ab = abs_bits(l_nb);
+    const bool l_s_m = l_s_ab > l_s_aa;
+    const float l_s_h = l_s_m ? l_nb : xl;
+    const float l_s_l = l_s_m ? xl : l_nb;
+    // (l_s, l_e) = fast_two_sum(l_s_h, l_s_l)
+    const float l_s = l_s_h + l_s_l;
+    const float l_s_z = l_s - l_s_h;
+    const float l_e = l_s_l - l_s_z;
+    const bool l_n = 0.0f > l_e;
+    const float l_p = next_down_bits(l_s);
+    const float l = l_n ? l_p : l_s;
+    // (h) = sub_up_1(xu, yu)
+    const float h_nb = -yu;
+    // (h) = add_up_1(xu, h_nb)
+    // (h_s, h_e) = two_sum_ord(xu, h_nb)
+    const float h_s_aa = abs_bits(xu);
+    const float h_s_ab = abs_bits(h_nb);
+    const bool h_s_m = h_s_ab > h_s_aa;
+    const float h_s_h = h_s_m ? h_nb : xu;
+    const float h_s_l = h_s_m ? xu : h_nb;
+    // (h_s, h_e) = fast_two_sum(h_s_h, h_s_l)
+    const float h_s = h_s_h + h_s_l;
+    const float h_s_z = h_s - h_s_h;
+    const float h_e = h_s_l - h_s_z;
+    const bool h_n = h_e > 0.0f;
+    const float h_q = next_up_bits(h_s);
+    const float h = h_n ? h_q : h_s;
+    const float nxl = -xl;
+    const float nyl = -yl;
+    const float nyu = -yu;
+    // (c0, c1) = two_sum_ord(xu, nxl)
+    const float c0_aa = abs_bits(xu);
+    const float c0_ab = abs_bits(nxl);
+    const bool c0_m = c0_ab > c0_aa;
+    const float c0_h = c0_m ? nxl : xu;
+    const float c0_l = c0_m ? xu : nxl;
+    // (c0, c1) = fast_two_sum(c0_h, c0_l)
+    const float c0 = c0_h + c0_l;
+    const float c0_z = c0 - c0_h;
+    const float c1 = c0_l - c0_z;
+    // (d0, d1) = two_sum_ord(yu, nyl)
+    const float d0_aa = abs_bits(yu);
+    const float d0_ab = abs_bits(nyl);
+    const bool d0_m = d0_ab > d0_aa;
+    const float d0_h = d0_m ? nyl : yu;
+    const float d0_l = d0_m ? yu : nyl;
+    // (d0, d1) = fast_two_sum(d0_h, d0_l)
+    const float d0 = d0_h + d0_l;
+    const float d0_z = d0 - d0_h;
+    const float d1 = d0_l - d0_z;
+    // (a0, a1) = two_sum_ord(xl, nyl)
+    const float a0_aa = abs_bits(xl);
+    const float a0_ab = abs_bits(nyl);
+    const bool a0_m = a0_ab > a0_aa;
+    const float a0_h = a0_m ? nyl : xl;
+    const float a0_l = a0_m ? xl : nyl;
+    // (a0, a1) = fast_two_sum(a0_h, a0_l)
+    const float a0 = a0_h + a0_l;
+    const float a0_z = a0 - a0_h;
+    const float a1 = a0_l - a0_z;
+    // (b0, b1) = two_sum_ord(xu, nyu)
+    const float b0_aa = abs_bits(xu);
+    const float b0_ab = abs_bits(nyu);
+    const bool b0_m = b0_ab > b0_aa;
+    const float b0_h = b0_m ? nyu : xu;
+    const float b0_l = b0_m ? xu : nyu;
+    // (b0, b1) = fast_two_sum(b0_h, b0_l)
+    const float b0 = b0_h + b0_l;
+    const float b0_z = b0 - b0_h;
+    const float b1 = b0_l - b0_z;
+    const bool fc = std::numeric_limits<float>::infinity() > c0;
+    const bool fd = std::numeric_limits<float>::infinity() > d0;
+    // (k1) = le_2_2(d0, d1, c0, c1)
+    const bool k1_h = c0 > d0;
+    const bool k1_e = d0 == c0;
+    const bool k1_l = c1 >= d1;
+    const bool k1_t = k1_e & k1_l;
+    const bool k1 = k1_h | k1_t;
+    // (k2) = le_2_2(a0, a1, b0, b1)
+    const bool k2_h = b0 > a0;
+    const bool k2_e = a0 == b0;
+    const bool k2_l = b1 >= a1;
+    const bool k2_t = k2_e & k2_l;
+    const bool k2 = k2_h | k2_t;
+    const bool t1 = fd & k1;
+    const bool t2 = fd | k2;
+    const bool u1 = fc & t1;
+    const bool nc = !fc;
+    const bool u2 = nc & t2;
+    const bool ok = u1 | u2;
+    const float axl = abs_bits(xl);
+    const float axu = abs_bits(xu);
+    const float ayl = abs_bits(yl);
+    const float ayu = abs_bits(yu);
+    const bool bxl = std::numeric_limits<float>::infinity() > axl;
+    const bool bxu = std::numeric_limits<float>::infinity() > axu;
+    const bool byl = std::numeric_limits<float>::infinity() > ayl;
+    const bool byu = std::numeric_limits<float>::infinity() > ayu;
+    const bool fx = bxl & bxu;
+    const bool fy = byl & byu;
+    const bool bb = fx & fy;
+    const bool df = bb & ok;
+    if (df) [[likely]] {
+        zl_out = l;
+        zu_out = h;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::interval_cancel_minus_1(xl, yl, yu, l, h, df);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const bool ex = xl == std::numeric_limits<float>::infinity();
+        const bool oyl = yl > mi;
+        const bool oyu = std::numeric_limits<float>::infinity() > yu;
+        const bool oy = oyl & oyu;
+        const bool em = ex & oy;
+        const float el = em ? std::numeric_limits<float>::infinity() : mi;
+        const float eu = em ? mi : std::numeric_limits<float>::infinity();
+        const float zl = df ? l : el;
+        const float zu = df ? h : eu;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+
+// interval_ceil_1(xl, xu) -> zl, zu
+// ceil_1 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_ceil_1(double xl, double xu, double& zl_out, double& zu_out) noexcept {
+    // (zl) = ceil_1(xl)
+    const double zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0;
+    const double zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+52 > zl_m;
+    const bool zl_n = 0.0 > zl_g;
+    const double zl_nk = -0x1p+52;
+    const double zl_kp = zl_n ? zl_nk : 0x1p+52;
+    const double zl_s = zl_g + zl_kp;
+    const double zl_r = zl_s - zl_kp;
+    const bool zl_o = zl_g > zl_r;
+    const double zl_d = zl_o ? 0x1p+0 : 0.0;
+    const double zl_v = zl_r + zl_d;
+    const double zl = zl_sm ? zl_v : zl_g;
+    // (zu) = ceil_1(xu)
+    const double zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0;
+    const double zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+52 > zu_m;
+    const bool zu_n = 0.0 > zu_g;
+    const double zu_nk = -0x1p+52;
+    const double zu_kp = zu_n ? zu_nk : 0x1p+52;
+    const double zu_s = zu_g + zu_kp;
+    const double zu_r = zu_s - zu_kp;
+    const bool zu_o = zu_g > zu_r;
+    const double zu_d = zu_o ? 0x1p+0 : 0.0;
+    const double zu_v = zu_r + zu_d;
+    const double zu = zu_sm ? zu_v : zu_g;
+    zl_out = zl;
+    zu_out = zu;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_ceil_1(float xl, float xu, float& zl_out, float& zu_out) noexcept {
+    // (zl) = ceil_1(xl)
+    const float zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0f;
+    const float zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+23f > zl_m;
+    const bool zl_n = 0.0f > zl_g;
+    const float zl_nk = -0x1p+23f;
+    const float zl_kp = zl_n ? zl_nk : 0x1p+23f;
+    const float zl_s = zl_g + zl_kp;
+    const float zl_r = zl_s - zl_kp;
+    const bool zl_o = zl_g > zl_r;
+    const float zl_d = zl_o ? 0x1p+0f : 0.0f;
+    const float zl_v = zl_r + zl_d;
+    const float zl = zl_sm ? zl_v : zl_g;
+    // (zu) = ceil_1(xu)
+    const float zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0f;
+    const float zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+23f > zu_m;
+    const bool zu_n = 0.0f > zu_g;
+    const float zu_nk = -0x1p+23f;
+    const float zu_kp = zu_n ? zu_nk : 0x1p+23f;
+    const float zu_s = zu_g + zu_kp;
+    const float zu_r = zu_s - zu_kp;
+    const bool zu_o = zu_g > zu_r;
+    const float zu_d = zu_o ? 0x1p+0f : 0.0f;
+    const float zu_v = zu_r + zu_d;
+    const float zu = zu_sm ? zu_v : zu_g;
+    zl_out = zl;
+    zu_out = zu;
+}
+
+// interval_common_1(xl, xu) -> mask m
+// the bounds tested for finiteness (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_common_1(double xl, double xu, bool& m_out) noexcept {
+    const double a = abs_bits(xl);
+    const double b = abs_bits(xu);
+    const bool fa = std::numeric_limits<double>::infinity() > a;
+    const bool fb = std::numeric_limits<double>::infinity() > b;
+    const bool m = fa & fb;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_common_1(float xl, float xu, bool& m_out) noexcept {
+    const float a = abs_bits(xl);
+    const float b = abs_bits(xu);
+    const bool fa = std::numeric_limits<float>::infinity() > a;
+    const bool fb = std::numeric_limits<float>::infinity() > b;
+    const bool m = fa & fb;
+    m_out = m;
+}
+
 // interval_contains_1(xl, xu, t) -> mask m
 // the bounds compared with the point, and a test that the point is finite (Milestone 2 listing). Status: proved (IEEE model only); constexpr.
 KAIRN_GEN_FORCEINLINE constexpr void interval_contains_1(double xl, double xu, double t, bool& m_out) noexcept {
@@ -4174,6 +4754,69 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_equal_1(float xl, float xu, float 
     const bool no = dd & ne;
     yes_out = yes;
     no_out = no;
+}
+
+// interval_floor_1(xl, xu) -> zl, zu
+// floor_1 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_floor_1(double xl, double xu, double& zl_out, double& zu_out) noexcept {
+    // (zl) = floor_1(xl)
+    const double zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0;
+    const double zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+52 > zl_m;
+    const bool zl_n = 0.0 > zl_g;
+    const double zl_nk = -0x1p+52;
+    const double zl_kp = zl_n ? zl_nk : 0x1p+52;
+    const double zl_s = zl_g + zl_kp;
+    const double zl_r = zl_s - zl_kp;
+    const bool zl_o = zl_r > zl_g;
+    const double zl_d = zl_o ? 0x1p+0 : 0.0;
+    const double zl_v = zl_r - zl_d;
+    const double zl = zl_sm ? zl_v : zl_g;
+    // (zu) = floor_1(xu)
+    const double zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0;
+    const double zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+52 > zu_m;
+    const bool zu_n = 0.0 > zu_g;
+    const double zu_nk = -0x1p+52;
+    const double zu_kp = zu_n ? zu_nk : 0x1p+52;
+    const double zu_s = zu_g + zu_kp;
+    const double zu_r = zu_s - zu_kp;
+    const bool zu_o = zu_r > zu_g;
+    const double zu_d = zu_o ? 0x1p+0 : 0.0;
+    const double zu_v = zu_r - zu_d;
+    const double zu = zu_sm ? zu_v : zu_g;
+    zl_out = zl;
+    zu_out = zu;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_floor_1(float xl, float xu, float& zl_out, float& zu_out) noexcept {
+    // (zl) = floor_1(xl)
+    const float zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0f;
+    const float zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+23f > zl_m;
+    const bool zl_n = 0.0f > zl_g;
+    const float zl_nk = -0x1p+23f;
+    const float zl_kp = zl_n ? zl_nk : 0x1p+23f;
+    const float zl_s = zl_g + zl_kp;
+    const float zl_r = zl_s - zl_kp;
+    const bool zl_o = zl_r > zl_g;
+    const float zl_d = zl_o ? 0x1p+0f : 0.0f;
+    const float zl_v = zl_r - zl_d;
+    const float zl = zl_sm ? zl_v : zl_g;
+    // (zu) = floor_1(xu)
+    const float zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0f;
+    const float zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+23f > zu_m;
+    const bool zu_n = 0.0f > zu_g;
+    const float zu_nk = -0x1p+23f;
+    const float zu_kp = zu_n ? zu_nk : 0x1p+23f;
+    const float zu_s = zu_g + zu_kp;
+    const float zu_r = zu_s - zu_kp;
+    const bool zu_o = zu_r > zu_g;
+    const float zu_d = zu_o ? 0x1p+0f : 0.0f;
+    const float zu_v = zu_r - zu_d;
+    const float zu = zu_sm ? zu_v : zu_g;
+    zl_out = zl;
+    zu_out = zu;
 }
 
 // interval_intersection_1(xl, xu, yl, yu) -> zl, zu
@@ -4291,6 +4934,63 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_less_equal_1(float xl, float xu, f
     no_out = no;
 }
 
+// interval_magnitude_1(xl, xu) -> m
+// the magnitudes of the bounds compared and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 1> interval_magnitude_1(double xl, double xu, double a, double b, bool c, bool ne) noexcept {
+    const double g = c ? b : a;
+    const double e = xl + xu;
+    const double m = ne ? g : e;
+    return {{m}};
+}
+KAIRN_GEN_COLD constexpr result<float, 1> interval_magnitude_1(float xl, float xu, float a, float b, bool c, bool ne) noexcept {
+    const float g = c ? b : a;
+    const float e = xl + xu;
+    const float m = ne ? g : e;
+    return {{m}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_magnitude_1(double xl, double xu, double& m_out) noexcept {
+    const double a = abs_bits(xl);
+    const double b = abs_bits(xu);
+    const bool c = b > a;
+    const bool ne = std::numeric_limits<double>::infinity() > xl;
+    if (ne & c) [[likely]] {
+        m_out = b;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 1> fixed_ = fixup::interval_magnitude_1(xl, xu, a, b, c, ne);
+        m_out = fixed_.limb[0];
+#else
+        const double g = c ? b : a;
+        const double e = xl + xu;
+        const double m = ne ? g : e;
+        m_out = m;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_magnitude_1(float xl, float xu, float& m_out) noexcept {
+    const float a = abs_bits(xl);
+    const float b = abs_bits(xu);
+    const bool c = b > a;
+    const bool ne = std::numeric_limits<float>::infinity() > xl;
+    if (ne & c) [[likely]] {
+        m_out = b;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 1> fixed_ = fixup::interval_magnitude_1(xl, xu, a, b, c, ne);
+        m_out = fixed_.limb[0];
+#else
+        const float g = c ? b : a;
+        const float e = xl + xu;
+        const float m = ne ? g : e;
+        m_out = m;
+#endif
+    }
+}
+
 // interval_make_1(lo, hi) -> zl, zu
 // constructor of an interval (Milestone 2 listing; equal infinities the whole line, 2026-11-20). Status: proved (IEEE model only); constexpr.
 #if KAIRN_GEN_FIXUP_CALL
@@ -4364,6 +5064,209 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_make_1(float lo, float hi, float& 
         const float eu = rv ? mi : std::numeric_limits<float>::infinity();
         const float zl = v ? gl : el;
         const float zu = v ? gu : eu;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+
+// interval_max_1(xl, xu, yl, yu) -> zl, zu
+// the bounds compared and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> interval_max_1(double l, double h, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl = ne ? l : std::numeric_limits<double>::infinity();
+    const double zu = ne ? h : mi;
+    return {{zl, zu}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> interval_max_1(float l, float h, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl = ne ? l : std::numeric_limits<float>::infinity();
+    const float zu = ne ? h : mi;
+    return {{zl, zu}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_max_1(double xl, double xu, double yl, double yu, double& zl_out, double& zu_out) noexcept {
+    const bool a = yl > xl;
+    const double l = a ? yl : xl;
+    const bool b = yu > xu;
+    const double h = b ? yu : xu;
+    const bool nx = std::numeric_limits<double>::infinity() > xl;
+    const bool ny = std::numeric_limits<double>::infinity() > yl;
+    const bool ne = nx & ny;
+    if (ne) [[likely]] {
+        zl_out = l;
+        zu_out = h;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::interval_max_1(l, h, ne);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl = ne ? l : std::numeric_limits<double>::infinity();
+        const double zu = ne ? h : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_max_1(float xl, float xu, float yl, float yu, float& zl_out, float& zu_out) noexcept {
+    const bool a = yl > xl;
+    const float l = a ? yl : xl;
+    const bool b = yu > xu;
+    const float h = b ? yu : xu;
+    const bool nx = std::numeric_limits<float>::infinity() > xl;
+    const bool ny = std::numeric_limits<float>::infinity() > yl;
+    const bool ne = nx & ny;
+    if (ne) [[likely]] {
+        zl_out = l;
+        zu_out = h;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::interval_max_1(l, h, ne);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl = ne ? l : std::numeric_limits<float>::infinity();
+        const float zu = ne ? h : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+
+// interval_mignitude_1(xl, xu) -> m
+// the bounds compared with zero and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 1> interval_mignitude_1(double xl, double xu, bool p, bool ne) noexcept {
+    const bool n = 0.0 > xu;
+    const double w = -xu;
+    const double q = n ? w : 0.0;
+    const double s = p ? xl : q;
+    const double e = xl + xu;
+    const double m = ne ? s : e;
+    return {{m}};
+}
+KAIRN_GEN_COLD constexpr result<float, 1> interval_mignitude_1(float xl, float xu, bool p, bool ne) noexcept {
+    const bool n = 0.0f > xu;
+    const float w = -xu;
+    const float q = n ? w : 0.0f;
+    const float s = p ? xl : q;
+    const float e = xl + xu;
+    const float m = ne ? s : e;
+    return {{m}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_mignitude_1(double xl, double xu, double& m_out) noexcept {
+    const bool p = xl > 0.0;
+    const bool ne = std::numeric_limits<double>::infinity() > xl;
+    if (ne & p) [[likely]] {
+        m_out = xl;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 1> fixed_ = fixup::interval_mignitude_1(xl, xu, p, ne);
+        m_out = fixed_.limb[0];
+#else
+        const bool n = 0.0 > xu;
+        const double w = -xu;
+        const double q = n ? w : 0.0;
+        const double s = p ? xl : q;
+        const double e = xl + xu;
+        const double m = ne ? s : e;
+        m_out = m;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_mignitude_1(float xl, float xu, float& m_out) noexcept {
+    const bool p = xl > 0.0f;
+    const bool ne = std::numeric_limits<float>::infinity() > xl;
+    if (ne & p) [[likely]] {
+        m_out = xl;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 1> fixed_ = fixup::interval_mignitude_1(xl, xu, p, ne);
+        m_out = fixed_.limb[0];
+#else
+        const bool n = 0.0f > xu;
+        const float w = -xu;
+        const float q = n ? w : 0.0f;
+        const float s = p ? xl : q;
+        const float e = xl + xu;
+        const float m = ne ? s : e;
+        m_out = m;
+#endif
+    }
+}
+
+// interval_min_1(xl, xu, yl, yu) -> zl, zu
+// the bounds compared and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> interval_min_1(double l, double h, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl = ne ? l : std::numeric_limits<double>::infinity();
+    const double zu = ne ? h : mi;
+    return {{zl, zu}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> interval_min_1(float l, float h, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl = ne ? l : std::numeric_limits<float>::infinity();
+    const float zu = ne ? h : mi;
+    return {{zl, zu}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_min_1(double xl, double xu, double yl, double yu, double& zl_out, double& zu_out) noexcept {
+    const bool a = xl > yl;
+    const double l = a ? yl : xl;
+    const bool b = xu > yu;
+    const double h = b ? yu : xu;
+    const bool nx = std::numeric_limits<double>::infinity() > xl;
+    const bool ny = std::numeric_limits<double>::infinity() > yl;
+    const bool ne = nx & ny;
+    if (ne) [[likely]] {
+        zl_out = l;
+        zu_out = h;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::interval_min_1(l, h, ne);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl = ne ? l : std::numeric_limits<double>::infinity();
+        const double zu = ne ? h : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_min_1(float xl, float xu, float yl, float yu, float& zl_out, float& zu_out) noexcept {
+    const bool a = xl > yl;
+    const float l = a ? yl : xl;
+    const bool b = xu > yu;
+    const float h = b ? yu : xu;
+    const bool nx = std::numeric_limits<float>::infinity() > xl;
+    const bool ny = std::numeric_limits<float>::infinity() > yl;
+    const bool ne = nx & ny;
+    if (ne) [[likely]] {
+        zl_out = l;
+        zu_out = h;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::interval_min_1(l, h, ne);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl = ne ? l : std::numeric_limits<float>::infinity();
+        const float zu = ne ? h : mi;
         zl_out = zl;
         zu_out = zu;
 #endif
@@ -4861,6 +5764,385 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_rel_interior_1(float xl, float xu,
     m_out = m;
 }
 
+// interval_rel_less_1(xl, xu, yl, yu) -> mask m
+// the bounds compared (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_less_1(double xl, double xu, double yl, double yu, bool& m_out) noexcept {
+    const bool a = yl >= xl;
+    const bool b = yu >= xu;
+    const bool m = a & b;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_less_1(float xl, float xu, float yl, float yu, bool& m_out) noexcept {
+    const bool a = yl >= xl;
+    const bool b = yu >= xu;
+    const bool m = a & b;
+    m_out = m;
+}
+
+// interval_rel_precedes_1(xl, xu, yl, yu) -> mask m
+// the bounds compared (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_precedes_1([[maybe_unused]] double xl, double xu, double yl, [[maybe_unused]] double yu, bool& m_out) noexcept {
+    const bool m = yl >= xu;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_precedes_1([[maybe_unused]] float xl, float xu, float yl, [[maybe_unused]] float yu, bool& m_out) noexcept {
+    const bool m = yl >= xu;
+    m_out = m;
+}
+
+// interval_rel_strict_less_1(xl, xu, yl, yu) -> mask m
+// the bounds compared, and tests of emptiness (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_strict_less_1(double xl, double xu, double yl, double yu, bool& m_out) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const bool la = yl > xl;
+    const bool lb = xl == mi;
+    const bool lc = yl == mi;
+    const bool ld = lb & lc;
+    const bool lo = la | ld;
+    const bool ua = yu > xu;
+    const bool ub = xu == std::numeric_limits<double>::infinity();
+    const bool uc = yu == std::numeric_limits<double>::infinity();
+    const bool ud = ub & uc;
+    const bool hi = ua | ud;
+    const bool lu = lo & hi;
+    const bool ex = xl == std::numeric_limits<double>::infinity();
+    const bool ey = yl == std::numeric_limits<double>::infinity();
+    const bool ee = ex & ey;
+    const bool m = ee | lu;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_strict_less_1(float xl, float xu, float yl, float yu, bool& m_out) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const bool la = yl > xl;
+    const bool lb = xl == mi;
+    const bool lc = yl == mi;
+    const bool ld = lb & lc;
+    const bool lo = la | ld;
+    const bool ua = yu > xu;
+    const bool ub = xu == std::numeric_limits<float>::infinity();
+    const bool uc = yu == std::numeric_limits<float>::infinity();
+    const bool ud = ub & uc;
+    const bool hi = ua | ud;
+    const bool lu = lo & hi;
+    const bool ex = xl == std::numeric_limits<float>::infinity();
+    const bool ey = yl == std::numeric_limits<float>::infinity();
+    const bool ee = ex & ey;
+    const bool m = ee | lu;
+    m_out = m;
+}
+
+// interval_rel_strict_precedes_1(xl, xu, yl, yu) -> mask m
+// the bounds compared, and tests of emptiness (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_strict_precedes_1(double xl, double xu, double yl, [[maybe_unused]] double yu, bool& m_out) noexcept {
+    const bool a = yl > xu;
+    const bool ex = xl == std::numeric_limits<double>::infinity();
+    const bool ey = yl == std::numeric_limits<double>::infinity();
+    const bool e = ex | ey;
+    const bool m = e | a;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_strict_precedes_1(float xl, float xu, float yl, [[maybe_unused]] float yu, bool& m_out) noexcept {
+    const bool a = yl > xu;
+    const bool ex = xl == std::numeric_limits<float>::infinity();
+    const bool ey = yl == std::numeric_limits<float>::infinity();
+    const bool e = ex | ey;
+    const bool m = e | a;
+    m_out = m;
+}
+
+// round_away_1(a) -> t
+// the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then the tie moved away from zero (the listing of the exact operations). Status: proved (IEEE model only); constexpr, each prod a plain product in constant evaluation.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 1> round_away_1(double g, bool sm, double v) noexcept {
+    const double t = sm ? v : g;
+    return {{t}};
+}
+KAIRN_GEN_COLD constexpr result<float, 1> round_away_1(float g, bool sm, float v) noexcept {
+    const float t = sm ? v : g;
+    return {{t}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void round_away_1(double a, double& t_out) noexcept {
+    const double g = __builtin_is_constant_evaluated() ? a : a + 0.0;
+    const double m = abs_bits(g);
+    const bool sm = 0x1p+52 > m;
+    const bool n = 0.0 > g;
+    const double nk = -0x1p+52;
+    const double kp = n ? nk : 0x1p+52;
+    const double s = g + kp;
+    const double r = s - kp;
+    const double e = g - r;
+    const double ae = abs_bits(e);
+    const bool h = ae == 0x1p-1;
+    const double ee = __builtin_is_constant_evaluated() ? e * 0x1p+1 : fma_rn(e, 0x1p+1, 0.0);
+    const double w = r + ee;
+    const double ar = abs_bits(r);
+    const double aw = abs_bits(w);
+    const bool fa = aw > ar;
+    const bool c = h & fa;
+    const double d = c ? ee : 0.0;
+    const double v = r + d;
+    if (sm) [[likely]] {
+        t_out = v;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 1> fixed_ = fixup::round_away_1(g, sm, v);
+        t_out = fixed_.limb[0];
+#else
+        const double t = sm ? v : g;
+        t_out = t;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void round_away_1(float a, float& t_out) noexcept {
+    const float g = __builtin_is_constant_evaluated() ? a : a + 0.0f;
+    const float m = abs_bits(g);
+    const bool sm = 0x1p+23f > m;
+    const bool n = 0.0f > g;
+    const float nk = -0x1p+23f;
+    const float kp = n ? nk : 0x1p+23f;
+    const float s = g + kp;
+    const float r = s - kp;
+    const float e = g - r;
+    const float ae = abs_bits(e);
+    const bool h = ae == 0x1p-1f;
+    const float ee = __builtin_is_constant_evaluated() ? e * 0x1p+1f : fma_rn(e, 0x1p+1f, 0.0f);
+    const float w = r + ee;
+    const float ar = abs_bits(r);
+    const float aw = abs_bits(w);
+    const bool fa = aw > ar;
+    const bool c = h & fa;
+    const float d = c ? ee : 0.0f;
+    const float v = r + d;
+    if (sm) [[likely]] {
+        t_out = v;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 1> fixed_ = fixup::round_away_1(g, sm, v);
+        t_out = fixed_.limb[0];
+#else
+        const float t = sm ? v : g;
+        t_out = t;
+#endif
+    }
+}
+
+// interval_round_away_1(xl, xu) -> zl, zu
+// round_away_1 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr, each prod a plain product in constant evaluation.
+KAIRN_GEN_FORCEINLINE constexpr void interval_round_away_1(double xl, double xu, double& zl_out, double& zu_out) noexcept {
+    // (zl) = round_away_1(xl)
+    const double zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0;
+    const double zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+52 > zl_m;
+    const bool zl_n = 0.0 > zl_g;
+    const double zl_nk = -0x1p+52;
+    const double zl_kp = zl_n ? zl_nk : 0x1p+52;
+    const double zl_s = zl_g + zl_kp;
+    const double zl_r = zl_s - zl_kp;
+    const double zl_e = zl_g - zl_r;
+    const double zl_ae = abs_bits(zl_e);
+    const bool zl_h = zl_ae == 0x1p-1;
+    const double zl_ee = __builtin_is_constant_evaluated() ? zl_e * 0x1p+1 : fma_rn(zl_e, 0x1p+1, 0.0);
+    const double zl_w = zl_r + zl_ee;
+    const double zl_ar = abs_bits(zl_r);
+    const double zl_aw = abs_bits(zl_w);
+    const bool zl_fa = zl_aw > zl_ar;
+    const bool zl_c = zl_h & zl_fa;
+    const double zl_d = zl_c ? zl_ee : 0.0;
+    const double zl_v = zl_r + zl_d;
+    const double zl = zl_sm ? zl_v : zl_g;
+    // (zu) = round_away_1(xu)
+    const double zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0;
+    const double zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+52 > zu_m;
+    const bool zu_n = 0.0 > zu_g;
+    const double zu_nk = -0x1p+52;
+    const double zu_kp = zu_n ? zu_nk : 0x1p+52;
+    const double zu_s = zu_g + zu_kp;
+    const double zu_r = zu_s - zu_kp;
+    const double zu_e = zu_g - zu_r;
+    const double zu_ae = abs_bits(zu_e);
+    const bool zu_h = zu_ae == 0x1p-1;
+    const double zu_ee = __builtin_is_constant_evaluated() ? zu_e * 0x1p+1 : fma_rn(zu_e, 0x1p+1, 0.0);
+    const double zu_w = zu_r + zu_ee;
+    const double zu_ar = abs_bits(zu_r);
+    const double zu_aw = abs_bits(zu_w);
+    const bool zu_fa = zu_aw > zu_ar;
+    const bool zu_c = zu_h & zu_fa;
+    const double zu_d = zu_c ? zu_ee : 0.0;
+    const double zu_v = zu_r + zu_d;
+    const double zu = zu_sm ? zu_v : zu_g;
+    zl_out = zl;
+    zu_out = zu;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_round_away_1(float xl, float xu, float& zl_out, float& zu_out) noexcept {
+    // (zl) = round_away_1(xl)
+    const float zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0f;
+    const float zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+23f > zl_m;
+    const bool zl_n = 0.0f > zl_g;
+    const float zl_nk = -0x1p+23f;
+    const float zl_kp = zl_n ? zl_nk : 0x1p+23f;
+    const float zl_s = zl_g + zl_kp;
+    const float zl_r = zl_s - zl_kp;
+    const float zl_e = zl_g - zl_r;
+    const float zl_ae = abs_bits(zl_e);
+    const bool zl_h = zl_ae == 0x1p-1f;
+    const float zl_ee = __builtin_is_constant_evaluated() ? zl_e * 0x1p+1f : fma_rn(zl_e, 0x1p+1f, 0.0f);
+    const float zl_w = zl_r + zl_ee;
+    const float zl_ar = abs_bits(zl_r);
+    const float zl_aw = abs_bits(zl_w);
+    const bool zl_fa = zl_aw > zl_ar;
+    const bool zl_c = zl_h & zl_fa;
+    const float zl_d = zl_c ? zl_ee : 0.0f;
+    const float zl_v = zl_r + zl_d;
+    const float zl = zl_sm ? zl_v : zl_g;
+    // (zu) = round_away_1(xu)
+    const float zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0f;
+    const float zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+23f > zu_m;
+    const bool zu_n = 0.0f > zu_g;
+    const float zu_nk = -0x1p+23f;
+    const float zu_kp = zu_n ? zu_nk : 0x1p+23f;
+    const float zu_s = zu_g + zu_kp;
+    const float zu_r = zu_s - zu_kp;
+    const float zu_e = zu_g - zu_r;
+    const float zu_ae = abs_bits(zu_e);
+    const bool zu_h = zu_ae == 0x1p-1f;
+    const float zu_ee = __builtin_is_constant_evaluated() ? zu_e * 0x1p+1f : fma_rn(zu_e, 0x1p+1f, 0.0f);
+    const float zu_w = zu_r + zu_ee;
+    const float zu_ar = abs_bits(zu_r);
+    const float zu_aw = abs_bits(zu_w);
+    const bool zu_fa = zu_aw > zu_ar;
+    const bool zu_c = zu_h & zu_fa;
+    const float zu_d = zu_c ? zu_ee : 0.0f;
+    const float zu_v = zu_r + zu_d;
+    const float zu = zu_sm ? zu_v : zu_g;
+    zl_out = zl;
+    zu_out = zu;
+}
+
+// round_even_1(a) -> t
+// the sum with 2^(p-1) rounded to nearest and the subtraction of it (the classical trick of a sum with a constant whose numbers are the integers; J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 1> round_even_1(double g, bool sm, double r) noexcept {
+    const double t = sm ? r : g;
+    return {{t}};
+}
+KAIRN_GEN_COLD constexpr result<float, 1> round_even_1(float g, bool sm, float r) noexcept {
+    const float t = sm ? r : g;
+    return {{t}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void round_even_1(double a, double& t_out) noexcept {
+    const double g = __builtin_is_constant_evaluated() ? a : a + 0.0;
+    const double m = abs_bits(g);
+    const bool sm = 0x1p+52 > m;
+    const bool n = 0.0 > g;
+    const double nk = -0x1p+52;
+    const double kp = n ? nk : 0x1p+52;
+    const double s = g + kp;
+    const double r = s - kp;
+    if (sm) [[likely]] {
+        t_out = r;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 1> fixed_ = fixup::round_even_1(g, sm, r);
+        t_out = fixed_.limb[0];
+#else
+        const double t = sm ? r : g;
+        t_out = t;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void round_even_1(float a, float& t_out) noexcept {
+    const float g = __builtin_is_constant_evaluated() ? a : a + 0.0f;
+    const float m = abs_bits(g);
+    const bool sm = 0x1p+23f > m;
+    const bool n = 0.0f > g;
+    const float nk = -0x1p+23f;
+    const float kp = n ? nk : 0x1p+23f;
+    const float s = g + kp;
+    const float r = s - kp;
+    if (sm) [[likely]] {
+        t_out = r;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 1> fixed_ = fixup::round_even_1(g, sm, r);
+        t_out = fixed_.limb[0];
+#else
+        const float t = sm ? r : g;
+        t_out = t;
+#endif
+    }
+}
+
+// interval_round_even_1(xl, xu) -> zl, zu
+// round_even_1 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_round_even_1(double xl, double xu, double& zl_out, double& zu_out) noexcept {
+    // (zl) = round_even_1(xl)
+    const double zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0;
+    const double zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+52 > zl_m;
+    const bool zl_n = 0.0 > zl_g;
+    const double zl_nk = -0x1p+52;
+    const double zl_kp = zl_n ? zl_nk : 0x1p+52;
+    const double zl_s = zl_g + zl_kp;
+    const double zl_r = zl_s - zl_kp;
+    const double zl = zl_sm ? zl_r : zl_g;
+    // (zu) = round_even_1(xu)
+    const double zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0;
+    const double zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+52 > zu_m;
+    const bool zu_n = 0.0 > zu_g;
+    const double zu_nk = -0x1p+52;
+    const double zu_kp = zu_n ? zu_nk : 0x1p+52;
+    const double zu_s = zu_g + zu_kp;
+    const double zu_r = zu_s - zu_kp;
+    const double zu = zu_sm ? zu_r : zu_g;
+    zl_out = zl;
+    zu_out = zu;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_round_even_1(float xl, float xu, float& zl_out, float& zu_out) noexcept {
+    // (zl) = round_even_1(xl)
+    const float zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0f;
+    const float zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+23f > zl_m;
+    const bool zl_n = 0.0f > zl_g;
+    const float zl_nk = -0x1p+23f;
+    const float zl_kp = zl_n ? zl_nk : 0x1p+23f;
+    const float zl_s = zl_g + zl_kp;
+    const float zl_r = zl_s - zl_kp;
+    const float zl = zl_sm ? zl_r : zl_g;
+    // (zu) = round_even_1(xu)
+    const float zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0f;
+    const float zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+23f > zu_m;
+    const bool zu_n = 0.0f > zu_g;
+    const float zu_nk = -0x1p+23f;
+    const float zu_kp = zu_n ? zu_nk : 0x1p+23f;
+    const float zu_s = zu_g + zu_kp;
+    const float zu_r = zu_s - zu_kp;
+    const float zu = zu_sm ? zu_r : zu_g;
+    zl_out = zl;
+    zu_out = zu;
+}
+
+// interval_singleton_1(xl, xu) -> mask m
+// the bounds compared (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_singleton_1(double xl, double xu, bool& m_out) noexcept {
+    const bool m = xl == xu;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_singleton_1(float xl, float xu, bool& m_out) noexcept {
+    const bool m = xl == xu;
+    m_out = m;
+}
+
 // interval_split_1(xl, xu) -> al, au, bl, bu
 // the bounds and the midpoint of interval_mid_rad_1 (Milestone 2 listing). Status: proved (IEEE model only); constexpr, each prod a plain product in constant evaluation.
 KAIRN_GEN_FORCEINLINE constexpr void interval_split_1(double xl, double xu, double& al_out, double& au_out, double& bl_out, double& bu_out) noexcept {
@@ -5000,6 +6282,223 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_split_1(float xl, float xu, float&
     au_out = au;
     bl_out = bl;
     bu_out = bu;
+}
+
+// mul_down_1(a, b) -> r
+// two_prod and the sign of its error term (Milestone 2 listing). Status: proved (real model), proved (IEEE model); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void mul_down_1(double a, double b, double& r_out) noexcept {
+    // (p, e) = two_prod(a, b)
+    const double p = fma_rn(a, b, 0.0);
+    const double e = fma_rn(a, b, -p);
+    const double ap = abs_bits(p);
+    const bool bd = 0x1p-969 > ap;
+    const bool ez = e == 0.0;
+    const bool un = bd & ez;
+    const bool n = 0.0 > e;
+    const bool sd = n | un;
+    const double pp = next_down_bits(p);
+    const double d = sd ? pp : p;
+    const bool za = a == 0.0;
+    const bool zb = b == 0.0;
+    const bool zz = za | zb;
+    const double r = zz ? p : d;
+    r_out = r;
+}
+KAIRN_GEN_FORCEINLINE void mul_down_1(float a, float b, float& r_out) noexcept {
+    // (p, e) = two_prod(a, b)
+    const float p = fma_rn(a, b, 0.0f);
+    const float e = fma_rn(a, b, -p);
+    const float ap = abs_bits(p);
+    const bool bd = 0x1p-102f > ap;
+    const bool ez = e == 0.0f;
+    const bool un = bd & ez;
+    const bool n = 0.0f > e;
+    const bool sd = n | un;
+    const float pp = next_down_bits(p);
+    const float d = sd ? pp : p;
+    const bool za = a == 0.0f;
+    const bool zb = b == 0.0f;
+    const bool zz = za | zb;
+    const float r = zz ? p : d;
+    r_out = r;
+}
+
+// mul_up_1(a, b) -> r
+// two_prod and the sign of its error term (Milestone 2 listing). Status: proved (real model), proved (IEEE model); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void mul_up_1(double a, double b, double& r_out) noexcept {
+    // (p, e) = two_prod(a, b)
+    const double p = fma_rn(a, b, 0.0);
+    const double e = fma_rn(a, b, -p);
+    const double ap = abs_bits(p);
+    const bool bd = 0x1p-969 > ap;
+    const bool ez = e == 0.0;
+    const bool un = bd & ez;
+    const bool n = e > 0.0;
+    const bool su = n | un;
+    const double sp = next_up_bits(p);
+    const double v = su ? sp : p;
+    const bool za = a == 0.0;
+    const bool zb = b == 0.0;
+    const bool zz = za | zb;
+    const double r = zz ? p : v;
+    r_out = r;
+}
+KAIRN_GEN_FORCEINLINE void mul_up_1(float a, float b, float& r_out) noexcept {
+    // (p, e) = two_prod(a, b)
+    const float p = fma_rn(a, b, 0.0f);
+    const float e = fma_rn(a, b, -p);
+    const float ap = abs_bits(p);
+    const bool bd = 0x1p-102f > ap;
+    const bool ez = e == 0.0f;
+    const bool un = bd & ez;
+    const bool n = e > 0.0f;
+    const bool su = n | un;
+    const float sp = next_up_bits(p);
+    const float v = su ? sp : p;
+    const bool za = a == 0.0f;
+    const bool zb = b == 0.0f;
+    const bool zz = za | zb;
+    const float r = zz ? p : v;
+    r_out = r;
+}
+
+// interval_sqr_1(xl, xu) -> zl, zu
+// the least and the greatest magnitude of a member, squared by mul_down_1 and mul_up_1 (stage S1 listing). Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 2> interval_sqr_1(double d, double h, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl = ne ? d : std::numeric_limits<double>::infinity();
+    const double zu = ne ? h : mi;
+    return {{zl, zu}};
+}
+KAIRN_GEN_COLD result<float, 2> interval_sqr_1(float d, float h, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl = ne ? d : std::numeric_limits<float>::infinity();
+    const float zu = ne ? h : mi;
+    return {{zl, zu}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void interval_sqr_1(double xl, double xu, double& zl_out, double& zu_out) noexcept {
+    const double a = abs_bits(xl);
+    const double b = abs_bits(xu);
+    const bool c = b > a;
+    const double g = c ? b : a;
+    const bool p = xl > 0.0;
+    const bool n = 0.0 > xu;
+    const double w = -xu;
+    const double q = n ? w : 0.0;
+    const double s = p ? xl : q;
+    // (d) = mul_down_1(s, s)
+    // (d_p, d_e) = two_prod(s, s)
+    const double d_p = fma_rn(s, s, 0.0);
+    const double d_e = fma_rn(s, s, -d_p);
+    const double d_ap = abs_bits(d_p);
+    const bool d_bd = 0x1p-969 > d_ap;
+    const bool d_ez = d_e == 0.0;
+    const bool d_un = d_bd & d_ez;
+    const bool d_n = 0.0 > d_e;
+    const bool d_sd = d_n | d_un;
+    const double d_pp = next_down_bits(d_p);
+    const double d_d = d_sd ? d_pp : d_p;
+    const bool d_za = s == 0.0;
+    const bool d_zb = s == 0.0;
+    const bool d_zz = d_za | d_zb;
+    const double d = d_zz ? d_p : d_d;
+    // (h) = mul_up_1(g, g)
+    // (h_p, h_e) = two_prod(g, g)
+    const double h_p = fma_rn(g, g, 0.0);
+    const double h_e = fma_rn(g, g, -h_p);
+    const double h_ap = abs_bits(h_p);
+    const bool h_bd = 0x1p-969 > h_ap;
+    const bool h_ez = h_e == 0.0;
+    const bool h_un = h_bd & h_ez;
+    const bool h_n = h_e > 0.0;
+    const bool h_su = h_n | h_un;
+    const double h_sp = next_up_bits(h_p);
+    const double h_v = h_su ? h_sp : h_p;
+    const bool h_za = g == 0.0;
+    const bool h_zb = g == 0.0;
+    const bool h_zz = h_za | h_zb;
+    const double h = h_zz ? h_p : h_v;
+    const bool ne = std::numeric_limits<double>::infinity() > xl;
+    if (ne) [[likely]] {
+        zl_out = d;
+        zu_out = h;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::interval_sqr_1(d, h, ne);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl = ne ? d : std::numeric_limits<double>::infinity();
+        const double zu = ne ? h : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void interval_sqr_1(float xl, float xu, float& zl_out, float& zu_out) noexcept {
+    const float a = abs_bits(xl);
+    const float b = abs_bits(xu);
+    const bool c = b > a;
+    const float g = c ? b : a;
+    const bool p = xl > 0.0f;
+    const bool n = 0.0f > xu;
+    const float w = -xu;
+    const float q = n ? w : 0.0f;
+    const float s = p ? xl : q;
+    // (d) = mul_down_1(s, s)
+    // (d_p, d_e) = two_prod(s, s)
+    const float d_p = fma_rn(s, s, 0.0f);
+    const float d_e = fma_rn(s, s, -d_p);
+    const float d_ap = abs_bits(d_p);
+    const bool d_bd = 0x1p-102f > d_ap;
+    const bool d_ez = d_e == 0.0f;
+    const bool d_un = d_bd & d_ez;
+    const bool d_n = 0.0f > d_e;
+    const bool d_sd = d_n | d_un;
+    const float d_pp = next_down_bits(d_p);
+    const float d_d = d_sd ? d_pp : d_p;
+    const bool d_za = s == 0.0f;
+    const bool d_zb = s == 0.0f;
+    const bool d_zz = d_za | d_zb;
+    const float d = d_zz ? d_p : d_d;
+    // (h) = mul_up_1(g, g)
+    // (h_p, h_e) = two_prod(g, g)
+    const float h_p = fma_rn(g, g, 0.0f);
+    const float h_e = fma_rn(g, g, -h_p);
+    const float h_ap = abs_bits(h_p);
+    const bool h_bd = 0x1p-102f > h_ap;
+    const bool h_ez = h_e == 0.0f;
+    const bool h_un = h_bd & h_ez;
+    const bool h_n = h_e > 0.0f;
+    const bool h_su = h_n | h_un;
+    const float h_sp = next_up_bits(h_p);
+    const float h_v = h_su ? h_sp : h_p;
+    const bool h_za = g == 0.0f;
+    const bool h_zb = g == 0.0f;
+    const bool h_zz = h_za | h_zb;
+    const float h = h_zz ? h_p : h_v;
+    const bool ne = std::numeric_limits<float>::infinity() > xl;
+    if (ne) [[likely]] {
+        zl_out = d;
+        zu_out = h;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::interval_sqr_1(d, h, ne);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl = ne ? d : std::numeric_limits<float>::infinity();
+        const float zu = ne ? h : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
 }
 
 // interval_sub_1(xl, xu, yl, yu) -> zl, zu
@@ -5142,6 +6641,229 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_subset_1(float xl, float xu, float
     m_out = m;
 }
 
+// trunc_1(a) -> t
+// the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 toward zero where it rounded away from zero (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 1> trunc_1(double g, bool sm, double v) noexcept {
+    const double t = sm ? v : g;
+    return {{t}};
+}
+KAIRN_GEN_COLD constexpr result<float, 1> trunc_1(float g, bool sm, float v) noexcept {
+    const float t = sm ? v : g;
+    return {{t}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void trunc_1(double a, double& t_out) noexcept {
+    const double g = __builtin_is_constant_evaluated() ? a : a + 0.0;
+    const double m = abs_bits(g);
+    const bool sm = 0x1p+52 > m;
+    const bool n = 0.0 > g;
+    const double nk = -0x1p+52;
+    const double kp = n ? nk : 0x1p+52;
+    const double s = g + kp;
+    const double r = s - kp;
+    const double ar = abs_bits(r);
+    const bool o = ar > m;
+    const double mo = -0x1p+0;
+    const double sg = n ? mo : 0x1p+0;
+    const double d = o ? sg : 0.0;
+    const double v = r - d;
+    if (sm) [[likely]] {
+        t_out = v;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 1> fixed_ = fixup::trunc_1(g, sm, v);
+        t_out = fixed_.limb[0];
+#else
+        const double t = sm ? v : g;
+        t_out = t;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void trunc_1(float a, float& t_out) noexcept {
+    const float g = __builtin_is_constant_evaluated() ? a : a + 0.0f;
+    const float m = abs_bits(g);
+    const bool sm = 0x1p+23f > m;
+    const bool n = 0.0f > g;
+    const float nk = -0x1p+23f;
+    const float kp = n ? nk : 0x1p+23f;
+    const float s = g + kp;
+    const float r = s - kp;
+    const float ar = abs_bits(r);
+    const bool o = ar > m;
+    const float mo = -0x1p+0f;
+    const float sg = n ? mo : 0x1p+0f;
+    const float d = o ? sg : 0.0f;
+    const float v = r - d;
+    if (sm) [[likely]] {
+        t_out = v;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 1> fixed_ = fixup::trunc_1(g, sm, v);
+        t_out = fixed_.limb[0];
+#else
+        const float t = sm ? v : g;
+        t_out = t;
+#endif
+    }
+}
+
+// interval_trunc_1(xl, xu) -> zl, zu
+// trunc_1 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_trunc_1(double xl, double xu, double& zl_out, double& zu_out) noexcept {
+    // (zl) = trunc_1(xl)
+    const double zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0;
+    const double zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+52 > zl_m;
+    const bool zl_n = 0.0 > zl_g;
+    const double zl_nk = -0x1p+52;
+    const double zl_kp = zl_n ? zl_nk : 0x1p+52;
+    const double zl_s = zl_g + zl_kp;
+    const double zl_r = zl_s - zl_kp;
+    const double zl_ar = abs_bits(zl_r);
+    const bool zl_o = zl_ar > zl_m;
+    const double zl_mo = -0x1p+0;
+    const double zl_sg = zl_n ? zl_mo : 0x1p+0;
+    const double zl_d = zl_o ? zl_sg : 0.0;
+    const double zl_v = zl_r - zl_d;
+    const double zl = zl_sm ? zl_v : zl_g;
+    // (zu) = trunc_1(xu)
+    const double zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0;
+    const double zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+52 > zu_m;
+    const bool zu_n = 0.0 > zu_g;
+    const double zu_nk = -0x1p+52;
+    const double zu_kp = zu_n ? zu_nk : 0x1p+52;
+    const double zu_s = zu_g + zu_kp;
+    const double zu_r = zu_s - zu_kp;
+    const double zu_ar = abs_bits(zu_r);
+    const bool zu_o = zu_ar > zu_m;
+    const double zu_mo = -0x1p+0;
+    const double zu_sg = zu_n ? zu_mo : 0x1p+0;
+    const double zu_d = zu_o ? zu_sg : 0.0;
+    const double zu_v = zu_r - zu_d;
+    const double zu = zu_sm ? zu_v : zu_g;
+    zl_out = zl;
+    zu_out = zu;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_trunc_1(float xl, float xu, float& zl_out, float& zu_out) noexcept {
+    // (zl) = trunc_1(xl)
+    const float zl_g = __builtin_is_constant_evaluated() ? xl : xl + 0.0f;
+    const float zl_m = abs_bits(zl_g);
+    const bool zl_sm = 0x1p+23f > zl_m;
+    const bool zl_n = 0.0f > zl_g;
+    const float zl_nk = -0x1p+23f;
+    const float zl_kp = zl_n ? zl_nk : 0x1p+23f;
+    const float zl_s = zl_g + zl_kp;
+    const float zl_r = zl_s - zl_kp;
+    const float zl_ar = abs_bits(zl_r);
+    const bool zl_o = zl_ar > zl_m;
+    const float zl_mo = -0x1p+0f;
+    const float zl_sg = zl_n ? zl_mo : 0x1p+0f;
+    const float zl_d = zl_o ? zl_sg : 0.0f;
+    const float zl_v = zl_r - zl_d;
+    const float zl = zl_sm ? zl_v : zl_g;
+    // (zu) = trunc_1(xu)
+    const float zu_g = __builtin_is_constant_evaluated() ? xu : xu + 0.0f;
+    const float zu_m = abs_bits(zu_g);
+    const bool zu_sm = 0x1p+23f > zu_m;
+    const bool zu_n = 0.0f > zu_g;
+    const float zu_nk = -0x1p+23f;
+    const float zu_kp = zu_n ? zu_nk : 0x1p+23f;
+    const float zu_s = zu_g + zu_kp;
+    const float zu_r = zu_s - zu_kp;
+    const float zu_ar = abs_bits(zu_r);
+    const bool zu_o = zu_ar > zu_m;
+    const float zu_mo = -0x1p+0f;
+    const float zu_sg = zu_n ? zu_mo : 0x1p+0f;
+    const float zu_d = zu_o ? zu_sg : 0.0f;
+    const float zu_v = zu_r - zu_d;
+    const float zu = zu_sm ? zu_v : zu_g;
+    zl_out = zl;
+    zu_out = zu;
+}
+
+// interval_width_1(xl, xu) -> w
+// the directed difference of the bounds (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 1> interval_width_1(double xl, double xu, double d, bool ne) noexcept {
+    const double e = xl + xu;
+    const double w = ne ? d : e;
+    return {{w}};
+}
+KAIRN_GEN_COLD constexpr result<float, 1> interval_width_1(float xl, float xu, float d, bool ne) noexcept {
+    const float e = xl + xu;
+    const float w = ne ? d : e;
+    return {{w}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_width_1(double xl, double xu, double& w_out) noexcept {
+    // (d) = sub_up_1(xu, xl)
+    const double d_nb = -xl;
+    // (d) = add_up_1(xu, d_nb)
+    // (d_s, d_e) = two_sum_ord(xu, d_nb)
+    const double d_s_aa = abs_bits(xu);
+    const double d_s_ab = abs_bits(d_nb);
+    const bool d_s_m = d_s_ab > d_s_aa;
+    const double d_s_h = d_s_m ? d_nb : xu;
+    const double d_s_l = d_s_m ? xu : d_nb;
+    // (d_s, d_e) = fast_two_sum(d_s_h, d_s_l)
+    const double d_s = d_s_h + d_s_l;
+    const double d_s_z = d_s - d_s_h;
+    const double d_e = d_s_l - d_s_z;
+    const bool d_n = d_e > 0.0;
+    const double d_q = next_up_bits(d_s);
+    const double d = d_n ? d_q : d_s;
+    const bool ne = std::numeric_limits<double>::infinity() > xl;
+    if (ne) [[likely]] {
+        w_out = d;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 1> fixed_ = fixup::interval_width_1(xl, xu, d, ne);
+        w_out = fixed_.limb[0];
+#else
+        const double e = xl + xu;
+        const double w = ne ? d : e;
+        w_out = w;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_width_1(float xl, float xu, float& w_out) noexcept {
+    // (d) = sub_up_1(xu, xl)
+    const float d_nb = -xl;
+    // (d) = add_up_1(xu, d_nb)
+    // (d_s, d_e) = two_sum_ord(xu, d_nb)
+    const float d_s_aa = abs_bits(xu);
+    const float d_s_ab = abs_bits(d_nb);
+    const bool d_s_m = d_s_ab > d_s_aa;
+    const float d_s_h = d_s_m ? d_nb : xu;
+    const float d_s_l = d_s_m ? xu : d_nb;
+    // (d_s, d_e) = fast_two_sum(d_s_h, d_s_l)
+    const float d_s = d_s_h + d_s_l;
+    const float d_s_z = d_s - d_s_h;
+    const float d_e = d_s_l - d_s_z;
+    const bool d_n = d_e > 0.0f;
+    const float d_q = next_up_bits(d_s);
+    const float d = d_n ? d_q : d_s;
+    const bool ne = std::numeric_limits<float>::infinity() > xl;
+    if (ne) [[likely]] {
+        w_out = d;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 1> fixed_ = fixup::interval_width_1(xl, xu, d, ne);
+        w_out = fixed_.limb[0];
+#else
+        const float e = xl + xu;
+        const float w = ne ? d : e;
+        w_out = w;
+#endif
+    }
+}
+
 // interval_zero_1(xl, xu) -> mask m
 // the bounds compared with 0 (Milestone 2 listing). Status: proved (IEEE model only); constexpr.
 KAIRN_GEN_FORCEINLINE constexpr void interval_zero_1(double xl, double xu, bool& m_out) noexcept {
@@ -5174,43 +6896,46 @@ KAIRN_GEN_FORCEINLINE constexpr void make_2(float a, float& x0_out, float& x1_ou
     x1_out = x1;
 }
 
-// mul_down_1(a, b) -> r
-// two_prod and the sign of its error term (Milestone 2 listing). Status: proved (real model), proved (IEEE model); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
-KAIRN_GEN_FORCEINLINE void mul_down_1(double a, double b, double& r_out) noexcept {
-    // (p, e) = two_prod(a, b)
-    const double p = fma_rn(a, b, 0.0);
-    const double e = fma_rn(a, b, -p);
-    const double ap = abs_bits(p);
-    const bool bd = 0x1p-969 > ap;
-    const bool ez = e == 0.0;
-    const bool un = bd & ez;
-    const bool n = 0.0 > e;
-    const bool sd = n | un;
-    const double pp = next_down_bits(p);
-    const double d = sd ? pp : p;
-    const bool za = a == 0.0;
-    const bool zb = b == 0.0;
-    const bool zz = za | zb;
-    const double r = zz ? p : d;
-    r_out = r;
+// max_1_1(a, b) -> t
+// a comparison and a selection (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void max_1_1(double a, double b, double& t_out) noexcept {
+    const bool l = b > a;
+    const bool v = b == b;
+    const bool n = !v;
+    const bool c = l | n;
+    const double w = c ? b : a;
+    const double t = __builtin_is_constant_evaluated() ? w : w + 0.0;
+    t_out = t;
 }
-KAIRN_GEN_FORCEINLINE void mul_down_1(float a, float b, float& r_out) noexcept {
-    // (p, e) = two_prod(a, b)
-    const float p = fma_rn(a, b, 0.0f);
-    const float e = fma_rn(a, b, -p);
-    const float ap = abs_bits(p);
-    const bool bd = 0x1p-102f > ap;
-    const bool ez = e == 0.0f;
-    const bool un = bd & ez;
-    const bool n = 0.0f > e;
-    const bool sd = n | un;
-    const float pp = next_down_bits(p);
-    const float d = sd ? pp : p;
-    const bool za = a == 0.0f;
-    const bool zb = b == 0.0f;
-    const bool zz = za | zb;
-    const float r = zz ? p : d;
-    r_out = r;
+KAIRN_GEN_FORCEINLINE constexpr void max_1_1(float a, float b, float& t_out) noexcept {
+    const bool l = b > a;
+    const bool v = b == b;
+    const bool n = !v;
+    const bool c = l | n;
+    const float w = c ? b : a;
+    const float t = __builtin_is_constant_evaluated() ? w : w + 0.0f;
+    t_out = t;
+}
+
+// min_1_1(a, b) -> t
+// a comparison and a selection (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void min_1_1(double a, double b, double& t_out) noexcept {
+    const bool l = a > b;
+    const bool v = b == b;
+    const bool n = !v;
+    const bool c = l | n;
+    const double w = c ? b : a;
+    const double t = __builtin_is_constant_evaluated() ? w : w + 0.0;
+    t_out = t;
+}
+KAIRN_GEN_FORCEINLINE constexpr void min_1_1(float a, float b, float& t_out) noexcept {
+    const bool l = a > b;
+    const bool v = b == b;
+    const bool n = !v;
+    const bool c = l | n;
+    const float w = c ? b : a;
+    const float t = __builtin_is_constant_evaluated() ? w : w + 0.0f;
+    t_out = t;
 }
 
 // mul_down_entry(a, b) -> r
@@ -5267,45 +6992,6 @@ KAIRN_GEN_FORCEINLINE constexpr void mul_pow2_step_1(double x, double c, double&
 KAIRN_GEN_FORCEINLINE constexpr void mul_pow2_step_1(float x, float c, float& z_out) noexcept {
     const float z = __builtin_is_constant_evaluated() ? x * c : fma_rn(x, c, 0.0f);
     z_out = z;
-}
-
-// mul_up_1(a, b) -> r
-// two_prod and the sign of its error term (Milestone 2 listing). Status: proved (real model), proved (IEEE model); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
-KAIRN_GEN_FORCEINLINE void mul_up_1(double a, double b, double& r_out) noexcept {
-    // (p, e) = two_prod(a, b)
-    const double p = fma_rn(a, b, 0.0);
-    const double e = fma_rn(a, b, -p);
-    const double ap = abs_bits(p);
-    const bool bd = 0x1p-969 > ap;
-    const bool ez = e == 0.0;
-    const bool un = bd & ez;
-    const bool n = e > 0.0;
-    const bool su = n | un;
-    const double sp = next_up_bits(p);
-    const double v = su ? sp : p;
-    const bool za = a == 0.0;
-    const bool zb = b == 0.0;
-    const bool zz = za | zb;
-    const double r = zz ? p : v;
-    r_out = r;
-}
-KAIRN_GEN_FORCEINLINE void mul_up_1(float a, float b, float& r_out) noexcept {
-    // (p, e) = two_prod(a, b)
-    const float p = fma_rn(a, b, 0.0f);
-    const float e = fma_rn(a, b, -p);
-    const float ap = abs_bits(p);
-    const bool bd = 0x1p-102f > ap;
-    const bool ez = e == 0.0f;
-    const bool un = bd & ez;
-    const bool n = e > 0.0f;
-    const bool su = n | un;
-    const float sp = next_up_bits(p);
-    const float v = su ? sp : p;
-    const bool za = a == 0.0f;
-    const bool zb = b == 0.0f;
-    const bool zz = za | zb;
-    const float r = zz ? p : v;
-    r_out = r;
 }
 
 // mul_up_entry(a, b) -> r
@@ -5642,6 +7328,21 @@ KAIRN_GEN_FORCEINLINE constexpr void sub_up_entry(float a, float b, float& r_out
     const float r_q = next_up_bits(r_s);
     const float r = r_n ? r_q : r_s;
     r_out = r;
+}
+
+// sum_abs_entry_step_1(s, x) -> t
+// add_1_1 on the magnitude of a guarded element (rule R3). Status: proved; constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void sum_abs_entry_step_1(double s, double x, double& t_out) noexcept {
+    const double g = __builtin_is_constant_evaluated() ? x : x + 0.0;
+    const double a = abs_bits(g);
+    const double t = s + a;
+    t_out = t;
+}
+KAIRN_GEN_FORCEINLINE constexpr void sum_abs_entry_step_1(float s, float x, float& t_out) noexcept {
+    const float g = __builtin_is_constant_evaluated() ? x : x + 0.0f;
+    const float a = abs_bits(g);
+    const float t = s + a;
+    t_out = t;
 }
 
 // sum_entry_step_1(s, x) -> t
@@ -13649,6 +15350,127 @@ KAIRN_GEN_FORCEINLINE void bv_scale_step_2(float x0, float x1, float a, float& z
     z1_out = z1;
 }
 
+// ceil_2(x = (x0, x1)) -> z = (z0, z1)
+// ceil_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and ceil(x1) where x0 is an integer (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> ceil_2(double x0, double x1, double s, double e, bool f) noexcept {
+    const double z0 = f ? s : x0;
+    const double z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> ceil_2(float x0, float x1, float s, float e, bool f) noexcept {
+    const float z0 = f ? s : x0;
+    const float z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void ceil_2(double x0, double x1, double& z0_out, double& z1_out) noexcept {
+    // (r0) = ceil_1(x0)
+    const double r0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0;
+    const double r0_m = abs_bits(r0_g);
+    const bool r0_sm = 0x1p+52 > r0_m;
+    const bool r0_n = 0.0 > r0_g;
+    const double r0_nk = -0x1p+52;
+    const double r0_kp = r0_n ? r0_nk : 0x1p+52;
+    const double r0_s = r0_g + r0_kp;
+    const double r0_r = r0_s - r0_kp;
+    const bool r0_o = r0_g > r0_r;
+    const double r0_d = r0_o ? 0x1p+0 : 0.0;
+    const double r0_v = r0_r + r0_d;
+    const double r0 = r0_sm ? r0_v : r0_g;
+    const bool i = r0 == x0;
+    // (r1) = ceil_1(x1)
+    const double r1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0;
+    const double r1_m = abs_bits(r1_g);
+    const bool r1_sm = 0x1p+52 > r1_m;
+    const bool r1_n = 0.0 > r1_g;
+    const double r1_nk = -0x1p+52;
+    const double r1_kp = r1_n ? r1_nk : 0x1p+52;
+    const double r1_s = r1_g + r1_kp;
+    const double r1_r = r1_s - r1_kp;
+    const bool r1_o = r1_g > r1_r;
+    const double r1_d = r1_o ? 0x1p+0 : 0.0;
+    const double r1_v = r1_r + r1_d;
+    const double r1 = r1_sm ? r1_v : r1_g;
+    const double a = i ? x0 : r0;
+    const double b = i ? r1 : 0.0;
+    // (s, e) = fast_two_sum(a, b)
+    const double s = a + b;
+    const double s_z = s - a;
+    const double e = b - s_z;
+    const double ax = abs_bits(x0);
+    const bool f = std::numeric_limits<double>::infinity() > ax;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::ceil_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const double z0 = f ? s : x0;
+        const double z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void ceil_2(float x0, float x1, float& z0_out, float& z1_out) noexcept {
+    // (r0) = ceil_1(x0)
+    const float r0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0f;
+    const float r0_m = abs_bits(r0_g);
+    const bool r0_sm = 0x1p+23f > r0_m;
+    const bool r0_n = 0.0f > r0_g;
+    const float r0_nk = -0x1p+23f;
+    const float r0_kp = r0_n ? r0_nk : 0x1p+23f;
+    const float r0_s = r0_g + r0_kp;
+    const float r0_r = r0_s - r0_kp;
+    const bool r0_o = r0_g > r0_r;
+    const float r0_d = r0_o ? 0x1p+0f : 0.0f;
+    const float r0_v = r0_r + r0_d;
+    const float r0 = r0_sm ? r0_v : r0_g;
+    const bool i = r0 == x0;
+    // (r1) = ceil_1(x1)
+    const float r1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0f;
+    const float r1_m = abs_bits(r1_g);
+    const bool r1_sm = 0x1p+23f > r1_m;
+    const bool r1_n = 0.0f > r1_g;
+    const float r1_nk = -0x1p+23f;
+    const float r1_kp = r1_n ? r1_nk : 0x1p+23f;
+    const float r1_s = r1_g + r1_kp;
+    const float r1_r = r1_s - r1_kp;
+    const bool r1_o = r1_g > r1_r;
+    const float r1_d = r1_o ? 0x1p+0f : 0.0f;
+    const float r1_v = r1_r + r1_d;
+    const float r1 = r1_sm ? r1_v : r1_g;
+    const float a = i ? x0 : r0;
+    const float b = i ? r1 : 0.0f;
+    // (s, e) = fast_two_sum(a, b)
+    const float s = a + b;
+    const float s_z = s - a;
+    const float e = b - s_z;
+    const float ax = abs_bits(x0);
+    const bool f = std::numeric_limits<float>::infinity() > ax;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::ceil_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const float z0 = f ? s : x0;
+        const float z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+
 // dot_entry_step_2(s = (s0, s1), x = (x0, x1), y = (y0, y1)) -> t = (t0, t1)
 // dot_step_2 on the guarded limbs of the elements (rule R3, the factors of a fused operation); bounds from MR22. Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 KAIRN_GEN_FORCEINLINE void dot_entry_step_2(double s0, double s1, double x0, double x1, double y0, double y1, double& t0_out, double& t1_out) noexcept {
@@ -13744,6 +15566,127 @@ KAIRN_GEN_FORCEINLINE void dot_entry_step_2(float s0, float s1, float x0, float 
     t1_out = t1;
 }
 
+// floor_2(x = (x0, x1)) -> z = (z0, z1)
+// floor_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and floor(x1) where x0 is an integer (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> floor_2(double x0, double x1, double s, double e, bool f) noexcept {
+    const double z0 = f ? s : x0;
+    const double z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> floor_2(float x0, float x1, float s, float e, bool f) noexcept {
+    const float z0 = f ? s : x0;
+    const float z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void floor_2(double x0, double x1, double& z0_out, double& z1_out) noexcept {
+    // (r0) = floor_1(x0)
+    const double r0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0;
+    const double r0_m = abs_bits(r0_g);
+    const bool r0_sm = 0x1p+52 > r0_m;
+    const bool r0_n = 0.0 > r0_g;
+    const double r0_nk = -0x1p+52;
+    const double r0_kp = r0_n ? r0_nk : 0x1p+52;
+    const double r0_s = r0_g + r0_kp;
+    const double r0_r = r0_s - r0_kp;
+    const bool r0_o = r0_r > r0_g;
+    const double r0_d = r0_o ? 0x1p+0 : 0.0;
+    const double r0_v = r0_r - r0_d;
+    const double r0 = r0_sm ? r0_v : r0_g;
+    const bool i = r0 == x0;
+    // (r1) = floor_1(x1)
+    const double r1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0;
+    const double r1_m = abs_bits(r1_g);
+    const bool r1_sm = 0x1p+52 > r1_m;
+    const bool r1_n = 0.0 > r1_g;
+    const double r1_nk = -0x1p+52;
+    const double r1_kp = r1_n ? r1_nk : 0x1p+52;
+    const double r1_s = r1_g + r1_kp;
+    const double r1_r = r1_s - r1_kp;
+    const bool r1_o = r1_r > r1_g;
+    const double r1_d = r1_o ? 0x1p+0 : 0.0;
+    const double r1_v = r1_r - r1_d;
+    const double r1 = r1_sm ? r1_v : r1_g;
+    const double a = i ? x0 : r0;
+    const double b = i ? r1 : 0.0;
+    // (s, e) = fast_two_sum(a, b)
+    const double s = a + b;
+    const double s_z = s - a;
+    const double e = b - s_z;
+    const double ax = abs_bits(x0);
+    const bool f = std::numeric_limits<double>::infinity() > ax;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::floor_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const double z0 = f ? s : x0;
+        const double z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void floor_2(float x0, float x1, float& z0_out, float& z1_out) noexcept {
+    // (r0) = floor_1(x0)
+    const float r0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0f;
+    const float r0_m = abs_bits(r0_g);
+    const bool r0_sm = 0x1p+23f > r0_m;
+    const bool r0_n = 0.0f > r0_g;
+    const float r0_nk = -0x1p+23f;
+    const float r0_kp = r0_n ? r0_nk : 0x1p+23f;
+    const float r0_s = r0_g + r0_kp;
+    const float r0_r = r0_s - r0_kp;
+    const bool r0_o = r0_r > r0_g;
+    const float r0_d = r0_o ? 0x1p+0f : 0.0f;
+    const float r0_v = r0_r - r0_d;
+    const float r0 = r0_sm ? r0_v : r0_g;
+    const bool i = r0 == x0;
+    // (r1) = floor_1(x1)
+    const float r1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0f;
+    const float r1_m = abs_bits(r1_g);
+    const bool r1_sm = 0x1p+23f > r1_m;
+    const bool r1_n = 0.0f > r1_g;
+    const float r1_nk = -0x1p+23f;
+    const float r1_kp = r1_n ? r1_nk : 0x1p+23f;
+    const float r1_s = r1_g + r1_kp;
+    const float r1_r = r1_s - r1_kp;
+    const bool r1_o = r1_r > r1_g;
+    const float r1_d = r1_o ? 0x1p+0f : 0.0f;
+    const float r1_v = r1_r - r1_d;
+    const float r1 = r1_sm ? r1_v : r1_g;
+    const float a = i ? x0 : r0;
+    const float b = i ? r1 : 0.0f;
+    // (s, e) = fast_two_sum(a, b)
+    const float s = a + b;
+    const float s_z = s - a;
+    const float e = b - s_z;
+    const float ax = abs_bits(x0);
+    const bool f = std::numeric_limits<float>::infinity() > ax;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::floor_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const float z0 = f ? s : x0;
+        const float z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+
 // fold_finish_2(s = (s0, s1)) -> r = (r0, r1), mask flag
 // the finish of a fold: the state or the canonical NaN (milestone2.md). Status: proved (IEEE model only); constexpr.
 KAIRN_GEN_FORCEINLINE constexpr void fold_finish_2(double s0, double s1, double& r0_out, double& r1_out, bool& flag_out) noexcept {
@@ -13763,6 +15706,141 @@ KAIRN_GEN_FORCEINLINE constexpr void fold_finish_2(float s0, float s1, float& r0
     r0_out = r0;
     r1_out = r1;
     flag_out = flag;
+}
+
+// interval_abs_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// the magnitudes of the bounds compared and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 4> interval_abs_2(double g0, double g1, double s0, double s1, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl0 = ne ? s0 : std::numeric_limits<double>::infinity();
+    const double zl1 = ne ? s1 : 0.0;
+    const double zu0 = ne ? g0 : mi;
+    const double zu1 = ne ? g1 : 0.0;
+    return {{zl0, zl1, zu0, zu1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 4> interval_abs_2(float g0, float g1, float s0, float s1, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl0 = ne ? s0 : std::numeric_limits<float>::infinity();
+    const float zl1 = ne ? s1 : 0.0f;
+    const float zu0 = ne ? g0 : mi;
+    const float zu1 = ne ? g1 : 0.0f;
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_abs_2(double xl0, double xl1, double xu0, double xu1, double& zl0_out, double& zl1_out, double& zu0_out, double& zu1_out) noexcept {
+    // (a0, a1) = abs_2(xl0, xl1)
+    const bool a0_m = 0.0 > xl0;
+    const double a0_n0 = -xl0;
+    const double a0_n1 = -xl1;
+    const double a0 = a0_m ? a0_n0 : xl0;
+    const double a1 = a0_m ? a0_n1 : xl1;
+    // (b0, b1) = abs_2(xu0, xu1)
+    const bool b0_m = 0.0 > xu0;
+    const double b0_n0 = -xu0;
+    const double b0_n1 = -xu1;
+    const double b0 = b0_m ? b0_n0 : xu0;
+    const double b1 = b0_m ? b0_n1 : xu1;
+    // (c) = lt_2_2(a0, a1, b0, b1)
+    const bool c_h = b0 > a0;
+    const bool c_e = a0 == b0;
+    const bool c_l = b1 > a1;
+    const bool c_t = c_e & c_l;
+    const bool c = c_h | c_t;
+    const double g0 = c ? b0 : a0;
+    const double g1 = c ? b1 : a1;
+    const bool p = xl0 > 0.0;
+    const bool n = 0.0 > xu0;
+    // (w0, w1) = neg_2(xu0, xu1)
+    const double w0 = -xu0;
+    const double w1 = -xu1;
+    const double q0 = n ? w0 : 0.0;
+    const double q1 = n ? w1 : 0.0;
+    const double s0 = p ? xl0 : q0;
+    const double s1 = p ? xl1 : q1;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = s0;
+        zl1_out = s1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 4> fixed_ = fixup::interval_abs_2(g0, g1, s0, s1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl0 = ne ? s0 : std::numeric_limits<double>::infinity();
+        const double zl1 = ne ? s1 : 0.0;
+        const double zu0 = ne ? g0 : mi;
+        const double zu1 = ne ? g1 : 0.0;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_abs_2(float xl0, float xl1, float xu0, float xu1, float& zl0_out, float& zl1_out, float& zu0_out, float& zu1_out) noexcept {
+    // (a0, a1) = abs_2(xl0, xl1)
+    const bool a0_m = 0.0f > xl0;
+    const float a0_n0 = -xl0;
+    const float a0_n1 = -xl1;
+    const float a0 = a0_m ? a0_n0 : xl0;
+    const float a1 = a0_m ? a0_n1 : xl1;
+    // (b0, b1) = abs_2(xu0, xu1)
+    const bool b0_m = 0.0f > xu0;
+    const float b0_n0 = -xu0;
+    const float b0_n1 = -xu1;
+    const float b0 = b0_m ? b0_n0 : xu0;
+    const float b1 = b0_m ? b0_n1 : xu1;
+    // (c) = lt_2_2(a0, a1, b0, b1)
+    const bool c_h = b0 > a0;
+    const bool c_e = a0 == b0;
+    const bool c_l = b1 > a1;
+    const bool c_t = c_e & c_l;
+    const bool c = c_h | c_t;
+    const float g0 = c ? b0 : a0;
+    const float g1 = c ? b1 : a1;
+    const bool p = xl0 > 0.0f;
+    const bool n = 0.0f > xu0;
+    // (w0, w1) = neg_2(xu0, xu1)
+    const float w0 = -xu0;
+    const float w1 = -xu1;
+    const float q0 = n ? w0 : 0.0f;
+    const float q1 = n ? w1 : 0.0f;
+    const float s0 = p ? xl0 : q0;
+    const float s1 = p ? xl1 : q1;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = s0;
+        zl1_out = s1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 4> fixed_ = fixup::interval_abs_2(g0, g1, s0, s1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl0 = ne ? s0 : std::numeric_limits<float>::infinity();
+        const float zl1 = ne ? s1 : 0.0f;
+        const float zu0 = ne ? g0 : mi;
+        const float zu1 = ne ? g1 : 0.0f;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
 }
 
 // interval_add_2(xl = (xl0, xl1), xu = (xu0, xu1), yl = (yl0, yl1), yu = (yu0, yu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
@@ -14088,6 +16166,254 @@ KAIRN_GEN_FORCEINLINE void interval_add_2(float xl0, float xl1, float xu0, float
     }
 }
 
+// interval_ceil_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// ceil_2 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 4> interval_ceil_2(double f0, double f1, double g0, double g1, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+    const double zl1 = ne ? f1 : 0.0;
+    const double zu0 = ne ? g0 : mi;
+    const double zu1 = ne ? g1 : 0.0;
+    return {{zl0, zl1, zu0, zu1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 4> interval_ceil_2(float f0, float f1, float g0, float g1, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+    const float zl1 = ne ? f1 : 0.0f;
+    const float zu0 = ne ? g0 : mi;
+    const float zu1 = ne ? g1 : 0.0f;
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_ceil_2(double xl0, double xl1, double xu0, double xu1, double& zl0_out, double& zl1_out, double& zu0_out, double& zu1_out) noexcept {
+    // (f0, f1) = ceil_2(xl0, xl1)
+    // (f0_r0) = ceil_1(xl0)
+    const double f0_r0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0;
+    const double f0_r0_m = abs_bits(f0_r0_g);
+    const bool f0_r0_sm = 0x1p+52 > f0_r0_m;
+    const bool f0_r0_n = 0.0 > f0_r0_g;
+    const double f0_r0_nk = -0x1p+52;
+    const double f0_r0_kp = f0_r0_n ? f0_r0_nk : 0x1p+52;
+    const double f0_r0_s = f0_r0_g + f0_r0_kp;
+    const double f0_r0_r = f0_r0_s - f0_r0_kp;
+    const bool f0_r0_o = f0_r0_g > f0_r0_r;
+    const double f0_r0_d = f0_r0_o ? 0x1p+0 : 0.0;
+    const double f0_r0_v = f0_r0_r + f0_r0_d;
+    const double f0_r0 = f0_r0_sm ? f0_r0_v : f0_r0_g;
+    const bool f0_i = f0_r0 == xl0;
+    // (f0_r1) = ceil_1(xl1)
+    const double f0_r1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0;
+    const double f0_r1_m = abs_bits(f0_r1_g);
+    const bool f0_r1_sm = 0x1p+52 > f0_r1_m;
+    const bool f0_r1_n = 0.0 > f0_r1_g;
+    const double f0_r1_nk = -0x1p+52;
+    const double f0_r1_kp = f0_r1_n ? f0_r1_nk : 0x1p+52;
+    const double f0_r1_s = f0_r1_g + f0_r1_kp;
+    const double f0_r1_r = f0_r1_s - f0_r1_kp;
+    const bool f0_r1_o = f0_r1_g > f0_r1_r;
+    const double f0_r1_d = f0_r1_o ? 0x1p+0 : 0.0;
+    const double f0_r1_v = f0_r1_r + f0_r1_d;
+    const double f0_r1 = f0_r1_sm ? f0_r1_v : f0_r1_g;
+    const double f0_a = f0_i ? xl0 : f0_r0;
+    const double f0_b = f0_i ? f0_r1 : 0.0;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const double f0_s = f0_a + f0_b;
+    const double f0_s_z = f0_s - f0_a;
+    const double f0_e = f0_b - f0_s_z;
+    const double f0_ax = abs_bits(xl0);
+    const bool f0_f = std::numeric_limits<double>::infinity() > f0_ax;
+    const double f0 = f0_f ? f0_s : xl0;
+    const double f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = ceil_2(xu0, xu1)
+    // (g0_r0) = ceil_1(xu0)
+    const double g0_r0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0;
+    const double g0_r0_m = abs_bits(g0_r0_g);
+    const bool g0_r0_sm = 0x1p+52 > g0_r0_m;
+    const bool g0_r0_n = 0.0 > g0_r0_g;
+    const double g0_r0_nk = -0x1p+52;
+    const double g0_r0_kp = g0_r0_n ? g0_r0_nk : 0x1p+52;
+    const double g0_r0_s = g0_r0_g + g0_r0_kp;
+    const double g0_r0_r = g0_r0_s - g0_r0_kp;
+    const bool g0_r0_o = g0_r0_g > g0_r0_r;
+    const double g0_r0_d = g0_r0_o ? 0x1p+0 : 0.0;
+    const double g0_r0_v = g0_r0_r + g0_r0_d;
+    const double g0_r0 = g0_r0_sm ? g0_r0_v : g0_r0_g;
+    const bool g0_i = g0_r0 == xu0;
+    // (g0_r1) = ceil_1(xu1)
+    const double g0_r1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0;
+    const double g0_r1_m = abs_bits(g0_r1_g);
+    const bool g0_r1_sm = 0x1p+52 > g0_r1_m;
+    const bool g0_r1_n = 0.0 > g0_r1_g;
+    const double g0_r1_nk = -0x1p+52;
+    const double g0_r1_kp = g0_r1_n ? g0_r1_nk : 0x1p+52;
+    const double g0_r1_s = g0_r1_g + g0_r1_kp;
+    const double g0_r1_r = g0_r1_s - g0_r1_kp;
+    const bool g0_r1_o = g0_r1_g > g0_r1_r;
+    const double g0_r1_d = g0_r1_o ? 0x1p+0 : 0.0;
+    const double g0_r1_v = g0_r1_r + g0_r1_d;
+    const double g0_r1 = g0_r1_sm ? g0_r1_v : g0_r1_g;
+    const double g0_a = g0_i ? xu0 : g0_r0;
+    const double g0_b = g0_i ? g0_r1 : 0.0;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const double g0_s = g0_a + g0_b;
+    const double g0_s_z = g0_s - g0_a;
+    const double g0_e = g0_b - g0_s_z;
+    const double g0_ax = abs_bits(xu0);
+    const bool g0_f = std::numeric_limits<double>::infinity() > g0_ax;
+    const double g0 = g0_f ? g0_s : xu0;
+    const double g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 4> fixed_ = fixup::interval_ceil_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+        const double zl1 = ne ? f1 : 0.0;
+        const double zu0 = ne ? g0 : mi;
+        const double zu1 = ne ? g1 : 0.0;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_ceil_2(float xl0, float xl1, float xu0, float xu1, float& zl0_out, float& zl1_out, float& zu0_out, float& zu1_out) noexcept {
+    // (f0, f1) = ceil_2(xl0, xl1)
+    // (f0_r0) = ceil_1(xl0)
+    const float f0_r0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0f;
+    const float f0_r0_m = abs_bits(f0_r0_g);
+    const bool f0_r0_sm = 0x1p+23f > f0_r0_m;
+    const bool f0_r0_n = 0.0f > f0_r0_g;
+    const float f0_r0_nk = -0x1p+23f;
+    const float f0_r0_kp = f0_r0_n ? f0_r0_nk : 0x1p+23f;
+    const float f0_r0_s = f0_r0_g + f0_r0_kp;
+    const float f0_r0_r = f0_r0_s - f0_r0_kp;
+    const bool f0_r0_o = f0_r0_g > f0_r0_r;
+    const float f0_r0_d = f0_r0_o ? 0x1p+0f : 0.0f;
+    const float f0_r0_v = f0_r0_r + f0_r0_d;
+    const float f0_r0 = f0_r0_sm ? f0_r0_v : f0_r0_g;
+    const bool f0_i = f0_r0 == xl0;
+    // (f0_r1) = ceil_1(xl1)
+    const float f0_r1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0f;
+    const float f0_r1_m = abs_bits(f0_r1_g);
+    const bool f0_r1_sm = 0x1p+23f > f0_r1_m;
+    const bool f0_r1_n = 0.0f > f0_r1_g;
+    const float f0_r1_nk = -0x1p+23f;
+    const float f0_r1_kp = f0_r1_n ? f0_r1_nk : 0x1p+23f;
+    const float f0_r1_s = f0_r1_g + f0_r1_kp;
+    const float f0_r1_r = f0_r1_s - f0_r1_kp;
+    const bool f0_r1_o = f0_r1_g > f0_r1_r;
+    const float f0_r1_d = f0_r1_o ? 0x1p+0f : 0.0f;
+    const float f0_r1_v = f0_r1_r + f0_r1_d;
+    const float f0_r1 = f0_r1_sm ? f0_r1_v : f0_r1_g;
+    const float f0_a = f0_i ? xl0 : f0_r0;
+    const float f0_b = f0_i ? f0_r1 : 0.0f;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const float f0_s = f0_a + f0_b;
+    const float f0_s_z = f0_s - f0_a;
+    const float f0_e = f0_b - f0_s_z;
+    const float f0_ax = abs_bits(xl0);
+    const bool f0_f = std::numeric_limits<float>::infinity() > f0_ax;
+    const float f0 = f0_f ? f0_s : xl0;
+    const float f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = ceil_2(xu0, xu1)
+    // (g0_r0) = ceil_1(xu0)
+    const float g0_r0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0f;
+    const float g0_r0_m = abs_bits(g0_r0_g);
+    const bool g0_r0_sm = 0x1p+23f > g0_r0_m;
+    const bool g0_r0_n = 0.0f > g0_r0_g;
+    const float g0_r0_nk = -0x1p+23f;
+    const float g0_r0_kp = g0_r0_n ? g0_r0_nk : 0x1p+23f;
+    const float g0_r0_s = g0_r0_g + g0_r0_kp;
+    const float g0_r0_r = g0_r0_s - g0_r0_kp;
+    const bool g0_r0_o = g0_r0_g > g0_r0_r;
+    const float g0_r0_d = g0_r0_o ? 0x1p+0f : 0.0f;
+    const float g0_r0_v = g0_r0_r + g0_r0_d;
+    const float g0_r0 = g0_r0_sm ? g0_r0_v : g0_r0_g;
+    const bool g0_i = g0_r0 == xu0;
+    // (g0_r1) = ceil_1(xu1)
+    const float g0_r1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0f;
+    const float g0_r1_m = abs_bits(g0_r1_g);
+    const bool g0_r1_sm = 0x1p+23f > g0_r1_m;
+    const bool g0_r1_n = 0.0f > g0_r1_g;
+    const float g0_r1_nk = -0x1p+23f;
+    const float g0_r1_kp = g0_r1_n ? g0_r1_nk : 0x1p+23f;
+    const float g0_r1_s = g0_r1_g + g0_r1_kp;
+    const float g0_r1_r = g0_r1_s - g0_r1_kp;
+    const bool g0_r1_o = g0_r1_g > g0_r1_r;
+    const float g0_r1_d = g0_r1_o ? 0x1p+0f : 0.0f;
+    const float g0_r1_v = g0_r1_r + g0_r1_d;
+    const float g0_r1 = g0_r1_sm ? g0_r1_v : g0_r1_g;
+    const float g0_a = g0_i ? xu0 : g0_r0;
+    const float g0_b = g0_i ? g0_r1 : 0.0f;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const float g0_s = g0_a + g0_b;
+    const float g0_s_z = g0_s - g0_a;
+    const float g0_e = g0_b - g0_s_z;
+    const float g0_ax = abs_bits(xu0);
+    const bool g0_f = std::numeric_limits<float>::infinity() > g0_ax;
+    const float g0 = g0_f ? g0_s : xu0;
+    const float g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 4> fixed_ = fixup::interval_ceil_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+        const float zl1 = ne ? f1 : 0.0f;
+        const float zu0 = ne ? g0 : mi;
+        const float zu1 = ne ? g1 : 0.0f;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+
+// interval_common_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> mask m
+// the bounds tested for finiteness (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_common_2(double xl0, [[maybe_unused]] double xl1, double xu0, [[maybe_unused]] double xu1, bool& m_out) noexcept {
+    const double a = abs_bits(xl0);
+    const double b = abs_bits(xu0);
+    const bool fa = std::numeric_limits<double>::infinity() > a;
+    const bool fb = std::numeric_limits<double>::infinity() > b;
+    const bool m = fa & fb;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_common_2(float xl0, [[maybe_unused]] float xl1, float xu0, [[maybe_unused]] float xu1, bool& m_out) noexcept {
+    const float a = abs_bits(xl0);
+    const float b = abs_bits(xu0);
+    const bool fa = std::numeric_limits<float>::infinity() > a;
+    const bool fb = std::numeric_limits<float>::infinity() > b;
+    const bool m = fa & fb;
+    m_out = m;
+}
+
 // interval_contains_2(xl = (xl0, xl1), xu = (xu0, xu1), t = (t0, t1)) -> mask m
 // the bounds compared with the point by le_2_2, and a test that the point is finite (Milestone 2 listing). Status: proved (IEEE model only); constexpr.
 KAIRN_GEN_FORCEINLINE constexpr void interval_contains_2(double xl0, double xl1, double xu0, double xu1, double t0, double t1, bool& m_out) noexcept {
@@ -14230,6 +16556,235 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_equal_2(float xl0, float xl1, floa
     no_out = no;
 }
 
+// interval_floor_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// floor_2 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 4> interval_floor_2(double f0, double f1, double g0, double g1, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+    const double zl1 = ne ? f1 : 0.0;
+    const double zu0 = ne ? g0 : mi;
+    const double zu1 = ne ? g1 : 0.0;
+    return {{zl0, zl1, zu0, zu1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 4> interval_floor_2(float f0, float f1, float g0, float g1, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+    const float zl1 = ne ? f1 : 0.0f;
+    const float zu0 = ne ? g0 : mi;
+    const float zu1 = ne ? g1 : 0.0f;
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_floor_2(double xl0, double xl1, double xu0, double xu1, double& zl0_out, double& zl1_out, double& zu0_out, double& zu1_out) noexcept {
+    // (f0, f1) = floor_2(xl0, xl1)
+    // (f0_r0) = floor_1(xl0)
+    const double f0_r0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0;
+    const double f0_r0_m = abs_bits(f0_r0_g);
+    const bool f0_r0_sm = 0x1p+52 > f0_r0_m;
+    const bool f0_r0_n = 0.0 > f0_r0_g;
+    const double f0_r0_nk = -0x1p+52;
+    const double f0_r0_kp = f0_r0_n ? f0_r0_nk : 0x1p+52;
+    const double f0_r0_s = f0_r0_g + f0_r0_kp;
+    const double f0_r0_r = f0_r0_s - f0_r0_kp;
+    const bool f0_r0_o = f0_r0_r > f0_r0_g;
+    const double f0_r0_d = f0_r0_o ? 0x1p+0 : 0.0;
+    const double f0_r0_v = f0_r0_r - f0_r0_d;
+    const double f0_r0 = f0_r0_sm ? f0_r0_v : f0_r0_g;
+    const bool f0_i = f0_r0 == xl0;
+    // (f0_r1) = floor_1(xl1)
+    const double f0_r1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0;
+    const double f0_r1_m = abs_bits(f0_r1_g);
+    const bool f0_r1_sm = 0x1p+52 > f0_r1_m;
+    const bool f0_r1_n = 0.0 > f0_r1_g;
+    const double f0_r1_nk = -0x1p+52;
+    const double f0_r1_kp = f0_r1_n ? f0_r1_nk : 0x1p+52;
+    const double f0_r1_s = f0_r1_g + f0_r1_kp;
+    const double f0_r1_r = f0_r1_s - f0_r1_kp;
+    const bool f0_r1_o = f0_r1_r > f0_r1_g;
+    const double f0_r1_d = f0_r1_o ? 0x1p+0 : 0.0;
+    const double f0_r1_v = f0_r1_r - f0_r1_d;
+    const double f0_r1 = f0_r1_sm ? f0_r1_v : f0_r1_g;
+    const double f0_a = f0_i ? xl0 : f0_r0;
+    const double f0_b = f0_i ? f0_r1 : 0.0;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const double f0_s = f0_a + f0_b;
+    const double f0_s_z = f0_s - f0_a;
+    const double f0_e = f0_b - f0_s_z;
+    const double f0_ax = abs_bits(xl0);
+    const bool f0_f = std::numeric_limits<double>::infinity() > f0_ax;
+    const double f0 = f0_f ? f0_s : xl0;
+    const double f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = floor_2(xu0, xu1)
+    // (g0_r0) = floor_1(xu0)
+    const double g0_r0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0;
+    const double g0_r0_m = abs_bits(g0_r0_g);
+    const bool g0_r0_sm = 0x1p+52 > g0_r0_m;
+    const bool g0_r0_n = 0.0 > g0_r0_g;
+    const double g0_r0_nk = -0x1p+52;
+    const double g0_r0_kp = g0_r0_n ? g0_r0_nk : 0x1p+52;
+    const double g0_r0_s = g0_r0_g + g0_r0_kp;
+    const double g0_r0_r = g0_r0_s - g0_r0_kp;
+    const bool g0_r0_o = g0_r0_r > g0_r0_g;
+    const double g0_r0_d = g0_r0_o ? 0x1p+0 : 0.0;
+    const double g0_r0_v = g0_r0_r - g0_r0_d;
+    const double g0_r0 = g0_r0_sm ? g0_r0_v : g0_r0_g;
+    const bool g0_i = g0_r0 == xu0;
+    // (g0_r1) = floor_1(xu1)
+    const double g0_r1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0;
+    const double g0_r1_m = abs_bits(g0_r1_g);
+    const bool g0_r1_sm = 0x1p+52 > g0_r1_m;
+    const bool g0_r1_n = 0.0 > g0_r1_g;
+    const double g0_r1_nk = -0x1p+52;
+    const double g0_r1_kp = g0_r1_n ? g0_r1_nk : 0x1p+52;
+    const double g0_r1_s = g0_r1_g + g0_r1_kp;
+    const double g0_r1_r = g0_r1_s - g0_r1_kp;
+    const bool g0_r1_o = g0_r1_r > g0_r1_g;
+    const double g0_r1_d = g0_r1_o ? 0x1p+0 : 0.0;
+    const double g0_r1_v = g0_r1_r - g0_r1_d;
+    const double g0_r1 = g0_r1_sm ? g0_r1_v : g0_r1_g;
+    const double g0_a = g0_i ? xu0 : g0_r0;
+    const double g0_b = g0_i ? g0_r1 : 0.0;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const double g0_s = g0_a + g0_b;
+    const double g0_s_z = g0_s - g0_a;
+    const double g0_e = g0_b - g0_s_z;
+    const double g0_ax = abs_bits(xu0);
+    const bool g0_f = std::numeric_limits<double>::infinity() > g0_ax;
+    const double g0 = g0_f ? g0_s : xu0;
+    const double g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 4> fixed_ = fixup::interval_floor_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+        const double zl1 = ne ? f1 : 0.0;
+        const double zu0 = ne ? g0 : mi;
+        const double zu1 = ne ? g1 : 0.0;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_floor_2(float xl0, float xl1, float xu0, float xu1, float& zl0_out, float& zl1_out, float& zu0_out, float& zu1_out) noexcept {
+    // (f0, f1) = floor_2(xl0, xl1)
+    // (f0_r0) = floor_1(xl0)
+    const float f0_r0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0f;
+    const float f0_r0_m = abs_bits(f0_r0_g);
+    const bool f0_r0_sm = 0x1p+23f > f0_r0_m;
+    const bool f0_r0_n = 0.0f > f0_r0_g;
+    const float f0_r0_nk = -0x1p+23f;
+    const float f0_r0_kp = f0_r0_n ? f0_r0_nk : 0x1p+23f;
+    const float f0_r0_s = f0_r0_g + f0_r0_kp;
+    const float f0_r0_r = f0_r0_s - f0_r0_kp;
+    const bool f0_r0_o = f0_r0_r > f0_r0_g;
+    const float f0_r0_d = f0_r0_o ? 0x1p+0f : 0.0f;
+    const float f0_r0_v = f0_r0_r - f0_r0_d;
+    const float f0_r0 = f0_r0_sm ? f0_r0_v : f0_r0_g;
+    const bool f0_i = f0_r0 == xl0;
+    // (f0_r1) = floor_1(xl1)
+    const float f0_r1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0f;
+    const float f0_r1_m = abs_bits(f0_r1_g);
+    const bool f0_r1_sm = 0x1p+23f > f0_r1_m;
+    const bool f0_r1_n = 0.0f > f0_r1_g;
+    const float f0_r1_nk = -0x1p+23f;
+    const float f0_r1_kp = f0_r1_n ? f0_r1_nk : 0x1p+23f;
+    const float f0_r1_s = f0_r1_g + f0_r1_kp;
+    const float f0_r1_r = f0_r1_s - f0_r1_kp;
+    const bool f0_r1_o = f0_r1_r > f0_r1_g;
+    const float f0_r1_d = f0_r1_o ? 0x1p+0f : 0.0f;
+    const float f0_r1_v = f0_r1_r - f0_r1_d;
+    const float f0_r1 = f0_r1_sm ? f0_r1_v : f0_r1_g;
+    const float f0_a = f0_i ? xl0 : f0_r0;
+    const float f0_b = f0_i ? f0_r1 : 0.0f;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const float f0_s = f0_a + f0_b;
+    const float f0_s_z = f0_s - f0_a;
+    const float f0_e = f0_b - f0_s_z;
+    const float f0_ax = abs_bits(xl0);
+    const bool f0_f = std::numeric_limits<float>::infinity() > f0_ax;
+    const float f0 = f0_f ? f0_s : xl0;
+    const float f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = floor_2(xu0, xu1)
+    // (g0_r0) = floor_1(xu0)
+    const float g0_r0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0f;
+    const float g0_r0_m = abs_bits(g0_r0_g);
+    const bool g0_r0_sm = 0x1p+23f > g0_r0_m;
+    const bool g0_r0_n = 0.0f > g0_r0_g;
+    const float g0_r0_nk = -0x1p+23f;
+    const float g0_r0_kp = g0_r0_n ? g0_r0_nk : 0x1p+23f;
+    const float g0_r0_s = g0_r0_g + g0_r0_kp;
+    const float g0_r0_r = g0_r0_s - g0_r0_kp;
+    const bool g0_r0_o = g0_r0_r > g0_r0_g;
+    const float g0_r0_d = g0_r0_o ? 0x1p+0f : 0.0f;
+    const float g0_r0_v = g0_r0_r - g0_r0_d;
+    const float g0_r0 = g0_r0_sm ? g0_r0_v : g0_r0_g;
+    const bool g0_i = g0_r0 == xu0;
+    // (g0_r1) = floor_1(xu1)
+    const float g0_r1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0f;
+    const float g0_r1_m = abs_bits(g0_r1_g);
+    const bool g0_r1_sm = 0x1p+23f > g0_r1_m;
+    const bool g0_r1_n = 0.0f > g0_r1_g;
+    const float g0_r1_nk = -0x1p+23f;
+    const float g0_r1_kp = g0_r1_n ? g0_r1_nk : 0x1p+23f;
+    const float g0_r1_s = g0_r1_g + g0_r1_kp;
+    const float g0_r1_r = g0_r1_s - g0_r1_kp;
+    const bool g0_r1_o = g0_r1_r > g0_r1_g;
+    const float g0_r1_d = g0_r1_o ? 0x1p+0f : 0.0f;
+    const float g0_r1_v = g0_r1_r - g0_r1_d;
+    const float g0_r1 = g0_r1_sm ? g0_r1_v : g0_r1_g;
+    const float g0_a = g0_i ? xu0 : g0_r0;
+    const float g0_b = g0_i ? g0_r1 : 0.0f;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const float g0_s = g0_a + g0_b;
+    const float g0_s_z = g0_s - g0_a;
+    const float g0_e = g0_b - g0_s_z;
+    const float g0_ax = abs_bits(xu0);
+    const bool g0_f = std::numeric_limits<float>::infinity() > g0_ax;
+    const float g0 = g0_f ? g0_s : xu0;
+    const float g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 4> fixed_ = fixup::interval_floor_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+        const float zl1 = ne ? f1 : 0.0f;
+        const float zu0 = ne ? g0 : mi;
+        const float zu1 = ne ? g1 : 0.0f;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+
 // interval_less_2(xl = (xl0, xl1), xu = (xu0, xu1), yl = (yl0, yl1), yu = (yu0, yu1)) -> mask yes, mask no
 // the bounds compared, and a test of emptiness (Milestone 2 listing). Status: proved (IEEE model only); constexpr.
 KAIRN_GEN_FORCEINLINE constexpr void interval_less_2(double xl0, double xl1, double xu0, double xu1, double yl0, double yl1, double yu0, double yu1, bool& yes_out, bool& no_out) noexcept {
@@ -14318,6 +16873,107 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_less_equal_2(float xl0, float xl1,
     const bool no = c & ne;
     yes_out = yes;
     no_out = no;
+}
+
+// interval_magnitude_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> m = (m0, m1)
+// the magnitudes of the bounds compared and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> interval_magnitude_2(double xl0, double xu0, double a0, double a1, double b0, double b1, bool c, bool ne) noexcept {
+    const double g0 = c ? b0 : a0;
+    const double g1 = c ? b1 : a1;
+    const double e = xl0 + xu0;
+    const double m0 = ne ? g0 : e;
+    const double m1 = ne ? g1 : 0.0;
+    return {{m0, m1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> interval_magnitude_2(float xl0, float xu0, float a0, float a1, float b0, float b1, bool c, bool ne) noexcept {
+    const float g0 = c ? b0 : a0;
+    const float g1 = c ? b1 : a1;
+    const float e = xl0 + xu0;
+    const float m0 = ne ? g0 : e;
+    const float m1 = ne ? g1 : 0.0f;
+    return {{m0, m1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_magnitude_2(double xl0, double xl1, double xu0, double xu1, double& m0_out, double& m1_out) noexcept {
+    // (a0, a1) = abs_2(xl0, xl1)
+    const bool a0_m = 0.0 > xl0;
+    const double a0_n0 = -xl0;
+    const double a0_n1 = -xl1;
+    const double a0 = a0_m ? a0_n0 : xl0;
+    const double a1 = a0_m ? a0_n1 : xl1;
+    // (b0, b1) = abs_2(xu0, xu1)
+    const bool b0_m = 0.0 > xu0;
+    const double b0_n0 = -xu0;
+    const double b0_n1 = -xu1;
+    const double b0 = b0_m ? b0_n0 : xu0;
+    const double b1 = b0_m ? b0_n1 : xu1;
+    // (c) = lt_2_2(a0, a1, b0, b1)
+    const bool c_h = b0 > a0;
+    const bool c_e = a0 == b0;
+    const bool c_l = b1 > a1;
+    const bool c_t = c_e & c_l;
+    const bool c = c_h | c_t;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne & c) [[likely]] {
+        m0_out = b0;
+        m1_out = b1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::interval_magnitude_2(xl0, xu0, a0, a1, b0, b1, c, ne);
+        m0_out = fixed_.limb[0];
+        m1_out = fixed_.limb[1];
+#else
+        const double g0 = c ? b0 : a0;
+        const double g1 = c ? b1 : a1;
+        const double e = xl0 + xu0;
+        const double m0 = ne ? g0 : e;
+        const double m1 = ne ? g1 : 0.0;
+        m0_out = m0;
+        m1_out = m1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_magnitude_2(float xl0, float xl1, float xu0, float xu1, float& m0_out, float& m1_out) noexcept {
+    // (a0, a1) = abs_2(xl0, xl1)
+    const bool a0_m = 0.0f > xl0;
+    const float a0_n0 = -xl0;
+    const float a0_n1 = -xl1;
+    const float a0 = a0_m ? a0_n0 : xl0;
+    const float a1 = a0_m ? a0_n1 : xl1;
+    // (b0, b1) = abs_2(xu0, xu1)
+    const bool b0_m = 0.0f > xu0;
+    const float b0_n0 = -xu0;
+    const float b0_n1 = -xu1;
+    const float b0 = b0_m ? b0_n0 : xu0;
+    const float b1 = b0_m ? b0_n1 : xu1;
+    // (c) = lt_2_2(a0, a1, b0, b1)
+    const bool c_h = b0 > a0;
+    const bool c_e = a0 == b0;
+    const bool c_l = b1 > a1;
+    const bool c_t = c_e & c_l;
+    const bool c = c_h | c_t;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne & c) [[likely]] {
+        m0_out = b0;
+        m1_out = b1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::interval_magnitude_2(xl0, xu0, a0, a1, b0, b1, c, ne);
+        m0_out = fixed_.limb[0];
+        m1_out = fixed_.limb[1];
+#else
+        const float g0 = c ? b0 : a0;
+        const float g1 = c ? b1 : a1;
+        const float e = xl0 + xu0;
+        const float m0 = ne ? g0 : e;
+        const float m1 = ne ? g1 : 0.0f;
+        m0_out = m0;
+        m1_out = m1;
+#endif
+    }
 }
 
 // interval_make_2(lo = (lo0, lo1), hi = (hi0, hi1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
@@ -14570,6 +17226,323 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_make_2_entry(float lo0, float lo1,
         const float zl1 = v ? gl1 : 0.0f;
         const float zu0 = v ? gu0 : eu;
         const float zu1 = v ? gu1 : 0.0f;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+
+// interval_max_2(xl = (xl0, xl1), xu = (xu0, xu1), yl = (yl0, yl1), yu = (yu0, yu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// the bounds compared and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 4> interval_max_2(double l0, double l1, double h0, double h1, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl0 = ne ? l0 : std::numeric_limits<double>::infinity();
+    const double zl1 = ne ? l1 : 0.0;
+    const double zu0 = ne ? h0 : mi;
+    const double zu1 = ne ? h1 : 0.0;
+    return {{zl0, zl1, zu0, zu1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 4> interval_max_2(float l0, float l1, float h0, float h1, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl0 = ne ? l0 : std::numeric_limits<float>::infinity();
+    const float zl1 = ne ? l1 : 0.0f;
+    const float zu0 = ne ? h0 : mi;
+    const float zu1 = ne ? h1 : 0.0f;
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_max_2(double xl0, double xl1, double xu0, double xu1, double yl0, double yl1, double yu0, double yu1, double& zl0_out, double& zl1_out, double& zu0_out, double& zu1_out) noexcept {
+    // (a) = lt_2_2(xl0, xl1, yl0, yl1)
+    const bool a_h = yl0 > xl0;
+    const bool a_e = xl0 == yl0;
+    const bool a_l = yl1 > xl1;
+    const bool a_t = a_e & a_l;
+    const bool a = a_h | a_t;
+    const double l0 = a ? yl0 : xl0;
+    const double l1 = a ? yl1 : xl1;
+    // (b) = lt_2_2(xu0, xu1, yu0, yu1)
+    const bool b_h = yu0 > xu0;
+    const bool b_e = xu0 == yu0;
+    const bool b_l = yu1 > xu1;
+    const bool b_t = b_e & b_l;
+    const bool b = b_h | b_t;
+    const double h0 = b ? yu0 : xu0;
+    const double h1 = b ? yu1 : xu1;
+    const bool nx = std::numeric_limits<double>::infinity() > xl0;
+    const bool ny = std::numeric_limits<double>::infinity() > yl0;
+    const bool ne = nx & ny;
+    if (ne) [[likely]] {
+        zl0_out = l0;
+        zl1_out = l1;
+        zu0_out = h0;
+        zu1_out = h1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 4> fixed_ = fixup::interval_max_2(l0, l1, h0, h1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl0 = ne ? l0 : std::numeric_limits<double>::infinity();
+        const double zl1 = ne ? l1 : 0.0;
+        const double zu0 = ne ? h0 : mi;
+        const double zu1 = ne ? h1 : 0.0;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_max_2(float xl0, float xl1, float xu0, float xu1, float yl0, float yl1, float yu0, float yu1, float& zl0_out, float& zl1_out, float& zu0_out, float& zu1_out) noexcept {
+    // (a) = lt_2_2(xl0, xl1, yl0, yl1)
+    const bool a_h = yl0 > xl0;
+    const bool a_e = xl0 == yl0;
+    const bool a_l = yl1 > xl1;
+    const bool a_t = a_e & a_l;
+    const bool a = a_h | a_t;
+    const float l0 = a ? yl0 : xl0;
+    const float l1 = a ? yl1 : xl1;
+    // (b) = lt_2_2(xu0, xu1, yu0, yu1)
+    const bool b_h = yu0 > xu0;
+    const bool b_e = xu0 == yu0;
+    const bool b_l = yu1 > xu1;
+    const bool b_t = b_e & b_l;
+    const bool b = b_h | b_t;
+    const float h0 = b ? yu0 : xu0;
+    const float h1 = b ? yu1 : xu1;
+    const bool nx = std::numeric_limits<float>::infinity() > xl0;
+    const bool ny = std::numeric_limits<float>::infinity() > yl0;
+    const bool ne = nx & ny;
+    if (ne) [[likely]] {
+        zl0_out = l0;
+        zl1_out = l1;
+        zu0_out = h0;
+        zu1_out = h1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 4> fixed_ = fixup::interval_max_2(l0, l1, h0, h1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl0 = ne ? l0 : std::numeric_limits<float>::infinity();
+        const float zl1 = ne ? l1 : 0.0f;
+        const float zu0 = ne ? h0 : mi;
+        const float zu1 = ne ? h1 : 0.0f;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+
+// interval_mignitude_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> m = (m0, m1)
+// the bounds compared with zero and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> interval_mignitude_2(double xl0, double xl1, double xu0, double xu1, bool p, bool ne) noexcept {
+    const bool n = 0.0 > xu0;
+    // (w0, w1) = neg_2(xu0, xu1)
+    const double w0 = -xu0;
+    const double w1 = -xu1;
+    const double q0 = n ? w0 : 0.0;
+    const double q1 = n ? w1 : 0.0;
+    const double s0 = p ? xl0 : q0;
+    const double s1 = p ? xl1 : q1;
+    const double e = xl0 + xu0;
+    const double m0 = ne ? s0 : e;
+    const double m1 = ne ? s1 : 0.0;
+    return {{m0, m1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> interval_mignitude_2(float xl0, float xl1, float xu0, float xu1, bool p, bool ne) noexcept {
+    const bool n = 0.0f > xu0;
+    // (w0, w1) = neg_2(xu0, xu1)
+    const float w0 = -xu0;
+    const float w1 = -xu1;
+    const float q0 = n ? w0 : 0.0f;
+    const float q1 = n ? w1 : 0.0f;
+    const float s0 = p ? xl0 : q0;
+    const float s1 = p ? xl1 : q1;
+    const float e = xl0 + xu0;
+    const float m0 = ne ? s0 : e;
+    const float m1 = ne ? s1 : 0.0f;
+    return {{m0, m1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_mignitude_2(double xl0, double xl1, double xu0, double xu1, double& m0_out, double& m1_out) noexcept {
+    const bool p = xl0 > 0.0;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne & p) [[likely]] {
+        m0_out = xl0;
+        m1_out = xl1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::interval_mignitude_2(xl0, xl1, xu0, xu1, p, ne);
+        m0_out = fixed_.limb[0];
+        m1_out = fixed_.limb[1];
+#else
+        const bool n = 0.0 > xu0;
+        // (w0, w1) = neg_2(xu0, xu1)
+        const double w0 = -xu0;
+        const double w1 = -xu1;
+        const double q0 = n ? w0 : 0.0;
+        const double q1 = n ? w1 : 0.0;
+        const double s0 = p ? xl0 : q0;
+        const double s1 = p ? xl1 : q1;
+        const double e = xl0 + xu0;
+        const double m0 = ne ? s0 : e;
+        const double m1 = ne ? s1 : 0.0;
+        m0_out = m0;
+        m1_out = m1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_mignitude_2(float xl0, float xl1, float xu0, float xu1, float& m0_out, float& m1_out) noexcept {
+    const bool p = xl0 > 0.0f;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne & p) [[likely]] {
+        m0_out = xl0;
+        m1_out = xl1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::interval_mignitude_2(xl0, xl1, xu0, xu1, p, ne);
+        m0_out = fixed_.limb[0];
+        m1_out = fixed_.limb[1];
+#else
+        const bool n = 0.0f > xu0;
+        // (w0, w1) = neg_2(xu0, xu1)
+        const float w0 = -xu0;
+        const float w1 = -xu1;
+        const float q0 = n ? w0 : 0.0f;
+        const float q1 = n ? w1 : 0.0f;
+        const float s0 = p ? xl0 : q0;
+        const float s1 = p ? xl1 : q1;
+        const float e = xl0 + xu0;
+        const float m0 = ne ? s0 : e;
+        const float m1 = ne ? s1 : 0.0f;
+        m0_out = m0;
+        m1_out = m1;
+#endif
+    }
+}
+
+// interval_min_2(xl = (xl0, xl1), xu = (xu0, xu1), yl = (yl0, yl1), yu = (yu0, yu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// the bounds compared and selected (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 4> interval_min_2(double l0, double l1, double h0, double h1, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl0 = ne ? l0 : std::numeric_limits<double>::infinity();
+    const double zl1 = ne ? l1 : 0.0;
+    const double zu0 = ne ? h0 : mi;
+    const double zu1 = ne ? h1 : 0.0;
+    return {{zl0, zl1, zu0, zu1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 4> interval_min_2(float l0, float l1, float h0, float h1, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl0 = ne ? l0 : std::numeric_limits<float>::infinity();
+    const float zl1 = ne ? l1 : 0.0f;
+    const float zu0 = ne ? h0 : mi;
+    const float zu1 = ne ? h1 : 0.0f;
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_min_2(double xl0, double xl1, double xu0, double xu1, double yl0, double yl1, double yu0, double yu1, double& zl0_out, double& zl1_out, double& zu0_out, double& zu1_out) noexcept {
+    // (a) = lt_2_2(yl0, yl1, xl0, xl1)
+    const bool a_h = xl0 > yl0;
+    const bool a_e = yl0 == xl0;
+    const bool a_l = xl1 > yl1;
+    const bool a_t = a_e & a_l;
+    const bool a = a_h | a_t;
+    const double l0 = a ? yl0 : xl0;
+    const double l1 = a ? yl1 : xl1;
+    // (b) = lt_2_2(yu0, yu1, xu0, xu1)
+    const bool b_h = xu0 > yu0;
+    const bool b_e = yu0 == xu0;
+    const bool b_l = xu1 > yu1;
+    const bool b_t = b_e & b_l;
+    const bool b = b_h | b_t;
+    const double h0 = b ? yu0 : xu0;
+    const double h1 = b ? yu1 : xu1;
+    const bool nx = std::numeric_limits<double>::infinity() > xl0;
+    const bool ny = std::numeric_limits<double>::infinity() > yl0;
+    const bool ne = nx & ny;
+    if (ne) [[likely]] {
+        zl0_out = l0;
+        zl1_out = l1;
+        zu0_out = h0;
+        zu1_out = h1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 4> fixed_ = fixup::interval_min_2(l0, l1, h0, h1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl0 = ne ? l0 : std::numeric_limits<double>::infinity();
+        const double zl1 = ne ? l1 : 0.0;
+        const double zu0 = ne ? h0 : mi;
+        const double zu1 = ne ? h1 : 0.0;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_min_2(float xl0, float xl1, float xu0, float xu1, float yl0, float yl1, float yu0, float yu1, float& zl0_out, float& zl1_out, float& zu0_out, float& zu1_out) noexcept {
+    // (a) = lt_2_2(yl0, yl1, xl0, xl1)
+    const bool a_h = xl0 > yl0;
+    const bool a_e = yl0 == xl0;
+    const bool a_l = xl1 > yl1;
+    const bool a_t = a_e & a_l;
+    const bool a = a_h | a_t;
+    const float l0 = a ? yl0 : xl0;
+    const float l1 = a ? yl1 : xl1;
+    // (b) = lt_2_2(yu0, yu1, xu0, xu1)
+    const bool b_h = xu0 > yu0;
+    const bool b_e = yu0 == xu0;
+    const bool b_l = xu1 > yu1;
+    const bool b_t = b_e & b_l;
+    const bool b = b_h | b_t;
+    const float h0 = b ? yu0 : xu0;
+    const float h1 = b ? yu1 : xu1;
+    const bool nx = std::numeric_limits<float>::infinity() > xl0;
+    const bool ny = std::numeric_limits<float>::infinity() > yl0;
+    const bool ne = nx & ny;
+    if (ne) [[likely]] {
+        zl0_out = l0;
+        zl1_out = l1;
+        zu0_out = h0;
+        zu1_out = h1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 4> fixed_ = fixup::interval_min_2(l0, l1, h0, h1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl0 = ne ? l0 : std::numeric_limits<float>::infinity();
+        const float zl1 = ne ? l1 : 0.0f;
+        const float zu0 = ne ? h0 : mi;
+        const float zu1 = ne ? h1 : 0.0f;
         zl0_out = zl0;
         zl1_out = zl1;
         zu0_out = zu0;
@@ -16152,6 +19125,1097 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_rel_interior_2(float xl0, float xl
     m_out = m;
 }
 
+// interval_rel_less_2(xl = (xl0, xl1), xu = (xu0, xu1), yl = (yl0, yl1), yu = (yu0, yu1)) -> mask m
+// the bounds compared (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_less_2(double xl0, double xl1, double xu0, double xu1, double yl0, double yl1, double yu0, double yu1, bool& m_out) noexcept {
+    // (a) = le_2_2(xl0, xl1, yl0, yl1)
+    const bool a_h = yl0 > xl0;
+    const bool a_e = xl0 == yl0;
+    const bool a_l = yl1 >= xl1;
+    const bool a_t = a_e & a_l;
+    const bool a = a_h | a_t;
+    // (b) = le_2_2(xu0, xu1, yu0, yu1)
+    const bool b_h = yu0 > xu0;
+    const bool b_e = xu0 == yu0;
+    const bool b_l = yu1 >= xu1;
+    const bool b_t = b_e & b_l;
+    const bool b = b_h | b_t;
+    const bool m = a & b;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_less_2(float xl0, float xl1, float xu0, float xu1, float yl0, float yl1, float yu0, float yu1, bool& m_out) noexcept {
+    // (a) = le_2_2(xl0, xl1, yl0, yl1)
+    const bool a_h = yl0 > xl0;
+    const bool a_e = xl0 == yl0;
+    const bool a_l = yl1 >= xl1;
+    const bool a_t = a_e & a_l;
+    const bool a = a_h | a_t;
+    // (b) = le_2_2(xu0, xu1, yu0, yu1)
+    const bool b_h = yu0 > xu0;
+    const bool b_e = xu0 == yu0;
+    const bool b_l = yu1 >= xu1;
+    const bool b_t = b_e & b_l;
+    const bool b = b_h | b_t;
+    const bool m = a & b;
+    m_out = m;
+}
+
+// interval_rel_precedes_2(xl = (xl0, xl1), xu = (xu0, xu1), yl = (yl0, yl1), yu = (yu0, yu1)) -> mask m
+// the bounds compared (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_precedes_2([[maybe_unused]] double xl0, [[maybe_unused]] double xl1, double xu0, double xu1, double yl0, double yl1, [[maybe_unused]] double yu0, [[maybe_unused]] double yu1, bool& m_out) noexcept {
+    // (m) = le_2_2(xu0, xu1, yl0, yl1)
+    const bool m_h = yl0 > xu0;
+    const bool m_e = xu0 == yl0;
+    const bool m_l = yl1 >= xu1;
+    const bool m_t = m_e & m_l;
+    const bool m = m_h | m_t;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_precedes_2([[maybe_unused]] float xl0, [[maybe_unused]] float xl1, float xu0, float xu1, float yl0, float yl1, [[maybe_unused]] float yu0, [[maybe_unused]] float yu1, bool& m_out) noexcept {
+    // (m) = le_2_2(xu0, xu1, yl0, yl1)
+    const bool m_h = yl0 > xu0;
+    const bool m_e = xu0 == yl0;
+    const bool m_l = yl1 >= xu1;
+    const bool m_t = m_e & m_l;
+    const bool m = m_h | m_t;
+    m_out = m;
+}
+
+// interval_rel_strict_less_2(xl = (xl0, xl1), xu = (xu0, xu1), yl = (yl0, yl1), yu = (yu0, yu1)) -> mask m
+// the bounds compared, and tests of emptiness (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_strict_less_2(double xl0, double xl1, double xu0, double xu1, double yl0, double yl1, double yu0, double yu1, bool& m_out) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    // (la) = lt_2_2(xl0, xl1, yl0, yl1)
+    const bool la_h = yl0 > xl0;
+    const bool la_e = xl0 == yl0;
+    const bool la_l = yl1 > xl1;
+    const bool la_t = la_e & la_l;
+    const bool la = la_h | la_t;
+    const bool lb = xl0 == mi;
+    const bool lc = yl0 == mi;
+    const bool ld = lb & lc;
+    const bool lo = la | ld;
+    // (ua) = lt_2_2(xu0, xu1, yu0, yu1)
+    const bool ua_h = yu0 > xu0;
+    const bool ua_e = xu0 == yu0;
+    const bool ua_l = yu1 > xu1;
+    const bool ua_t = ua_e & ua_l;
+    const bool ua = ua_h | ua_t;
+    const bool ub = xu0 == std::numeric_limits<double>::infinity();
+    const bool uc = yu0 == std::numeric_limits<double>::infinity();
+    const bool ud = ub & uc;
+    const bool hi = ua | ud;
+    const bool lu = lo & hi;
+    const bool ex = xl0 == std::numeric_limits<double>::infinity();
+    const bool ey = yl0 == std::numeric_limits<double>::infinity();
+    const bool ee = ex & ey;
+    const bool m = ee | lu;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_strict_less_2(float xl0, float xl1, float xu0, float xu1, float yl0, float yl1, float yu0, float yu1, bool& m_out) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    // (la) = lt_2_2(xl0, xl1, yl0, yl1)
+    const bool la_h = yl0 > xl0;
+    const bool la_e = xl0 == yl0;
+    const bool la_l = yl1 > xl1;
+    const bool la_t = la_e & la_l;
+    const bool la = la_h | la_t;
+    const bool lb = xl0 == mi;
+    const bool lc = yl0 == mi;
+    const bool ld = lb & lc;
+    const bool lo = la | ld;
+    // (ua) = lt_2_2(xu0, xu1, yu0, yu1)
+    const bool ua_h = yu0 > xu0;
+    const bool ua_e = xu0 == yu0;
+    const bool ua_l = yu1 > xu1;
+    const bool ua_t = ua_e & ua_l;
+    const bool ua = ua_h | ua_t;
+    const bool ub = xu0 == std::numeric_limits<float>::infinity();
+    const bool uc = yu0 == std::numeric_limits<float>::infinity();
+    const bool ud = ub & uc;
+    const bool hi = ua | ud;
+    const bool lu = lo & hi;
+    const bool ex = xl0 == std::numeric_limits<float>::infinity();
+    const bool ey = yl0 == std::numeric_limits<float>::infinity();
+    const bool ee = ex & ey;
+    const bool m = ee | lu;
+    m_out = m;
+}
+
+// interval_rel_strict_precedes_2(xl = (xl0, xl1), xu = (xu0, xu1), yl = (yl0, yl1), yu = (yu0, yu1)) -> mask m
+// the bounds compared, and tests of emptiness (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_strict_precedes_2(double xl0, [[maybe_unused]] double xl1, double xu0, double xu1, double yl0, double yl1, [[maybe_unused]] double yu0, [[maybe_unused]] double yu1, bool& m_out) noexcept {
+    // (a) = lt_2_2(xu0, xu1, yl0, yl1)
+    const bool a_h = yl0 > xu0;
+    const bool a_e = xu0 == yl0;
+    const bool a_l = yl1 > xu1;
+    const bool a_t = a_e & a_l;
+    const bool a = a_h | a_t;
+    const bool ex = xl0 == std::numeric_limits<double>::infinity();
+    const bool ey = yl0 == std::numeric_limits<double>::infinity();
+    const bool e = ex | ey;
+    const bool m = e | a;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_rel_strict_precedes_2(float xl0, [[maybe_unused]] float xl1, float xu0, float xu1, float yl0, float yl1, [[maybe_unused]] float yu0, [[maybe_unused]] float yu1, bool& m_out) noexcept {
+    // (a) = lt_2_2(xu0, xu1, yl0, yl1)
+    const bool a_h = yl0 > xu0;
+    const bool a_e = xu0 == yl0;
+    const bool a_l = yl1 > xu1;
+    const bool a_t = a_e & a_l;
+    const bool a = a_h | a_t;
+    const bool ex = xl0 == std::numeric_limits<float>::infinity();
+    const bool ey = yl0 == std::numeric_limits<float>::infinity();
+    const bool e = ex | ey;
+    const bool m = e | a;
+    m_out = m;
+}
+
+// round_away_2(x = (x0, x1)) -> z = (z0, z1)
+// round_away_1 on each limb, the halfway cases by the signs of the limbs, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). Status: proved (IEEE model only); constexpr, each prod a plain product in constant evaluation.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> round_away_2(double x0, double x1, double s, double e, bool f) noexcept {
+    const double z0 = f ? s : x0;
+    const double z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> round_away_2(float x0, float x1, float s, float e, bool f) noexcept {
+    const float z0 = f ? s : x0;
+    const float z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void round_away_2(double x0, double x1, double& z0_out, double& z1_out) noexcept {
+    // (q0) = round_away_1(x0)
+    const double q0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0;
+    const double q0_m = abs_bits(q0_g);
+    const bool q0_sm = 0x1p+52 > q0_m;
+    const bool q0_n = 0.0 > q0_g;
+    const double q0_nk = -0x1p+52;
+    const double q0_kp = q0_n ? q0_nk : 0x1p+52;
+    const double q0_s = q0_g + q0_kp;
+    const double q0_r = q0_s - q0_kp;
+    const double q0_e = q0_g - q0_r;
+    const double q0_ae = abs_bits(q0_e);
+    const bool q0_h = q0_ae == 0x1p-1;
+    const double q0_ee = __builtin_is_constant_evaluated() ? q0_e * 0x1p+1 : fma_rn(q0_e, 0x1p+1, 0.0);
+    const double q0_w = q0_r + q0_ee;
+    const double q0_ar = abs_bits(q0_r);
+    const double q0_aw = abs_bits(q0_w);
+    const bool q0_fa = q0_aw > q0_ar;
+    const bool q0_c = q0_h & q0_fa;
+    const double q0_d = q0_c ? q0_ee : 0.0;
+    const double q0_v = q0_r + q0_d;
+    const double q0 = q0_sm ? q0_v : q0_g;
+    const double d0 = x0 - q0;
+    const bool i = d0 == 0.0;
+    const double a0 = abs_bits(d0);
+    const bool h = a0 == 0x1p-1;
+    // (a1) = round_away_1(x1)
+    const double a1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0;
+    const double a1_m = abs_bits(a1_g);
+    const bool a1_sm = 0x1p+52 > a1_m;
+    const bool a1_n = 0.0 > a1_g;
+    const double a1_nk = -0x1p+52;
+    const double a1_kp = a1_n ? a1_nk : 0x1p+52;
+    const double a1_s = a1_g + a1_kp;
+    const double a1_r = a1_s - a1_kp;
+    const double a1_e = a1_g - a1_r;
+    const double a1_ae = abs_bits(a1_e);
+    const bool a1_h = a1_ae == 0x1p-1;
+    const double a1_ee = __builtin_is_constant_evaluated() ? a1_e * 0x1p+1 : fma_rn(a1_e, 0x1p+1, 0.0);
+    const double a1_w = a1_r + a1_ee;
+    const double a1_ar = abs_bits(a1_r);
+    const double a1_aw = abs_bits(a1_w);
+    const bool a1_fa = a1_aw > a1_ar;
+    const bool a1_c = a1_h & a1_fa;
+    const double a1_d = a1_c ? a1_ee : 0.0;
+    const double a1_v = a1_r + a1_d;
+    const double a1 = a1_sm ? a1_v : a1_g;
+    const double d1 = x1 - a1;
+    const double b1 = x1 + d1;
+    const double ad = abs_bits(d1);
+    const bool t = ad == 0x1p-1;
+    const bool l = b1 > a1;
+    const double mx = l ? b1 : a1;
+    const double mn = l ? a1 : b1;
+    const bool p0 = x0 > 0.0;
+    const double y1 = p0 ? mx : mn;
+    const double r1 = t ? y1 : a1;
+    const double hu = x0 + 0x1p-1;
+    const double hd = x0 - 0x1p-1;
+    const bool p1 = x1 > 0.0;
+    const bool n1 = 0.0 > x1;
+    const double hn = n1 ? hd : q0;
+    const double hz = p1 ? hu : hn;
+    const double y0 = h ? hz : q0;
+    const double a = i ? x0 : y0;
+    const double b = i ? r1 : 0.0;
+    // (s, e) = fast_two_sum(a, b)
+    const double s = a + b;
+    const double s_z = s - a;
+    const double e = b - s_z;
+    const bool f = d0 == d0;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::round_away_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const double z0 = f ? s : x0;
+        const double z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void round_away_2(float x0, float x1, float& z0_out, float& z1_out) noexcept {
+    // (q0) = round_away_1(x0)
+    const float q0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0f;
+    const float q0_m = abs_bits(q0_g);
+    const bool q0_sm = 0x1p+23f > q0_m;
+    const bool q0_n = 0.0f > q0_g;
+    const float q0_nk = -0x1p+23f;
+    const float q0_kp = q0_n ? q0_nk : 0x1p+23f;
+    const float q0_s = q0_g + q0_kp;
+    const float q0_r = q0_s - q0_kp;
+    const float q0_e = q0_g - q0_r;
+    const float q0_ae = abs_bits(q0_e);
+    const bool q0_h = q0_ae == 0x1p-1f;
+    const float q0_ee = __builtin_is_constant_evaluated() ? q0_e * 0x1p+1f : fma_rn(q0_e, 0x1p+1f, 0.0f);
+    const float q0_w = q0_r + q0_ee;
+    const float q0_ar = abs_bits(q0_r);
+    const float q0_aw = abs_bits(q0_w);
+    const bool q0_fa = q0_aw > q0_ar;
+    const bool q0_c = q0_h & q0_fa;
+    const float q0_d = q0_c ? q0_ee : 0.0f;
+    const float q0_v = q0_r + q0_d;
+    const float q0 = q0_sm ? q0_v : q0_g;
+    const float d0 = x0 - q0;
+    const bool i = d0 == 0.0f;
+    const float a0 = abs_bits(d0);
+    const bool h = a0 == 0x1p-1f;
+    // (a1) = round_away_1(x1)
+    const float a1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0f;
+    const float a1_m = abs_bits(a1_g);
+    const bool a1_sm = 0x1p+23f > a1_m;
+    const bool a1_n = 0.0f > a1_g;
+    const float a1_nk = -0x1p+23f;
+    const float a1_kp = a1_n ? a1_nk : 0x1p+23f;
+    const float a1_s = a1_g + a1_kp;
+    const float a1_r = a1_s - a1_kp;
+    const float a1_e = a1_g - a1_r;
+    const float a1_ae = abs_bits(a1_e);
+    const bool a1_h = a1_ae == 0x1p-1f;
+    const float a1_ee = __builtin_is_constant_evaluated() ? a1_e * 0x1p+1f : fma_rn(a1_e, 0x1p+1f, 0.0f);
+    const float a1_w = a1_r + a1_ee;
+    const float a1_ar = abs_bits(a1_r);
+    const float a1_aw = abs_bits(a1_w);
+    const bool a1_fa = a1_aw > a1_ar;
+    const bool a1_c = a1_h & a1_fa;
+    const float a1_d = a1_c ? a1_ee : 0.0f;
+    const float a1_v = a1_r + a1_d;
+    const float a1 = a1_sm ? a1_v : a1_g;
+    const float d1 = x1 - a1;
+    const float b1 = x1 + d1;
+    const float ad = abs_bits(d1);
+    const bool t = ad == 0x1p-1f;
+    const bool l = b1 > a1;
+    const float mx = l ? b1 : a1;
+    const float mn = l ? a1 : b1;
+    const bool p0 = x0 > 0.0f;
+    const float y1 = p0 ? mx : mn;
+    const float r1 = t ? y1 : a1;
+    const float hu = x0 + 0x1p-1f;
+    const float hd = x0 - 0x1p-1f;
+    const bool p1 = x1 > 0.0f;
+    const bool n1 = 0.0f > x1;
+    const float hn = n1 ? hd : q0;
+    const float hz = p1 ? hu : hn;
+    const float y0 = h ? hz : q0;
+    const float a = i ? x0 : y0;
+    const float b = i ? r1 : 0.0f;
+    // (s, e) = fast_two_sum(a, b)
+    const float s = a + b;
+    const float s_z = s - a;
+    const float e = b - s_z;
+    const bool f = d0 == d0;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::round_away_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const float z0 = f ? s : x0;
+        const float z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+
+// interval_round_away_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// round_away_2 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr, each prod a plain product in constant evaluation.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 4> interval_round_away_2(double f0, double f1, double g0, double g1, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+    const double zl1 = ne ? f1 : 0.0;
+    const double zu0 = ne ? g0 : mi;
+    const double zu1 = ne ? g1 : 0.0;
+    return {{zl0, zl1, zu0, zu1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 4> interval_round_away_2(float f0, float f1, float g0, float g1, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+    const float zl1 = ne ? f1 : 0.0f;
+    const float zu0 = ne ? g0 : mi;
+    const float zu1 = ne ? g1 : 0.0f;
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_round_away_2(double xl0, double xl1, double xu0, double xu1, double& zl0_out, double& zl1_out, double& zu0_out, double& zu1_out) noexcept {
+    // (f0, f1) = round_away_2(xl0, xl1)
+    // (f0_q0) = round_away_1(xl0)
+    const double f0_q0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0;
+    const double f0_q0_m = abs_bits(f0_q0_g);
+    const bool f0_q0_sm = 0x1p+52 > f0_q0_m;
+    const bool f0_q0_n = 0.0 > f0_q0_g;
+    const double f0_q0_nk = -0x1p+52;
+    const double f0_q0_kp = f0_q0_n ? f0_q0_nk : 0x1p+52;
+    const double f0_q0_s = f0_q0_g + f0_q0_kp;
+    const double f0_q0_r = f0_q0_s - f0_q0_kp;
+    const double f0_q0_e = f0_q0_g - f0_q0_r;
+    const double f0_q0_ae = abs_bits(f0_q0_e);
+    const bool f0_q0_h = f0_q0_ae == 0x1p-1;
+    const double f0_q0_ee = __builtin_is_constant_evaluated() ? f0_q0_e * 0x1p+1 : fma_rn(f0_q0_e, 0x1p+1, 0.0);
+    const double f0_q0_w = f0_q0_r + f0_q0_ee;
+    const double f0_q0_ar = abs_bits(f0_q0_r);
+    const double f0_q0_aw = abs_bits(f0_q0_w);
+    const bool f0_q0_fa = f0_q0_aw > f0_q0_ar;
+    const bool f0_q0_c = f0_q0_h & f0_q0_fa;
+    const double f0_q0_d = f0_q0_c ? f0_q0_ee : 0.0;
+    const double f0_q0_v = f0_q0_r + f0_q0_d;
+    const double f0_q0 = f0_q0_sm ? f0_q0_v : f0_q0_g;
+    const double f0_d0 = xl0 - f0_q0;
+    const bool f0_i = f0_d0 == 0.0;
+    const double f0_a0 = abs_bits(f0_d0);
+    const bool f0_h = f0_a0 == 0x1p-1;
+    // (f0_a1) = round_away_1(xl1)
+    const double f0_a1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0;
+    const double f0_a1_m = abs_bits(f0_a1_g);
+    const bool f0_a1_sm = 0x1p+52 > f0_a1_m;
+    const bool f0_a1_n = 0.0 > f0_a1_g;
+    const double f0_a1_nk = -0x1p+52;
+    const double f0_a1_kp = f0_a1_n ? f0_a1_nk : 0x1p+52;
+    const double f0_a1_s = f0_a1_g + f0_a1_kp;
+    const double f0_a1_r = f0_a1_s - f0_a1_kp;
+    const double f0_a1_e = f0_a1_g - f0_a1_r;
+    const double f0_a1_ae = abs_bits(f0_a1_e);
+    const bool f0_a1_h = f0_a1_ae == 0x1p-1;
+    const double f0_a1_ee = __builtin_is_constant_evaluated() ? f0_a1_e * 0x1p+1 : fma_rn(f0_a1_e, 0x1p+1, 0.0);
+    const double f0_a1_w = f0_a1_r + f0_a1_ee;
+    const double f0_a1_ar = abs_bits(f0_a1_r);
+    const double f0_a1_aw = abs_bits(f0_a1_w);
+    const bool f0_a1_fa = f0_a1_aw > f0_a1_ar;
+    const bool f0_a1_c = f0_a1_h & f0_a1_fa;
+    const double f0_a1_d = f0_a1_c ? f0_a1_ee : 0.0;
+    const double f0_a1_v = f0_a1_r + f0_a1_d;
+    const double f0_a1 = f0_a1_sm ? f0_a1_v : f0_a1_g;
+    const double f0_d1 = xl1 - f0_a1;
+    const double f0_b1 = xl1 + f0_d1;
+    const double f0_ad = abs_bits(f0_d1);
+    const bool f0_t = f0_ad == 0x1p-1;
+    const bool f0_l = f0_b1 > f0_a1;
+    const double f0_mx = f0_l ? f0_b1 : f0_a1;
+    const double f0_mn = f0_l ? f0_a1 : f0_b1;
+    const bool f0_p0 = xl0 > 0.0;
+    const double f0_y1 = f0_p0 ? f0_mx : f0_mn;
+    const double f0_r1 = f0_t ? f0_y1 : f0_a1;
+    const double f0_hu = xl0 + 0x1p-1;
+    const double f0_hd = xl0 - 0x1p-1;
+    const bool f0_p1 = xl1 > 0.0;
+    const bool f0_n1 = 0.0 > xl1;
+    const double f0_hn = f0_n1 ? f0_hd : f0_q0;
+    const double f0_hz = f0_p1 ? f0_hu : f0_hn;
+    const double f0_y0 = f0_h ? f0_hz : f0_q0;
+    const double f0_a = f0_i ? xl0 : f0_y0;
+    const double f0_b = f0_i ? f0_r1 : 0.0;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const double f0_s = f0_a + f0_b;
+    const double f0_s_z = f0_s - f0_a;
+    const double f0_e = f0_b - f0_s_z;
+    const bool f0_f = f0_d0 == f0_d0;
+    const double f0 = f0_f ? f0_s : xl0;
+    const double f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = round_away_2(xu0, xu1)
+    // (g0_q0) = round_away_1(xu0)
+    const double g0_q0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0;
+    const double g0_q0_m = abs_bits(g0_q0_g);
+    const bool g0_q0_sm = 0x1p+52 > g0_q0_m;
+    const bool g0_q0_n = 0.0 > g0_q0_g;
+    const double g0_q0_nk = -0x1p+52;
+    const double g0_q0_kp = g0_q0_n ? g0_q0_nk : 0x1p+52;
+    const double g0_q0_s = g0_q0_g + g0_q0_kp;
+    const double g0_q0_r = g0_q0_s - g0_q0_kp;
+    const double g0_q0_e = g0_q0_g - g0_q0_r;
+    const double g0_q0_ae = abs_bits(g0_q0_e);
+    const bool g0_q0_h = g0_q0_ae == 0x1p-1;
+    const double g0_q0_ee = __builtin_is_constant_evaluated() ? g0_q0_e * 0x1p+1 : fma_rn(g0_q0_e, 0x1p+1, 0.0);
+    const double g0_q0_w = g0_q0_r + g0_q0_ee;
+    const double g0_q0_ar = abs_bits(g0_q0_r);
+    const double g0_q0_aw = abs_bits(g0_q0_w);
+    const bool g0_q0_fa = g0_q0_aw > g0_q0_ar;
+    const bool g0_q0_c = g0_q0_h & g0_q0_fa;
+    const double g0_q0_d = g0_q0_c ? g0_q0_ee : 0.0;
+    const double g0_q0_v = g0_q0_r + g0_q0_d;
+    const double g0_q0 = g0_q0_sm ? g0_q0_v : g0_q0_g;
+    const double g0_d0 = xu0 - g0_q0;
+    const bool g0_i = g0_d0 == 0.0;
+    const double g0_a0 = abs_bits(g0_d0);
+    const bool g0_h = g0_a0 == 0x1p-1;
+    // (g0_a1) = round_away_1(xu1)
+    const double g0_a1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0;
+    const double g0_a1_m = abs_bits(g0_a1_g);
+    const bool g0_a1_sm = 0x1p+52 > g0_a1_m;
+    const bool g0_a1_n = 0.0 > g0_a1_g;
+    const double g0_a1_nk = -0x1p+52;
+    const double g0_a1_kp = g0_a1_n ? g0_a1_nk : 0x1p+52;
+    const double g0_a1_s = g0_a1_g + g0_a1_kp;
+    const double g0_a1_r = g0_a1_s - g0_a1_kp;
+    const double g0_a1_e = g0_a1_g - g0_a1_r;
+    const double g0_a1_ae = abs_bits(g0_a1_e);
+    const bool g0_a1_h = g0_a1_ae == 0x1p-1;
+    const double g0_a1_ee = __builtin_is_constant_evaluated() ? g0_a1_e * 0x1p+1 : fma_rn(g0_a1_e, 0x1p+1, 0.0);
+    const double g0_a1_w = g0_a1_r + g0_a1_ee;
+    const double g0_a1_ar = abs_bits(g0_a1_r);
+    const double g0_a1_aw = abs_bits(g0_a1_w);
+    const bool g0_a1_fa = g0_a1_aw > g0_a1_ar;
+    const bool g0_a1_c = g0_a1_h & g0_a1_fa;
+    const double g0_a1_d = g0_a1_c ? g0_a1_ee : 0.0;
+    const double g0_a1_v = g0_a1_r + g0_a1_d;
+    const double g0_a1 = g0_a1_sm ? g0_a1_v : g0_a1_g;
+    const double g0_d1 = xu1 - g0_a1;
+    const double g0_b1 = xu1 + g0_d1;
+    const double g0_ad = abs_bits(g0_d1);
+    const bool g0_t = g0_ad == 0x1p-1;
+    const bool g0_l = g0_b1 > g0_a1;
+    const double g0_mx = g0_l ? g0_b1 : g0_a1;
+    const double g0_mn = g0_l ? g0_a1 : g0_b1;
+    const bool g0_p0 = xu0 > 0.0;
+    const double g0_y1 = g0_p0 ? g0_mx : g0_mn;
+    const double g0_r1 = g0_t ? g0_y1 : g0_a1;
+    const double g0_hu = xu0 + 0x1p-1;
+    const double g0_hd = xu0 - 0x1p-1;
+    const bool g0_p1 = xu1 > 0.0;
+    const bool g0_n1 = 0.0 > xu1;
+    const double g0_hn = g0_n1 ? g0_hd : g0_q0;
+    const double g0_hz = g0_p1 ? g0_hu : g0_hn;
+    const double g0_y0 = g0_h ? g0_hz : g0_q0;
+    const double g0_a = g0_i ? xu0 : g0_y0;
+    const double g0_b = g0_i ? g0_r1 : 0.0;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const double g0_s = g0_a + g0_b;
+    const double g0_s_z = g0_s - g0_a;
+    const double g0_e = g0_b - g0_s_z;
+    const bool g0_f = g0_d0 == g0_d0;
+    const double g0 = g0_f ? g0_s : xu0;
+    const double g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 4> fixed_ = fixup::interval_round_away_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+        const double zl1 = ne ? f1 : 0.0;
+        const double zu0 = ne ? g0 : mi;
+        const double zu1 = ne ? g1 : 0.0;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_round_away_2(float xl0, float xl1, float xu0, float xu1, float& zl0_out, float& zl1_out, float& zu0_out, float& zu1_out) noexcept {
+    // (f0, f1) = round_away_2(xl0, xl1)
+    // (f0_q0) = round_away_1(xl0)
+    const float f0_q0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0f;
+    const float f0_q0_m = abs_bits(f0_q0_g);
+    const bool f0_q0_sm = 0x1p+23f > f0_q0_m;
+    const bool f0_q0_n = 0.0f > f0_q0_g;
+    const float f0_q0_nk = -0x1p+23f;
+    const float f0_q0_kp = f0_q0_n ? f0_q0_nk : 0x1p+23f;
+    const float f0_q0_s = f0_q0_g + f0_q0_kp;
+    const float f0_q0_r = f0_q0_s - f0_q0_kp;
+    const float f0_q0_e = f0_q0_g - f0_q0_r;
+    const float f0_q0_ae = abs_bits(f0_q0_e);
+    const bool f0_q0_h = f0_q0_ae == 0x1p-1f;
+    const float f0_q0_ee = __builtin_is_constant_evaluated() ? f0_q0_e * 0x1p+1f : fma_rn(f0_q0_e, 0x1p+1f, 0.0f);
+    const float f0_q0_w = f0_q0_r + f0_q0_ee;
+    const float f0_q0_ar = abs_bits(f0_q0_r);
+    const float f0_q0_aw = abs_bits(f0_q0_w);
+    const bool f0_q0_fa = f0_q0_aw > f0_q0_ar;
+    const bool f0_q0_c = f0_q0_h & f0_q0_fa;
+    const float f0_q0_d = f0_q0_c ? f0_q0_ee : 0.0f;
+    const float f0_q0_v = f0_q0_r + f0_q0_d;
+    const float f0_q0 = f0_q0_sm ? f0_q0_v : f0_q0_g;
+    const float f0_d0 = xl0 - f0_q0;
+    const bool f0_i = f0_d0 == 0.0f;
+    const float f0_a0 = abs_bits(f0_d0);
+    const bool f0_h = f0_a0 == 0x1p-1f;
+    // (f0_a1) = round_away_1(xl1)
+    const float f0_a1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0f;
+    const float f0_a1_m = abs_bits(f0_a1_g);
+    const bool f0_a1_sm = 0x1p+23f > f0_a1_m;
+    const bool f0_a1_n = 0.0f > f0_a1_g;
+    const float f0_a1_nk = -0x1p+23f;
+    const float f0_a1_kp = f0_a1_n ? f0_a1_nk : 0x1p+23f;
+    const float f0_a1_s = f0_a1_g + f0_a1_kp;
+    const float f0_a1_r = f0_a1_s - f0_a1_kp;
+    const float f0_a1_e = f0_a1_g - f0_a1_r;
+    const float f0_a1_ae = abs_bits(f0_a1_e);
+    const bool f0_a1_h = f0_a1_ae == 0x1p-1f;
+    const float f0_a1_ee = __builtin_is_constant_evaluated() ? f0_a1_e * 0x1p+1f : fma_rn(f0_a1_e, 0x1p+1f, 0.0f);
+    const float f0_a1_w = f0_a1_r + f0_a1_ee;
+    const float f0_a1_ar = abs_bits(f0_a1_r);
+    const float f0_a1_aw = abs_bits(f0_a1_w);
+    const bool f0_a1_fa = f0_a1_aw > f0_a1_ar;
+    const bool f0_a1_c = f0_a1_h & f0_a1_fa;
+    const float f0_a1_d = f0_a1_c ? f0_a1_ee : 0.0f;
+    const float f0_a1_v = f0_a1_r + f0_a1_d;
+    const float f0_a1 = f0_a1_sm ? f0_a1_v : f0_a1_g;
+    const float f0_d1 = xl1 - f0_a1;
+    const float f0_b1 = xl1 + f0_d1;
+    const float f0_ad = abs_bits(f0_d1);
+    const bool f0_t = f0_ad == 0x1p-1f;
+    const bool f0_l = f0_b1 > f0_a1;
+    const float f0_mx = f0_l ? f0_b1 : f0_a1;
+    const float f0_mn = f0_l ? f0_a1 : f0_b1;
+    const bool f0_p0 = xl0 > 0.0f;
+    const float f0_y1 = f0_p0 ? f0_mx : f0_mn;
+    const float f0_r1 = f0_t ? f0_y1 : f0_a1;
+    const float f0_hu = xl0 + 0x1p-1f;
+    const float f0_hd = xl0 - 0x1p-1f;
+    const bool f0_p1 = xl1 > 0.0f;
+    const bool f0_n1 = 0.0f > xl1;
+    const float f0_hn = f0_n1 ? f0_hd : f0_q0;
+    const float f0_hz = f0_p1 ? f0_hu : f0_hn;
+    const float f0_y0 = f0_h ? f0_hz : f0_q0;
+    const float f0_a = f0_i ? xl0 : f0_y0;
+    const float f0_b = f0_i ? f0_r1 : 0.0f;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const float f0_s = f0_a + f0_b;
+    const float f0_s_z = f0_s - f0_a;
+    const float f0_e = f0_b - f0_s_z;
+    const bool f0_f = f0_d0 == f0_d0;
+    const float f0 = f0_f ? f0_s : xl0;
+    const float f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = round_away_2(xu0, xu1)
+    // (g0_q0) = round_away_1(xu0)
+    const float g0_q0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0f;
+    const float g0_q0_m = abs_bits(g0_q0_g);
+    const bool g0_q0_sm = 0x1p+23f > g0_q0_m;
+    const bool g0_q0_n = 0.0f > g0_q0_g;
+    const float g0_q0_nk = -0x1p+23f;
+    const float g0_q0_kp = g0_q0_n ? g0_q0_nk : 0x1p+23f;
+    const float g0_q0_s = g0_q0_g + g0_q0_kp;
+    const float g0_q0_r = g0_q0_s - g0_q0_kp;
+    const float g0_q0_e = g0_q0_g - g0_q0_r;
+    const float g0_q0_ae = abs_bits(g0_q0_e);
+    const bool g0_q0_h = g0_q0_ae == 0x1p-1f;
+    const float g0_q0_ee = __builtin_is_constant_evaluated() ? g0_q0_e * 0x1p+1f : fma_rn(g0_q0_e, 0x1p+1f, 0.0f);
+    const float g0_q0_w = g0_q0_r + g0_q0_ee;
+    const float g0_q0_ar = abs_bits(g0_q0_r);
+    const float g0_q0_aw = abs_bits(g0_q0_w);
+    const bool g0_q0_fa = g0_q0_aw > g0_q0_ar;
+    const bool g0_q0_c = g0_q0_h & g0_q0_fa;
+    const float g0_q0_d = g0_q0_c ? g0_q0_ee : 0.0f;
+    const float g0_q0_v = g0_q0_r + g0_q0_d;
+    const float g0_q0 = g0_q0_sm ? g0_q0_v : g0_q0_g;
+    const float g0_d0 = xu0 - g0_q0;
+    const bool g0_i = g0_d0 == 0.0f;
+    const float g0_a0 = abs_bits(g0_d0);
+    const bool g0_h = g0_a0 == 0x1p-1f;
+    // (g0_a1) = round_away_1(xu1)
+    const float g0_a1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0f;
+    const float g0_a1_m = abs_bits(g0_a1_g);
+    const bool g0_a1_sm = 0x1p+23f > g0_a1_m;
+    const bool g0_a1_n = 0.0f > g0_a1_g;
+    const float g0_a1_nk = -0x1p+23f;
+    const float g0_a1_kp = g0_a1_n ? g0_a1_nk : 0x1p+23f;
+    const float g0_a1_s = g0_a1_g + g0_a1_kp;
+    const float g0_a1_r = g0_a1_s - g0_a1_kp;
+    const float g0_a1_e = g0_a1_g - g0_a1_r;
+    const float g0_a1_ae = abs_bits(g0_a1_e);
+    const bool g0_a1_h = g0_a1_ae == 0x1p-1f;
+    const float g0_a1_ee = __builtin_is_constant_evaluated() ? g0_a1_e * 0x1p+1f : fma_rn(g0_a1_e, 0x1p+1f, 0.0f);
+    const float g0_a1_w = g0_a1_r + g0_a1_ee;
+    const float g0_a1_ar = abs_bits(g0_a1_r);
+    const float g0_a1_aw = abs_bits(g0_a1_w);
+    const bool g0_a1_fa = g0_a1_aw > g0_a1_ar;
+    const bool g0_a1_c = g0_a1_h & g0_a1_fa;
+    const float g0_a1_d = g0_a1_c ? g0_a1_ee : 0.0f;
+    const float g0_a1_v = g0_a1_r + g0_a1_d;
+    const float g0_a1 = g0_a1_sm ? g0_a1_v : g0_a1_g;
+    const float g0_d1 = xu1 - g0_a1;
+    const float g0_b1 = xu1 + g0_d1;
+    const float g0_ad = abs_bits(g0_d1);
+    const bool g0_t = g0_ad == 0x1p-1f;
+    const bool g0_l = g0_b1 > g0_a1;
+    const float g0_mx = g0_l ? g0_b1 : g0_a1;
+    const float g0_mn = g0_l ? g0_a1 : g0_b1;
+    const bool g0_p0 = xu0 > 0.0f;
+    const float g0_y1 = g0_p0 ? g0_mx : g0_mn;
+    const float g0_r1 = g0_t ? g0_y1 : g0_a1;
+    const float g0_hu = xu0 + 0x1p-1f;
+    const float g0_hd = xu0 - 0x1p-1f;
+    const bool g0_p1 = xu1 > 0.0f;
+    const bool g0_n1 = 0.0f > xu1;
+    const float g0_hn = g0_n1 ? g0_hd : g0_q0;
+    const float g0_hz = g0_p1 ? g0_hu : g0_hn;
+    const float g0_y0 = g0_h ? g0_hz : g0_q0;
+    const float g0_a = g0_i ? xu0 : g0_y0;
+    const float g0_b = g0_i ? g0_r1 : 0.0f;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const float g0_s = g0_a + g0_b;
+    const float g0_s_z = g0_s - g0_a;
+    const float g0_e = g0_b - g0_s_z;
+    const bool g0_f = g0_d0 == g0_d0;
+    const float g0 = g0_f ? g0_s : xu0;
+    const float g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 4> fixed_ = fixup::interval_round_away_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+        const float zl1 = ne ? f1 : 0.0f;
+        const float zu0 = ne ? g0 : mi;
+        const float zu1 = ne ? g1 : 0.0f;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+
+// round_even_2(x = (x0, x1)) -> z = (z0, z1)
+// round_even_1 on each limb, the halfway case of x0 by the sign of x1, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> round_even_2(double x0, double x1, double s, double e, bool f) noexcept {
+    const double z0 = f ? s : x0;
+    const double z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> round_even_2(float x0, float x1, float s, float e, bool f) noexcept {
+    const float z0 = f ? s : x0;
+    const float z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void round_even_2(double x0, double x1, double& z0_out, double& z1_out) noexcept {
+    // (q0) = round_even_1(x0)
+    const double q0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0;
+    const double q0_m = abs_bits(q0_g);
+    const bool q0_sm = 0x1p+52 > q0_m;
+    const bool q0_n = 0.0 > q0_g;
+    const double q0_nk = -0x1p+52;
+    const double q0_kp = q0_n ? q0_nk : 0x1p+52;
+    const double q0_s = q0_g + q0_kp;
+    const double q0_r = q0_s - q0_kp;
+    const double q0 = q0_sm ? q0_r : q0_g;
+    const double d0 = x0 - q0;
+    const bool i = d0 == 0.0;
+    const double a0 = abs_bits(d0);
+    const bool h = a0 == 0x1p-1;
+    // (q1) = round_even_1(x1)
+    const double q1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0;
+    const double q1_m = abs_bits(q1_g);
+    const bool q1_sm = 0x1p+52 > q1_m;
+    const bool q1_n = 0.0 > q1_g;
+    const double q1_nk = -0x1p+52;
+    const double q1_kp = q1_n ? q1_nk : 0x1p+52;
+    const double q1_s = q1_g + q1_kp;
+    const double q1_r = q1_s - q1_kp;
+    const double q1 = q1_sm ? q1_r : q1_g;
+    const double hu = x0 + 0x1p-1;
+    const double hd = x0 - 0x1p-1;
+    const bool p1 = x1 > 0.0;
+    const bool n1 = 0.0 > x1;
+    const double hn = n1 ? hd : q0;
+    const double hz = p1 ? hu : hn;
+    const double y0 = h ? hz : q0;
+    const double a = i ? x0 : y0;
+    const double b = i ? q1 : 0.0;
+    // (s, e) = fast_two_sum(a, b)
+    const double s = a + b;
+    const double s_z = s - a;
+    const double e = b - s_z;
+    const bool f = d0 == d0;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::round_even_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const double z0 = f ? s : x0;
+        const double z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void round_even_2(float x0, float x1, float& z0_out, float& z1_out) noexcept {
+    // (q0) = round_even_1(x0)
+    const float q0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0f;
+    const float q0_m = abs_bits(q0_g);
+    const bool q0_sm = 0x1p+23f > q0_m;
+    const bool q0_n = 0.0f > q0_g;
+    const float q0_nk = -0x1p+23f;
+    const float q0_kp = q0_n ? q0_nk : 0x1p+23f;
+    const float q0_s = q0_g + q0_kp;
+    const float q0_r = q0_s - q0_kp;
+    const float q0 = q0_sm ? q0_r : q0_g;
+    const float d0 = x0 - q0;
+    const bool i = d0 == 0.0f;
+    const float a0 = abs_bits(d0);
+    const bool h = a0 == 0x1p-1f;
+    // (q1) = round_even_1(x1)
+    const float q1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0f;
+    const float q1_m = abs_bits(q1_g);
+    const bool q1_sm = 0x1p+23f > q1_m;
+    const bool q1_n = 0.0f > q1_g;
+    const float q1_nk = -0x1p+23f;
+    const float q1_kp = q1_n ? q1_nk : 0x1p+23f;
+    const float q1_s = q1_g + q1_kp;
+    const float q1_r = q1_s - q1_kp;
+    const float q1 = q1_sm ? q1_r : q1_g;
+    const float hu = x0 + 0x1p-1f;
+    const float hd = x0 - 0x1p-1f;
+    const bool p1 = x1 > 0.0f;
+    const bool n1 = 0.0f > x1;
+    const float hn = n1 ? hd : q0;
+    const float hz = p1 ? hu : hn;
+    const float y0 = h ? hz : q0;
+    const float a = i ? x0 : y0;
+    const float b = i ? q1 : 0.0f;
+    // (s, e) = fast_two_sum(a, b)
+    const float s = a + b;
+    const float s_z = s - a;
+    const float e = b - s_z;
+    const bool f = d0 == d0;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::round_even_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const float z0 = f ? s : x0;
+        const float z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+
+// interval_round_even_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// round_even_2 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 4> interval_round_even_2(double f0, double f1, double g0, double g1, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+    const double zl1 = ne ? f1 : 0.0;
+    const double zu0 = ne ? g0 : mi;
+    const double zu1 = ne ? g1 : 0.0;
+    return {{zl0, zl1, zu0, zu1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 4> interval_round_even_2(float f0, float f1, float g0, float g1, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+    const float zl1 = ne ? f1 : 0.0f;
+    const float zu0 = ne ? g0 : mi;
+    const float zu1 = ne ? g1 : 0.0f;
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_round_even_2(double xl0, double xl1, double xu0, double xu1, double& zl0_out, double& zl1_out, double& zu0_out, double& zu1_out) noexcept {
+    // (f0, f1) = round_even_2(xl0, xl1)
+    // (f0_q0) = round_even_1(xl0)
+    const double f0_q0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0;
+    const double f0_q0_m = abs_bits(f0_q0_g);
+    const bool f0_q0_sm = 0x1p+52 > f0_q0_m;
+    const bool f0_q0_n = 0.0 > f0_q0_g;
+    const double f0_q0_nk = -0x1p+52;
+    const double f0_q0_kp = f0_q0_n ? f0_q0_nk : 0x1p+52;
+    const double f0_q0_s = f0_q0_g + f0_q0_kp;
+    const double f0_q0_r = f0_q0_s - f0_q0_kp;
+    const double f0_q0 = f0_q0_sm ? f0_q0_r : f0_q0_g;
+    const double f0_d0 = xl0 - f0_q0;
+    const bool f0_i = f0_d0 == 0.0;
+    const double f0_a0 = abs_bits(f0_d0);
+    const bool f0_h = f0_a0 == 0x1p-1;
+    // (f0_q1) = round_even_1(xl1)
+    const double f0_q1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0;
+    const double f0_q1_m = abs_bits(f0_q1_g);
+    const bool f0_q1_sm = 0x1p+52 > f0_q1_m;
+    const bool f0_q1_n = 0.0 > f0_q1_g;
+    const double f0_q1_nk = -0x1p+52;
+    const double f0_q1_kp = f0_q1_n ? f0_q1_nk : 0x1p+52;
+    const double f0_q1_s = f0_q1_g + f0_q1_kp;
+    const double f0_q1_r = f0_q1_s - f0_q1_kp;
+    const double f0_q1 = f0_q1_sm ? f0_q1_r : f0_q1_g;
+    const double f0_hu = xl0 + 0x1p-1;
+    const double f0_hd = xl0 - 0x1p-1;
+    const bool f0_p1 = xl1 > 0.0;
+    const bool f0_n1 = 0.0 > xl1;
+    const double f0_hn = f0_n1 ? f0_hd : f0_q0;
+    const double f0_hz = f0_p1 ? f0_hu : f0_hn;
+    const double f0_y0 = f0_h ? f0_hz : f0_q0;
+    const double f0_a = f0_i ? xl0 : f0_y0;
+    const double f0_b = f0_i ? f0_q1 : 0.0;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const double f0_s = f0_a + f0_b;
+    const double f0_s_z = f0_s - f0_a;
+    const double f0_e = f0_b - f0_s_z;
+    const bool f0_f = f0_d0 == f0_d0;
+    const double f0 = f0_f ? f0_s : xl0;
+    const double f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = round_even_2(xu0, xu1)
+    // (g0_q0) = round_even_1(xu0)
+    const double g0_q0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0;
+    const double g0_q0_m = abs_bits(g0_q0_g);
+    const bool g0_q0_sm = 0x1p+52 > g0_q0_m;
+    const bool g0_q0_n = 0.0 > g0_q0_g;
+    const double g0_q0_nk = -0x1p+52;
+    const double g0_q0_kp = g0_q0_n ? g0_q0_nk : 0x1p+52;
+    const double g0_q0_s = g0_q0_g + g0_q0_kp;
+    const double g0_q0_r = g0_q0_s - g0_q0_kp;
+    const double g0_q0 = g0_q0_sm ? g0_q0_r : g0_q0_g;
+    const double g0_d0 = xu0 - g0_q0;
+    const bool g0_i = g0_d0 == 0.0;
+    const double g0_a0 = abs_bits(g0_d0);
+    const bool g0_h = g0_a0 == 0x1p-1;
+    // (g0_q1) = round_even_1(xu1)
+    const double g0_q1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0;
+    const double g0_q1_m = abs_bits(g0_q1_g);
+    const bool g0_q1_sm = 0x1p+52 > g0_q1_m;
+    const bool g0_q1_n = 0.0 > g0_q1_g;
+    const double g0_q1_nk = -0x1p+52;
+    const double g0_q1_kp = g0_q1_n ? g0_q1_nk : 0x1p+52;
+    const double g0_q1_s = g0_q1_g + g0_q1_kp;
+    const double g0_q1_r = g0_q1_s - g0_q1_kp;
+    const double g0_q1 = g0_q1_sm ? g0_q1_r : g0_q1_g;
+    const double g0_hu = xu0 + 0x1p-1;
+    const double g0_hd = xu0 - 0x1p-1;
+    const bool g0_p1 = xu1 > 0.0;
+    const bool g0_n1 = 0.0 > xu1;
+    const double g0_hn = g0_n1 ? g0_hd : g0_q0;
+    const double g0_hz = g0_p1 ? g0_hu : g0_hn;
+    const double g0_y0 = g0_h ? g0_hz : g0_q0;
+    const double g0_a = g0_i ? xu0 : g0_y0;
+    const double g0_b = g0_i ? g0_q1 : 0.0;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const double g0_s = g0_a + g0_b;
+    const double g0_s_z = g0_s - g0_a;
+    const double g0_e = g0_b - g0_s_z;
+    const bool g0_f = g0_d0 == g0_d0;
+    const double g0 = g0_f ? g0_s : xu0;
+    const double g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 4> fixed_ = fixup::interval_round_even_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+        const double zl1 = ne ? f1 : 0.0;
+        const double zu0 = ne ? g0 : mi;
+        const double zu1 = ne ? g1 : 0.0;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_round_even_2(float xl0, float xl1, float xu0, float xu1, float& zl0_out, float& zl1_out, float& zu0_out, float& zu1_out) noexcept {
+    // (f0, f1) = round_even_2(xl0, xl1)
+    // (f0_q0) = round_even_1(xl0)
+    const float f0_q0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0f;
+    const float f0_q0_m = abs_bits(f0_q0_g);
+    const bool f0_q0_sm = 0x1p+23f > f0_q0_m;
+    const bool f0_q0_n = 0.0f > f0_q0_g;
+    const float f0_q0_nk = -0x1p+23f;
+    const float f0_q0_kp = f0_q0_n ? f0_q0_nk : 0x1p+23f;
+    const float f0_q0_s = f0_q0_g + f0_q0_kp;
+    const float f0_q0_r = f0_q0_s - f0_q0_kp;
+    const float f0_q0 = f0_q0_sm ? f0_q0_r : f0_q0_g;
+    const float f0_d0 = xl0 - f0_q0;
+    const bool f0_i = f0_d0 == 0.0f;
+    const float f0_a0 = abs_bits(f0_d0);
+    const bool f0_h = f0_a0 == 0x1p-1f;
+    // (f0_q1) = round_even_1(xl1)
+    const float f0_q1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0f;
+    const float f0_q1_m = abs_bits(f0_q1_g);
+    const bool f0_q1_sm = 0x1p+23f > f0_q1_m;
+    const bool f0_q1_n = 0.0f > f0_q1_g;
+    const float f0_q1_nk = -0x1p+23f;
+    const float f0_q1_kp = f0_q1_n ? f0_q1_nk : 0x1p+23f;
+    const float f0_q1_s = f0_q1_g + f0_q1_kp;
+    const float f0_q1_r = f0_q1_s - f0_q1_kp;
+    const float f0_q1 = f0_q1_sm ? f0_q1_r : f0_q1_g;
+    const float f0_hu = xl0 + 0x1p-1f;
+    const float f0_hd = xl0 - 0x1p-1f;
+    const bool f0_p1 = xl1 > 0.0f;
+    const bool f0_n1 = 0.0f > xl1;
+    const float f0_hn = f0_n1 ? f0_hd : f0_q0;
+    const float f0_hz = f0_p1 ? f0_hu : f0_hn;
+    const float f0_y0 = f0_h ? f0_hz : f0_q0;
+    const float f0_a = f0_i ? xl0 : f0_y0;
+    const float f0_b = f0_i ? f0_q1 : 0.0f;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const float f0_s = f0_a + f0_b;
+    const float f0_s_z = f0_s - f0_a;
+    const float f0_e = f0_b - f0_s_z;
+    const bool f0_f = f0_d0 == f0_d0;
+    const float f0 = f0_f ? f0_s : xl0;
+    const float f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = round_even_2(xu0, xu1)
+    // (g0_q0) = round_even_1(xu0)
+    const float g0_q0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0f;
+    const float g0_q0_m = abs_bits(g0_q0_g);
+    const bool g0_q0_sm = 0x1p+23f > g0_q0_m;
+    const bool g0_q0_n = 0.0f > g0_q0_g;
+    const float g0_q0_nk = -0x1p+23f;
+    const float g0_q0_kp = g0_q0_n ? g0_q0_nk : 0x1p+23f;
+    const float g0_q0_s = g0_q0_g + g0_q0_kp;
+    const float g0_q0_r = g0_q0_s - g0_q0_kp;
+    const float g0_q0 = g0_q0_sm ? g0_q0_r : g0_q0_g;
+    const float g0_d0 = xu0 - g0_q0;
+    const bool g0_i = g0_d0 == 0.0f;
+    const float g0_a0 = abs_bits(g0_d0);
+    const bool g0_h = g0_a0 == 0x1p-1f;
+    // (g0_q1) = round_even_1(xu1)
+    const float g0_q1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0f;
+    const float g0_q1_m = abs_bits(g0_q1_g);
+    const bool g0_q1_sm = 0x1p+23f > g0_q1_m;
+    const bool g0_q1_n = 0.0f > g0_q1_g;
+    const float g0_q1_nk = -0x1p+23f;
+    const float g0_q1_kp = g0_q1_n ? g0_q1_nk : 0x1p+23f;
+    const float g0_q1_s = g0_q1_g + g0_q1_kp;
+    const float g0_q1_r = g0_q1_s - g0_q1_kp;
+    const float g0_q1 = g0_q1_sm ? g0_q1_r : g0_q1_g;
+    const float g0_hu = xu0 + 0x1p-1f;
+    const float g0_hd = xu0 - 0x1p-1f;
+    const bool g0_p1 = xu1 > 0.0f;
+    const bool g0_n1 = 0.0f > xu1;
+    const float g0_hn = g0_n1 ? g0_hd : g0_q0;
+    const float g0_hz = g0_p1 ? g0_hu : g0_hn;
+    const float g0_y0 = g0_h ? g0_hz : g0_q0;
+    const float g0_a = g0_i ? xu0 : g0_y0;
+    const float g0_b = g0_i ? g0_q1 : 0.0f;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const float g0_s = g0_a + g0_b;
+    const float g0_s_z = g0_s - g0_a;
+    const float g0_e = g0_b - g0_s_z;
+    const bool g0_f = g0_d0 == g0_d0;
+    const float g0 = g0_f ? g0_s : xu0;
+    const float g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 4> fixed_ = fixup::interval_round_even_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+        const float zl1 = ne ? f1 : 0.0f;
+        const float zu0 = ne ? g0 : mi;
+        const float zu1 = ne ? g1 : 0.0f;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+
+// interval_singleton_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> mask m
+// the bounds compared (stage S1 listing). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void interval_singleton_2(double xl0, double xl1, double xu0, double xu1, bool& m_out) noexcept {
+    // (m) = eq_2_2(xl0, xl1, xu0, xu1)
+    const bool m_h = xl0 == xu0;
+    const bool m_l = xl1 == xu1;
+    const bool m = m_h & m_l;
+    m_out = m;
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_singleton_2(float xl0, float xl1, float xu0, float xu1, bool& m_out) noexcept {
+    // (m) = eq_2_2(xl0, xl1, xu0, xu1)
+    const bool m_h = xl0 == xu0;
+    const bool m_l = xl1 == xu1;
+    const bool m = m_h & m_l;
+    m_out = m;
+}
+
 // interval_split_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> al = (al0, al1), au = (au0, au1), bl = (bl0, bl1), bu = (bu0, bu1)
 // the bounds and the midpoint of interval_mid_rad_2, moved into the interval (Milestone 2 listing). Status: proved (IEEE model only); constexpr, each prod a plain product in constant evaluation.
 KAIRN_GEN_FORCEINLINE constexpr void interval_split_2(double xl0, double xl1, double xu0, double xu1, double& al0_out, double& al1_out, double& au0_out, double& au1_out, double& bl0_out, double& bl1_out, double& bu0_out, double& bu1_out) noexcept {
@@ -16365,6 +20429,553 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_split_2(float xl0, float xl1, floa
     bl1_out = bl1;
     bu0_out = bu0;
     bu1_out = bu1;
+}
+
+// interval_sqr_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// the least and the greatest magnitude of a member, squared by mul_ext_2_2 (stage S1 listing). Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 4> interval_sqr_2(double p0, double p1, double r0, double r1, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl0 = ne ? p0 : std::numeric_limits<double>::infinity();
+    const double zl1 = ne ? p1 : 0.0;
+    const double zu0 = ne ? r0 : mi;
+    const double zu1 = ne ? r1 : 0.0;
+    return {{zl0, zl1, zu0, zu1}};
+}
+KAIRN_GEN_COLD result<float, 4> interval_sqr_2(float p0, float p1, float r0, float r1, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl0 = ne ? p0 : std::numeric_limits<float>::infinity();
+    const float zl1 = ne ? p1 : 0.0f;
+    const float zu0 = ne ? r0 : mi;
+    const float zu1 = ne ? r1 : 0.0f;
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void interval_sqr_2(double xl0, double xl1, double xu0, double xu1, double& zl0_out, double& zl1_out, double& zu0_out, double& zu1_out) noexcept {
+    // (a0, a1) = abs_2(xl0, xl1)
+    const bool a0_m = 0.0 > xl0;
+    const double a0_n0 = -xl0;
+    const double a0_n1 = -xl1;
+    const double a0 = a0_m ? a0_n0 : xl0;
+    const double a1 = a0_m ? a0_n1 : xl1;
+    // (b0, b1) = abs_2(xu0, xu1)
+    const bool b0_m = 0.0 > xu0;
+    const double b0_n0 = -xu0;
+    const double b0_n1 = -xu1;
+    const double b0 = b0_m ? b0_n0 : xu0;
+    const double b1 = b0_m ? b0_n1 : xu1;
+    // (c) = lt_2_2(a0, a1, b0, b1)
+    const bool c_h = b0 > a0;
+    const bool c_e = a0 == b0;
+    const bool c_l = b1 > a1;
+    const bool c_t = c_e & c_l;
+    const bool c = c_h | c_t;
+    const double g0 = c ? b0 : a0;
+    const double g1 = c ? b1 : a1;
+    const bool p = xl0 > 0.0;
+    const bool n = 0.0 > xu0;
+    // (w0, w1) = neg_2(xu0, xu1)
+    const double w0 = -xu0;
+    const double w1 = -xu1;
+    const double q0 = n ? w0 : 0.0;
+    const double q1 = n ? w1 : 0.0;
+    const double s0 = p ? xl0 : q0;
+    const double s1 = p ? xl1 : q1;
+    // (l0, l1, e0, e1) = mul_ext_2_2(s0, s1, s0, s1)
+    // (l0_c0, l0_c1, l0_e0, l0_e1) = mul_dir_2_2(s0, s1, s0, s1)
+    // (l0_c0_z0, l0_c0_z1, l0_c0_d) = mul_ball_2_2(s0, s1, s0, s1)
+    // (l0_c0_z0, l0_c0_z1) = mul_2_2(s0, s1, s0, s1)
+    // (l0_c0_z0_ch, l0_c0_z0_cl1) = two_prod(s0, s0)
+    const double l0_c0_z0_ch = fma_rn(s0, s0, 0.0);
+    const double l0_c0_z0_cl1 = fma_rn(s0, s0, -l0_c0_z0_ch);
+    const double l0_c0_z0_tl0 = fma_rn(s1, s1, 0.0);
+    const double l0_c0_z0_tl1 = fma_rn(s0, s1, l0_c0_z0_tl0);
+    const double l0_c0_z0_cl2 = fma_rn(s1, s0, l0_c0_z0_tl1);
+    const double l0_c0_z0_cl3 = l0_c0_z0_cl1 + l0_c0_z0_cl2;
+    // (l0_c0_z0, l0_c0_z1) = fast_two_sum(l0_c0_z0_ch, l0_c0_z0_cl3)
+    const double l0_c0_z0 = l0_c0_z0_ch + l0_c0_z0_cl3;
+    const double l0_c0_z0_z = l0_c0_z0 - l0_c0_z0_ch;
+    const double l0_c0_z1 = l0_c0_z0_cl3 - l0_c0_z0_z;
+    const double l0_c0_z0_az = abs_bits(l0_c0_z0);
+    const double l0_c0_z0_t = fma_rn(l0_c0_z0_az, 0x1.0000000000001p-104, 0.0);
+    const double l0_c0_d = fma_rn(l0_c0_z0_t, 0x1.0000000000004p+0, 0x1.0000000000005p-1022);
+    const double l0_c0_nz = -l0_c0_z1;
+    // (l0_c0_t) = add_up_1(l0_c0_d, l0_c0_nz)
+    // (l0_c0_t_s, l0_c0_t_e) = two_sum_ord(l0_c0_d, l0_c0_nz)
+    const double l0_c0_t_s_aa = abs_bits(l0_c0_d);
+    const double l0_c0_t_s_ab = abs_bits(l0_c0_nz);
+    const bool l0_c0_t_s_m = l0_c0_t_s_ab > l0_c0_t_s_aa;
+    const double l0_c0_t_s_h = l0_c0_t_s_m ? l0_c0_nz : l0_c0_d;
+    const double l0_c0_t_s_l = l0_c0_t_s_m ? l0_c0_d : l0_c0_nz;
+    // (l0_c0_t_s, l0_c0_t_e) = fast_two_sum(l0_c0_t_s_h, l0_c0_t_s_l)
+    const double l0_c0_t_s = l0_c0_t_s_h + l0_c0_t_s_l;
+    const double l0_c0_t_s_z = l0_c0_t_s - l0_c0_t_s_h;
+    const double l0_c0_t_e = l0_c0_t_s_l - l0_c0_t_s_z;
+    const bool l0_c0_t_n = l0_c0_t_e > 0.0;
+    const double l0_c0_t_q = next_up_bits(l0_c0_t_s);
+    const double l0_c0_t = l0_c0_t_n ? l0_c0_t_q : l0_c0_t_s;
+    const double l0_c0_wl = -l0_c0_t;
+    // (l0_c0_wu) = add_up_1(l0_c0_z1, l0_c0_d)
+    // (l0_c0_wu_s, l0_c0_wu_e) = two_sum_ord(l0_c0_z1, l0_c0_d)
+    const double l0_c0_wu_s_aa = abs_bits(l0_c0_z1);
+    const double l0_c0_wu_s_ab = abs_bits(l0_c0_d);
+    const bool l0_c0_wu_s_m = l0_c0_wu_s_ab > l0_c0_wu_s_aa;
+    const double l0_c0_wu_s_h = l0_c0_wu_s_m ? l0_c0_d : l0_c0_z1;
+    const double l0_c0_wu_s_l = l0_c0_wu_s_m ? l0_c0_z1 : l0_c0_d;
+    // (l0_c0_wu_s, l0_c0_wu_e) = fast_two_sum(l0_c0_wu_s_h, l0_c0_wu_s_l)
+    const double l0_c0_wu_s = l0_c0_wu_s_h + l0_c0_wu_s_l;
+    const double l0_c0_wu_s_z = l0_c0_wu_s - l0_c0_wu_s_h;
+    const double l0_c0_wu_e = l0_c0_wu_s_l - l0_c0_wu_s_z;
+    const bool l0_c0_wu_n = l0_c0_wu_e > 0.0;
+    const double l0_c0_wu_q = next_up_bits(l0_c0_wu_s);
+    const double l0_c0_wu = l0_c0_wu_n ? l0_c0_wu_q : l0_c0_wu_s;
+    // (l0_c0, l0_c1) = two_sum_ord(l0_c0_z0, l0_c0_wl)
+    const double l0_c0_aa = abs_bits(l0_c0_z0);
+    const double l0_c0_ab = abs_bits(l0_c0_wl);
+    const bool l0_c0_m = l0_c0_ab > l0_c0_aa;
+    const double l0_c0_h = l0_c0_m ? l0_c0_wl : l0_c0_z0;
+    const double l0_c0_l = l0_c0_m ? l0_c0_z0 : l0_c0_wl;
+    // (l0_c0, l0_c1) = fast_two_sum(l0_c0_h, l0_c0_l)
+    const double l0_c0 = l0_c0_h + l0_c0_l;
+    const double l0_c0_z = l0_c0 - l0_c0_h;
+    const double l0_c1 = l0_c0_l - l0_c0_z;
+    // (l0_e0, l0_e1) = two_sum_ord(l0_c0_z0, l0_c0_wu)
+    const double l0_e0_aa = abs_bits(l0_c0_z0);
+    const double l0_e0_ab = abs_bits(l0_c0_wu);
+    const bool l0_e0_m = l0_e0_ab > l0_e0_aa;
+    const double l0_e0_h = l0_e0_m ? l0_c0_wu : l0_c0_z0;
+    const double l0_e0_l = l0_e0_m ? l0_c0_z0 : l0_c0_wu;
+    // (l0_e0, l0_e1) = fast_two_sum(l0_e0_h, l0_e0_l)
+    const double l0_e0 = l0_e0_h + l0_e0_l;
+    const double l0_e0_z = l0_e0 - l0_e0_h;
+    const double l0_e1 = l0_e0_l - l0_e0_z;
+    const double l0_t = fma_rn(s0, s0, 0.0);
+    const double l0_ax = abs_bits(s0);
+    const bool l0_fx = std::numeric_limits<double>::infinity() > l0_ax;
+    const double l0_ay = abs_bits(s0);
+    const bool l0_fy = std::numeric_limits<double>::infinity() > l0_ay;
+    const bool l0_fo = l0_fx & l0_fy;
+    const bool l0_zx = s0 == 0.0;
+    const bool l0_zy = s0 == 0.0;
+    const bool l0_zz = l0_zx | l0_zy;
+    const bool l0_nz = !l0_zz;
+    const double l0_ac = abs_bits(l0_c0);
+    const bool l0_fc = std::numeric_limits<double>::infinity() > l0_ac;
+    const double l0_ae = abs_bits(l0_e0);
+    const bool l0_fe = std::numeric_limits<double>::infinity() > l0_ae;
+    const double l0_mi = -std::numeric_limits<double>::infinity();
+    const double l0_p0 = l0_fc ? l0_c0 : l0_mi;
+    const double l0_p1 = l0_fc ? l0_c1 : 0.0;
+    const double l0_q0 = l0_fe ? l0_e0 : std::numeric_limits<double>::infinity();
+    const double l0_q1 = l0_fe ? l0_e1 : 0.0;
+    const double l0_r0 = l0_fo ? l0_p0 : l0_t;
+    const double l0_r1 = l0_fo ? l0_p1 : 0.0;
+    const double l0_s0 = l0_fo ? l0_q0 : l0_t;
+    const double l0_s1 = l0_fo ? l0_q1 : 0.0;
+    const double l0 = l0_nz ? l0_r0 : 0.0;
+    const double l1 = l0_nz ? l0_r1 : 0.0;
+    const double e0 = l0_nz ? l0_s0 : 0.0;
+    const double e1 = l0_nz ? l0_s1 : 0.0;
+    // (f0, f1, h0, h1) = mul_ext_2_2(g0, g1, g0, g1)
+    // (f0_c0, f0_c1, f0_e0, f0_e1) = mul_dir_2_2(g0, g1, g0, g1)
+    // (f0_c0_z0, f0_c0_z1, f0_c0_d) = mul_ball_2_2(g0, g1, g0, g1)
+    // (f0_c0_z0, f0_c0_z1) = mul_2_2(g0, g1, g0, g1)
+    // (f0_c0_z0_ch, f0_c0_z0_cl1) = two_prod(g0, g0)
+    const double f0_c0_z0_ch = fma_rn(g0, g0, 0.0);
+    const double f0_c0_z0_cl1 = fma_rn(g0, g0, -f0_c0_z0_ch);
+    const double f0_c0_z0_tl0 = fma_rn(g1, g1, 0.0);
+    const double f0_c0_z0_tl1 = fma_rn(g0, g1, f0_c0_z0_tl0);
+    const double f0_c0_z0_cl2 = fma_rn(g1, g0, f0_c0_z0_tl1);
+    const double f0_c0_z0_cl3 = f0_c0_z0_cl1 + f0_c0_z0_cl2;
+    // (f0_c0_z0, f0_c0_z1) = fast_two_sum(f0_c0_z0_ch, f0_c0_z0_cl3)
+    const double f0_c0_z0 = f0_c0_z0_ch + f0_c0_z0_cl3;
+    const double f0_c0_z0_z = f0_c0_z0 - f0_c0_z0_ch;
+    const double f0_c0_z1 = f0_c0_z0_cl3 - f0_c0_z0_z;
+    const double f0_c0_z0_az = abs_bits(f0_c0_z0);
+    const double f0_c0_z0_t = fma_rn(f0_c0_z0_az, 0x1.0000000000001p-104, 0.0);
+    const double f0_c0_d = fma_rn(f0_c0_z0_t, 0x1.0000000000004p+0, 0x1.0000000000005p-1022);
+    const double f0_c0_nz = -f0_c0_z1;
+    // (f0_c0_t) = add_up_1(f0_c0_d, f0_c0_nz)
+    // (f0_c0_t_s, f0_c0_t_e) = two_sum_ord(f0_c0_d, f0_c0_nz)
+    const double f0_c0_t_s_aa = abs_bits(f0_c0_d);
+    const double f0_c0_t_s_ab = abs_bits(f0_c0_nz);
+    const bool f0_c0_t_s_m = f0_c0_t_s_ab > f0_c0_t_s_aa;
+    const double f0_c0_t_s_h = f0_c0_t_s_m ? f0_c0_nz : f0_c0_d;
+    const double f0_c0_t_s_l = f0_c0_t_s_m ? f0_c0_d : f0_c0_nz;
+    // (f0_c0_t_s, f0_c0_t_e) = fast_two_sum(f0_c0_t_s_h, f0_c0_t_s_l)
+    const double f0_c0_t_s = f0_c0_t_s_h + f0_c0_t_s_l;
+    const double f0_c0_t_s_z = f0_c0_t_s - f0_c0_t_s_h;
+    const double f0_c0_t_e = f0_c0_t_s_l - f0_c0_t_s_z;
+    const bool f0_c0_t_n = f0_c0_t_e > 0.0;
+    const double f0_c0_t_q = next_up_bits(f0_c0_t_s);
+    const double f0_c0_t = f0_c0_t_n ? f0_c0_t_q : f0_c0_t_s;
+    const double f0_c0_wl = -f0_c0_t;
+    // (f0_c0_wu) = add_up_1(f0_c0_z1, f0_c0_d)
+    // (f0_c0_wu_s, f0_c0_wu_e) = two_sum_ord(f0_c0_z1, f0_c0_d)
+    const double f0_c0_wu_s_aa = abs_bits(f0_c0_z1);
+    const double f0_c0_wu_s_ab = abs_bits(f0_c0_d);
+    const bool f0_c0_wu_s_m = f0_c0_wu_s_ab > f0_c0_wu_s_aa;
+    const double f0_c0_wu_s_h = f0_c0_wu_s_m ? f0_c0_d : f0_c0_z1;
+    const double f0_c0_wu_s_l = f0_c0_wu_s_m ? f0_c0_z1 : f0_c0_d;
+    // (f0_c0_wu_s, f0_c0_wu_e) = fast_two_sum(f0_c0_wu_s_h, f0_c0_wu_s_l)
+    const double f0_c0_wu_s = f0_c0_wu_s_h + f0_c0_wu_s_l;
+    const double f0_c0_wu_s_z = f0_c0_wu_s - f0_c0_wu_s_h;
+    const double f0_c0_wu_e = f0_c0_wu_s_l - f0_c0_wu_s_z;
+    const bool f0_c0_wu_n = f0_c0_wu_e > 0.0;
+    const double f0_c0_wu_q = next_up_bits(f0_c0_wu_s);
+    const double f0_c0_wu = f0_c0_wu_n ? f0_c0_wu_q : f0_c0_wu_s;
+    // (f0_c0, f0_c1) = two_sum_ord(f0_c0_z0, f0_c0_wl)
+    const double f0_c0_aa = abs_bits(f0_c0_z0);
+    const double f0_c0_ab = abs_bits(f0_c0_wl);
+    const bool f0_c0_m = f0_c0_ab > f0_c0_aa;
+    const double f0_c0_h = f0_c0_m ? f0_c0_wl : f0_c0_z0;
+    const double f0_c0_l = f0_c0_m ? f0_c0_z0 : f0_c0_wl;
+    // (f0_c0, f0_c1) = fast_two_sum(f0_c0_h, f0_c0_l)
+    const double f0_c0 = f0_c0_h + f0_c0_l;
+    const double f0_c0_z = f0_c0 - f0_c0_h;
+    const double f0_c1 = f0_c0_l - f0_c0_z;
+    // (f0_e0, f0_e1) = two_sum_ord(f0_c0_z0, f0_c0_wu)
+    const double f0_e0_aa = abs_bits(f0_c0_z0);
+    const double f0_e0_ab = abs_bits(f0_c0_wu);
+    const bool f0_e0_m = f0_e0_ab > f0_e0_aa;
+    const double f0_e0_h = f0_e0_m ? f0_c0_wu : f0_c0_z0;
+    const double f0_e0_l = f0_e0_m ? f0_c0_z0 : f0_c0_wu;
+    // (f0_e0, f0_e1) = fast_two_sum(f0_e0_h, f0_e0_l)
+    const double f0_e0 = f0_e0_h + f0_e0_l;
+    const double f0_e0_z = f0_e0 - f0_e0_h;
+    const double f0_e1 = f0_e0_l - f0_e0_z;
+    const double f0_t = fma_rn(g0, g0, 0.0);
+    const double f0_ax = abs_bits(g0);
+    const bool f0_fx = std::numeric_limits<double>::infinity() > f0_ax;
+    const double f0_ay = abs_bits(g0);
+    const bool f0_fy = std::numeric_limits<double>::infinity() > f0_ay;
+    const bool f0_fo = f0_fx & f0_fy;
+    const bool f0_zx = g0 == 0.0;
+    const bool f0_zy = g0 == 0.0;
+    const bool f0_zz = f0_zx | f0_zy;
+    const bool f0_nz = !f0_zz;
+    const double f0_ac = abs_bits(f0_c0);
+    const bool f0_fc = std::numeric_limits<double>::infinity() > f0_ac;
+    const double f0_ae = abs_bits(f0_e0);
+    const bool f0_fe = std::numeric_limits<double>::infinity() > f0_ae;
+    const double f0_mi = -std::numeric_limits<double>::infinity();
+    const double f0_p0 = f0_fc ? f0_c0 : f0_mi;
+    const double f0_p1 = f0_fc ? f0_c1 : 0.0;
+    const double f0_q0 = f0_fe ? f0_e0 : std::numeric_limits<double>::infinity();
+    const double f0_q1 = f0_fe ? f0_e1 : 0.0;
+    const double f0_r0 = f0_fo ? f0_p0 : f0_t;
+    const double f0_r1 = f0_fo ? f0_p1 : 0.0;
+    const double f0_s0 = f0_fo ? f0_q0 : f0_t;
+    const double f0_s1 = f0_fo ? f0_q1 : 0.0;
+    const double f0 = f0_nz ? f0_r0 : 0.0;
+    const double f1 = f0_nz ? f0_r1 : 0.0;
+    const double h0 = f0_nz ? f0_s0 : 0.0;
+    const double h1 = f0_nz ? f0_s1 : 0.0;
+    // (ma) = lt_2_2(f0, f1, l0, l1)
+    const bool ma_h = l0 > f0;
+    const bool ma_e = f0 == l0;
+    const bool ma_l = l1 > f1;
+    const bool ma_t = ma_e & ma_l;
+    const bool ma = ma_h | ma_t;
+    const double p0 = ma ? f0 : l0;
+    const double p1 = ma ? f1 : l1;
+    // (mb) = lt_2_2(e0, e1, h0, h1)
+    const bool mb_h = h0 > e0;
+    const bool mb_e = e0 == h0;
+    const bool mb_l = h1 > e1;
+    const bool mb_t = mb_e & mb_l;
+    const bool mb = mb_h | mb_t;
+    const double r0 = mb ? h0 : e0;
+    const double r1 = mb ? h1 : e1;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = p0;
+        zl1_out = p1;
+        zu0_out = r0;
+        zu1_out = r1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 4> fixed_ = fixup::interval_sqr_2(p0, p1, r0, r1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl0 = ne ? p0 : std::numeric_limits<double>::infinity();
+        const double zl1 = ne ? p1 : 0.0;
+        const double zu0 = ne ? r0 : mi;
+        const double zu1 = ne ? r1 : 0.0;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void interval_sqr_2(float xl0, float xl1, float xu0, float xu1, float& zl0_out, float& zl1_out, float& zu0_out, float& zu1_out) noexcept {
+    // (a0, a1) = abs_2(xl0, xl1)
+    const bool a0_m = 0.0f > xl0;
+    const float a0_n0 = -xl0;
+    const float a0_n1 = -xl1;
+    const float a0 = a0_m ? a0_n0 : xl0;
+    const float a1 = a0_m ? a0_n1 : xl1;
+    // (b0, b1) = abs_2(xu0, xu1)
+    const bool b0_m = 0.0f > xu0;
+    const float b0_n0 = -xu0;
+    const float b0_n1 = -xu1;
+    const float b0 = b0_m ? b0_n0 : xu0;
+    const float b1 = b0_m ? b0_n1 : xu1;
+    // (c) = lt_2_2(a0, a1, b0, b1)
+    const bool c_h = b0 > a0;
+    const bool c_e = a0 == b0;
+    const bool c_l = b1 > a1;
+    const bool c_t = c_e & c_l;
+    const bool c = c_h | c_t;
+    const float g0 = c ? b0 : a0;
+    const float g1 = c ? b1 : a1;
+    const bool p = xl0 > 0.0f;
+    const bool n = 0.0f > xu0;
+    // (w0, w1) = neg_2(xu0, xu1)
+    const float w0 = -xu0;
+    const float w1 = -xu1;
+    const float q0 = n ? w0 : 0.0f;
+    const float q1 = n ? w1 : 0.0f;
+    const float s0 = p ? xl0 : q0;
+    const float s1 = p ? xl1 : q1;
+    // (l0, l1, e0, e1) = mul_ext_2_2(s0, s1, s0, s1)
+    // (l0_c0, l0_c1, l0_e0, l0_e1) = mul_dir_2_2(s0, s1, s0, s1)
+    // (l0_c0_z0, l0_c0_z1, l0_c0_d) = mul_ball_2_2(s0, s1, s0, s1)
+    // (l0_c0_z0, l0_c0_z1) = mul_2_2(s0, s1, s0, s1)
+    // (l0_c0_z0_ch, l0_c0_z0_cl1) = two_prod(s0, s0)
+    const float l0_c0_z0_ch = fma_rn(s0, s0, 0.0f);
+    const float l0_c0_z0_cl1 = fma_rn(s0, s0, -l0_c0_z0_ch);
+    const float l0_c0_z0_tl0 = fma_rn(s1, s1, 0.0f);
+    const float l0_c0_z0_tl1 = fma_rn(s0, s1, l0_c0_z0_tl0);
+    const float l0_c0_z0_cl2 = fma_rn(s1, s0, l0_c0_z0_tl1);
+    const float l0_c0_z0_cl3 = l0_c0_z0_cl1 + l0_c0_z0_cl2;
+    // (l0_c0_z0, l0_c0_z1) = fast_two_sum(l0_c0_z0_ch, l0_c0_z0_cl3)
+    const float l0_c0_z0 = l0_c0_z0_ch + l0_c0_z0_cl3;
+    const float l0_c0_z0_z = l0_c0_z0 - l0_c0_z0_ch;
+    const float l0_c0_z1 = l0_c0_z0_cl3 - l0_c0_z0_z;
+    const float l0_c0_z0_az = abs_bits(l0_c0_z0);
+    const float l0_c0_z0_t = fma_rn(l0_c0_z0_az, 0x1.000002p-46f, 0.0f);
+    const float l0_c0_d = fma_rn(l0_c0_z0_t, 0x1.000008p+0f, 0x1.00000ap-126f);
+    const float l0_c0_nz = -l0_c0_z1;
+    // (l0_c0_t) = add_up_1(l0_c0_d, l0_c0_nz)
+    // (l0_c0_t_s, l0_c0_t_e) = two_sum_ord(l0_c0_d, l0_c0_nz)
+    const float l0_c0_t_s_aa = abs_bits(l0_c0_d);
+    const float l0_c0_t_s_ab = abs_bits(l0_c0_nz);
+    const bool l0_c0_t_s_m = l0_c0_t_s_ab > l0_c0_t_s_aa;
+    const float l0_c0_t_s_h = l0_c0_t_s_m ? l0_c0_nz : l0_c0_d;
+    const float l0_c0_t_s_l = l0_c0_t_s_m ? l0_c0_d : l0_c0_nz;
+    // (l0_c0_t_s, l0_c0_t_e) = fast_two_sum(l0_c0_t_s_h, l0_c0_t_s_l)
+    const float l0_c0_t_s = l0_c0_t_s_h + l0_c0_t_s_l;
+    const float l0_c0_t_s_z = l0_c0_t_s - l0_c0_t_s_h;
+    const float l0_c0_t_e = l0_c0_t_s_l - l0_c0_t_s_z;
+    const bool l0_c0_t_n = l0_c0_t_e > 0.0f;
+    const float l0_c0_t_q = next_up_bits(l0_c0_t_s);
+    const float l0_c0_t = l0_c0_t_n ? l0_c0_t_q : l0_c0_t_s;
+    const float l0_c0_wl = -l0_c0_t;
+    // (l0_c0_wu) = add_up_1(l0_c0_z1, l0_c0_d)
+    // (l0_c0_wu_s, l0_c0_wu_e) = two_sum_ord(l0_c0_z1, l0_c0_d)
+    const float l0_c0_wu_s_aa = abs_bits(l0_c0_z1);
+    const float l0_c0_wu_s_ab = abs_bits(l0_c0_d);
+    const bool l0_c0_wu_s_m = l0_c0_wu_s_ab > l0_c0_wu_s_aa;
+    const float l0_c0_wu_s_h = l0_c0_wu_s_m ? l0_c0_d : l0_c0_z1;
+    const float l0_c0_wu_s_l = l0_c0_wu_s_m ? l0_c0_z1 : l0_c0_d;
+    // (l0_c0_wu_s, l0_c0_wu_e) = fast_two_sum(l0_c0_wu_s_h, l0_c0_wu_s_l)
+    const float l0_c0_wu_s = l0_c0_wu_s_h + l0_c0_wu_s_l;
+    const float l0_c0_wu_s_z = l0_c0_wu_s - l0_c0_wu_s_h;
+    const float l0_c0_wu_e = l0_c0_wu_s_l - l0_c0_wu_s_z;
+    const bool l0_c0_wu_n = l0_c0_wu_e > 0.0f;
+    const float l0_c0_wu_q = next_up_bits(l0_c0_wu_s);
+    const float l0_c0_wu = l0_c0_wu_n ? l0_c0_wu_q : l0_c0_wu_s;
+    // (l0_c0, l0_c1) = two_sum_ord(l0_c0_z0, l0_c0_wl)
+    const float l0_c0_aa = abs_bits(l0_c0_z0);
+    const float l0_c0_ab = abs_bits(l0_c0_wl);
+    const bool l0_c0_m = l0_c0_ab > l0_c0_aa;
+    const float l0_c0_h = l0_c0_m ? l0_c0_wl : l0_c0_z0;
+    const float l0_c0_l = l0_c0_m ? l0_c0_z0 : l0_c0_wl;
+    // (l0_c0, l0_c1) = fast_two_sum(l0_c0_h, l0_c0_l)
+    const float l0_c0 = l0_c0_h + l0_c0_l;
+    const float l0_c0_z = l0_c0 - l0_c0_h;
+    const float l0_c1 = l0_c0_l - l0_c0_z;
+    // (l0_e0, l0_e1) = two_sum_ord(l0_c0_z0, l0_c0_wu)
+    const float l0_e0_aa = abs_bits(l0_c0_z0);
+    const float l0_e0_ab = abs_bits(l0_c0_wu);
+    const bool l0_e0_m = l0_e0_ab > l0_e0_aa;
+    const float l0_e0_h = l0_e0_m ? l0_c0_wu : l0_c0_z0;
+    const float l0_e0_l = l0_e0_m ? l0_c0_z0 : l0_c0_wu;
+    // (l0_e0, l0_e1) = fast_two_sum(l0_e0_h, l0_e0_l)
+    const float l0_e0 = l0_e0_h + l0_e0_l;
+    const float l0_e0_z = l0_e0 - l0_e0_h;
+    const float l0_e1 = l0_e0_l - l0_e0_z;
+    const float l0_t = fma_rn(s0, s0, 0.0f);
+    const float l0_ax = abs_bits(s0);
+    const bool l0_fx = std::numeric_limits<float>::infinity() > l0_ax;
+    const float l0_ay = abs_bits(s0);
+    const bool l0_fy = std::numeric_limits<float>::infinity() > l0_ay;
+    const bool l0_fo = l0_fx & l0_fy;
+    const bool l0_zx = s0 == 0.0f;
+    const bool l0_zy = s0 == 0.0f;
+    const bool l0_zz = l0_zx | l0_zy;
+    const bool l0_nz = !l0_zz;
+    const float l0_ac = abs_bits(l0_c0);
+    const bool l0_fc = std::numeric_limits<float>::infinity() > l0_ac;
+    const float l0_ae = abs_bits(l0_e0);
+    const bool l0_fe = std::numeric_limits<float>::infinity() > l0_ae;
+    const float l0_mi = -std::numeric_limits<float>::infinity();
+    const float l0_p0 = l0_fc ? l0_c0 : l0_mi;
+    const float l0_p1 = l0_fc ? l0_c1 : 0.0f;
+    const float l0_q0 = l0_fe ? l0_e0 : std::numeric_limits<float>::infinity();
+    const float l0_q1 = l0_fe ? l0_e1 : 0.0f;
+    const float l0_r0 = l0_fo ? l0_p0 : l0_t;
+    const float l0_r1 = l0_fo ? l0_p1 : 0.0f;
+    const float l0_s0 = l0_fo ? l0_q0 : l0_t;
+    const float l0_s1 = l0_fo ? l0_q1 : 0.0f;
+    const float l0 = l0_nz ? l0_r0 : 0.0f;
+    const float l1 = l0_nz ? l0_r1 : 0.0f;
+    const float e0 = l0_nz ? l0_s0 : 0.0f;
+    const float e1 = l0_nz ? l0_s1 : 0.0f;
+    // (f0, f1, h0, h1) = mul_ext_2_2(g0, g1, g0, g1)
+    // (f0_c0, f0_c1, f0_e0, f0_e1) = mul_dir_2_2(g0, g1, g0, g1)
+    // (f0_c0_z0, f0_c0_z1, f0_c0_d) = mul_ball_2_2(g0, g1, g0, g1)
+    // (f0_c0_z0, f0_c0_z1) = mul_2_2(g0, g1, g0, g1)
+    // (f0_c0_z0_ch, f0_c0_z0_cl1) = two_prod(g0, g0)
+    const float f0_c0_z0_ch = fma_rn(g0, g0, 0.0f);
+    const float f0_c0_z0_cl1 = fma_rn(g0, g0, -f0_c0_z0_ch);
+    const float f0_c0_z0_tl0 = fma_rn(g1, g1, 0.0f);
+    const float f0_c0_z0_tl1 = fma_rn(g0, g1, f0_c0_z0_tl0);
+    const float f0_c0_z0_cl2 = fma_rn(g1, g0, f0_c0_z0_tl1);
+    const float f0_c0_z0_cl3 = f0_c0_z0_cl1 + f0_c0_z0_cl2;
+    // (f0_c0_z0, f0_c0_z1) = fast_two_sum(f0_c0_z0_ch, f0_c0_z0_cl3)
+    const float f0_c0_z0 = f0_c0_z0_ch + f0_c0_z0_cl3;
+    const float f0_c0_z0_z = f0_c0_z0 - f0_c0_z0_ch;
+    const float f0_c0_z1 = f0_c0_z0_cl3 - f0_c0_z0_z;
+    const float f0_c0_z0_az = abs_bits(f0_c0_z0);
+    const float f0_c0_z0_t = fma_rn(f0_c0_z0_az, 0x1.000002p-46f, 0.0f);
+    const float f0_c0_d = fma_rn(f0_c0_z0_t, 0x1.000008p+0f, 0x1.00000ap-126f);
+    const float f0_c0_nz = -f0_c0_z1;
+    // (f0_c0_t) = add_up_1(f0_c0_d, f0_c0_nz)
+    // (f0_c0_t_s, f0_c0_t_e) = two_sum_ord(f0_c0_d, f0_c0_nz)
+    const float f0_c0_t_s_aa = abs_bits(f0_c0_d);
+    const float f0_c0_t_s_ab = abs_bits(f0_c0_nz);
+    const bool f0_c0_t_s_m = f0_c0_t_s_ab > f0_c0_t_s_aa;
+    const float f0_c0_t_s_h = f0_c0_t_s_m ? f0_c0_nz : f0_c0_d;
+    const float f0_c0_t_s_l = f0_c0_t_s_m ? f0_c0_d : f0_c0_nz;
+    // (f0_c0_t_s, f0_c0_t_e) = fast_two_sum(f0_c0_t_s_h, f0_c0_t_s_l)
+    const float f0_c0_t_s = f0_c0_t_s_h + f0_c0_t_s_l;
+    const float f0_c0_t_s_z = f0_c0_t_s - f0_c0_t_s_h;
+    const float f0_c0_t_e = f0_c0_t_s_l - f0_c0_t_s_z;
+    const bool f0_c0_t_n = f0_c0_t_e > 0.0f;
+    const float f0_c0_t_q = next_up_bits(f0_c0_t_s);
+    const float f0_c0_t = f0_c0_t_n ? f0_c0_t_q : f0_c0_t_s;
+    const float f0_c0_wl = -f0_c0_t;
+    // (f0_c0_wu) = add_up_1(f0_c0_z1, f0_c0_d)
+    // (f0_c0_wu_s, f0_c0_wu_e) = two_sum_ord(f0_c0_z1, f0_c0_d)
+    const float f0_c0_wu_s_aa = abs_bits(f0_c0_z1);
+    const float f0_c0_wu_s_ab = abs_bits(f0_c0_d);
+    const bool f0_c0_wu_s_m = f0_c0_wu_s_ab > f0_c0_wu_s_aa;
+    const float f0_c0_wu_s_h = f0_c0_wu_s_m ? f0_c0_d : f0_c0_z1;
+    const float f0_c0_wu_s_l = f0_c0_wu_s_m ? f0_c0_z1 : f0_c0_d;
+    // (f0_c0_wu_s, f0_c0_wu_e) = fast_two_sum(f0_c0_wu_s_h, f0_c0_wu_s_l)
+    const float f0_c0_wu_s = f0_c0_wu_s_h + f0_c0_wu_s_l;
+    const float f0_c0_wu_s_z = f0_c0_wu_s - f0_c0_wu_s_h;
+    const float f0_c0_wu_e = f0_c0_wu_s_l - f0_c0_wu_s_z;
+    const bool f0_c0_wu_n = f0_c0_wu_e > 0.0f;
+    const float f0_c0_wu_q = next_up_bits(f0_c0_wu_s);
+    const float f0_c0_wu = f0_c0_wu_n ? f0_c0_wu_q : f0_c0_wu_s;
+    // (f0_c0, f0_c1) = two_sum_ord(f0_c0_z0, f0_c0_wl)
+    const float f0_c0_aa = abs_bits(f0_c0_z0);
+    const float f0_c0_ab = abs_bits(f0_c0_wl);
+    const bool f0_c0_m = f0_c0_ab > f0_c0_aa;
+    const float f0_c0_h = f0_c0_m ? f0_c0_wl : f0_c0_z0;
+    const float f0_c0_l = f0_c0_m ? f0_c0_z0 : f0_c0_wl;
+    // (f0_c0, f0_c1) = fast_two_sum(f0_c0_h, f0_c0_l)
+    const float f0_c0 = f0_c0_h + f0_c0_l;
+    const float f0_c0_z = f0_c0 - f0_c0_h;
+    const float f0_c1 = f0_c0_l - f0_c0_z;
+    // (f0_e0, f0_e1) = two_sum_ord(f0_c0_z0, f0_c0_wu)
+    const float f0_e0_aa = abs_bits(f0_c0_z0);
+    const float f0_e0_ab = abs_bits(f0_c0_wu);
+    const bool f0_e0_m = f0_e0_ab > f0_e0_aa;
+    const float f0_e0_h = f0_e0_m ? f0_c0_wu : f0_c0_z0;
+    const float f0_e0_l = f0_e0_m ? f0_c0_z0 : f0_c0_wu;
+    // (f0_e0, f0_e1) = fast_two_sum(f0_e0_h, f0_e0_l)
+    const float f0_e0 = f0_e0_h + f0_e0_l;
+    const float f0_e0_z = f0_e0 - f0_e0_h;
+    const float f0_e1 = f0_e0_l - f0_e0_z;
+    const float f0_t = fma_rn(g0, g0, 0.0f);
+    const float f0_ax = abs_bits(g0);
+    const bool f0_fx = std::numeric_limits<float>::infinity() > f0_ax;
+    const float f0_ay = abs_bits(g0);
+    const bool f0_fy = std::numeric_limits<float>::infinity() > f0_ay;
+    const bool f0_fo = f0_fx & f0_fy;
+    const bool f0_zx = g0 == 0.0f;
+    const bool f0_zy = g0 == 0.0f;
+    const bool f0_zz = f0_zx | f0_zy;
+    const bool f0_nz = !f0_zz;
+    const float f0_ac = abs_bits(f0_c0);
+    const bool f0_fc = std::numeric_limits<float>::infinity() > f0_ac;
+    const float f0_ae = abs_bits(f0_e0);
+    const bool f0_fe = std::numeric_limits<float>::infinity() > f0_ae;
+    const float f0_mi = -std::numeric_limits<float>::infinity();
+    const float f0_p0 = f0_fc ? f0_c0 : f0_mi;
+    const float f0_p1 = f0_fc ? f0_c1 : 0.0f;
+    const float f0_q0 = f0_fe ? f0_e0 : std::numeric_limits<float>::infinity();
+    const float f0_q1 = f0_fe ? f0_e1 : 0.0f;
+    const float f0_r0 = f0_fo ? f0_p0 : f0_t;
+    const float f0_r1 = f0_fo ? f0_p1 : 0.0f;
+    const float f0_s0 = f0_fo ? f0_q0 : f0_t;
+    const float f0_s1 = f0_fo ? f0_q1 : 0.0f;
+    const float f0 = f0_nz ? f0_r0 : 0.0f;
+    const float f1 = f0_nz ? f0_r1 : 0.0f;
+    const float h0 = f0_nz ? f0_s0 : 0.0f;
+    const float h1 = f0_nz ? f0_s1 : 0.0f;
+    // (ma) = lt_2_2(f0, f1, l0, l1)
+    const bool ma_h = l0 > f0;
+    const bool ma_e = f0 == l0;
+    const bool ma_l = l1 > f1;
+    const bool ma_t = ma_e & ma_l;
+    const bool ma = ma_h | ma_t;
+    const float p0 = ma ? f0 : l0;
+    const float p1 = ma ? f1 : l1;
+    // (mb) = lt_2_2(e0, e1, h0, h1)
+    const bool mb_h = h0 > e0;
+    const bool mb_e = e0 == h0;
+    const bool mb_l = h1 > e1;
+    const bool mb_t = mb_e & mb_l;
+    const bool mb = mb_h | mb_t;
+    const float r0 = mb ? h0 : e0;
+    const float r1 = mb ? h1 : e1;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = p0;
+        zl1_out = p1;
+        zu0_out = r0;
+        zu1_out = r1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 4> fixed_ = fixup::interval_sqr_2(p0, p1, r0, r1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl0 = ne ? p0 : std::numeric_limits<float>::infinity();
+        const float zl1 = ne ? p1 : 0.0f;
+        const float zu0 = ne ? r0 : mi;
+        const float zu1 = ne ? r1 : 0.0f;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
 }
 
 // sub_down_2_2(x = (x0, x1), y = (y0, y1)) -> l = (l0, l1)
@@ -17003,6 +21614,661 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_subset_2(float xl0, float xl1, flo
     m_out = m;
 }
 
+// trunc_2(x = (x0, x1)) -> z = (z0, z1)
+// trunc_1 on x0, floor_1 or ceil_1 on x1 by the sign of x0, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 2> trunc_2(double x0, double x1, double s, double e, bool f) noexcept {
+    const double z0 = f ? s : x0;
+    const double z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 2> trunc_2(float x0, float x1, float s, float e, bool f) noexcept {
+    const float z0 = f ? s : x0;
+    const float z1 = f ? e : x1;
+    return {{z0, z1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void trunc_2(double x0, double x1, double& z0_out, double& z1_out) noexcept {
+    // (t0) = trunc_1(x0)
+    const double t0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0;
+    const double t0_m = abs_bits(t0_g);
+    const bool t0_sm = 0x1p+52 > t0_m;
+    const bool t0_n = 0.0 > t0_g;
+    const double t0_nk = -0x1p+52;
+    const double t0_kp = t0_n ? t0_nk : 0x1p+52;
+    const double t0_s = t0_g + t0_kp;
+    const double t0_r = t0_s - t0_kp;
+    const double t0_ar = abs_bits(t0_r);
+    const bool t0_o = t0_ar > t0_m;
+    const double t0_mo = -0x1p+0;
+    const double t0_sg = t0_n ? t0_mo : 0x1p+0;
+    const double t0_d = t0_o ? t0_sg : 0.0;
+    const double t0_v = t0_r - t0_d;
+    const double t0 = t0_sm ? t0_v : t0_g;
+    const bool i = t0 == x0;
+    // (d1) = floor_1(x1)
+    const double d1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0;
+    const double d1_m = abs_bits(d1_g);
+    const bool d1_sm = 0x1p+52 > d1_m;
+    const bool d1_n = 0.0 > d1_g;
+    const double d1_nk = -0x1p+52;
+    const double d1_kp = d1_n ? d1_nk : 0x1p+52;
+    const double d1_s = d1_g + d1_kp;
+    const double d1_r = d1_s - d1_kp;
+    const bool d1_o = d1_r > d1_g;
+    const double d1_d = d1_o ? 0x1p+0 : 0.0;
+    const double d1_v = d1_r - d1_d;
+    const double d1 = d1_sm ? d1_v : d1_g;
+    // (u1) = ceil_1(x1)
+    const double u1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0;
+    const double u1_m = abs_bits(u1_g);
+    const bool u1_sm = 0x1p+52 > u1_m;
+    const bool u1_n = 0.0 > u1_g;
+    const double u1_nk = -0x1p+52;
+    const double u1_kp = u1_n ? u1_nk : 0x1p+52;
+    const double u1_s = u1_g + u1_kp;
+    const double u1_r = u1_s - u1_kp;
+    const bool u1_o = u1_g > u1_r;
+    const double u1_d = u1_o ? 0x1p+0 : 0.0;
+    const double u1_v = u1_r + u1_d;
+    const double u1 = u1_sm ? u1_v : u1_g;
+    const bool n = 0.0 > x0;
+    const double t1 = n ? u1 : d1;
+    const double a = i ? x0 : t0;
+    const double b = i ? t1 : 0.0;
+    // (s, e) = fast_two_sum(a, b)
+    const double s = a + b;
+    const double s_z = s - a;
+    const double e = b - s_z;
+    const double ax = abs_bits(x0);
+    const bool f = std::numeric_limits<double>::infinity() > ax;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::trunc_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const double z0 = f ? s : x0;
+        const double z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void trunc_2(float x0, float x1, float& z0_out, float& z1_out) noexcept {
+    // (t0) = trunc_1(x0)
+    const float t0_g = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0f;
+    const float t0_m = abs_bits(t0_g);
+    const bool t0_sm = 0x1p+23f > t0_m;
+    const bool t0_n = 0.0f > t0_g;
+    const float t0_nk = -0x1p+23f;
+    const float t0_kp = t0_n ? t0_nk : 0x1p+23f;
+    const float t0_s = t0_g + t0_kp;
+    const float t0_r = t0_s - t0_kp;
+    const float t0_ar = abs_bits(t0_r);
+    const bool t0_o = t0_ar > t0_m;
+    const float t0_mo = -0x1p+0f;
+    const float t0_sg = t0_n ? t0_mo : 0x1p+0f;
+    const float t0_d = t0_o ? t0_sg : 0.0f;
+    const float t0_v = t0_r - t0_d;
+    const float t0 = t0_sm ? t0_v : t0_g;
+    const bool i = t0 == x0;
+    // (d1) = floor_1(x1)
+    const float d1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0f;
+    const float d1_m = abs_bits(d1_g);
+    const bool d1_sm = 0x1p+23f > d1_m;
+    const bool d1_n = 0.0f > d1_g;
+    const float d1_nk = -0x1p+23f;
+    const float d1_kp = d1_n ? d1_nk : 0x1p+23f;
+    const float d1_s = d1_g + d1_kp;
+    const float d1_r = d1_s - d1_kp;
+    const bool d1_o = d1_r > d1_g;
+    const float d1_d = d1_o ? 0x1p+0f : 0.0f;
+    const float d1_v = d1_r - d1_d;
+    const float d1 = d1_sm ? d1_v : d1_g;
+    // (u1) = ceil_1(x1)
+    const float u1_g = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0f;
+    const float u1_m = abs_bits(u1_g);
+    const bool u1_sm = 0x1p+23f > u1_m;
+    const bool u1_n = 0.0f > u1_g;
+    const float u1_nk = -0x1p+23f;
+    const float u1_kp = u1_n ? u1_nk : 0x1p+23f;
+    const float u1_s = u1_g + u1_kp;
+    const float u1_r = u1_s - u1_kp;
+    const bool u1_o = u1_g > u1_r;
+    const float u1_d = u1_o ? 0x1p+0f : 0.0f;
+    const float u1_v = u1_r + u1_d;
+    const float u1 = u1_sm ? u1_v : u1_g;
+    const bool n = 0.0f > x0;
+    const float t1 = n ? u1 : d1;
+    const float a = i ? x0 : t0;
+    const float b = i ? t1 : 0.0f;
+    // (s, e) = fast_two_sum(a, b)
+    const float s = a + b;
+    const float s_z = s - a;
+    const float e = b - s_z;
+    const float ax = abs_bits(x0);
+    const bool f = std::numeric_limits<float>::infinity() > ax;
+    if (f) [[likely]] {
+        z0_out = s;
+        z1_out = e;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::trunc_2(x0, x1, s, e, f);
+        z0_out = fixed_.limb[0];
+        z1_out = fixed_.limb[1];
+#else
+        const float z0 = f ? s : x0;
+        const float z1 = f ? e : x1;
+        z0_out = z0;
+        z1_out = z1;
+#endif
+    }
+}
+
+// interval_trunc_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// trunc_2 on each bound (stage S1 listing). Status: proved (IEEE model only); constexpr.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD constexpr result<double, 4> interval_trunc_2(double f0, double f1, double g0, double g1, bool ne) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+    const double zl1 = ne ? f1 : 0.0;
+    const double zu0 = ne ? g0 : mi;
+    const double zu1 = ne ? g1 : 0.0;
+    return {{zl0, zl1, zu0, zu1}};
+}
+KAIRN_GEN_COLD constexpr result<float, 4> interval_trunc_2(float f0, float f1, float g0, float g1, bool ne) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+    const float zl1 = ne ? f1 : 0.0f;
+    const float zu0 = ne ? g0 : mi;
+    const float zu1 = ne ? g1 : 0.0f;
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE constexpr void interval_trunc_2(double xl0, double xl1, double xu0, double xu1, double& zl0_out, double& zl1_out, double& zu0_out, double& zu1_out) noexcept {
+    // (f0, f1) = trunc_2(xl0, xl1)
+    // (f0_t0) = trunc_1(xl0)
+    const double f0_t0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0;
+    const double f0_t0_m = abs_bits(f0_t0_g);
+    const bool f0_t0_sm = 0x1p+52 > f0_t0_m;
+    const bool f0_t0_n = 0.0 > f0_t0_g;
+    const double f0_t0_nk = -0x1p+52;
+    const double f0_t0_kp = f0_t0_n ? f0_t0_nk : 0x1p+52;
+    const double f0_t0_s = f0_t0_g + f0_t0_kp;
+    const double f0_t0_r = f0_t0_s - f0_t0_kp;
+    const double f0_t0_ar = abs_bits(f0_t0_r);
+    const bool f0_t0_o = f0_t0_ar > f0_t0_m;
+    const double f0_t0_mo = -0x1p+0;
+    const double f0_t0_sg = f0_t0_n ? f0_t0_mo : 0x1p+0;
+    const double f0_t0_d = f0_t0_o ? f0_t0_sg : 0.0;
+    const double f0_t0_v = f0_t0_r - f0_t0_d;
+    const double f0_t0 = f0_t0_sm ? f0_t0_v : f0_t0_g;
+    const bool f0_i = f0_t0 == xl0;
+    // (f0_d1) = floor_1(xl1)
+    const double f0_d1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0;
+    const double f0_d1_m = abs_bits(f0_d1_g);
+    const bool f0_d1_sm = 0x1p+52 > f0_d1_m;
+    const bool f0_d1_n = 0.0 > f0_d1_g;
+    const double f0_d1_nk = -0x1p+52;
+    const double f0_d1_kp = f0_d1_n ? f0_d1_nk : 0x1p+52;
+    const double f0_d1_s = f0_d1_g + f0_d1_kp;
+    const double f0_d1_r = f0_d1_s - f0_d1_kp;
+    const bool f0_d1_o = f0_d1_r > f0_d1_g;
+    const double f0_d1_d = f0_d1_o ? 0x1p+0 : 0.0;
+    const double f0_d1_v = f0_d1_r - f0_d1_d;
+    const double f0_d1 = f0_d1_sm ? f0_d1_v : f0_d1_g;
+    // (f0_u1) = ceil_1(xl1)
+    const double f0_u1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0;
+    const double f0_u1_m = abs_bits(f0_u1_g);
+    const bool f0_u1_sm = 0x1p+52 > f0_u1_m;
+    const bool f0_u1_n = 0.0 > f0_u1_g;
+    const double f0_u1_nk = -0x1p+52;
+    const double f0_u1_kp = f0_u1_n ? f0_u1_nk : 0x1p+52;
+    const double f0_u1_s = f0_u1_g + f0_u1_kp;
+    const double f0_u1_r = f0_u1_s - f0_u1_kp;
+    const bool f0_u1_o = f0_u1_g > f0_u1_r;
+    const double f0_u1_d = f0_u1_o ? 0x1p+0 : 0.0;
+    const double f0_u1_v = f0_u1_r + f0_u1_d;
+    const double f0_u1 = f0_u1_sm ? f0_u1_v : f0_u1_g;
+    const bool f0_n = 0.0 > xl0;
+    const double f0_t1 = f0_n ? f0_u1 : f0_d1;
+    const double f0_a = f0_i ? xl0 : f0_t0;
+    const double f0_b = f0_i ? f0_t1 : 0.0;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const double f0_s = f0_a + f0_b;
+    const double f0_s_z = f0_s - f0_a;
+    const double f0_e = f0_b - f0_s_z;
+    const double f0_ax = abs_bits(xl0);
+    const bool f0_f = std::numeric_limits<double>::infinity() > f0_ax;
+    const double f0 = f0_f ? f0_s : xl0;
+    const double f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = trunc_2(xu0, xu1)
+    // (g0_t0) = trunc_1(xu0)
+    const double g0_t0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0;
+    const double g0_t0_m = abs_bits(g0_t0_g);
+    const bool g0_t0_sm = 0x1p+52 > g0_t0_m;
+    const bool g0_t0_n = 0.0 > g0_t0_g;
+    const double g0_t0_nk = -0x1p+52;
+    const double g0_t0_kp = g0_t0_n ? g0_t0_nk : 0x1p+52;
+    const double g0_t0_s = g0_t0_g + g0_t0_kp;
+    const double g0_t0_r = g0_t0_s - g0_t0_kp;
+    const double g0_t0_ar = abs_bits(g0_t0_r);
+    const bool g0_t0_o = g0_t0_ar > g0_t0_m;
+    const double g0_t0_mo = -0x1p+0;
+    const double g0_t0_sg = g0_t0_n ? g0_t0_mo : 0x1p+0;
+    const double g0_t0_d = g0_t0_o ? g0_t0_sg : 0.0;
+    const double g0_t0_v = g0_t0_r - g0_t0_d;
+    const double g0_t0 = g0_t0_sm ? g0_t0_v : g0_t0_g;
+    const bool g0_i = g0_t0 == xu0;
+    // (g0_d1) = floor_1(xu1)
+    const double g0_d1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0;
+    const double g0_d1_m = abs_bits(g0_d1_g);
+    const bool g0_d1_sm = 0x1p+52 > g0_d1_m;
+    const bool g0_d1_n = 0.0 > g0_d1_g;
+    const double g0_d1_nk = -0x1p+52;
+    const double g0_d1_kp = g0_d1_n ? g0_d1_nk : 0x1p+52;
+    const double g0_d1_s = g0_d1_g + g0_d1_kp;
+    const double g0_d1_r = g0_d1_s - g0_d1_kp;
+    const bool g0_d1_o = g0_d1_r > g0_d1_g;
+    const double g0_d1_d = g0_d1_o ? 0x1p+0 : 0.0;
+    const double g0_d1_v = g0_d1_r - g0_d1_d;
+    const double g0_d1 = g0_d1_sm ? g0_d1_v : g0_d1_g;
+    // (g0_u1) = ceil_1(xu1)
+    const double g0_u1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0;
+    const double g0_u1_m = abs_bits(g0_u1_g);
+    const bool g0_u1_sm = 0x1p+52 > g0_u1_m;
+    const bool g0_u1_n = 0.0 > g0_u1_g;
+    const double g0_u1_nk = -0x1p+52;
+    const double g0_u1_kp = g0_u1_n ? g0_u1_nk : 0x1p+52;
+    const double g0_u1_s = g0_u1_g + g0_u1_kp;
+    const double g0_u1_r = g0_u1_s - g0_u1_kp;
+    const bool g0_u1_o = g0_u1_g > g0_u1_r;
+    const double g0_u1_d = g0_u1_o ? 0x1p+0 : 0.0;
+    const double g0_u1_v = g0_u1_r + g0_u1_d;
+    const double g0_u1 = g0_u1_sm ? g0_u1_v : g0_u1_g;
+    const bool g0_n = 0.0 > xu0;
+    const double g0_t1 = g0_n ? g0_u1 : g0_d1;
+    const double g0_a = g0_i ? xu0 : g0_t0;
+    const double g0_b = g0_i ? g0_t1 : 0.0;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const double g0_s = g0_a + g0_b;
+    const double g0_s_z = g0_s - g0_a;
+    const double g0_e = g0_b - g0_s_z;
+    const double g0_ax = abs_bits(xu0);
+    const bool g0_f = std::numeric_limits<double>::infinity() > g0_ax;
+    const double g0 = g0_f ? g0_s : xu0;
+    const double g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 4> fixed_ = fixup::interval_trunc_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl0 = ne ? f0 : std::numeric_limits<double>::infinity();
+        const double zl1 = ne ? f1 : 0.0;
+        const double zu0 = ne ? g0 : mi;
+        const double zu1 = ne ? g1 : 0.0;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE constexpr void interval_trunc_2(float xl0, float xl1, float xu0, float xu1, float& zl0_out, float& zl1_out, float& zu0_out, float& zu1_out) noexcept {
+    // (f0, f1) = trunc_2(xl0, xl1)
+    // (f0_t0) = trunc_1(xl0)
+    const float f0_t0_g = __builtin_is_constant_evaluated() ? xl0 : xl0 + 0.0f;
+    const float f0_t0_m = abs_bits(f0_t0_g);
+    const bool f0_t0_sm = 0x1p+23f > f0_t0_m;
+    const bool f0_t0_n = 0.0f > f0_t0_g;
+    const float f0_t0_nk = -0x1p+23f;
+    const float f0_t0_kp = f0_t0_n ? f0_t0_nk : 0x1p+23f;
+    const float f0_t0_s = f0_t0_g + f0_t0_kp;
+    const float f0_t0_r = f0_t0_s - f0_t0_kp;
+    const float f0_t0_ar = abs_bits(f0_t0_r);
+    const bool f0_t0_o = f0_t0_ar > f0_t0_m;
+    const float f0_t0_mo = -0x1p+0f;
+    const float f0_t0_sg = f0_t0_n ? f0_t0_mo : 0x1p+0f;
+    const float f0_t0_d = f0_t0_o ? f0_t0_sg : 0.0f;
+    const float f0_t0_v = f0_t0_r - f0_t0_d;
+    const float f0_t0 = f0_t0_sm ? f0_t0_v : f0_t0_g;
+    const bool f0_i = f0_t0 == xl0;
+    // (f0_d1) = floor_1(xl1)
+    const float f0_d1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0f;
+    const float f0_d1_m = abs_bits(f0_d1_g);
+    const bool f0_d1_sm = 0x1p+23f > f0_d1_m;
+    const bool f0_d1_n = 0.0f > f0_d1_g;
+    const float f0_d1_nk = -0x1p+23f;
+    const float f0_d1_kp = f0_d1_n ? f0_d1_nk : 0x1p+23f;
+    const float f0_d1_s = f0_d1_g + f0_d1_kp;
+    const float f0_d1_r = f0_d1_s - f0_d1_kp;
+    const bool f0_d1_o = f0_d1_r > f0_d1_g;
+    const float f0_d1_d = f0_d1_o ? 0x1p+0f : 0.0f;
+    const float f0_d1_v = f0_d1_r - f0_d1_d;
+    const float f0_d1 = f0_d1_sm ? f0_d1_v : f0_d1_g;
+    // (f0_u1) = ceil_1(xl1)
+    const float f0_u1_g = __builtin_is_constant_evaluated() ? xl1 : xl1 + 0.0f;
+    const float f0_u1_m = abs_bits(f0_u1_g);
+    const bool f0_u1_sm = 0x1p+23f > f0_u1_m;
+    const bool f0_u1_n = 0.0f > f0_u1_g;
+    const float f0_u1_nk = -0x1p+23f;
+    const float f0_u1_kp = f0_u1_n ? f0_u1_nk : 0x1p+23f;
+    const float f0_u1_s = f0_u1_g + f0_u1_kp;
+    const float f0_u1_r = f0_u1_s - f0_u1_kp;
+    const bool f0_u1_o = f0_u1_g > f0_u1_r;
+    const float f0_u1_d = f0_u1_o ? 0x1p+0f : 0.0f;
+    const float f0_u1_v = f0_u1_r + f0_u1_d;
+    const float f0_u1 = f0_u1_sm ? f0_u1_v : f0_u1_g;
+    const bool f0_n = 0.0f > xl0;
+    const float f0_t1 = f0_n ? f0_u1 : f0_d1;
+    const float f0_a = f0_i ? xl0 : f0_t0;
+    const float f0_b = f0_i ? f0_t1 : 0.0f;
+    // (f0_s, f0_e) = fast_two_sum(f0_a, f0_b)
+    const float f0_s = f0_a + f0_b;
+    const float f0_s_z = f0_s - f0_a;
+    const float f0_e = f0_b - f0_s_z;
+    const float f0_ax = abs_bits(xl0);
+    const bool f0_f = std::numeric_limits<float>::infinity() > f0_ax;
+    const float f0 = f0_f ? f0_s : xl0;
+    const float f1 = f0_f ? f0_e : xl1;
+    // (g0, g1) = trunc_2(xu0, xu1)
+    // (g0_t0) = trunc_1(xu0)
+    const float g0_t0_g = __builtin_is_constant_evaluated() ? xu0 : xu0 + 0.0f;
+    const float g0_t0_m = abs_bits(g0_t0_g);
+    const bool g0_t0_sm = 0x1p+23f > g0_t0_m;
+    const bool g0_t0_n = 0.0f > g0_t0_g;
+    const float g0_t0_nk = -0x1p+23f;
+    const float g0_t0_kp = g0_t0_n ? g0_t0_nk : 0x1p+23f;
+    const float g0_t0_s = g0_t0_g + g0_t0_kp;
+    const float g0_t0_r = g0_t0_s - g0_t0_kp;
+    const float g0_t0_ar = abs_bits(g0_t0_r);
+    const bool g0_t0_o = g0_t0_ar > g0_t0_m;
+    const float g0_t0_mo = -0x1p+0f;
+    const float g0_t0_sg = g0_t0_n ? g0_t0_mo : 0x1p+0f;
+    const float g0_t0_d = g0_t0_o ? g0_t0_sg : 0.0f;
+    const float g0_t0_v = g0_t0_r - g0_t0_d;
+    const float g0_t0 = g0_t0_sm ? g0_t0_v : g0_t0_g;
+    const bool g0_i = g0_t0 == xu0;
+    // (g0_d1) = floor_1(xu1)
+    const float g0_d1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0f;
+    const float g0_d1_m = abs_bits(g0_d1_g);
+    const bool g0_d1_sm = 0x1p+23f > g0_d1_m;
+    const bool g0_d1_n = 0.0f > g0_d1_g;
+    const float g0_d1_nk = -0x1p+23f;
+    const float g0_d1_kp = g0_d1_n ? g0_d1_nk : 0x1p+23f;
+    const float g0_d1_s = g0_d1_g + g0_d1_kp;
+    const float g0_d1_r = g0_d1_s - g0_d1_kp;
+    const bool g0_d1_o = g0_d1_r > g0_d1_g;
+    const float g0_d1_d = g0_d1_o ? 0x1p+0f : 0.0f;
+    const float g0_d1_v = g0_d1_r - g0_d1_d;
+    const float g0_d1 = g0_d1_sm ? g0_d1_v : g0_d1_g;
+    // (g0_u1) = ceil_1(xu1)
+    const float g0_u1_g = __builtin_is_constant_evaluated() ? xu1 : xu1 + 0.0f;
+    const float g0_u1_m = abs_bits(g0_u1_g);
+    const bool g0_u1_sm = 0x1p+23f > g0_u1_m;
+    const bool g0_u1_n = 0.0f > g0_u1_g;
+    const float g0_u1_nk = -0x1p+23f;
+    const float g0_u1_kp = g0_u1_n ? g0_u1_nk : 0x1p+23f;
+    const float g0_u1_s = g0_u1_g + g0_u1_kp;
+    const float g0_u1_r = g0_u1_s - g0_u1_kp;
+    const bool g0_u1_o = g0_u1_g > g0_u1_r;
+    const float g0_u1_d = g0_u1_o ? 0x1p+0f : 0.0f;
+    const float g0_u1_v = g0_u1_r + g0_u1_d;
+    const float g0_u1 = g0_u1_sm ? g0_u1_v : g0_u1_g;
+    const bool g0_n = 0.0f > xu0;
+    const float g0_t1 = g0_n ? g0_u1 : g0_d1;
+    const float g0_a = g0_i ? xu0 : g0_t0;
+    const float g0_b = g0_i ? g0_t1 : 0.0f;
+    // (g0_s, g0_e) = fast_two_sum(g0_a, g0_b)
+    const float g0_s = g0_a + g0_b;
+    const float g0_s_z = g0_s - g0_a;
+    const float g0_e = g0_b - g0_s_z;
+    const float g0_ax = abs_bits(xu0);
+    const bool g0_f = std::numeric_limits<float>::infinity() > g0_ax;
+    const float g0 = g0_f ? g0_s : xu0;
+    const float g1 = g0_f ? g0_e : xu1;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne) [[likely]] {
+        zl0_out = f0;
+        zl1_out = f1;
+        zu0_out = g0;
+        zu1_out = g1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 4> fixed_ = fixup::interval_trunc_2(f0, f1, g0, g1, ne);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl0 = ne ? f0 : std::numeric_limits<float>::infinity();
+        const float zl1 = ne ? f1 : 0.0f;
+        const float zu0 = ne ? g0 : mi;
+        const float zu1 = ne ? g1 : 0.0f;
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+
+// interval_width_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> w
+// the directed difference of two limbs of the bounds, rounded up to one limb (stage S1 listing). Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 1> interval_width_2(double xl0, double xu0, double t, bool fh, bool fx, bool ne) noexcept {
+    const double v = fh ? t : std::numeric_limits<double>::infinity();
+    const double r = fx ? v : std::numeric_limits<double>::infinity();
+    const double e = xl0 + xu0;
+    const double w = ne ? r : e;
+    return {{w}};
+}
+KAIRN_GEN_COLD result<float, 1> interval_width_2(float xl0, float xu0, float t, bool fh, bool fx, bool ne) noexcept {
+    const float v = fh ? t : std::numeric_limits<float>::infinity();
+    const float r = fx ? v : std::numeric_limits<float>::infinity();
+    const float e = xl0 + xu0;
+    const float w = ne ? r : e;
+    return {{w}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void interval_width_2(double xl0, double xl1, double xu0, double xu1, double& w_out) noexcept {
+    // (h0, h1) = sub_up_2_2(xu0, xu1, xl0, xl1)
+    // (h0_n0, h0_n1) = neg_2(xl0, xl1)
+    const double h0_n0 = -xl0;
+    const double h0_n1 = -xl1;
+    // (h0, h1) = add_up_2_2(xu0, xu1, h0_n0, h0_n1)
+    // (h0_z0, h0_z1, h0_d) = add_ball_2_2(xu0, xu1, h0_n0, h0_n1)
+    // (h0_z0, h0_z1) = add_2_2(xu0, xu1, h0_n0, h0_n1)
+    // (h0_z0_sh, h0_z0_sl) = two_sum(xu0, h0_n0)
+    const double h0_z0_sh = xu0 + h0_n0;
+    const double h0_z0_sh_bb = h0_z0_sh - xu0;
+    const double h0_z0_sh_t0 = h0_z0_sh - h0_z0_sh_bb;
+    const double h0_z0_sh_t1 = xu0 - h0_z0_sh_t0;
+    const double h0_z0_sh_t2 = h0_n0 - h0_z0_sh_bb;
+    const double h0_z0_sl = h0_z0_sh_t1 + h0_z0_sh_t2;
+    // (h0_z0_th, h0_z0_tl) = two_sum(xu1, h0_n1)
+    const double h0_z0_th = xu1 + h0_n1;
+    const double h0_z0_th_bb = h0_z0_th - xu1;
+    const double h0_z0_th_t0 = h0_z0_th - h0_z0_th_bb;
+    const double h0_z0_th_t1 = xu1 - h0_z0_th_t0;
+    const double h0_z0_th_t2 = h0_n1 - h0_z0_th_bb;
+    const double h0_z0_tl = h0_z0_th_t1 + h0_z0_th_t2;
+    const double h0_z0_c = h0_z0_sl + h0_z0_th;
+    // (h0_z0_vh, h0_z0_vl) = fast_two_sum(h0_z0_sh, h0_z0_c)
+    const double h0_z0_vh = h0_z0_sh + h0_z0_c;
+    const double h0_z0_vh_z = h0_z0_vh - h0_z0_sh;
+    const double h0_z0_vl = h0_z0_c - h0_z0_vh_z;
+    const double h0_z0_w = h0_z0_tl + h0_z0_vl;
+    // (h0_z0, h0_z1) = fast_two_sum(h0_z0_vh, h0_z0_w)
+    const double h0_z0 = h0_z0_vh + h0_z0_w;
+    const double h0_z0_z = h0_z0 - h0_z0_vh;
+    const double h0_z1 = h0_z0_w - h0_z0_z;
+    const double h0_z0_az = abs_bits(h0_z0);
+    const double h0_z0_t = fma_rn(h0_z0_az, 0x1.8000000000004p-105, 0.0);
+    const double h0_d = fma_rn(h0_z0_t, 0x1.0000000000002p+0, 0x1.0000000000002p-1022);
+    const bool h0_zd = h0_z0 == 0.0;
+    const double h0_dd = h0_zd ? 0.0 : h0_d;
+    // (h0_w) = add_up_1(h0_z1, h0_dd)
+    // (h0_w_s, h0_w_e) = two_sum_ord(h0_z1, h0_dd)
+    const double h0_w_s_aa = abs_bits(h0_z1);
+    const double h0_w_s_ab = abs_bits(h0_dd);
+    const bool h0_w_s_m = h0_w_s_ab > h0_w_s_aa;
+    const double h0_w_s_h = h0_w_s_m ? h0_dd : h0_z1;
+    const double h0_w_s_l = h0_w_s_m ? h0_z1 : h0_dd;
+    // (h0_w_s, h0_w_e) = fast_two_sum(h0_w_s_h, h0_w_s_l)
+    const double h0_w_s = h0_w_s_h + h0_w_s_l;
+    const double h0_w_s_z = h0_w_s - h0_w_s_h;
+    const double h0_w_e = h0_w_s_l - h0_w_s_z;
+    const bool h0_w_n = h0_w_e > 0.0;
+    const double h0_w_q = next_up_bits(h0_w_s);
+    const double h0_w = h0_w_n ? h0_w_q : h0_w_s;
+    // (h0, h1) = two_sum_ord(h0_z0, h0_w)
+    const double h0_aa = abs_bits(h0_z0);
+    const double h0_ab = abs_bits(h0_w);
+    const bool h0_m = h0_ab > h0_aa;
+    const double h0_h = h0_m ? h0_w : h0_z0;
+    const double h0_l = h0_m ? h0_z0 : h0_w;
+    // (h0, h1) = fast_two_sum(h0_h, h0_l)
+    const double h0 = h0_h + h0_l;
+    const double h0_z = h0 - h0_h;
+    const double h1 = h0_l - h0_z;
+    // (t) = to_up_2(h0, h1)
+    const bool t_m = h1 > 0.0;
+    const double t_s = next_up_bits(h0);
+    const double t = t_m ? t_s : h0;
+    const double ah = abs_bits(h0);
+    const bool fh = std::numeric_limits<double>::infinity() > ah;
+    const double al = abs_bits(xl0);
+    const double au = abs_bits(xu0);
+    const bool fl = std::numeric_limits<double>::infinity() > al;
+    const bool fu = std::numeric_limits<double>::infinity() > au;
+    const bool fx = fl & fu;
+    const bool ne = std::numeric_limits<double>::infinity() > xl0;
+    if (ne & fx & fh) [[likely]] {
+        w_out = t;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 1> fixed_ = fixup::interval_width_2(xl0, xu0, t, fh, fx, ne);
+        w_out = fixed_.limb[0];
+#else
+        const double v = fh ? t : std::numeric_limits<double>::infinity();
+        const double r = fx ? v : std::numeric_limits<double>::infinity();
+        const double e = xl0 + xu0;
+        const double w = ne ? r : e;
+        w_out = w;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void interval_width_2(float xl0, float xl1, float xu0, float xu1, float& w_out) noexcept {
+    // (h0, h1) = sub_up_2_2(xu0, xu1, xl0, xl1)
+    // (h0_n0, h0_n1) = neg_2(xl0, xl1)
+    const float h0_n0 = -xl0;
+    const float h0_n1 = -xl1;
+    // (h0, h1) = add_up_2_2(xu0, xu1, h0_n0, h0_n1)
+    // (h0_z0, h0_z1, h0_d) = add_ball_2_2(xu0, xu1, h0_n0, h0_n1)
+    // (h0_z0, h0_z1) = add_2_2(xu0, xu1, h0_n0, h0_n1)
+    // (h0_z0_sh, h0_z0_sl) = two_sum(xu0, h0_n0)
+    const float h0_z0_sh = xu0 + h0_n0;
+    const float h0_z0_sh_bb = h0_z0_sh - xu0;
+    const float h0_z0_sh_t0 = h0_z0_sh - h0_z0_sh_bb;
+    const float h0_z0_sh_t1 = xu0 - h0_z0_sh_t0;
+    const float h0_z0_sh_t2 = h0_n0 - h0_z0_sh_bb;
+    const float h0_z0_sl = h0_z0_sh_t1 + h0_z0_sh_t2;
+    // (h0_z0_th, h0_z0_tl) = two_sum(xu1, h0_n1)
+    const float h0_z0_th = xu1 + h0_n1;
+    const float h0_z0_th_bb = h0_z0_th - xu1;
+    const float h0_z0_th_t0 = h0_z0_th - h0_z0_th_bb;
+    const float h0_z0_th_t1 = xu1 - h0_z0_th_t0;
+    const float h0_z0_th_t2 = h0_n1 - h0_z0_th_bb;
+    const float h0_z0_tl = h0_z0_th_t1 + h0_z0_th_t2;
+    const float h0_z0_c = h0_z0_sl + h0_z0_th;
+    // (h0_z0_vh, h0_z0_vl) = fast_two_sum(h0_z0_sh, h0_z0_c)
+    const float h0_z0_vh = h0_z0_sh + h0_z0_c;
+    const float h0_z0_vh_z = h0_z0_vh - h0_z0_sh;
+    const float h0_z0_vl = h0_z0_c - h0_z0_vh_z;
+    const float h0_z0_w = h0_z0_tl + h0_z0_vl;
+    // (h0_z0, h0_z1) = fast_two_sum(h0_z0_vh, h0_z0_w)
+    const float h0_z0 = h0_z0_vh + h0_z0_w;
+    const float h0_z0_z = h0_z0 - h0_z0_vh;
+    const float h0_z1 = h0_z0_w - h0_z0_z;
+    const float h0_z0_az = abs_bits(h0_z0);
+    const float h0_z0_t = fma_rn(h0_z0_az, 0x1.800008p-47f, 0.0f);
+    const float h0_d = fma_rn(h0_z0_t, 0x1.000004p+0f, 0x1.000004p-126f);
+    const bool h0_zd = h0_z0 == 0.0f;
+    const float h0_dd = h0_zd ? 0.0f : h0_d;
+    // (h0_w) = add_up_1(h0_z1, h0_dd)
+    // (h0_w_s, h0_w_e) = two_sum_ord(h0_z1, h0_dd)
+    const float h0_w_s_aa = abs_bits(h0_z1);
+    const float h0_w_s_ab = abs_bits(h0_dd);
+    const bool h0_w_s_m = h0_w_s_ab > h0_w_s_aa;
+    const float h0_w_s_h = h0_w_s_m ? h0_dd : h0_z1;
+    const float h0_w_s_l = h0_w_s_m ? h0_z1 : h0_dd;
+    // (h0_w_s, h0_w_e) = fast_two_sum(h0_w_s_h, h0_w_s_l)
+    const float h0_w_s = h0_w_s_h + h0_w_s_l;
+    const float h0_w_s_z = h0_w_s - h0_w_s_h;
+    const float h0_w_e = h0_w_s_l - h0_w_s_z;
+    const bool h0_w_n = h0_w_e > 0.0f;
+    const float h0_w_q = next_up_bits(h0_w_s);
+    const float h0_w = h0_w_n ? h0_w_q : h0_w_s;
+    // (h0, h1) = two_sum_ord(h0_z0, h0_w)
+    const float h0_aa = abs_bits(h0_z0);
+    const float h0_ab = abs_bits(h0_w);
+    const bool h0_m = h0_ab > h0_aa;
+    const float h0_h = h0_m ? h0_w : h0_z0;
+    const float h0_l = h0_m ? h0_z0 : h0_w;
+    // (h0, h1) = fast_two_sum(h0_h, h0_l)
+    const float h0 = h0_h + h0_l;
+    const float h0_z = h0 - h0_h;
+    const float h1 = h0_l - h0_z;
+    // (t) = to_up_2(h0, h1)
+    const bool t_m = h1 > 0.0f;
+    const float t_s = next_up_bits(h0);
+    const float t = t_m ? t_s : h0;
+    const float ah = abs_bits(h0);
+    const bool fh = std::numeric_limits<float>::infinity() > ah;
+    const float al = abs_bits(xl0);
+    const float au = abs_bits(xu0);
+    const bool fl = std::numeric_limits<float>::infinity() > al;
+    const bool fu = std::numeric_limits<float>::infinity() > au;
+    const bool fx = fl & fu;
+    const bool ne = std::numeric_limits<float>::infinity() > xl0;
+    if (ne & fx & fh) [[likely]] {
+        w_out = t;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 1> fixed_ = fixup::interval_width_2(xl0, xu0, t, fh, fx, ne);
+        w_out = fixed_.limb[0];
+#else
+        const float v = fh ? t : std::numeric_limits<float>::infinity();
+        const float r = fx ? v : std::numeric_limits<float>::infinity();
+        const float e = xl0 + xu0;
+        const float w = ne ? r : e;
+        w_out = w;
+#endif
+    }
+}
+
 // interval_zero_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> mask m
 // the leading limbs of the bounds compared with 0 (Milestone 2 listing). Status: proved (IEEE model only); constexpr.
 KAIRN_GEN_FORCEINLINE constexpr void interval_zero_2(double xl0, [[maybe_unused]] double xl1, double xu0, [[maybe_unused]] double xu1, bool& m_out) noexcept {
@@ -17050,6 +22316,80 @@ KAIRN_GEN_FORCEINLINE constexpr void make_2_limbs(float h, float l, float& x0_ou
     const float x1 = __builtin_is_constant_evaluated() ? l : l + 0.0f;
     x0_out = x0;
     x1_out = x1;
+}
+
+// max_2_2(x = (x0, x1), y = (y0, y1)) -> z = (z0, z1)
+// lt_2_2 and a selection (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void max_2_2(double x0, double x1, double y0, double y1, double& z0_out, double& z1_out) noexcept {
+    // (l) = lt_2_2(x0, x1, y0, y1)
+    const bool l_h = y0 > x0;
+    const bool l_e = x0 == y0;
+    const bool l_l = y1 > x1;
+    const bool l_t = l_e & l_l;
+    const bool l = l_h | l_t;
+    const bool v = y0 == y0;
+    const bool n = !v;
+    const bool c = l | n;
+    const double w0 = c ? y0 : x0;
+    const double w1 = c ? y1 : x1;
+    const double z0 = w0;
+    const double z1 = w1;
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE constexpr void max_2_2(float x0, float x1, float y0, float y1, float& z0_out, float& z1_out) noexcept {
+    // (l) = lt_2_2(x0, x1, y0, y1)
+    const bool l_h = y0 > x0;
+    const bool l_e = x0 == y0;
+    const bool l_l = y1 > x1;
+    const bool l_t = l_e & l_l;
+    const bool l = l_h | l_t;
+    const bool v = y0 == y0;
+    const bool n = !v;
+    const bool c = l | n;
+    const float w0 = c ? y0 : x0;
+    const float w1 = c ? y1 : x1;
+    const float z0 = w0;
+    const float z1 = w1;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// min_2_2(x = (x0, x1), y = (y0, y1)) -> z = (z0, z1)
+// lt_2_2 and a selection (the listing of the exact operations). Status: proved (IEEE model only); constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void min_2_2(double x0, double x1, double y0, double y1, double& z0_out, double& z1_out) noexcept {
+    // (l) = lt_2_2(y0, y1, x0, x1)
+    const bool l_h = x0 > y0;
+    const bool l_e = y0 == x0;
+    const bool l_l = x1 > y1;
+    const bool l_t = l_e & l_l;
+    const bool l = l_h | l_t;
+    const bool v = y0 == y0;
+    const bool n = !v;
+    const bool c = l | n;
+    const double w0 = c ? y0 : x0;
+    const double w1 = c ? y1 : x1;
+    const double z0 = w0;
+    const double z1 = w1;
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE constexpr void min_2_2(float x0, float x1, float y0, float y1, float& z0_out, float& z1_out) noexcept {
+    // (l) = lt_2_2(y0, y1, x0, x1)
+    const bool l_h = x0 > y0;
+    const bool l_e = y0 == x0;
+    const bool l_l = x1 > y1;
+    const bool l_t = l_e & l_l;
+    const bool l = l_h | l_t;
+    const bool v = y0 == y0;
+    const bool n = !v;
+    const bool c = l | n;
+    const float w0 = c ? y0 : x0;
+    const float w1 = c ? y1 : x1;
+    const float z0 = w0;
+    const float z1 = w1;
+    z0_out = z0;
+    z1_out = z1;
 }
 
 // mul_2_1_entry(x = (x0, x1), a) -> z = (z0, z1)
@@ -17530,6 +22870,126 @@ KAIRN_GEN_FORCEINLINE void scale_entry_step_2(float x0, float x1, float a, float
     const float z1 = z0_cl3 - z0_z;
     z0_out = z0;
     z1_out = z1;
+}
+
+// sqr_2(x = (x0, x1)) -> z = (z0, z1)
+// the square of a double-word number: JMP17's DWTimesDW with y = x, the cross products one FMA (as the double-double square of Hida, Li and Bailey's QD library, 2001), x1 x1 left out (JMP17 Algs. 10, 11); bound proved by Kairn. Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void sqr_2(double x0, double x1, double& z0_out, double& z1_out) noexcept {
+    // (ch, cl1) = two_prod(x0, x0)
+    const double ch = fma_rn(x0, x0, 0.0);
+    const double cl1 = fma_rn(x0, x0, -ch);
+    const double d = fma_rn(x1, 0x1p+1, 0.0);
+    const double cl2 = fma_rn(x0, d, cl1);
+    // (z0, z1) = fast_two_sum(ch, cl2)
+    const double z0 = ch + cl2;
+    const double z0_z = z0 - ch;
+    const double z1 = cl2 - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+KAIRN_GEN_FORCEINLINE void sqr_2(float x0, float x1, float& z0_out, float& z1_out) noexcept {
+    // (ch, cl1) = two_prod(x0, x0)
+    const float ch = fma_rn(x0, x0, 0.0f);
+    const float cl1 = fma_rn(x0, x0, -ch);
+    const float d = fma_rn(x1, 0x1p+1f, 0.0f);
+    const float cl2 = fma_rn(x0, d, cl1);
+    // (z0, z1) = fast_two_sum(ch, cl2)
+    const float z0 = ch + cl2;
+    const float z0_z = z0 - ch;
+    const float z1 = cl2 - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// sqr_2_full(x = (x0, x1)) -> w = (w0, w1)
+// sqr_2, then the fix-up of IEEE-like results (Milestone 1 listing). Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 2> sqr_2_full(double x0, double z0, double z1, bool f) noexcept {
+    const double t = fma_rn(x0, x0, 0.0);
+    const double r0 = t * std::numeric_limits<double>::infinity();
+    const bool n = r0 == r0;
+    const double r1 = n ? 0.0 : r0;
+    const double w0 = f ? z0 : r0;
+    const double w1 = f ? z1 : r1;
+    return {{w0, w1}};
+}
+KAIRN_GEN_COLD result<float, 2> sqr_2_full(float x0, float z0, float z1, bool f) noexcept {
+    const float t = fma_rn(x0, x0, 0.0f);
+    const float r0 = t * std::numeric_limits<float>::infinity();
+    const bool n = r0 == r0;
+    const float r1 = n ? 0.0f : r0;
+    const float w0 = f ? z0 : r0;
+    const float w1 = f ? z1 : r1;
+    return {{w0, w1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void sqr_2_full(double x0, double x1, double& w0_out, double& w1_out) noexcept {
+    // (z0, z1) = sqr_2(x0, x1)
+    // (z0_ch, z0_cl1) = two_prod(x0, x0)
+    const double z0_ch = fma_rn(x0, x0, 0.0);
+    const double z0_cl1 = fma_rn(x0, x0, -z0_ch);
+    const double z0_d = fma_rn(x1, 0x1p+1, 0.0);
+    const double z0_cl2 = fma_rn(x0, z0_d, z0_cl1);
+    // (z0, z1) = fast_two_sum(z0_ch, z0_cl2)
+    const double z0 = z0_ch + z0_cl2;
+    const double z0_z = z0 - z0_ch;
+    const double z1 = z0_cl2 - z0_z;
+    const double a = abs_bits(z0);
+    const bool f = std::numeric_limits<double>::infinity() > a;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::sqr_2_full(x0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const double t = fma_rn(x0, x0, 0.0);
+        const double r0 = t * std::numeric_limits<double>::infinity();
+        const bool n = r0 == r0;
+        const double r1 = n ? 0.0 : r0;
+        const double w0 = f ? z0 : r0;
+        const double w1 = f ? z1 : r1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void sqr_2_full(float x0, float x1, float& w0_out, float& w1_out) noexcept {
+    // (z0, z1) = sqr_2(x0, x1)
+    // (z0_ch, z0_cl1) = two_prod(x0, x0)
+    const float z0_ch = fma_rn(x0, x0, 0.0f);
+    const float z0_cl1 = fma_rn(x0, x0, -z0_ch);
+    const float z0_d = fma_rn(x1, 0x1p+1f, 0.0f);
+    const float z0_cl2 = fma_rn(x0, z0_d, z0_cl1);
+    // (z0, z1) = fast_two_sum(z0_ch, z0_cl2)
+    const float z0 = z0_ch + z0_cl2;
+    const float z0_z = z0 - z0_ch;
+    const float z1 = z0_cl2 - z0_z;
+    const float a = abs_bits(z0);
+    const bool f = std::numeric_limits<float>::infinity() > a;
+    if (f) [[likely]] {
+        w0_out = z0;
+        w1_out = z1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::sqr_2_full(x0, z0, z1, f);
+        w0_out = fixed_.limb[0];
+        w1_out = fixed_.limb[1];
+#else
+        const float t = fma_rn(x0, x0, 0.0f);
+        const float r0 = t * std::numeric_limits<float>::infinity();
+        const bool n = r0 == r0;
+        const float r1 = n ? 0.0f : r0;
+        const float w0 = f ? z0 : r0;
+        const float w1 = f ? z1 : r1;
+        w0_out = w0;
+        w1_out = w1;
+#endif
+    }
 }
 
 // sub_1_2(a, y = (y0, y1)) -> z = (z0, z1)
@@ -18097,6 +23557,83 @@ KAIRN_GEN_FORCEINLINE constexpr void sub_entry_step_2(float x0, float x1, float 
     const float z1 = z0_w - z0_z;
     z0_out = z0;
     z1_out = z1;
+}
+
+// sum_abs_entry_step_2(s = (s0, s1), x = (x0, x1)) -> t = (t0, t1)
+// abs_2, then add_2_2, on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. Status: proved; constexpr.
+KAIRN_GEN_FORCEINLINE constexpr void sum_abs_entry_step_2(double s0, double s1, double x0, double x1, double& t0_out, double& t1_out) noexcept {
+    const double g0 = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0;
+    const double g1 = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0;
+    // (a0, a1) = abs_2(g0, g1)
+    const bool a0_m = 0.0 > g0;
+    const double a0_n0 = -g0;
+    const double a0_n1 = -g1;
+    const double a0 = a0_m ? a0_n0 : g0;
+    const double a1 = a0_m ? a0_n1 : g1;
+    // (t0, t1) = add_2_2(s0, s1, a0, a1)
+    // (t0_sh, t0_sl) = two_sum(s0, a0)
+    const double t0_sh = s0 + a0;
+    const double t0_sh_bb = t0_sh - s0;
+    const double t0_sh_t0 = t0_sh - t0_sh_bb;
+    const double t0_sh_t1 = s0 - t0_sh_t0;
+    const double t0_sh_t2 = a0 - t0_sh_bb;
+    const double t0_sl = t0_sh_t1 + t0_sh_t2;
+    // (t0_th, t0_tl) = two_sum(s1, a1)
+    const double t0_th = s1 + a1;
+    const double t0_th_bb = t0_th - s1;
+    const double t0_th_t0 = t0_th - t0_th_bb;
+    const double t0_th_t1 = s1 - t0_th_t0;
+    const double t0_th_t2 = a1 - t0_th_bb;
+    const double t0_tl = t0_th_t1 + t0_th_t2;
+    const double t0_c = t0_sl + t0_th;
+    // (t0_vh, t0_vl) = fast_two_sum(t0_sh, t0_c)
+    const double t0_vh = t0_sh + t0_c;
+    const double t0_vh_z = t0_vh - t0_sh;
+    const double t0_vl = t0_c - t0_vh_z;
+    const double t0_w = t0_tl + t0_vl;
+    // (t0, t1) = fast_two_sum(t0_vh, t0_w)
+    const double t0 = t0_vh + t0_w;
+    const double t0_z = t0 - t0_vh;
+    const double t1 = t0_w - t0_z;
+    t0_out = t0;
+    t1_out = t1;
+}
+KAIRN_GEN_FORCEINLINE constexpr void sum_abs_entry_step_2(float s0, float s1, float x0, float x1, float& t0_out, float& t1_out) noexcept {
+    const float g0 = __builtin_is_constant_evaluated() ? x0 : x0 + 0.0f;
+    const float g1 = __builtin_is_constant_evaluated() ? x1 : x1 + 0.0f;
+    // (a0, a1) = abs_2(g0, g1)
+    const bool a0_m = 0.0f > g0;
+    const float a0_n0 = -g0;
+    const float a0_n1 = -g1;
+    const float a0 = a0_m ? a0_n0 : g0;
+    const float a1 = a0_m ? a0_n1 : g1;
+    // (t0, t1) = add_2_2(s0, s1, a0, a1)
+    // (t0_sh, t0_sl) = two_sum(s0, a0)
+    const float t0_sh = s0 + a0;
+    const float t0_sh_bb = t0_sh - s0;
+    const float t0_sh_t0 = t0_sh - t0_sh_bb;
+    const float t0_sh_t1 = s0 - t0_sh_t0;
+    const float t0_sh_t2 = a0 - t0_sh_bb;
+    const float t0_sl = t0_sh_t1 + t0_sh_t2;
+    // (t0_th, t0_tl) = two_sum(s1, a1)
+    const float t0_th = s1 + a1;
+    const float t0_th_bb = t0_th - s1;
+    const float t0_th_t0 = t0_th - t0_th_bb;
+    const float t0_th_t1 = s1 - t0_th_t0;
+    const float t0_th_t2 = a1 - t0_th_bb;
+    const float t0_tl = t0_th_t1 + t0_th_t2;
+    const float t0_c = t0_sl + t0_th;
+    // (t0_vh, t0_vl) = fast_two_sum(t0_sh, t0_c)
+    const float t0_vh = t0_sh + t0_c;
+    const float t0_vh_z = t0_vh - t0_sh;
+    const float t0_vl = t0_c - t0_vh_z;
+    const float t0_w = t0_tl + t0_vl;
+    // (t0, t1) = fast_two_sum(t0_vh, t0_w)
+    const float t0 = t0_vh + t0_w;
+    const float t0_z = t0 - t0_vh;
+    const float t1 = t0_w - t0_z;
+    t0_out = t0;
+    t1_out = t1;
 }
 
 // sum_entry_step_2(s = (s0, s1), x = (x0, x1)) -> t = (t0, t1)
@@ -31279,6 +36816,482 @@ inline void sum_2_entry_lanes(const float* x0_in, const float* x1_in, std::size_
         const float step_t0_th_t0 = step_t0_th - step_t0_th_bb;
         const float step_t0_th_t1 = s1 - step_t0_th_t0;
         const float step_t0_th_t2 = step_g1 - step_t0_th_bb;
+        const float step_t0_tl = step_t0_th_t1 + step_t0_th_t2;
+        const float step_t0_c = step_t0_sl + step_t0_th;
+        // (step_t0_vh, step_t0_vl) = fast_two_sum(step_t0_sh, step_t0_c)
+        const float step_t0_vh = step_t0_sh + step_t0_c;
+        const float step_t0_vh_z = step_t0_vh - step_t0_sh;
+        const float step_t0_vl = step_t0_c - step_t0_vh_z;
+        const float step_t0_w = step_t0_tl + step_t0_vl;
+        // (step_t0, step_t1) = fast_two_sum(step_t0_vh, step_t0_w)
+        const float step_t0 = step_t0_vh + step_t0_w;
+        const float step_t0_z = step_t0 - step_t0_vh;
+        const float step_t1 = step_t0_w - step_t0_z;
+        s0 = step_t0;
+        s1 = step_t1;
+    }
+    // (fin_r0, fin_r1, fin_flag) = fold_finish_2(s0, s1)
+    const float fin_a = abs_bits(s0);
+    const bool fin_flag = std::numeric_limits<float>::infinity() > fin_a;
+    const float fin_r0 = fin_flag ? s0 : std::numeric_limits<float>::quiet_NaN();
+    const float fin_r1 = fin_flag ? s1 : std::numeric_limits<float>::quiet_NaN();
+    r0_out = fin_r0;
+    r1_out = fin_r1;
+    flag_out = fin_flag;
+}
+
+// fold sum_abs_1_entry(supplied x), step sum_abs_entry_step_1, combination add_1_1, finish fold_finish_1: the sequential order (fold_seq of proofs/theories/Folds.v). Status: proved (real model), proved (IEEE model).
+inline void sum_abs_1_entry_seq(const double* x_in, std::size_t n, double& r_out, bool& flag_out) noexcept {
+    double s = 0.0;
+    for (std::size_t i_ = 0; i_ < n; ++i_) {
+        const double x = x_in[i_];
+        // (step_t) = sum_abs_entry_step_1(s, x)
+        const double step_g = x + 0.0;
+        const double step_a = abs_bits(step_g);
+        const double step_t = s + step_a;
+        s = step_t;
+    }
+    // (fin_r, fin_flag) = fold_finish_1(s)
+    const double fin_a = abs_bits(s);
+    const bool fin_flag = std::numeric_limits<double>::infinity() > fin_a;
+    const double fin_r = fin_flag ? s : std::numeric_limits<double>::quiet_NaN();
+    r_out = fin_r;
+    flag_out = fin_flag;
+}
+inline void sum_abs_1_entry_seq(const float* x_in, std::size_t n, float& r_out, bool& flag_out) noexcept {
+    float s = 0.0f;
+    for (std::size_t i_ = 0; i_ < n; ++i_) {
+        const float x = x_in[i_];
+        // (step_t) = sum_abs_entry_step_1(s, x)
+        const float step_g = x + 0.0f;
+        const float step_a = abs_bits(step_g);
+        const float step_t = s + step_a;
+        s = step_t;
+    }
+    // (fin_r, fin_flag) = fold_finish_1(s)
+    const float fin_a = abs_bits(s);
+    const bool fin_flag = std::numeric_limits<float>::infinity() > fin_a;
+    const float fin_r = fin_flag ? s : std::numeric_limits<float>::quiet_NaN();
+    r_out = fin_r;
+    flag_out = fin_flag;
+}
+
+// fold sum_abs_1_entry(supplied x), step sum_abs_entry_step_1, combination add_1_1, finish fold_finish_1: the lane order (fold_lanes) with `lanes` lanes, computed one lane after another. Status: proved (real model), proved (IEEE model).
+inline void sum_abs_1_entry_lanes(const double* x_in, std::size_t n, std::size_t lanes, double& r_out, bool& flag_out) noexcept {
+    const std::size_t full_ = lanes == 0 ? 0 : n - n % lanes;
+    double s = 0.0;
+    for (std::size_t j_ = 0; j_ < lanes; ++j_) {
+        double s_lane_ = 0.0;
+        for (std::size_t i_ = j_; i_ < full_; i_ += lanes) {
+            const double x = x_in[i_];
+            // (step_t) = sum_abs_entry_step_1(s_lane_, x)
+            const double step_g = x + 0.0;
+            const double step_a = abs_bits(step_g);
+            const double step_t = s_lane_ + step_a;
+            s_lane_ = step_t;
+        }
+        if (j_ == 0) {
+            s = s_lane_;
+        } else {
+            // (comb_s) = add_1_1(s, s_lane_)
+            const double comb_s = s + s_lane_;
+            s = comb_s;
+        }
+    }
+    for (std::size_t i_ = full_; i_ < n; ++i_) {
+        const double x = x_in[i_];
+        // (step_t) = sum_abs_entry_step_1(s, x)
+        const double step_g = x + 0.0;
+        const double step_a = abs_bits(step_g);
+        const double step_t = s + step_a;
+        s = step_t;
+    }
+    // (fin_r, fin_flag) = fold_finish_1(s)
+    const double fin_a = abs_bits(s);
+    const bool fin_flag = std::numeric_limits<double>::infinity() > fin_a;
+    const double fin_r = fin_flag ? s : std::numeric_limits<double>::quiet_NaN();
+    r_out = fin_r;
+    flag_out = fin_flag;
+}
+inline void sum_abs_1_entry_lanes(const float* x_in, std::size_t n, std::size_t lanes, float& r_out, bool& flag_out) noexcept {
+    const std::size_t full_ = lanes == 0 ? 0 : n - n % lanes;
+    float s = 0.0f;
+    for (std::size_t j_ = 0; j_ < lanes; ++j_) {
+        float s_lane_ = 0.0f;
+        for (std::size_t i_ = j_; i_ < full_; i_ += lanes) {
+            const float x = x_in[i_];
+            // (step_t) = sum_abs_entry_step_1(s_lane_, x)
+            const float step_g = x + 0.0f;
+            const float step_a = abs_bits(step_g);
+            const float step_t = s_lane_ + step_a;
+            s_lane_ = step_t;
+        }
+        if (j_ == 0) {
+            s = s_lane_;
+        } else {
+            // (comb_s) = add_1_1(s, s_lane_)
+            const float comb_s = s + s_lane_;
+            s = comb_s;
+        }
+    }
+    for (std::size_t i_ = full_; i_ < n; ++i_) {
+        const float x = x_in[i_];
+        // (step_t) = sum_abs_entry_step_1(s, x)
+        const float step_g = x + 0.0f;
+        const float step_a = abs_bits(step_g);
+        const float step_t = s + step_a;
+        s = step_t;
+    }
+    // (fin_r, fin_flag) = fold_finish_1(s)
+    const float fin_a = abs_bits(s);
+    const bool fin_flag = std::numeric_limits<float>::infinity() > fin_a;
+    const float fin_r = fin_flag ? s : std::numeric_limits<float>::quiet_NaN();
+    r_out = fin_r;
+    flag_out = fin_flag;
+}
+
+// fold sum_abs_2_entry(supplied x = (x0, x1)), step sum_abs_entry_step_2, combination add_2_2, finish fold_finish_2: the sequential order (fold_seq of proofs/theories/Folds.v). Status: proved (real model), proved (IEEE model).
+inline void sum_abs_2_entry_seq(const double* x0_in, const double* x1_in, std::size_t n, double& r0_out, double& r1_out, bool& flag_out) noexcept {
+    double s0 = 0.0;
+    double s1 = 0.0;
+    for (std::size_t i_ = 0; i_ < n; ++i_) {
+        const double x0 = x0_in[i_];
+        const double x1 = x1_in[i_];
+        // (step_t0, step_t1) = sum_abs_entry_step_2(s0, s1, x0, x1)
+        const double step_g0 = x0 + 0.0;
+        const double step_g1 = x1 + 0.0;
+        // (step_a0, step_a1) = abs_2(step_g0, step_g1)
+        const bool step_a0_m = 0.0 > step_g0;
+        const double step_a0_n0 = -step_g0;
+        const double step_a0_n1 = -step_g1;
+        const double step_a0 = step_a0_m ? step_a0_n0 : step_g0;
+        const double step_a1 = step_a0_m ? step_a0_n1 : step_g1;
+        // (step_t0, step_t1) = add_2_2(s0, s1, step_a0, step_a1)
+        // (step_t0_sh, step_t0_sl) = two_sum(s0, step_a0)
+        const double step_t0_sh = s0 + step_a0;
+        const double step_t0_sh_bb = step_t0_sh - s0;
+        const double step_t0_sh_t0 = step_t0_sh - step_t0_sh_bb;
+        const double step_t0_sh_t1 = s0 - step_t0_sh_t0;
+        const double step_t0_sh_t2 = step_a0 - step_t0_sh_bb;
+        const double step_t0_sl = step_t0_sh_t1 + step_t0_sh_t2;
+        // (step_t0_th, step_t0_tl) = two_sum(s1, step_a1)
+        const double step_t0_th = s1 + step_a1;
+        const double step_t0_th_bb = step_t0_th - s1;
+        const double step_t0_th_t0 = step_t0_th - step_t0_th_bb;
+        const double step_t0_th_t1 = s1 - step_t0_th_t0;
+        const double step_t0_th_t2 = step_a1 - step_t0_th_bb;
+        const double step_t0_tl = step_t0_th_t1 + step_t0_th_t2;
+        const double step_t0_c = step_t0_sl + step_t0_th;
+        // (step_t0_vh, step_t0_vl) = fast_two_sum(step_t0_sh, step_t0_c)
+        const double step_t0_vh = step_t0_sh + step_t0_c;
+        const double step_t0_vh_z = step_t0_vh - step_t0_sh;
+        const double step_t0_vl = step_t0_c - step_t0_vh_z;
+        const double step_t0_w = step_t0_tl + step_t0_vl;
+        // (step_t0, step_t1) = fast_two_sum(step_t0_vh, step_t0_w)
+        const double step_t0 = step_t0_vh + step_t0_w;
+        const double step_t0_z = step_t0 - step_t0_vh;
+        const double step_t1 = step_t0_w - step_t0_z;
+        s0 = step_t0;
+        s1 = step_t1;
+    }
+    // (fin_r0, fin_r1, fin_flag) = fold_finish_2(s0, s1)
+    const double fin_a = abs_bits(s0);
+    const bool fin_flag = std::numeric_limits<double>::infinity() > fin_a;
+    const double fin_r0 = fin_flag ? s0 : std::numeric_limits<double>::quiet_NaN();
+    const double fin_r1 = fin_flag ? s1 : std::numeric_limits<double>::quiet_NaN();
+    r0_out = fin_r0;
+    r1_out = fin_r1;
+    flag_out = fin_flag;
+}
+inline void sum_abs_2_entry_seq(const float* x0_in, const float* x1_in, std::size_t n, float& r0_out, float& r1_out, bool& flag_out) noexcept {
+    float s0 = 0.0f;
+    float s1 = 0.0f;
+    for (std::size_t i_ = 0; i_ < n; ++i_) {
+        const float x0 = x0_in[i_];
+        const float x1 = x1_in[i_];
+        // (step_t0, step_t1) = sum_abs_entry_step_2(s0, s1, x0, x1)
+        const float step_g0 = x0 + 0.0f;
+        const float step_g1 = x1 + 0.0f;
+        // (step_a0, step_a1) = abs_2(step_g0, step_g1)
+        const bool step_a0_m = 0.0f > step_g0;
+        const float step_a0_n0 = -step_g0;
+        const float step_a0_n1 = -step_g1;
+        const float step_a0 = step_a0_m ? step_a0_n0 : step_g0;
+        const float step_a1 = step_a0_m ? step_a0_n1 : step_g1;
+        // (step_t0, step_t1) = add_2_2(s0, s1, step_a0, step_a1)
+        // (step_t0_sh, step_t0_sl) = two_sum(s0, step_a0)
+        const float step_t0_sh = s0 + step_a0;
+        const float step_t0_sh_bb = step_t0_sh - s0;
+        const float step_t0_sh_t0 = step_t0_sh - step_t0_sh_bb;
+        const float step_t0_sh_t1 = s0 - step_t0_sh_t0;
+        const float step_t0_sh_t2 = step_a0 - step_t0_sh_bb;
+        const float step_t0_sl = step_t0_sh_t1 + step_t0_sh_t2;
+        // (step_t0_th, step_t0_tl) = two_sum(s1, step_a1)
+        const float step_t0_th = s1 + step_a1;
+        const float step_t0_th_bb = step_t0_th - s1;
+        const float step_t0_th_t0 = step_t0_th - step_t0_th_bb;
+        const float step_t0_th_t1 = s1 - step_t0_th_t0;
+        const float step_t0_th_t2 = step_a1 - step_t0_th_bb;
+        const float step_t0_tl = step_t0_th_t1 + step_t0_th_t2;
+        const float step_t0_c = step_t0_sl + step_t0_th;
+        // (step_t0_vh, step_t0_vl) = fast_two_sum(step_t0_sh, step_t0_c)
+        const float step_t0_vh = step_t0_sh + step_t0_c;
+        const float step_t0_vh_z = step_t0_vh - step_t0_sh;
+        const float step_t0_vl = step_t0_c - step_t0_vh_z;
+        const float step_t0_w = step_t0_tl + step_t0_vl;
+        // (step_t0, step_t1) = fast_two_sum(step_t0_vh, step_t0_w)
+        const float step_t0 = step_t0_vh + step_t0_w;
+        const float step_t0_z = step_t0 - step_t0_vh;
+        const float step_t1 = step_t0_w - step_t0_z;
+        s0 = step_t0;
+        s1 = step_t1;
+    }
+    // (fin_r0, fin_r1, fin_flag) = fold_finish_2(s0, s1)
+    const float fin_a = abs_bits(s0);
+    const bool fin_flag = std::numeric_limits<float>::infinity() > fin_a;
+    const float fin_r0 = fin_flag ? s0 : std::numeric_limits<float>::quiet_NaN();
+    const float fin_r1 = fin_flag ? s1 : std::numeric_limits<float>::quiet_NaN();
+    r0_out = fin_r0;
+    r1_out = fin_r1;
+    flag_out = fin_flag;
+}
+
+// fold sum_abs_2_entry(supplied x = (x0, x1)), step sum_abs_entry_step_2, combination add_2_2, finish fold_finish_2: the lane order (fold_lanes) with `lanes` lanes, computed one lane after another. Status: proved (real model), proved (IEEE model).
+inline void sum_abs_2_entry_lanes(const double* x0_in, const double* x1_in, std::size_t n, std::size_t lanes, double& r0_out, double& r1_out, bool& flag_out) noexcept {
+    const std::size_t full_ = lanes == 0 ? 0 : n - n % lanes;
+    double s0 = 0.0;
+    double s1 = 0.0;
+    for (std::size_t j_ = 0; j_ < lanes; ++j_) {
+        double s0_lane_ = 0.0;
+        double s1_lane_ = 0.0;
+        for (std::size_t i_ = j_; i_ < full_; i_ += lanes) {
+            const double x0 = x0_in[i_];
+            const double x1 = x1_in[i_];
+            // (step_t0, step_t1) = sum_abs_entry_step_2(s0_lane_, s1_lane_, x0, x1)
+            const double step_g0 = x0 + 0.0;
+            const double step_g1 = x1 + 0.0;
+            // (step_a0, step_a1) = abs_2(step_g0, step_g1)
+            const bool step_a0_m = 0.0 > step_g0;
+            const double step_a0_n0 = -step_g0;
+            const double step_a0_n1 = -step_g1;
+            const double step_a0 = step_a0_m ? step_a0_n0 : step_g0;
+            const double step_a1 = step_a0_m ? step_a0_n1 : step_g1;
+            // (step_t0, step_t1) = add_2_2(s0_lane_, s1_lane_, step_a0, step_a1)
+            // (step_t0_sh, step_t0_sl) = two_sum(s0_lane_, step_a0)
+            const double step_t0_sh = s0_lane_ + step_a0;
+            const double step_t0_sh_bb = step_t0_sh - s0_lane_;
+            const double step_t0_sh_t0 = step_t0_sh - step_t0_sh_bb;
+            const double step_t0_sh_t1 = s0_lane_ - step_t0_sh_t0;
+            const double step_t0_sh_t2 = step_a0 - step_t0_sh_bb;
+            const double step_t0_sl = step_t0_sh_t1 + step_t0_sh_t2;
+            // (step_t0_th, step_t0_tl) = two_sum(s1_lane_, step_a1)
+            const double step_t0_th = s1_lane_ + step_a1;
+            const double step_t0_th_bb = step_t0_th - s1_lane_;
+            const double step_t0_th_t0 = step_t0_th - step_t0_th_bb;
+            const double step_t0_th_t1 = s1_lane_ - step_t0_th_t0;
+            const double step_t0_th_t2 = step_a1 - step_t0_th_bb;
+            const double step_t0_tl = step_t0_th_t1 + step_t0_th_t2;
+            const double step_t0_c = step_t0_sl + step_t0_th;
+            // (step_t0_vh, step_t0_vl) = fast_two_sum(step_t0_sh, step_t0_c)
+            const double step_t0_vh = step_t0_sh + step_t0_c;
+            const double step_t0_vh_z = step_t0_vh - step_t0_sh;
+            const double step_t0_vl = step_t0_c - step_t0_vh_z;
+            const double step_t0_w = step_t0_tl + step_t0_vl;
+            // (step_t0, step_t1) = fast_two_sum(step_t0_vh, step_t0_w)
+            const double step_t0 = step_t0_vh + step_t0_w;
+            const double step_t0_z = step_t0 - step_t0_vh;
+            const double step_t1 = step_t0_w - step_t0_z;
+            s0_lane_ = step_t0;
+            s1_lane_ = step_t1;
+        }
+        if (j_ == 0) {
+            s0 = s0_lane_;
+            s1 = s1_lane_;
+        } else {
+            // (comb_z0, comb_z1) = add_2_2(s0, s1, s0_lane_, s1_lane_)
+            // (comb_sh, comb_sl) = two_sum(s0, s0_lane_)
+            const double comb_sh = s0 + s0_lane_;
+            const double comb_sh_bb = comb_sh - s0;
+            const double comb_sh_t0 = comb_sh - comb_sh_bb;
+            const double comb_sh_t1 = s0 - comb_sh_t0;
+            const double comb_sh_t2 = s0_lane_ - comb_sh_bb;
+            const double comb_sl = comb_sh_t1 + comb_sh_t2;
+            // (comb_th, comb_tl) = two_sum(s1, s1_lane_)
+            const double comb_th = s1 + s1_lane_;
+            const double comb_th_bb = comb_th - s1;
+            const double comb_th_t0 = comb_th - comb_th_bb;
+            const double comb_th_t1 = s1 - comb_th_t0;
+            const double comb_th_t2 = s1_lane_ - comb_th_bb;
+            const double comb_tl = comb_th_t1 + comb_th_t2;
+            const double comb_c = comb_sl + comb_th;
+            // (comb_vh, comb_vl) = fast_two_sum(comb_sh, comb_c)
+            const double comb_vh = comb_sh + comb_c;
+            const double comb_vh_z = comb_vh - comb_sh;
+            const double comb_vl = comb_c - comb_vh_z;
+            const double comb_w = comb_tl + comb_vl;
+            // (comb_z0, comb_z1) = fast_two_sum(comb_vh, comb_w)
+            const double comb_z0 = comb_vh + comb_w;
+            const double comb_z0_z = comb_z0 - comb_vh;
+            const double comb_z1 = comb_w - comb_z0_z;
+            s0 = comb_z0;
+            s1 = comb_z1;
+        }
+    }
+    for (std::size_t i_ = full_; i_ < n; ++i_) {
+        const double x0 = x0_in[i_];
+        const double x1 = x1_in[i_];
+        // (step_t0, step_t1) = sum_abs_entry_step_2(s0, s1, x0, x1)
+        const double step_g0 = x0 + 0.0;
+        const double step_g1 = x1 + 0.0;
+        // (step_a0, step_a1) = abs_2(step_g0, step_g1)
+        const bool step_a0_m = 0.0 > step_g0;
+        const double step_a0_n0 = -step_g0;
+        const double step_a0_n1 = -step_g1;
+        const double step_a0 = step_a0_m ? step_a0_n0 : step_g0;
+        const double step_a1 = step_a0_m ? step_a0_n1 : step_g1;
+        // (step_t0, step_t1) = add_2_2(s0, s1, step_a0, step_a1)
+        // (step_t0_sh, step_t0_sl) = two_sum(s0, step_a0)
+        const double step_t0_sh = s0 + step_a0;
+        const double step_t0_sh_bb = step_t0_sh - s0;
+        const double step_t0_sh_t0 = step_t0_sh - step_t0_sh_bb;
+        const double step_t0_sh_t1 = s0 - step_t0_sh_t0;
+        const double step_t0_sh_t2 = step_a0 - step_t0_sh_bb;
+        const double step_t0_sl = step_t0_sh_t1 + step_t0_sh_t2;
+        // (step_t0_th, step_t0_tl) = two_sum(s1, step_a1)
+        const double step_t0_th = s1 + step_a1;
+        const double step_t0_th_bb = step_t0_th - s1;
+        const double step_t0_th_t0 = step_t0_th - step_t0_th_bb;
+        const double step_t0_th_t1 = s1 - step_t0_th_t0;
+        const double step_t0_th_t2 = step_a1 - step_t0_th_bb;
+        const double step_t0_tl = step_t0_th_t1 + step_t0_th_t2;
+        const double step_t0_c = step_t0_sl + step_t0_th;
+        // (step_t0_vh, step_t0_vl) = fast_two_sum(step_t0_sh, step_t0_c)
+        const double step_t0_vh = step_t0_sh + step_t0_c;
+        const double step_t0_vh_z = step_t0_vh - step_t0_sh;
+        const double step_t0_vl = step_t0_c - step_t0_vh_z;
+        const double step_t0_w = step_t0_tl + step_t0_vl;
+        // (step_t0, step_t1) = fast_two_sum(step_t0_vh, step_t0_w)
+        const double step_t0 = step_t0_vh + step_t0_w;
+        const double step_t0_z = step_t0 - step_t0_vh;
+        const double step_t1 = step_t0_w - step_t0_z;
+        s0 = step_t0;
+        s1 = step_t1;
+    }
+    // (fin_r0, fin_r1, fin_flag) = fold_finish_2(s0, s1)
+    const double fin_a = abs_bits(s0);
+    const bool fin_flag = std::numeric_limits<double>::infinity() > fin_a;
+    const double fin_r0 = fin_flag ? s0 : std::numeric_limits<double>::quiet_NaN();
+    const double fin_r1 = fin_flag ? s1 : std::numeric_limits<double>::quiet_NaN();
+    r0_out = fin_r0;
+    r1_out = fin_r1;
+    flag_out = fin_flag;
+}
+inline void sum_abs_2_entry_lanes(const float* x0_in, const float* x1_in, std::size_t n, std::size_t lanes, float& r0_out, float& r1_out, bool& flag_out) noexcept {
+    const std::size_t full_ = lanes == 0 ? 0 : n - n % lanes;
+    float s0 = 0.0f;
+    float s1 = 0.0f;
+    for (std::size_t j_ = 0; j_ < lanes; ++j_) {
+        float s0_lane_ = 0.0f;
+        float s1_lane_ = 0.0f;
+        for (std::size_t i_ = j_; i_ < full_; i_ += lanes) {
+            const float x0 = x0_in[i_];
+            const float x1 = x1_in[i_];
+            // (step_t0, step_t1) = sum_abs_entry_step_2(s0_lane_, s1_lane_, x0, x1)
+            const float step_g0 = x0 + 0.0f;
+            const float step_g1 = x1 + 0.0f;
+            // (step_a0, step_a1) = abs_2(step_g0, step_g1)
+            const bool step_a0_m = 0.0f > step_g0;
+            const float step_a0_n0 = -step_g0;
+            const float step_a0_n1 = -step_g1;
+            const float step_a0 = step_a0_m ? step_a0_n0 : step_g0;
+            const float step_a1 = step_a0_m ? step_a0_n1 : step_g1;
+            // (step_t0, step_t1) = add_2_2(s0_lane_, s1_lane_, step_a0, step_a1)
+            // (step_t0_sh, step_t0_sl) = two_sum(s0_lane_, step_a0)
+            const float step_t0_sh = s0_lane_ + step_a0;
+            const float step_t0_sh_bb = step_t0_sh - s0_lane_;
+            const float step_t0_sh_t0 = step_t0_sh - step_t0_sh_bb;
+            const float step_t0_sh_t1 = s0_lane_ - step_t0_sh_t0;
+            const float step_t0_sh_t2 = step_a0 - step_t0_sh_bb;
+            const float step_t0_sl = step_t0_sh_t1 + step_t0_sh_t2;
+            // (step_t0_th, step_t0_tl) = two_sum(s1_lane_, step_a1)
+            const float step_t0_th = s1_lane_ + step_a1;
+            const float step_t0_th_bb = step_t0_th - s1_lane_;
+            const float step_t0_th_t0 = step_t0_th - step_t0_th_bb;
+            const float step_t0_th_t1 = s1_lane_ - step_t0_th_t0;
+            const float step_t0_th_t2 = step_a1 - step_t0_th_bb;
+            const float step_t0_tl = step_t0_th_t1 + step_t0_th_t2;
+            const float step_t0_c = step_t0_sl + step_t0_th;
+            // (step_t0_vh, step_t0_vl) = fast_two_sum(step_t0_sh, step_t0_c)
+            const float step_t0_vh = step_t0_sh + step_t0_c;
+            const float step_t0_vh_z = step_t0_vh - step_t0_sh;
+            const float step_t0_vl = step_t0_c - step_t0_vh_z;
+            const float step_t0_w = step_t0_tl + step_t0_vl;
+            // (step_t0, step_t1) = fast_two_sum(step_t0_vh, step_t0_w)
+            const float step_t0 = step_t0_vh + step_t0_w;
+            const float step_t0_z = step_t0 - step_t0_vh;
+            const float step_t1 = step_t0_w - step_t0_z;
+            s0_lane_ = step_t0;
+            s1_lane_ = step_t1;
+        }
+        if (j_ == 0) {
+            s0 = s0_lane_;
+            s1 = s1_lane_;
+        } else {
+            // (comb_z0, comb_z1) = add_2_2(s0, s1, s0_lane_, s1_lane_)
+            // (comb_sh, comb_sl) = two_sum(s0, s0_lane_)
+            const float comb_sh = s0 + s0_lane_;
+            const float comb_sh_bb = comb_sh - s0;
+            const float comb_sh_t0 = comb_sh - comb_sh_bb;
+            const float comb_sh_t1 = s0 - comb_sh_t0;
+            const float comb_sh_t2 = s0_lane_ - comb_sh_bb;
+            const float comb_sl = comb_sh_t1 + comb_sh_t2;
+            // (comb_th, comb_tl) = two_sum(s1, s1_lane_)
+            const float comb_th = s1 + s1_lane_;
+            const float comb_th_bb = comb_th - s1;
+            const float comb_th_t0 = comb_th - comb_th_bb;
+            const float comb_th_t1 = s1 - comb_th_t0;
+            const float comb_th_t2 = s1_lane_ - comb_th_bb;
+            const float comb_tl = comb_th_t1 + comb_th_t2;
+            const float comb_c = comb_sl + comb_th;
+            // (comb_vh, comb_vl) = fast_two_sum(comb_sh, comb_c)
+            const float comb_vh = comb_sh + comb_c;
+            const float comb_vh_z = comb_vh - comb_sh;
+            const float comb_vl = comb_c - comb_vh_z;
+            const float comb_w = comb_tl + comb_vl;
+            // (comb_z0, comb_z1) = fast_two_sum(comb_vh, comb_w)
+            const float comb_z0 = comb_vh + comb_w;
+            const float comb_z0_z = comb_z0 - comb_vh;
+            const float comb_z1 = comb_w - comb_z0_z;
+            s0 = comb_z0;
+            s1 = comb_z1;
+        }
+    }
+    for (std::size_t i_ = full_; i_ < n; ++i_) {
+        const float x0 = x0_in[i_];
+        const float x1 = x1_in[i_];
+        // (step_t0, step_t1) = sum_abs_entry_step_2(s0, s1, x0, x1)
+        const float step_g0 = x0 + 0.0f;
+        const float step_g1 = x1 + 0.0f;
+        // (step_a0, step_a1) = abs_2(step_g0, step_g1)
+        const bool step_a0_m = 0.0f > step_g0;
+        const float step_a0_n0 = -step_g0;
+        const float step_a0_n1 = -step_g1;
+        const float step_a0 = step_a0_m ? step_a0_n0 : step_g0;
+        const float step_a1 = step_a0_m ? step_a0_n1 : step_g1;
+        // (step_t0, step_t1) = add_2_2(s0, s1, step_a0, step_a1)
+        // (step_t0_sh, step_t0_sl) = two_sum(s0, step_a0)
+        const float step_t0_sh = s0 + step_a0;
+        const float step_t0_sh_bb = step_t0_sh - s0;
+        const float step_t0_sh_t0 = step_t0_sh - step_t0_sh_bb;
+        const float step_t0_sh_t1 = s0 - step_t0_sh_t0;
+        const float step_t0_sh_t2 = step_a0 - step_t0_sh_bb;
+        const float step_t0_sl = step_t0_sh_t1 + step_t0_sh_t2;
+        // (step_t0_th, step_t0_tl) = two_sum(s1, step_a1)
+        const float step_t0_th = s1 + step_a1;
+        const float step_t0_th_bb = step_t0_th - s1;
+        const float step_t0_th_t0 = step_t0_th - step_t0_th_bb;
+        const float step_t0_th_t1 = s1 - step_t0_th_t0;
+        const float step_t0_th_t2 = step_a1 - step_t0_th_bb;
         const float step_t0_tl = step_t0_th_t1 + step_t0_th_t2;
         const float step_t0_c = step_t0_sl + step_t0_th;
         // (step_t0_vh, step_t0_vl) = fast_two_sum(step_t0_sh, step_t0_c)

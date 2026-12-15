@@ -2,8 +2,11 @@
 `encloses` entry, the conditions of `finite_when` and `exact_when`.
 
 Grammar (architecture.md, "Claims of the second wave"): names, binary `+`, `-`, `*`, unary
-minus, `abs( )` and parentheses; and, in the conditions of `exact_when` only ("Claims of
-Milestone 2"), `NAME[I]`, limb I of the input NAME.  An expression is compiled, once per format,
+minus, `abs( )` and parentheses; in the conditions of `exact_when` only ("Claims of
+Milestone 2"), `NAME[I]`, limb I of the input NAME; and in the value of an exact operation
+("Claims of the exact operations"), the roundings to an integer `floor( )`, `ceil( )`, `trunc( )`,
+`round_even( )` (to nearest, ties to even) and `round_away( )` (to nearest, ties away from
+zero), and `min( , )` and `max( , )`.  An expression is compiled, once per format,
 into Python source over integers: every leaf is an integer N standing for N * 2^s with a scale s
 known before any operand is seen (the format's qmin for a limb sum), a product adds scales and a
 sum aligns its operands to the smaller scale with a constant shift.  The exact value of the
@@ -17,15 +20,19 @@ class ExprError(ValueError):
     pass
 
 
-_TOKEN = re.compile(r"\s*(?:([A-Za-z_][A-Za-z0-9_]*)|([-+*()]))")
+_TOKEN = re.compile(r"\s*(?:([A-Za-z_][A-Za-z0-9_]*)|([-+*(),]))")
 # With limb references: NAME[I] as one token.
-_TOKEN_LIMBS = re.compile(r"\s*(?:([A-Za-z_][A-Za-z0-9_]*)(?:\s*\[\s*(\d+)\s*\])?|([-+*()]))")
-FUNCTIONS = ("abs",)
+_TOKEN_LIMBS = re.compile(r"\s*(?:([A-Za-z_][A-Za-z0-9_]*)(?:\s*\[\s*(\d+)\s*\])?|([-+*(),]))")
+# The roundings to an integer, of one argument, and the extremes, of two.
+INTEGERS = ("floor", "ceil", "trunc", "round_even", "round_away")
+EXTREMES = ("min", "max")
+FUNCTIONS = ("abs",) + INTEGERS + EXTREMES
 
 
 def parse(text, limbs=False):
-    """The syntax tree: ("name", n), ("neg", a), ("abs", a), ("+", a, b), ("-", a, b) or
-    ("*", a, b); with limbs=True also ("limb", n, i) for NAME[I]."""
+    """The syntax tree: ("name", n), ("neg", a), ("abs", a), (f, a) for f in INTEGERS,
+    ("min", a, b), ("max", a, b), ("+", a, b), ("-", a, b) or ("*", a, b); with limbs=True also
+    ("limb", n, i) for NAME[I]."""
     if not isinstance(text, str):
         raise ExprError("expression %r is not a string" % (text,))
     toks = []
@@ -85,9 +92,13 @@ def parse(text, limbs=False):
                 if take() != ("op", "("):
                     raise ExprError("%s must be followed by '(' in %r" % (t[1], text))
                 a = sum_()
+                if t[1] in EXTREMES:
+                    if take() != ("op", ","):
+                        raise ExprError("%s takes two arguments in %r" % (t[1], text))
+                    b = sum_()
                 if take() != ("op", ")"):
                     raise ExprError("unbalanced parentheses in %r" % text)
-                return (t[1], a)
+                return (t[1], a, b) if t[1] in EXTREMES else (t[1], a)
             return ("name", t[1])
         if t == ("op", "("):
             a = sum_()
@@ -141,8 +152,10 @@ def to_text(tree):
         return "%s[%d]" % (tree[1], tree[2])
     if k == "neg":
         return "-(%s)" % to_text(tree[1])
-    if k == "abs":
-        return "abs(%s)" % to_text(tree[1])
+    if k in ("abs",) + INTEGERS:
+        return "%s(%s)" % (k, to_text(tree[1]))
+    if k in EXTREMES:
+        return "%s(%s, %s)" % (k, to_text(tree[1]), to_text(tree[2]))
     return "(%s %s %s)" % (to_text(tree[1]), k, to_text(tree[2]))
 
 
@@ -161,6 +174,11 @@ def compile_tree(tree, leaf):
     if k == "abs":
         c, s = compile_tree(tree[1], leaf)
         return "abs(%s)" % c, s
+    if k in INTEGERS:
+        # An integer at the scale of the argument: the scale of a value is fixed before any
+        # operand is seen, so the rounding keeps it (an integer at scale s >= 0 is itself).
+        c, s = compile_tree(tree[1], leaf)
+        return "_%s(%s,%d)" % (k, c, -s), s
     a, sa = compile_tree(tree[1], leaf)
     b, sb = compile_tree(tree[2], leaf)
     if k == "*":
@@ -170,10 +188,42 @@ def compile_tree(tree, leaf):
         a = "(%s<<%d)" % (a, sa - s)
     if sb > s:
         b = "(%s<<%d)" % (b, sb - s)
+    if k in EXTREMES:
+        return "%s(%s,%s)" % (k, a, b), s
     return "(%s%s%s)" % (a, k, b), s
+
+
+def rounded_integer(kind, v, k):
+    """The value v at scale -k (that is, v / 2^k) rounded to an integer by `kind` (INTEGERS),
+    at the same scale: an integer times 2^k.  k <= 0: v / 2^k is an integer already."""
+    if k <= 0:
+        return v
+    f = v >> k                      # floor(v / 2^k)
+    r = v - (f << k)                # in [0, 2^k)
+    if kind == "floor":
+        n = f
+    elif kind == "ceil":
+        n = f + (r != 0)
+    elif kind == "trunc":
+        n = f + (r != 0 and v < 0)
+    else:
+        half = 1 << (k - 1)
+        if r != half:
+            n = f + (r > half)
+        elif kind == "round_even":
+            n = f + (f & 1)
+        else:                       # round_away: the halfway case away from zero
+            n = f + (v > 0)
+    return n << k
+
+
+_HELPERS = {"_%s" % kind: (lambda kind: lambda v, k: rounded_integer(kind, v, k))(kind)
+            for kind in INTEGERS}
 
 
 def make_function(params, source):
     """A Python function of `params` computing `source` (generated by compile_tree from a
     parsed tree, so it holds only integer constants, subscripts and arithmetic)."""
-    return eval("lambda %s: %s" % (", ".join(params), source), {"__builtins__": {}, "abs": abs})
+    env = {"__builtins__": {}, "abs": abs, "min": min, "max": max}
+    env.update(_HELPERS)
+    return eval("lambda %s: %s" % (", ".join(params), source), env)

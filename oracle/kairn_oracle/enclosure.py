@@ -55,7 +55,13 @@ KNOWN = {
 ORDER_RELS = ("lt", "le", "eq")
 SET_RELS = ("subset", "equal", "interior", "disjoint")
 ONE_RELS = ("empty", "entire")
-RELS = ORDER_RELS + ("member",) + SET_RELS + ONE_RELS
+# Stage S1 (architecture.md, "Claims of the interval kernels of stage S1"): singleton and common of
+# one set, and the orders of IEEE 1788 between two sets (less, strict_less, precedes,
+# strict_precedes), of certain only, not over the sets of the round-up interval.
+S1_ONE_RELS = ("singleton", "common")
+S1_TWO_RELS = ("less", "strict_less", "precedes", "strict_precedes")
+S1_RELS = S1_ONE_RELS + S1_TWO_RELS
+RELS = ORDER_RELS + ("member",) + SET_RELS + ONE_RELS + S1_RELS
 TRIT_RELS = ORDER_RELS + ("member",)
 SET_OPS = ("union", "intersection")
 
@@ -165,8 +171,10 @@ def _read_relation(e, kernel, raw, where):
     allowed = TRIT_RELS if e.kind == "trit" else RELS
     if e.rel not in allowed:
         raise _error("%s: rel must be one of %s, got %r" % (where, ", ".join(allowed), e.rel))
+    # Stage S1: the relations of stage S1 are read over the stored pairs of the round-up
+    # interval of one limb too (its kernels upward_singleton_1 to upward_rel_strict_precedes_1).
     args = raw["args"]
-    arity = 1 if e.rel in ONE_RELS else 2
+    arity = 1 if e.rel in ONE_RELS + S1_ONE_RELS else 2
     if not isinstance(args, list) or len(args) != arity:
         raise _error("%s: %s takes %d argument%s" % (where, e.rel, arity, "s" if arity > 1 else ""))
     e.point = None
@@ -459,7 +467,31 @@ def relation(rel, vals):
         if rel == "empty":
             return A[0] == "empty", None
         return A[0] != "empty" and A[1] == NINF and A[2] == INF, None
+    if rel in S1_ONE_RELS:
+        # singleton: one member and only one; common: a member, and every member within a bound.
+        (A,) = vals
+        if A[0] == "empty":
+            return False, None
+        if rel == "singleton":
+            return A[1] == A[2], None
+        return type(A[1]) is int and type(A[2]) is int, None
     A, B = vals
+    if rel in S1_TWO_RELS:
+        # precedes: every member of A at most (below) every member of B, true when one is empty;
+        # less: every member of A at most (below) a member of B and every member of B at least
+        # (above) a member of A: both empty true, one empty false, otherwise a comparison of the
+        # lower bounds and of the upper bounds, an infinite bound of both sides holding the strict
+        # comparison (no member at -inf, so a member of A below each member of B, and so on).
+        if rel in ("precedes", "strict_precedes"):
+            if A[0] == "empty" or B[0] == "empty":
+                return True, None
+            return (_le if rel == "precedes" else _lt)(A[2], B[1]), None
+        if A[0] == "empty" or B[0] == "empty":
+            return A[0] == B[0], None
+        if rel == "less":
+            return _le(A[1], B[1]) and _le(A[2], B[2]), None
+        return ((_lt(A[1], B[1]) or A[1] == B[1] == NINF)
+                and (_lt(A[2], B[2]) or A[2] == B[2] == INF)), None
     if rel == "subset":
         if A[0] == "empty":
             return True, None

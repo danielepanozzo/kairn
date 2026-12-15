@@ -1,0 +1,30 @@
+# The square of a two-limb number: the product DWTimesDW (JMP17) with y = x, its two cross
+# products x0 x1 one FMA by symmetry, on the exact doubling d = 2 x1 (the double-double square of
+# the QD library of Hida, Li and Bailey, 2001, adds 2 x0 x1 as one term in the same way; it also
+# adds x1 x1), and the term x1 x1 left out (as in JMP17's DWTimesDW1 and DWTimesDW2, Algs. 10 and
+# 11): one rounding below the leading product, where mul_2_2 on (x, x) has four. The bound is
+# Kairn's (no published bound for this listing): c = 3 and t = 1 are proved, and c = 3 is sharp in
+# float and double: x0 = 1 + 2^-42, x1 just below u gives 2.99999999999818 u^2 x^2 in binary64
+# (the oracle's random cases; 2.99999 in binary32), and the exhaustive runs of toy formats approach
+# it as the precision grows (1.88 to 2.82 at precisions 4 to 7) and reach 3 u^2 x^2 + 0.96 eta
+# (results in proofs/theories/Sqr22.v).
+# d = prod(x1, const up(2)) is the product by 2 of rule R1, exact; up(2) is 2 only in a format that
+# contains 2, hence format half (every IEEE format has it).
+kernel:        sqr_2
+input:         x = x0 x1
+output:        z = z0 z1
+value:         x*x
+requires:      normalized x
+requires:      format half
+ensures:       normalized z
+ensures:       error z R c=3 k=2 t=1
+min_precision: 4
+theorem:       proofs/theories/Sqr22.v sqr_2_correct
+source:        the square of a double-word number: JMP17's DWTimesDW with y = x, the cross products one FMA (as the double-double square of Hida, Li and Bailey's QD library, 2001), x1 x1 left out (JMP17 Algs. 10, 11); bound proved by Kairn
+license:       algorithm: published; proof: MIT
+status:        proved
+
+(ch, cl1) = two_prod(x0, x0)
+d         = prod(x1, const up(2))
+cl2       = fma(x0, d, cl1)
+(z0, z1)  = fast_two_sum(ch, cl2)

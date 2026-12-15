@@ -305,11 +305,14 @@ FOLDS = {"sum_1": ("add_1_1", "add_1_1", "fold_finish_1", 1),
          "sum_2_entry": ("sum_entry_step_2", "add_2_2", "fold_finish_2", 2),
          "sum_fast_2": ("add_fast_2_2", "add_fast_2_2", "fold_finish_2", 2),
          "sum_fast_2_entry": ("sum_fast_entry_step_2", "add_fast_2_2", "fold_finish_2", 2),
+         "sum_abs_1_entry": ("sum_abs_entry_step_1", "add_1_1", "fold_finish_1", 1),
+         "sum_abs_2_entry": ("sum_abs_entry_step_2", "add_2_2", "fold_finish_2", 2),
          "dot_1": ("dot_step_1", "add_1_1", "fold_finish_1", 1),
          "dot_2": ("dot_step_2", "add_2_2", "fold_finish_2", 2)}
 # The limbs of an element of each fold: those of its arrays, in order.
 FOLD_WIDTH = {"sum_1": 1, "sum_1_entry": 1, "sum_2": 2, "sum_2_entry": 2, "sum_fast_2": 2,
-              "sum_fast_2_entry": 2, "dot_1": 2, "dot_2": 4, "norm_upper_1": 1, "norm_upper_2": 2}
+              "sum_fast_2_entry": 2, "sum_abs_1_entry": 1, "sum_abs_2_entry": 2, "dot_1": 2,
+              "dot_2": 4, "norm_upper_1": 1, "norm_upper_2": 2}
 # The folds of maxima (architecture.md, "Folds of maxima"): their state is a limb and a mask,
 # (+0, true) at the start.
 FOLDS.update({"norm_upper_1": ("norm_step_1", "norm_combine", "norm_finish_1", (0, True)),
@@ -1437,6 +1440,16 @@ class Kernels:
 
     def sum_fast_entry_step_2(self, s0, s1, x0, x1):
         return self.add_fast_2_2(s0, s1, self.guard(x0), self.guard(x1))
+
+    def sum_abs_entry_step_1(self, s, x):
+        """The magnitude of the guarded element, added: |x| is exact."""
+        return self.add_1_1(s, abs(self.guard(x)))
+
+    def sum_abs_entry_step_2(self, s0, s1, x0, x1):
+        """abs_2 of the guarded pair (the pair or its negation, by the sign of its leading limb),
+        then add_2_2."""
+        a0, a1 = self.abs_2(self.guard(x0), self.guard(x1))
+        return self.add_2_2(s0, s1, a0, a1)
 
     def _finish(self, s):
         """The state with the flag true when its leading limb is finite; otherwise the canonical
@@ -2694,7 +2707,8 @@ ARITY = {"two_sum": 2, "fast_two_sum": 2, "two_prod": 2, "two_prod_dekker": 2, "
          "ball_mul_pow2_1_full": 3, "ball_mul_pow2_2_full": 4,
          # The folds' stage.
          "dot_step_1": 3, "dot_step_2": 6, "sum_entry_step_1": 2, "sum_entry_step_2": 4,
-         "sum_fast_entry_step_2": 4, "fold_finish_1": 1, "fold_finish_2": 2, "bound_sum_1": 1,
+         "sum_fast_entry_step_2": 4, "sum_abs_entry_step_1": 2, "sum_abs_entry_step_2": 4,
+         "fold_finish_1": 1, "fold_finish_2": 2, "bound_sum_1": 1,
          "bound_sum_2": 1, "bound_dot_1": 1, "bound_dot_2": 1,
          # The interval kernels.
          "mul_dir_1": 2, "interval_make_1": 2, "interval_neg_1": 2, "interval_add_1": 4,

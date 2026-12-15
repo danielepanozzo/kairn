@@ -41,6 +41,30 @@ Local Notation add_ru := (IeeeUpwardOperations.add_ru prec emax nan_plus).
 Local Notation mul_ru := (IeeeUpwardOperations.mul_ru prec emax nan_mult).
 Local Notation unord := (IeeeUpwardOperations.unord prec emax).
 
+(* up(1), as a number of the format: 1 rounded up. *)
+Definition up_one : float :=
+  IeeeOperations.const_of prec emax (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil 1).
+
+(* up(1/2), as a number of the format: 1/2 rounded up. *)
+Definition up_half : float :=
+  IeeeOperations.const_of prec emax (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (1 / 2)).
+
+(* up(1/(2*u)), as a number of the format: 1/(2*u) rounded up. *)
+Definition up_hprec : float :=
+  IeeeOperations.const_of prec emax (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (1 / (2 * bpow radix2 (- prec)))).
+
+(* upward_abs_1: the lanes selected, the greater of the two and the lesser of the two and 0 (the listing of the round-up interval). *)
+Definition upward_abs_1 (xu xn : float) : float * float :=
+  let cu := lt xu xn in
+  let cn := lt xn xu in
+  let gu := if cu then xn else xu in
+  let gn := if cn then xn else xu in
+  let qu := lt pinf gu in
+  let qn := lt pzero gn in
+  let zu := if qu then pinf else gu in
+  let zn := if qn then pzero else gn in
+  (zu, zn).
+
 (* upward_add_1: the sums of the lanes rounded upward (the listing of the round-up interval). *)
 Definition upward_add_1 (xu xn yu yn : float) : float * float :=
   let zu := add_ru xu yu in
@@ -59,6 +83,41 @@ Definition upward_add_num_1 (xu xn t : float) : float * float :=
   let zu := if ft then su else wu in
   let zn := if ft then sn else wn in
   (zu, zn).
+
+(* upward_ceil_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down in lane 1 where it rounded up (the listing of the round-up interval). *)
+Definition upward_ceil_1 (xu xn : float) : float * float :=
+  let mc := neg up_hprec in
+  let mo := neg up_one in
+  let qu := lt xu pzero in
+  let qn := lt xn pzero in
+  let ku := if qu then mc else up_hprec in
+  let kn := if qn then mc else up_hprec in
+  let ju := neg ku in
+  let jn := neg kn in
+  let su := add_ru xu ku in
+  let sn := add_ru xn kn in
+  let cu := add_ru su ju in
+  let cn := add_ru sn jn in
+  let du := lt xu cu in
+  let dn := lt xn cn in
+  let hu := if du then pzero else pzero in
+  let hn := if dn then mo else pzero in
+  let ru := add_ru cu hu in
+  let rn := add_ru cn hn in
+  let au := abs xu in
+  let an := abs xn in
+  let gu := lt au up_hprec in
+  let gn := lt an up_hprec in
+  let zu := if gu then ru else xu in
+  let zn := if gn then rn else xn in
+  (zu, zn).
+
+(* upward_common_1: each lane compared with +inf (the listing of the round-up interval). *)
+Definition upward_common_1 (xu xn : float) : bool :=
+  let hu := lt xu pinf in
+  let hn := lt xn pinf in
+  let m := andb hu hn in
+  m.
 
 (* upward_contains_1: the lanes compared with the point and its negation, and a test that the point is finite (the listing of the round-up interval). *)
 Definition upward_contains_1 (xu xn t : float) : bool :=
@@ -96,6 +155,34 @@ Definition upward_equal_1 (xu xn yu yn : float) : bool * bool :=
   let db := lt yu nx in
   let no := orb da db in
   (yes, no).
+
+(* upward_floor_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down in lane 0 where it rounded up (the listing of the round-up interval). *)
+Definition upward_floor_1 (xu xn : float) : float * float :=
+  let mc := neg up_hprec in
+  let mo := neg up_one in
+  let qu := lt xu pzero in
+  let qn := lt xn pzero in
+  let ku := if qu then mc else up_hprec in
+  let kn := if qn then mc else up_hprec in
+  let ju := neg ku in
+  let jn := neg kn in
+  let su := add_ru xu ku in
+  let sn := add_ru xn kn in
+  let cu := add_ru su ju in
+  let cn := add_ru sn jn in
+  let du := lt xu cu in
+  let dn := lt xn cn in
+  let hu := if du then mo else pzero in
+  let hn := if dn then pzero else pzero in
+  let ru := add_ru cu hu in
+  let rn := add_ru cn hn in
+  let au := abs xu in
+  let an := abs xn in
+  let gu := lt au up_hprec in
+  let gn := lt an up_hprec in
+  let zu := if gu then ru else xu in
+  let zn := if gn then rn else xn in
+  (zu, zn).
 
 (* upward_from_interval_1: the upper bound and the negated lower bound, the empty set after a test (the listing of the round-up interval). *)
 Definition upward_from_interval_1 (xl xu : float) : float * float :=
@@ -149,6 +236,11 @@ Definition upward_less_equal_1 (xu xn yu yn : float) : bool * bool :=
   let no := lt yu nx in
   (yes, no).
 
+(* upward_magnitude_1: the greater of the two lanes (the listing of the round-up interval). *)
+Definition upward_magnitude_1 (xu xn : float) : float :=
+  let m := max_nl xu xn in
+  m.
+
 (* upward_make_1: constructor of an interval, the cases of interval_make_1 (the listing of the round-up interval). *)
 Definition upward_make_1 (lo hi : float) : float * float :=
   let ok := le lo hi in
@@ -163,6 +255,47 @@ Definition upward_make_1 (lo hi : float) : float * float :=
   let on := if rv then cnan else pinf in
   let zu := if v then hi else ou in
   let zn := if v then nlo else on in
+  (zu, zn).
+
+(* upward_max_1: the bounds compared with the lower bounds' signs changed, the lanes selected, and a test of emptiness (the listing of the round-up interval). *)
+Definition upward_max_1 (xu xn yu yn : float) : float * float :=
+  let su := xu in
+  let sn := neg xn in
+  let tu := yu in
+  let tn := neg yn in
+  let cu := lt su tu in
+  let cn := lt sn tn in
+  let wu := if cu then yu else xu in
+  let wn := if cn then yn else xn in
+  let eu := unord xu yu in
+  let en := unord xn yn in
+  let zu := if eu then cnan else wu in
+  let zn := if en then cnan else wn in
+  (zu, zn).
+
+(* upward_mignitude_1: the lesser of the two lanes, its sign changed, and 0 where that is negative (the listing of the round-up interval). *)
+Definition upward_mignitude_1 (xu xn : float) : float :=
+  let c := lt xu xn in
+  let s := if c then xu else xn in
+  let ns := neg s in
+  let p := lt ns pzero in
+  let m := if p then pzero else ns in
+  m.
+
+(* upward_min_1: the bounds compared with the lower bounds' signs changed, the lanes selected, and a test of emptiness (the listing of the round-up interval). *)
+Definition upward_min_1 (xu xn yu yn : float) : float * float :=
+  let su := xu in
+  let sn := neg xn in
+  let tu := yu in
+  let tn := neg yn in
+  let cu := lt su tu in
+  let cn := lt sn tn in
+  let wu := if cu then xu else yu in
+  let wn := if cn then xn else yn in
+  let eu := unord xu yu in
+  let en := unord xn yn in
+  let zu := if eu then cnan else wu in
+  let zn := if en then cnan else wn in
   (zu, zn).
 
 (* upward_mul_1: the greatest of the products of the lanes rounded upward, the NaN candidates dropped (the listing of the round-up interval). *)
@@ -279,6 +412,152 @@ Definition upward_rel_interior_1 (xu xn yu yn : float) : bool :=
   let m := orb ex lu in
   m.
 
+(* upward_rel_less_1: the lanes compared lane by lane, and tests of emptiness (the listing of the round-up interval). *)
+Definition upward_rel_less_1 (xu xn yu yn : float) : bool :=
+  let gl := le yn xn in
+  let gu := le xu yu in
+  let bo := andb gl gu in
+  let ex := unord xu xu in
+  let ey := unord yu yu in
+  let ee := andb ex ey in
+  let m := orb bo ee in
+  m.
+
+(* upward_rel_precedes_1: the upper bound of the first compared with the negated lane of the second, and a test of emptiness (the listing of the round-up interval). *)
+Definition upward_rel_precedes_1 (xu xn yu yn : float) : bool :=
+  let ny := neg yn in
+  let bc := le xu ny in
+  let ee := unord xu yu in
+  let m := orb bc ee in
+  m.
+
+(* upward_rel_strict_less_1: the lanes compared lane by lane and with +inf, and tests of emptiness (the listing of the round-up interval). *)
+Definition upward_rel_strict_less_1 (xu xn yu yn : float) : bool :=
+  let sl := lt yn xn in
+  let il := eq xn pinf in
+  let gl := orb sl il in
+  let su := lt xu yu in
+  let iu := eq yu pinf in
+  let gu := orb su iu in
+  let bo := andb gl gu in
+  let ex := unord xu xu in
+  let ey := unord yu yu in
+  let ee := andb ex ey in
+  let m := orb bo ee in
+  m.
+
+(* upward_rel_strict_precedes_1: the upper bound of the first compared with the negated lane of the second, and a test of emptiness (the listing of the round-up interval). *)
+Definition upward_rel_strict_precedes_1 (xu xn yu yn : float) : bool :=
+  let ny := neg yn in
+  let bc := lt xu ny in
+  let ee := unord xu yu in
+  let m := orb bc ee in
+  m.
+
+(* upward_round_away_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then its distance to the lane compared with 1/2 (the listing of the round-up interval). *)
+Definition upward_round_away_1 (xu xn : float) : float * float :=
+  let mc := neg up_hprec in
+  let mo := neg up_one in
+  let qu := lt xu pzero in
+  let qn := lt xn pzero in
+  let ku := if qu then mc else up_hprec in
+  let kn := if qn then mc else up_hprec in
+  let ju := neg ku in
+  let jn := neg kn in
+  let su := add_ru xu ku in
+  let sn := add_ru xn kn in
+  let cu := add_ru su ju in
+  let cn := add_ru sn jn in
+  let nu := neg xu in
+  let nn := neg xn in
+  let eu := add_ru cu nu in
+  let en := add_ru cn nn in
+  let tu := le up_half eu in
+  let tn := le up_half en in
+  let vu := lt up_half eu in
+  let vn := lt up_half en in
+  let wu := andb qu tu in
+  let wn := andb qn tn in
+  let ou := orb vu wu in
+  let ox := orb vn wn in
+  let hu := if ou then mo else pzero in
+  let hn := if ox then mo else pzero in
+  let ru := add_ru cu hu in
+  let rn := add_ru cn hn in
+  let au := abs xu in
+  let an := abs xn in
+  let gu := lt au up_hprec in
+  let gn := lt an up_hprec in
+  let zu := if gu then ru else xu in
+  let zn := if gn then rn else xn in
+  (zu, zn).
+
+(* upward_round_even_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), its distance to the lane compared with 1/2, and on a tie the even integer by adding 2^(p-1) twice (the listing of the round-up interval). *)
+Definition upward_round_even_1 (xu xn : float) : float * float :=
+  let mc := neg up_hprec in
+  let mo := neg up_one in
+  let qu := lt xu pzero in
+  let qn := lt xn pzero in
+  let ku := if qu then mc else up_hprec in
+  let kn := if qn then mc else up_hprec in
+  let ju := neg ku in
+  let jn := neg kn in
+  let su := add_ru xu ku in
+  let sn := add_ru xn kn in
+  let cu := add_ru su ju in
+  let cn := add_ru sn jn in
+  let nu := neg xu in
+  let nn := neg xn in
+  let eu := add_ru cu nu in
+  let en := add_ru cn nn in
+  let fu := add_ru cu mo in
+  let fn := add_ru cn mo in
+  let pu := add_ru fu ku in
+  let pn := add_ru fn kn in
+  let vu := add_ru pu ku in
+  let vn := add_ru pn kn in
+  let wu := add_ru vu ju in
+  let wn := add_ru vn jn in
+  let bu := add_ru wu ju in
+  let bn := add_ru wn jn in
+  let tu := lt eu up_half in
+  let tn := lt en up_half in
+  let hu := lt up_half eu in
+  let hn := lt up_half en in
+  let mu := if hu then fu else bu in
+  let mn := if hn then fn else bn in
+  let ru := if tu then cu else mu in
+  let rn := if tn then cn else mn in
+  let au := abs xu in
+  let an := abs xn in
+  let gu := lt au up_hprec in
+  let gn := lt an up_hprec in
+  let zu := if gu then ru else xu in
+  let zn := if gn then rn else xn in
+  (zu, zn).
+
+(* upward_singleton_1: the upper bound compared with the negated lower bound (the listing of the round-up interval). *)
+Definition upward_singleton_1 (xu xn : float) : bool :=
+  let nx := neg xn in
+  let m := eq xu nx in
+  m.
+
+(* upward_sqr_1: the lanes of the absolute value (upward_abs_1) times themselves with one sign changed, rounded upward (the listing of the round-up interval). *)
+Definition upward_sqr_1 (xu xn : float) : float * float :=
+  let cu := lt xu xn in
+  let cn := lt xn xu in
+  let gu := if cu then xn else xu in
+  let gn := if cn then xn else xu in
+  let qu := lt pinf gu in
+  let qn := lt pzero gn in
+  let au := if qu then pinf else gu in
+  let an := if qn then pzero else gn in
+  let bu := au in
+  let bn := neg an in
+  let zu := mul_ru bu au in
+  let zn := mul_ru bn an in
+  (zu, zn).
+
 (* upward_sub_1: the sums of the lanes of x and of y swapped, rounded upward (the listing of the round-up interval). *)
 Definition upward_sub_1 (xu xn yu yn : float) : float * float :=
   let zu := add_ru xu yn in
@@ -302,6 +581,41 @@ Definition upward_to_interval_1 (xu xn : float) : float * float :=
   let zl := if e then pinf else nl in
   let zu := if e then mi else xu in
   (zl, zu).
+
+(* upward_trunc_1: the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where a lane is not negative and it rounded up (the listing of the round-up interval). *)
+Definition upward_trunc_1 (xu xn : float) : float * float :=
+  let mc := neg up_hprec in
+  let mo := neg up_one in
+  let qu := lt xu pzero in
+  let qn := lt xn pzero in
+  let ku := if qu then mc else up_hprec in
+  let kn := if qn then mc else up_hprec in
+  let ju := neg ku in
+  let jn := neg kn in
+  let su := add_ru xu ku in
+  let sn := add_ru xn kn in
+  let cu := add_ru su ju in
+  let cn := add_ru sn jn in
+  let du := lt xu cu in
+  let dn := lt xn cn in
+  let hu := if du then mo else pzero in
+  let hn := if dn then mo else pzero in
+  let vu := if qu then pzero else hu in
+  let vn := if qn then pzero else hn in
+  let ru := add_ru cu vu in
+  let rn := add_ru cn vn in
+  let au := abs xu in
+  let an := abs xn in
+  let gu := lt au up_hprec in
+  let gn := lt an up_hprec in
+  let zu := if gu then ru else xu in
+  let zn := if gn then rn else xn in
+  (zu, zn).
+
+(* upward_width_1: the two lanes added, rounded upward (the listing of the round-up interval). *)
+Definition upward_width_1 (xu xn : float) : float :=
+  let w := add_ru xu xn in
+  w.
 
 (* upward_zero_1: both lanes compared with 0 (the listing of the round-up interval). *)
 Definition upward_zero_1 (xu xn : float) : bool :=

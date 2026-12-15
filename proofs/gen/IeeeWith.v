@@ -88,6 +88,7 @@ Local Notation up_bound_sum_1_0 := (IeeeModel.up_bound_sum_1_0 prec emax).
 Local Notation up_bound_sum_1_1 := (IeeeModel.up_bound_sum_1_1 prec emax).
 Local Notation up_bound_sum_2_0 := (IeeeModel.up_bound_sum_2_0 prec emax).
 Local Notation up_bound_sum_2_1 := (IeeeModel.up_bound_sum_2_1 prec emax).
+Local Notation up_ceil_1_0 := (IeeeModel.up_ceil_1_0 prec emax).
 Local Notation splitter := (IeeeModel.splitter prec emax).
 Local Notation add_down_1 := (IeeeModel.add_down_1 prec emax nan_plus nan_minus nan_abs).
 Local Notation add_1_1 := (IeeeModel.add_1_1 prec emax nan_plus).
@@ -434,12 +435,56 @@ Definition bv_mul_pow2_step_1_with (p_ : float -> float -> float) (x c : float) 
   let e := orb bc zc in
   (z, e).
 
+(* ceil_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 up where it rounded down (the listing of the exact operations). *)
+Definition ceil_1_with (g_ : float -> float) (a : float) : float :=
+  let g := g_ a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let o := lt r g in
+  let d := if o then up_bound_dot_1_6 else pzero in
+  let v := add r d in
+  let t := if sm then v else g in
+  t.
+
 (* fast_two_sum_entry: Fast2Sum (Dekker 1971) on its guarded operands (Milestone 2 listing). *)
 Definition fast_two_sum_entry_with (g_ : float -> float) (a b : float) : float * float :=
   let ga := g_ a in
   let gb := g_ b in
   let '(s, e) := fast_two_sum ga gb in
   (s, e).
+
+(* floor_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where it rounded up (the listing of the exact operations). *)
+Definition floor_1_with (g_ : float -> float) (a : float) : float :=
+  let g := g_ a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let o := lt g r in
+  let d := if o then up_bound_dot_1_6 else pzero in
+  let v := sub r d in
+  let t := if sm then v else g in
+  t.
+
+(* interval_ceil_1: ceil_1 on each bound (stage S1 listing). *)
+Definition interval_ceil_1_with (g_ : float -> float) (xl xu : float) : float * float :=
+  let zl := ceil_1_with g_ xl in
+  let zu := ceil_1_with g_ xu in
+  (zl, zu).
+
+(* interval_floor_1: floor_1 on each bound (stage S1 listing). *)
+Definition interval_floor_1_with (g_ : float -> float) (xl xu : float) : float * float :=
+  let zl := floor_1_with g_ xl in
+  let zu := floor_1_with g_ xu in
+  (zl, zu).
 
 (* interval_make_1: constructor of an interval (Milestone 2 listing; equal infinities the whole line, 2026-11-20). *)
 Definition interval_make_1_with (g_ : float -> float) (lo hi : float) : float * float :=
@@ -458,6 +503,55 @@ Definition interval_make_1_with (g_ : float -> float) (lo hi : float) : float * 
   let zu := if v then gu else eu in
   (zl, zu).
 
+(* round_away_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then the tie moved away from zero (the listing of the exact operations). *)
+Definition round_away_1_with (p_ : float -> float -> float) (g_ : float -> float) (a : float) : float :=
+  let g := g_ a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let e := sub g r in
+  let ae := abs e in
+  let h := eq ae up_ball_from_interval_2_0 in
+  let ee := p_ e up_bound_dot_1_2 in
+  let w := add r ee in
+  let ar := abs r in
+  let aw := abs w in
+  let fa := lt ar aw in
+  let c := andb h fa in
+  let d := if c then ee else pzero in
+  let v := add r d in
+  let t := if sm then v else g in
+  t.
+
+(* interval_round_away_1: round_away_1 on each bound (stage S1 listing). *)
+Definition interval_round_away_1_with (p_ : float -> float -> float) (g_ : float -> float) (xl xu : float) : float * float :=
+  let zl := round_away_1_with p_ g_ xl in
+  let zu := round_away_1_with p_ g_ xu in
+  (zl, zu).
+
+(* round_even_1: the sum with 2^(p-1) rounded to nearest and the subtraction of it (the classical trick of a sum with a constant whose numbers are the integers; J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4). *)
+Definition round_even_1_with (g_ : float -> float) (a : float) : float :=
+  let g := g_ a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let t := if sm then r else g in
+  t.
+
+(* interval_round_even_1: round_even_1 on each bound (stage S1 listing). *)
+Definition interval_round_even_1_with (g_ : float -> float) (xl xu : float) : float * float :=
+  let zl := round_even_1_with g_ xl in
+  let zu := round_even_1_with g_ xu in
+  (zl, zu).
+
 (* interval_split_1: the bounds and the midpoint of interval_mid_rad_1 (Milestone 2 listing). *)
 Definition interval_split_1_with (p_ : float -> float -> float) (xl xu : float) : float * float * float * float :=
   let '(m, r) := interval_mid_rad_1_with p_ xl xu in
@@ -469,12 +563,57 @@ Definition interval_split_1_with (p_ : float -> float -> float) (xl xu : float) 
   let bu := xu in
   (al, au, bl, bu).
 
+(* trunc_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 toward zero where it rounded away from zero (the listing of the exact operations). *)
+Definition trunc_1_with (g_ : float -> float) (a : float) : float :=
+  let g := g_ a in
+  let m := abs g in
+  let sm := lt m up_ceil_1_0 in
+  let n := lt g pzero in
+  let nk := neg up_ceil_1_0 in
+  let kp := if n then nk else up_ceil_1_0 in
+  let s := add g kp in
+  let r := sub s kp in
+  let ar := abs r in
+  let o := lt m ar in
+  let mo := neg up_bound_dot_1_6 in
+  let sg := if n then mo else up_bound_dot_1_6 in
+  let d := if o then sg else pzero in
+  let v := sub r d in
+  let t := if sm then v else g in
+  t.
+
+(* interval_trunc_1: trunc_1 on each bound (stage S1 listing). *)
+Definition interval_trunc_1_with (g_ : float -> float) (xl xu : float) : float * float :=
+  let zl := trunc_1_with g_ xl in
+  let zu := trunc_1_with g_ xu in
+  (zl, zu).
+
 (* make_2: constructors (Milestone 1 listing). *)
 Definition make_2_with (g_ : float -> float) (a : float) : float * float :=
   let x0 := g_ a in
   let n := eq x0 x0 in
   let x1 := if n then pzero else x0 in
   (x0, x1).
+
+(* max_1_1: a comparison and a selection (the listing of the exact operations). *)
+Definition max_1_1_with (g_ : float -> float) (a b : float) : float :=
+  let l := lt a b in
+  let v := eq b b in
+  let n := negb v in
+  let c := orb l n in
+  let w := if c then b else a in
+  let t := g_ w in
+  t.
+
+(* min_1_1: a comparison and a selection (the listing of the exact operations). *)
+Definition min_1_1_with (g_ : float -> float) (a b : float) : float :=
+  let l := lt b a in
+  let v := eq b b in
+  let n := negb v in
+  let c := orb l n in
+  let w := if c then b else a in
+  let t := g_ w in
+  t.
 
 (* mul_pow2_step_1: one rounding to nearest of a product by a power of two. *)
 Definition mul_pow2_step_1_with (p_ : float -> float -> float) (x c : float) : float :=
@@ -527,6 +666,13 @@ Definition sub_up_entry_with (g_ : float -> float) (a b : float) : float :=
   let gb := g_ b in
   let r := sub_up_1 ga gb in
   r.
+
+(* sum_abs_entry_step_1: add_1_1 on the magnitude of a guarded element (rule R3). *)
+Definition sum_abs_entry_step_1_with (g_ : float -> float) (s x : float) : float :=
+  let g := g_ x in
+  let a := abs g in
+  let t := add s a in
+  t.
 
 (* sum_entry_step_1: add_1_1 on a guarded element (rule R3). *)
 Definition sum_entry_step_1_with (g_ : float -> float) (s x : float) : float :=
@@ -722,6 +868,58 @@ Definition bv_mul_pow2_step_2_with (p_ : float -> float -> float) (x0 x1 c : flo
   let e := orb bc zc in
   (z0, z1, e).
 
+(* ceil_2: ceil_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and ceil(x1) where x0 is an integer (the listing of the exact operations). *)
+Definition ceil_2_with (g_ : float -> float) (x0 x1 : float) : float * float :=
+  let r0 := ceil_1_with g_ x0 in
+  let i := eq r0 x0 in
+  let r1 := ceil_1_with g_ x1 in
+  let a := if i then x0 else r0 in
+  let b := if i then r1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let ax := abs x0 in
+  let f := lt ax pinf in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
+(* floor_2: floor_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and floor(x1) where x0 is an integer (the listing of the exact operations). *)
+Definition floor_2_with (g_ : float -> float) (x0 x1 : float) : float * float :=
+  let r0 := floor_1_with g_ x0 in
+  let i := eq r0 x0 in
+  let r1 := floor_1_with g_ x1 in
+  let a := if i then x0 else r0 in
+  let b := if i then r1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let ax := abs x0 in
+  let f := lt ax pinf in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
+(* interval_ceil_2: ceil_2 on each bound (stage S1 listing). *)
+Definition interval_ceil_2_with (g_ : float -> float) (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := ceil_2_with g_ xl0 xl1 in
+  let '(g0, g1) := ceil_2_with g_ xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
+(* interval_floor_2: floor_2 on each bound (stage S1 listing). *)
+Definition interval_floor_2_with (g_ : float -> float) (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := floor_2_with g_ xl0 xl1 in
+  let '(g0, g1) := floor_2_with g_ xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
 (* interval_make_2_entry: interval_make_2 on the guarded limbs of the bounds (rule R3, as ball_make_2_entry). *)
 Definition interval_make_2_entry_with (g_ : float -> float) (lo0 lo1 hi0 hi1 : float) : float * float * float * float :=
   let gl0 := g_ lo0 in
@@ -741,6 +939,86 @@ Definition interval_make_2_entry_with (g_ : float -> float) (lo0 lo1 hi0 hi1 : f
   let zl1 := if v then gl1 else pzero in
   let zu0 := if v then gu0 else eu in
   let zu1 := if v then gu1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
+(* round_away_2: round_away_1 on each limb, the halfway cases by the signs of the limbs, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). *)
+Definition round_away_2_with (p_ : float -> float -> float) (g_ : float -> float) (x0 x1 : float) : float * float :=
+  let q0 := round_away_1_with p_ g_ x0 in
+  let d0 := sub x0 q0 in
+  let i := eq d0 pzero in
+  let a0 := abs d0 in
+  let h := eq a0 up_ball_from_interval_2_0 in
+  let a1 := round_away_1_with p_ g_ x1 in
+  let d1 := sub x1 a1 in
+  let b1 := add x1 d1 in
+  let ad := abs d1 in
+  let t := eq ad up_ball_from_interval_2_0 in
+  let l := lt a1 b1 in
+  let mx := if l then b1 else a1 in
+  let mn := if l then a1 else b1 in
+  let p0 := lt pzero x0 in
+  let y1 := if p0 then mx else mn in
+  let r1 := if t then y1 else a1 in
+  let hu := add x0 up_ball_from_interval_2_0 in
+  let hd := sub x0 up_ball_from_interval_2_0 in
+  let p1 := lt pzero x1 in
+  let n1 := lt x1 pzero in
+  let hn := if n1 then hd else q0 in
+  let hz := if p1 then hu else hn in
+  let y0 := if h then hz else q0 in
+  let a := if i then x0 else y0 in
+  let b := if i then r1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let f := eq d0 d0 in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
+(* interval_round_away_2: round_away_2 on each bound (stage S1 listing). *)
+Definition interval_round_away_2_with (p_ : float -> float -> float) (g_ : float -> float) (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := round_away_2_with p_ g_ xl0 xl1 in
+  let '(g0, g1) := round_away_2_with p_ g_ xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
+(* round_even_2: round_even_1 on each limb, the halfway case of x0 by the sign of x1, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). *)
+Definition round_even_2_with (g_ : float -> float) (x0 x1 : float) : float * float :=
+  let q0 := round_even_1_with g_ x0 in
+  let d0 := sub x0 q0 in
+  let i := eq d0 pzero in
+  let a0 := abs d0 in
+  let h := eq a0 up_ball_from_interval_2_0 in
+  let q1 := round_even_1_with g_ x1 in
+  let hu := add x0 up_ball_from_interval_2_0 in
+  let hd := sub x0 up_ball_from_interval_2_0 in
+  let p1 := lt pzero x1 in
+  let n1 := lt x1 pzero in
+  let hn := if n1 then hd else q0 in
+  let hz := if p1 then hu else hn in
+  let y0 := if h then hz else q0 in
+  let a := if i then x0 else y0 in
+  let b := if i then q1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let f := eq d0 d0 in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
+(* interval_round_even_2: round_even_2 on each bound (stage S1 listing). *)
+Definition interval_round_even_2_with (g_ : float -> float) (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := round_even_2_with g_ xl0 xl1 in
+  let '(g0, g1) := round_even_2_with g_ xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
   (zl0, zl1, zu0, zu1).
 
 (* interval_split_2: the bounds and the midpoint of interval_mid_rad_2, moved into the interval (Milestone 2 listing). *)
@@ -786,6 +1064,35 @@ Definition interval_split_2_with (p_ : float -> float -> float) (xl0 xl1 xu0 xu1
   let bu0 := xu0 in
   let bu1 := xu1 in
   (al0, al1, au0, au1, bl0, bl1, bu0, bu1).
+
+(* trunc_2: trunc_1 on x0, floor_1 or ceil_1 on x1 by the sign of x0, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). *)
+Definition trunc_2_with (g_ : float -> float) (x0 x1 : float) : float * float :=
+  let t0 := trunc_1_with g_ x0 in
+  let i := eq t0 x0 in
+  let d1 := floor_1_with g_ x1 in
+  let u1 := ceil_1_with g_ x1 in
+  let n := lt x0 pzero in
+  let t1 := if n then u1 else d1 in
+  let a := if i then x0 else t0 in
+  let b := if i then t1 else pzero in
+  let '(s, e) := fast_two_sum a b in
+  let ax := abs x0 in
+  let f := lt ax pinf in
+  let z0 := if f then s else x0 in
+  let z1 := if f then e else x1 in
+  (z0, z1).
+
+(* interval_trunc_2: trunc_2 on each bound (stage S1 listing). *)
+Definition interval_trunc_2_with (g_ : float -> float) (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let '(f0, f1) := trunc_2_with g_ xl0 xl1 in
+  let '(g0, g1) := trunc_2_with g_ xu0 xu1 in
+  let ne := lt xl0 pinf in
+  let mi := neg pinf in
+  let zl0 := if ne then f0 else pinf in
+  let zl1 := if ne then f1 else pzero in
+  let zu0 := if ne then g0 else mi in
+  let zu1 := if ne then g1 else pzero in
+  (zl0, zl1, zu0, zu1).
 
 (* make_2_limbs: constructors (Milestone 1 listing). *)
 Definition make_2_limbs_with (g_ : float -> float) (h l : float) : float * float :=
@@ -873,6 +1180,14 @@ Definition sub_entry_step_2_with (g_ : float -> float) (x0 x1 y0 y1 : float) : f
   let gy1 := g_ y1 in
   let '(z0, z1) := sub_2_2 gx0 gx1 gy0 gy1 in
   (z0, z1).
+
+(* sum_abs_entry_step_2: abs_2, then add_2_2, on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. *)
+Definition sum_abs_entry_step_2_with (g_ : float -> float) (s0 s1 x0 x1 : float) : float * float :=
+  let g0 := g_ x0 in
+  let g1 := g_ x1 in
+  let '(a0, a1) := abs_2 g0 g1 in
+  let '(t0, t1) := add_2_2 s0 s1 a0 a1 in
+  (t0, t1).
 
 (* sum_entry_step_2: add_2_2 on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. *)
 Definition sum_entry_step_2_with (g_ : float -> float) (s0 s1 x0 x1 : float) : float * float :=
@@ -1129,6 +1444,14 @@ Definition bv_mul_pow2_step_1_two_executions_spec : Prop :=
   let '(z', e') := IeeeModel.bv_mul_pow2_step_1 prec emax nan_abs' nan_fma' x c in
   xval z = xval z' /\ e = e'.
 
+(* ceil_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 up where it rounded down (the listing of the exact operations). The two executions. *)
+Definition ceil_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall a : binary_float prec emax,
+  xval (ceil_1_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) a) = xval (IeeeModel.ceil_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a).
+
 (* fast_two_sum_entry: Fast2Sum (Dekker 1971) on its guarded operands (Milestone 2 listing). The two executions. *)
 Definition fast_two_sum_entry_two_executions_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -1139,6 +1462,34 @@ Definition fast_two_sum_entry_two_executions_spec : Prop :=
   let '(s', e') := IeeeModel.fast_two_sum_entry prec emax nan_plus' nan_minus' a b in
   xval s = xval s' /\ xval e = xval e'.
 
+(* floor_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where it rounded up (the listing of the exact operations). The two executions. *)
+Definition floor_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall a : binary_float prec emax,
+  xval (floor_1_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) a) = xval (IeeeModel.floor_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a).
+
+(* interval_ceil_1: ceil_1 on each bound (stage S1 listing). The two executions. *)
+Definition interval_ceil_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall xl xu : binary_float prec emax,
+  let '(zl, zu) := interval_ceil_1_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) xl xu in
+  let '(zl', zu') := IeeeModel.interval_ceil_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu in
+  xval zl = xval zl' /\ xval zu = xval zu'.
+
+(* interval_floor_1: floor_1 on each bound (stage S1 listing). The two executions. *)
+Definition interval_floor_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall xl xu : binary_float prec emax,
+  let '(zl, zu) := interval_floor_1_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) xl xu in
+  let '(zl', zu') := IeeeModel.interval_floor_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu in
+  xval zl = xval zl' /\ xval zu = xval zu'.
+
 (* interval_make_1: constructor of an interval (Milestone 2 listing; equal infinities the whole line, 2026-11-20). The two executions. *)
 Definition interval_make_1_two_executions_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -1147,6 +1498,42 @@ Definition interval_make_1_two_executions_spec : Prop :=
   forall lo hi : binary_float prec emax,
   let '(zl, zu) := interval_make_1_with prec emax nan_opp (guard_ce prec emax) lo hi in
   let '(zl', zu') := IeeeModel.interval_make_1 prec emax nan_plus' nan_opp' lo hi in
+  xval zl = xval zl' /\ xval zu = xval zu'.
+
+(* round_away_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then the tie moved away from zero (the listing of the exact operations). The two executions. *)
+Definition round_away_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax) (nan_fma' : nan3 prec emax) (nan_mult : nan2 prec emax),
+  forall a : binary_float prec emax,
+  xval (round_away_1_with prec emax nan_plus nan_minus nan_opp nan_abs (prod_ce prec emax nan_mult) (guard_ce prec emax) a) = xval (IeeeModel.round_away_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma' a).
+
+(* interval_round_away_1: round_away_1 on each bound (stage S1 listing). The two executions. *)
+Definition interval_round_away_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax) (nan_fma' : nan3 prec emax) (nan_mult : nan2 prec emax),
+  forall xl xu : binary_float prec emax,
+  let '(zl, zu) := interval_round_away_1_with prec emax nan_plus nan_minus nan_opp nan_abs (prod_ce prec emax nan_mult) (guard_ce prec emax) xl xu in
+  let '(zl', zu') := IeeeModel.interval_round_away_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma' xl xu in
+  xval zl = xval zl' /\ xval zu = xval zu'.
+
+(* round_even_1: the sum with 2^(p-1) rounded to nearest and the subtraction of it (the classical trick of a sum with a constant whose numbers are the integers; J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4). The two executions. *)
+Definition round_even_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall a : binary_float prec emax,
+  xval (round_even_1_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) a) = xval (IeeeModel.round_even_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a).
+
+(* interval_round_even_1: round_even_1 on each bound (stage S1 listing). The two executions. *)
+Definition interval_round_even_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall xl xu : binary_float prec emax,
+  let '(zl, zu) := interval_round_even_1_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) xl xu in
+  let '(zl', zu') := IeeeModel.interval_round_even_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu in
   xval zl = xval zl' /\ xval zu = xval zu'.
 
 (* interval_split_1: the bounds and the midpoint of interval_mid_rad_1 (Milestone 2 listing). The two executions. *)
@@ -1159,6 +1546,24 @@ Definition interval_split_1_two_executions_spec : Prop :=
   let '(al', au', bl', bu') := IeeeModel.interval_split_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma' nan_const' xl xu in
   xval al = xval al' /\ xval au = xval au' /\ xval bl = xval bl' /\ xval bu = xval bu'.
 
+(* trunc_1: the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 toward zero where it rounded away from zero (the listing of the exact operations). The two executions. *)
+Definition trunc_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall a : binary_float prec emax,
+  xval (trunc_1_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) a) = xval (IeeeModel.trunc_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a).
+
+(* interval_trunc_1: trunc_1 on each bound (stage S1 listing). The two executions. *)
+Definition interval_trunc_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall xl xu : binary_float prec emax,
+  let '(zl, zu) := interval_trunc_1_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) xl xu in
+  let '(zl', zu') := IeeeModel.interval_trunc_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu in
+  xval zl = xval zl' /\ xval zu = xval zu'.
+
 (* make_2: constructors (Milestone 1 listing). The two executions. *)
 Definition make_2_two_executions_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -1168,6 +1573,22 @@ Definition make_2_two_executions_spec : Prop :=
   let '(x0, x1) := make_2_with prec emax (guard_ce prec emax) a in
   let '(x0', x1') := IeeeModel.make_2 prec emax nan_plus' a in
   xval x0 = xval x0' /\ xval x1 = xval x1'.
+
+(* max_1_1: a comparison and a selection (the listing of the exact operations). The two executions. *)
+Definition max_1_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus' : nan2 prec emax),
+  forall a b : binary_float prec emax,
+  xval (max_1_1_with prec emax (guard_ce prec emax) a b) = xval (IeeeModel.max_1_1 prec emax nan_plus' a b).
+
+(* min_1_1: a comparison and a selection (the listing of the exact operations). The two executions. *)
+Definition min_1_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus' : nan2 prec emax),
+  forall a b : binary_float prec emax,
+  xval (min_1_1_with prec emax (guard_ce prec emax) a b) = xval (IeeeModel.min_1_1 prec emax nan_plus' a b).
 
 (* mul_pow2_step_1: one rounding to nearest of a product by a power of two. The two executions. *)
 Definition mul_pow2_step_1_two_executions_spec : Prop :=
@@ -1234,6 +1655,14 @@ Definition sub_up_entry_two_executions_spec : Prop :=
          (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
   forall a b : binary_float prec emax,
   xval (sub_up_entry_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) a b) = xval (IeeeModel.sub_up_entry prec emax nan_plus' nan_minus' nan_opp' nan_abs' a b).
+
+(* sum_abs_entry_step_1: add_1_1 on the magnitude of a guarded element (rule R3). The two executions. *)
+Definition sum_abs_entry_step_1_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' : nan2 prec emax) (nan_abs nan_abs' : nan1 prec emax),
+  forall s x : binary_float prec emax,
+  xval (sum_abs_entry_step_1_with prec emax nan_plus nan_abs (guard_ce prec emax) s x) = xval (IeeeModel.sum_abs_entry_step_1 prec emax nan_plus' nan_abs' s x).
 
 (* sum_entry_step_1: add_1_1 on a guarded element (rule R3). The two executions. *)
 Definition sum_entry_step_1_two_executions_spec : Prop :=
@@ -1393,6 +1822,46 @@ Definition bv_mul_pow2_step_2_two_executions_spec : Prop :=
   let '(z0', z1', e') := IeeeModel.bv_mul_pow2_step_2 prec emax nan_plus' nan_minus' nan_abs' nan_fma' x0 x1 c in
   xval z0 = xval z0' /\ xval z1 = xval z1' /\ e = e'.
 
+(* ceil_2: ceil_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and ceil(x1) where x0 is an integer (the listing of the exact operations). The two executions. *)
+Definition ceil_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall x0 x1 : binary_float prec emax,
+  let '(z0, z1) := ceil_2_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) x0 x1 in
+  let '(z0', z1') := IeeeModel.ceil_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1 in
+  xval z0 = xval z0' /\ xval z1 = xval z1'.
+
+(* floor_2: floor_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and floor(x1) where x0 is an integer (the listing of the exact operations). The two executions. *)
+Definition floor_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall x0 x1 : binary_float prec emax,
+  let '(z0, z1) := floor_2_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) x0 x1 in
+  let '(z0', z1') := IeeeModel.floor_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1 in
+  xval z0 = xval z0' /\ xval z1 = xval z1'.
+
+(* interval_ceil_2: ceil_2 on each bound (stage S1 listing). The two executions. *)
+Definition interval_ceil_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  let '(zl0, zl1, zu0, zu1) := interval_ceil_2_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') := IeeeModel.interval_ceil_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl0 xl1 xu0 xu1 in
+  xval zl0 = xval zl0' /\ xval zl1 = xval zl1' /\ xval zu0 = xval zu0' /\ xval zu1 = xval zu1'.
+
+(* interval_floor_2: floor_2 on each bound (stage S1 listing). The two executions. *)
+Definition interval_floor_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  let '(zl0, zl1, zu0, zu1) := interval_floor_2_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') := IeeeModel.interval_floor_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl0 xl1 xu0 xu1 in
+  xval zl0 = xval zl0' /\ xval zl1 = xval zl1' /\ xval zu0 = xval zu0' /\ xval zu1 = xval zu1'.
+
 (* interval_make_2_entry: interval_make_2 on the guarded limbs of the bounds (rule R3, as ball_make_2_entry). The two executions. *)
 Definition interval_make_2_entry_two_executions_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -1401,6 +1870,46 @@ Definition interval_make_2_entry_two_executions_spec : Prop :=
   forall lo0 lo1 hi0 hi1 : binary_float prec emax,
   let '(zl0, zl1, zu0, zu1) := interval_make_2_entry_with prec emax nan_opp (guard_ce prec emax) lo0 lo1 hi0 hi1 in
   let '(zl0', zl1', zu0', zu1') := IeeeModel.interval_make_2_entry prec emax nan_plus' nan_opp' lo0 lo1 hi0 hi1 in
+  xval zl0 = xval zl0' /\ xval zl1 = xval zl1' /\ xval zu0 = xval zu0' /\ xval zu1 = xval zu1'.
+
+(* round_away_2: round_away_1 on each limb, the halfway cases by the signs of the limbs, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). The two executions. *)
+Definition round_away_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax) (nan_fma' : nan3 prec emax) (nan_mult : nan2 prec emax),
+  forall x0 x1 : binary_float prec emax,
+  let '(z0, z1) := round_away_2_with prec emax nan_plus nan_minus nan_opp nan_abs (prod_ce prec emax nan_mult) (guard_ce prec emax) x0 x1 in
+  let '(z0', z1') := IeeeModel.round_away_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma' x0 x1 in
+  xval z0 = xval z0' /\ xval z1 = xval z1'.
+
+(* interval_round_away_2: round_away_2 on each bound (stage S1 listing). The two executions. *)
+Definition interval_round_away_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax) (nan_fma' : nan3 prec emax) (nan_mult : nan2 prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  let '(zl0, zl1, zu0, zu1) := interval_round_away_2_with prec emax nan_plus nan_minus nan_opp nan_abs (prod_ce prec emax nan_mult) (guard_ce prec emax) xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') := IeeeModel.interval_round_away_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma' xl0 xl1 xu0 xu1 in
+  xval zl0 = xval zl0' /\ xval zl1 = xval zl1' /\ xval zu0 = xval zu0' /\ xval zu1 = xval zu1'.
+
+(* round_even_2: round_even_1 on each limb, the halfway case of x0 by the sign of x1, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). The two executions. *)
+Definition round_even_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall x0 x1 : binary_float prec emax,
+  let '(z0, z1) := round_even_2_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) x0 x1 in
+  let '(z0', z1') := IeeeModel.round_even_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1 in
+  xval z0 = xval z0' /\ xval z1 = xval z1'.
+
+(* interval_round_even_2: round_even_2 on each bound (stage S1 listing). The two executions. *)
+Definition interval_round_even_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  let '(zl0, zl1, zu0, zu1) := interval_round_even_2_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') := IeeeModel.interval_round_even_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl0 xl1 xu0 xu1 in
   xval zl0 = xval zl0' /\ xval zl1 = xval zl1' /\ xval zu0 = xval zu0' /\ xval zu1 = xval zu1'.
 
 (* interval_split_2: the bounds and the midpoint of interval_mid_rad_2, moved into the interval (Milestone 2 listing). The two executions. *)
@@ -1412,6 +1921,26 @@ Definition interval_split_2_two_executions_spec : Prop :=
   let '(al0, al1, au0, au1, bl0, bl1, bu0, bu1) := interval_split_2_with prec emax nan_plus nan_minus nan_opp (prod_ce prec emax nan_mult) xl0 xl1 xu0 xu1 in
   let '(al0', al1', au0', au1', bl0', bl1', bu0', bu1') := IeeeModel.interval_split_2 prec emax nan_plus' nan_minus' nan_opp' nan_fma' xl0 xl1 xu0 xu1 in
   xval al0 = xval al0' /\ xval al1 = xval al1' /\ xval au0 = xval au0' /\ xval au1 = xval au1' /\ xval bl0 = xval bl0' /\ xval bl1 = xval bl1' /\ xval bu0 = xval bu0' /\ xval bu1 = xval bu1'.
+
+(* trunc_2: trunc_1 on x0, floor_1 or ceil_1 on x1 by the sign of x0, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations). The two executions. *)
+Definition trunc_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall x0 x1 : binary_float prec emax,
+  let '(z0, z1) := trunc_2_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) x0 x1 in
+  let '(z0', z1') := IeeeModel.trunc_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1 in
+  xval z0 = xval z0' /\ xval z1 = xval z1'.
+
+(* interval_trunc_2: trunc_2 on each bound (stage S1 listing). The two executions. *)
+Definition interval_trunc_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' nan_abs nan_abs' : nan1 prec emax),
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  let '(zl0, zl1, zu0, zu1) := interval_trunc_2_with prec emax nan_plus nan_minus nan_opp nan_abs (guard_ce prec emax) xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') := IeeeModel.interval_trunc_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl0 xl1 xu0 xu1 in
+  xval zl0 = xval zl0' /\ xval zl1 = xval zl1' /\ xval zu0 = xval zu0' /\ xval zu1 = xval zu1'.
 
 (* make_2_limbs: constructors (Milestone 1 listing). The two executions. *)
 Definition make_2_limbs_two_executions_spec : Prop :=
@@ -1502,6 +2031,16 @@ Definition sub_entry_step_2_two_executions_spec : Prop :=
   let '(z0, z1) := sub_entry_step_2_with prec emax nan_plus nan_minus nan_opp (guard_ce prec emax) x0 x1 y0 y1 in
   let '(z0', z1') := IeeeModel.sub_entry_step_2 prec emax nan_plus' nan_minus' nan_opp' x0 x1 y0 y1 in
   xval z0 = xval z0' /\ xval z1 = xval z1'.
+
+(* sum_abs_entry_step_2: abs_2, then add_2_2, on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. The two executions. *)
+Definition sum_abs_entry_step_2_two_executions_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_plus' nan_minus nan_minus' : nan2 prec emax) (nan_opp nan_opp' : nan1 prec emax),
+  forall s0 s1 x0 x1 : binary_float prec emax,
+  let '(t0, t1) := sum_abs_entry_step_2_with prec emax nan_plus nan_minus nan_opp (guard_ce prec emax) s0 s1 x0 x1 in
+  let '(t0', t1') := IeeeModel.sum_abs_entry_step_2 prec emax nan_plus' nan_minus' nan_opp' s0 s1 x0 x1 in
+  xval t0 = xval t0' /\ xval t1 = xval t1'.
 
 (* sum_entry_step_2: add_2_2 on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22. The two executions. *)
 Definition sum_entry_step_2_two_executions_spec : Prop :=

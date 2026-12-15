@@ -30,7 +30,7 @@ summation changes.
 |---|---|---|
 | A plain loop of `Expansion<T, k>` | any data structure, one number at a time; the simplest | each operation's bound; the loop's own analysis is the program's |
 | [`kairn::Packed<T, k>`](../reference/packed.md) | a loop the program writes itself, $W$ numbers at a time in SIMD registers: $W$ = 4 `double` or 8 `float` with AVX2, 2 or 4 with AArch64's Advanced SIMD, 1 elsewhere; of one limb, a loop of `T` in SIMD registers, `x * y + z` never fused | in each lane, the statement of the operation of `Expansion` of the same name, which is proved; nothing across lanes, nothing about the loop |
-| The functions on arrays of [`kairn/batch.hpp`](../reference/batch.md) | `sum`, `sum_fast`, `dot`, the maps `add`, `sub`, `scale`, `mul_pow2`, `axpy`, the coefficients of a product of polynomials `conv`, and `norm_upper`, an upper bound of the largest magnitude | each calls one generated loop whose statement is proved for every length of array and every number of lanes, in the real model and in the IEEE model |
+| The functions on arrays of [`kairn/batch.hpp`](../reference/batch.md) | `sum`, `sum_fast`, `sum_abs`, `sum_square`, `dot`, the maps `add`, `sub`, `scale`, `mul_pow2`, `axpy`, the coefficients of a product of polynomials `conv`, and `norm_upper`, an upper bound of the largest magnitude | each calls one generated loop whose statement is proved for every length of array and every number of lanes, in the real model and in the IEEE model |
 | [`kairn::Accumulator<T, k>`](../reference/accumulator.md) | a sum or a dot product computed term by term, in an order of the program's own or in parts merged at the end | a bound for every history of additions, products and merges |
 
 A sum, a dot product and an `axpy` over whole arrays are what the functions on arrays are for: their
@@ -78,13 +78,15 @@ whatever order the loop adds**
 ([What each function states](../reference/batch.md#what-each-function-states)). In words: for
 $n e$ small the bound is about $(n - 1)\,e$ times the sum of the magnitudes, so it grows linearly
 with the length. $e$ is the bound of one addition: $\frac{u}{1+u}$ for one limb, $\frac{3u^2}{1-4u}$
-for two, $3u^2$ for `sum_fast`. The bound is relative to $\sum_i\lvert x_i\rvert$, not to the sum:
+for two, $3u^2$ for `sum_fast`; `sum_abs`, the sum of the magnitudes, has the bound of `sum` on
+$\lvert x_i\rvert$, which is relative to its own result. The bound is relative to
+$\sum_i\lvert x_i\rvert$, not to the sum:
 where the terms cancel, the error relative to the sum itself is larger by the condition number
 $\sum_i\lvert x_i\rvert / \lvert\sum_i x_i\rvert$, which [Accurate sums](../tutorials/accurate-sums.md)
 shows on a sum that `double` gets entirely wrong. A dot product has its own statement, of the same
 shape with $\sum_i\lvert x_i y_i\rvert$ and an underflow term of $(1+e)^{n-1}\,n\,\tau$, about $\tau$
 per term, $\tau = \tfrac12\eta$ for one limb and $\tfrac32\eta$ for two (the loops `dot_1_entry` and
-`dot_2` of `gen/claims.json`); `axpy` and the other maps claim, of each element, the bound of the
+`dot_2` of `gen/claims.json`), and so has `sum_square(x)`, which is `dot(x, x)`; `axpy` and the other maps claim, of each element, the bound of the
 operation on one element.
 
 **A program gets the bound as numbers of `T`** from `kairn::traits<X>`: `sum(n)` for a sum of $n$
@@ -116,7 +118,8 @@ number of `T` not below it, is integer code that is tested and not machine-check
 
 ## The order of summation
 
-The result of `sum`, `sum_fast` and `dot` depends on the order of their additions, and each is
+The result of `sum`, `sum_fast`, `sum_abs`, `sum_square` and `dot` depends on the order of their
+additions, and each is
 computed in one of two orders, with **the same statement in both**: one theorem bounds every order
 by the same expression of the length.
 

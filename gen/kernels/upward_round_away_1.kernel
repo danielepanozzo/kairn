@@ -1,0 +1,46 @@
+# The rounding to the nearest integer, ties away from zero, of an interval of the round-up interval,
+# IEEE 1788 roundTiesToAway (docs/developer/design/upward.md, "The exact operations of stage S1"):
+# the hull of the image, [ra(a), ra(b)], stored as (ra(u), ra(n)) (ra is odd). Each lane t: ceil(t)
+# of |t| < 2^(p-1) is RU(RU(t + k) - k) with k = 2^(p-1) of the sign of t: t + k lies where the
+# numbers are the integers, so rounding upward gives ceil(t) + k, and subtracting k is exact (the
+# classic addition and subtraction of 2^(p-1), as in round_even_1, which rounds to nearest there;
+# rounded upward it gives the ceiling); then e = RU(ceil(t) - t), exact but for 0 < t < 1/2, where
+# it is above 1/2 as ceil(t) - t is: ceil(t) - 1 where e > 1/2, and on a tie (e = 1/2) where t < 0.
+# A t with |t| >= 2^(p-1) is an integer already, and an infinity and a NaN come out as they are.
+# Exact. Requires the rounding mode upward set by kairn::upward::Scope and the options of
+# docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_round_away_1
+rounding:      upward
+input:         pair stored x = xu xn
+output:        pair z = zu zn
+requires:      upward xu xn
+ensures:       encloses_interval zu zn round_away(x) x=xu,xn tight=exact bounded_when=abs_le(round_away(x),omega) bounded_exactly
+min_precision: 1
+source:        the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then its distance to the lane compared with 1/2 (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardInteger.v upward_round_away_1_correct
+entry:         yes
+cone_exempt:   each lane is selected after an explicit test: the lane itself where |t| is at least 2^(p-1), infinite or a NaN, otherwise an integer computed exactly; encloses_interval states what comes out for every canonical state
+
+mc = neg(const up(1/(2*u)))                                            # -2^(p-1)
+mo = neg(const up(1))                                                  # -1
+qu = lt(xu, 0)                         | qn = lt(xn, 0)                # a negative lane
+ku = select(qu, mc, const up(1/(2*u))) | kn = select(qn, mc, const up(1/(2*u)))   # 2^(p-1), the lane's sign
+ju = neg(ku)                           | jn = neg(kn)
+su = add_ru(xu, ku)                    | sn = add_ru(xn, kn)           # ceil(t) + k: the step is 1 there
+cu = add_ru(su, ju)                    | cn = add_ru(sn, jn)           # ceil(t), exact
+nu = neg(xu)                           | nn = neg(xn)                  # -t
+eu = add_ru(cu, nu)                    | en = add_ru(cn, nn)           # ceil(t) - t: exact, or above 1/2
+tu = le(const up(1/2), eu)             | tn = le(const up(1/2), en)    # at least 1/2
+vu = lt(const up(1/2), eu)             | vn = lt(const up(1/2), en)    # above 1/2
+wu = and(qu, tu)                       | wn = and(qn, tn)              # a tie of t < 0 goes down
+ou = or(vu, wu)                        | ox = or(vn, wn)
+hu = select(ou, mo, 0)                 | hn = select(ox, mo, 0)
+ru = add_ru(cu, hu)                    | rn = add_ru(cn, hn)
+au = abs(xu)                            | an = abs(xn)
+gu = lt(au, const up(1/(2*u)))         | gn = lt(an, const up(1/(2*u)))   # |t| < 2^(p-1)
+zu = select(gu, ru, xu)                | zn = select(gn, rn, xn)       # otherwise t: an integer, an infinity, a NaN

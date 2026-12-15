@@ -1,0 +1,29 @@
+# The mignitude of an interval with 2-limb bounds (IEEE 1788, mig): xl when xl > 0, -xu (neg_2)
+# when xu < 0, 0 otherwise, exact and canonical; a NaN for the empty set.
+kernel:        interval_mignitude_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+output:        m = m0 m1
+requires:      interval xl xu
+ensures:       interval_number m mignitude x=xl,xu tight=exact
+min_precision: 1
+source:        the bounds compared with zero and selected (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Select.v interval_mignitude_2_correct
+entry:         yes
+cone_exempt:   the number is selected after explicit tests, and the empty set gives the sum of its two bounds, +inf and -inf, a NaN; interval_number states what comes out, and neg_2 is exempt
+
+p  = lt(0, xl0)
+n  = lt(xu0, 0)
+(w0, w1) = neg_2(xu0, xu1)
+q0 = select(n, w0, 0)
+q1 = select(n, w1, 0)
+s0 = select(p, xl0, q0)
+s1 = select(p, xl1, q1)
+e  = add(xl0, xu0)
+ne = lt(xl0, const inf)
+m0 = select(ne, s0, e)
+m1 = select(ne, s1, 0)

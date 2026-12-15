@@ -34,7 +34,10 @@
 // the four limbs the sum's excess is relative to the operands, not to the result). Then every pair of a
 // list of special values (empty, unbounded, zero, subnormal, near MAX, full tails), every operation,
 // against the exact range, through the functions on arrays too, and compared in structure with
-// Interval<double, 2>. Exit status 0 when nothing failed.
+// Interval<double, 2>. The exact operations of stage S1 (abs, min, max, ieee1788::less,
+// ieee1788::strictLess, is_common(), written with the marker) on every pair of operands of the
+// classes and of the special values, and on pairs that share bounds, against their definitions on
+// the exact bounds (check_exact). Exit status 0 when nothing failed.
 //
 // Built with KAIRN_TEST_FLOAT (api.upward4.check.float and its variants), the same checks of
 // kairn::upward::Interval<float, 4>: the constants of binary32 (u = 2^-24, so u^4 = 2^-96, the
@@ -870,6 +873,83 @@ void check_members(const U4& x, const I4& xs, Stat* st, Exact& e, const std::str
 }
 
 // One class: n cases of operands from make, every operation.
+// --- The exact operations of stage S1 ----------------------------------------------------------------
+//
+// abs, min, max, ieee1788::less, ieee1788::strictLess and is_common() against their definitions on
+// the exact bounds: abs(X) = [mig X, mag X] (mig 0 when 0 is a member), min(X, Y) = [min(a, c),
+// min(b, d)] and max(X, Y) = [max(a, c), max(b, d)], each the empty set exactly when an operand is,
+// canonical, and its bounds exactly the expected ones; less true for two empty sets, otherwise for
+// two nonempty operands with a <= c and b <= d; strictLess the same with a < c or both -inf, and
+// b < d or both +inf; is_common() nonempty with both bounds finite. On the pair (x, y) and on pairs
+// that share bounds, so that the comparisons meet equal bounds: (y, x), (x, x), (min(x, y), x),
+// (x, max(x, y)), (abs(x), x), (x, abs(x)). Exact operations, the same in every mode: no Scope.
+std::atomic<long> exact_checks{0}, exact_failures{0};
+// The sign of a - b, a and b bounds.
+int cmp_x4(const XV& a, const XV& b, Exact& e) {
+    if (a.inf || b.inf) return a.inf == b.inf ? 0 : (a.inf - b.inf > 0 ? 1 : -1);
+    e.clear();
+    add_q(e, a.q);
+    add_q(e, b.q, true);
+    return e.sign();
+}
+XV xmin4(const XV& a, const XV& b, Exact& e) { return cmp_x4(b, a, e) < 0 ? b : a; }
+XV xmax4(const XV& a, const XV& b, Exact& e) { return cmp_x4(a, b, e) < 0 ? b : a; }
+// z has the expected bounds: canonical, the same emptiness, the same values.
+bool same_bounds(const I4& zs, bool empty, const XV& lo, const XV& hi, Exact& e) {
+    if (!canonical(zs)) return false;
+    const Res z = res_of(zs);
+    if (z.empty || empty) return z.empty == empty;
+    return cmp_x4(z.lo, lo, e) == 0 && cmp_x4(z.hi, hi, e) == 0;
+}
+std::string check_exact_pair(const U4& x, const U4& y, Exact& e) {
+    const Res rx = res_of(state(x)), ry = res_of(state(y));
+    const bool ex = rx.empty, ey = ry.empty, em = ex || ey;
+    const XV zero{0, {}};
+    std::string why;
+    {
+        XV lo = zero, hi = zero;
+        if (!ex) {
+            hi = xmax4(negx(rx.lo), rx.hi, e);
+            if (sgn(rx.lo) > 0) lo = rx.lo;
+            else if (sgn(rx.hi) < 0) lo = negx(rx.hi);
+        }
+        if (!same_bounds(state(kairn::upward::abs(unverified(x))), ex, lo, hi, e)) why += "abs; ";
+    }
+    if (!same_bounds(state((kairn::upward::min)(unverified(x), y)), em, em ? zero : xmin4(rx.lo, ry.lo, e),
+                     em ? zero : xmin4(rx.hi, ry.hi, e), e))
+        why += "min; ";
+    if (!same_bounds(state((kairn::upward::max)(unverified(x), y)), em, em ? zero : xmax4(rx.lo, ry.lo, e),
+                     em ? zero : xmax4(rx.hi, ry.hi, e), e))
+        why += "max; ";
+    bool less = ex && ey, strict = ex && ey;
+    if (!em) {
+        const int lo = cmp_x4(rx.lo, ry.lo, e), hi = cmp_x4(rx.hi, ry.hi, e);
+        less = lo <= 0 && hi <= 0;
+        strict = (lo < 0 || (rx.lo.inf == -1 && ry.lo.inf == -1)) && (hi < 0 || (rx.hi.inf == 1 && ry.hi.inf == 1));
+    }
+    if (kairn::upward::ieee1788::less(unverified(x), y) != less) why += "ieee1788::less; ";
+    if (kairn::upward::ieee1788::strictLess(unverified(x), y) != strict) why += "ieee1788::strictLess; ";
+    const bool common = unverified(x).is_common();
+    if (common != (!ex && !rx.lo.inf && !rx.hi.inf)) why += "is_common; ";
+    if (common != x.is_finite()) why += "is_common differs from is_finite; ";
+    return why;
+}
+void check_exact(const U4& x, const U4& y, Exact& e, const char* where) {
+    const U4 mn = (kairn::upward::min)(unverified(x), y), mx = (kairn::upward::max)(unverified(x), y);
+    const U4 ax = kairn::upward::abs(unverified(x));
+    const U4 pairs[][2] = {{x, y}, {y, x}, {x, x}, {mn, x}, {x, mx}, {ax, x}, {x, ax}};
+    for (const auto& p : pairs) {
+        exact_checks++;
+        const std::string why = check_exact_pair(p[0], p[1], e);
+        if (why.empty()) continue;
+        if (exact_failures++ < 6) {
+            std::lock_guard<std::mutex> lock(out_mutex);
+            std::printf("  EXACT %s: x=%s y=%s: %s\n", where, hex(state(p[0])).c_str(), hex(state(p[1])).c_str(),
+                        why.c_str());
+        }
+    }
+}
+
 void run_class(const char* cls, long n, std::uint64_t seed, const std::function<void(Rng&, I4&, I4&, L&)>& make_ops,
                bool chained) {
     static const Op kOps[] = {ADD, SUB, MUL, SQR, ADD_NUM, SUB_NUM, NUM_SUB, MUL_NUM, NEG};
@@ -899,6 +979,7 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
             continue;
         }
         if ((i & 3) == 0) check_members(x, sx, mine.data(), e, cls);
+        check_exact(x, y, e, cls);
         if ((i & 7) == 0) {
             ++mine[COMPOSE].n;
             if (const char* what = check_compositions(x, y, t)) {
@@ -1096,6 +1177,7 @@ void run_special() {
             const I4 sy = state(y);
             const Res ry = res_of(sy);
             const U2 y2(unverified(y));
+            check_exact(x, y, e, "special values");
             for (Op op : {ADD, SUB, MUL}) {
                 const U4 z = apply(op, x, y, 0);
                 const I4 zs = state(z);
@@ -1369,6 +1451,10 @@ int main(int argc, char** argv) {
         std::printf("the rounding mode was left changed\n");
         failures += 1;
     }
+    std::printf("exact operations of stage S1 (abs, min, max, ieee1788::less, ieee1788::strictLess, is_common): %ld pairs "
+                "checked, %ld failed\n",
+                exact_checks.load(), exact_failures.load());
+    if (exact_failures) failures += 1;
     std::printf(failures ? "FAILED: %d\n" : "ok (%d failures)\n", failures.load());
     return failures ? 1 : 0;
 }

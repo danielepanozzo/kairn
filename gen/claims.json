@@ -4500,6 +4500,49 @@
       }
     },
     {
+      "name": "ceil_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "t",
+          "limbs": 1
+        }
+      ],
+      "value": "ceil(a)",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "rounded",
+          "of": "t",
+          "mode": "nearest"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactOne.v",
+        "name": "ceil_1_correct"
+      },
+      "source": {
+        "cite": "the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 up where it rounded down (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 4,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "conv_radius",
       "inputs": [
         {
@@ -4732,6 +4775,118 @@
       }
     },
     {
+      "name": "floor_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "t",
+          "limbs": 1
+        }
+      ],
+      "value": "floor(a)",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "rounded",
+          "of": "t",
+          "mode": "nearest"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactOne.v",
+        "name": "floor_1_correct"
+      },
+      "source": {
+        "cite": "the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where it rounded up (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 4,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_abs_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "abs(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "abs(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_abs_1_correct"
+      },
+      "source": {
+        "cite": "the magnitudes of the bounds compared and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_add_1",
       "domain": "extended",
       "ieee_only": true,
@@ -4808,6 +4963,208 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 6,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_cancel_minus_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "yl",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_cancel",
+          "lower": "zl",
+          "upper": "zu",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "tight": {
+            "kind": "rounded"
+          }
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Cancel.v",
+        "name": "interval_cancel_minus_1_correct"
+      },
+      "source": {
+        "cite": "the inner difference of Markov (1995), its condition decided with error-free sums, Fast2Sum of ordered operands (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 18,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_ceil_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "ceil(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "ceil(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_ceil_1_correct"
+      },
+      "source": {
+        "cite": "ceil_1 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 8,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_common_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "common",
+          "args": [
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_common_1_correct"
+      },
+      "source": {
+        "cite": "the bounds tested for finiteness (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -5075,6 +5432,75 @@
       }
     },
     {
+      "name": "interval_floor_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "floor(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "floor(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_floor_1_correct"
+      },
+      "source": {
+        "cite": "floor_1 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 8,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_intersection_1",
       "domain": "extended",
       "ieee_only": true,
@@ -5305,6 +5731,63 @@
       }
     },
     {
+      "name": "interval_magnitude_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_number",
+          "of": "m",
+          "function": "magnitude",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_magnitude_1_correct"
+      },
+      "source": {
+        "cite": "the magnitudes of the bounds compared and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 1,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_make_1",
       "domain": "extended",
       "ieee_only": true,
@@ -5353,6 +5836,227 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 2,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_max_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "yl",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "max(x,y)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "max(x,y)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_max_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_mignitude_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_number",
+          "of": "m",
+          "function": "mignitude",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_mignitude_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared with zero and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 1,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_min_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "yl",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "min(x,y)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "min(x,y)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_min_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -6008,6 +6712,581 @@
       }
     },
     {
+      "name": "interval_rel_less_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "yl",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_rel_less_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_rel_precedes_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "yl",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "precedes",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_rel_precedes_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_rel_strict_less_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "yl",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "strict_less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_rel_strict_less_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared, and tests of emptiness (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_rel_strict_precedes_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "yl",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "strict_precedes",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_rel_strict_precedes_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared, and tests of emptiness (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "round_away_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "t",
+          "limbs": 1
+        }
+      ],
+      "value": "round_away(a)",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "rounded",
+          "of": "t",
+          "mode": "nearest"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactOne.v",
+        "name": "round_away_1_correct"
+      },
+      "source": {
+        "cite": "the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then the tie moved away from zero (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 7,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_round_away_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "round_away(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "round_away(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_round_away_1_correct"
+      },
+      "source": {
+        "cite": "round_away_1 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 14,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "round_even_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "t",
+          "limbs": 1
+        }
+      ],
+      "value": "round_even(a)",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "rounded",
+          "of": "t",
+          "mode": "nearest"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactOne.v",
+        "name": "round_even_1_correct"
+      },
+      "source": {
+        "cite": "the sum with 2^(p-1) rounded to nearest and the subtraction of it (the classical trick of a sum with a constant whose numbers are the integers; J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 3,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_round_even_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "round_even(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "round_even(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_round_even_1_correct"
+      },
+      "source": {
+        "cite": "round_even_1 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 6,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_singleton_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "singleton",
+          "args": [
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_singleton_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_split_1",
       "domain": "extended",
       "ieee_only": true,
@@ -6074,6 +7353,189 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 9,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "mul_down_1",
+      "domain": "extended",
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        },
+        {
+          "name": "b",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "r",
+          "limbs": 1
+        }
+      ],
+      "value": "a*b",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "bound",
+          "of": "r",
+          "side": "below",
+          "steps": 1
+        },
+        {
+          "kind": "rounded",
+          "of": "r",
+          "mode": "down",
+          "when": "product_large"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": {
+        "file": "proofs/theories/DirectedProd.v",
+        "name": "mul_down_1_correct"
+      },
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeDirectedProd.v",
+        "name": "mul_down_1_ieee_correct"
+      },
+      "source": {
+        "cite": "two_prod and the sign of its error term (Milestone 2 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 2,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "mul_up_1",
+      "domain": "extended",
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        },
+        {
+          "name": "b",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "r",
+          "limbs": 1
+        }
+      ],
+      "value": "a*b",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "bound",
+          "of": "r",
+          "side": "above",
+          "steps": 1
+        },
+        {
+          "kind": "rounded",
+          "of": "r",
+          "mode": "up",
+          "when": "product_large"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": {
+        "file": "proofs/theories/DirectedProd.v",
+        "name": "mul_up_1_correct"
+      },
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeDirectedProd.v",
+        "name": "mul_up_1_ieee_correct"
+      },
+      "source": {
+        "cite": "two_prod and the sign of its error term (Milestone 2 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 2,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_sqr_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "x*x",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "rounded",
+            "steps": 1,
+            "when": "product_large"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x*x",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1SqrWidth.v",
+        "name": "interval_sqr_1_correct"
+      },
+      "source": {
+        "cite": "the least and the greatest magnitude of a member, squared by mul_down_1 and mul_up_1 (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 4,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -6235,6 +7697,175 @@
       }
     },
     {
+      "name": "trunc_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "t",
+          "limbs": 1
+        }
+      ],
+      "value": "trunc(a)",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "rounded",
+          "of": "t",
+          "mode": "nearest"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactOne.v",
+        "name": "trunc_1_correct"
+      },
+      "source": {
+        "cite": "the computation of round_even_1 (Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 toward zero where it rounded away from zero (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 4,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_trunc_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "trunc(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "trunc(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_trunc_1_correct"
+      },
+      "source": {
+        "cite": "trunc_1 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 8,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_width_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_number",
+          "of": "w",
+          "function": "width",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "rounded"
+          }
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1SqrWidth.v",
+        "name": "interval_width_1_correct"
+      },
+      "source": {
+        "cite": "the directed difference of the bounds (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 4,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_zero_1",
       "domain": "extended",
       "ieee_only": true,
@@ -6337,8 +7968,9 @@
       }
     },
     {
-      "name": "mul_down_1",
+      "name": "max_1_1",
       "domain": "extended",
+      "ieee_only": true,
       "inputs": [
         {
           "name": "a",
@@ -6351,42 +7983,79 @@
       ],
       "outputs": [
         {
-          "name": "r",
+          "name": "t",
           "limbs": 1
         }
       ],
-      "value": "a*b",
+      "value": "max(a, b)",
       "requires": [],
       "ensures": [
         {
-          "kind": "bound",
-          "of": "r",
-          "side": "below",
-          "steps": 1
-        },
-        {
           "kind": "rounded",
-          "of": "r",
-          "mode": "down",
-          "when": "product_large"
+          "of": "t",
+          "mode": "nearest"
         }
       ],
-      "min_precision": 2,
+      "min_precision": 1,
       "status": "proved",
       "ieee_status": "proved",
-      "theorem": {
-        "file": "proofs/theories/DirectedProd.v",
-        "name": "mul_down_1_correct"
-      },
+      "theorem": null,
       "ieee_theorem": {
-        "file": "proofs/theories/IeeeDirectedProd.v",
-        "name": "mul_down_1_ieee_correct"
+        "file": "proofs/theories/IeeeExactOne.v",
+        "name": "max_1_1_correct"
       },
       "source": {
-        "cite": "two_prod and the sign of its error term (Milestone 2 listing)",
+        "cite": "a comparison and a selection (the listing of the exact operations)",
         "license": "algorithm and proof: MIT"
       },
-      "flops": 2,
+      "flops": 1,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "min_1_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "a",
+          "limbs": 1
+        },
+        {
+          "name": "b",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "t",
+          "limbs": 1
+        }
+      ],
+      "value": "min(a, b)",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "rounded",
+          "of": "t",
+          "mode": "nearest"
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactOne.v",
+        "name": "min_1_1_correct"
+      },
+      "source": {
+        "cite": "a comparison and a selection (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 1,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -6510,62 +8179,6 @@
             "abs": "1/1427247692705959881058285969449495136382746624"
           }
         ]
-      }
-    },
-    {
-      "name": "mul_up_1",
-      "domain": "extended",
-      "inputs": [
-        {
-          "name": "a",
-          "limbs": 1
-        },
-        {
-          "name": "b",
-          "limbs": 1
-        }
-      ],
-      "outputs": [
-        {
-          "name": "r",
-          "limbs": 1
-        }
-      ],
-      "value": "a*b",
-      "requires": [],
-      "ensures": [
-        {
-          "kind": "bound",
-          "of": "r",
-          "side": "above",
-          "steps": 1
-        },
-        {
-          "kind": "rounded",
-          "of": "r",
-          "mode": "up",
-          "when": "product_large"
-        }
-      ],
-      "min_precision": 2,
-      "status": "proved",
-      "ieee_status": "proved",
-      "theorem": {
-        "file": "proofs/theories/DirectedProd.v",
-        "name": "mul_up_1_correct"
-      },
-      "ieee_theorem": {
-        "file": "proofs/theories/IeeeDirectedProd.v",
-        "name": "mul_up_1_ieee_correct"
-      },
-      "source": {
-        "cite": "two_prod and the sign of its error term (Milestone 2 listing)",
-        "license": "algorithm and proof: MIT"
-      },
-      "flops": 2,
-      "instances": {
-        "binary64": [],
-        "binary32": []
       }
     },
     {
@@ -7414,6 +9027,68 @@
       "instances": {
         "binary64": [],
         "binary32": []
+      }
+    },
+    {
+      "name": "sum_abs_entry_step_1",
+      "inputs": [
+        {
+          "name": "s",
+          "limbs": 1
+        },
+        {
+          "name": "x",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "t",
+          "limbs": 1
+        }
+      ],
+      "value": "s+abs(x)",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "rounded",
+          "of": "t",
+          "mode": "nearest"
+        },
+        {
+          "kind": "error",
+          "of": "t",
+          "form": "R",
+          "c": "1/(1+u)",
+          "k": 1,
+          "t": "0",
+          "when": null
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/StepKernels.v",
+        "name": "sum_abs_entry_step_1_correct"
+      },
+      "source": {
+        "cite": "add_1_1 on the magnitude of a guarded element (rule R3)",
+        "license": "proof: MIT"
+      },
+      "flops": 2,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "1/9007199254740993",
+            "abs": "0"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "1/16777217",
+            "abs": "0"
+          }
+        ]
       }
     },
     {
@@ -12390,6 +14065,51 @@
       }
     },
     {
+      "name": "ceil_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "ceil(x)",
+      "requires": [
+        "canonical(x)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "represents",
+          "of": "z"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactTwo.v",
+        "name": "ceil_2_correct"
+      },
+      "source": {
+        "cite": "ceil_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and ceil(x1) where x0 is an integer (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 11,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "dot_entry_step_2",
       "inputs": [
         {
@@ -12459,6 +14179,51 @@
       }
     },
     {
+      "name": "floor_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "floor(x)",
+      "requires": [
+        "canonical(x)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "represents",
+          "of": "z"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactTwo.v",
+        "name": "floor_2_correct"
+      },
+      "source": {
+        "cite": "floor_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and floor(x1) where x0 is an integer (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 11,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "fold_finish_2",
       "domain": "extended",
       "ieee_only": true,
@@ -12499,6 +14264,75 @@
       "source": {
         "cite": "the finish of a fold: the state or the canonical NaN (milestone2.md)",
         "license": "proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_abs_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "abs(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "abs(x)",
+              "exp": 0
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_abs_2_correct"
+      },
+      "source": {
+        "cite": "the magnitudes of the bounds compared and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
       },
       "flops": 0,
       "instances": {
@@ -12596,6 +14430,135 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 56,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_ceil_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "ceil(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "ceil(x)",
+              "exp": 0
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_ceil_2_correct"
+      },
+      "source": {
+        "cite": "ceil_2 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 22,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_common_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "common",
+          "args": [
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_common_2_correct"
+      },
+      "source": {
+        "cite": "the bounds tested for finiteness (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -12864,6 +14827,76 @@
       }
     },
     {
+      "name": "interval_floor_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "floor(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "floor(x)",
+              "exp": 0
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_floor_2_correct"
+      },
+      "source": {
+        "cite": "floor_2 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 22,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_less_2",
       "domain": "extended",
       "ieee_only": true,
@@ -13022,6 +15055,63 @@
       }
     },
     {
+      "name": "interval_magnitude_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_number",
+          "of": "m",
+          "function": "magnitude",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_magnitude_2_correct"
+      },
+      "source": {
+        "cite": "the magnitudes of the bounds compared and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 1,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_make_2",
       "domain": "extended",
       "ieee_only": true,
@@ -13130,6 +15220,227 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 4,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_max_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        },
+        {
+          "name": "yl",
+          "limbs": 2
+        },
+        {
+          "name": "yu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "max(x,y)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "max(x,y)",
+              "exp": 0
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_max_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_mignitude_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_number",
+          "of": "m",
+          "function": "mignitude",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_mignitude_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared with zero and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 1,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_min_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        },
+        {
+          "name": "yl",
+          "limbs": 2
+        },
+        {
+          "name": "yu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "min(x,y)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "min(x,y)",
+              "exp": 0
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Select.v",
+        "name": "interval_min_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared and selected (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -13845,6 +16156,587 @@
       }
     },
     {
+      "name": "interval_rel_less_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        },
+        {
+          "name": "yl",
+          "limbs": 2
+        },
+        {
+          "name": "yu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_rel_less_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_rel_precedes_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        },
+        {
+          "name": "yl",
+          "limbs": 2
+        },
+        {
+          "name": "yu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "precedes",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_rel_precedes_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_rel_strict_less_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        },
+        {
+          "name": "yl",
+          "limbs": 2
+        },
+        {
+          "name": "yu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "strict_less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_rel_strict_less_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared, and tests of emptiness (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_rel_strict_precedes_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        },
+        {
+          "name": "yl",
+          "limbs": 2
+        },
+        {
+          "name": "yu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "strict_precedes",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_rel_strict_precedes_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared, and tests of emptiness (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "round_away_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "round_away(x)",
+      "requires": [
+        "canonical(x)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "represents",
+          "of": "z"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactTwo.v",
+        "name": "round_away_2_correct"
+      },
+      "source": {
+        "cite": "round_away_1 on each limb, the halfway cases by the signs of the limbs, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 22,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_round_away_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "round_away(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "round_away(x)",
+              "exp": 0
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_round_away_2_correct"
+      },
+      "source": {
+        "cite": "round_away_2 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 44,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "round_even_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "round_even(x)",
+      "requires": [
+        "canonical(x)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "represents",
+          "of": "z"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactTwo.v",
+        "name": "round_even_2_correct"
+      },
+      "source": {
+        "cite": "round_even_1 on each limb, the halfway case of x0 by the sign of x1, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 12,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_round_even_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "round_even(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "round_even(x)",
+              "exp": 0
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_round_even_2_correct"
+      },
+      "source": {
+        "cite": "round_even_2 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 24,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_singleton_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "singleton",
+          "args": [
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Relations.v",
+        "name": "interval_singleton_2_correct"
+      },
+      "source": {
+        "cite": "the bounds compared (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_split_2",
       "domain": "extended",
       "ieee_only": true,
@@ -13911,6 +16803,77 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 30,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_sqr_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "x*x",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)*(1+unit(mul_2_2))/(1-u)",
+            "abs": "2*(1+u)^2*(1/2*up((1+u)^6)*eta+up((1+u)*(2*(1+u)^5*eta+tiny(mul_2_2)/(1-unit(mul_2_2))+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)/(1-u)*tiny(mul_2_2)"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x*x",
+              "exp": -2
+            }
+          ],
+          "zero_factor": true
+        }
+      ],
+      "min_precision": 4,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1SqrWidth.v",
+        "name": "interval_sqr_2_correct"
+      },
+      "source": {
+        "cite": "the least and the greatest magnitude of a member, squared by mul_ext_2_2 (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 48,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -14199,6 +17162,180 @@
       }
     },
     {
+      "name": "trunc_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "trunc(x)",
+      "requires": [
+        "canonical(x)"
+      ],
+      "ensures": [
+        {
+          "kind": "represents",
+          "of": "z"
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactTwo.v",
+        "name": "trunc_2_correct"
+      },
+      "source": {
+        "cite": "trunc_1 on x0, floor_1 or ceil_1 on x1 by the sign of x0, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 15,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_trunc_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "trunc(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "trunc(x)",
+              "exp": 0
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1Round.v",
+        "name": "interval_trunc_2_correct"
+      },
+      "source": {
+        "cite": "trunc_2 on each bound (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 30,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_width_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_number",
+          "of": "w",
+          "function": "width",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "(2*(1+u)^3*up((1+u)^3)*up(unit(add_2_2)/(1-unit(add_2_2))*(1+u))+2*u^2)*(1+unit(add_2_2))/(1-u)",
+            "abs": "2*(1+u)^2*(1/2*up((1+u)^3)*eta+up((1+u)*((1+u)^2*eta+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^3)*up(unit(add_2_2)/(1-unit(add_2_2))*(1+u))+2*u^2)/(1-u)*tiny(add_2_2)",
+            "finite": -2
+          }
+        }
+      ],
+      "min_precision": 3,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalS1SqrWidth.v",
+        "name": "interval_width_2_correct"
+      },
+      "source": {
+        "cite": "the directed difference of two limbs of the bounds, rounded up to one limb (stage S1 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 29,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_zero_2",
       "domain": "extended",
       "ieee_only": true,
@@ -14353,6 +17490,104 @@
         "license": "algorithm: MIT"
       },
       "flops": 2,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "max_2_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        },
+        {
+          "name": "y",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "max(x, y)",
+      "requires": [
+        "canonical(x)",
+        "canonical(y)"
+      ],
+      "ensures": [
+        {
+          "kind": "represents",
+          "of": "z"
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactTwo.v",
+        "name": "max_2_2_correct"
+      },
+      "source": {
+        "cite": "lt_2_2 and a selection (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "min_2_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        },
+        {
+          "name": "y",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "min(x, y)",
+      "requires": [
+        "canonical(x)",
+        "canonical(y)"
+      ],
+      "ensures": [
+        {
+          "kind": "represents",
+          "of": "z"
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeExactTwo.v",
+        "name": "min_2_2_correct"
+      },
+      "source": {
+        "cite": "lt_2_2 and a selection (the listing of the exact operations)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -14832,6 +18067,118 @@
       }
     },
     {
+      "name": "sqr_2",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "x*x",
+      "requires": [
+        "normalized(x)",
+        "format(half)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "3",
+          "k": 2,
+          "t": "1",
+          "when": null
+        }
+      ],
+      "min_precision": 4,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/Sqr22.v",
+        "name": "sqr_2_correct"
+      },
+      "source": {
+        "cite": "the square of a double-word number: JMP17's DWTimesDW with y = x, the cross products one FMA (as the double-double square of Hida, Li and Bailey's QD library, 2001), x1 x1 left out (JMP17 Algs. 10, 11); bound proved by Kairn",
+        "license": "algorithm: published; proof: MIT"
+      },
+      "flops": 7,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "3/81129638414606681695789005144064",
+            "abs": "1/202402253307310618352495346718917307049556649764142118356901358027430339567995346891960383701437124495187077864316811911389808737385793476867013399940738509921517424276566361364466907742093216341239767678472745068562007483424692698618103355649159556340810056512358769552333414615230502532186327508646006263307707741093494784"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "3/281474976710656",
+            "abs": "1/713623846352979940529142984724747568191373312"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sqr_2_full",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 2
+        }
+      ],
+      "value": "x*x",
+      "requires": [
+        "canonical(x)"
+      ],
+      "ensures": [
+        {
+          "kind": "extends",
+          "of": "w",
+          "core": "sqr_2",
+          "lead": "mul",
+          "finite_when": [
+            {
+              "abs_le": "x*x",
+              "exp": -1
+            }
+          ]
+        }
+      ],
+      "min_precision": 4,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeSqr22.v",
+        "name": "sqr_2_full_correct"
+      },
+      "source": {
+        "cite": "sqr_2, then the fix-up of IEEE-like results (Milestone 1 listing)",
+        "license": "core: as sqr_2; fix-up: MIT"
+      },
+      "flops": 9,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "sub_1_2",
       "inputs": [
         {
@@ -15267,6 +18614,70 @@
       }
     },
     {
+      "name": "sum_abs_entry_step_2",
+      "inputs": [
+        {
+          "name": "s",
+          "limbs": 2
+        },
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "t",
+          "limbs": 2
+        }
+      ],
+      "value": "s+abs(x)",
+      "requires": [
+        "normalized(s)",
+        "normalized(x)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "t"
+        },
+        {
+          "kind": "error",
+          "of": "t",
+          "form": "R",
+          "c": "3/(1-4*u)",
+          "k": 2,
+          "t": "0",
+          "when": null
+        }
+      ],
+      "min_precision": 3,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/StepKernels.v",
+        "name": "sum_abs_entry_step_2_correct"
+      },
+      "source": {
+        "cite": "abs_2, then add_2_2, on a guarded element (rule R3); JMP17 Alg. 6, bound from MR22",
+        "license": "algorithm: published; proof: MIT"
+      },
+      "flops": 22,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "3/81129638414606645666991986180096",
+            "abs": "0"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "1/93824969867264",
+            "abs": "0"
+          }
+        ]
+      }
+    },
+    {
       "name": "sum_entry_step_2",
       "inputs": [
         {
@@ -15681,6 +19092,76 @@
       }
     },
     {
+      "name": "upward_abs_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "abs(x)",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "abs(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardExtremes.v",
+        "name": "upward_abs_1_correct"
+      },
+      "source": {
+        "cite": "the lanes selected, the greater of the two and the lesser of the two and 0 (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "upward_add_1",
       "domain": "extended",
       "ieee_only": true,
@@ -15835,6 +19316,136 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 4,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_ceil_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "ceil(x)",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "ceil(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardInteger.v",
+        "name": "upward_ceil_1_correct"
+      },
+      "source": {
+        "cite": "the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down in lane 1 where it rounded up (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 6,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_common_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "common",
+          "args": [
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardOrder.v",
+        "name": "upward_common_1_correct"
+      },
+      "source": {
+        "cite": "each lane compared with +inf (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -16100,6 +19711,76 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_floor_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "floor(x)",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "floor(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardInteger.v",
+        "name": "upward_floor_1_correct"
+      },
+      "source": {
+        "cite": "the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down in lane 0 where it rounded up (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 6,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -16471,6 +20152,64 @@
       }
     },
     {
+      "name": "upward_magnitude_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_number",
+          "of": "m",
+          "function": "magnitude",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardExtremes.v",
+        "name": "upward_magnitude_1_correct"
+      },
+      "source": {
+        "cite": "the greater of the two lanes (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "upward_make_1",
       "domain": "extended",
       "ieee_only": true,
@@ -16517,6 +20256,230 @@
       },
       "source": {
         "cite": "constructor of an interval, the cases of interval_make_1 (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_max_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        },
+        {
+          "name": "yn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)",
+        "upward(yu, yn)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "max(x,y)",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            },
+            "y": {
+              "upper": "yu",
+              "nlower": "yn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "max(x,y)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardExtremes.v",
+        "name": "upward_max_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared with the lower bounds' signs changed, the lanes selected, and a test of emptiness (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_mignitude_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_number",
+          "of": "m",
+          "function": "mignitude",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardExtremes.v",
+        "name": "upward_mignitude_1_correct"
+      },
+      "source": {
+        "cite": "the lesser of the two lanes, its sign changed, and 0 where that is negative (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_min_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        },
+        {
+          "name": "yn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)",
+        "upward(yu, yn)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "min(x,y)",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            },
+            "y": {
+              "upper": "yu",
+              "nlower": "yn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "min(x,y)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardExtremes.v",
+        "name": "upward_min_1_correct"
+      },
+      "source": {
+        "cite": "the bounds compared with the lower bounds' signs changed, the lanes selected, and a test of emptiness (the listing of the round-up interval)",
         "license": "algorithm and proof: MIT"
       },
       "flops": 0,
@@ -17100,6 +21063,572 @@
       }
     },
     {
+      "name": "upward_rel_less_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        },
+        {
+          "name": "yn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)",
+        "upward(yu, yn)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            },
+            "y": {
+              "upper": "yu",
+              "nlower": "yn"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardOrder.v",
+        "name": "upward_rel_less_1_correct"
+      },
+      "source": {
+        "cite": "the lanes compared lane by lane, and tests of emptiness (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_rel_precedes_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        },
+        {
+          "name": "yn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)",
+        "upward(yu, yn)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "precedes",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            },
+            "y": {
+              "upper": "yu",
+              "nlower": "yn"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardOrder.v",
+        "name": "upward_rel_precedes_1_correct"
+      },
+      "source": {
+        "cite": "the upper bound of the first compared with the negated lane of the second, and a test of emptiness (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_rel_strict_less_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        },
+        {
+          "name": "yn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)",
+        "upward(yu, yn)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "strict_less",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            },
+            "y": {
+              "upper": "yu",
+              "nlower": "yn"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardOrder.v",
+        "name": "upward_rel_strict_less_1_correct"
+      },
+      "source": {
+        "cite": "the lanes compared lane by lane and with +inf, and tests of emptiness (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_rel_strict_precedes_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        },
+        {
+          "name": "yn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)",
+        "upward(yu, yn)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "strict_precedes",
+          "args": [
+            "x",
+            "y"
+          ],
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            },
+            "y": {
+              "upper": "yu",
+              "nlower": "yn"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardOrder.v",
+        "name": "upward_rel_strict_precedes_1_correct"
+      },
+      "source": {
+        "cite": "the upper bound of the first compared with the negated lane of the second, and a test of emptiness (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_round_away_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "round_away(x)",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "round_away(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardInteger.v",
+        "name": "upward_round_away_1_correct"
+      },
+      "source": {
+        "cite": "the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then its distance to the lane compared with 1/2 (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 8,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_round_even_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "round_even(x)",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "round_even(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardInteger.v",
+        "name": "upward_round_even_1_correct"
+      },
+      "source": {
+        "cite": "the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), its distance to the lane compared with 1/2, and on a tie the even integer by adding 2^(p-1) twice (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 16,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_singleton_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "certain",
+          "of": "m",
+          "rel": "singleton",
+          "args": [
+            "x"
+          ],
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "exact": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardOrder.v",
+        "name": "upward_singleton_1_correct"
+      },
+      "source": {
+        "cite": "the upper bound compared with the negated lower bound (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_sqr_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "x*x",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "rounded"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x*x",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardExtremes.v",
+        "name": "upward_sqr_1_correct"
+      },
+      "source": {
+        "cite": "the lanes of the absolute value (upward_abs_1) times themselves with one sign changed, rounded upward (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 2,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "upward_sub_1",
       "domain": "extended",
       "ieee_only": true,
@@ -17310,6 +21839,134 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 0,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_trunc_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zu",
+          "limbs": 1
+        },
+        {
+          "name": "zn",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "upper": "zu",
+          "nlower": "zn",
+          "set": "trunc(x)",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "exact"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "trunc(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardInteger.v",
+        "name": "upward_trunc_1_correct"
+      },
+      "source": {
+        "cite": "the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where a lane is not negative and it rounded up (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 6,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "upward_width_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "rounding": "upward",
+      "inputs": [
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "xn",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "w",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "upward(xu, xn)"
+      ],
+      "ensures": [
+        {
+          "kind": "interval_number",
+          "of": "w",
+          "function": "width",
+          "intervals": {
+            "x": {
+              "upper": "xu",
+              "nlower": "xn"
+            }
+          },
+          "tight": {
+            "kind": "rounded"
+          }
+        }
+      ],
+      "min_precision": 1,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeUpwardExtremes.v",
+        "name": "upward_width_1_correct"
+      },
+      "source": {
+        "cite": "the two lanes added, rounded upward (the listing of the round-up interval)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 1,
       "instances": {
         "binary64": [],
         "binary32": []
@@ -21873,6 +26530,206 @@
       },
       "source": {
         "cite": "Higham's bound for summation over any tree, with the bound of add_2_2 (MR22)",
+        "license": "bound: published; proof: MIT"
+      },
+      "instances": {
+        "binary64": [
+          {
+            "eps": "3/81129638414606645666991986180096",
+            "term": "0",
+            "tau": "0"
+          }
+        ],
+        "binary32": [
+          {
+            "eps": "1/93824969867264",
+            "term": "0",
+            "tau": "0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sum_abs_1_entry",
+      "domain": "extended",
+      "arrays": [
+        {
+          "name": "x",
+          "limbs": 1,
+          "role": "supplied"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "r",
+          "limbs": 1
+        },
+        {
+          "name": "flag",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "value": "abs(x)",
+      "requires": [],
+      "ensures": [
+        {
+          "kind": "fold_error",
+          "of": "r",
+          "eps": "u/(1+u)",
+          "term": "0",
+          "tau": "0",
+          "heights": {
+            "sequential": {
+              "rel": "n-1",
+              "abs": "n-1"
+            },
+            "lanes": {
+              "rel": "n-1",
+              "abs": "n-1"
+            }
+          }
+        },
+        {
+          "kind": "finite_or_nan",
+          "of": "r",
+          "flag": "flag"
+        }
+      ],
+      "orders": [
+        "sequential",
+        "lanes"
+      ],
+      "packed_lanes": {
+        "binary64": {
+          "avx2": 4,
+          "neon": 2
+        },
+        "binary32": {
+          "avx2": 8,
+          "neon": 4
+        }
+      },
+      "step": "sum_abs_entry_step_1",
+      "combine": "add_1_1",
+      "finish": "fold_finish_1",
+      "min_precision": 1,
+      "status": "proved",
+      "theorems": {
+        "sequential": {
+          "file": "proofs/theories/FoldSums.v",
+          "name": "sum_abs_1_entry_seq_correct"
+        },
+        "lanes": {
+          "file": "proofs/theories/FoldSums.v",
+          "name": "sum_abs_1_entry_lanes_correct"
+        }
+      },
+      "source": {
+        "cite": "Higham's bound for summation over any tree, with the bound of one rounding, on the magnitudes",
+        "license": "bound: published; proof: MIT"
+      },
+      "instances": {
+        "binary64": [
+          {
+            "eps": "1/9007199254740993",
+            "term": "0",
+            "tau": "0"
+          }
+        ],
+        "binary32": [
+          {
+            "eps": "1/16777217",
+            "term": "0",
+            "tau": "0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sum_abs_2_entry",
+      "domain": "extended",
+      "arrays": [
+        {
+          "name": "x",
+          "limbs": 2,
+          "role": "supplied"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "r",
+          "limbs": 2
+        },
+        {
+          "name": "flag",
+          "limbs": 1,
+          "type": "mask"
+        }
+      ],
+      "value": "abs(x)",
+      "requires": [
+        "canonical(x)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "r"
+        },
+        {
+          "kind": "fold_error",
+          "of": "r",
+          "eps": "3*u^2/(1-4*u)",
+          "term": "0",
+          "tau": "0",
+          "heights": {
+            "sequential": {
+              "rel": "n-1",
+              "abs": "n-1"
+            },
+            "lanes": {
+              "rel": "n-1",
+              "abs": "n-1"
+            }
+          }
+        },
+        {
+          "kind": "finite_or_nan",
+          "of": "r",
+          "flag": "flag"
+        }
+      ],
+      "orders": [
+        "sequential",
+        "lanes"
+      ],
+      "packed_lanes": {
+        "binary64": {
+          "avx2": 4,
+          "neon": 2
+        },
+        "binary32": {
+          "avx2": 8,
+          "neon": 4
+        }
+      },
+      "step": "sum_abs_entry_step_2",
+      "combine": "add_2_2",
+      "finish": "fold_finish_2",
+      "min_precision": 3,
+      "status": "proved",
+      "theorems": {
+        "sequential": {
+          "file": "proofs/theories/FoldSums.v",
+          "name": "sum_abs_2_entry_seq_correct"
+        },
+        "lanes": {
+          "file": "proofs/theories/FoldSums.v",
+          "name": "sum_abs_2_entry_lanes_correct"
+        }
+      },
+      "source": {
+        "cite": "Higham's bound for summation over any tree, with the bound of add_2_2 (MR22), on the magnitudes",
         "license": "bound: published; proof: MIT"
       },
       "instances": {

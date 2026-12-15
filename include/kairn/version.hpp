@@ -5,6 +5,39 @@
 /// What each version has. Until 1.0 a minor version may change the interface, and a version names
 /// what a tree has, not a release.
 ///
+/// - 0.11.0: the exact operations of stage S1 of the operation list of a reference interval
+///   library (the owner's decision of 2026-12-14: the list on every type, float and double, without
+///   decorations, exception flags or the exchange format; division and square root later).
+///   Numbers of one and two limbs: floor, ceil, trunc, round (ties away from zero), roundeven
+///   (ties to even), min and max (IEEE 754-2019's minimum and maximum, a NaN when an operand is
+///   one), 14 kernels generated from descriptions and proved exact in the model of IEEE 754
+///   (IeeeExactOne.v, IeeeExactTwo.v; the roundings of two limbs for formats with 2p < e_max, float
+///   and double); sign of two limbs and <=> through the proved comparison kernels; the
+///   classification functions isfinite, isnan, isinf, signbit, is_normalized and
+///   std::numeric_limits<Expansion<T, k>>, written by hand (reads of the limbs, not
+///   machine-checked); kairn::square of two limbs through a kernel of its own, sqr_2_full (4 FMAs
+///   where x * x has 5), |w - x^2| <= 3u^2x^2 + eta proved in both models, the constant sharp.
+///   Functions on arrays: sum_abs (folds sum_abs_1_entry, sum_abs_2_entry, proved, bounded by
+///   traits<X>::sum(n)) and sum_square (dot(x, x)). Intervals of one and two limbs: abs, min, max,
+///   the roundings, magnitude(), mignitude(), is_singleton(), is_common() (is_finite() now the
+///   same) and IEEE 1788's less, strictLess, precedes, strictPrecedes, exact; sqr and width()
+///   rounded outward; cancel_minus and cancel_plus of one limb; 37 kernels proved in the IEEE
+///   model; the names of IEEE 1788 in kairn::ieee1788. Balls of one and two limbs: abs, min, max,
+///   sqr and the roundings through the interval of the ball, a containment by composition of
+///   three proved kernels. The round-up interval of one limb (float, double): abs, min, max, the
+///   roundings, sqr and width as free functions, magnitude(), mignitude(), is_singleton(),
+///   is_common() and IEEE 1788's less, strictLess, precedes and strictPrecedes in
+///   kairn::upward::ieee1788, 18 kernels proved in the IEEE model (IeeeUpwardExtremes.v,
+///   IeeeUpwardOrder.v, IeeeUpwardInteger.v), exact but for sqr (rounded outward, the tightest)
+///   and width (rounded up); the roundings, sqr and width run only inside an upward Scope; the
+///   magnitude's statement also assumes max_nl_nan_ok. The round-up intervals of two and four
+///   limbs: abs, min, max, ieee1788::less and strictLess, and is_common(), 6 kernels each, exact in
+///   every mode and proved (IeeeUpward2Order.v, IeeeUpward4Order.v; 27 kernels per family, all
+///   proved); their other operations of stage S1 fail to compile with a message, and the type of
+///   any number of limbs has none. The experimental Expansion<T, 4>
+///   (NOT VERIFIED): the same exact operations, written by hand and tested. The two executions of
+///   90 kernels proved (34 by the rule of the product). The plan of the later stages and their
+///   state: docs/developer/design/operation-list-plan.md.
 /// - 0.10.0: kairn/upward_k.hpp, opt-in, which includes kairn/upward4.hpp and which kairn/kairn.hpp
 ///   does not include: kairn::upward::Interval<T, K> and its views View<T, K> for T float or double
 ///   and any K from 2 to KAIRN_UPWARD_MAX_LIMBS (8 unless the program defines it larger, the same in
@@ -159,12 +192,12 @@
 /// The major version.
 #define KAIRN_VERSION_MAJOR 0
 /// The minor version.
-#define KAIRN_VERSION_MINOR 10
+#define KAIRN_VERSION_MINOR 11
 /// The patch version.
 #define KAIRN_VERSION_PATCH 0
 
 /// "MAJOR.MINOR.PATCH", as a string literal.
-#define KAIRN_VERSION_STRING "0.10.0"
+#define KAIRN_VERSION_STRING "0.11.0"
 
 /// MAJOR * 10000 + MINOR * 100 + PATCH, for comparisons in `#if`.
 #define KAIRN_VERSION (KAIRN_VERSION_MAJOR * 10000 + KAIRN_VERSION_MINOR * 100 + KAIRN_VERSION_PATCH)

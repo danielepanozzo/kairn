@@ -1,0 +1,48 @@
+# The square of an interval with 2-limb bounds (IEEE 1788, sqr): [mig(X)^2, mag(X)^2], the
+# magnitudes m <= M selected exactly (abs_2, neg_2, lt_2_2) and squared by mul_ext_2_2, the hull
+# of the outward products [l(m^2), h(m^2)] and [l(M^2), h(M^2)], as interval_mul_2 takes the hull of
+# its four products: the lower bound is within the tightness of interval_mul_2 of m^2 (l(M^2) is
+# at least M^2 - A M^2 - B, and M >= m), the upper of M^2; the empty set after an explicit test.
+kernel:        interval_sqr_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+output:        zl = zl0 zl1
+output:        zu = zu0 zu1
+requires:      interval xl xu
+ensures:       encloses_interval zl zu x*x x=xl,xu tight=outward;rel=(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)*(1+unit(mul_2_2))/(1-u);abs=2*(1+u)^2*(1/2*up((1+u)^6)*eta+up((1+u)*(2*(1+u)^5*eta+tiny(mul_2_2)/(1-unit(mul_2_2))+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)/(1-u)*tiny(mul_2_2) bounded_when=abs_le(x*x,-2) zero_factor
+min_precision: 4
+source:        the least and the greatest magnitude of a member, squared by mul_ext_2_2 (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1SqrWidth.v interval_sqr_2_correct
+entry:         yes
+cone_exempt:   the bounds are selected among the values of mul_ext_2_2, and the empty set after an explicit test; encloses_interval states what comes out
+
+(a0, a1) = abs_2(xl0, xl1)
+(b0, b1) = abs_2(xu0, xu1)
+c  = lt_2_2(a0, a1, b0, b1)
+g0 = select(c, b0, a0)
+g1 = select(c, b1, a1)
+p  = lt(0, xl0)
+n  = lt(xu0, 0)
+(w0, w1) = neg_2(xu0, xu1)
+q0 = select(n, w0, 0)
+q1 = select(n, w1, 0)
+s0 = select(p, xl0, q0)
+s1 = select(p, xl1, q1)
+(l0, l1, e0, e1) = mul_ext_2_2(s0, s1, s0, s1)
+(f0, f1, h0, h1) = mul_ext_2_2(g0, g1, g0, g1)
+ma = lt_2_2(f0, f1, l0, l1)
+p0 = select(ma, f0, l0)
+p1 = select(ma, f1, l1)
+mb = lt_2_2(e0, e1, h0, h1)
+r0 = select(mb, h0, e0)
+r1 = select(mb, h1, e1)
+ne = lt(xl0, const inf)
+mi = neg(const inf)
+zl0 = select(ne, p0, const inf)
+zl1 = select(ne, p1, 0)
+zu0 = select(ne, r0, mi)
+zu1 = select(ne, r1, 0)

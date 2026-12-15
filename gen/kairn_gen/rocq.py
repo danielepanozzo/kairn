@@ -63,10 +63,13 @@ CONSTANTS = {
 }
 
 # Names a value or a kernel must not take, because the printed text uses them: a let-bound
-# `prec` would silently change what every later `rnd` means.
+# `prec` would silently change what every later `rnd` means. The keywords of Rocq's terms come
+# first, then those that its tactic language and plugins reserve (a value named `by` made
+# IeeeModel.v fail to parse, stage S1).
 RESERVED = frozenset('''
     as at cofix else end exists exists2 fix for forall fun if in let match mod return then using
     where with is struct from
+    by of measure wf lazymatch multimatch ltac
     rnd round radix2 bpow emin prec choice succ pred andb orb negb true false pow
     fmt RN RD RU u eta tie_even normalized_2 normalized_3 normalized_4 generic_format
     Rabs Rlt_bool Rle_bool Req_bool Znearest Zfloor Zceil FLT_exp R Z Prop Set Type bool
@@ -286,6 +289,12 @@ def model(kernels):
     return '\n'.join(lines) + '\n'
 
 
+# The roundings to an integer of expr.INTEGERS, by the integer function of Flocq (Raux.v, Zfloor,
+# Zceil, Ztrunc; Generic_fmt.v, ZnearestE, ZnearestA) that is their definition in the statements.
+INTEGER_FUNCTIONS = {'floor': 'Zfloor', 'ceil': 'Zceil', 'trunc': 'Ztrunc', 'round_even': 'ZnearestE',
+                     'round_away': 'ZnearestA'}
+
+
 def _term(tree, name, call=None, limb=None, up=None):
     """An expression tree of expr.py as a term over R; `name` spells a name, `call` a unit(K) or
     tiny(K), `limb` limb I of a group (the conditions of exact_when), `up` a constant up(EXPR)
@@ -318,6 +327,12 @@ def _term(tree, name, call=None, limb=None, up=None):
     if kind == 'pow':
         base = f'({t(tree[1])} ^ {abs(tree[2])})'
         return base if tree[2] >= 0 else f'(/ {base})'
+    if kind in INTEGER_FUNCTIONS:
+        # A rounding to an integer: Flocq's Zfloor, Zceil, Ztrunc, and Stdlib's ZnearestE (ties to
+        # even) and ZnearestA (ties away from zero), as a real number.
+        return f'(IZR ({INTEGER_FUNCTIONS[kind]} {t(tree[1])}))'
+    if kind in ('min', 'max'):
+        return f'(R{kind} {t(tree[1])} {t(tree[2])})'
     op = {'add': '+', 'sub': '-', 'mul': '*', 'div': '/'}[kind]
     return f'({t(tree[1])} {op} {t(tree[2])})'
 
@@ -639,8 +654,10 @@ def _hypotheses(k, ins):
             hyps.append(f'0 <= {r[2]}')
         elif r[0] == 'count':
             hyps.append(f'({r[1]} = 0 \\/ 1 <= {r[1]})')
-        elif r[0] == 'format':           # format half: the format contains 1/2
+        elif r[0] == 'format' and r[1] == 'half':     # the format contains 1/2
             hyps.append('eta emin <= / 2')
+        elif r[0] == 'format':           # format wide is about emax, which the real model has not
+            pass
         elif r[0] == 'at_most':          # at most a positive integer (g of conv_radius)
             hyps.append(f'{r[1]} <= {r[2]}')
     return hyps

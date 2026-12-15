@@ -547,6 +547,9 @@ COMPOSITIONS = {
     'compose_mul_to1': ('SS', lambda K, U, x: K('upward_to_upward1_2', K('upward_mul_2', x[0:8]))),
     'compose_bounds_make_mul': ('SS', lambda K, U, x: K('upward_mul_2', K('upward_make_2', K('upward_bounds_2', x[0:4]))
                                                        + x[4:8])),
+    # Stage S1: abs and is_common, exact kernels without a barrier, on results that round.
+    'compose_add_abs': ('SS', lambda K, U, x: K('upward_abs_2', K('upward_add_2', x[0:8]))),
+    'compose_mul_common': ('SS', lambda K, U, x: K('upward_common_2', K('upward_mul_2', x[0:8]))),
 }
 
 
@@ -917,8 +920,11 @@ class Printers(unittest.TestCase):
         # The kernels printed without barriers: the predicates and the exact moves, none that rounds.
         ks = common.kernels()
         exact = {name for name, k in family().items() if upward2_cpp.Shape(k, ks.upward2).exact}
+        # Stage S1: and upward_abs_2 and upward_common_2, which compare and select only (the
+        # other exact kernels of stage S1 negate the lower bounds to compare them, and have barriers).
         self.assertEqual(exact, {'upward_empty_2', 'upward_positive_2', 'upward_negative_2', 'upward_zero_2',
-                                 'upward_neg_2', 'upward_to_upward1_2', 'upward_from_upward1_2'})
+                                 'upward_neg_2', 'upward_to_upward1_2', 'upward_from_upward1_2',
+                                 'upward_abs_2', 'upward_common_2'})
         for name in exact:
             self.assertFalse(upward2_cpp._rounds(family()[name]), name)
         # The kernels whose outputs alone have none: exact, every sign change a zero clear.

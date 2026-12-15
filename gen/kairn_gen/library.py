@@ -262,6 +262,10 @@ def selftest_case(k, kernels, f):
     # The value of the finish of a constructor (finite_or_nan nonneg) is not negative: otherwise the
     # result is the canonical NaN.
     nonneg = set(nonneg) | {k.value for e in k.ensures if e['kind'] == 'finite_or_nan' and e.get('nonneg')}
+    # The operands of a rounding to an integer (floor_k ... round_away_k) are at least 2 in magnitude,
+    # below 2^7 and not integers (a full significand): an operand below 1 rounds to 0, and a case
+    # whose outputs are all zero checks little.
+    integer = bool(k.value) and expr.uses_any(expr.parse(k.value), expr.INTEGERS)
     inputs = []
     for g in k.inputs:
         if g.kind == ir.MASK:
@@ -274,6 +278,11 @@ def selftest_case(k, kernels, f):
             inputs.append(_number(f, rng, -24, -16, positive=g.name in nonneg))
         elif g.name in nonneg:
             inputs.append(_number(f, rng, -24, -16, positive=True))
+        elif integer:
+            limbs = [_number(f, rng, 1, 6)]
+            for _ in range(len(g.limbs) - 1):
+                limbs.append(_tail(f, rng, limbs[-1]))
+            inputs += limbs
         elif len(g.limbs) == 1:
             # The smaller operand of an abs_ge requirement sits well below the larger one.
             inputs.append(_number(f, rng, -12, -8) if g.name in smaller else _number(f, rng, -3, 3))
@@ -300,6 +309,34 @@ def selftest_case(k, kernels, f):
             values = sorted((inputs[at[n]] for n in names), key=_exact)
             for n, v in zip(names, values):
                 inputs[at[n]] = v
+    # The subtrahend of a cancellative subtraction is no wider than the minuend (stage S1; otherwise
+    # the result would be the whole line, which is not finite): of their four bounds in order, the
+    # first and the fourth bound the minuend, the second and the third the subtrahend.
+    for e in k.ensures:
+        if e['kind'] == 'interval_cancel':
+            (x, bx), (y, by) = e['intervals'].items()
+            names = [bx['lower'], by['lower'], by['upper'], bx['upper']]
+            values = sorted((inputs[at[n]] for n in names), key=_exact)
+            for n, v in zip(names, values):
+                inputs[at[n]] = v
+    # Stage S1: the bounds of an interval whose image is a rounding to an integer are at least 2 in
+    # magnitude, below 2^7 and not integers, as the operands of the roundings of numbers (bounds
+    # below 1 would round to 0: a case whose outputs are all zero checks little); those of an
+    # interval whose mignitude is asked are positive (the mignitude of an interval that contains 0
+    # is 0). Lower first.
+    for e in k.ensures:
+        integer = e['kind'] == 'encloses_interval' and expr.uses_any(expr.parse(e['set']), expr.INTEGERS)
+        positive = e['kind'] == 'interval_number' and e['function'] == 'mignitude'
+        if integer or positive:
+            for b in e['intervals'].values():
+                drawn = []
+                for _ in range(2):
+                    limbs = [_number(f, rng, 1, 6) if integer else _number(f, rng, -3, 3, positive=True)]
+                    for _ in range(at[b['lower']].stop - at[b['lower']].start - 1):
+                        limbs.append(_tail(f, rng, limbs[-1]))
+                    drawn.append(limbs)
+                drawn.sort(key=_exact)
+                inputs[at[b['lower']]], inputs[at[b['upper']]] = drawn
     # The two balls of an intersection meet (otherwise the result would be the empty set): the second
     # has the center of the first (stage B2).
     for e in k.ensures:
@@ -319,7 +356,7 @@ def selftest_case(k, kernels, f):
 def nonfinite_case(k, kernels, f):
     """For a full kernel or a constructor (a kernel without a real-model statement): the operands
     of selftest_case with the first operand made non-finite, +infinity in binary64 and NaN in
-    binary32 (-infinity for an operand required not to be a NaN), in its canonical form ((inf, 0) or (NaN, NaN) for two limbs; for a ball, the whole
+    binary32 (-infinity for an operand required not to be a NaN, and in binary64 for a minimum), in its canonical form ((inf, 0) or (NaN, NaN) for two limbs; for a ball, the whole
     line or the empty set; for an interval, the whole line or the empty set, and for a set
     operation of intervals every operand so), and the outputs. None for any other kernel."""
     if k.real_model:
@@ -351,18 +388,23 @@ def nonfinite_case(k, kernels, f):
         # Of a set operation (the hull, the intersection), every operand: the hull with the empty set
         # and the intersection with the whole line are the other operand, which is finite.
         sets = any(e['kind'] == 'interval_set' for e in k.ensures)
+        # The mignitude of every nonempty interval is finite (0 for the whole line): the empty set in
+        # both types, whose mignitude is a NaN (stage S1).
+        empty = any(e['kind'] == 'interval_number' and e['function'] == 'mignitude' for e in k.ensures)
         for lower in (list(intervals) if sets else [first.name]):
             limbs, upper = at[lower], at[intervals[lower]]
             for j in limbs[1:] + upper[1:]:
                 inputs[j] = zero
-            inputs[limbs[0]] = (interp.INF, inf)
-            inputs[upper[0]] = (interp.INF, not inf)
+            inputs[limbs[0]] = (interp.INF, inf and not empty)
+            inputs[upper[0]] = (interp.INF, not inf or empty)
     elif ('not_nan', first.name) in k.requires:    # +infinity, or -infinity in place of a NaN
         inputs[limbs[0]] = (interp.INF, not inf)
         for j in limbs[1:]:
             inputs[j] = zero
     else:
-        inputs[limbs[0]] = special
+        # The minimum of +infinity and a finite number is that number: -infinity for a minimum.
+        minimum = bool(k.value) and expr.uses_any(expr.parse(k.value), ('min',))
+        inputs[limbs[0]] = (interp.INF, True) if inf and minimum else special
         for j in limbs[1:]:
             inputs[j] = zero if inf else interp.NaN
     machine = interp.Machine(kernels)

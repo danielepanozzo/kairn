@@ -1,0 +1,24 @@
+# The rounding to an integer ceil of an interval with one-limb bounds (IEEE 1788, ceil; the
+# hull of the image of the set): [ceil(xl), ceil(xu)] by ceil_1 on each bound; ceil is nondecreasing, so
+# these are the least and the greatest member of the image. An infinite bound stays, and the
+# empty set (+inf, -inf) gives itself, as ceil_1 returns an infinity as it is. Exact (the
+# integer part of a number of the format is a number of the format).
+kernel:        interval_ceil_1
+input:         stored xl
+input:         stored xu
+output:        zl
+output:        zu
+requires:      interval xl xu
+ensures:       encloses_interval zl zu ceil(x) x=xl,xu tight=exact bounded_when=abs_le(ceil(x),omega) bounded_exactly
+min_precision: 2
+source:        ceil_1 on each bound (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Round.v interval_ceil_1_correct
+entry:         yes
+cone_exempt:   ceil_1 on each bound, which returns an infinity as it is; encloses_interval states what comes out for every canonical interval
+
+zl = ceil_1(xl)
+zu = ceil_1(xu)

@@ -1,0 +1,32 @@
+# The integer nearest a one-limb a, ties to even (IEEE 754's roundToIntegralTiesToEven): a building
+# block of the integer roundings of two limbs and of the intervals. With kp = 2^(p-1) of the sign
+# of a and |a| < 2^(p-1), a + kp lies between kp and 2 kp, where the numbers of the format are the
+# integers, so its rounding to nearest is kp plus the integer nearest a, ties to even (kp is even),
+# and the subtraction of kp is exact (Sterbenz); a larger |a| is an integer already, and an infinity
+# and a NaN come out as they are (the guarded a). The selection of the output is the scalar
+# printer's branch (cpp.branch): the common case, |a| < 2^(p-1), first. Exact.
+kernel:        round_even_1
+input:         a
+output:        t
+value:         round_even(a)
+ensures:       rounded t nearest
+min_precision: 2
+source:        the sum with 2^(p-1) rounded to nearest and the subtraction of it (the classical trick of a sum with a constant whose numbers are the integers; J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeExactOne.v round_even_1_correct
+entry:         yes
+cone_exempt:   the output is selected: the guarded a itself where |a| is at least 2^(p-1), infinite or a NaN, after an explicit test (sm); rounded states what comes out for every value
+
+g  = guard(a)
+m  = abs(g)
+sm = lt(m, const up(1/(2*u)))
+n  = lt(g, 0)
+nk = neg(const up(1/(2*u)))
+kp = select(n, nk, const up(1/(2*u)))
+s  = add(g, kp)
+r  = sub(s, kp)
+t  = select(sm, r, g)

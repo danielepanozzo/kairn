@@ -385,6 +385,8 @@ double use_every_operation(UseT use_a, UseT use_b) {
                 kairn::sum_fast(use_arr_v2).value.limb[1] + kairn::sum_fast(kairn::sequential, use_arr_v1).finite +
                 kairn::dot(use_arr_v1, use_arr_w1).value.limb[0] + kairn::dot(kairn::sequential, use_arr_v2, use_arr_w2).value.limb[0] +
                 kairn::norm_upper(use_arr_v2).value + kairn::norm_upper(use_arr_v1).finite);
+        use_add(kairn::sum_abs(use_arr_v1).value.limb[0] + kairn::sum_abs(kairn::sequential, use_arr_v2).value.limb[1] +
+                kairn::sum_square(use_arr_v2).value.limb[0] + kairn::sum_square(kairn::sequential, use_arr_v1).finite);
         use_add(kairn::add(use_arr_v2, use_arr_w2, use_arr_z2) + kairn::sub(use_arr_v1, use_arr_w1, use_arr_z1) +
                 kairn::scale(use_arr_v2, use_a, use_arr_z2) + kairn::mul_pow2(use_arr_v1, UseT(0.5), use_arr_z1) +
                 kairn::axpy(use_a, use_arr_v1, use_arr_w1, use_arr_z1) + kairn::axpy(use_a, use_arr_v2, use_arr_w2, use_arr_z2) +

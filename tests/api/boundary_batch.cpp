@@ -156,6 +156,10 @@ FORM(sum1_seq, MIXED(s, t) put<T, 1>(out, kairn::sum(kairn::sequential, view<1>(
 FORM(sum2_seq, MIXED(s, t) put<T, 2>(out, kairn::sum(kairn::sequential, view<2>(s, t, N)));)
 FORM(sum_fast2, MIXED(s, t) put<T, 2>(out, kairn::sum_fast(view<2>(s, t, N)));)
 FORM(sum_fast2_seq, MIXED(s, t) put<T, 2>(out, kairn::sum_fast(kairn::sequential, view<2>(s, t, N)));)
+// The sums of the magnitudes: each element guarded before its magnitude is added.
+FORM(sum_abs1, MIXED(s, t) put<T, 1>(out, kairn::sum_abs(view<1>(s, t, N)));)
+FORM(sum_abs2, MIXED(s, t) put<T, 2>(out, kairn::sum_abs(view<2>(s, t, N)));)
+FORM(sum_abs2_seq, MIXED(s, t) put<T, 2>(out, kairn::sum_abs(kairn::sequential, view<2>(s, t, N)));)
 // Maps whose operand that is added holds the products: x of add and sub, y of sub and axpy.
 #define MAP(K, CALL)                                                       \
     PRODUCTS(s, t) [[maybe_unused]] const T zero[N] = {};                  \
@@ -187,6 +191,8 @@ FORM(dot1_seq, MIXED(s, t) const T zero[N] = {}; T ones[N];
 FORM(dot2, MIXED(s, t) const T zero[N] = {}; T ones[N];
      for (int i = 0; i < N; ++i) ones[i] = run_time_one<T>();
      put<T, 2>(out, kairn::dot(view<2>(s, t, N), view<2>(ones, zero, N)));)
+// The sum of the squares, dot(x, x): the products are both factors.
+FORM(sum_square2, MIXED(s, t) put<T, 2>(out, kairn::sum_square(view<2>(s, t, N)));)
 // The other factor a constant F the compiler sees (1, -1 or 2: an array of F the function fills,
 // a scalar F): the third kind, KNOWN (rule R3, the factors of a fused operation). FORMK is FORM
 // with F as a template parameter; ARRAYSK makes s (the products and the cancelling elements in
@@ -389,6 +395,9 @@ void run(const char* type, long rounds, Totals& totals) {
         ROW(sum2_seq, "sum(sequential, .. 2 limbs ..)", true),
         ROW(sum_fast2, "sum_fast(.. 2 limbs ..)", true),
         ROW(sum_fast2_seq, "sum_fast(sequential, .. 2 limbs ..)", true),
+        ROW(sum_abs1, "sum_abs(SoAView<T, 1>{a*b, c, ...})", true),
+        ROW(sum_abs2, "sum_abs(SoAView<T, 2>{a*b, c, ...}, {0})", true),
+        ROW(sum_abs2_seq, "sum_abs(sequential, .. 2 limbs ..)", true),
         ROW(add1, "add({a*b}, c, z)", true),
         ROW(add2, "add({a*b}, c, z), 2 limbs", true),
         ROW(add1_y, "add(c, {a*b}, z)", true),
@@ -406,6 +415,7 @@ void run(const char* type, long rounds, Totals& totals) {
         ROW(dot1, "dot({a*b, c, ...}, {1})", false),
         ROW(dot1_seq, "dot(sequential, {a*b, c, ...}, {1})", false),
         ROW(dot2, "dot({a*b, c, ...}, {1}), 2 limbs", false),
+        ROW(sum_square2, "sum_square({a*b, c, ...}), 2 limbs", false),
         ROW(scale1, "scale({a*b}, 3, z)", false),
         ROW(scale2, "scale({a*b}, 3, z), 2 limbs", false),
         ROW(mul_pow2_2, "mul_pow2({a*b}, 1/2, z)", false),

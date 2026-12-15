@@ -611,15 +611,19 @@ class Printers(unittest.TestCase):
             self.assertIn('KAIRN_DETAIL_UPWARD_BARRIER(nyu_nyn);', body)
 
     def test_one_instruction_per_pair_line(self):
-        # In the register form each pair line of add_ru, mul_ru and max_nl is one intrinsic.
+        # In the register form each pair line of add_ru, mul_ru and max_nl is one intrinsic; on
+        # arm64 a scalar max_nl is FMAXNM too (vmaxnm_f64 or vmaxnm_f32 of two broadcasts), the
+        # file's one form of max_nl, where x86-64 writes it a > b ? a : b, MAXSD's.
         ops = {'add_ru': ('_mm_add_', 'vadd'), 'mul_ru': ('_mm_mul_', 'vmul'), 'max_nl': ('_mm_max_', 'vmaxnm')}
         for name, k in family().items():
             bodies = self.functions(name)[:4]
             for op, (x86, arm) in ops.items():
                 n = sum(1 for s0, _ in k.pair_lines() if s0.op == op)
+                scalar = sum(1 for st in k.body if st.lane is None and st.op == op) if op == 'max_nl' else 0
                 for i, body in enumerate(bodies):
                     spelled = x86 if i < 2 else arm
-                    self.assertEqual(len(re.findall(re.escape(spelled), body)), n, (name, op, i))
+                    self.assertEqual(len(re.findall(re.escape(spelled), body)), n + (scalar if i >= 2 else 0),
+                                     (name, op, i))
         # max_nl in the operand order of the listing: the candidate first.
         self.assertIn('_mm_max_pd(q2u_q2n, m1u_m1n)', self.text)
         self.assertIn('vmaxnmq_f64(q2u_q2n, m1u_m1n)', self.text)
@@ -654,6 +658,11 @@ class Printers(unittest.TestCase):
             e = re.sub(r'unord\((\w+), \1\)', r'\1 != \1', e)
             e = re.sub(rf'unord\({a}, {a}\)', r'(\1 != \1) | (\2 != \2)', e)
             e = e.replace('double()', '0.0')
+            # the constants of the integer roundings (stage S1), powers of two computed in the
+            # emulated format: up(1/(2*u)) = 2^(p-1) from its precision, 2^52 for double; up(1) and
+            # up(1/2)
+            e = e.replace('up_pow2(kairn::emulated::format().p - 1)', '0x1p+52')
+            e = re.sub(r'up_pow2\((-?\d+)\)', lambda m: '0x1p%+d' % int(m.group(1)), e)
             d = '\n'.join(line for line in double[name].split('\n') if 'KAIRN_DETAIL_UPWARD' not in line)
             d = re.sub(r'^    (double|bool) ', r'    const \1 ', d, flags=re.M)
             self.assertEqual(e, d, name)

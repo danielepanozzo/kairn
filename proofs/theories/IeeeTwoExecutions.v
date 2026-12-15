@@ -9,7 +9,9 @@
    and a + 0 at run time, and `times_inf t`, which there compares t with zero (times_inf_ce of
    the C++ prelude) and at run time multiplies it by +infinity. This file compares the two
    executions of a whole kernel, with all three, for every kernel that computes one of them:
-   the 66 of proofs/gen/IeeeWith.v.
+   the 90 of proofs/gen/IeeeWith.v (the twelve integer roundings, minimum and maximum of
+   the section ExactTwoExecutions, and the ten integer roundings of an interval of the
+   section S1IntervalRound, included).
 
    The thirty that the rule of the product makes constexpr are the products and scalings
    mul_1_1, rmul, mul_pow2_step_1, scale_step_1, mul_pow2_2, mul_pow2_2_full,
@@ -21,10 +23,11 @@
    interval_mid_rad_1, interval_to_ball_1, interval_split_1, interval_split_2,
    ball_from_interval_1, ball_from_interval_2, ball_hull_1 and ball_intersection_1.
 
-   The 36 without a product guard an operand or fix up a non-finite result: the entry
+   The 38 without a product guard an operand or fix up a non-finite result: the entry
    kernels and steps that guard what the program supplies (add_down_entry, add_up_entry,
    sub_down_entry, sub_up_entry, add_entry_step_1, sub_entry_step_1, sum_entry_step_1,
-   add_entry_step_2, sub_entry_step_2, sum_entry_step_2, sum_fast_entry_step_2,
+   sum_abs_entry_step_1, add_entry_step_2, sub_entry_step_2, sum_entry_step_2,
+   sum_abs_entry_step_2, sum_fast_entry_step_2,
    fast_two_sum_entry, two_sum_entry, radd_entry, acc_add_1, acc_add_2, bv_center_entry_1,
    bv_center_entry_2, bv_make_radius, ball_contains_point_1), the constructors (make_2, make_2_limbs,
    ball_make_1, ball_make_2, interval_make_1, and the guarded forms of two limbs ball_make_2_entry
@@ -1109,6 +1112,12 @@ Lemma sub_up_entry_with_prod :
   = IeeeModel.sub_up_entry prec emax nan_plus nan_minus nan_opp nan_abs a b.
 Proof. reflexivity. Qed.
 
+Lemma sum_abs_entry_step_1_with_prod :
+  forall s x : float,
+  IeeeWith.sum_abs_entry_step_1_with prec emax nan_plus nan_abs guard s x
+  = IeeeModel.sum_abs_entry_step_1 prec emax nan_plus nan_abs s x.
+Proof. reflexivity. Qed.
+
 Lemma sum_entry_step_1_with_prod :
   forall s x : float,
   IeeeWith.sum_entry_step_1_with prec emax nan_plus guard s x
@@ -1221,6 +1230,12 @@ Lemma sub_entry_step_2_with_prod :
   forall x0 x1 y0 y1 : float,
   IeeeWith.sub_entry_step_2_with prec emax nan_plus nan_minus nan_opp guard x0 x1 y0 y1
   = IeeeModel.sub_entry_step_2 prec emax nan_plus nan_minus nan_opp x0 x1 y0 y1.
+Proof. reflexivity. Qed.
+
+Lemma sum_abs_entry_step_2_with_prod :
+  forall s0 s1 x0 x1 : float,
+  IeeeWith.sum_abs_entry_step_2_with prec emax nan_plus nan_minus nan_opp guard s0 s1 x0 x1
+  = IeeeModel.sum_abs_entry_step_2 prec emax nan_plus nan_minus nan_opp s0 s1 x0 x1.
 Proof. reflexivity. Qed.
 
 Lemma sum_entry_step_2_with_prod :
@@ -1427,6 +1442,9 @@ Notation w_sub_up_entry := (IeeeWith.sub_up_entry_with prec emax nan_plus nan_mi
   nan_abs).
 Notation w_sub_up_entry' := (IeeeWith.sub_up_entry_with prec emax nan_plus' nan_minus' nan_opp'
   nan_abs').
+Notation w_sum_abs_entry_step_1 := (IeeeWith.sum_abs_entry_step_1_with prec emax nan_plus nan_abs).
+Notation w_sum_abs_entry_step_1' :=
+  (IeeeWith.sum_abs_entry_step_1_with prec emax nan_plus' nan_abs').
 Notation w_sum_entry_step_1 := (IeeeWith.sum_entry_step_1_with prec emax nan_plus).
 Notation w_sum_entry_step_1' := (IeeeWith.sum_entry_step_1_with prec emax nan_plus').
 Notation w_two_sum_entry := (IeeeWith.two_sum_entry_with prec emax nan_plus nan_minus).
@@ -1473,6 +1491,10 @@ Notation w_sub_entry_step_2 := (IeeeWith.sub_entry_step_2_with prec emax nan_plu
   nan_opp).
 Notation w_sub_entry_step_2' := (IeeeWith.sub_entry_step_2_with prec emax nan_plus' nan_minus'
   nan_opp').
+Notation w_sum_abs_entry_step_2 := (IeeeWith.sum_abs_entry_step_2_with prec emax nan_plus nan_minus
+  nan_opp).
+Notation w_sum_abs_entry_step_2' := (IeeeWith.sum_abs_entry_step_2_with prec emax nan_plus'
+  nan_minus' nan_opp').
 Notation w_sum_entry_step_2 := (IeeeWith.sum_entry_step_2_with prec emax nan_plus nan_minus).
 Notation w_sum_entry_step_2' := (IeeeWith.sum_entry_step_2_with prec emax nan_plus' nan_minus').
 Notation w_sum_fast_entry_step_2 := (IeeeWith.sum_fast_entry_step_2_with prec emax nan_plus
@@ -2154,6 +2176,15 @@ intros g g' Hg a a' b b' Ha Hb. cbv beta delta [IeeeWith.sub_up_entry_with].
 lockstep ltac:(apply sub_up_1_same; leaf).
 Qed.
 
+Lemma sum_abs_entry_step_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall s s' x x' : float, sv s s' -> sv x x' ->
+  sv (w_sum_abs_entry_step_1 g s x) (w_sum_abs_entry_step_1' g' s' x').
+Proof.
+intros g g' Hg s s' x x' Hs Hx. cbv beta delta [IeeeWith.sum_abs_entry_step_1_with].
+lockstep fail.
+Qed.
+
 Lemma sum_entry_step_1_same :
   forall g g' : float -> float, same_un g g' ->
   forall s s' x x' : float, sv s s' -> sv x x' ->
@@ -2344,6 +2375,16 @@ Proof.
 intros g g' Hg x0 x0' x1 x1' y0 y0' y1 y1' Hx0 Hx1 Hy0 Hy1. cbv beta delta
   [IeeeWith.sub_entry_step_2_with].
 lockstep ltac:(apply sub_2_2_same; leaf).
+Qed.
+
+Lemma sum_abs_entry_step_2_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall s0 s0' s1 s1' x0 x0' x1 x1' : float, sv s0 s0' -> sv s1 s1' -> sv x0 x0' -> sv x1 x1' ->
+  same_pair (w_sum_abs_entry_step_2 g s0 s1 x0 x1) (w_sum_abs_entry_step_2' g' s0' s1' x0' x1').
+Proof.
+intros g g' Hg s0 s0' s1 s1' x0 x0' x1 x1' Hs0 Hs1 Hx0 Hx1. cbv beta delta
+  [IeeeWith.sum_abs_entry_step_2_with].
+lockstep ltac:(first [apply abs_2_same; leaf | apply add_2_2_same; leaf]).
 Qed.
 
 Lemma sum_entry_step_2_same :
@@ -2893,6 +2934,16 @@ exact (sub_up_entry_same guard_ce guard' Hgc a a b b (same_refl prec emax a) (sa
        b)).
 Qed.
 
+Theorem sum_abs_entry_step_1_two_executions :
+  forall s x : float,
+  sv (w_sum_abs_entry_step_1 guard_ce s x)
+     (IeeeModel.sum_abs_entry_step_1 prec emax nan_plus' nan_abs' s x).
+Proof.
+intros s x. rewrite <- sum_abs_entry_step_1_with_prod.
+exact (sum_abs_entry_step_1_same guard_ce guard' Hgc s s x x (same_refl prec emax s)
+       (same_refl prec emax x)).
+Qed.
+
 Theorem sum_entry_step_1_two_executions :
   forall s x : float,
   sv (w_sum_entry_step_1 guard_ce s x)
@@ -3110,6 +3161,18 @@ Proof.
 intros x0 x1 y0 y1. rewrite <- sub_entry_step_2_with_prod.
 exact (sub_entry_step_2_same guard_ce guard' Hgc x0 x0 x1 x1 y0 y0 y1 y1 (same_refl prec emax x0)
        (same_refl prec emax x1) (same_refl prec emax y0) (same_refl prec emax y1)).
+Qed.
+
+Theorem sum_abs_entry_step_2_two_executions :
+  forall s0 s1 x0 x1 : float,
+  let '(t0, t1) := w_sum_abs_entry_step_2 guard_ce s0 s1 x0 x1 in
+  let '(t0', t1') :=
+    IeeeModel.sum_abs_entry_step_2 prec emax nan_plus' nan_minus' nan_opp' s0 s1 x0 x1 in
+  sv t0 t0' /\ sv t1 t1'.
+Proof.
+intros s0 s1 x0 x1. rewrite <- sum_abs_entry_step_2_with_prod.
+exact (sum_abs_entry_step_2_same guard_ce guard' Hgc s0 s0 s1 s1 x0 x0 x1 x1 (same_refl prec emax
+       s0) (same_refl prec emax s1) (same_refl prec emax x0) (same_refl prec emax x1)).
 Qed.
 
 Theorem sum_entry_step_2_two_executions :
@@ -3423,3 +3486,857 @@ Definition two_prod_entry_two_executions_exact_spec : Prop :=
   (val a * val b = 0 \/
    bpow radix2 (2 * prec - 1) * eta (ieee_emin prec emax) <= Rabs (val a * val b)) ->
   xval p = xval p' /\ xval e = xval e'.
+
+(** * The integer roundings, the minimum and the maximum *)
+
+(* The twelve kernels of the exact operations that proofs/gen/IeeeWith.v lists: the integer
+   roundings of one limb floor_1, ceil_1, trunc_1, round_even_1 and round_away_1, the minimum
+   and the maximum min_1_1 and max_1_1, and the integer roundings of two limbs floor_2,
+   ceil_2, trunc_2, round_even_2 and round_away_2. All guard their operand; round_away_1 and
+   round_away_2 also double a difference with `prod`. The proofs are those of the section
+   TwoExecutions: K_with_prod by reflexivity, K_same by the tactic lockstep, and
+   K_two_executions from the two. The section repeats the notations and the tactics of
+   TwoExecutions, which end with it (a tactic defined in a section is local to it); the lemmas
+   of that section (fast_two_sum_pair, let_value, ...) are used as they are. *)
+Section ExactTwoExecutions.
+Variable prec emax : Z.
+Context {prec_gt_0_ : Prec_gt_0 prec}.
+Context {prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax}.
+
+Notation float := (binary_float prec emax).
+Notation nan_of := {x : float | is_nan prec emax x = true}.
+(* The NaN functions of the first execution, and those of the second. *)
+Variable nan_plus nan_plus' : float -> float -> nan_of.
+Variable nan_minus nan_minus' : float -> float -> nan_of.
+Variable nan_opp nan_opp' : float -> nan_of.
+Variable nan_abs nan_abs' : float -> nan_of.
+Variable nan_fma' : float -> float -> float -> nan_of.
+Variable nan_mult : float -> float -> nan_of.
+
+Notation sv := (@same_value prec emax).
+Notation same_ps := (@same_products prec emax).
+Notation same_un := (@same_unary prec emax).
+Notation prod_ce := (IeeeWith.prod_ce prec emax nan_mult).
+Notation guard_ce := (IeeeWith.guard_ce prec emax).
+Notation prod' := (IeeeOperations.prod prec emax nan_fma').
+Notation guard' := (IeeeOperations.guard prec emax nan_plus').
+
+(* The listings of proofs/gen/IeeeWith.v, with the NaN functions of each execution. *)
+Notation w_floor_1 := (IeeeWith.floor_1_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_floor_1' := (IeeeWith.floor_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+Notation w_ceil_1 := (IeeeWith.ceil_1_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_ceil_1' := (IeeeWith.ceil_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+Notation w_trunc_1 := (IeeeWith.trunc_1_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_trunc_1' := (IeeeWith.trunc_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+Notation w_round_even_1 :=
+  (IeeeWith.round_even_1_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_round_even_1' :=
+  (IeeeWith.round_even_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+Notation w_round_away_1 :=
+  (IeeeWith.round_away_1_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_round_away_1' :=
+  (IeeeWith.round_away_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+Notation w_min_1_1 := (IeeeWith.min_1_1_with prec emax).
+Notation w_max_1_1 := (IeeeWith.max_1_1_with prec emax).
+Notation w_floor_2 := (IeeeWith.floor_2_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_floor_2' := (IeeeWith.floor_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+Notation w_ceil_2 := (IeeeWith.ceil_2_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_ceil_2' := (IeeeWith.ceil_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+Notation w_trunc_2 := (IeeeWith.trunc_2_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_trunc_2' := (IeeeWith.trunc_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+Notation w_round_even_2 :=
+  (IeeeWith.round_even_2_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_round_even_2' :=
+  (IeeeWith.round_even_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+Notation w_round_away_2 :=
+  (IeeeWith.round_away_2_with prec emax nan_plus nan_minus nan_opp nan_abs).
+Notation w_round_away_2' :=
+  (IeeeWith.round_away_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs').
+
+(* The tactics of the section TwoExecutions, the same. *)
+Ltac leaf :=
+  first [ assumption
+        | match goal with |- same_value ?a ?a => apply same_refl end
+        | apply same_cnan ].
+
+Ltac same_op calls :=
+  lazymatch goal with
+  | |- @eq bool ?m ?m => reflexivity
+  | |- @eq bool _ _ =>
+      first [ apply same_lt; leaf | apply same_le; leaf | apply same_eq; leaf | solve [calls] ]
+  | |- same_value (if _ then _ else _) _ => apply same_select; [reflexivity | leaf | leaf]
+  | |- same_value _ _ =>
+      first [ leaf
+            | match goal with
+              | Hp : same_products ?p ?p' |- same_value (?p _ _) (?p' _ _) => apply Hp; leaf
+              | Hf : same_unary ?f ?f' |- same_value (?f _) (?f' _) => apply Hf; leaf
+              end
+            | apply same_add; leaf | apply same_sub; leaf | apply same_neg; leaf
+            | apply same_abs; leaf | apply same_succ; leaf | apply same_pred; leaf
+            | apply same_guard; leaf | apply same_times_inf; leaf | solve [calls] ]
+  | |- _ => solve [calls]
+  end.
+
+Ltac step calls :=
+  lazymatch goal with
+  | |- ?R (let x := ?e in @?f x) (let y := ?e' in @?g y) =>
+      lazymatch type of e with
+      | bool => refine (let_mask _ _ R e e' f g _ _); [same_op calls | intros ?; cbv beta]
+      | _ => refine (let_value prec emax _ _ R e e' f g _ _);
+             [same_op calls | intros ? ? ?; cbv beta]
+      end
+  | |- ?R (match ?c with pair x y => @?f x y end) (match ?c' with pair x' y' => @?g x' y' end) =>
+      refine (let_pair prec emax _ _ R c c' f g _ _);
+      [solve [calls] | intros ? ? ? ? ? ?; cbv beta]
+  end.
+
+Ltac finish :=
+  cbv beta iota delta [same_pair same_triple same_value_mask same_pair_mask same_four
+                       same_eight];
+  repeat match goal with |- _ /\ _ => split end;
+  first [ leaf | reflexivity ].
+
+Ltac lockstep calls :=
+  lazymatch goal with
+  | |- ?R (let _ := _ in _) _ => step calls; lockstep calls
+  | |- ?R (match _ with pair _ _ => _ end) _ => step calls; lockstep calls
+  | |- _ => finish
+  end.
+
+(** ** The listings at the operations of run time are the generated kernels *)
+
+Lemma floor_1_with_prod :
+  forall a : float, w_floor_1' guard' a =
+  IeeeModel.floor_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a.
+Proof. reflexivity. Qed.
+
+Lemma ceil_1_with_prod :
+  forall a : float, w_ceil_1' guard' a =
+  IeeeModel.ceil_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a.
+Proof. reflexivity. Qed.
+
+Lemma trunc_1_with_prod :
+  forall a : float, w_trunc_1' guard' a =
+  IeeeModel.trunc_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a.
+Proof. reflexivity. Qed.
+
+Lemma round_even_1_with_prod :
+  forall a : float, w_round_even_1' guard' a =
+  IeeeModel.round_even_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a.
+Proof. reflexivity. Qed.
+
+Lemma round_away_1_with_prod :
+  forall a : float, w_round_away_1' prod' guard' a =
+  IeeeModel.round_away_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma' a.
+Proof. reflexivity. Qed.
+
+Lemma min_1_1_with_prod :
+  forall a b : float, w_min_1_1 guard' a b = IeeeModel.min_1_1 prec emax nan_plus' a b.
+Proof. reflexivity. Qed.
+
+Lemma max_1_1_with_prod :
+  forall a b : float, w_max_1_1 guard' a b = IeeeModel.max_1_1 prec emax nan_plus' a b.
+Proof. reflexivity. Qed.
+
+Lemma floor_2_with_prod :
+  forall x0 x1 : float, w_floor_2' guard' x0 x1 =
+  IeeeModel.floor_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1.
+Proof. reflexivity. Qed.
+
+Lemma ceil_2_with_prod :
+  forall x0 x1 : float, w_ceil_2' guard' x0 x1 =
+  IeeeModel.ceil_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1.
+Proof. reflexivity. Qed.
+
+Lemma trunc_2_with_prod :
+  forall x0 x1 : float, w_trunc_2' guard' x0 x1 =
+  IeeeModel.trunc_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1.
+Proof. reflexivity. Qed.
+
+Lemma round_even_2_with_prod :
+  forall x0 x1 : float, w_round_even_2' guard' x0 x1 =
+  IeeeModel.round_even_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1.
+Proof. reflexivity. Qed.
+
+Lemma round_away_2_with_prod :
+  forall x0 x1 : float, w_round_away_2' prod' guard' x0 x1 =
+  IeeeModel.round_away_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma' x0 x1.
+Proof. reflexivity. Qed.
+
+(** ** The two listings in lockstep *)
+
+Lemma floor_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall a a' : float, sv a a' -> sv (w_floor_1 g a) (w_floor_1' g' a').
+Proof.
+intros g g' Hg a a' Ha. cbv beta delta [IeeeWith.floor_1_with].
+lockstep fail.
+Qed.
+
+Lemma ceil_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall a a' : float, sv a a' -> sv (w_ceil_1 g a) (w_ceil_1' g' a').
+Proof.
+intros g g' Hg a a' Ha. cbv beta delta [IeeeWith.ceil_1_with].
+lockstep fail.
+Qed.
+
+Lemma trunc_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall a a' : float, sv a a' -> sv (w_trunc_1 g a) (w_trunc_1' g' a').
+Proof.
+intros g g' Hg a a' Ha. cbv beta delta [IeeeWith.trunc_1_with].
+lockstep fail.
+Qed.
+
+Lemma round_even_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall a a' : float, sv a a' -> sv (w_round_even_1 g a) (w_round_even_1' g' a').
+Proof.
+intros g g' Hg a a' Ha. cbv beta delta [IeeeWith.round_even_1_with].
+lockstep fail.
+Qed.
+
+Lemma round_away_1_same :
+  forall p p' : float -> float -> float, same_ps p p' ->
+  forall g g' : float -> float, same_un g g' ->
+  forall a a' : float, sv a a' -> sv (w_round_away_1 p g a) (w_round_away_1' p' g' a').
+Proof.
+intros p p' Hp g g' Hg a a' Ha. cbv beta delta [IeeeWith.round_away_1_with].
+lockstep fail.
+Qed.
+
+Lemma min_1_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall a a' b b' : float, sv a a' -> sv b b' -> sv (w_min_1_1 g a b) (w_min_1_1 g' a' b').
+Proof.
+intros g g' Hg a a' b b' Ha Hb. cbv beta delta [IeeeWith.min_1_1_with].
+lockstep fail.
+Qed.
+
+Lemma max_1_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall a a' b b' : float, sv a a' -> sv b b' -> sv (w_max_1_1 g a b) (w_max_1_1 g' a' b').
+Proof.
+intros g g' Hg a a' b b' Ha Hb. cbv beta delta [IeeeWith.max_1_1_with].
+lockstep fail.
+Qed.
+
+Lemma floor_2_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall x0 x0' x1 x1' : float, sv x0 x0' -> sv x1 x1' ->
+  same_pair (w_floor_2 g x0 x1) (w_floor_2' g' x0' x1').
+Proof.
+intros g g' Hg x0 x0' x1 x1' H0 H1. cbv beta delta [IeeeWith.floor_2_with].
+lockstep ltac:(first [apply floor_1_same; leaf | apply fast_two_sum_pair; leaf]).
+Qed.
+
+Lemma ceil_2_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall x0 x0' x1 x1' : float, sv x0 x0' -> sv x1 x1' ->
+  same_pair (w_ceil_2 g x0 x1) (w_ceil_2' g' x0' x1').
+Proof.
+intros g g' Hg x0 x0' x1 x1' H0 H1. cbv beta delta [IeeeWith.ceil_2_with].
+lockstep ltac:(first [apply ceil_1_same; leaf | apply fast_two_sum_pair; leaf]).
+Qed.
+
+Lemma trunc_2_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall x0 x0' x1 x1' : float, sv x0 x0' -> sv x1 x1' ->
+  same_pair (w_trunc_2 g x0 x1) (w_trunc_2' g' x0' x1').
+Proof.
+intros g g' Hg x0 x0' x1 x1' H0 H1. cbv beta delta [IeeeWith.trunc_2_with].
+lockstep ltac:(first [apply trunc_1_same; leaf | apply floor_1_same; leaf | apply ceil_1_same; leaf
+                 | apply fast_two_sum_pair; leaf]).
+Qed.
+
+Lemma round_even_2_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall x0 x0' x1 x1' : float, sv x0 x0' -> sv x1 x1' ->
+  same_pair (w_round_even_2 g x0 x1) (w_round_even_2' g' x0' x1').
+Proof.
+intros g g' Hg x0 x0' x1 x1' H0 H1. cbv beta delta [IeeeWith.round_even_2_with].
+lockstep ltac:(first [apply round_even_1_same; leaf | apply fast_two_sum_pair; leaf]).
+Qed.
+
+Lemma round_away_2_same :
+  forall p p' : float -> float -> float, same_ps p p' ->
+  forall g g' : float -> float, same_un g g' ->
+  forall x0 x0' x1 x1' : float, sv x0 x0' -> sv x1 x1' ->
+  same_pair (w_round_away_2 p g x0 x1) (w_round_away_2' p' g' x0' x1').
+Proof.
+intros p p' Hp g g' Hg x0 x0' x1 x1' H0 H1. cbv beta delta [IeeeWith.round_away_2_with].
+lockstep ltac:(first [apply round_away_1_same; leaf | apply fast_two_sum_pair; leaf]).
+Qed.
+
+(** ** The two executions *)
+
+(* As in the section TwoExecutions: on the left the listing at the operations of constant
+   evaluation, on the right the generated IEEE model of the kernel, on the same operands,
+   with any NaN functions on either side. Each theorem is the statement
+   K_two_executions_spec of proofs/gen/IeeeWith.v, which proofs/gen/IeeeAudit.v checks. *)
+Let Hmp : same_ps prod_ce prod'.
+Proof. exact (prod_ce_products prec emax nan_fma' nan_mult). Qed.
+
+Let Hgc : same_un guard_ce guard'.
+Proof. exact (guard_ce_unary prec emax nan_plus'). Qed.
+
+Theorem floor_1_two_executions :
+  forall a : float,
+  sv (w_floor_1 guard_ce a) (IeeeModel.floor_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a).
+Proof.
+intros a. rewrite <- floor_1_with_prod.
+exact (floor_1_same guard_ce guard' Hgc a a (same_refl prec emax a)).
+Qed.
+
+Theorem ceil_1_two_executions :
+  forall a : float,
+  sv (w_ceil_1 guard_ce a) (IeeeModel.ceil_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a).
+Proof.
+intros a. rewrite <- ceil_1_with_prod.
+exact (ceil_1_same guard_ce guard' Hgc a a (same_refl prec emax a)).
+Qed.
+
+Theorem trunc_1_two_executions :
+  forall a : float,
+  sv (w_trunc_1 guard_ce a) (IeeeModel.trunc_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a).
+Proof.
+intros a. rewrite <- trunc_1_with_prod.
+exact (trunc_1_same guard_ce guard' Hgc a a (same_refl prec emax a)).
+Qed.
+
+Theorem round_even_1_two_executions :
+  forall a : float,
+  sv (w_round_even_1 guard_ce a)
+     (IeeeModel.round_even_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' a).
+Proof.
+intros a. rewrite <- round_even_1_with_prod.
+exact (round_even_1_same guard_ce guard' Hgc a a (same_refl prec emax a)).
+Qed.
+
+Theorem round_away_1_two_executions :
+  forall a : float,
+  sv (w_round_away_1 prod_ce guard_ce a)
+     (IeeeModel.round_away_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma' a).
+Proof.
+intros a. rewrite <- round_away_1_with_prod.
+exact (round_away_1_same prod_ce prod' Hmp guard_ce guard' Hgc a a (same_refl prec emax a)).
+Qed.
+
+Theorem min_1_1_two_executions :
+  forall a b : float,
+  sv (w_min_1_1 guard_ce a b) (IeeeModel.min_1_1 prec emax nan_plus' a b).
+Proof.
+intros a b. rewrite <- min_1_1_with_prod.
+exact (min_1_1_same guard_ce guard' Hgc a a b b (same_refl prec emax a) (same_refl prec emax b)).
+Qed.
+
+Theorem max_1_1_two_executions :
+  forall a b : float,
+  sv (w_max_1_1 guard_ce a b) (IeeeModel.max_1_1 prec emax nan_plus' a b).
+Proof.
+intros a b. rewrite <- max_1_1_with_prod.
+exact (max_1_1_same guard_ce guard' Hgc a a b b (same_refl prec emax a) (same_refl prec emax b)).
+Qed.
+
+Theorem floor_2_two_executions :
+  forall x0 x1 : float,
+  let '(z0, z1) := w_floor_2 guard_ce x0 x1 in
+  let '(z0', z1') := IeeeModel.floor_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1 in
+  sv z0 z0' /\ sv z1 z1'.
+Proof.
+intros x0 x1. rewrite <- floor_2_with_prod.
+generalize (floor_2_same guard_ce guard' Hgc x0 x0 x1 x1
+              (same_refl prec emax x0) (same_refl prec emax x1)).
+destruct (w_floor_2 guard_ce x0 x1) as [z0 z1].
+destruct (w_floor_2' guard' x0 x1) as [z0' z1'].
+exact (fun H => H).
+Qed.
+
+Theorem ceil_2_two_executions :
+  forall x0 x1 : float,
+  let '(z0, z1) := w_ceil_2 guard_ce x0 x1 in
+  let '(z0', z1') := IeeeModel.ceil_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1 in
+  sv z0 z0' /\ sv z1 z1'.
+Proof.
+intros x0 x1. rewrite <- ceil_2_with_prod.
+generalize (ceil_2_same guard_ce guard' Hgc x0 x0 x1 x1
+              (same_refl prec emax x0) (same_refl prec emax x1)).
+destruct (w_ceil_2 guard_ce x0 x1) as [z0 z1].
+destruct (w_ceil_2' guard' x0 x1) as [z0' z1'].
+exact (fun H => H).
+Qed.
+
+Theorem trunc_2_two_executions :
+  forall x0 x1 : float,
+  let '(z0, z1) := w_trunc_2 guard_ce x0 x1 in
+  let '(z0', z1') := IeeeModel.trunc_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1 in
+  sv z0 z0' /\ sv z1 z1'.
+Proof.
+intros x0 x1. rewrite <- trunc_2_with_prod.
+generalize (trunc_2_same guard_ce guard' Hgc x0 x0 x1 x1
+              (same_refl prec emax x0) (same_refl prec emax x1)).
+destruct (w_trunc_2 guard_ce x0 x1) as [z0 z1].
+destruct (w_trunc_2' guard' x0 x1) as [z0' z1'].
+exact (fun H => H).
+Qed.
+
+Theorem round_even_2_two_executions :
+  forall x0 x1 : float,
+  let '(z0, z1) := w_round_even_2 guard_ce x0 x1 in
+  let '(z0', z1') :=
+    IeeeModel.round_even_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' x0 x1 in
+  sv z0 z0' /\ sv z1 z1'.
+Proof.
+intros x0 x1. rewrite <- round_even_2_with_prod.
+generalize (round_even_2_same guard_ce guard' Hgc x0 x0 x1 x1
+              (same_refl prec emax x0) (same_refl prec emax x1)).
+destruct (w_round_even_2 guard_ce x0 x1) as [z0 z1].
+destruct (w_round_even_2' guard' x0 x1) as [z0' z1'].
+exact (fun H => H).
+Qed.
+
+Theorem round_away_2_two_executions :
+  forall x0 x1 : float,
+  let '(z0, z1) := w_round_away_2 prod_ce guard_ce x0 x1 in
+  let '(z0', z1') :=
+    IeeeModel.round_away_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma' x0 x1 in
+  sv z0 z0' /\ sv z1 z1'.
+Proof.
+intros x0 x1. rewrite <- round_away_2_with_prod.
+generalize (round_away_2_same prod_ce prod' Hmp guard_ce guard' Hgc x0 x0 x1 x1
+              (same_refl prec emax x0) (same_refl prec emax x1)).
+destruct (w_round_away_2 prod_ce guard_ce x0 x1) as [z0 z1].
+destruct (w_round_away_2' prod' guard' x0 x1) as [z0' z1'].
+exact (fun H => H).
+Qed.
+
+End ExactTwoExecutions.
+
+
+(** * The two executions of the roundings of an interval to integers *)
+
+(* interval_floor_k, interval_ceil_k, interval_trunc_k, interval_round_even_k and
+   interval_round_away_k, for k = 1 and 2 (stage S1): each calls the rounding of a number on
+   each bound (floor_1 ... round_away_1, floor_2 ... round_away_2), which guards its operand,
+   and round_away_1 also halves with `prod`. As in the section TwoExecutions: K_same goes
+   through the two listings in lockstep, and a call of a rounding of a number goes through
+   that listing in lockstep too (s1i_round_1, s1i_round_2; floor_2 and the others call
+   fast_two_sum, fast_two_sum_pair); K_two_executions is K_same at the operations of constant
+   evaluation against the generated kernel, which is the listing at the operations of run
+   time by conversion (the `change` of each proof, the K_with_prod of these kernels). The
+   tactics of that section are local to it, and its lemmas let_value and let_pair now take
+   prec and emax first: the five tactics of the lockstep are written again here, the same
+   but for their names (s1i_leaf, s1i_same_op, s1i_step, s1i_finish, s1i_lockstep), with the
+   arguments prec and emax of let_value and let_pair left to unification. *)
+Section S1IntervalRound.
+Variable prec emax : Z.
+Context {prec_gt_0_ : Prec_gt_0 prec}.
+Context {prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax}.
+
+Notation float := (binary_float prec emax).
+Notation nan_of := {x : float | is_nan prec emax x = true}.
+(* The NaN functions of the first execution, and those of the second, in the order of the
+   section TwoExecutions. *)
+Variable nan_plus nan_plus' : float -> float -> nan_of.
+Variable nan_minus nan_minus' : float -> float -> nan_of.
+Variable nan_opp nan_opp' : float -> nan_of.
+Variable nan_abs nan_abs' : float -> nan_of.
+Variable nan_fma' : float -> float -> float -> nan_of.
+Variable nan_mult : float -> float -> nan_of.
+
+Notation sv := (@same_value prec emax).
+Notation same_ps := (@same_products prec emax).
+Notation same_un := (@same_unary prec emax).
+Notation prod_ce := (IeeeWith.prod_ce prec emax nan_mult).
+Notation guard_ce := (IeeeWith.guard_ce prec emax).
+Notation prod' := (IeeeOperations.prod prec emax nan_fma').
+Notation guard' := (IeeeOperations.guard prec emax nan_plus').
+
+Ltac s1i_leaf :=
+  first [ assumption
+        | match goal with |- same_value ?a ?a => apply same_refl end
+        | apply same_cnan ].
+
+Ltac s1i_same_op calls :=
+  lazymatch goal with
+  | |- @eq bool ?m ?m => reflexivity
+  | |- @eq bool _ _ =>
+      first [ apply same_lt; s1i_leaf | apply same_le; s1i_leaf | apply same_eq; s1i_leaf
+            | solve [calls] ]
+  | |- same_value (if _ then _ else _) _ => apply same_select; [reflexivity | s1i_leaf | s1i_leaf]
+  | |- same_value _ _ =>
+      first [ s1i_leaf
+            | match goal with
+              | Hp : same_products ?p ?p' |- same_value (?p _ _) (?p' _ _) => apply Hp; s1i_leaf
+              | Hf : same_unary ?f ?f' |- same_value (?f _) (?f' _) => apply Hf; s1i_leaf
+              end
+            | apply same_add; s1i_leaf | apply same_sub; s1i_leaf | apply same_neg; s1i_leaf
+            | apply same_abs; s1i_leaf | apply same_succ; s1i_leaf | apply same_pred; s1i_leaf
+            | apply same_guard; s1i_leaf | apply same_times_inf; s1i_leaf | solve [calls] ]
+  | |- _ => solve [calls]
+  end.
+
+Ltac s1i_step calls :=
+  lazymatch goal with
+  | |- ?R (let x := ?e in @?f x) (let y := ?e' in @?g y) =>
+      lazymatch type of e with
+      | bool => refine (let_mask _ _ R e e' f g _ _); [s1i_same_op calls | intros ?; cbv beta]
+      | _ => refine (let_value _ _ _ _ R e e' f g _ _);
+             [s1i_same_op calls | intros ? ? ?; cbv beta]
+      end
+  | |- ?R (match ?c with pair x y => @?f x y end) (match ?c' with pair x' y' => @?g x' y' end) =>
+      refine (let_pair _ _ _ _ R c c' f g _ _); [solve [calls] | intros ? ? ? ? ? ?; cbv beta]
+  end.
+
+Ltac s1i_finish :=
+  cbv beta iota delta [same_pair same_triple same_value_mask same_pair_mask same_four
+                       same_eight];
+  repeat match goal with |- _ /\ _ => split end;
+  first [ s1i_leaf | reflexivity ].
+
+Ltac s1i_lockstep calls :=
+  lazymatch goal with
+  | |- ?R (let _ := _ in _) _ => s1i_step calls; s1i_lockstep calls
+  | |- ?R (match _ with pair _ _ => _ end) _ => s1i_step calls; s1i_lockstep calls
+  | |- _ => s1i_finish
+  end.
+
+(* A call of a rounding of a number of one limb, and of two limbs. *)
+Ltac s1i_round_1 :=
+  cbv beta delta [IeeeWith.floor_1_with IeeeWith.ceil_1_with IeeeWith.trunc_1_with
+                  IeeeWith.round_even_1_with IeeeWith.round_away_1_with];
+  s1i_lockstep fail.
+
+Ltac s1i_round_2 :=
+  cbv beta delta [IeeeWith.floor_2_with IeeeWith.ceil_2_with IeeeWith.trunc_2_with
+                  IeeeWith.round_even_2_with IeeeWith.round_away_2_with];
+  s1i_lockstep ltac:(first [apply fast_two_sum_pair; s1i_leaf | s1i_round_1]).
+
+(** ** For any two guards and two products of the same value *)
+
+Lemma interval_floor_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall xl xl' xu xu' : float, sv xl xl' -> sv xu xu' ->
+  same_pair
+    (IeeeWith.interval_floor_1_with prec emax nan_plus nan_minus nan_opp nan_abs g xl xu)
+    (IeeeWith.interval_floor_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' g' xl' xu').
+Proof.
+intros g g' Hg xl xl' xu xu' Hl Hu. cbv beta delta [IeeeWith.interval_floor_1_with].
+s1i_lockstep ltac:(s1i_round_1).
+Qed.
+
+Lemma interval_ceil_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall xl xl' xu xu' : float, sv xl xl' -> sv xu xu' ->
+  same_pair
+    (IeeeWith.interval_ceil_1_with prec emax nan_plus nan_minus nan_opp nan_abs g xl xu)
+    (IeeeWith.interval_ceil_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' g' xl' xu').
+Proof.
+intros g g' Hg xl xl' xu xu' Hl Hu. cbv beta delta [IeeeWith.interval_ceil_1_with].
+s1i_lockstep ltac:(s1i_round_1).
+Qed.
+
+Lemma interval_trunc_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall xl xl' xu xu' : float, sv xl xl' -> sv xu xu' ->
+  same_pair
+    (IeeeWith.interval_trunc_1_with prec emax nan_plus nan_minus nan_opp nan_abs g xl xu)
+    (IeeeWith.interval_trunc_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' g' xl' xu').
+Proof.
+intros g g' Hg xl xl' xu xu' Hl Hu. cbv beta delta [IeeeWith.interval_trunc_1_with].
+s1i_lockstep ltac:(s1i_round_1).
+Qed.
+
+Lemma interval_round_even_1_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall xl xl' xu xu' : float, sv xl xl' -> sv xu xu' ->
+  same_pair
+    (IeeeWith.interval_round_even_1_with prec emax nan_plus nan_minus nan_opp nan_abs g xl xu)
+    (IeeeWith.interval_round_even_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' g'
+       xl' xu').
+Proof.
+intros g g' Hg xl xl' xu xu' Hl Hu. cbv beta delta [IeeeWith.interval_round_even_1_with].
+s1i_lockstep ltac:(s1i_round_1).
+Qed.
+
+Lemma interval_round_away_1_same :
+  forall p p' : float -> float -> float, same_ps p p' ->
+  forall g g' : float -> float, same_un g g' ->
+  forall xl xl' xu xu' : float, sv xl xl' -> sv xu xu' ->
+  same_pair
+    (IeeeWith.interval_round_away_1_with prec emax nan_plus nan_minus nan_opp nan_abs p g xl xu)
+    (IeeeWith.interval_round_away_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' p' g'
+       xl' xu').
+Proof.
+intros p p' Hp g g' Hg xl xl' xu xu' Hl Hu.
+cbv beta delta [IeeeWith.interval_round_away_1_with].
+s1i_lockstep ltac:(s1i_round_1).
+Qed.
+
+Lemma interval_floor_2_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' : float,
+  sv xl0 xl0' -> sv xl1 xl1' -> sv xu0 xu0' -> sv xu1 xu1' ->
+  same_four
+    (IeeeWith.interval_floor_2_with prec emax nan_plus nan_minus nan_opp nan_abs g
+       xl0 xl1 xu0 xu1)
+    (IeeeWith.interval_floor_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' g'
+       xl0' xl1' xu0' xu1').
+Proof.
+intros g g' Hg xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' Hl0 Hl1 Hu0 Hu1.
+cbv beta delta [IeeeWith.interval_floor_2_with].
+s1i_lockstep ltac:(s1i_round_2).
+Qed.
+
+Lemma interval_ceil_2_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' : float,
+  sv xl0 xl0' -> sv xl1 xl1' -> sv xu0 xu0' -> sv xu1 xu1' ->
+  same_four
+    (IeeeWith.interval_ceil_2_with prec emax nan_plus nan_minus nan_opp nan_abs g
+       xl0 xl1 xu0 xu1)
+    (IeeeWith.interval_ceil_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' g'
+       xl0' xl1' xu0' xu1').
+Proof.
+intros g g' Hg xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' Hl0 Hl1 Hu0 Hu1.
+cbv beta delta [IeeeWith.interval_ceil_2_with].
+s1i_lockstep ltac:(s1i_round_2).
+Qed.
+
+Lemma interval_trunc_2_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' : float,
+  sv xl0 xl0' -> sv xl1 xl1' -> sv xu0 xu0' -> sv xu1 xu1' ->
+  same_four
+    (IeeeWith.interval_trunc_2_with prec emax nan_plus nan_minus nan_opp nan_abs g
+       xl0 xl1 xu0 xu1)
+    (IeeeWith.interval_trunc_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' g'
+       xl0' xl1' xu0' xu1').
+Proof.
+intros g g' Hg xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' Hl0 Hl1 Hu0 Hu1.
+cbv beta delta [IeeeWith.interval_trunc_2_with].
+s1i_lockstep ltac:(s1i_round_2).
+Qed.
+
+Lemma interval_round_even_2_same :
+  forall g g' : float -> float, same_un g g' ->
+  forall xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' : float,
+  sv xl0 xl0' -> sv xl1 xl1' -> sv xu0 xu0' -> sv xu1 xu1' ->
+  same_four
+    (IeeeWith.interval_round_even_2_with prec emax nan_plus nan_minus nan_opp nan_abs g
+       xl0 xl1 xu0 xu1)
+    (IeeeWith.interval_round_even_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' g'
+       xl0' xl1' xu0' xu1').
+Proof.
+intros g g' Hg xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' Hl0 Hl1 Hu0 Hu1.
+cbv beta delta [IeeeWith.interval_round_even_2_with].
+s1i_lockstep ltac:(s1i_round_2).
+Qed.
+
+Lemma interval_round_away_2_same :
+  forall p p' : float -> float -> float, same_ps p p' ->
+  forall g g' : float -> float, same_un g g' ->
+  forall xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' : float,
+  sv xl0 xl0' -> sv xl1 xl1' -> sv xu0 xu0' -> sv xu1 xu1' ->
+  same_four
+    (IeeeWith.interval_round_away_2_with prec emax nan_plus nan_minus nan_opp nan_abs p g
+       xl0 xl1 xu0 xu1)
+    (IeeeWith.interval_round_away_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' p' g'
+       xl0' xl1' xu0' xu1').
+Proof.
+intros p p' Hp g g' Hg xl0 xl0' xl1 xl1' xu0 xu0' xu1 xu1' Hl0 Hl1 Hu0 Hu1.
+cbv beta delta [IeeeWith.interval_round_away_2_with].
+s1i_lockstep ltac:(s1i_round_2).
+Qed.
+
+(** ** Constant evaluation against the generated kernel, on the same operands *)
+
+Let Hmp : same_ps prod_ce prod'.
+Proof. exact (prod_ce_products prec emax nan_fma' nan_mult). Qed.
+
+Let Hgc : same_un guard_ce guard'.
+Proof. exact (guard_ce_unary prec emax nan_plus'). Qed.
+
+Theorem interval_floor_1_two_executions :
+  forall xl xu : float,
+  let '(zl, zu) :=
+    IeeeWith.interval_floor_1_with prec emax nan_plus nan_minus nan_opp nan_abs guard_ce xl xu in
+  let '(zl', zu') :=
+    IeeeModel.interval_floor_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu in
+  sv zl zl' /\ sv zu zu'.
+Proof.
+intros xl xu.
+change (IeeeModel.interval_floor_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu)
+  with (IeeeWith.interval_floor_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' guard'
+          xl xu).
+exact (interval_floor_1_same guard_ce guard' Hgc xl xl xu xu (same_refl prec emax xl)
+         (same_refl prec emax xu)).
+Qed.
+
+Theorem interval_ceil_1_two_executions :
+  forall xl xu : float,
+  let '(zl, zu) :=
+    IeeeWith.interval_ceil_1_with prec emax nan_plus nan_minus nan_opp nan_abs guard_ce xl xu in
+  let '(zl', zu') :=
+    IeeeModel.interval_ceil_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu in
+  sv zl zl' /\ sv zu zu'.
+Proof.
+intros xl xu.
+change (IeeeModel.interval_ceil_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu)
+  with (IeeeWith.interval_ceil_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' guard'
+          xl xu).
+exact (interval_ceil_1_same guard_ce guard' Hgc xl xl xu xu (same_refl prec emax xl)
+         (same_refl prec emax xu)).
+Qed.
+
+Theorem interval_trunc_1_two_executions :
+  forall xl xu : float,
+  let '(zl, zu) :=
+    IeeeWith.interval_trunc_1_with prec emax nan_plus nan_minus nan_opp nan_abs guard_ce xl xu in
+  let '(zl', zu') :=
+    IeeeModel.interval_trunc_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu in
+  sv zl zl' /\ sv zu zu'.
+Proof.
+intros xl xu.
+change (IeeeModel.interval_trunc_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu)
+  with (IeeeWith.interval_trunc_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' guard'
+          xl xu).
+exact (interval_trunc_1_same guard_ce guard' Hgc xl xl xu xu (same_refl prec emax xl)
+         (same_refl prec emax xu)).
+Qed.
+
+Theorem interval_round_even_1_two_executions :
+  forall xl xu : float,
+  let '(zl, zu) :=
+    IeeeWith.interval_round_even_1_with prec emax nan_plus nan_minus nan_opp nan_abs guard_ce
+      xl xu in
+  let '(zl', zu') :=
+    IeeeModel.interval_round_even_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu in
+  sv zl zl' /\ sv zu zu'.
+Proof.
+intros xl xu.
+change (IeeeModel.interval_round_even_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl xu)
+  with (IeeeWith.interval_round_even_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs'
+          guard' xl xu).
+exact (interval_round_even_1_same guard_ce guard' Hgc xl xl xu xu (same_refl prec emax xl)
+         (same_refl prec emax xu)).
+Qed.
+
+Theorem interval_round_away_1_two_executions :
+  forall xl xu : float,
+  let '(zl, zu) :=
+    IeeeWith.interval_round_away_1_with prec emax nan_plus nan_minus nan_opp nan_abs prod_ce
+      guard_ce xl xu in
+  let '(zl', zu') :=
+    IeeeModel.interval_round_away_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma'
+      xl xu in
+  sv zl zl' /\ sv zu zu'.
+Proof.
+intros xl xu.
+change (IeeeModel.interval_round_away_1 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma'
+          xl xu)
+  with (IeeeWith.interval_round_away_1_with prec emax nan_plus' nan_minus' nan_opp' nan_abs'
+          prod' guard' xl xu).
+exact (interval_round_away_1_same prod_ce prod' Hmp guard_ce guard' Hgc xl xl xu xu
+         (same_refl prec emax xl) (same_refl prec emax xu)).
+Qed.
+
+Theorem interval_floor_2_two_executions :
+  forall xl0 xl1 xu0 xu1 : float,
+  let '(zl0, zl1, zu0, zu1) :=
+    IeeeWith.interval_floor_2_with prec emax nan_plus nan_minus nan_opp nan_abs guard_ce
+      xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') :=
+    IeeeModel.interval_floor_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl0 xl1 xu0 xu1 in
+  sv zl0 zl0' /\ sv zl1 zl1' /\ sv zu0 zu0' /\ sv zu1 zu1'.
+Proof.
+intros xl0 xl1 xu0 xu1.
+change (IeeeModel.interval_floor_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs'
+          xl0 xl1 xu0 xu1)
+  with (IeeeWith.interval_floor_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' guard'
+          xl0 xl1 xu0 xu1).
+exact (interval_floor_2_same guard_ce guard' Hgc xl0 xl0 xl1 xl1 xu0 xu0 xu1 xu1
+         (same_refl prec emax xl0) (same_refl prec emax xl1) (same_refl prec emax xu0)
+         (same_refl prec emax xu1)).
+Qed.
+
+Theorem interval_ceil_2_two_executions :
+  forall xl0 xl1 xu0 xu1 : float,
+  let '(zl0, zl1, zu0, zu1) :=
+    IeeeWith.interval_ceil_2_with prec emax nan_plus nan_minus nan_opp nan_abs guard_ce
+      xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') :=
+    IeeeModel.interval_ceil_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl0 xl1 xu0 xu1 in
+  sv zl0 zl0' /\ sv zl1 zl1' /\ sv zu0 zu0' /\ sv zu1 zu1'.
+Proof.
+intros xl0 xl1 xu0 xu1.
+change (IeeeModel.interval_ceil_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs'
+          xl0 xl1 xu0 xu1)
+  with (IeeeWith.interval_ceil_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' guard'
+          xl0 xl1 xu0 xu1).
+exact (interval_ceil_2_same guard_ce guard' Hgc xl0 xl0 xl1 xl1 xu0 xu0 xu1 xu1
+         (same_refl prec emax xl0) (same_refl prec emax xl1) (same_refl prec emax xu0)
+         (same_refl prec emax xu1)).
+Qed.
+
+Theorem interval_trunc_2_two_executions :
+  forall xl0 xl1 xu0 xu1 : float,
+  let '(zl0, zl1, zu0, zu1) :=
+    IeeeWith.interval_trunc_2_with prec emax nan_plus nan_minus nan_opp nan_abs guard_ce
+      xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') :=
+    IeeeModel.interval_trunc_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' xl0 xl1 xu0 xu1 in
+  sv zl0 zl0' /\ sv zl1 zl1' /\ sv zu0 zu0' /\ sv zu1 zu1'.
+Proof.
+intros xl0 xl1 xu0 xu1.
+change (IeeeModel.interval_trunc_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs'
+          xl0 xl1 xu0 xu1)
+  with (IeeeWith.interval_trunc_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs' guard'
+          xl0 xl1 xu0 xu1).
+exact (interval_trunc_2_same guard_ce guard' Hgc xl0 xl0 xl1 xl1 xu0 xu0 xu1 xu1
+         (same_refl prec emax xl0) (same_refl prec emax xl1) (same_refl prec emax xu0)
+         (same_refl prec emax xu1)).
+Qed.
+
+Theorem interval_round_even_2_two_executions :
+  forall xl0 xl1 xu0 xu1 : float,
+  let '(zl0, zl1, zu0, zu1) :=
+    IeeeWith.interval_round_even_2_with prec emax nan_plus nan_minus nan_opp nan_abs guard_ce
+      xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') :=
+    IeeeModel.interval_round_even_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs'
+      xl0 xl1 xu0 xu1 in
+  sv zl0 zl0' /\ sv zl1 zl1' /\ sv zu0 zu0' /\ sv zu1 zu1'.
+Proof.
+intros xl0 xl1 xu0 xu1.
+change (IeeeModel.interval_round_even_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs'
+          xl0 xl1 xu0 xu1)
+  with (IeeeWith.interval_round_even_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs'
+          guard' xl0 xl1 xu0 xu1).
+exact (interval_round_even_2_same guard_ce guard' Hgc xl0 xl0 xl1 xl1 xu0 xu0 xu1 xu1
+         (same_refl prec emax xl0) (same_refl prec emax xl1) (same_refl prec emax xu0)
+         (same_refl prec emax xu1)).
+Qed.
+
+Theorem interval_round_away_2_two_executions :
+  forall xl0 xl1 xu0 xu1 : float,
+  let '(zl0, zl1, zu0, zu1) :=
+    IeeeWith.interval_round_away_2_with prec emax nan_plus nan_minus nan_opp nan_abs prod_ce
+      guard_ce xl0 xl1 xu0 xu1 in
+  let '(zl0', zl1', zu0', zu1') :=
+    IeeeModel.interval_round_away_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma'
+      xl0 xl1 xu0 xu1 in
+  sv zl0 zl0' /\ sv zl1 zl1' /\ sv zu0 zu0' /\ sv zu1 zu1'.
+Proof.
+intros xl0 xl1 xu0 xu1.
+change (IeeeModel.interval_round_away_2 prec emax nan_plus' nan_minus' nan_opp' nan_abs' nan_fma'
+          xl0 xl1 xu0 xu1)
+  with (IeeeWith.interval_round_away_2_with prec emax nan_plus' nan_minus' nan_opp' nan_abs'
+          prod' guard' xl0 xl1 xu0 xu1).
+exact (interval_round_away_2_same prod_ce prod' Hmp guard_ce guard' Hgc xl0 xl0 xl1 xl1
+         xu0 xu0 xu1 xu1 (same_refl prec emax xl0) (same_refl prec emax xl1)
+         (same_refl prec emax xu0) (same_refl prec emax xu1)).
+Qed.
+
+End S1IntervalRound.

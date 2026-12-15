@@ -410,9 +410,11 @@ class Specials(unittest.TestCase):
         # steps and of the radius of the scaling of a BallVector by a power of two; the two of conv_radius.
         # Stage B2: 1/2 of ball_split_1, of ball_split_2, of interval_mid_rad_2 and of interval_split_2
         # (which computes the midpoint itself). The experimental four-limb square: the 2 of its
-        # doublings.
+        # doublings. The exact operations: 1 and 2^(p-1) of floor_1, ceil_1 and trunc_1, 2^(p-1) of
+        # round_even_1, 2^(p-1), 1/2 and 2 of round_away_1, 1/2 of round_even_2 and of round_away_2.
+        # S1: the 2 of the doubling of sqr_2.
         self.assertEqual(seen, 2 * (3 * 6 + 1 + 2 + 2 + 5 + 5 + 7 + 7 + 3 * 2 + 1 + 2 + 1 + 6 + 3 * 4 + 3 + 2
-                                    + 2 + 1 + 1 + 1))
+                                    + 2 + 1 + 1 + 1 + 3 * 2 + 1 + 3 + 1 + 1 + 1))
         # The constant of tm in bound_dot_k, (1 + u)^2 (tiny + eta) of milestone2.md, is subnormal: it
         # holds the smallest normal number besides, as H does (1 + 5/2 eta or 3/2 eta, rounded up).
         for name, more in (('bound_dot_1', 2), ('bound_dot_2', 3)):
@@ -532,7 +534,13 @@ class TwoExecutionsOfAProduct(unittest.TestCase):
     # corpus gives them a zero center of either sign from the two products; and the split of an
     # interval of two limbs, whose point is the sum of two halves by mul_pow2_2 and add_2_2, which on
     # the corpus gives no zero of the other sign.
-    SAME_BITS = {'rmul', 'split', 'bv_mul_pow2_radius', 'ball_hull_1', 'ball_intersection_1', 'interval_split_2'}
+    # The roundings ties away from zero (the exact operations): their product 2e is exact, and the
+    # sum after it gives the same bits whether it is fused or not.
+    SAME_BITS = {'rmul', 'split', 'bv_mul_pow2_radius', 'ball_hull_1', 'ball_intersection_1', 'interval_split_2',
+                 'round_away_1', 'round_away_2'}
+
+    # Stage S1: the roundings of an interval ties away from zero, round_away_1 and round_away_2 on its bounds.
+    SAME_BITS |= {'interval_round_away_1', 'interval_round_away_2'}
 
     def test_the_kernels(self):
         from kairn_gen import cpp

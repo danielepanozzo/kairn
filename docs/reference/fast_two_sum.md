@@ -12,7 +12,7 @@ $$s + e = a + b.$$
 
 ## C++
 
-No public operation computes this kernel on its own. It is part of [`two_sum_ord`](two_sum_ord.md), [`fast_two_sum_entry`](fast_two_sum_entry.md), [`add_2_2`](add_2_2.md), [`mul_2_2`](mul_2_2.md), [`add_2_1`](add_2_1.md), [`add_fast_2_2`](add_fast_2_2.md), [`mul_2_1`](mul_2_1.md), [`mul_pow2_2`](mul_pow2_2.md), [`ball_mul_pow2_2`](ball_mul_pow2_2.md), [`bv_mul_pow2_step_2`](bv_mul_pow2_step_2.md), [`add_4_4`](add_4_4.md), [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md).
+No public operation computes this kernel on its own. It is part of [`two_sum_ord`](two_sum_ord.md), [`fast_two_sum_entry`](fast_two_sum_entry.md), [`add_2_2`](add_2_2.md), [`mul_2_2`](mul_2_2.md), [`add_2_1`](add_2_1.md), [`add_fast_2_2`](add_fast_2_2.md), [`mul_2_1`](mul_2_1.md), [`mul_pow2_2`](mul_pow2_2.md), [`ball_mul_pow2_2`](ball_mul_pow2_2.md), [`bv_mul_pow2_step_2`](bv_mul_pow2_step_2.md), [`ceil_2`](ceil_2.md), [`floor_2`](floor_2.md), [`round_away_2`](round_away_2.md), [`round_even_2`](round_even_2.md), [`trunc_2`](trunc_2.md), [`sqr_2`](sqr_2.md), [`add_4_4`](add_4_4.md), [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md).
 
 ## Requires
 
@@ -105,5 +105,5 @@ The stored brute-force runs of this kernel's code: the oracle judged, in exact a
 
 ## Not claimed
 
-- Anything when an operand is infinite or NaN, or when an operation of the kernel overflows: what is proved and what is not written yet there is in [What holds today](../getting-started/guarantees.md#overflow-and-non-finite-values).
+- Anything when an operand is infinite or NaN, or when an operation of the kernel overflows: [`ceil_2`](ceil_2.md) and [`floor_2`](floor_2.md) and [`round_away_2`](round_away_2.md) and [`round_even_2`](round_even_2.md) and [`trunc_2`](trunc_2.md) states that ([What holds today](../getting-started/guarantees.md#overflow-and-non-finite-values) says what the library does now).
 

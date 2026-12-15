@@ -1,0 +1,34 @@
+# The absolute value of an interval with one-limb bounds (IEEE 1788, abs; the image of the set):
+# [mig(X), mag(X)], the least and the greatest magnitude of a member, 0 below when X contains 0;
+# the empty set gives the empty set. Exact: selections of the bounds, their opposites and 0. For
+# every precision.
+kernel:        interval_abs_1
+input:         stored xl
+input:         stored xu
+output:        zl
+output:        zu
+requires:      interval xl xu
+ensures:       encloses_interval zl zu abs(x) x=xl,xu tight=exact bounded_when=abs_le(abs(x),omega) bounded_exactly
+min_precision: 1
+source:        the magnitudes of the bounds compared and selected (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Select.v interval_abs_1_correct
+entry:         yes
+cone_exempt:   the bounds are selected after explicit tests of the bounds, and the empty set after an explicit test; encloses_interval states what comes out for every canonical interval
+
+a  = abs(xl)
+b  = abs(xu)
+c  = lt(a, b)
+g  = select(c, b, a)
+p  = lt(0, xl)
+n  = lt(xu, 0)
+w  = neg(xu)
+q  = select(n, w, 0)
+s  = select(p, xl, q)
+ne = lt(xl, const inf)
+mi = neg(const inf)
+zl = select(ne, s, const inf)
+zu = select(ne, g, mi)

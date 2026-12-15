@@ -196,6 +196,30 @@ t        = add(x0, y0)
   [exact_upper=zero(c+r)] [bounded_when=abs_le(x,-2)]` with bounds of two limbs; and `rel=EXPR
   abs=EXPR [smallest_radius]` after a `makes_ball ... from_interval=lo,hi` entry
   (`ball_from_interval_1`).
+- The exact operations (architecture.md, "Claims of the exact operations"): a `value` may use
+  `floor(E)`, `ceil(E)`, `trunc(E)`, `round_even(E)` (ties to even), `round_away(E)` (ties away from
+  zero), `min(E, E)` and `max(E, E)` (IEEE 754-2019's minimum and maximum: a NaN when an operand is
+  one), only in an `ieee_only` kernel of the extended domain whose claims are `represents` or
+  `rounded ... nearest`; and `requires: format wide` ($2p < e_{\max}$, the IEEE-model hypothesis
+  `(2 * prec < emax)%Z`: `binary32` and `binary64`, not `binary16`), of the extended domain only.
+- The interval kernels of stage S1 (architecture.md, "Claims of the interval kernels of stage
+  S1"; the other interval kinds are in the two bullets above and in "Claims of the interval
+  kernels", the round-up interval's in "The round-up interval" below). A function of a set in
+  `encloses_interval`: `floor(x)`, `ceil(x)`, `trunc(x)`, `round_even(x)`, `round_away(x)` and
+  `abs(x)` of one name, `min(x,y)` and `max(x,y)` of two distinct names, each the whole set (no
+  nesting, no function inside a sum), and the square `x*x` of one name, whose
+  `tight=rounded;steps=1;when=product_large` reads the four products of the bounds of x and
+  whose `zero_factor` reads [0, 0]; `requires: format wide` as for the value functions. Six
+  relations of `certain`: `singleton x` and `common x` (a nonempty bounded set) of one set,
+  `less x y`, `strict_less x y`, `precedes x y` and `strict_precedes x y` (IEEE 1788's orders)
+  of two; the round-up interval of one limb takes them over its stored pairs too (its kernels `upward_singleton_1` ... `upward_rel_strict_precedes_1`). A number of an interval:
+  `ensures: interval_number w FUNC x=xl,xu tight=T`, FUNC `width`, `magnitude` or `mignitude`,
+  T `exact` (an output of one or two limbs), `rounded` (one limb: up, and down for the
+  mignitude) or, of bounds of two limbs, `outward;rel=EXPR;abs=EXPR;finite=E` (the width or the
+  magnitude, at least the number and close to it where the number is at most $2^{e_{\max}+E}$,
+  E an integer at most 0); the empty set gives a NaN. The cancellative subtraction of IEEE 1788:
+  `ensures: interval_cancel zl zu x=xl,xu y=yl,yu tight=rounded`, bounds of one limb, X the
+  minuend.
 - `guard_pending: a REASON`: an input of an entry kernel whose guard is not written yet (only
   `add_2_1`, whose guard changes the formal model of a proved kernel and lands with its proof).
 - The folds' stage (architecture.md, "Claims of Milestone 2"): `requires: count m` ($m = 0$ or
@@ -700,17 +724,19 @@ rule:
 
 There are also checks of names (none may shadow what the printers use), kinds, arity, the closed
 vocabulary of the claims (that of architecture.md, "Claims of the second wave", "Claims of the
-non-finite layer", "Claims of Milestone 2" and "Claims of the interval kernels" included, each kind in its domain; the
+non-finite layer", "Claims of Milestone 2", "Claims of the interval kernels" and "Claims of the interval kernels of
+stage S1" included, each kind in its domain; the
 constants of a claim, `rel` and `abs`, name with `up( )` only constants of kernels with a real-model statement, are
 nonnegative in binary64 and binary32, and use `unit(K)` and `tiny(K)` as a constant `up(EXPR)` does), of the two models (a kernel with a
 real-model statement names no `const inf` or `const nan`, has no `times_inf`, and calls no kernel
 without one), of
 `extends` (its core has the same inputs, value, minimum precision, and requirements with
-`normalized` for `canonical`), of constant-evaluation variants (same signature, no FMA), and of
+`normalized` for `canonical`, less a `format half` of the core; its lead takes two operands, or one
+twice for a square, `value: x*x` with `lead=mul`), of constant-evaluation variants (same signature, no FMA), and of
 computed constants (above). A kernel has no real-model statement when it claims `extends`,
 `represents`, `makes_ball` or `finite_or_nan` (and the interval kinds `makes_interval`, `encloses_interval`,
 `set_bound`, `interval_set`, `ball_of_interval`, `interval_of_ball`, `splits`, `certain`, `trit`, `ball_set`,
-`ball_splits`) and nothing else, or
+`ball_splits`, `interval_number`, `interval_cancel`) and nothing else, or
 says `ieee_only: yes`: the full kernels, the constructors, the interval kernels, the finishes of
 the folds. A constant `up(EXPR)` that only such kernels use (the halving of `ball_from_interval_2`
 and `interval_mid_rad_1`) has no definition in `Model.v`; `IeeeModel.v` defines it from its

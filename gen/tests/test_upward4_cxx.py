@@ -267,6 +267,9 @@ COMPOSITIONS = {
     'compose_mul_to1': ('SS', lambda K, U, x: K(TO1, K(MUL, x[0:16]))),
     'compose_add_to2': ('SS', lambda K, U, x: K(TO2, K(ADD, x[0:16]))),
     'compose_bounds_make_mul': ('SS', lambda K, U, x: K(MUL, K(MAKE, K('upward_bounds_4', x[0:8])) + x[8:16])),
+    # Stage S1: abs and is_common, exact kernels without a barrier, on results that round.
+    'compose_add_abs': ('SS', lambda K, U, x: K('upward_abs_4', K(ADD, x[0:16]))),
+    'compose_mul_common': ('SS', lambda K, U, x: K('upward_common_4', K(MUL, x[0:16]))),
 }
 
 
@@ -625,8 +628,9 @@ class Compositions(unittest.TestCase):
             self.assertIn((FROM1, r), pairs, r)
             self.assertIn((FROM2, r), pairs, r)
         bare = {n for n, k in fam.items() if upward2_cpp.Shape(k, fam).exact}
+        # Stage S1: and upward_abs_4 and upward_common_4, which compare and select only.
         self.assertEqual(bare, {NEG, FROM1, FROM2, TO1, TO2, 'upward_empty_4', 'upward_positive_4', 'upward_negative_4',
-                                'upward_zero_4'})
+                                'upward_zero_4', 'upward_abs_4', 'upward_common_4'})
         readers = {b for a, b in pairs if a in rounding}
         self.assertEqual(bare - readers - {FROM1, FROM2}, set())
         with_products = {k[0] for _, _, _, k, p, _ in self.table.values() if p}
@@ -724,9 +728,11 @@ class Printers(unittest.TestCase):
     def test_the_exact_kernels(self):
         ks = common.kernels()
         exact = {name for name, k in family().items() if upward2_cpp.Shape(k, ks.upward4).exact}
+        # Stage S1: and upward_abs_4 and upward_common_4, which compare and select only (the
+        # other exact kernels of stage S1 negate the lower bounds to compare them, and have barriers).
         self.assertEqual(exact, {'upward_empty_4', 'upward_positive_4', 'upward_negative_4', 'upward_zero_4',
                                  'upward_neg_4', 'upward_to_upward1_4', 'upward_from_upward1_4', 'upward_to_upward2_4',
-                                 'upward_from_upward2_4'})
+                                 'upward_from_upward2_4', 'upward_abs_4', 'upward_common_4'})
         for name in exact:
             self.assertFalse(upward2_cpp._rounds(family()[name]), name)
         bare = {name for name, k in family().items() if upward2_cpp.Shape(k, ks.upward4).bare_outputs}
@@ -797,7 +803,8 @@ class Printers(unittest.TestCase):
         self.assertIn('#if defined(_MSC_VER) && !defined(__clang__)\n#error', self.text)
 
     def test_the_bounds_structs(self):
-        # proved exactly the kernels of upward_k.IEEE_THEOREMS (all 21 since 0.7.0), as at two limbs
+        # proved exactly the kernels of upward_k.IEEE_THEOREMS (all 21 since 0.7.0, 27 with the six
+        # exact operations of stage S1), as at two limbs
         for name, k in family().items():
             status = 'proved' if name in upward_k.IEEE_THEOREMS else 'unverified'
             self.assertEqual(k.ieee_status, status, name)

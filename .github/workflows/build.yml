@@ -40,9 +40,8 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    # 30 minutes; 45 for the job "Windows x64, MSVC" and 60 for those of Linux x86-64 and macOS
-    # (their matrix entries say why).
-    timeout-minutes: ${{ matrix.minutes || 30 }}
+    # 45 minutes; 60 for those of Linux x86-64 and macOS (their matrix entries say why).
+    timeout-minutes: ${{ matrix.minutes || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -64,6 +63,21 @@ jobs:
           # code of six and eight limbs (objcode.upward_k.K6 and .K8, some 2.5 minutes of the tests
           # of each Linux job) is checked in the full tier only: about 43 to 46, 28 and 29 minutes,
           # and 16 to 23 for the arm64 jobs.
+          #
+          # 45 minutes for the two arm64 jobs and "Windows x64, clang-cl" since 0.11.0 (stage S1),
+          # 30 before. On main at d1ce2f7b (0.10.0) "Linux arm64, GCC" took 28.8 minutes of its 30
+          # (17.1 to build, 10.8 to test), and in pull request 60 (stage S1, 2026-12-15) it was
+          # cancelled at 30 in its tests, 1 928 of 2 010 done (19.6 to build, 9.4 to test until
+          # then): about 32 in all. The build is most of it: the 323 tests stage S1 added to the
+          # quick tier took 224 s of test time there, about a minute on the runner's cores, so
+          # moving them to the full tier would not bring the job back under 30, and two jobs of half
+          # the tests each would each build the whole tree (17 to 20 minutes) and run about 5.5
+          # minutes of tests, some 23 to 27 of 30. In the same run "Linux arm64, Clang" took 25.4
+          # minutes (10.7 to build, 13.4 to test; 13.9 on main at d1ce2f7b) and "Windows x64,
+          # clang-cl" 25.9 (7.4 and 16.1; 16.2 and 20.7 in the two runs of 0.10.0, the 227 new tests
+          # 429 s of test time there, the others 1.6 times as long as on main's runner): 85 and 86%
+          # of 30, from runners that vary as much from one run to the next. With 45 the longest of
+          # the three, about 32, is at about 70%.
           - name: Linux x86-64, GCC
             os: ubuntu-24.04
             cxx: g++
@@ -83,14 +97,14 @@ jobs:
             cxx: clang++
             minutes: 60
           # The tests of the round-up interval with these two compilers: the jobs of upward-windows.
-          # 45 minutes for this job alone (the owner's decision of 2026-11-27): on the hosted runners
-          # it took 21 to 29 minutes in its last four runs on main, and on 2026-11-27 a slow runner
-          # was cancelled at 30 with nothing wrong (the rerun passed in 21.5).
+          # 45 minutes for this job (the owner's decision of 2026-11-27, when it alone had 45): on
+          # the hosted runners it took 21 to 29 minutes in its last four runs on main, and on
+          # 2026-11-27 a slow runner was cancelled at 30 with nothing wrong (the rerun passed in
+          # 21.5). In pull request 60 (stage S1) it took 27.7 (14.0 to build, 12.0 to test).
           - name: Windows x64, MSVC
             os: windows-2025
             cxx: cl
             options: -DKAIRN_UPWARD_TESTS=OFF
-            minutes: 45
           - name: Windows x64, clang-cl
             os: windows-2025
             cxx: clang-cl

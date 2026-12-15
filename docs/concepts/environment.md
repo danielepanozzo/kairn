@@ -162,7 +162,8 @@ they change ([When a file is compiled](../getting-started/index.md#when-a-file-i
   inside an upward scope, a `kairn::upward::NearestScope` does it).
 - **The check of a batch entry** is made in every build, with `KAIRN_CHECKS` 1 or 0, with or without
   `NDEBUG`. A *batch entry* is a function that runs a loop over arrays: every function of
-  `kairn/batch.hpp` (`sum`, `sum_fast`, `dot`, the maps, `conv`, `norm_upper`) and every operation
+  `kairn/batch.hpp` (`sum`, `sum_fast`, `sum_abs`, `sum_square`, `dot`, the maps, `conv`,
+  `norm_upper`) and every operation
   of `kairn/ball_vector.hpp` on whole ball vectors, its constructors from centers and a radius
   included (its accessors and views, which copy, check nothing). Before its loop it reads the
   control register once, as `kairn::environment_ok()` does, and if the environment is not the

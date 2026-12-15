@@ -18,6 +18,7 @@ fail, with their first cases, so that a change shows (see the report printed by 
 """
 import itertools
 import random
+import re
 import sys
 import unittest
 from concurrent.futures import ProcessPoolExecutor
@@ -29,6 +30,29 @@ from kairn_gen import expr, interp, ir
 
 # (p, qmin, qmax) with qmin + qmax = 3 - 2p: largest numbers 6, 14, 15, 31 (and 63).
 FORMATS = [(2, -2, 1), (3, -4, 1), (4, -5, 0), (5, -7, 0)] + ([(6, -9, 0)] if common.FULL else [])
+# The formats of the same shape in which 2p < e_max (qmax > p), for the kernels that require format
+# wide (the integer roundings of two limbs: architecture.md, "Claims of the exact operations").
+WIDE_FORMATS = [(2, -5, 4), (3, -7, 4), (4, -10, 5)] + ([(5, -13, 6)] if common.FULL else [])
+# The exact operations (their value has a rounding to an integer, a minimum or a maximum) are judged
+# in the formats of FORMATS with qmax >= 1 and in WIDE_FORMATS: every IEEE-model statement assumes
+# prec < emax (Prec_lt_emax), with emax = qmax + p, and FORMATS has formats with qmax = 0, outside
+# every statement, where the roundings of one limb, which add 2^(p-1) to an operand below it, round
+# a sum to 2^p, beyond the largest number 2^p - 1.
+EXACT_FORMATS = [f for f in FORMATS if f[2] >= 1] + WIDE_FORMATS
+
+
+def formats(k):
+    """The formats a kernel is judged in."""
+    if ('format', 'wide') in k.requires:
+        return WIDE_FORMATS
+    if k.value and expr.uses_any(expr.parse(k.value), expr.INTEGERS + expr.EXTREMES):
+        return EXACT_FORMATS
+    # The roundings of an interval of one limb to an integer (encloses_interval floor(x) ...) round
+    # each bound with the rounding of a number of one limb, and so take its formats.
+    if any(isinstance(e, dict) and isinstance(e.get('set'), str)
+           and re.search(r'\b(?:floor|ceil|trunc|round_even|round_away)\(', e['set']) for e in k.ensures):
+        return EXACT_FORMATS
+    return FORMATS
 LIMIT = common.size(12000, 250000)        # finite cases per kernel and format, at most
 PARTNERS = common.size(400, 6000)         # finite partners of each non-finite operand, at most
 
@@ -331,6 +355,8 @@ def judge_extends(k, ks, fmt, e, ins, outs, values):
                 bad.append('F4')
     else:
         leads = [group_value(ins[g.name][:1]) for g in k.inputs]
+        if len(leads) == 1:
+            leads = leads * 2           # a square (sqr_2_full): lead mul of its one operand, twice
         t = ieee(e['lead'], *leads)
         if t == NaN:
             ok = all(v[0] == NAN for v in w)
@@ -464,11 +490,31 @@ def exact_range(tree, env):
     if kind == 'neg':
         a, b = exact_range(tree[1], env)
         return xneg(b), xneg(a)
+    # Stage S1: a function of a name (architecture.md, "Claims of the interval kernels of stage S1").
+    # The absolute value: the least and the greatest distance to 0; a rounding to an integer is
+    # nondecreasing, so the image of [a, b] is from the rounding of a to that of b; min and max of
+    # two names, of the bounds; the square of a name, of the absolute value.
+    if kind == 'abs':
+        a, b = exact_range(tree[1], env)
+        if xle(F(0), a):
+            return a, b
+        if xle(b, F(0)):
+            return xneg(b), xneg(a)
+        return F(0), max(xneg(a), b, key=_rank)
+    if kind in expr.INTEGERS:
+        a, b = exact_range(tree[1], env)
+        return tuple(x if x in (PINF, NINF) else F(expr.rounding(kind, x)) for x in (a, b))
+    if kind == 'mul' and tree[1] == tree[2]:
+        a, b = exact_range(('abs', tree[1]), env)
+        return xproduct0(a, a), xproduct0(b, b)
     (a, b), (c, d) = exact_range(tree[1], env), exact_range(tree[2], env)
     if kind == 'add':
         return xsum(a, c), xsum(b, d)
     if kind == 'sub':
         return xsum(a, xneg(d)), xsum(b, xneg(c))
+    if kind in expr.EXTREMES:
+        pick = min if kind == 'min' else max
+        return pick(a, c, key=_rank), pick(b, d, key=_rank)
     if kind == 'mul':
         ps = [xproduct0(x, y) for x in (a, b) for y in (c, d)]
         lo = ps[0]
@@ -794,7 +840,26 @@ def set_relation(fmt, e, ins, negated=False):
         return x[0] == 'empty'
     if rel == 'entire':
         return x[0] == 'line'
+    # Stage S1: a set of one member; a nonempty bounded set.
+    if rel == 'singleton':
+        return x[0] != 'empty' and x[1] == x[2]
+    if rel == 'common':
+        return x[0] != 'empty' and PINF not in x[1:] and NINF not in x[1:]
     y = sets[args[1]]
+    # Stage S1, the orders of IEEE 1788 read on the definitions: less, every member of x at most one
+    # of y and every member of y at least one of x (both empty, vacuously; one empty, not so), on the
+    # closed sets the bounds in order; strict_less with < (a bound at an infinity of its side has
+    # members beyond every real); precedes and strict_precedes, every pair in order.
+    if rel in ('less', 'strict_less'):
+        if 'empty' in (x[0], y[0]):
+            return x[0] == y[0]
+        if rel == 'less':
+            return xle(x[1], y[1]) and xle(x[2], y[2])
+        return (less(x[1], y[1]) or x[1] == y[1] == NINF) and (less(x[2], y[2]) or x[2] == y[2] == PINF)
+    if rel in ('precedes', 'strict_precedes'):
+        if 'empty' in (x[0], y[0]):
+            return True
+        return xle(x[2], y[1]) if rel == 'precedes' else less(x[2], y[1])
     if rel == 'subset':
         return x[0] == 'empty' or (y[0] != 'empty' and xle(y[1], x[1]) and xle(x[2], y[2]))
     if rel == 'equal':
@@ -1155,7 +1220,9 @@ def less(a, b):
 
 def extended(text, vals):
     """An expression of a claim over extended values: names, abs, unary minus and one binary
-    operation, which is all the kernels that need no fix-up use."""
+    operation, which is all the kernels that need no fix-up use; and the functions of the exact
+    operations, the roundings to an integer (an infinity and a NaN as they are) and IEEE 754's
+    minimum and maximum (a NaN when an operand is one)."""
     tree = expr.parse(text)
 
     def ev(t):
@@ -1167,6 +1234,14 @@ def extended(text, vals):
         if t[0] == 'abs':
             x = ev(t[1])
             return NaN if x == NaN else PINF if x in (PINF, NINF) else abs(x)
+        if t[0] in expr.INTEGERS:
+            x = ev(t[1])
+            return x if x == NaN or x in (PINF, NINF) else F(expr.rounding(t[0], x))
+        if t[0] in expr.EXTREMES:
+            a, b = ev(t[1]), ev(t[2])
+            if NaN in (a, b):
+                return NaN
+            return (a if less(a, b) else b) if t[0] == 'min' else (b if less(a, b) else a)
         return ieee(t[0], ev(t[1]), ev(t[2]))
     return ev(tree)
 
@@ -1192,6 +1267,71 @@ def judge_finite_or_nan(k, ks, fmt, e, ins, outs, values):
     return [] if all(v[0] == NAN for v in out) else ['finite_or_nan (not NaN)']
 
 
+def number_value(function, lo, hi):
+    """The width, magnitude or mignitude of a nonempty interval with bounds lo and hi (extended
+    values): hi - lo, the greatest and the least absolute value of a member (0 when 0 is one)."""
+    if function == 'width':
+        return PINF if NINF == lo or PINF == hi else hi - lo
+    mag = max(xneg(lo), hi, key=_rank)
+    if function == 'magnitude':
+        return mag
+    if xle(lo, F(0)) and xle(F(0), hi):
+        return F(0)
+    return lo if less(F(0), lo) else xneg(hi)       # 0 is no member: the bound nearer to it
+
+
+def judge_interval_number(k, ks, fmt, e, ins, outs, values):
+    """A number of an interval (stage S1): NaN for the empty set; otherwise the number v of the
+    nonempty interval (exact: the value, an output of two limbs canonical too; rounded: the
+    rounding up of the width and the magnitude, down of the mignitude; outward: at least v, and
+    where v is finite and at most 2^(emax + finite), finite and at most the rounding up of
+    v + rel v + abs)."""
+    (b,) = e['intervals'].values()
+    state = interval_state(fmt, ins[b['lower']], ins[b['upper']])
+    out = outs[e['of']]
+    if state == 'empty':
+        return [] if out[0][0] == NAN else ['interval_number (empty)']
+    v = number_value(e['function'], bound_value(ins[b['lower']]), bound_value(ins[b['upper']]))
+    got = group_value(out)
+    t = e['tight']
+    if t['kind'] == 'exact':
+        return [] if fmt.canonical(out) and got == v else ['interval_number (exact)']
+    if t['kind'] == 'rounded':
+        want = directed(fmt, v, 'down' if e['function'] == 'mignitude' else 'up')
+        return [] if got == want else ['interval_number (rounded)']
+    if got is NaN or not xle(v, got):
+        return ['interval_number (outward)']
+    if v not in (PINF, NINF) and v <= fmt.threshold * F(2) ** t['finite']:
+        rel, absolute = ts.claim_constant(t['rel'], fmt), ts.claim_constant(t['abs'], fmt)
+        if got in (PINF, NINF) or not xle(got, directed(fmt, v + rel * v + absolute, 'up')):
+            return ['interval_number (outward distance)']
+    return []
+
+
+def judge_interval_cancel(k, ks, fmt, e, ins, outs, values):
+    """The cancellative subtraction of IEEE 1788 (stage S1), read on the statement: canonical; the
+    empty set when x is empty and y empty or bounded; the whole line when x is nonempty and y
+    empty, when an operand is nonempty and unbounded, and for bounded operands when no t has
+    t + y in x; otherwise the directed roundings of xl - yl and xu - yu."""
+    state = interval_state(fmt, outs[e['lower']], outs[e['upper']])
+    if state is None:
+        return ['interval_cancel (canonical)']
+    (bx, by) = e['intervals'].values()
+    sx = interval_state(fmt, ins[bx['lower']], ins[bx['upper']])
+    sy = interval_state(fmt, ins[by['lower']], ins[by['upper']])
+    z = (bound_value(outs[e['lower']]), bound_value(outs[e['upper']])) if state != 'empty' else None
+    if sx == 'empty' and sy != 'unbounded':
+        return [] if state == 'empty' else ['interval_cancel (empty)']
+    if sy == 'empty' or 'unbounded' in (sx, sy):
+        return [] if z == (NINF, PINF) else ['interval_cancel (whole line)']
+    xl, xu = bound_value(ins[bx['lower']]), bound_value(ins[bx['upper']])
+    yl, yu = bound_value(ins[by['lower']]), bound_value(ins[by['upper']])
+    if xl - yl > xu - yu:
+        return [] if z == (NINF, PINF) else ['interval_cancel (whole line)']
+    want = (directed(fmt, xl - yl, 'down'), directed(fmt, xu - yu, 'up'))
+    return [] if z == want else ['interval_cancel (bounds)']
+
+
 JUDGES = {'extends': judge_extends, 'encloses': judge_ball, 'represents': judge_represents,
           'makes_ball': judge_makes_ball, 'finite_or_nan': judge_finite_or_nan,
           'encloses_interval': judge_interval,
@@ -1199,7 +1339,8 @@ JUDGES = {'extends': judge_extends, 'encloses': judge_ball, 'represents': judge_
           'interval_set': judge_interval_set, 'ball_of_interval': judge_ball_of_interval,
           'interval_of_ball': judge_interval_of_ball, 'splits': judge_splits,
           'certain': judge_set_predicate, 'trit': judge_set_predicate,
-          'ball_set': judge_ball_set, 'ball_splits': judge_ball_splits}
+          'ball_set': judge_ball_set, 'ball_splits': judge_ball_splits,
+          'interval_number': judge_interval_number, 'interval_cancel': judge_interval_cancel}
 
 
 def judge(job):
@@ -1253,7 +1394,7 @@ def situation(k, fmt, e, values, outs):
         it = iter(values)
         ins = {g.name: [next(it) for _ in g.limbs] for g in k.inputs}
         return f'{ball_state(fmt, ins[e["from"]["center"]], ins[e["from"]["radius"]][0])} operand'
-    if e['kind'] in ('encloses_interval', 'makes_interval', 'interval_set', 'interval_of_ball'):
+    if e['kind'] in ('encloses_interval', 'makes_interval', 'interval_set', 'interval_of_ball', 'interval_cancel'):
         return f'{interval_state(fmt, outs[e["lower"]], outs[e["upper"]])} result'
     if e['kind'] in ('ball_of_interval', 'splits'):
         lo, hi = e['from']['lower'], e['from']['upper']
@@ -1265,7 +1406,8 @@ def situation(k, fmt, e, values, outs):
 
 def run_all(names, seed):
     ks = common.kernels()
-    jobs = [(n, f, seed) for n in names for f in FORMATS if not ks[n].min_precision or f[0] >= ks[n].min_precision]
+    jobs = [(n, f, seed) for n in names for f in formats(ks[n])
+            if not ks[n].min_precision or f[0] >= ks[n].min_precision]
     with ProcessPoolExecutor(max_workers=common.workers()) as ex:
         return list(ex.map(judge, jobs))
 
@@ -1301,8 +1443,10 @@ class NonFinite(unittest.TestCase):
         # mul_up_entry, mul_2_1_full_entry and ball_scale_2_full_entry (4); and the step of the
         # constructor of two limbs that guards each limb, bv_center_entry_2 (1); and the constructors of
         # a ball and of an interval of two limbs that guard each limb of the center or of the bounds,
-        # ball_make_2_entry and interval_make_2_entry (2).
-        self.assertEqual(len(self.names), 54 + 13 + 13 + 4 + 2 + 1 + 26 + 16 + 4 + 5 + 2 + 4 + 1 + 2)
+        # ball_make_2_entry and interval_make_2_entry (2). And the exact operations of one and two
+        # limbs: the roundings to an integer, the minimum and the maximum (14). And S1's square of two
+        # limbs, sqr_2_full (1). And the interval kernels of stage S1 (37).
+        self.assertEqual(len(self.names), 54 + 13 + 13 + 4 + 2 + 1 + 26 + 16 + 4 + 5 + 2 + 4 + 1 + 2 + 14 + 1 + 37)
 
     def test_every_situation_is_reached(self):
         """The cases reach what the statements are about: every full kernel overflows on finite
@@ -1325,8 +1469,9 @@ class NonFinite(unittest.TestCase):
             elif 'makes_ball' in kinds:
                 want = {'finite from finite operands', 'empty from finite operands',
                         'line from non-finite operands', 'empty from non-finite operands'}
-            elif kinds & {'encloses_interval', 'makes_interval', 'interval_set', 'interval_of_ball'}:
-                # The interval kernels and their constructor return each of the three states.
+            elif kinds & {'encloses_interval', 'makes_interval', 'interval_set', 'interval_of_ball', 'interval_cancel'}:
+                # The interval kernels and their constructor return each of the three states (and
+                # the cancellative subtraction of stage S1).
                 want = {'empty result', 'bounded result', 'unbounded result'}
             elif kinds & {'ball_of_interval', 'splits'}:
                 # They are given intervals in each of the three states.
@@ -1700,6 +1845,114 @@ class NonFinite(unittest.TestCase):
         self.assertEqual(fmt.ieee_round(F(-29, 2), 'down'), NINF)
         self.assertTrue(fmt.canonical([PINF, NZERO]) and fmt.canonical([NaN, NaN]))
         self.assertFalse(fmt.canonical([PINF, one]) or fmt.canonical([one, NaN]) or fmt.canonical([one, one]))
+
+
+class JudgeOfStageS1(unittest.TestCase):
+    """The judges of stage S1 on entries written here: a class of its own, which needs none of
+    NonFinite's runs."""
+
+    def test_the_judge_of_stage_s1(self):
+        """The judges of stage S1 (architecture.md, "Claims of the interval kernels of stage S1"), on
+        entries written here and chosen results that must pass and fail."""
+        fmt = Fmt(3, -4, 1)                     # largest number 14, 2^emax = 16
+        m = {F(v): make(F(v)) for v in (-14, -6, -4, -3, -2, -1, 0, 1, 2, 3, 4, 6, 10, 12, 14)}
+        m.update({F(-5, 2): make(F(-5, 2)), F(5, 2): make(F(5, 2)), F(1, 2): make(F(1, 2))})
+        X = {'x': {'lower': 'xl', 'upper': 'xu'}}
+        XY = dict(X, y={'lower': 'yl', 'upper': 'yu'})
+
+        def iv(lo, hi, names=('xl', 'xu')):
+            return {names[0]: [m.get(lo, lo)], names[1]: [m.get(hi, hi)]}
+        EMPTY = (PINF, NINF)
+        # A function of a set: floor of [-5/2, 5/2] is [-3, 2]; abs of [-3, 2] is [0, 3]; the square
+        # of [-2, 1] is [0, 4], not the [-2, 4] of the four products; min of [-1, 2] and [0, 1] is [-1, 1].
+        for text, ins, lo, hi, wrong in (('floor(x)', iv(F(-5, 2), F(5, 2)), -3, 2, (-2, 2)),
+                                         ('round_even(x)', iv(F(-5, 2), F(5, 2)), -2, 2, (-3, 3)),
+                                         ('round_away(x)', iv(F(-5, 2), F(5, 2)), -3, 3, (-2, 2)),
+                                         ('abs(x)', iv(F(-3), F(2)), 0, 3, (2, 3)),
+                                         ('x*x', iv(F(-2), F(1)), 0, 4, (-2, 4)),
+                                         ('min(x,y)', dict(iv(F(-1), F(2)), **iv(F(0), F(1), ('yl', 'yu'))), -1, 1,
+                                          (-1, 2))):
+            e = {'kind': 'encloses_interval', 'lower': 'zl', 'upper': 'zu', 'set': text,
+                 'intervals': XY if ',y' in text else X, 'tight': {'kind': 'exact'}, 'bounded_when': []}
+            self.assertEqual(judge_interval(None, None, fmt, e, ins, {'zl': [m[F(lo)]], 'zu': [m[F(hi)]]}, None), [],
+                             text)
+            bad = judge_interval(None, None, fmt, e, ins, {'zl': [m[F(wrong[0])]], 'zu': [m[F(wrong[1])]]}, None)
+            self.assertIn('I4 (exact)', bad, text)
+            self.assertEqual('I3' in bad, not (wrong[0] <= lo and hi <= wrong[1]), text)
+        # Unbounded: floor of [-inf, 5/2] is [-inf, 2]; abs of [-inf, -1] is [1, +inf].
+        e = {'kind': 'encloses_interval', 'lower': 'zl', 'upper': 'zu', 'set': 'abs(x)', 'intervals': X,
+             'tight': {'kind': 'exact'}, 'bounded_when': []}
+        self.assertEqual(judge_interval(None, None, fmt, e, iv(NINF, F(-1)), {'zl': [m[F(1)]], 'zu': [PINF]}, None), [])
+        # The square rounded under product_large, of the four products of the bounds of x: [-3, 2]
+        # gives [0, 9], rounded [0, 10] (three bits); 12 is a step away, allowed only where a
+        # product is small.
+        e = dict(e, set='x*x', tight={'kind': 'rounded', 'when': 'product_large', 'steps': 1})
+        self.assertEqual(judge_interval(None, None, fmt, e, iv(F(-3), F(2)), {'zl': [m[F(0)]], 'zu': [m[F(10)]]},
+                                        None), [])
+        self.assertEqual(judge_interval(None, None, fmt, e, iv(F(-3), F(2)), {'zl': [m[F(0)]], 'zu': [m[F(12)]]},
+                                        None), ['I4 (rounded)'])
+        # The relations of certain.
+        for rel, a, b, want in (('less', (-1, 2), (0, 3), True), ('less', (-1, 3), (0, 2), False),
+                                ('strict_less', (-1, 2), (0, 3), True), ('strict_less', (-1, 3), (-1, 4), False),
+                                ('strict_less', (NINF, 2), (NINF, 3), True), ('strict_less', (1, PINF), (2, PINF), True),
+                                ('precedes', (-1, 2), (2, 3), True), ('strict_precedes', (-1, 2), (2, 3), False),
+                                ('strict_precedes', (-1, 1), (2, 3), True), ('precedes', EMPTY, (2, 3), True),
+                                ('less', EMPTY, (2, 3), False), ('less', EMPTY, EMPTY, True),
+                                ('precedes', (1, PINF), (2, 3), False), ('singleton', (2, 2), None, True),
+                                ('singleton', (2, 3), None, False), ('singleton', EMPTY, None, False),
+                                ('common', (2, 3), None, True), ('common', (2, PINF), None, False),
+                                ('common', EMPTY, None, False)):
+            ins = iv(*(F(v) if type(v) is int else v for v in a))
+            e = {'kind': 'certain', 'of': 'c', 'rel': rel, 'args': ['x'], 'intervals': X, 'exact': True}
+            if b is not None:
+                ins.update(iv(*(F(v) if type(v) is int else v for v in b), names=('yl', 'yu')))
+                e.update(args=['x', 'y'], intervals=XY)
+            self.assertEqual(set_relation(fmt, e, ins), want, (rel, a, b))
+            self.assertEqual(judge_set_predicate(None, None, fmt, e, ins, {'c': [want]}, None), [], (rel, a, b))
+            self.assertTrue(judge_set_predicate(None, None, fmt, e, ins, {'c': [not want]}, None), (rel, a, b))
+        # interval_number: the width of [-1, 12] is 13, rounded up 14; the magnitude of [-3, 2] is 3,
+        # the mignitude 0; of [-inf, -2] +inf and 2; NaN for the empty set.
+        for function, a, tight, right, wrong in (('width', (-1, 12), 'rounded', F(14), F(12)),
+                                                 ('width', (-1, 12), 'exact', None, F(14)),
+                                                 ('magnitude', (-3, 2), 'exact', F(3), F(2)),
+                                                 ('mignitude', (-3, 2), 'exact', F(0), F(2)),
+                                                 ('mignitude', (NINF, -2), 'rounded', F(2), F(3)),
+                                                 ('magnitude', (NINF, -2), 'rounded', PINF, F(14)),
+                                                 ('width', EMPTY, 'exact', NaN, F(0))):
+            e = {'kind': 'interval_number', 'of': 'w', 'function': function, 'intervals': X,
+                 'tight': {'kind': tight}}
+            ins = iv(*(F(v) if type(v) is int else v for v in a))
+            show_ = (lambda v: v if v in (PINF, NINF) or v is NaN else m[v])
+            if right is not None:
+                self.assertEqual(judge_interval_number(None, None, fmt, e, ins, {'w': [show_(right)]}, None), [],
+                                 (function, a))
+            self.assertTrue(judge_interval_number(None, None, fmt, e, ins, {'w': [show_(wrong)]}, None), (function, a))
+        # Outward, finite=-1: the width of [-1, 6] is 7, claimed within rel u = 1/8 and abs 1 below
+        # 2^(4 - 1) = 8: at most RU(7 + 7/8 + 1) = 10 (three bits); beyond 8, any bound above.
+        e = {'kind': 'interval_number', 'of': 'w', 'function': 'width', 'intervals': X,
+             'tight': {'kind': 'outward', 'rel': 'u', 'abs': '1', 'finite': -1}}
+        for got, want in ((m[F(10)], []), (m[F(12)], ['interval_number (outward distance)']),
+                          (m[F(6)], ['interval_number (outward)']), (PINF, ['interval_number (outward distance)'])):
+            self.assertEqual(judge_interval_number(None, None, fmt, e, iv(F(-1), F(6)), {'w': [got]}, None), want)
+        self.assertEqual(judge_interval_number(None, None, fmt, e, iv(F(-1), F(12)), {'w': [PINF]}, None), [])
+        # interval_cancel: [-1, 6] - [0, 2] is [-1, 4]; with a wider subtrahend, the whole line;
+        # [-1, 14] - [-14, -2] is [13, 16], rounded [12, +inf] (16 overflows); an empty minuend and a
+        # bounded subtrahend, the empty set; an empty subtrahend or an unbounded operand, the whole line.
+        e = {'kind': 'interval_cancel', 'lower': 'zl', 'upper': 'zu', 'intervals': XY, 'tight': {'kind': 'rounded'}}
+        for a, b, right, wrong in (((-1, 6), (0, 2), (F(-1), F(4)), (F(-1), F(6))),
+                                   ((-1, 2), (0, 6), (NINF, PINF), (F(-1), F(-4))),
+                                   ((-1, 14), (-14, -2), (F(12), PINF), (F(14), PINF)),
+                                   (EMPTY, (0, 2), EMPTY, (NINF, PINF)),
+                                   ((-1, 2), EMPTY, (NINF, PINF), EMPTY),
+                                   (EMPTY, (0, PINF), (NINF, PINF), EMPTY),
+                                   ((-1, PINF), (0, 2), (NINF, PINF), (F(-1), PINF))):
+            ins = iv(*(F(v) if type(v) is int else v for v in a))
+            ins.update(iv(*(F(v) if type(v) is int else v for v in b), names=('yl', 'yu')))
+
+            def z(pair):
+                return {'zl': [m.get(pair[0], pair[0])], 'zu': [m.get(pair[1], pair[1])]}
+            self.assertEqual(judge_interval_cancel(None, None, fmt, e, ins, z(right), None), [], (a, b))
+            self.assertTrue(judge_interval_cancel(None, None, fmt, e, ins, z(wrong), None), (a, b))
 
 
 if __name__ == '__main__':

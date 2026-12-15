@@ -15,6 +15,7 @@ $$m \implies X = \emptyset.$$
 | Form | Operands | Result | Note |
 |---|---|---|---|
 | `X.is_empty()` | `Interval<T, 1>` | `bool` | `constexpr`; does not round |
+| `ieee1788::isEmpty(X)` | `Interval<T, 1>` | `bool` | the standard's name of `X.is_empty()`; `constexpr`; does not round |
 
 `T` is `float` or `double`; the operations are in namespace `kairn`, header `kairn/kairn.hpp`. The operators and functions also accept the marker `kairn::unverified` on an operand, which they need while the kernel is UNVERIFIED.
 

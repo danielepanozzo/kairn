@@ -14,7 +14,7 @@ A number of several limbs stands for their exact sum: $x = x_0 + x_1$, $y = y_0 
 
 ## C++
 
-No public operation computes this kernel on its own. It is part of [`interval_sub_2`](interval_sub_2.md).
+No public operation computes this kernel on its own. It is part of [`interval_sub_2`](interval_sub_2.md), [`interval_width_2`](interval_width_2.md).
 
 ## Requires
 
@@ -29,7 +29,7 @@ When the requirements hold and no operation of the kernel overflows:
 - $h$ is normalized: $h_0 = \mathrm{RN}(h_0 + h_1)$.
 - $h \ge x - y$, and $\lvert h - (x - y)\rvert \le A\,\lvert x - y\rvert + B$: a upper bound, moved outward from the result rounded to nearest by a bound of its error, with the constants $A$ and $B$ below; and $h = x - y$ exactly when $x - y = 0$.
 
-The constants of the bound, from `gen/claims.json`: $A$ is `(2*(1+u)^3*up((1+u)^3)*up(unit(add_2_2)/(1-unit(add_2_2))*(1+u))+2*u^2)*(1+unit(add_2_2))/(1-u)` and $B$ is `2*(1+u)^2*(1/2*up((1+u)^3)*eta+up((1+u)*((1+u)^2*eta+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^3)*up(unit(add_2_2)/(1-unit(add_2_2))*(1+u))+2*u^2)/(1-u)*tiny(add_2_2)`, where `up( )` is a constant as `T` rounds it up (the $E$, $G$, $H$ of a radius) and `unit( )`, `tiny( )` are the constants of the center's kernel; $N$ is the smallest normal number of `T`:
+The constants of the bound, from `gen/claims.json`: $A$ is `(2*(1+u)^3*up((1+u)^3)*up(unit(add_2_2)/(1-unit(add_2_2))*(1+u))+2*u^2)*(1+unit(add_2_2))/(1-u)` and $B$ is `2*(1+u)^2*(1/2*up((1+u)^3)*eta+up((1+u)*((1+u)^2*eta+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^3)*up(unit(add_2_2)/(1-unit(add_2_2))*(1+u))+2*u^2)/(1-u)*tiny(add_2_2)`, where `up( )` is a constant as `T` rounds it up and `unit( )`, `tiny( )` are the constants of the bound of the kernel they name (its relative and absolute terms); $N$ is the smallest normal number of `T`:
 
 | | `double` | `float` |
 |---|---|---|
@@ -102,6 +102,6 @@ The stored brute-force runs of this kernel's code: the oracle judged, in exact a
 
 ## Not claimed
 
-- Anything when an operand is infinite or NaN, or when an operation of the kernel overflows: [`interval_sub_2`](interval_sub_2.md) states that ([What holds today](../getting-started/guarantees.md#overflow-and-non-finite-values) says what the library does now).
+- Anything when an operand is infinite or NaN, or when an operation of the kernel overflows: [`interval_sub_2`](interval_sub_2.md) and [`interval_width_2`](interval_width_2.md) states that ([What holds today](../getting-started/guarantees.md#overflow-and-non-finite-values) says what the library does now).
 - Anything about an operand that is not normalized, which only limbs given by the program can make: `from_limbs` in a build without checks, `from_limbs_unchecked`, or `limb[]` written directly.
 

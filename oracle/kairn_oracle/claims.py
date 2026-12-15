@@ -32,7 +32,7 @@ _BALL_RE = re.compile(r"\s*ball\(\s*(%s)\s*,\s*(%s)\s*\)\s*\Z" % (_NAME, _NAME))
 # count(NAME), a one-limb input that is 0 or at least 1, and format(half), which names no input.
 _COUNT_RE = re.compile(r"\s*count\(\s*(%s)\s*\)\s*\Z" % _NAME)
 _FORMAT_RE = re.compile(r"\s*format\(\s*(%s)\s*\)\s*\Z" % _NAME)
-FORMAT_PROPERTIES = ("half",)
+FORMAT_PROPERTIES = ("half", "wide")
 DOMAINS = ("finite", "extended")
 IEEE_STATUSES = ("proved", "unverified")
 # The operation of T that `extends` applies to the leading limbs, and the operator the kernel's
@@ -768,16 +768,23 @@ class Entry:
         self.finite_when = self._read_finite_when(kernel, raw, where)
         # lead is applied to the leading limbs of the inputs, in order; F4 takes the sign of
         # value.  Both describe one operation, so the value must be that operation of the two
-        # operands, in input order for a sum or a difference.
+        # operands, in input order for a sum or a difference.  A square (sqr_2_full) has one
+        # operand, x, and the value x*x: lead mul takes its leading limb twice.
         ops = [n for n in kernel.input_names if n not in kernel.masks]
         t = kernel.value_tree
+        n_ops = len(ops)
+        if n_ops == 1 and self.lead == "mul":
+            ops = ops * 2
         if len(ops) != 2:
-            raise ClaimsError("%s: lead applies to two operands; the kernel has %d" % (where, len(ops)))
+            raise ClaimsError("%s: lead applies to two operands, or to one twice (a square, lead "
+                              "mul); the kernel has %d" % (where, n_ops))
         if (t[0] != LEADS[self.lead] or t[1][0] != "name" or t[2][0] != "name"
                 or ([t[1][1], t[2][1]] != ops if t[0] != "*" else
                     sorted([t[1][1], t[2][1]]) != sorted(ops))):
             raise ClaimsError("%s: value %r is not %s of the operands %s" % (
                 where, kernel.value_text, self.lead, ", ".join(ops)))
+        # The operands of lead, in order (the one operand of a square twice).
+        self.lead_ops = ops
         self.core = None
 
     def _read_makes_ball(self, kernel, raw, where):
@@ -942,7 +949,7 @@ class Kernel:
             if m:
                 if m.group(1) not in FORMAT_PROPERTIES:
                     raise ClaimsError("%s: requirement %r: the format property %r is not in the "
-                                      "vocabulary (half)" % (self.name, r, m.group(1)))
+                                      "vocabulary (half, wide)" % (self.name, r, m.group(1)))
                 if m.group(1) in self.format_requires:
                     raise ClaimsError("%s: requirement %r is listed twice" % (self.name, r))
                 self.format_requires.append(m.group(1))

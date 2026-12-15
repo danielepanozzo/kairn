@@ -1,8 +1,8 @@
 """The two-limb round-up interval in the generator (docs/developer/design/upward-multi.md, step M4 of
-"Work breakdown"): its 21 kernel descriptions, the rules U1' to U8, the interpreter's new operations
-(sub_ru, fma_ru and fms_ru rounded upward with one rounding; the minimum and the tests of bits in each
-of their machine forms; the constant Omega), the claims, the Rocq printer, and every kernel judged by
-the oracle in exact arithmetic. The kernels it tests require the rounding mode upward set by
+"Work breakdown"): its 27 kernel descriptions (21, and the six exact operations of stage S1), the
+rules U1' to U8, the interpreter's new operations (sub_ru, fma_ru and fms_ru rounded upward with one
+rounding; the minimum and the tests of bits in each of their machine forms; the constant Omega), the
+claims, the Rocq printer, and every kernel judged by the oracle in exact arithmetic. The kernels it tests require the rounding mode upward set by
 kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC
 /fp:strict); this file runs the generator and its interpreter, which need neither.
 
@@ -44,12 +44,15 @@ from fractions import Fraction
 
 import common
 import test_upward as U1
-from kairn_gen import build, claims, interp, ir, rules, upward2, upward_k
+from kairn_gen import build, claims, interp, ir, rules, upward, upward2, upward_k
 
 NAMES = sorted(f'upward_{n}_2' for n in (
     'add', 'sub', 'neg', 'mul', 'mul_special', 'mul_sel2', 'add_num', 'mul_num', 'sqr', 'make', 'from_interval',
     'to_interval', 'from_upward1', 'to_upward1', 'width', 'radius', 'bounds', 'empty', 'positive', 'negative',
-    'zero'))
+    'zero',
+    # Stage S1: the exact operations of stage S1 on two limbs (upward-multi.md, "The exact
+    # operations of stage S1"), selections and lexicographic comparisons of the bounds.
+    'abs', 'min', 'max', 'rel_less', 'rel_strict_less', 'common'))
 PAGE = os.path.join(common.ROOT, 'docs', 'developer', 'design', 'upward-multi.md')
 CLAIMS = os.path.join(common.GEN, 'claims_upward2.json')
 INF, NUM, NAN = interp.INF, interp.NUM, interp.NAN
@@ -529,10 +532,21 @@ class ClaimsAndRocq(unittest.TestCase):
             lib = f.read()
         for p, op in ir.UPWARD2_ASSUMES.items():
             self.assertRegex(lib, rf'Definition {p} \(\w+ : float -> float -> \w+\) : Prop :=', p)
-        # the line is refused outside the family, with a property it does not know, and with a
-        # property of an operation the kernel does not use
+        # of one limb (stage S1), the magnitude's statement only, max_nl_nan_ok: the maximum of the
+        # empty set's two NaN lanes is a NaN, which max_nl_ok leaves free (upward.md, "The exact
+        # operations of stage S1")
+        for name, k in ks.upward.items():
+            self.assertEqual(k.assumes, ('max_nl_nan_ok',) if name == 'upward_magnitude_1' else (), name)
+            self.assertEqual(binder['max_nl_nan_ok'] in '\n'.join(upward.kernel_statement(k, ks)),
+                             bool(k.assumes), name)
+        # the line is refused outside the family, with a property it does not know, of one limb with a
+        # property other than max_nl_nan_ok, and with a property of an operation the kernel does not
+        # use (of one limb, when its statement is printed)
         with self.assertRaises(ir.DescriptionError):
-            ir.parse_kernel(ONE + 'assumes:       max_nl_nan_ok\n', 'toy.kernel')
+            ir.parse_kernel(ONE + 'assumes:       same_refl_ok\n', 'toy.kernel')
+        one = ir.parse_kernel(ONE + 'assumes:       max_nl_nan_ok\n', 'toy.kernel')
+        with self.assertRaisesRegex(upward.PrintError, 'does not use'):
+            upward.kernel_statement(one, ks)
         with self.assertRaises(ir.DescriptionError):
             ir.parse_kernel(HEAD + 'assumes:       min_nl_nan_ok\n' + SWAP, 'toy.kernel')
         with self.assertRaises(ir.DescriptionError):
@@ -956,7 +970,9 @@ def sample_jobs(names, fmts, count, piece_lines=100_000):
 # the constructors to precision 8. The quick suite runs the first format.
 ONE_STATE = ('upward_neg_2', 'upward_sqr_2', 'upward_width_2', 'upward_radius_2', 'upward_bounds_2',
              'upward_empty_2', 'upward_positive_2', 'upward_negative_2', 'upward_zero_2', 'upward_to_interval_2',
-             'upward_to_upward1_2')
+             'upward_to_upward1_2',
+             # Stage S1: the exact operations of one state.
+             'upward_abs_2', 'upward_common_2')
 NUMBER = ('upward_add_num_2', 'upward_mul_num_2', 'upward_from_interval_2')
 MAKERS = ('upward_make_2', 'upward_from_upward1_2')
 EVERY = ([(n, f) for f in U1.formats((1, 1), (1, 2), (2, 1)) for n in NAMES] +

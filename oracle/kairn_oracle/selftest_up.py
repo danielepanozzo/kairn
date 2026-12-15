@@ -1328,6 +1328,107 @@ def up_judge(ctx):
 
 
 # ---------------------------------------------------------------------------
+# Stage S1: the exact operations of one limb (the design page, "The exact operations of stage S1")
+
+# Their 18 entries as the generator wrote them when they were added (abs, min, max, the integer
+# roundings, sqr, width, the magnitude, the mignitude, the tests and the order relations): the set
+# functions and the relations of stage S1 on stored pairs, and the kind interval_number.
+FIXTURE_S1 = os.path.join(ORACLE_DIR, "selftest", "claims-upward-s1.json")
+# Each line worked out by hand from the definitions of IEEE 1788: [a, b] stored (b, -a).
+JUDGE_S1 = [
+    # |[-3/2, 2]| = [0, 2]; |[-3, -1]| = [1, 3]; |[-inf, -1]| = [1, +inf]
+    ("upward_abs_1 binary64 0x1p+1 0x1.8p+0 -> 0x1p+1 -0x0p+0", "pass"),
+    ("upward_abs_1 binary64 0x1p+1 0x1.8p+0 -> 0x1p+1 0x0p+0", "pass"),
+    ("upward_abs_1 binary64 0x1p+1 0x1.8p+0 -> 0x1p+1 -0x1p+0", "fail"),
+    ("upward_abs_1 binary64 -0x1p+0 0x1.8p+1 -> 0x1.8p+1 -0x1p+0", "pass"),
+    ("upward_abs_1 binary64 -0x1p+0 inf -> inf -0x1p+0", "pass"),
+    ("upward_abs_1 binary64 nan nan -> nan nan", "pass"),
+    # min and max of [1, 2] and [-1, 3]: [-1, 2] and [1, 3]; with the empty set, empty
+    ("upward_min_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 0x1p+0 -> 0x1p+1 0x1p+0", "pass"),
+    ("upward_min_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 0x1p+0 -> 0x1p+1 -0x1p+0", "fail"),
+    ("upward_min_1 binary64 0x1p+1 -0x1p+0 nan nan -> nan nan", "pass"),
+    ("upward_min_1 binary64 0x0p+0 inf 0x1p+1 -0x1p+0 -> 0x0p+0 inf", "pass"),
+    ("upward_max_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 0x1p+0 -> 0x1.8p+1 -0x1p+0", "pass"),
+    ("upward_max_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 0x1p+0 -> 0x1.8p+1 0x1p+0", "fail"),
+    # [-3/2, 5/2]: floor [-2, 2], ceil [-1, 3], trunc [-1, 2]
+    ("upward_floor_1 binary64 0x1.4p+1 0x1.8p+0 -> 0x1p+1 0x1p+1", "pass"),
+    ("upward_floor_1 binary64 0x1.4p+1 0x1.8p+0 -> 0x1.8p+1 0x1p+1", "fail"),
+    ("upward_ceil_1 binary64 0x1.4p+1 0x1.8p+0 -> 0x1.8p+1 0x1p+0", "pass"),
+    ("upward_ceil_1 binary64 0x1.4p+1 0x1.8p+0 -> 0x1p+1 0x1p+0", "fail"),
+    ("upward_trunc_1 binary64 0x1.4p+1 0x1.8p+0 -> 0x1p+1 0x1p+0", "pass"),
+    ("upward_trunc_1 binary64 0x1.4p+1 0x1.8p+0 -> 0x1p+1 0x1p+1", "fail"),
+    ("upward_floor_1 binary64 inf inf -> inf inf", "pass"),
+    # [-5/2, 5/2]: ties away [-3, 3], ties to even [-2, 2]; [1/2, 3/2] to even [0, 2]
+    ("upward_round_away_1 binary64 0x1.4p+1 0x1.4p+1 -> 0x1.8p+1 0x1.8p+1", "pass"),
+    ("upward_round_away_1 binary64 0x1.4p+1 0x1.4p+1 -> 0x1p+1 0x1p+1", "fail"),
+    ("upward_round_even_1 binary64 0x1.4p+1 0x1.4p+1 -> 0x1p+1 0x1p+1", "pass"),
+    ("upward_round_even_1 binary64 0x1.4p+1 0x1.4p+1 -> 0x1.8p+1 0x1.8p+1", "fail"),
+    ("upward_round_even_1 binary64 0x1.8p+0 -0x1p-1 -> 0x1p+1 -0x0p+0", "pass"),
+    # [-3/2, 1]^2 = [0, 9/4], not X X = [-3/2, 9/4]; [1, 3]^2 = [1, 9]
+    ("upward_sqr_1 binary64 0x1p+0 0x1.8p+0 -> 0x1.2p+1 -0x0p+0", "pass"),
+    ("upward_sqr_1 binary64 0x1p+0 0x1.8p+0 -> 0x1.2p+1 0x1.8p+0", "fail"),
+    ("upward_sqr_1 binary64 0x1.8p+1 -0x1p+0 -> 0x1.2p+3 -0x1p+0", "pass"),
+    # the width of [-1/2, 5/2] is 3; of [-2^-53, 1], 1 + 2^-53 rounded up; NaN for the empty set
+    ("upward_width_1 binary64 0x1.4p+1 0x1p-1 -> 0x1.8p+1", "pass"),
+    ("upward_width_1 binary64 0x1.4p+1 0x1p-1 -> 0x1p+1", "fail"),
+    ("upward_width_1 binary64 0x1p+0 0x1p-53 -> 0x1.0000000000001p+0", "pass"),
+    ("upward_width_1 binary64 0x1p+0 0x1p-53 -> 0x1p+0", "fail"),
+    ("upward_width_1 binary64 inf -0x1p+0 -> inf", "pass"),
+    ("upward_width_1 binary64 nan nan -> nan", "pass"),
+    ("upward_width_1 binary64 nan nan -> 0x0p+0", "fail"),
+    # [-3, 1]: magnitude 3; [1, 3] and [-1, 2]: mignitude 1 and 0; [-inf, -2]: mignitude 2
+    ("upward_magnitude_1 binary64 0x1p+0 0x1.8p+1 -> 0x1.8p+1", "pass"),
+    ("upward_magnitude_1 binary64 0x1p+0 0x1.8p+1 -> 0x1p+0", "fail"),
+    ("upward_magnitude_1 binary64 nan nan -> nan", "pass"),
+    ("upward_mignitude_1 binary64 0x1.8p+1 -0x1p+0 -> 0x1p+0", "pass"),
+    ("upward_mignitude_1 binary64 0x1p+1 0x1p+0 -> 0x0p+0", "pass"),
+    ("upward_mignitude_1 binary64 0x1p+1 0x1p+0 -> 0x1p+0", "fail"),
+    ("upward_mignitude_1 binary64 -0x1p+1 inf -> 0x1p+1", "pass"),
+    # the tests: [2, 2] a singleton, the whole line not; [1, 2] common, [1, +inf] and the empty set not
+    ("upward_singleton_1 binary64 0x1p+1 -0x1p+1 -> 1", "pass"),
+    ("upward_singleton_1 binary64 0x1p+1 -0x1p+1 -> 0", "fail"),
+    ("upward_singleton_1 binary64 inf inf -> 0", "pass"),
+    ("upward_common_1 binary64 0x1p+1 -0x1p+0 -> 1", "pass"),
+    ("upward_common_1 binary64 inf -0x1p+0 -> 0", "pass"),
+    ("upward_common_1 binary64 inf -0x1p+0 -> 1", "fail"),
+    ("upward_common_1 binary64 nan nan -> 0", "pass"),
+    # less and strictLess: [1, 2] and [1, 3]; [-inf, 2] and [-inf, 3]; the empty set
+    ("upward_rel_less_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x1p+0 -> 1", "pass"),
+    ("upward_rel_less_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x1p+0 -> 0", "fail"),
+    ("upward_rel_less_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x0p+0 -> 0", "pass"),
+    ("upward_rel_less_1 binary64 nan nan nan nan -> 1", "pass"),
+    ("upward_rel_less_1 binary64 nan nan 0x1p+0 -0x1p+0 -> 1", "fail"),
+    ("upward_rel_strict_less_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x1p+0 -> 0", "pass"),
+    ("upward_rel_strict_less_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x1p+0 -> 1", "fail"),
+    ("upward_rel_strict_less_1 binary64 0x1p+1 inf 0x1.8p+1 inf -> 1", "pass"),
+    # precedes and strictPrecedes: [1, 2] and [2, 3]; [1, 2] and [5/2, 3]; an empty operand
+    ("upward_rel_precedes_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x1p+1 -> 1", "pass"),
+    ("upward_rel_precedes_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x1p+1 -> 0", "fail"),
+    ("upward_rel_precedes_1 binary64 nan nan 0x1p+0 -0x1p+0 -> 1", "pass"),
+    ("upward_rel_strict_precedes_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x1p+1 -> 0", "pass"),
+    ("upward_rel_strict_precedes_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x1.4p+1 -> 1", "pass"),
+    ("upward_rel_strict_precedes_1 binary64 0x1p+1 -0x1p+0 0x1.8p+1 -0x1.4p+1 -> 0", "fail"),
+    # outside the requirements: a lane -inf
+    ("upward_floor_1 binary64 -inf 0x1p+0 -> -inf 0x1p+0", "invalid"),
+]
+
+
+@test
+def up_judge_s1(ctx):
+    """Stage S1: each hand-written line of the 18 exact operations of one limb judged as worked out
+    by hand from IEEE 1788's definitions, from the entries of claims-upward-s1.json: right answers
+    pass (a zero of either sign), each wrong one fails, a line outside the requirements is invalid."""
+    lj = LineJudge(load_claims(FIXTURE_S1))
+    bad = []
+    for line, status in JUDGE_S1:
+        got, fs, why = lj(line)
+        if got != status:
+            bad.append("%s: %s %s (%s), not %s" % (line, got, sorted(fs), "; ".join(why), status))
+    expect(not bad, "%d of %d lines:\n  %s" % (len(bad), len(JUDGE_S1), "\n  ".join(bad)))
+    return "%d lines" % len(JUDGE_S1)
+
+
+# ---------------------------------------------------------------------------
 # The generator
 
 def _parse(fmtname, line):

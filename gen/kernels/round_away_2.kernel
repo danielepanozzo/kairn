@@ -1,0 +1,55 @@
+# The integer nearest a canonical 2-limb x, ties away from zero (IEEE 754's roundToIntegralTiesToAway,
+# C's round), exact. d0 = x0 - round_away(x0) is exact (as in round_away_1). Where x0 is an integer
+# (d0 = 0), x has the sign of x0 and round_away(x) = x0 + r1, made exactly by Fast2Sum as in floor_2,
+# with r1 the integer nearest x1, a tie going toward the sign of x0: round_away(x1) where x1 is not
+# halfway, otherwise the larger of its two neighbours a1 = round_away(x1) and b1 = x1 + (x1 - a1) for
+# x0 > 0, the smaller for x0 < 0. Where x0 is halfway between two integers, |x1| is at most 1/4 and its
+# sign decides: x0 + 1/2, x0 - 1/2, or round_away(x0) for x1 = 0. Otherwise the result is
+# round_away(x0). requires format wide, as floor_2. An infinity and a NaN come out canonical.
+kernel:        round_away_2
+input:         x = x0 x1
+output:        z = z0 z1
+value:         round_away(x)
+requires:      canonical x
+requires:      format wide
+ensures:       represents z
+min_precision: 2
+source:        round_away_1 on each limb, the halfway cases by the signs of the limbs, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeExactTwo.v round_away_2_correct
+entry:         yes
+cone_exempt:   the output is selected: an infinity or a NaN x comes out as it is, after an explicit test that x0 is finite (f); the selection is the scalar printer's branch (cpp.branch), the finite case first; represents states what comes out for every operand
+
+q0     = round_away_1(x0)
+d0     = sub(x0, q0)
+i      = eq(d0, 0)
+a0     = abs(d0)
+h      = eq(a0, const up(1/2))
+a1     = round_away_1(x1)
+d1     = sub(x1, a1)
+b1     = add(x1, d1)
+ad     = abs(d1)
+t      = eq(ad, const up(1/2))
+l      = lt(a1, b1)
+mx     = select(l, b1, a1)
+mn     = select(l, a1, b1)
+p0     = lt(0, x0)
+y1     = select(p0, mx, mn)
+r1     = select(t, y1, a1)
+hu     = add(x0, const up(1/2))
+hd     = sub(x0, const up(1/2))
+p1     = lt(0, x1)
+n1     = lt(x1, 0)
+hn     = select(n1, hd, q0)
+hz     = select(p1, hu, hn)
+y0     = select(h, hz, q0)
+a      = select(i, x0, y0)
+b      = select(i, r1, 0)
+(s, e) = fast_two_sum(a, b)
+f      = eq(d0, d0)
+z0     = select(f, s, x0)
+z1     = select(f, e, x1)

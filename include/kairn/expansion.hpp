@@ -23,6 +23,7 @@
 #include "gen/scalar.hpp"
 
 #include <bit>
+#include <compare>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
@@ -381,6 +382,18 @@ KAIRN_FORCEINLINE Expansion<T, 2> mul(Expansion<T, 2> x, Expansion<T, 2> y) noex
     gen::mul_2_2_full(x.limb[0], x.limb[1], y.limb[0], y.limb[1], w.limb[0], w.limb[1]);
     return w;
 }
+// The square: of one limb the product x * x (mul_1_1), of two the kernel sqr_2_full.
+template <class T>
+KAIRN_FORCEINLINE constexpr Expansion<T, 1> square(Expansion<T, 1> x) noexcept {
+    return mul(x, x);
+}
+template <class T>
+KAIRN_FORCEINLINE Expansion<T, 2> square(Expansion<T, 2> x) noexcept {
+    check(x);
+    Expansion<T, 2> w;
+    gen::sqr_2_full(x.limb[0], x.limb[1], w.limb[0], w.limb[1]);
+    return w;
+}
 template <class T>
 KAIRN_FORCEINLINE Expansion<T, 2> mul(Expansion<T, 2> x, std::type_identity_t<T> a) noexcept {
     check(x);
@@ -557,6 +570,77 @@ KAIRN_FORCEINLINE constexpr T abs_upper(Expansion<T, 2> x) noexcept {
     T t = T(0);
     gen::abs_upper_2(x.limb[0], x.limb[1], t);
     return t;
+}
+
+// The exact operations (kernels floor_1 ... max_2_2): the roundings to an integer, which round
+// inside (a sum with 2^(p-1) rounded to nearest, so the debug build checks the rounding mode
+// first), and IEEE 754's minimum and maximum, which only compare and select.
+#define KAIRN_DETAIL_INTEGER_ROUNDING(NAME)                                                              \
+    template <class T>                                                                                   \
+    KAIRN_FORCEINLINE constexpr Expansion<T, 1> NAME(Expansion<T, 1> x) noexcept {                       \
+        check(x);                                                                                        \
+        T t = T(0);                                                                                      \
+        gen::NAME##_1(x.limb[0], t);                                                                     \
+        return Expansion<T, 1>(t);                                                                       \
+    }                                                                                                    \
+    template <class T>                                                                                   \
+    KAIRN_FORCEINLINE constexpr Expansion<T, 2> NAME(Expansion<T, 2> x) noexcept {                       \
+        check(x);                                                                                        \
+        Expansion<T, 2> z;                                                                               \
+        gen::NAME##_2(x.limb[0], x.limb[1], z.limb[0], z.limb[1]);                                       \
+        return z;                                                                                        \
+    }
+KAIRN_DETAIL_INTEGER_ROUNDING(floor)
+KAIRN_DETAIL_INTEGER_ROUNDING(ceil)
+KAIRN_DETAIL_INTEGER_ROUNDING(trunc)
+KAIRN_DETAIL_INTEGER_ROUNDING(round_even)
+KAIRN_DETAIL_INTEGER_ROUNDING(round_away)
+#undef KAIRN_DETAIL_INTEGER_ROUNDING
+#define KAIRN_DETAIL_EXTREME(NAME)                                                                       \
+    template <class T>                                                                                   \
+    KAIRN_FORCEINLINE constexpr Expansion<T, 1>(NAME)(Expansion<T, 1> x, Expansion<T, 1> y) noexcept {  \
+        check_exact(x, y);                                                                               \
+        T t = T(0);                                                                                      \
+        gen::NAME##_1_1(x.limb[0], y.limb[0], t);                                                        \
+        return Expansion<T, 1>(t);                                                                       \
+    }                                                                                                    \
+    template <class T>                                                                                   \
+    KAIRN_FORCEINLINE constexpr Expansion<T, 2>(NAME)(Expansion<T, 2> x, Expansion<T, 2> y) noexcept {  \
+        check_exact(x, y);                                                                               \
+        Expansion<T, 2> z;                                                                               \
+        gen::NAME##_2_2(x.limb[0], x.limb[1], y.limb[0], y.limb[1], z.limb[0], z.limb[1]);               \
+        return z;                                                                                        \
+    }
+KAIRN_DETAIL_EXTREME(min)
+KAIRN_DETAIL_EXTREME(max)
+#undef KAIRN_DETAIL_EXTREME
+// The sign of the value from two proved comparisons with zero (kernels lt_1_2 and lt_2_1): +1, -1,
+// or 0 for a zero and for a NaN, which compares false. One limb: the comparisons of T.
+template <class T>
+KAIRN_FORCEINLINE constexpr int sign(Expansion<T, 1> x) noexcept {
+    return int(lt(Expansion<T, 1>(T(0)), x)) - int(lt(x, Expansion<T, 1>(T(0))));
+}
+template <class T>
+KAIRN_FORCEINLINE constexpr int sign(Expansion<T, 2> x) noexcept {
+    return int(lt(T(0), x)) - int(lt(x, T(0)));
+}
+// The order of two values as std::partial_ordering, from the proved comparisons: unordered when
+// either is a NaN.
+template <class X>
+KAIRN_FORCEINLINE constexpr std::partial_ordering order(const X& x, const X& y) noexcept {
+    if (lt(x, y)) return std::partial_ordering::less;
+    if (lt(y, x)) return std::partial_ordering::greater;
+    if (eq(x, y)) return std::partial_ordering::equivalent;
+    return std::partial_ordering::unordered;
+}
+// The sign bit of a limb, from its bit pattern (std::signbit is not constexpr in C++20).
+template <limb T>
+KAIRN_FORCEINLINE constexpr bool sign_bit(T x) noexcept {
+    if constexpr (sizeof(T) == 8) {
+        return (std::bit_cast<std::uint64_t>(x) >> 63) != 0;
+    } else {
+        return (std::bit_cast<std::uint32_t>(x) >> 31) != 0;
+    }
 }
 
 // k = 2, the finite cores (kairn::finite::), without the fix-up.
@@ -818,6 +902,11 @@ struct Expansion<T, 1> {
     /// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
     friend KAIRN_FORCEINLINE constexpr bool operator!=(const Expansion& x, const Expansion& y) noexcept {
         return !detail::eq(x, y);
+    }
+    /// The order of x and y, exactly: that of T, unordered if either is NaN.
+    /// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+    friend KAIRN_FORCEINLINE constexpr std::partial_ordering operator<=>(const Expansion& x, const Expansion& y) noexcept {
+        return detail::order(x, y);
     }
 };
 
@@ -1399,6 +1488,14 @@ KAIRN_FORCEINLINE constexpr auto operator<(const X& x, const Y& y) noexcept
     -> decltype(detail::lt(detail::unmark(x), detail::unmark(y))) {
     return detail::lt(detail::unmark(x), detail::unmark(y));
 }
+/// The order of x and y, with a marked operand; both operands have the same number of limbs.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class X, class Y>
+    requires detail::marked_expansion_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto operator<=>(const X& x, const Y& y) noexcept
+    -> decltype(detail::order(detail::unmark(x), detail::unmark(y))) {
+    return detail::order(detail::unmark(x), detail::unmark(y));
+}
 /// Whether x > y, with a marked operand.
 /// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
 template <class X, class Y>
@@ -1637,21 +1734,61 @@ KAIRN_FORCEINLINE constexpr auto abs_upper(const X& x) noexcept -> decltype(deta
     return detail::abs_upper(detail::unmark(x));
 }
 
-/// -1, 0 or +1: the sign of the value, read from the leading limb, which for a canonical number
-/// has the sign of the value and is zero exactly when the value is (a consequence of the
-/// invariant, docs/developer/design/phase0/numbers.md; no kernel). 0 for NaN. The sign of a zero
-/// is not reported.
+/// -1, 0 or +1: the sign of the value, 0 for a zero and for a NaN. One limb: the comparisons of T
+/// with zero, exact IEEE 754 operations.
 /// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
-template <class T, int K>
-KAIRN_FORCEINLINE constexpr int sign(const Expansion<T, K>& x) noexcept {
-    return (x.limb[0] > 0) - (0 > x.limb[0]);
+template <class T>
+KAIRN_FORCEINLINE constexpr int sign(const Expansion<T, 1>& x) noexcept {
+    return detail::sign(x);
+}
+/// -1, 0 or +1: the sign of the value, 0 for a zero and for a NaN (kernels lt_1_2 and lt_2_1: 0 < x
+/// and x < 0, each proved exact for a canonical x, in the IEEE model; a NaN compares false). The
+/// sign of a zero is not reported.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class T>
+    requires detail::proof_checked<gen::bounds::lt_1_2<T>> && detail::proof_checked<gen::bounds::lt_2_1<T>>
+KAIRN_FORCEINLINE constexpr int sign(const Expansion<T, 2>& x) noexcept {
+    return detail::sign(x);
+}
+/// sign(x) with a marked operand.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class X>
+    requires detail::marked<X> && (!detail::enclosure<X>)
+KAIRN_FORCEINLINE constexpr auto sign(const X& x) noexcept -> decltype(detail::sign(detail::unmark(x))) {
+    return detail::sign(detail::unmark(x));
 }
 /// Whether x is finite, from its leading limb alone: a canonical number is finite exactly when its
-/// leading limb is.
+/// leading limb is (the definition of canonical: a finite pair, an infinity and a zero, or two NaN;
+/// the value the IEEE-model statements give a pair, xval_2 of proofs/theories/IeeeVocabulary.v, is
+/// finite exactly when its leading limb is). The test is of the bit pattern of the leading limb, the
+/// definition of a finite number in IEEE 754: no arithmetic, so no kernel.
 /// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
 template <class T, int K>
 KAIRN_FORCEINLINE constexpr bool isfinite(const Expansion<T, K>& x) noexcept {
     return detail::finite(x.limb[0]);
+}
+/// Whether x is a NaN: its leading limb is one, which for a canonical number is (NaN, NaN). A
+/// comparison of the leading limb with itself, as isfinite tests its bit pattern: no kernel.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr bool isnan(const Expansion<T, K>& x) noexcept {
+    return x.limb[0] != x.limb[0];
+}
+/// Whether x is an infinity: its leading limb is one, which for a canonical number is (+-inf, 0).
+/// No kernel, as isfinite.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr bool isinf(const Expansion<T, K>& x) noexcept {
+    return !detail::finite(x.limb[0]) && x.limb[0] == x.limb[0];
+}
+/// The sign bit of the leading limb: for a canonical number that is not a zero or a NaN, whether
+/// the value is negative. The sign of a zero, and of a NaN, is not specified by Kairn (an operation
+/// may return either), so signbit of a zero or a NaN says nothing about the value. A test of the
+/// bit pattern, as std::signbit: no kernel.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class T, int K>
+KAIRN_FORCEINLINE constexpr bool signbit(const Expansion<T, K>& x) noexcept {
+    return detail::sign_bit(x.limb[0]);
 }
 /// Whether x is normalized: every limb finite and, for two limbs, x0 + x1 rounded to nearest is
 /// x0. Exact. For two limbs it is computed with one addition, so it assumes the default
@@ -1667,6 +1804,239 @@ KAIRN_FORCEINLINE constexpr bool is_normalized(const Expansion<T, K>& x) noexcep
         detail::check_environment();
         return detail::finite(x.limb[0]) && detail::finite(x.limb[1]) && x.limb[0] + x.limb[1] == x.limb[0];
     }
+}
+
+// The exact operations: the roundings to an integer, the minimum and the maximum, the order as
+// std::partial_ordering, the square.
+
+/// The largest integer not above x (kernel floor_1), exactly: the result is an integer of T, as every such rounding of a
+/// number of T is. An infinity, and a NaN, come out as they are; the sign of a zero result is not
+/// specified. Rounds inside (a sum with 2^(p-1)): preceded by the debug build's check of the
+/// rounding mode (config.hpp). A constant expression for a finite x (of an infinity or a NaN a step
+/// may compute a NaN, which compilers refuse in constant evaluation).
+template <class T>
+    requires detail::proof_checked<gen::bounds::floor_1<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 1> floor(const Expansion<T, 1>& x) noexcept {
+    return detail::floor(x);
+}
+/// The largest integer not above x (kernel floor_2), exactly, as a canonical number of two limbs.
+/// An infinity, and a NaN, come out canonical; the sign of a zero result is not specified.
+/// The statement is for the formats with 2 p < e_max, binary32 and binary64: in a narrower one
+/// (binary16) a pair next to -Omega or Omega whose second limb is just inside half a gap of Omega,
+/// and not an integer, rounds to Omega plus half a gap in magnitude, which no canonical pair has.
+/// Rounds inside: preceded by the debug build's check of the rounding mode (config.hpp). A
+/// constant expression for a finite x, as of one limb.
+template <class T>
+    requires detail::proof_checked<gen::bounds::floor_2<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 2> floor(const Expansion<T, 2>& x) noexcept {
+    return detail::floor(x);
+}
+/// floor with a marked operand: see kairn::Unverified (a set has its own).
+template <class X>
+    requires detail::marked<X> && (!detail::enclosure<X>)
+KAIRN_FORCEINLINE constexpr auto floor(const X& x) noexcept -> decltype(detail::floor(detail::unmark(x))) {
+    return detail::floor(detail::unmark(x));
+}
+/// The smallest integer not below x (kernel ceil_1), exactly: the result is an integer of T, as every such rounding of a
+/// number of T is. An infinity, and a NaN, come out as they are; the sign of a zero result is not
+/// specified. Rounds inside (a sum with 2^(p-1)): preceded by the debug build's check of the
+/// rounding mode (config.hpp). A constant expression for a finite x (of an infinity or a NaN a step
+/// may compute a NaN, which compilers refuse in constant evaluation).
+template <class T>
+    requires detail::proof_checked<gen::bounds::ceil_1<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 1> ceil(const Expansion<T, 1>& x) noexcept {
+    return detail::ceil(x);
+}
+/// The smallest integer not below x (kernel ceil_2), exactly, as a canonical number of two limbs. An infinity, and a NaN,
+/// come out canonical; the sign of a zero result is not specified.
+/// The statement is for the formats with 2 p < e_max, binary32 and binary64: in a narrower one
+/// (binary16) a pair next to -Omega or Omega whose second limb is just inside half a gap of Omega,
+/// and not an integer, rounds to Omega plus half a gap in magnitude, which no canonical pair has.
+/// Rounds inside: preceded by the debug build's check of the rounding mode (config.hpp). A
+/// constant expression for a finite x, as of one limb.
+template <class T>
+    requires detail::proof_checked<gen::bounds::ceil_2<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 2> ceil(const Expansion<T, 2>& x) noexcept {
+    return detail::ceil(x);
+}
+/// ceil with a marked operand: see kairn::Unverified (a set has its own).
+template <class X>
+    requires detail::marked<X> && (!detail::enclosure<X>)
+KAIRN_FORCEINLINE constexpr auto ceil(const X& x) noexcept -> decltype(detail::ceil(detail::unmark(x))) {
+    return detail::ceil(detail::unmark(x));
+}
+/// x rounded to an integer toward zero (kernel trunc_1), exactly: the result is an integer of T, as every such rounding of a
+/// number of T is. An infinity, and a NaN, come out as they are; the sign of a zero result is not
+/// specified. Rounds inside (a sum with 2^(p-1)): preceded by the debug build's check of the
+/// rounding mode (config.hpp). A constant expression for a finite x (of an infinity or a NaN a step
+/// may compute a NaN, which compilers refuse in constant evaluation).
+template <class T>
+    requires detail::proof_checked<gen::bounds::trunc_1<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 1> trunc(const Expansion<T, 1>& x) noexcept {
+    return detail::trunc(x);
+}
+/// x rounded to an integer toward zero (kernel trunc_2), exactly, as a canonical number of two limbs. An infinity, and a NaN,
+/// come out canonical; the sign of a zero result is not specified.
+/// Rounds inside: preceded by the debug build's check of the rounding mode (config.hpp). A
+/// constant expression for a finite x, as of one limb.
+template <class T>
+    requires detail::proof_checked<gen::bounds::trunc_2<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 2> trunc(const Expansion<T, 2>& x) noexcept {
+    return detail::trunc(x);
+}
+/// trunc with a marked operand: see kairn::Unverified (a set has its own).
+template <class X>
+    requires detail::marked<X> && (!detail::enclosure<X>)
+KAIRN_FORCEINLINE constexpr auto trunc(const X& x) noexcept -> decltype(detail::trunc(detail::unmark(x))) {
+    return detail::trunc(detail::unmark(x));
+}
+/// The integer nearest x, ties away from zero (as std::round) (kernel round_away_1), exactly: the result is an integer of T, as every such rounding of a
+/// number of T is. An infinity, and a NaN, come out as they are; the sign of a zero result is not
+/// specified. Rounds inside (a sum with 2^(p-1)): preceded by the debug build's check of the
+/// rounding mode (config.hpp). A constant expression for a finite x (of an infinity or a NaN a step
+/// may compute a NaN, which compilers refuse in constant evaluation).
+template <class T>
+    requires detail::proof_checked<gen::bounds::round_away_1<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 1> round(const Expansion<T, 1>& x) noexcept {
+    return detail::round_away(x);
+}
+/// The integer nearest x, ties away from zero (as std::round) (kernel round_away_2), exactly, as a canonical number of two limbs. An infinity, and a NaN,
+/// come out canonical; the sign of a zero result is not specified.
+/// The statement is for the formats with 2 p < e_max, binary32 and binary64: in a narrower one
+/// (binary16) a pair next to -Omega or Omega whose second limb is just inside half a gap of Omega,
+/// and not an integer, rounds to Omega plus half a gap in magnitude, which no canonical pair has.
+/// Rounds inside: preceded by the debug build's check of the rounding mode (config.hpp). A
+/// constant expression for a finite x, as of one limb.
+template <class T>
+    requires detail::proof_checked<gen::bounds::round_away_2<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 2> round(const Expansion<T, 2>& x) noexcept {
+    return detail::round_away(x);
+}
+/// round with a marked operand: see kairn::Unverified (a set has its own).
+template <class X>
+    requires detail::marked<X> && (!detail::enclosure<X>)
+KAIRN_FORCEINLINE constexpr auto round(const X& x) noexcept -> decltype(detail::round_away(detail::unmark(x))) {
+    return detail::round_away(detail::unmark(x));
+}
+/// The integer nearest x, ties to even (as C23 roundeven) (kernel round_even_1), exactly: the result is an integer of T, as every such rounding of a
+/// number of T is. An infinity, and a NaN, come out as they are; the sign of a zero result is not
+/// specified. Rounds inside (a sum with 2^(p-1)): preceded by the debug build's check of the
+/// rounding mode (config.hpp). A constant expression for a finite x (of an infinity or a NaN a step
+/// may compute a NaN, which compilers refuse in constant evaluation).
+template <class T>
+    requires detail::proof_checked<gen::bounds::round_even_1<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 1> roundeven(const Expansion<T, 1>& x) noexcept {
+    return detail::round_even(x);
+}
+/// The integer nearest x, ties to even (as C23 roundeven) (kernel round_even_2), exactly, as a canonical number of two limbs. An infinity, and a NaN,
+/// come out canonical; the sign of a zero result is not specified.
+/// The statement is for the formats with 2 p < e_max, binary32 and binary64: in a narrower one
+/// (binary16) a pair next to -Omega or Omega whose second limb is just inside half a gap of Omega,
+/// and not an integer, rounds to Omega plus half a gap in magnitude, which no canonical pair has.
+/// Rounds inside: preceded by the debug build's check of the rounding mode (config.hpp). A
+/// constant expression for a finite x, as of one limb.
+template <class T>
+    requires detail::proof_checked<gen::bounds::round_even_2<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 2> roundeven(const Expansion<T, 2>& x) noexcept {
+    return detail::round_even(x);
+}
+/// roundeven with a marked operand: see kairn::Unverified (a set has its own).
+template <class X>
+    requires detail::marked<X> && (!detail::enclosure<X>)
+KAIRN_FORCEINLINE constexpr auto roundeven(const X& x) noexcept -> decltype(detail::round_even(detail::unmark(x))) {
+    return detail::round_even(detail::unmark(x));
+}
+
+/// The smaller of x and y, IEEE 754's minimum (kernel min_1_1): a NaN when either is a NaN (unlike
+/// std::fmin, which returns the other operand), otherwise the smaller, either one when they are
+/// equal (so either zero for +0 and -0). Exact. Its only rounded operation is the guard, a + 0,
+/// whose value is a under every rounding mode (only the sign of a zero depends on the mode): not
+/// preceded by the debug build's check of the rounding mode (config.hpp).
+template <class T>
+    requires detail::proof_checked<gen::bounds::min_1_1<T>>
+KAIRN_FORCEINLINE constexpr auto(min)(const Expansion<T, 1>& x, const Expansion<T, 1>& y) noexcept
+    -> Expansion<T, 1> {
+    return (detail::min)(x, y);
+}
+/// The smaller of x and y, IEEE 754's minimum (kernel min_2_2): a NaN when either is a NaN,
+/// otherwise the smaller operand as it is, either one when they are equal. Exact: no limb is
+/// computed, the result is one of the operands.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class T>
+    requires detail::proof_checked<gen::bounds::min_2_2<T>>
+KAIRN_FORCEINLINE constexpr auto(min)(const Expansion<T, 2>& x, const Expansion<T, 2>& y) noexcept
+    -> Expansion<T, 2> {
+    return (detail::min)(x, y);
+}
+/// min(x, y) with a marked operand; both operands have the same number of limbs.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class X, class Y>
+    requires detail::marked_expansion_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto(min)(const X& x, const Y& y) noexcept
+    -> decltype((detail::min)(detail::unmark(x), detail::unmark(y))) {
+    return (detail::min)(detail::unmark(x), detail::unmark(y));
+}
+/// The larger of x and y, IEEE 754's maximum (kernel max_1_1): a NaN when either is a NaN (unlike
+/// std::fmax), otherwise the larger, either one when they are equal. Exact. Its only rounded
+/// operation is the guard, a + 0, whose value is a under every rounding mode (only the sign of a
+/// zero depends on the mode): not preceded by the debug build's check of the rounding mode
+/// (config.hpp).
+template <class T>
+    requires detail::proof_checked<gen::bounds::max_1_1<T>>
+KAIRN_FORCEINLINE constexpr auto(max)(const Expansion<T, 1>& x, const Expansion<T, 1>& y) noexcept
+    -> Expansion<T, 1> {
+    return (detail::max)(x, y);
+}
+/// The larger of x and y, IEEE 754's maximum (kernel max_2_2): a NaN when either is a NaN,
+/// otherwise the larger operand as it is, either one when they are equal. Exact.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class T>
+    requires detail::proof_checked<gen::bounds::max_2_2<T>>
+KAIRN_FORCEINLINE constexpr auto(max)(const Expansion<T, 2>& x, const Expansion<T, 2>& y) noexcept
+    -> Expansion<T, 2> {
+    return (detail::max)(x, y);
+}
+/// max(x, y) with a marked operand; both operands have the same number of limbs.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class X, class Y>
+    requires detail::marked_expansion_pair<X, Y>
+KAIRN_FORCEINLINE constexpr auto(max)(const X& x, const Y& y) noexcept
+    -> decltype((detail::max)(detail::unmark(x), detail::unmark(y))) {
+    return (detail::max)(detail::unmark(x), detail::unmark(y));
+}
+
+/// The order of x and y (kernels lt_2_2 and eq_2_2): less, greater or equivalent, each proved exact
+/// for canonical operands, and unordered when either is a NaN, as for T.
+/// Does not round: not preceded by the debug build's check of the rounding mode (config.hpp).
+template <class T>
+    requires detail::proof_checked<gen::bounds::lt_2_2<T>> && detail::proof_checked<gen::bounds::eq_2_2<T>>
+KAIRN_FORCEINLINE constexpr std::partial_ordering operator<=>(const Expansion<T, 2>& x, const Expansion<T, 2>& y) noexcept {
+    return detail::order(x, y);
+}
+
+/// x times x, rounded once (kernel mul_1_1), as the product x * x: the name of the square of four
+/// limbs (kairn/experimental/expansion4.hpp).
+template <class T>
+    requires detail::proof_checked<gen::bounds::mul_1_1<T>>
+KAIRN_FORCEINLINE constexpr Expansion<T, 1> square(const Expansion<T, 1>& x) noexcept {
+    return detail::square(x);
+}
+/// x times x (kernel sqr_2_full): the product's listing with its two cross products one FMA of
+/// 2 x1, exact, and x1 x1 left out, so one rounding below the leading product where x * x has
+/// four, and 4 FMAs where x * x has 5 (5 and 6 with the fix-up's product). When finite the
+/// result is normalized with |w - x^2| <= 3u^2 x^2 + eta (x * x: 4u^2 x^2 + 3/2 eta); it is
+/// finite when x^2 <= 2^(emax-1) (as x * x), and the fix-up of x * x makes infinities and NaN
+/// canonical. Not constexpr: the kernel has fused operations and no constant-evaluation variant.
+template <class T>
+    requires detail::proof_checked<gen::bounds::sqr_2_full<T>>
+KAIRN_FORCEINLINE Expansion<T, 2> square(const Expansion<T, 2>& x) noexcept {
+    return detail::square(x);
+}
+/// square(x) with a marked operand: the same kernel as square(x), mul_1_1 or sqr_2_full.
+template <class X>
+    requires detail::marked<X> && (!detail::enclosure<X>)
+KAIRN_FORCEINLINE constexpr auto square(const X& x) noexcept -> decltype(detail::square(detail::unmark(x))) {
+    return detail::square(detail::unmark(x));
 }
 
 /// The finite cores (decision D5): the arithmetic of the operators without the fix-up that makes
@@ -1891,5 +2261,116 @@ KAIRN_FORCEINLINE constexpr auto ldexp(const X& x, int n) noexcept
 
 }  // namespace finite
 
+namespace detail {
+// A two-limb number from its limbs as they are, for the constants of std::numeric_limits.
+template <class T>
+constexpr Expansion<T, 2> limbs2(T x0, T x1) noexcept {
+    Expansion<T, 2> z;
+    z.limb[0] = x0;
+    z.limb[1] = x1;
+    return z;
+}
+}  // namespace detail
+
 }  // namespace kairn
+
+/// The properties of a one-limb number: those of T, each value as a one-limb number.
+template <class T>
+class std::numeric_limits<kairn::Expansion<T, 1>> {
+    using L = std::numeric_limits<T>;
+    using E = kairn::Expansion<T, 1>;
+
+public:
+    static constexpr bool is_specialized = true;  ///< true.
+    static constexpr int digits = L::digits;  ///< That of T.
+    static constexpr int digits10 = L::digits10;  ///< That of T.
+    static constexpr int max_digits10 = L::max_digits10;  ///< That of T.
+    static constexpr bool is_signed = true;  ///< true.
+    static constexpr bool is_integer = false;  ///< false.
+    static constexpr bool is_exact = false;  ///< false.
+    static constexpr int radix = 2;  ///< 2.
+    static constexpr int min_exponent = L::min_exponent;  ///< That of T.
+    static constexpr int min_exponent10 = L::min_exponent10;  ///< That of T.
+    static constexpr int max_exponent = L::max_exponent;  ///< That of T.
+    static constexpr int max_exponent10 = L::max_exponent10;  ///< That of T.
+    static constexpr bool has_infinity = true;  ///< true.
+    static constexpr bool has_quiet_NaN = true;  ///< true.
+    static constexpr bool has_signaling_NaN = false;  ///< false: no operation is said to keep one.
+    static constexpr bool is_iec559 = false;  ///< false: the operations are Kairn's kernels.
+    static constexpr bool is_bounded = true;  ///< true.
+    static constexpr bool is_modulo = false;  ///< false.
+    static constexpr bool traps = false;  ///< false.
+    static constexpr bool tinyness_before = L::tinyness_before;  ///< That of T.
+    static constexpr std::float_round_style round_style = std::round_to_nearest;  ///< To nearest, as T.
+    static constexpr E(min)() noexcept { return E((L::min)()); }  ///< The smallest positive normal number of T.
+    static constexpr E(max)() noexcept { return E((L::max)()); }  ///< The largest finite number of T, Omega.
+    static constexpr E lowest() noexcept { return E(L::lowest()); }  ///< -Omega.
+    static constexpr E epsilon() noexcept { return E(L::epsilon()); }  ///< That of T, 2u.
+    static constexpr E round_error() noexcept { return E(L::round_error()); }  ///< 1/2, as T.
+    static constexpr E infinity() noexcept { return E(L::infinity()); }  ///< +inf.
+    static constexpr E quiet_NaN() noexcept { return E(L::quiet_NaN()); }  ///< A quiet NaN.
+    static constexpr E signaling_NaN() noexcept { return E(L::quiet_NaN()); }  ///< A quiet NaN (has_signaling_NaN is false).
+    static constexpr E denorm_min() noexcept { return E(L::denorm_min()); }  ///< The smallest positive subnormal number, eta.
+};
+
+/// The properties of a two-limb number, a canonical pair (x0, x1), for T float or double. Written by
+/// hand, from the definition of canonical: no kernel, and no statement is about them.
+///
+/// - digits: 2 p (106 for double, 48 for float). Every number m 2^e with an integer |m| < 2^(2p) is a
+///   canonical pair where its leading limb is a normal number of T at least 2^p times the smallest
+///   one: x0 = RN(m 2^e) and x1 = m 2^e - x0, which is at most half a gap of x0 and a multiple of 2^e.
+///   Precision depends on magnitude (docs/developer/design/phase0/numbers.md): below that, fewer
+///   bits, and min() is where full precision starts.
+/// - min_exponent: that of T plus p, so that min() = 2^(min_exponent - 1) is 2^-969 for double and
+///   2^-102 for float, the smallest power of two with every 2p-bit number at its magnitude a pair.
+/// - max(): (Omega, the largest number of T below half a gap of Omega), the largest canonical pair:
+///   (Omega, 2^970 - 2^917) for double; a second limb of half a gap would round x0 + x1 to 2^e_max.
+/// - epsilon(): 2^(1 - digits), 2u^2, the gap above 1 at 2p bits. The next pair above 1 is
+///   (1, eta), much closer: the numbers of two limbs have no fixed gap.
+/// - round_error(): 2, in units of epsilon(): the largest relative bound of the operators +, - and
+///   * of two limbs is about 4u^2 (that of x * y; x + y has 3u^2/(1 - 4u)), not a rounding to
+///   nearest; round_style is round_indeterminate.
+/// - has_denorm and has_denorm_loss, deprecated in C++23, are not given.
+template <class T>
+class std::numeric_limits<kairn::Expansion<T, 2>> {
+    using L = std::numeric_limits<T>;
+    using E = kairn::Expansion<T, 2>;
+
+public:
+    static constexpr bool is_specialized = true;  ///< true.
+    static constexpr int digits = 2 * L::digits;  ///< 2p: 106 for double, 48 for float.
+    static constexpr int digits10 = (digits - 1) * 30103 / 100000;  ///< floor((digits - 1) log10 2): 31, 14.
+    static constexpr int max_digits10 = 2 + digits * 30103 / 100000;  ///< ceil(1 + digits log10 2): 33, 16.
+    static constexpr bool is_signed = true;  ///< true.
+    static constexpr bool is_integer = false;  ///< false.
+    static constexpr bool is_exact = false;  ///< false.
+    static constexpr int radix = 2;  ///< 2.
+    static constexpr int min_exponent = L::min_exponent + L::digits;  ///< -968 for double, -101 for float.
+    static constexpr int min_exponent10 = sizeof(T) == 8 ? -291 : -30;  ///< The least n with 10^n >= min(): -291, -30.
+    static constexpr int max_exponent = L::max_exponent;  ///< That of T: 1024, 128.
+    static constexpr int max_exponent10 = L::max_exponent10;  ///< That of T: 308, 38.
+    static constexpr bool has_infinity = true;  ///< true: (+inf, 0).
+    static constexpr bool has_quiet_NaN = true;  ///< true: (NaN, NaN).
+    static constexpr bool has_signaling_NaN = false;  ///< false: no operation is said to keep one.
+    static constexpr bool is_iec559 = false;  ///< false.
+    static constexpr bool is_bounded = true;  ///< true.
+    static constexpr bool is_modulo = false;  ///< false.
+    static constexpr bool traps = false;  ///< false.
+    static constexpr bool tinyness_before = L::tinyness_before;  ///< That of T.
+    static constexpr std::float_round_style round_style = std::round_indeterminate;  ///< Not one rounding.
+    /// 2^(min_exponent - 1): 2^-969 for double, 2^-102 for float.
+    static constexpr E(min)() noexcept { return kairn::detail::limbs2(kairn::detail::pow2<T>(min_exponent - 1), T(0)); }
+    /// (Omega, 2^(e_max - p - 1) - 2^(e_max - 2p - 1)): (Omega, 2^970 - 2^917) for double.
+    static constexpr E(max)() noexcept {
+        return kairn::detail::limbs2((L::max)(), T(kairn::detail::pow2<T>(L::max_exponent - L::digits - 1) -
+                                                 kairn::detail::pow2<T>(L::max_exponent - 2 * L::digits - 1)));
+    }
+    static constexpr E lowest() noexcept { return kairn::detail::limbs2(-(max)().limb[0], -(max)().limb[1]); }  ///< -max().
+    static constexpr E epsilon() noexcept { return kairn::detail::limbs2(kairn::detail::pow2<T>(1 - digits), T(0)); }  ///< 2^(1 - digits) = 2u^2.
+    static constexpr E round_error() noexcept { return kairn::detail::limbs2(T(2), T(0)); }  ///< 2, in units of epsilon().
+    static constexpr E infinity() noexcept { return kairn::detail::limbs2(L::infinity(), T(0)); }  ///< (+inf, 0).
+    static constexpr E quiet_NaN() noexcept { return kairn::detail::limbs2(L::quiet_NaN(), L::quiet_NaN()); }  ///< (NaN, NaN).
+    static constexpr E signaling_NaN() noexcept { return quiet_NaN(); }  ///< (NaN, NaN), quiet (has_signaling_NaN is false).
+    static constexpr E denorm_min() noexcept { return kairn::detail::limbs2(L::denorm_min(), T(0)); }  ///< (eta, 0).
+};
 KAIRN_GEN_POP_WARNINGS

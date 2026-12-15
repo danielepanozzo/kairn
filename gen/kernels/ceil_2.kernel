@@ -1,0 +1,33 @@
+# The smallest integer not below a canonical 2-limb x (C's ceil), exact: as floor_2, with ceil_1
+# (ceil(x) = ceil(x0), one limb, where x0 is not an integer; x0 + ceil(x1) by Fast2Sum where it is).
+# requires format wide, as floor_2: in a narrower format, x0 = omega with x1 just below half its gap,
+# not an integer, has the ceiling omega plus half a gap, which no canonical pair has (binary16; never
+# binary32 or binary64). An infinity and a NaN come out canonical, as they are.
+kernel:        ceil_2
+input:         x = x0 x1
+output:        z = z0 z1
+value:         ceil(x)
+requires:      canonical x
+requires:      format wide
+ensures:       represents z
+min_precision: 2
+source:        ceil_1 on each limb, then Fast2Sum (Dekker 1971) of x0 and ceil(x1) where x0 is an integer (the listing of the exact operations)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeExactTwo.v ceil_2_correct
+entry:         yes
+cone_exempt:   the output is selected: an infinity or a NaN x comes out as it is, after an explicit test that x0 is finite (f); the selection is the scalar printer's branch (cpp.branch), the finite case first; represents states what comes out for every operand
+
+r0     = ceil_1(x0)
+i      = eq(r0, x0)
+r1     = ceil_1(x1)
+a      = select(i, x0, r0)
+b      = select(i, r1, 0)
+(s, e) = fast_two_sum(a, b)
+ax     = abs(x0)
+f      = lt(ax, const inf)
+z0     = select(f, s, x0)
+z1     = select(f, e, x1)

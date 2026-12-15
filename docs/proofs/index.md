@@ -74,8 +74,8 @@ lists:
   ball by a power of two over the real numbers (`BallPow2.v`) and, with the special states of a
   ball, with overflow, infinities and NaN (`IeeeBallPow2.v`), the lemma that the product of two
   intervals rests on (`Rectangle.v`), the comparison of the two ways a product is executed
-  (`IeeeProduct.v`), with what follows for the 66 kernels whose C++ computes an operation
-  otherwise in constant evaluation (the thirty whose only fused operations are products, and 36
+  (`IeeeProduct.v`), with what follows for the 90 kernels whose C++ computes an operation
+  otherwise in constant evaluation (the 34 whose only fused operations are products, and 56
   without a product that guard an operand or fix up with `times_inf`), which are `constexpr`: on
   all operands each listing as constant evaluation runs it
   (the plain product, the guard that returns its operand, `times_inf` from comparisons) returns
@@ -116,9 +116,9 @@ lists:
   with the ball made of them and the split of the interval at its midpoint
   (`IeeeIntervalConvert2.v`), and whether a ball of two limbs contains a point of two limbs
   (`IeeeBallContains2.v`), and the hull and the intersection of two balls with a center of one
-  limb and of two (`IeeeBallHull.v`); and the theorems of
-  the
-  folds, `F_seq_correct` and `F_lanes_correct` per fold `F` (`FoldSums.v`), of their steps,
+  limb and of two (`IeeeBallHull.v`), and the roundings to an integer, the minimum and the
+  maximum of numbers of one limb and of two, exact (`IeeeExactOne.v`, `IeeeExactTwo.v`); and the
+  theorems of the folds, `F_seq_correct` and `F_lanes_correct` per fold `F` (`FoldSums.v`), of their steps,
   finishes and bound kernels
   (`StepKernels.v`, `IeeeFoldFinish.v`, `BoundKernels.v`), of the two together
   (`FoldGuarantee.v`), and of the folds and their steps in the model with overflow
@@ -702,8 +702,9 @@ of the product. The design page's
 ## Sums and dot products of arrays
 
 A fold is a loop of kernels along arrays: `sum_1`, `sum_2`, `sum_fast_2` (the fast addition),
-their `_entry` forms for arrays that the program fills, `dot_1` and `dot_2`. Three things are
-proved of each, in the real model.
+their `_entry` forms for arrays that the program fills, `dot_1` and `dot_2`, and the sums of the
+magnitudes `sum_abs_1_entry` and `sum_abs_2_entry`, whose values $v_i$ are $\lvert x_i\rvert$. Three
+things are proved of each, in the real model.
 
 **The bound of the fold, in both orders.** The generated model of a fold `F` is two functions on
 lists: `F_seq`, the elements taken one after the other, and `F_lanes W`, the order of a loop
@@ -718,7 +719,10 @@ for a dot product there is one more factor for the products, and a term for unde
 ([the statements](../developer/design/milestone2.md#sum-dot-axpy-convolution)). The bound does
 not depend on the order, which is why one statement serves the scalar loop and the SIMD loop.
 The proofs show that the generated step and combination are the ones the theorems of
-`SummationKernels.v` are about, and apply those theorems.
+`SummationKernels.v` are about, and apply those theorems. For a sum of magnitudes, the step
+first takes the magnitude of the element, which is exact (`generic_format_abs` for one limb,
+`abs_2_correct` of `Sign.v` for two); so the fold on the elements is the sum on their magnitudes,
+and the theorems of the sum apply to that list.
 
 **The exported bound.** A program cannot write $(1 + \varepsilon)^{n-1} - 1$ in floating
 point. The kernels `bound_sum_1`, `bound_sum_2`, `bound_dot_1` and `bound_dot_2` compute, from a
@@ -736,8 +740,8 @@ of a dot product of $n$ terms is $n$. These theorems are named `F_seq_bound` and
 
 | Fold | Bound kernel | Count | From precision |
 |---|---|---|---|
-| `sum_1`, `sum_1_entry` | `bound_sum_1` | $m \ge n - 1$ | 1 |
-| `sum_2`, `sum_2_entry`, `sum_fast_2`, `sum_fast_2_entry` | `bound_sum_2` | $m \ge n - 1$ | 3 |
+| `sum_1`, `sum_1_entry`, `sum_abs_1_entry` | `bound_sum_1` | $m \ge n - 1$ | 1 |
+| `sum_2`, `sum_2_entry`, `sum_fast_2`, `sum_fast_2_entry`, `sum_abs_2_entry` | `bound_sum_2` | $m \ge n - 1$ | 3 |
 | `dot_1` | `bound_dot_1` | $m \ge n$ | 1 |
 | `dot_2` | `bound_dot_2` | $m \ge n$ | 4 |
 
@@ -769,7 +773,10 @@ as a theorem. The second, that from a finite, valid state a finite leading limb 
 element and the values of the real model, is the bridge between the two models. For the steps
 as kernels, the generated bridge statements, with the finiteness of every value the step
 computes, and the correctness statements of the steps of two limbs are proved in `IeeeSteps.v`
-(`K_ieee_bridge`, `K_ieee_correct`).
+(`K_ieee_bridge`, `K_ieee_correct`). The steps of the sums of the magnitudes have no generated
+bridge statement (the straight-line programs those statements are written in have no magnitude):
+their two facts are proved by hand in `IeeeFolds.v` (`sum_abs_entry_step_1_dead` and `_live`,
+`sum_abs_2_entry_step_ieee_dead` and `_live`) and audited in step 3.
 
 These theorems are audited by the generated audit of step 5 above: the description of a fold
 names the file of its IEEE-model theorems, and that of a step or a combination names the

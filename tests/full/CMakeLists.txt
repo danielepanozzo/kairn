@@ -385,11 +385,19 @@ if(_emulated AND Python3_Interpreter_FOUND AND _crosscheck)
   else()
     set(_same_upward --no-upward)
   endif()
+  # A kernel with a format of its own in the emulated tier (_emulated_format_kernel_KERNEL, as in its
+  # cross-check above; the integer roundings of two limbs require a wide format) takes it there too.
+  set(_same_formats)
+  foreach(_kernel IN LISTS _full_kernels)
+    if(DEFINED _emulated_format_kernel_${_kernel})
+      list(APPEND _same_formats --format-of ${_kernel} "${_emulated_format_kernel_${_kernel}}")
+    endif()
+  endforeach()
   add_test(NAME full.crosscheck.emulated.same_lines
     COMMAND "${Python3_EXECUTABLE}" "${_emulated_dir}/same_lines.py"
       --runner emulated "$<TARGET_FILE:kairn-emulated-runner>"
       --runner emulated-fixup-call "$<TARGET_FILE:kairn-emulated-runner-fixup-call>"
-      ${_same_upward}
+      ${_same_upward} ${_same_formats}
       --format "${KAIRN_EMULATED_FORMAT}" --seed "${KAIRN_CROSSCHECK_SEED}"
       --count "${KAIRN_EMULATED_SAME_CASES}" ${_oracle_claims_arg}
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")

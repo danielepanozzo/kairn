@@ -3,19 +3,21 @@
 // in the order it says, on every length around the lanes of Packed; that what a flag says of the
 // result holds in every position; and the cases of the edges. For T double and float, k 1 and 2.
 //
-// - The orders: sum, sum_fast and dot with no order argument give, bit for bit (a zero compared as
-//   a zero: under MSVC the packed guard can change its sign), what the generated loop of the lane
-//   order gives with W = Packed<T, k>::lanes (gen::F_lanes, the reference of the packed loop); with
-//   kairn::sequential, what the sequential loop gives (gen::F_seq); with W = 1, the two agree. On
-//   arrays of lengths 0, 1, W - 1, W, W + 1, 2W - 1, 2W, 2W + 1, 3W + 2 and 97, of numbers with
-//   cancellation, zeros of both signs and subnormal numbers.
+// - The orders: sum, sum_fast, sum_abs and dot with no order argument give, bit for bit (a zero
+//   compared as a zero: under MSVC the packed guard can change its sign), what the generated loop of
+//   the lane order gives with W = Packed<T, k>::lanes (gen::F_lanes, the reference of the packed
+//   loop); with kairn::sequential, what the sequential loop gives (gen::F_seq); with W = 1, the two
+//   agree. sum_square(x) gives what dot(x, x) gives, in each order; and sum_abs(x) what sum gives on
+//   the array of the magnitudes |x_i| (the magnitude is exact), in each order. On arrays of lengths
+//   0, 1, W - 1, W, W + 1, 2W - 1, 2W, 2W + 1, 3W + 2 and 97, of numbers with cancellation, zeros of
+//   both signs and subnormal numbers.
 // - The maps, the convolution and norm_upper give what the sequential loop gives (a map's elements
 //   do not depend on the order), and a map in place (z the same arrays as x, or as y) what it gives
 //   out of place.
 // - The flag: an infinity or a NaN in each position of arrays of every length up to 2W + 1, and
 //   sums and products that overflow, give finite = false and the canonical NaN (every limb a NaN);
 //   a map's flag false makes exactly the elements that are not finite the canonical NaN.
-// - The edges: empty arrays (the sum and the dot product +0, norm_upper 0 for one limb and the
+// - The edges: empty arrays (the sums and the dot product +0, norm_upper 0 for one limb and the
 //   smallest positive number for two, no coefficient for a convolution with an empty operand), a
 //   view of one limb over a plain const T* array, and the types (Reduction an aggregate, trivially
 //   copyable, bound by a structured binding).
@@ -139,6 +141,16 @@ void sum_loop(const kairn::SoAView<const T, K>& x, std::size_t lanes, bool fast,
     }
 }
 template <class T, int K>
+void sum_abs_loop(const kairn::SoAView<const T, K>& x, std::size_t lanes, T* r, bool& f) {
+    if constexpr (K == 1) {
+        if (lanes) kairn::gen::sum_abs_1_entry_lanes(x.limb(0), x.size(), lanes, r[0], f);
+        else kairn::gen::sum_abs_1_entry_seq(x.limb(0), x.size(), r[0], f);
+    } else {
+        if (lanes) kairn::gen::sum_abs_2_entry_lanes(x.limb(0), x.limb(1), x.size(), lanes, r[0], r[1], f);
+        else kairn::gen::sum_abs_2_entry_seq(x.limb(0), x.limb(1), x.size(), r[0], r[1], f);
+    }
+}
+template <class T, int K>
 void dot_loop(const kairn::SoAView<const T, K>& x, const kairn::SoAView<const T, K>& y, std::size_t lanes, T* r,
               bool& f) {
     if constexpr (K == 1) {
@@ -171,12 +183,42 @@ void orders(Random& rnd) {
                 check(same_number(seq.value, r) && seq.finite == f, fast ? "sum_fast(sequential, x) is the sequential order" : "sum(sequential, x) is the sequential order", name_of<T>(), K, n);
                 if (w == 1) check(same_number(lane.value, r), "with one lane the two orders agree", name_of<T>(), K, n);
             }
+            {
+                const auto lane = kairn::sum_abs(x);
+                const auto seq = kairn::sum_abs(kairn::sequential, x);
+                sum_abs_loop<T, K>(x, w, r, f);
+                check(same_number(lane.value, r) && lane.finite == f, "sum_abs is the lane order", name_of<T>(), K, n);
+                sum_abs_loop<T, K>(x, 0, r, f);
+                check(same_number(seq.value, r) && seq.finite == f, "sum_abs(sequential, x) is the sequential order", name_of<T>(), K, n);
+                if (w == 1) check(same_number(lane.value, r), "with one lane the two orders of sum_abs agree", name_of<T>(), K, n);
+                // The magnitude is exact: sum_abs(x) is sum of the array of the magnitudes, |x_i| (for
+                // two limbs the pair or its negation, by the sign of its leading limb), in each order.
+                Arrays<T, K> m = a;
+                for (std::size_t i = 0; i < n; ++i) {
+                    const bool negative = m.limb[0][i] < 0;
+                    for (int j = 0; j < K; ++j)
+                        m.limb[j][i] = K == 1 ? std::fabs(m.limb[j][i]) : negative ? -m.limb[j][i] : m.limb[j][i];
+                }
+                const auto ml = kairn::sum(std::as_const(m).view()), ms = kairn::sum(kairn::sequential, std::as_const(m).view());
+                check(same_number(lane.value, ml.value.limb) && lane.finite == ml.finite, "sum_abs(x) is sum(|x|)", name_of<T>(), K, n);
+                check(same_number(seq.value, ms.value.limb) && seq.finite == ms.finite, "sum_abs(sequential, x) is sum(sequential, |x|)", name_of<T>(), K, n);
+                check(!seq.finite || !(seq.value.limb[0] < 0), "sum_abs is not negative", name_of<T>(), K, n);
+            }
             const auto lane = kairn::dot(x, y);
             const auto seq = kairn::dot(kairn::sequential, x, y);
             dot_loop<T, K>(x, y, w, r, f);
             check(same_number(lane.value, r) && lane.finite == f, "dot is the lane order", name_of<T>(), K, n);
             dot_loop<T, K>(x, y, 0, r, f);
             check(same_number(seq.value, r) && seq.finite == f, "dot(sequential, x, y) is the sequential order", name_of<T>(), K, n);
+            // sum_square is dot(x, x): the same array twice, in each order.
+            {
+                const auto sq = kairn::sum_square(x), sqs = kairn::sum_square(kairn::sequential, x);
+                dot_loop<T, K>(x, x, w, r, f);
+                check(same_number(sq.value, r) && sq.finite == f, "sum_square is dot(x, x), the lane order", name_of<T>(), K, n);
+                dot_loop<T, K>(x, x, 0, r, f);
+                check(same_number(sqs.value, r) && sqs.finite == f, "sum_square(sequential, x) is dot(sequential, x, x)", name_of<T>(), K, n);
+                check(!sqs.finite || !(sqs.value.limb[0] < 0), "sum_square is not negative", name_of<T>(), K, n);
+            }
             // A view of T (not const) is taken as well, and a view of the arrays of an SoA.
             kairn::SoA<T, K> s(n);
             for (std::size_t i = 0; i < n; ++i) s.set(i, x.get(i));
@@ -334,6 +376,10 @@ void not_finite(Random& rnd) {
                 const auto y = b.view();
                 const auto s = kairn::sum(x), q = kairn::sum(kairn::sequential, x), d = kairn::dot(x, y);
                 const auto sf = kairn::sum_fast(x);
+                const auto sa = kairn::sum_abs(x), sas = kairn::sum_abs(kairn::sequential, x);
+                const auto sq = kairn::sum_square(x), sqs = kairn::sum_square(kairn::sequential, x);
+                check(!sa.finite && canonical_nan(sa.value) && !sas.finite && canonical_nan(sas.value), "sum_abs with an infinite or NaN element", name_of<T>(), K, n, long(at));
+                check(!sq.finite && canonical_nan(sq.value) && !sqs.finite && canonical_nan(sqs.value), "sum_square with an infinite or NaN element", name_of<T>(), K, n, long(at));
                 check(!s.finite && canonical_nan(s.value), "a sum with an infinite or NaN element", name_of<T>(), K, n, long(at));
                 check(!q.finite && canonical_nan(q.value), "a sequential sum with an infinite or NaN element", name_of<T>(), K, n, long(at));
                 check(!sf.finite && canonical_nan(sf.value), "sum_fast with an infinite or NaN element", name_of<T>(), K, n, long(at));
@@ -364,6 +410,15 @@ void not_finite(Random& rnd) {
         const auto s = kairn::sum(x), q = kairn::sum(kairn::sequential, x), d = kairn::dot(x, x);
         check(!s.finite && canonical_nan(s.value) && !q.finite && canonical_nan(q.value), "a sum that overflows", name_of<T>(), K, n);
         check(!d.finite && canonical_nan(d.value), "a dot product that overflows", name_of<T>(), K, n);
+        // The magnitudes of numbers of both signs: -max, max, -max, ... overflows sum_abs, not sum.
+        Arrays<T, K> alt = a;
+        for (std::size_t i = 1; i < n; i += 2)
+            for (int j = 0; j < K; ++j) alt.limb[j][i] = -alt.limb[j][i];
+        const auto xa = std::as_const(alt).view();
+        const auto sa = kairn::sum_abs(xa), sas = kairn::sum_abs(kairn::sequential, xa);
+        check(!sa.finite && canonical_nan(sa.value) && !sas.finite && canonical_nan(sas.value), "a sum of magnitudes that overflows", name_of<T>(), K, n);
+        const auto sq = kairn::sum_square(xa);
+        check(!sq.finite && canonical_nan(sq.value), "a sum of squares that overflows", name_of<T>(), K, n);
         Arrays<T, K> z(n, rnd);
         check(!kairn::scale(x, T(4), z.view()), "a scaling that overflows", name_of<T>(), K, n);
     }
@@ -374,6 +429,9 @@ void edges() {
     const kairn::SoAView<const T, K> none;
     const auto s = kairn::sum(none), d = kairn::dot(none, none);
     check(s.finite && s.value.limb[0] == 0 && d.finite && d.value.limb[0] == 0, "the sum of no element is 0", name_of<T>(), K, 0);
+    const auto a = kairn::sum_abs(none), q = kairn::sum_square(kairn::sequential, none);
+    check(a.finite && a.value.limb[0] == 0 && !std::signbit(a.value.limb[0]) && q.finite && q.value.limb[0] == 0,
+          "sum_abs and sum_square of no element are +0", name_of<T>(), K, 0);
     check(kairn::add(none, none, kairn::SoAView<T, K>()), "a map of no element", name_of<T>(), K, 0);
     check(kairn::conv(none, none, kairn::SoAView<T, K>()), "a convolution of empty polynomials", name_of<T>(), K, 0);
 }
@@ -414,6 +472,15 @@ int main() {
     const kairn::Reduction<kairn::Expansion<double, 1>> s = kairn::sum(kairn::SoAView<const double, 1>(p, 5));
     auto [value, finite] = kairn::dot(kairn::SoAView<const double, 1>(p, 5), kairn::SoAView<const double, 1>(p, 5));
     check(s.finite && s.value.limb[0] == 3.5 && finite && value.limb[0] == 11.25, "a view of a plain array", "double", 1, 5);
+    // 1 + 2^-60 + 1 + 3 + 0.5 = 5.5 + 2^-60, and 1 + 2^-120 + 1 + 9 + 0.25 = 11.25 + 2^-120: exact in two
+    // limbs, rounded to 5.5 and 11.25 in one.
+    const auto sa = kairn::sum_abs(kairn::SoAView<const double, 1>(p, 5));
+    const auto sq = kairn::sum_square(kairn::sequential, kairn::SoAView<const double, 1>(p, 5));
+    check(sa.finite && sa.value.limb[0] == 5.5 && sq.finite && sq.value.limb[0] == 11.25, "sum_abs and sum_square of a plain array",
+          "double", 1, 5);
+    const double lo[5] = {0, 0, 0, 0, 0};
+    const auto sa2 = kairn::sum_abs(kairn::sequential, kairn::SoAView<const double, 2>(p, lo, 5));
+    check(sa2.finite && sa2.value.limb[0] == 5.5 && sa2.value.limb[1] == 0x1p-60, "sum_abs of two limbs is exact here", "double", 2, 5);
 
     if (failures) {
         std::printf("%d failures\n", failures);

@@ -48,11 +48,16 @@ SPELL = {
     'and': 'andb {0} {1}', 'or': 'orb {0} {1}', 'not': 'negb {0}', 'select': 'if {0} then {1} else {2}',
     'copy': '{0}',
 }
+# The constants up(EXPR) of the integer roundings (stage S1: rules.FAMILY_UP), each a
+# definition of UpwardModel.v: EXPR rounded up, which is EXPR itself in every format of the
+# statements (1, 1/2 and 2^(p-1) are numbers of each).
+UP_NAMES = {'1': 'up_one', '1/2': 'up_half', '1/(2*u)': 'up_hprec'}
 # Names the model and the statements give a meaning to: no value of an upward kernel may have one
 # (rules.py checks it with the names of the other printers). The binders of the statements are
 # checked for each statement (_bound).
 RESERVED = frozenset({'pzero', 'pinf', 'cnan', 'neg', 'abs', 'lt', 'le', 'eq', 'unord', 'float',
-                      'xval', 'xopp', 'xreal', 'nan', 'finite', 'val', 'omega', 'infinity'})
+                      'xval', 'xopp', 'xreal', 'nan', 'finite', 'val', 'omega', 'infinity'}) | \
+    frozenset(UP_NAMES.values())
 
 
 class PrintError(Exception):
@@ -77,9 +82,12 @@ def _variables(k, family):
     return [n for n, _ in NANS if n in used] + ([MAX_NL] if MAX_NL in used else [])
 
 
-def _binders(names):
+def _binders(names, assumes=()):
     """(nan_plus nan_mult : nan2 prec emax) (nan_opp : nan1 prec emax) ... (max_nl : ...)
-    (max_nl_ok_ : max_nl_ok prec emax max_nl): consecutive variables of one type share a binder."""
+    (max_nl_ok_ : max_nl_ok prec emax max_nl): consecutive variables of one type share a binder.
+    With the kernel's `assumes: max_nl_nan_ok` (stage S1: a NaN of two NaNs, which the magnitude of
+    the empty set needs), (max_nl_nan_ok_ : max_nl_nan_ok prec emax max_nl) on a line of its own
+    after them, as the two-limb statements have it (upward2.py)."""
     types = dict(NANS)
     out = []
     for n in names:
@@ -94,6 +102,8 @@ def _binders(names):
     text = ' '.join(f'({" ".join(ns)} : {t})' for ns, t in out if ns != [MAX_NL])
     if MAX_NL in names:
         text += (f'\n         ({MAX_NL} : {MAX_NL_TYPE}) ({MAX_NL}_ok_ : max_nl_ok prec emax {MAX_NL})')
+        for p in assumes:
+            text += f'\n         ({p}_ : {p} prec emax {MAX_NL})'
     return text.strip()
 
 
@@ -109,6 +119,8 @@ def _operand(a):
         return 'pinf'
     if a.name == 'nan':
         return 'cnan'
+    if ir.up(a.name) in UP_NAMES:
+        return UP_NAMES[ir.up(a.name)]
     raise PrintError(f'const {a.name} is no constant of the round-up interval')
 
 
@@ -188,6 +200,16 @@ def model(kernels):
              'Local Notation add_ru := (IeeeUpwardOperations.add_ru prec emax nan_plus).',
              'Local Notation mul_ru := (IeeeUpwardOperations.mul_ru prec emax nan_mult).',
              'Local Notation unord := (IeeeUpwardOperations.unord prec emax).']
+    # Stage S1: the constants of the integer roundings, as the two-limb model writes its
+    # own (upward2.model), each defined before the kernels that name it.
+    ups = sorted({ir.up(a.name) for k in family.values() for st in k.body for a in st.args
+                  if a.const and ir.up(a.name) is not None}, key=list(UP_NAMES).index)
+    for u in ups:
+        term = rocq.up_term(f'up({u})', {}, 'bpow radix2 (- prec)', 'bpow radix2 (3 - emax - prec)')
+        lines += ['', f'(* up({u}), as a number of the format: {u} rounded up. *)',
+                  f'Definition {UP_NAMES[u]} : float :=',
+                  f'  IeeeOperations.const_of prec emax (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil '
+                  f'{rocq._paren(term)}).']
     for k in family.values():
         lines += [''] + definition(k)
     lines += ['', 'End UpwardKernels.']
@@ -209,9 +231,13 @@ def _head(k, family):
     """The binders of every statement: the format and its instances, the variables of the kernel's
     definition (and max_nl_ok of max_nl), the precision when its minimum is above 1, the inputs."""
     names = _variables(k, family)
+    for p in k.assumes:
+        if ir.UPWARD2_ASSUMES[p] not in names:
+            raise PrintError(f'kernel {k.name}: assumes {p}, a property of {ir.UPWARD2_ASSUMES[p]}, which the '
+                             'kernel does not use')
     lines = ['  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)',
              '         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)' +
-             (f'\n         {_binders(names)},' if names else ',')]
+             (f'\n         {_binders(names, k.assumes)},' if names else ',')]
     if (k.min_precision or 1) > 1:
         lines.append(f'  ({k.min_precision} <= prec)%Z ->')
     limbs = [v for v, kind in zip(k.input_limbs, k.input_kinds) if kind == ir.LIMB]
@@ -428,7 +454,23 @@ def _holds(k, e, sets, negated=False):
         return sets[x].empty()
     if rel == 'entire':
         return f'(forall z : R, {sets[x].member("z")})'
+    # Stage S1: the relations of IEEE 1788 that the default intervals state the same way
+    # (ieee._Sets.holds): one member and only one; a member, and every member within some bound;
+    # less: every member of x at most some member of y, and every member of y at least some member of
+    # x; precedes: every member of x at most every member of y (strictly for the strict forms).
+    if rel == 'singleton':
+        return f'(exists z : R, forall w : R, {sets[x].member("w")} <-> w = z)'
+    if rel == 'common':
+        return (f'((exists z : R, {sets[x].member("z")}) /\\\n    '
+                f'(exists d : R, forall z : R, {sets[x].member("z")} -> Rabs z <= d))')
     y = args[1]
+    if rel in ('less', 'strict_less'):
+        op = '<=' if rel == 'less' else '<'
+        return (f'((forall z : R, {sets[x].member("z")} -> exists w : R, {sets[y].member("w")} /\\ z {op} w) /\\\n'
+                f'    (forall w : R, {sets[y].member("w")} -> exists z : R, {sets[x].member("z")} /\\ z {op} w))')
+    if rel in ('precedes', 'strict_precedes'):
+        op = '<=' if rel == 'precedes' else '<'
+        return f'(forall z w : R, {sets[x].member("z")} -> {sets[y].member("w")} -> z {op} w)'
     if rel == 'subset':
         return f'(forall z : R, {sets[x].member("z")} -> {sets[y].member("z")})'
     if rel == 'equal':
@@ -459,9 +501,40 @@ def _predicate_spec(k, family, e):
     return _statement(k, lines)
 
 
+def _interval_number_spec(k, family, e):
+    """interval_number (stage S1), as the default intervals state it
+    (ieee._interval_number_spec) over a stored pair: a NaN for the empty set; for a nonempty set,
+    v the bound of a set of reals as an extended real (range_upper of the differences t - s of two
+    members for the width, of the magnitudes |t| for the magnitude, range_lower of them for the
+    mignitude), and the output v exactly (tight=exact) or its rounding up (tight=rounded, the
+    width)."""
+    (b,) = e['intervals'].values()
+    x = _Set(b)
+    m = e['of']
+    _bound(k, ['v', 's', 't'])
+    fn = e['function']
+    if fn == 'width':
+        S = f'(range_2 (fun s t : R => t - s) ({x.member()}) ({x.member()}))'
+    else:
+        S = f'(range_1 (fun t : R => Rabs t) ({x.member()}))'
+    below = fn == 'mignitude'
+    if e['tight']['kind'] == 'exact':
+        claim = f'xval {m} = v'
+    elif e['tight']['kind'] == 'rounded' and not below:
+        claim = f'xval {m} = xru prec emax v'
+    else:
+        raise PrintError(f'kernel {k.name}: the numbers of the round-up interval are exact, or the width rounded up')
+    lines = _head(k, family) + _hypotheses(k) + [_let(k, family)]
+    claims = [f'({x.empty()} -> nan {m})',
+              f'({x.nonempty()} ->\n   forall v : xreal, {"range_lower" if below else "range_upper"} {S} v ->\n'
+              f'   {claim})']
+    lines.append('  ' + ' /\\\n  '.join(claims) + '.')
+    return _statement(k, lines)
+
+
 PRINTERS = {'encloses_interval': _interval_spec, 'interval_set': _interval_set_spec,
             'makes_interval': _makes_interval_spec, 'same_set': _same_set_spec,
-            'certain': _predicate_spec, 'trit': _predicate_spec}
+            'certain': _predicate_spec, 'trit': _predicate_spec, 'interval_number': _interval_number_spec}
 
 
 def kernel_statement(k, kernels):
@@ -481,7 +554,8 @@ def statements(kernels):
              '   the claims in the shapes of docs/developer/design/upward.md, "Statements", in the vocabulary',
              '   of IeeeUpwardVocabulary.v, IeeeIntervalVocabulary.v and IeeeVocabulary.v: for all precisions',
              '   from the kernel\'s minimum on and all emax with prec < emax, for every choice of the NaN each',
-             '   operation returns and every max_nl with the property max_nl_ok (IeeeUpwardOperations.v);',
+             '   operation returns and every max_nl with the property max_nl_ok (IeeeUpwardOperations.v),',
+             '   and max_nl_nan_ok where a kernel\'s description says so (assumes:, stage S1: the magnitude);',
              '   the sums and the products are rounded toward +infinity, and emin = 3 - emax - prec. A',
              '   hand-written proof of statement S is a theorem whose type is exactly S. *)',
              'From Stdlib Require Import Reals ZArith.',

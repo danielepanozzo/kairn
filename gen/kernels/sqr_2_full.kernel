@@ -1,0 +1,28 @@
+# x * x with IEEE-like results: sqr_2, then the fix-up of mul_2_2_full with t = prod(x0, x0), the
+# leading operation of a square (extends with one operand: x0 times x0). The core's requirement
+# format half is not repeated: every IEEE format has it.
+kernel:        sqr_2_full
+input:         x = x0 x1
+output:        w = w0 w1
+value:         x*x
+requires:      canonical x
+ensures:       extends w core=sqr_2 lead=mul finite_when=abs_le(x*x,-1)
+min_precision: 4
+source:        sqr_2, then the fix-up of IEEE-like results (Milestone 1 listing)
+license:       core: as sqr_2; fix-up: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeSqr22.v sqr_2_full_correct
+entry:         yes
+cone_exempt:   the fix-up selects, after an explicit test that z0 is finite (f), between the core's result and the canonical form of t; F1 to F5 of milestone1.md, "IEEE-like results", state what comes out
+
+(z0, z1) = sqr_2(x0, x1)
+t        = prod(x0, x0)
+a        = abs(z0)
+f        = lt(a, const inf)
+r0       = times_inf(t)
+n        = eq(r0, r0)
+r1       = select(n, 0, r0)
+w0       = select(f, z0, r0)
+w1       = select(f, z1, r1)

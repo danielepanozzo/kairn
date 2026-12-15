@@ -39,6 +39,14 @@ is built for any number of limbs: `kairn::upward::Interval<T, K>` in `kairn/upwa
 Rocq model is printed from (step G5, [Any number of limbs](#any-number-of-limbs)). Two and four
 limbs keep the types and kernels above.
 
+**Stage S1 (2026-12-14): the exact operations.** By the owner's decision of 2026-12-14 (the list of
+operations on every Kairn type), the four-limb type has six kernels more, `upward_abs_4`,
+`upward_min_4`, `upward_max_4`, `upward_rel_less_4`, `upward_rel_strict_less_4` and
+`upward_common_4`, written by `gen/kairn_gen/upward_k.py` from functions of $k$ and proved in the
+IEEE model on all values, every precision, in `IeeeUpward4Order.v` (27 kernels in all);
+[The exact operations of stage S1](#the-exact-operations-of-stage-s1). The type of any number of
+limbs does not have them: [below](#the-exact-operations-of-stage-s1).
+
 **What is decided, and by whom.** The owner's decisions are those numbered 1 to 28 in
 [Decisions](upward-multi.md#decisions) of the two-limb page; the three of 2026-12-09 that shape this
 page, the four of the same date that answer its open questions (16 to 19), the five of 2026-12-09
@@ -499,6 +507,10 @@ two-limb ones with `_4`.
 | `to_interval` | composition | `upward_to_interval_2(upward_to_upward2_4(x))` |
 | `lower()`, `upper()` | `upward_bounds_4` | $-n_0$ and $u_0$ |
 | predicates | `upward_empty_4`, `upward_positive_4`, `upward_negative_4`, `upward_zero_4` | tests of the heads (exact by `head_round`) |
+| `abs(x)` | `upward_abs_4` | stage S1 ([below](#the-exact-operations-of-stage-s1)): the two bounds compared lexicographically, the greater selected whole for lane 0 and the smaller, raised to zero, for lane 1 |
+| `(min)(x, y)`, `(max)(x, y)` | `upward_min_4`, `upward_max_4` | stage S1: each side's bounds compared lexicographically (the lower bounds through their negations) and selected whole; the empty set after a test |
+| `ieee1788::less`, `ieee1788::strictLess` | `upward_rel_less_4`, `upward_rel_strict_less_4` | stage S1: the same comparisons, as masks |
+| `is_common()` | `upward_common_4` | stage S1: both heads below $+\infty$ |
 | arrays `add`, `sub` | `upward_add_4`, `upward_sub_4` | the packed printers on the same listings |
 | arrays `mul` | `upward_mul_4` | element by element, the packed printing of the operator's listing (decision 17) |
 
@@ -512,9 +524,43 @@ listing's data flow).
 
 That is 21 kernels at $k = 4$: the two-limb list without the arrays' `upward_mul_sel2_2` and
 without a kernel for `to_interval` (a composition in the type), with `upward_from_upward2_4` and
-`upward_to_upward2_4` added. A square network with fewer products (the
+`upward_to_upward2_4` added; stage S1 added the six of its exact operations (27 in all). A square network with fewer products (the
 experimental `qsqr` has 14 products against `qmul`'s 22) and a `sel2` form for arrays are later,
 optional steps if the speed gate asks for them; each would be one more network to prove.
+
+### The exact operations of stage S1
+
+*(Stage S1, 2026-12-14.)* The six kernels of the table's last rows are those of two limbs
+([The exact operations of stage S1](upward-multi.md#the-exact-operations-of-stage-s1) of the
+two-limb page, whose four points hold here as written), on bounds of four limbs. The functions of
+`upward_k.py` that write them (`lexless`, `kernel_abs`, `kernel_min`, `kernel_rel_less`,
+`kernel_common`) are written for any $k$ and printed at $k = 4$; the generic type does not have
+them (below). As choices of the work:
+
+1. **The comparison of two bounds of four limbs** is the lexicographic order of their limbs, the
+   first limb that differs deciding: `lexless` writes it as $x_0 < y_0 \lor (x_0 = y_0 \land (x_1 <
+   y_1 \lor (x_1 = y_1 \land \dots)))$, the last comparison $\le$ for the order $\le$. For two
+   canonical upper expansions this is the order of their values (`lexlt_iff` of
+   `UpwardKRealInvariant.v`, for every $k$); the bound $(+\infty, 0, 0, 0)$ is above every finite
+   bound by its head and equal to itself by its zeros. No limb is computed, so the kernels are exact
+   and their statements assume nothing of `min_nl`, `max_nl` or the tests of sign.
+2. **The lower bounds through their negations**, as at two limbs (rule P2): the listings compare
+   the registers $(u_i, -n_i)$ of the two operands, and a select takes all four limbs of a bound
+   from one operand, with one mask.
+3. **The proof** (`IeeeUpward4Order.v`) is at four limbs, on the generated model, by the same
+   argument as `IeeeUpward2Order.v`: the lexicographic comparison of the limbs equals the
+   comparison of the bounds as extended real numbers, an empty operand's NaN heads make every
+   comparison false, and the selected bounds are bounds of the operands, so the result is
+   canonical; the sets (`xabs_set`, `xmin_set`, `xmax_set` of `IeeeUpwardExtremes.v`) and the
+   relations (`IeeeUpwardOrder.v`) are those of the one-limb proofs, on extended reals.
+
+**Not for every $k$.** The type of any number of limbs, `Interval<T, K>` of `kairn/upward_k.hpp`,
+has none of the six. Its kernels are printed from `gen/kairn_gen/upward_generic.desc`, whose entry
+points return states; the six would need entry points that return masks, recursive comparisons over
+lists in the description, statements of a new form in `UpwardKStatements.v` and proofs over lists
+for every $k$, which is not the "comes for free" of the owner's decision; an estimate of three to
+five days ([What stage S1 leaves out](upward-multi.md#what-stage-s1-leaves-out), point 5, with the
+evidence on the operations that neither two nor four limbs have).
 
 ## The invariant, its test and its fallback
 

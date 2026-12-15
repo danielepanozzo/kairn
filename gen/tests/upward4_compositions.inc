@@ -223,3 +223,11 @@ KAIRN_UPWARD4_COMPOSITION(compose_bounds_make_mul, "llllllllllllllll", "llllllll
     KAIRN_C4_ABCD KAIRN_C4_Z T lo_; T hi_; upward_bounds_4(KAIRN_C4_X, lo_, hi_);
     upward_make_4(lo_, hi_, a_, b_, c_, d_);
     upward_mul_4(a_, b_, c_, d_, KAIRN_C4_Y, z0_, z1_, z2_, z3_); KAIRN_C4_OUT(z0_, z1_, z2_, z3_))
+// Stage S1: the two exact kernels of stage S1 that have no barrier (they compare and
+// select only, no sign change), each on a result that rounds.
+KAIRN_UPWARD4_COMPOSITION(compose_add_abs, "llllllllllllllll", "llllllll", 'u', "upward_add_4 upward_abs_4", 0, 0,
+    KAIRN_C4_ABCD KAIRN_C4_Z upward_add_4(KAIRN_C4_X, KAIRN_C4_Y, a_, b_, c_, d_);
+    upward_abs_4(a_, b_, c_, d_, z0_, z1_, z2_, z3_); KAIRN_C4_OUT(z0_, z1_, z2_, z3_))
+KAIRN_UPWARD4_COMPOSITION(compose_mul_common, "llllllllllllllll", "m", 'u', "upward_mul_4 upward_common_4", 0, 0,
+    KAIRN_C4_ABCD bool m_; upward_mul_4(KAIRN_C4_X, KAIRN_C4_Y, a_, b_, c_, d_); upward_common_4(a_, b_, c_, d_, m_);
+    mo[0] = m_;)

@@ -36,6 +36,9 @@ FOLDS = ('sum_1', 'sum_1_entry', 'sum_2', 'sum_2_entry', 'sum_fast_2', 'sum_fast
 # And dot_1 and dot_2 on arrays of the program, their factors guarded (rule R3, the factors of a fused
 # operation).
 FOLDS += ('dot_1_entry', 'dot_2_entry')
+# And the sums of the magnitudes on arrays of the program (S1): the value abs(x), each element guarded
+# before its magnitude is taken.
+FOLDS += ('sum_abs_1_entry', 'sum_abs_2_entry')
 # The folds of maxima (architecture.md, "Folds of maxima"): a state of a limb and a mask, and an upper
 # bound of the largest magnitude instead of fold_error. ALL: every fold that is not a map.
 MAX_FOLDS = ('norm_upper_1', 'norm_upper_2')
@@ -868,6 +871,9 @@ def supplied_program(ctype):
              f'NOINLINE {ctype} rounded({ctype} a, {ctype} b) {{ volatile {ctype} p = a * b; return p; }}']
     folds = [('sum_1', 1), ('sum_1_entry', 1), ('sum_2', 2), ('sum_2_entry', 2), ('sum_fast_2', 2),
              ('sum_fast_2_entry', 2)]
+    # And the sums of the magnitudes (S1): |a * b| is |a| * |b| exactly, which a compiler may fuse
+    # into the addition as well, unless the step guards the element first.
+    folds += [('sum_abs_1_entry', 1), ('sum_abs_2_entry', 2)]
     for name, limbs in folds:
         zero = '0' if ctype == 'double' else '0.0f'
         for form, product in (('inline', 'a * b'), ('ref', 'rounded(a, b)')):
@@ -935,7 +941,7 @@ class Supplied(unittest.TestCase):
                 self.assertEqual(status, 0, err)
                 out = subprocess.run([exe], capture_output=True, text=True, check=True).stdout
                 differ = dict((line.split()[0], int(line.split()[1])) for line in out.splitlines())
-                for name in ('sum_1_entry', 'sum_2_entry', 'sum_fast_2_entry'):
+                for name in ('sum_1_entry', 'sum_2_entry', 'sum_fast_2_entry', 'sum_abs_1_entry', 'sum_abs_2_entry'):
                     self.assertEqual(differ[name], 0, (name, out))
                 controls[(c, ctype, contract)] = sum(differ[n] for n in ('sum_1', 'sum_2', 'sum_fast_2'))
         # The control: some compiler and setting here fuses into an unguarded fold, or the test

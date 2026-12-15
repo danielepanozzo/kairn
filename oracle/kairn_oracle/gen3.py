@@ -17,6 +17,8 @@ Every case is checked against the requirements before it is written (valid_ext),
 selftest checks that no stratum produces an invalid case.
 """
 
+import math
+
 from . import expr as EX
 from . import fmt as F
 from . import gen as G
@@ -265,6 +267,18 @@ def _edge(fmt, sh, rng):
     the overflow threshold, Omega times about one."""
     vals, negz = _finite_case(fmt, sh, rng, "uniform" if "uniform" in sh.fstrata else None)
     ops = [n for n in sh.kernel.input_names if sh.roles[n] != "mask"]
+    if len(ops) == 1:
+        # A square (sqr_2_full, lead mul of its one operand): its leading limb in the binades
+        # whose square is near the overflow threshold, or Omega.
+        a = ops[0]
+        if rng.chance(1, 4):
+            xa = fmt.omega
+        else:
+            lo = max(fmt.qmin, (fmt.emax - 1) // 2)
+            hi = max(lo, min(fmt.emax, (fmt.emax + 1) // 2))
+            xa = G.in_binade(fmt, rng, rng.between(lo, hi), "high" if rng.bits(1) else "uniform")
+        vals[a] = _operand_at(fmt, sh, rng, a, rng.sign() * xa)
+        return vals, {(n, i) for n, i in negz if n != a}
     a, b = ops[0], ops[1]
     if sh.lead in ("add", "sub"):
         xa, xb = _top_limb(fmt, rng), _top_limb(fmt, rng)
@@ -329,6 +343,12 @@ def _threshold(fmt, sh, rng):
         if t[0] == "name" and sh.roles.get(t[1]) not in (None, "mask", "pow2"):
             n = t[1]
             vals[n] = _near_power(fmt, sh, rng, n, T, inside)
+            touched.add(n)
+        elif t[0] == "*" and t[1] == t[2] and t[1][0] == "name" and \
+                sh.roles.get(t[1][1]) not in (None, "mask", "pow2"):
+            # A square, x*x of sqr_2_full: the operand at the threshold's square root.
+            n = t[1][1]
+            vals[n] = _near_square(fmt, sh, rng, n, T, inside)
             touched.add(n)
         elif t[0] == "*" and t[1][0] == "name" and t[2][0] == "name" and t[1][1] != t[2][1]:
             n1, n2 = t[1][1], t[2][1]
@@ -403,6 +423,40 @@ def _near_power(fmt, sh, rng, n, T, inside):
         if (abs(v) <= lim) == inside:
             return cand
     return [s * lim] + [0] * (sh.limbs[n] - 1) if inside else [s * F.succ(fmt, lim)] + \
+        [0] * (sh.limbs[n] - 1)
+
+
+def _near_square(fmt, sh, rng, n, T, inside):
+    """An operand n with n^2 just at or below 2^T (inside), or just above it."""
+    # In units of eta: n^2 <= 2^(T - 2 qmin), so |n| <= lim, the integer square root.
+    t2 = T - 2 * fmt.qmin
+    lim = math.isqrt(1 << t2) if t2 >= 0 else 0
+    s = rng.sign()
+    if lim >= fmt.omega:
+        # Every finite operand is inside: the largest ones.
+        return _operand_at(fmt, sh, rng, n, s * fmt.omega) if sh.limbs[n] > 1 or inside \
+            else [s * fmt.omega]
+    top = F.rdir(fmt, lim, fmt.qmin, False)     # the largest number of the format at most lim
+    two = sh.limbs[n] > 1
+    for _ in range(8):
+        pick = rng.below(3)
+        if inside:
+            x0 = top if pick else F.pred(fmt, top)
+        else:
+            x0 = top if pick == 0 and two else F.succ(fmt, top)
+        if type(x0) is not int or x0 < 0:
+            x0 = top
+        if not two:
+            cand = [s * x0]
+        else:
+            # Inside: a tail toward zero; outside: a tail away from zero.
+            t1 = abs(G.tail_for(fmt, rng, x0, ("near", "max", "tiny", "zero")[rng.below(4)]))
+            cand = [s * x0, s * (-t1 if inside else t1)]
+            if not F.normalized_limbs(fmt, cand):
+                cand = [s * x0, 0]
+        if (abs(sum(cand)) <= lim) == inside:
+            return cand
+    return [s * top] + [0] * (sh.limbs[n] - 1) if inside else [s * F.succ(fmt, top)] + \
         [0] * (sh.limbs[n] - 1)
 
 

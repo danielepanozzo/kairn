@@ -17,6 +17,31 @@ From Kairn Require Import IeeeVocabulary IeeeIntervalVocabulary IeeeUpwardOperat
 From Kairn.Gen Require Upward2Model.
 Open Scope R_scope.
 
+(* upward_abs_2: the bounds compared lexicographically, the greater and the lesser of the two selected, and the lesser raised to 0 (the listing of the round-up interval, upward_abs_1, on pairs of limbs). IEEE-model status: proved. *)
+Definition upward_abs_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xuh xul xnh xnl : binary_float prec emax,
+  upward_2 xuh xul xnh xnl ->
+  let '(zuh, zul, znh, znl) :=
+    Upward2Model.upward_abs_2 prec emax
+      xuh xul xnh xnl in
+  let X := in_upward_2 xuh xul xnh xnl in
+  upward_2 zuh zul znh znl /\
+  (upward_empty_2 zuh zul znh znl <->
+   upward_empty_2 xuh xul xnh xnl) /\
+  (forall x : R, X x -> in_upward_2 zuh zul znh znl (Rabs x)) /\
+  (upward_nonempty_2 xuh xul xnh xnl ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => Rabs x) X) lo ->
+   range_upper (range_1 (fun x : R => Rabs x) X) hi ->
+   xopp (xval_2 znh znl) = lo /\ xval_2 zuh zul = hi) /\
+  (upward_bounded_2 xuh xul xnh xnl ->
+   (upward_bounded_2 zuh zul znh znl <->
+    forall z : R,
+    range_1 (fun x : R => Rabs x) X z ->
+    Rabs z <= omega prec emax)).
+
 (* upward_add_2: add_r of the experimental header of 0.5.0, the form "accurate" (kairn/experimental/upward2.hpp). IEEE-model status: proved. *)
 Definition upward_add_2_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -108,6 +133,19 @@ Definition upward_bounds_2_spec : Prop :=
     range_1 (fun x : R => x) X z ->
     Rabs z <= omega prec emax)).
 
+(* upward_common_2: the heads compared with +inf (the listing of the round-up interval, upward_common_1, on the heads). IEEE-model status: proved. *)
+Definition upward_common_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xuh xul xnh xnl : binary_float prec emax,
+  upward_2 xuh xul xnh xnl ->
+  let m :=
+    Upward2Model.upward_common_2 prec emax
+      xuh xul xnh xnl in
+  (m = true <->
+    ((exists z : R, in_upward_2 xuh xul xnh xnl z) /\
+    (exists d : R, forall z : R, in_upward_2 xuh xul xnh xnl z -> Rabs z <= d))).
+
 (* upward_empty_2: is_empty of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp). IEEE-model status: proved. *)
 Definition upward_empty_2_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -151,6 +189,64 @@ Definition upward_make_2_spec : Prop :=
   (nan lo \/ nan hi \/ (exists s : bool, xval lo = XInf s /\ xval hi = XInf s) ->
    zuh = infinity prec emax false /\ znh = infinity prec emax false /\ zero zul /\ zero znl) /\
   (xlt (xval hi) (xval lo) = true -> upward_empty_2 zuh zul znh znl).
+
+(* upward_max_2: the bounds compared lexicographically, the lower bounds through their negations, the bounds selected whole, and a test of emptiness (the listing of the round-up interval, upward_max_1, on pairs of limbs). IEEE-model status: proved. *)
+Definition upward_max_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax)
+         (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  forall xuh xul xnh xnl yuh yul ynh ynl : binary_float prec emax,
+  upward_2 xuh xul xnh xnl ->
+  upward_2 yuh yul ynh ynl ->
+  let '(zuh, zul, znh, znl) :=
+    Upward2Model.upward_max_2 prec emax nan_opp nan_const
+      xuh xul xnh xnl yuh yul ynh ynl in
+  let X := in_upward_2 xuh xul xnh xnl in
+  let Y := in_upward_2 yuh yul ynh ynl in
+  upward_2 zuh zul znh znl /\
+  (upward_empty_2 zuh zul znh znl <->
+   upward_empty_2 xuh xul xnh xnl \/ upward_empty_2 yuh yul ynh ynl) /\
+  (forall x y : R, X x -> Y y -> in_upward_2 zuh zul znh znl (Rmax x y)) /\
+  (upward_nonempty_2 xuh xul xnh xnl -> upward_nonempty_2 yuh yul ynh ynl ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmax x y) X Y) lo ->
+   range_upper (range_2 (fun x y : R => Rmax x y) X Y) hi ->
+   xopp (xval_2 znh znl) = lo /\ xval_2 zuh zul = hi) /\
+  (upward_bounded_2 xuh xul xnh xnl -> upward_bounded_2 yuh yul ynh ynl ->
+   (upward_bounded_2 zuh zul znh znl <->
+    forall z : R,
+    range_2 (fun x y : R => Rmax x y) X Y z ->
+    Rabs z <= omega prec emax)).
+
+(* upward_min_2: the bounds compared lexicographically, the lower bounds through their negations, the bounds selected whole, and a test of emptiness (the listing of the round-up interval, upward_min_1, on pairs of limbs). IEEE-model status: proved. *)
+Definition upward_min_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax)
+         (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  forall xuh xul xnh xnl yuh yul ynh ynl : binary_float prec emax,
+  upward_2 xuh xul xnh xnl ->
+  upward_2 yuh yul ynh ynl ->
+  let '(zuh, zul, znh, znl) :=
+    Upward2Model.upward_min_2 prec emax nan_opp nan_const
+      xuh xul xnh xnl yuh yul ynh ynl in
+  let X := in_upward_2 xuh xul xnh xnl in
+  let Y := in_upward_2 yuh yul ynh ynl in
+  upward_2 zuh zul znh znl /\
+  (upward_empty_2 zuh zul znh znl <->
+   upward_empty_2 xuh xul xnh xnl \/ upward_empty_2 yuh yul ynh ynl) /\
+  (forall x y : R, X x -> Y y -> in_upward_2 zuh zul znh znl (Rmin x y)) /\
+  (upward_nonempty_2 xuh xul xnh xnl -> upward_nonempty_2 yuh yul ynh ynl ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmin x y) X Y) lo ->
+   range_upper (range_2 (fun x y : R => Rmin x y) X Y) hi ->
+   xopp (xval_2 znh znl) = lo /\ xval_2 zuh zul = hi) /\
+  (upward_bounded_2 xuh xul xnh xnl -> upward_bounded_2 yuh yul ynh ynl ->
+   (upward_bounded_2 zuh zul znh znl <->
+    forall z : R,
+    range_2 (fun x y : R => Rmin x y) X Y z ->
+    Rabs z <= omega prec emax)).
 
 (* upward_mul_special_2: upward_mul_1 on the first limbs, padded with second limbs +0 (the slow path mul_special of the experimental header of 0.5.0, kairn/experimental/upward2.hpp, replaced). IEEE-model status: proved. *)
 Definition upward_mul_special_2_spec : Prop :=
@@ -357,6 +453,36 @@ Definition upward_radius_2_spec : Prop :=
    let W := (val xuh + val xul) + (val xnh + val xnl) in
    xle (XFin (W / 2)) (xval r) = true /\
    (W <= bpow radix2 (emax - 1) -> finite r /\ val r <= ru_real prec emax (ru_real prec emax (W + A * W + B) / 2))).
+
+(* upward_rel_less_2: the bounds compared lexicographically, lane by lane, and tests of emptiness (the listing of the round-up interval, upward_rel_less_1, on pairs of limbs). IEEE-model status: proved. *)
+Definition upward_rel_less_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xuh xul xnh xnl yuh yul ynh ynl : binary_float prec emax,
+  upward_2 xuh xul xnh xnl ->
+  upward_2 yuh yul ynh ynl ->
+  let m :=
+    Upward2Model.upward_rel_less_2 prec emax nan_opp
+      xuh xul xnh xnl yuh yul ynh ynl in
+  (m = true <->
+    ((forall z : R, in_upward_2 xuh xul xnh xnl z -> exists w : R, in_upward_2 yuh yul ynh ynl w /\ z <= w) /\
+    (forall w : R, in_upward_2 yuh yul ynh ynl w -> exists z : R, in_upward_2 xuh xul xnh xnl z /\ z <= w))).
+
+(* upward_rel_strict_less_2: the bounds compared lexicographically, lane by lane, tests of the infinite bounds and of emptiness (the listing of the round-up interval, upward_rel_strict_less_1, on pairs of limbs). IEEE-model status: proved. *)
+Definition upward_rel_strict_less_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xuh xul xnh xnl yuh yul ynh ynl : binary_float prec emax,
+  upward_2 xuh xul xnh xnl ->
+  upward_2 yuh yul ynh ynl ->
+  let m :=
+    Upward2Model.upward_rel_strict_less_2 prec emax nan_opp
+      xuh xul xnh xnl yuh yul ynh ynl in
+  (m = true <->
+    ((forall z : R, in_upward_2 xuh xul xnh xnl z -> exists w : R, in_upward_2 yuh yul ynh ynl w /\ z < w) /\
+    (forall w : R, in_upward_2 yuh yul ynh ynl w -> exists z : R, in_upward_2 xuh xul xnh xnl z /\ z < w))).
 
 (* upward_sqr_2: sqr_r of the experimental header of 0.5.0 (kairn/experimental/upward2.hpp). IEEE-model status: proved. *)
 Definition upward_sqr_2_spec : Prop :=

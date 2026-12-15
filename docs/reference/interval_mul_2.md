@@ -37,7 +37,7 @@ For operands that satisfy the requirements, finite, infinite or NaN:
 - **I6.** For nonempty $X$ and $Y$: if an operand is $[0, 0]$, $Z$ is $[0, 0]$, the other operand unbounded included ($0 \cdot \infty = 0$, the rule of interval arithmetic).
 - **I5.** For bounded $X$ and $Y$, $Z$ is bounded when every member $z$ of the exact range satisfies $\lvert z\rvert \le 2^{e_{\max} - 2}$. The conditions are on the exact values of the operands, and $2^{e_{\max}}$ is the overflow threshold of `T`, just above its largest finite number: $2^{e_{\max} - 2}$ is $2^{1022}$ for `double`, $2^{126}$ for `float`.
 
-The constants of the bound, from `gen/claims.json`: $A$ is `(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)*(1+unit(mul_2_2))/(1-u)` and $B$ is `2*(1+u)^2*(1/2*up((1+u)^6)*eta+up((1+u)*(2*(1+u)^5*eta+tiny(mul_2_2)/(1-unit(mul_2_2))+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)/(1-u)*tiny(mul_2_2)`, where `up( )` is a constant as `T` rounds it up (the $E$, $G$, $H$ of a radius) and `unit( )`, `tiny( )` are the constants of the center's kernel; $N$ is the smallest normal number of `T`:
+The constants of the bound, from `gen/claims.json`: $A$ is `(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)*(1+unit(mul_2_2))/(1-u)` and $B$ is `2*(1+u)^2*(1/2*up((1+u)^6)*eta+up((1+u)*(2*(1+u)^5*eta+tiny(mul_2_2)/(1-unit(mul_2_2))+eta/2)+eta/(2*u)))+eta+(2*(1+u)^3*up((1+u)^6)*up(unit(mul_2_2)/(1-unit(mul_2_2)))+2*u^2)/(1-u)*tiny(mul_2_2)`, where `up( )` is a constant as `T` rounds it up and `unit( )`, `tiny( )` are the constants of the bound of the kernel they name (its relative and absolute terms); $N$ is the smallest normal number of `T`:
 
 | | `double` | `float` |
 |---|---|---|

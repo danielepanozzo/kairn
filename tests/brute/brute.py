@@ -123,6 +123,9 @@ SHAPES = {
     "2_1_product": ("fp:4:-8:-2", ["fp:5:-8:-2", "fp:6:-8:-2", "fp:5:-4:2"]),
     "2_2_sum": ("fp:3:-3:2", ["fp:4:-3:2", "fp:5:-3:2", "fp:4:-4:3", "fp:3:-6:4"]),
     "2_2_product": ("fp:4:-7:-3", ["fp:5:-7:-3", "fp:6:-7:-3", "fp:4:-9:-3", "fp:5:-8:-2"]),
+    # The square of two limbs, sqr_2 (stage S1): x^2 from below eta to past Omega, the quick tier's
+    # format (tests/CMakeLists.txt), one and two bits more, then two exponents more.
+    "2": ("fp:4:-28:0", ["fp:6:-28:0", "fp:5:-30:2"]),
     "2_c_product": ("fp:5:-6:2", ["fp:6:-6:2", "fp:7:-6:2", "fp:6:-12:4"]),
     "1_r_1_product": ("fp:3:-5:0", ["fp:4:-5:0", "fp:5:-5:0", "fp:4:-8:2", "fp:3:-8:2"]),
     "2_r_1_product": ("fp:2:-4:1", ["fp:3:-4:1", "fp:4:-4:1", "fp:3:-6:2", "fp:2:-8:3"]),

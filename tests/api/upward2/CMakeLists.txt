@@ -179,7 +179,10 @@ foreach(_case_name IN ITEMS "1:no_division:has no division" "2:no_division_assig
                             "11:no_arrays_neg:no function on arrays negates"
                             "12:no_arrays_number:no function on arrays adds a number"
                             "13:no_three_limbs:K is 1" "14:needs_upward2:declared by kairn/upward2.hpp"
-                            "15:no_constructor_from_default:has no constructor from")
+                            "15:no_constructor_from_default:has no constructor from"
+                            # Stage S1: the operations of stage S1 two limbs do not have.
+                            "34:no_is_singleton:has no is_singleton" "35:no_precedes:has no relation"
+                            "36:no_floor:has no integer rounding" "37:no_magnitude:has no magnitude")
   string(REPLACE ":" ";" _triple "${_case_name}")
   list(GET _triple 0 _case)
   list(GET _triple 1 _name)
@@ -215,6 +218,14 @@ foreach(_upward2_float IN ITEMS OFF ON)
   _kairn_upward2_reject(mixed_formats 31 "${_api_no_operator}")
   _kairn_upward2_reject(convert_formats 32 "${_api_no_constructor}")
   _kairn_upward2_reject(arrays_formats 33 "${_api_no_function}")
+  # Stage S1: abs, min, less and is_common() without the marker in the copy of 20-29.
+  foreach(_case_name IN ITEMS 38:abs 39:min 40:less 41:is_common)
+    string(REPLACE ":" ";" _pair "${_case_name}")
+    list(GET _pair 0 _case)
+    list(GET _pair 1 _name)
+    _kairn_upward2_reject(unverified.${_name} ${_case} "${_upward2_unmarked}"
+      "-DUPWARD_FIXTURE=${_fixture}/${_name}" "-DUPWARD_HEADER=upward2.hpp")
+  endforeach()
 endforeach()
 
 get_property(_upward2_tests DIRECTORY PROPERTY TESTS)

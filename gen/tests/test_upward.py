@@ -1,6 +1,6 @@
 """The round-up interval in the generator (docs/developer/design/upward.md, "Tests and CI", the
-generator's suite): its 24 kernel descriptions, the rules U1 to U7 and P1 to P5, the interpreter's
-operations rounded upward and both machine forms of max_nl, the claims, the Rocq printer, and every
+generator's suite): its 42 kernel descriptions (24, and 18 of stage S1), the rules U1 to U7 and P1
+to P5, the interpreter's operations rounded upward and both machine forms of max_nl, the claims, the Rocq printer, and every
 kernel on every pair of canonical states of small formats. The kernels it tests require the
 rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and
 Clang -frounding-math, MSVC /fp:strict); this file runs the generator and its interpreter, which need
@@ -34,10 +34,14 @@ from fractions import Fraction
 import common
 from kairn_gen import build, claims, expr, interp, ir, objcode, rules, upward
 
+# Stage S1: the exact operations of the round-up interval of one limb, eighteen kernels.
+S1_NAMES = ('abs', 'min', 'max', 'floor', 'ceil', 'trunc', 'round_away', 'round_even', 'sqr', 'width',
+            'magnitude', 'mignitude', 'singleton', 'common', 'rel_less', 'rel_strict_less', 'rel_precedes',
+            'rel_strict_precedes')
 NAMES = sorted(f'upward_{n}_1' for n in (
     'add', 'sub', 'neg', 'mul', 'add_num', 'mul_num', 'hull', 'intersection', 'make', 'from_interval',
     'to_interval', 'empty', 'entire', 'contains', 'subset', 'positive', 'negative', 'zero', 'less',
-    'less_equal', 'equal', 'rel_equal', 'rel_interior', 'rel_disjoint'))
+    'less_equal', 'equal', 'rel_equal', 'rel_interior', 'rel_disjoint') + S1_NAMES)
 PAGE = os.path.join(common.ROOT, 'docs', 'developer', 'design', 'upward.md')
 INF, NUM, NAN = interp.INF, interp.NUM, interp.NAN
 NaN = interp.NaN
@@ -56,6 +60,10 @@ def page_listings():
     comment; the predicates are statements separated by `;`, and `upward_less_equal_1` is "the same
     with" the statements it gives."""
     text = open(PAGE, encoding='utf-8').read()
+    # A constant up(EXPR) (stage S1) is read as one operand: its parentheses hidden while the
+    # statements are matched.
+    text = re.sub(r'\bup\(((?:[^()]|\([^()]*\))*)\)',
+                  lambda m: 'up' + m.group(1).replace('(', '[').replace(')', ']') + 'UP', text)
     statement = re.compile(r'([a-z][a-z0-9]*)\s*=\s*([a-z_]+)\(([^()]*)\)')
     out, current, same = {}, None, {}
     for block in re.findall(r'```[a-z]*\n(.*?)```', text, re.S):
@@ -73,7 +81,8 @@ def page_listings():
             found = list(statement.finditer(line))
             pair = len(found) == 2 and '|' in line[found[0].end():found[1].start()]
             for lane, m in enumerate(found):
-                args = tuple(a.strip() for a in m.group(3).split(','))
+                args = tuple(re.sub(r'up(.*)UP', lambda u: 'up(' + u.group(1).replace('[', '(').replace(']', ')') + ')',
+                                    a.strip()) for a in m.group(3).split(','))
                 out[current].append(((m.group(1),), m.group(2), args, lane if pair else None))
     for name, line in same.items():
         base = name.replace('_equal_1', '_1')      # upward_less_equal_1 is upward_less_1 with ...
@@ -92,7 +101,11 @@ class Descriptions(unittest.TestCase):
             self.assertTrue(k.upward and k.ieee_only and k.extended and k.entry, name)
             self.assertEqual((k.status, k.ieee_status, k.min_precision), ('proved', 'proved', 1), name)
             self.assertEqual(k.ieee_theorem[1], f'{name}_correct', name)
-            self.assertTrue(k.source and k.license and k.cone_exempt, name)
+            self.assertTrue(k.source and k.license, name)
+            # Every kernel is exempt from the cone rule but upward_width_1 (stage S1): its one sum is
+            # infinite or a NaN only where an input lane is, which is the rule, so the generator
+            # refuses an exemption there.
+            self.assertEqual(bool(k.cone_exempt), name != 'upward_width_1', name)
             self.assertIsNone(k.value, name)
         # The pairs: every state is the two lanes of one register.
         self.assertEqual(ks.upward['upward_mul_1'].pair_inputs, {'x': ('xu', 'xn'), 'y': ('yu', 'yn')})
@@ -511,30 +524,32 @@ UNTOUCHED = ('proofs/gen/Model.v', 'proofs/gen/Statements.v', 'proofs/gen/Audit.
 # Their SHA-256 when the family was added (and of gen/claims.json and gen/objcode.json without the
 # family's entries). A change of the other kernels changes them, and the pins with it; a change of the
 # family never does. Re-pinned when the experimental kernels of four limbs (add_4_4, sub_4_4,
-# mul_4_4, sqr_4) were added.
+# mul_4_4, sqr_4) were added. Model.v, Statements.v and Audit.v re-pinned with the interval kernels
+# of stage S1, whose square calls mul_up_1: the same lines, mul_up_1 printed earlier. All re-pinned
+# with the other kernels of stage S1 (numbers, sqr_2_full, the folds of sum_abs), which change each.
 PINNED = {
-    'proofs/gen/Model.v': 'd2737cbdfcb4db9c9b7106b3bfe03050dccbbad4d096b7260203b5faae6a96bd',
-    'proofs/gen/Statements.v': '1651b6019eca510e80156f9dae3d59e177c1d2f8b55a7453af9ab4d90a232240',
-    'proofs/gen/Audit.v': 'c9dc64fc88b4a6b20f4d297f8afd2dc1af4cf94882e1fb066658c98d586b5711',
-    'proofs/gen/FoldModel.v': '303faa96059445dea23411f979865cc8bc6dd1cbb90981c68a7fa7f2a60dd604',
-    'proofs/gen/FoldStatements.v': '7699e2797ba7aceb81d17a9496b1fb23702b156da221786f97bd129caea9f9bd',
-    'proofs/gen/IeeeModel.v': '3c3894a1ea04e6480157515551777e86a68c042e20b435df22f2486a163c3f4e',
-    'proofs/gen/IeeeStatements.v': 'cc71c4dca419259c698563bebecc8f21fb19f308b63e7fa91387d1b7006137b1',
-    'proofs/gen/IeeeAudit.v': 'ee3be9e529287b14e913cef96ebe5b99e4bb5e48d20768a715db005a63fb2fc6',
-    'proofs/gen/IeeeFoldModel.v': 'bab1887fd78ec64fdf1ef85acc144a11ece8a91bc3c8b62d64911aaf5cc00283',
-    'proofs/gen/IeeeFoldStatements.v': '577bfe8abc47910f8649aabd935164868b762e01bfcc7ca9ef2e97751bed74cf',
-    'proofs/gen/IeeeWith.v': '303e9b76ecafa1f7539caf2c09b3be056c815832141f85bc991040923cc45a94',
+    'proofs/gen/Model.v': 'cd045b3e936957f41617acc9d6d93b7770b0a42b9c8e5a41e36907b02b8f71fa',
+    'proofs/gen/Statements.v': '189984066772c9eb0c8191d1630d1cbb5c78f5279942367196e627787a73295d',
+    'proofs/gen/Audit.v': 'abf2774ddf0631f2759189c8a39b6ac4535231f0abdd624cc8e8c434715f082f',
+    'proofs/gen/FoldModel.v': 'b977ec41969a30076f9e1ffec726b0c888f9f1cebd234cab0d45246a710fc235',
+    'proofs/gen/FoldStatements.v': '78bfd3689363289badd7389f61bf30bded1b0f8c42411dcd083cb754b7304063',
+    'proofs/gen/IeeeModel.v': 'a1403f30ec3bd1f72b13f9d5bc0680cc88dfd823b7e3de89d7f3998da4ceb279',
+    'proofs/gen/IeeeStatements.v': 'cb608d26288e21915748742dce39c26f20705dc00882e80b4dafd8616c132cd2',
+    'proofs/gen/IeeeAudit.v': 'bda8996170e6ffdd4ab4cbabfc89363ac975ef63a7a5f322a1c3e868f70eeda6',
+    'proofs/gen/IeeeFoldModel.v': '81c81d3f78f816ad2a33546b932c47629b20768cc7e8d282d967b2cfb7e5452d',
+    'proofs/gen/IeeeFoldStatements.v': 'd69f637b19854e4af42267e4c01ab4e8f2722b5e5be4362d7640d17f773647c1',
+    'proofs/gen/IeeeWith.v': 'c5722cd68f2b668f10883a716e0199f11b94f8e3121c2cb949a38d21d2331a75',
     'include/kairn/gen/prelude.hpp': '504d94b4e76e890c900f6fdbefb0145092019427d579b7a0390ab72f2faa898a',
-    'include/kairn/gen/scalar.hpp': 'a700f4c8b93e40d2dd03de6505273da544e5e206b8598cfb84771cc8588e3370',
-    'include/kairn/gen/avx2.hpp': '8371616e32e7995cf6d65e6de1a18fbfa794913cb10ab5b9fe625657df12273c',
-    'include/kairn/gen/neon.hpp': '233af76204f34f571aa4d45bb0f39bce4303a2899392b44023be290ba01cf4df',
-    'include/kairn/gen/bounds.hpp': '76ee061e306fb96e5e644663a543d9c264e5361f5be1e823cfbc14e20ce97280',
-    'include/kairn/gen/selftest.hpp': 'a5ec2b33e4bafc3a34e3efa050ca65d5f4998bc8d5ced9b1f30e72f43be5d4a2',
-    'gen/constant_names.json': 'efd30cf8abc69db7eb52348c97327ad84faeb797d6bbca1373348de6b95a3c9d',
-    'gen/objcode.json': '1d215bce38eea3694a9bd6607f90eaed60173e27b35dc8f811acbd5f41e0d1d7',
-    'gen/tests/runner_kernels.inc': '0f3ec7939cd66f1c31d21491c6a555a7493959195d28b51befa9e2ca8d146df9',
-    'tests/emulated/gen/kernels.hpp': '0c01ddee8b15d1e3771bf254325510c241578bc8c81d30050fce3ab9482d75af',
-    'gen/claims.json': 'e35619d6a4feb82d7efe41e534e481899a1bc6d313c712889628d6072418367e',
+    'include/kairn/gen/scalar.hpp': '35f03dc1a7299615b9d23fb5dbd42cfd4b34889c57d60452f4ef010d46ee5eb7',
+    'include/kairn/gen/avx2.hpp': 'b856300b2c00fbf6496b600077a5b39b04e03cab524ac89207f78fefd2eb25fd',
+    'include/kairn/gen/neon.hpp': 'e1cc6633e2518c64387a81b8530393872c638bb6bb4afa1676ec651076f42059',
+    'include/kairn/gen/bounds.hpp': '6aa32c8ecfbfb55f7a3bafc6e873f222560c52c97cba4f02f8eb946a68660d61',
+    'include/kairn/gen/selftest.hpp': '597bd3a2544685b1a7c97661c3127ef4054a3997576a08d1a17a72d78fb7d616',
+    'gen/constant_names.json': '5cca1a6706d4a0d239c193c8e5efe5a89227b1ffef2fadd0beea3e6e76414952',
+    'gen/objcode.json': '74e0b96bef34d04dadca0d1d128a9b4b9eca513cd67d3f34be73a72edcb12f8e',
+    'gen/tests/runner_kernels.inc': '397843cfa624145136b8bbbc729802596ffec9f9b679589ea2a7362d21c76546',
+    'tests/emulated/gen/kernels.hpp': 'e2c38f1e287550b791190880d4a93ae7f729e77a014b1a3678acf228bb2b3110',
+    'gen/claims.json': 'e42ef0d0bb7c35276a635875e1b1fe7081ac4b280a9b8c963bb55100bed43a07',
 }
 
 
@@ -598,7 +613,9 @@ class Rocq(unittest.TestCase):
             spec = self.statements.split(f'Definition {name}_spec : Prop :=')[1].split('\n\n')[0]
             has = any(p.op == 'max_nl' for p in ir.prims(k, family()))
             self.assertEqual('(max_nl_ok_ : max_nl_ok prec emax max_nl)' in spec, has, name)
-            self.assertEqual(has, name in ('upward_mul_1', 'upward_mul_num_1', 'upward_hull_1'), name)
+            # Stage S1: the magnitude is max_nl of the two lanes.
+            self.assertEqual(has, name in ('upward_mul_1', 'upward_mul_num_1', 'upward_hull_1', 'upward_magnitude_1'),
+                             name)
         self.assertIn('(nan_mult : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_const : '
                       '{x : binary_float prec emax | is_nan prec emax x = true})\n         (max_nl : binary_float prec '
                       'emax -> binary_float prec emax -> binary_float prec emax) (max_nl_ok_ : max_nl_ok prec emax '
@@ -618,7 +635,9 @@ class Rocq(unittest.TestCase):
         # Every kernel of the family is proved: the audit imports each file that holds a theorem,
         # checks each theorem against its statement and prints its assumptions.
         self.assertNotIn('has a theorem yet', self.audit)
-        for f in ('IeeeUpwardArith', 'IeeeUpwardExact', 'IeeeUpwardPredicates'):
+        # Stage S1: the exact operations of IeeeUpwardExtremes, IeeeUpwardOrder and IeeeUpwardInteger.
+        for f in ('IeeeUpwardArith', 'IeeeUpwardExact', 'IeeeUpwardPredicates', 'IeeeUpwardExtremes',
+                  'IeeeUpwardOrder', 'IeeeUpwardInteger'):
             self.assertIn(f'From Kairn Require Import {f}.\n', self.audit)
         self.assertEqual(self.audit.count('\nPrint Assumptions upward_'), len(NAMES))
         self.assertIn('Definition upward_neg_1_audit : upward_neg_1_spec := upward_neg_1_correct.\n'
@@ -670,14 +689,47 @@ def _times(a, b):
     return 0 if a == 0 or b == 0 else a * b
 
 
+def _integer(fn, v):
+    """An integer rounding of expr.INTEGERS of an exact value, an infinity as it is (stage S1)."""
+    if abs(v) == math.inf:
+        return v
+    v = Fraction(v)
+    if fn == 'floor':
+        return Fraction(math.floor(v))
+    if fn == 'ceil':
+        return Fraction(math.ceil(v))
+    if fn == 'trunc':
+        return Fraction(math.trunc(v))
+    if fn == 'round_even':
+        return Fraction(round(v))                   # Fraction's round: ties to even
+    a = math.floor(abs(v) + Fraction(1, 2))         # round_away
+    return Fraction(a if v >= 0 else -a)
+
+
 def range_of(tree, env):
     """The bounds of the exact range of a set expression over sets of real numbers [lo, hi], an
-    infinite bound meaning unbounded; a product's from its four corners, 0 times infinity being 0."""
+    infinite bound meaning unbounded; a product's from its four corners, 0 times infinity being 0;
+    a name times itself the square of the set (stage S1); the functions of stage S1, each of a name
+    or two: abs, the integer roundings (nondecreasing: the image's hull is that of its bounds), min
+    and max (nondecreasing in each operand)."""
     if tree[0] == 'name':
         return env[tree[1]]
     if tree[0] == 'neg':
         lo, hi = range_of(tree[1], env)
         return (-hi, -lo)
+    if tree[0] == 'abs':
+        lo, hi = range_of(tree[1], env)
+        return (lo, hi) if lo >= 0 else (-hi, -lo) if hi <= 0 else (0, max(-lo, hi))
+    if tree[0] in expr.INTEGERS:
+        lo, hi = range_of(tree[1], env)
+        return (_integer(tree[0], lo), _integer(tree[0], hi))
+    if tree[0] in expr.EXTREMES:
+        (a, b), (c, d) = range_of(tree[1], env), range_of(tree[2], env)
+        f = min if tree[0] == 'min' else max
+        return (f(a, c), f(b, d))
+    if tree[0] == 'mul' and tree[1] == tree[2] and tree[1][0] == 'name':
+        lo, hi = range_of(('abs', tree[1]), env)
+        return (_times(lo, lo), _times(hi, hi))
     (a, b), (c, d) = range_of(tree[1], env), range_of(tree[2], env)
     if tree[0] == 'add':
         return (a + c, b + d)
@@ -712,7 +764,24 @@ def holds(e, sets, ins):
         if rel == 'le':
             return b <= c, a > d
         return a == b == c == d, b < c or d < a
-    x, y = sets[args[0]], sets[args[1]]
+    x = sets[args[0]]
+    # Stage S1: the relations of IEEE 1788 isSingleton, isCommonInterval, less, strictLess,
+    # precedes, strictPrecedes on the bounds.
+    if rel == 'singleton':
+        return x is not EMPTY and x[0] == x[1], None
+    if rel == 'common':
+        return x is not EMPTY and abs(x[0]) != math.inf and abs(x[1]) != math.inf, None
+    y = sets[args[1]]
+    if rel in ('less', 'strict_less'):
+        if x is EMPTY or y is EMPTY:
+            return x is EMPTY and y is EMPTY, None
+        if rel == 'less':
+            return x[0] <= y[0] and x[1] <= y[1], None
+        return ((x[0] < y[0] or x[0] == y[0] == -math.inf) and (x[1] < y[1] or x[1] == y[1] == math.inf)), None
+    if rel in ('precedes', 'strict_precedes'):
+        if x is EMPTY or y is EMPTY:
+            return True, None
+        return (x[1] <= y[0] if rel == 'precedes' else x[1] < y[0]), None
     if rel == 'subset':
         return x is EMPTY or (y is not EMPTY and y[0] <= x[0] and x[1] <= y[1]), None
     if rel == 'equal':
@@ -800,6 +869,20 @@ def judge(k, e, F, ins, outs):
         if not ok:
             return 'same_set: the result is not canonical'
         return None if got == src else f'same_set: {got}, want {src}'
+    if kind == 'interval_number':
+        # Stage S1: a NaN for the empty set; the width rounded up, the magnitude and the mignitude exact.
+        got = outs[e['of']]
+        (x,) = sets.values()
+        if x is EMPTY:
+            return None if got[0] == NAN else f'interval_number {e["function"]}: {got} for the empty set, want a NaN'
+        lo, hi = x
+        if e['function'] == 'width':
+            want = F.ru(hi - lo) if abs(lo) != math.inf and abs(hi) != math.inf else math.inf
+        elif e['function'] == 'magnitude':
+            want = max(-lo, hi)
+        else:
+            want = 0 if lo <= 0 <= hi else min(abs(lo), abs(hi))
+        return None if exact(got) == want else f'interval_number {e["function"]}: {exact(got)}, want {want}'
     yes, no = holds(e, sets, ins)
     if kind == 'certain':
         return None if outs[e['of']] == yes else f'certain {e["rel"]}: {outs[e["of"]]}, want {yes}'
@@ -1007,8 +1090,9 @@ class Exhaustive(unittest.TestCase):
         found = exhaustive(NAMES, fmts)
         failures = [f for _, fs in found.values() for f in fs]
         self.assertEqual(failures[:20], [], f'{len(failures)} failures')
-        # every kernel, every format, and both forms for the kernels with a maximum
-        self.assertEqual(len(found), len(fmts) * (len(NAMES) + 3))
+        # every kernel, every format, and both forms for the kernels with a maximum (four with stage
+        # S1's magnitude)
+        self.assertEqual(len(found), len(fmts) * (len(NAMES) + 4))
         return found
 
     def test_quick_formats(self):
@@ -1058,7 +1142,7 @@ class Exhaustive(unittest.TestCase):
         fmts = QUICK + (FULL if common.FULL else [])
         lines, failed = oracle_run(NAMES, fmts)
         self.assertEqual(failed[:3], [], f'{len(failed)} pieces failed')
-        self.assertEqual(len(lines), len(fmts) * (len(NAMES) + 3))
+        self.assertEqual(len(lines), len(fmts) * (len(NAMES) + 4))
         for (name, fmt, _), n in lines.items():
             first, rest = cases_of(name, fmt)
             self.assertEqual(n, first * rest, (name, fmt))

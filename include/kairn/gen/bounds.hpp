@@ -775,6 +775,15 @@ template <> struct bv_scale_radius_entry_2<float> {
     static constexpr bool proved = true;
 };
 
+// ceil_1: proved. Claims: rounded.
+template <class T> struct ceil_1;
+template <> struct ceil_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct ceil_1<float> {
+    static constexpr bool proved = true;
+};
+
 // conv_radius: proved. Claims: upper.
 template <class T> struct conv_radius;
 template <> struct conv_radius<double> {
@@ -821,12 +830,57 @@ template <> struct fast_two_sum_entry<float> {
     static constexpr float tiny_computed = 0.0f;
 };
 
+// floor_1: proved. Claims: rounded.
+template <class T> struct floor_1;
+template <> struct floor_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct floor_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_abs_1: proved. Claims: encloses_interval.
+template <class T> struct interval_abs_1;
+template <> struct interval_abs_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_abs_1<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_add_1: proved. Claims: encloses_interval.
 template <class T> struct interval_add_1;
 template <> struct interval_add_1<double> {
     static constexpr bool proved = true;
 };
 template <> struct interval_add_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_cancel_minus_1: proved. Claims: interval_cancel.
+template <class T> struct interval_cancel_minus_1;
+template <> struct interval_cancel_minus_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_cancel_minus_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_ceil_1: proved. Claims: encloses_interval.
+template <class T> struct interval_ceil_1;
+template <> struct interval_ceil_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_ceil_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_common_1: proved. Claims: certain.
+template <class T> struct interval_common_1;
+template <> struct interval_common_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_common_1<float> {
     static constexpr bool proved = true;
 };
 
@@ -866,6 +920,15 @@ template <> struct interval_equal_1<float> {
     static constexpr bool proved = true;
 };
 
+// interval_floor_1: proved. Claims: encloses_interval.
+template <class T> struct interval_floor_1;
+template <> struct interval_floor_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_floor_1<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_intersection_1: proved. Claims: interval_set.
 template <class T> struct interval_intersection_1;
 template <> struct interval_intersection_1<double> {
@@ -893,12 +956,48 @@ template <> struct interval_less_equal_1<float> {
     static constexpr bool proved = true;
 };
 
+// interval_magnitude_1: proved. Claims: interval_number.
+template <class T> struct interval_magnitude_1;
+template <> struct interval_magnitude_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_magnitude_1<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_make_1: proved. Claims: makes_interval.
 template <class T> struct interval_make_1;
 template <> struct interval_make_1<double> {
     static constexpr bool proved = true;
 };
 template <> struct interval_make_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_max_1: proved. Claims: encloses_interval.
+template <class T> struct interval_max_1;
+template <> struct interval_max_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_max_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_mignitude_1: proved. Claims: interval_number.
+template <class T> struct interval_mignitude_1;
+template <> struct interval_mignitude_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_mignitude_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_min_1: proved. Claims: encloses_interval.
+template <class T> struct interval_min_1;
+template <> struct interval_min_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_min_1<float> {
     static constexpr bool proved = true;
 };
 
@@ -993,12 +1092,120 @@ template <> struct interval_rel_interior_1<float> {
     static constexpr bool proved = true;
 };
 
+// interval_rel_less_1: proved. Claims: certain.
+template <class T> struct interval_rel_less_1;
+template <> struct interval_rel_less_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_rel_less_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_rel_precedes_1: proved. Claims: certain.
+template <class T> struct interval_rel_precedes_1;
+template <> struct interval_rel_precedes_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_rel_precedes_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_rel_strict_less_1: proved. Claims: certain.
+template <class T> struct interval_rel_strict_less_1;
+template <> struct interval_rel_strict_less_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_rel_strict_less_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_rel_strict_precedes_1: proved. Claims: certain.
+template <class T> struct interval_rel_strict_precedes_1;
+template <> struct interval_rel_strict_precedes_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_rel_strict_precedes_1<float> {
+    static constexpr bool proved = true;
+};
+
+// round_away_1: proved. Claims: rounded.
+template <class T> struct round_away_1;
+template <> struct round_away_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct round_away_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_round_away_1: proved. Claims: encloses_interval.
+template <class T> struct interval_round_away_1;
+template <> struct interval_round_away_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_round_away_1<float> {
+    static constexpr bool proved = true;
+};
+
+// round_even_1: proved. Claims: rounded.
+template <class T> struct round_even_1;
+template <> struct round_even_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct round_even_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_round_even_1: proved. Claims: encloses_interval.
+template <class T> struct interval_round_even_1;
+template <> struct interval_round_even_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_round_even_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_singleton_1: proved. Claims: certain.
+template <class T> struct interval_singleton_1;
+template <> struct interval_singleton_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_singleton_1<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_split_1: proved. Claims: splits.
 template <class T> struct interval_split_1;
 template <> struct interval_split_1<double> {
     static constexpr bool proved = true;
 };
 template <> struct interval_split_1<float> {
+    static constexpr bool proved = true;
+};
+
+// mul_down_1: proved. Claims: bound; rounded.
+template <class T> struct mul_down_1;
+template <> struct mul_down_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct mul_down_1<float> {
+    static constexpr bool proved = true;
+};
+
+// mul_up_1: proved. Claims: bound; rounded.
+template <class T> struct mul_up_1;
+template <> struct mul_up_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct mul_up_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_sqr_1: proved. Claims: encloses_interval.
+template <class T> struct interval_sqr_1;
+template <> struct interval_sqr_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_sqr_1<float> {
     static constexpr bool proved = true;
 };
 
@@ -1020,6 +1227,33 @@ template <> struct interval_subset_1<float> {
     static constexpr bool proved = true;
 };
 
+// trunc_1: proved. Claims: rounded.
+template <class T> struct trunc_1;
+template <> struct trunc_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct trunc_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_trunc_1: proved. Claims: encloses_interval.
+template <class T> struct interval_trunc_1;
+template <> struct interval_trunc_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_trunc_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_width_1: proved. Claims: interval_number.
+template <class T> struct interval_width_1;
+template <> struct interval_width_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_width_1<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_zero_1: proved. Claims: certain.
 template <class T> struct interval_zero_1;
 template <> struct interval_zero_1<double> {
@@ -1038,12 +1272,21 @@ template <> struct make_2<float> {
     static constexpr bool proved = true;
 };
 
-// mul_down_1: proved. Claims: bound; rounded.
-template <class T> struct mul_down_1;
-template <> struct mul_down_1<double> {
+// max_1_1: proved. Claims: rounded.
+template <class T> struct max_1_1;
+template <> struct max_1_1<double> {
     static constexpr bool proved = true;
 };
-template <> struct mul_down_1<float> {
+template <> struct max_1_1<float> {
+    static constexpr bool proved = true;
+};
+
+// min_1_1: proved. Claims: rounded.
+template <class T> struct min_1_1;
+template <> struct min_1_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct min_1_1<float> {
     static constexpr bool proved = true;
 };
 
@@ -1073,15 +1316,6 @@ template <> struct mul_pow2_step_1<float> {
     static constexpr float tiny = 0x1p-149f;
     static constexpr float unit_computed = 0.0f;
     static constexpr float tiny_computed = 0x1p-149f;
-};
-
-// mul_up_1: proved. Claims: bound; rounded.
-template <class T> struct mul_up_1;
-template <> struct mul_up_1<double> {
-    static constexpr bool proved = true;
-};
-template <> struct mul_up_1<float> {
-    static constexpr bool proved = true;
 };
 
 // mul_up_entry: proved. Claims: bound; rounded.
@@ -1266,6 +1500,25 @@ template <> struct sub_up_entry<double> {
 };
 template <> struct sub_up_entry<float> {
     static constexpr bool proved = true;
+};
+
+// sum_abs_entry_step_1: proved. Claims: rounded; error, form R, c = 1/(1+u), k = 1, t = 0.
+template <class T> struct sum_abs_entry_step_1;
+template <> struct sum_abs_entry_step_1<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1p-53;
+    static constexpr double tiny = 0.0;
+    static constexpr double unit_computed = 0x1p-53;
+    static constexpr double tiny_computed = 0.0;
+};
+template <> struct sum_abs_entry_step_1<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1p-24f;
+    static constexpr float tiny = 0.0f;
+    static constexpr float unit_computed = 0x1p-24f;
+    static constexpr float tiny_computed = 0.0f;
 };
 
 // sum_entry_step_1: proved. Claims: rounded; error, form R, c = 1/(1+u), k = 1, t = 0.
@@ -2185,6 +2438,15 @@ template <> struct bv_scale_step_2<float> {
     static constexpr float tiny_computed = 0x1p-148f;
 };
 
+// ceil_2: proved. Claims: represents.
+template <class T> struct ceil_2;
+template <> struct ceil_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct ceil_2<float> {
+    static constexpr bool proved = true;
+};
+
 // dot_entry_step_2: proved. Claims: normalized; error, form T, c = 3*(1+4*u*u)/(1-4*u)+4, k = 2, t = 2.
 template <class T> struct dot_entry_step_2;
 template <> struct dot_entry_step_2<double> {
@@ -2200,6 +2462,15 @@ template <> struct dot_entry_step_2<float> {
     static constexpr float tiny = 0x1p-148f;
 };
 
+// floor_2: proved. Claims: represents.
+template <class T> struct floor_2;
+template <> struct floor_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct floor_2<float> {
+    static constexpr bool proved = true;
+};
+
 // fold_finish_2: proved. Claims: finite_or_nan.
 template <class T> struct fold_finish_2;
 template <> struct fold_finish_2<double> {
@@ -2209,12 +2480,39 @@ template <> struct fold_finish_2<float> {
     static constexpr bool proved = true;
 };
 
+// interval_abs_2: proved. Claims: encloses_interval.
+template <class T> struct interval_abs_2;
+template <> struct interval_abs_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_abs_2<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_add_2: proved. Claims: encloses_interval.
 template <class T> struct interval_add_2;
 template <> struct interval_add_2<double> {
     static constexpr bool proved = true;
 };
 template <> struct interval_add_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_ceil_2: proved. Claims: encloses_interval.
+template <class T> struct interval_ceil_2;
+template <> struct interval_ceil_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_ceil_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_common_2: proved. Claims: certain.
+template <class T> struct interval_common_2;
+template <> struct interval_common_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_common_2<float> {
     static constexpr bool proved = true;
 };
 
@@ -2254,6 +2552,15 @@ template <> struct interval_equal_2<float> {
     static constexpr bool proved = true;
 };
 
+// interval_floor_2: proved. Claims: encloses_interval.
+template <class T> struct interval_floor_2;
+template <> struct interval_floor_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_floor_2<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_less_2: proved. Claims: trit.
 template <class T> struct interval_less_2;
 template <> struct interval_less_2<double> {
@@ -2272,6 +2579,15 @@ template <> struct interval_less_equal_2<float> {
     static constexpr bool proved = true;
 };
 
+// interval_magnitude_2: proved. Claims: interval_number.
+template <class T> struct interval_magnitude_2;
+template <> struct interval_magnitude_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_magnitude_2<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_make_2: proved. Claims: makes_interval.
 template <class T> struct interval_make_2;
 template <> struct interval_make_2<double> {
@@ -2287,6 +2603,33 @@ template <> struct interval_make_2_entry<double> {
     static constexpr bool proved = true;
 };
 template <> struct interval_make_2_entry<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_max_2: proved. Claims: encloses_interval.
+template <class T> struct interval_max_2;
+template <> struct interval_max_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_max_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_mignitude_2: proved. Claims: interval_number.
+template <class T> struct interval_mignitude_2;
+template <> struct interval_mignitude_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_mignitude_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_min_2: proved. Claims: encloses_interval.
+template <class T> struct interval_min_2;
+template <> struct interval_min_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_min_2<float> {
     static constexpr bool proved = true;
 };
 
@@ -2390,12 +2733,102 @@ template <> struct interval_rel_interior_2<float> {
     static constexpr bool proved = true;
 };
 
+// interval_rel_less_2: proved. Claims: certain.
+template <class T> struct interval_rel_less_2;
+template <> struct interval_rel_less_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_rel_less_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_rel_precedes_2: proved. Claims: certain.
+template <class T> struct interval_rel_precedes_2;
+template <> struct interval_rel_precedes_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_rel_precedes_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_rel_strict_less_2: proved. Claims: certain.
+template <class T> struct interval_rel_strict_less_2;
+template <> struct interval_rel_strict_less_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_rel_strict_less_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_rel_strict_precedes_2: proved. Claims: certain.
+template <class T> struct interval_rel_strict_precedes_2;
+template <> struct interval_rel_strict_precedes_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_rel_strict_precedes_2<float> {
+    static constexpr bool proved = true;
+};
+
+// round_away_2: proved. Claims: represents.
+template <class T> struct round_away_2;
+template <> struct round_away_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct round_away_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_round_away_2: proved. Claims: encloses_interval.
+template <class T> struct interval_round_away_2;
+template <> struct interval_round_away_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_round_away_2<float> {
+    static constexpr bool proved = true;
+};
+
+// round_even_2: proved. Claims: represents.
+template <class T> struct round_even_2;
+template <> struct round_even_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct round_even_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_round_even_2: proved. Claims: encloses_interval.
+template <class T> struct interval_round_even_2;
+template <> struct interval_round_even_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_round_even_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_singleton_2: proved. Claims: certain.
+template <class T> struct interval_singleton_2;
+template <> struct interval_singleton_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_singleton_2<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_split_2: proved. Claims: splits.
 template <class T> struct interval_split_2;
 template <> struct interval_split_2<double> {
     static constexpr bool proved = true;
 };
 template <> struct interval_split_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_sqr_2: proved. Claims: encloses_interval.
+template <class T> struct interval_sqr_2;
+template <> struct interval_sqr_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_sqr_2<float> {
     static constexpr bool proved = true;
 };
 
@@ -2435,6 +2868,33 @@ template <> struct interval_subset_2<float> {
     static constexpr bool proved = true;
 };
 
+// trunc_2: proved. Claims: represents.
+template <class T> struct trunc_2;
+template <> struct trunc_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct trunc_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_trunc_2: proved. Claims: encloses_interval.
+template <class T> struct interval_trunc_2;
+template <> struct interval_trunc_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_trunc_2<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_width_2: proved. Claims: interval_number.
+template <class T> struct interval_width_2;
+template <> struct interval_width_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_width_2<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_zero_2: proved. Claims: certain.
 template <class T> struct interval_zero_2;
 template <> struct interval_zero_2<double> {
@@ -2459,6 +2919,24 @@ template <> struct make_2_limbs<double> {
     static constexpr bool proved = true;
 };
 template <> struct make_2_limbs<float> {
+    static constexpr bool proved = true;
+};
+
+// max_2_2: proved. Claims: represents.
+template <class T> struct max_2_2;
+template <> struct max_2_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct max_2_2<float> {
+    static constexpr bool proved = true;
+};
+
+// min_2_2: proved. Claims: represents.
+template <class T> struct min_2_2;
+template <> struct min_2_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct min_2_2<float> {
     static constexpr bool proved = true;
 };
 
@@ -2564,6 +3042,34 @@ template <> struct scale_entry_step_2<float> {
     static constexpr float tiny_computed = 0x1p-148f;
 };
 
+// sqr_2: proved. Claims: normalized; error, form R, c = 3, k = 2, t = 1.
+template <class T> struct sqr_2;
+template <> struct sqr_2<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.8p-105;
+    static constexpr double tiny = 0x1p-1074;
+    static constexpr double unit_computed = 0x1.8000000000001p-105;
+    static constexpr double tiny_computed = 0x1p-1073;
+};
+template <> struct sqr_2<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.8p-47f;
+    static constexpr float tiny = 0x1p-149f;
+    static constexpr float unit_computed = 0x1.800002p-47f;
+    static constexpr float tiny_computed = 0x1p-148f;
+};
+
+// sqr_2_full: proved. Claims: extends.
+template <class T> struct sqr_2_full;
+template <> struct sqr_2_full<double> {
+    static constexpr bool proved = true;
+};
+template <> struct sqr_2_full<float> {
+    static constexpr bool proved = true;
+};
+
 // sub_1_2: proved. Claims: normalized; error, form R, c = 2, k = 2, t = 0.
 template <class T> struct sub_1_2;
 template <> struct sub_1_2<double> {
@@ -2659,6 +3165,25 @@ template <> struct sub_entry_step_2<double> {
     static constexpr double tiny_computed = 0.0;
 };
 template <> struct sub_entry_step_2<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.800008p-47f;
+    static constexpr float tiny = 0.0f;
+    static constexpr float unit_computed = 0x1.800008p-47f;
+    static constexpr float tiny_computed = 0.0f;
+};
+
+// sum_abs_entry_step_2: proved. Claims: normalized; error, form R, c = 3/(1-4*u), k = 2, t = 0.
+template <class T> struct sum_abs_entry_step_2;
+template <> struct sum_abs_entry_step_2<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.8000000000004p-105;
+    static constexpr double tiny = 0.0;
+    static constexpr double unit_computed = 0x1.8000000000004p-105;
+    static constexpr double tiny_computed = 0.0;
+};
+template <> struct sum_abs_entry_step_2<float> {
     static constexpr bool proved = true;
     static constexpr Form form = Form::result;
     static constexpr float unit = 0x1.800008p-47f;
@@ -2992,6 +3517,16 @@ template <> struct sum_2<float> { static constexpr bool proved = true; };
 template <class T> struct sum_2_entry;
 template <> struct sum_2_entry<double> { static constexpr bool proved = true; };
 template <> struct sum_2_entry<float> { static constexpr bool proved = true; };
+
+// sum_abs_1_entry: proved. Runs add_1_1, fold_finish_1, sum_abs_entry_step_1.
+template <class T> struct sum_abs_1_entry;
+template <> struct sum_abs_1_entry<double> { static constexpr bool proved = true; };
+template <> struct sum_abs_1_entry<float> { static constexpr bool proved = true; };
+
+// sum_abs_2_entry: proved. Runs add_2_2, fold_finish_2, sum_abs_entry_step_2.
+template <class T> struct sum_abs_2_entry;
+template <> struct sum_abs_2_entry<double> { static constexpr bool proved = true; };
+template <> struct sum_abs_2_entry<float> { static constexpr bool proved = true; };
 
 // sum_fast_2: proved. Runs add_fast_2_2, fold_finish_2.
 template <class T> struct sum_fast_2;

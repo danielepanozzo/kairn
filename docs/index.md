@@ -158,6 +158,17 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   one; no statement bounds the width of a result, and none will for the generic product (the
   owner's decisions 25 to 28 of 2026-12-10). `K` is at most `KAIRN_UPWARD_MAX_LIMBS`, 8 unless a
   program defines it larger (the owner's decision 29 of 2026-12-11). Version 0.10.0.
+- **The operations of a reference interval library**, a row of its own between Milestones 2 and 3
+  ([plan and state](developer/design/operation-list-plan.md)): the list of operations of an interval
+  library under a license Kairn takes no code from, brought to every Kairn type in stages, by the
+  owner's decisions of 2026-12-14. The first stage, the exact operations, is in version 0.11.0: on the
+  numbers of one and two limbs the roundings to an integer, IEEE 754's minimum and maximum and a
+  square of its own; on arrays `sum_abs` and `sum_square`; on the intervals of one and two limbs and
+  the round-up interval of one limb `abs`, `min`, `max`, the roundings, `sqr`, the width, the
+  magnitude, the mignitude and the relations and tests of IEEE 1788 that were missing; on balls and on
+  the round-up intervals of two and four limbs a part of them; each a proved kernel. On the
+  experimental `Expansion<T, 4>` the same, tested and not verified. Division, square root, text,
+  constants and the elementary functions are the later stages.
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on

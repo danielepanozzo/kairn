@@ -26,6 +26,11 @@
 //   number of T wider;
 // - the predicates (is_empty, is_whole, is_finite, contains, certainly_*), the three-valued
 //   comparisons and kairn::upward::member, and the relations of ieee1788: the same answers;
+// - the operations of stage S1 (abs, min, max, the integer roundings, sqr, width, the magnitude and
+//   the mignitude, is_singleton, is_common and the relations less, strictLess, precedes and
+//   strictPrecedes of ieee1788), which the default type has not here: against the image computed
+//   from its bounds by <cmath>, sqr inside the default x * x and the width at least hi - lo, every
+//   line judged exactly by the oracle;
 // - the functions on arrays, on the whole list of pairs (so that the registers of the array form and
 //   the elements after them both compute some): bit for bit the operators of Interval<T>, the signs
 //   of zero included, but for the bits of a NaN, and in place the same.
@@ -271,6 +276,50 @@ std::vector<D<T>> random_intervals(std::mt19937_64& rng, int count) {
     return v;
 }
 
+// --- The operations of stage S1 -------------------------------------------------------------------
+//
+// The default type has none of them on this branch: each is compared with the image computed from
+// the default interval's bounds by <cmath> (exact: floor, ceil, trunc, round, nearbyint outside a
+// scope, so to nearest with ties to even, and the comparisons), and its line written for the oracle,
+// which judges the square and the width (rounded) exactly.
+
+// Intervals whose bounds are ties or near the integer roundings' constant C = 2^(p-1), for the five
+// roundings, besides the special and random ones.
+template <class T>
+std::vector<D<T>> rounding_intervals() {
+    const T c = std::ldexp(T(1), std::numeric_limits<T>::digits - 1);
+    const T half = T(0.5), below = std::nextafter(half, T(0)), above = std::nextafter(half, T(1));
+    const T b[][2] = {
+        {T(-2.5), T(2.5)}, {T(0.5), T(1.5)}, {T(-0.5), T(-0.5)}, {T(-1.5), T(3.5)}, {T(-0.75), T(0.25)},
+        {c - half, c + 2}, {-c - 2, -(c - half)}, {c - T(1.5), c - 1}, {-c, c}, {-2 * c, 4 * c},
+        {below, above}, {-above, -below}, {-std::nextafter(T(1), T(0)), std::nextafter(T(1), T(0))},
+        {std::nextafter(c, T(0)), c}, {T(-4.5), T(-3.5)}, {T(5.5), T(6.5)},
+    };
+    std::vector<D<T>> v;
+    for (const auto& x : b) v.push_back(D<T>::from_bounds(x[0], x[1]));
+    return v;
+}
+// The image of an integer rounding f, a nondecreasing function: [f(lo), f(hi)].
+template <class T, class F>
+D<T> image(const D<T>& x, F f) {
+    if (x.is_empty()) return x;
+    return D<T>::from_bounds(f(x.lower().limb[0]), f(x.upper().limb[0]));
+}
+template <class T>
+D<T> image_abs(const D<T>& x) {
+    if (x.is_empty()) return x;
+    const T lo = x.lower().limb[0], hi = x.upper().limb[0];
+    if (lo >= 0) return x;
+    if (hi <= 0) return D<T>::from_bounds(-hi, -lo);
+    return D<T>::from_bounds(T(0), std::max(-lo, hi));
+}
+template <class T>
+D<T> image_extreme(const D<T>& x, const D<T>& y, bool is_max) {
+    if (x.is_empty() || y.is_empty()) return D<T>::empty();
+    const T a = x.lower().limb[0], b = x.upper().limb[0], c = y.lower().limb[0], d = y.upper().limb[0];
+    return is_max ? D<T>::from_bounds(std::max(a, c), std::max(b, d)) : D<T>::from_bounds(std::min(a, c), std::min(b, d));
+}
+
 // --- The differential ----------------------------------------------------------------------------
 
 template <class T>
@@ -446,6 +495,119 @@ void run(std::mt19937_64& rng) {
         for (int o = 0; o < 6; ++o) {
             check((pred[i * 6 + o] != 0) == pred_want[o], pred_names[o], ops);
             if (pred_kernels[o]) line<T>(pred_kernels[o], {a.u, a.n}, {}, {pred[i * 6 + o] != 0});
+        }
+    }
+
+    // The operations of stage S1: the images, the numbers and the tests of every interval (the
+    // rounding cases too), the minimum, the maximum and the relations of every pair.
+    {
+        std::vector<D<T>> ws = xs;
+        const std::vector<D<T>> extra = rounding_intervals<T>();
+        ws.insert(ws.end(), extra.begin(), extra.end());
+        const std::size_t nw = ws.size();
+        std::vector<Pair<T>> w(nw);
+        for (std::size_t i = 0; i < nw; ++i) w[i] = limbs(U<T>(AS(upward_from_interval_1, ws[i])));
+        enum { abs_, floor_, ceil_, trunc_, round_, roundeven_, sqr_, nimage };
+        std::vector<Pair<T>> img(nw * nimage);
+        std::vector<T> numbers(nw * 3);
+        std::vector<unsigned char> tests(nw * 2);
+        std::vector<Pair<T>> ext(np * 2);
+        std::vector<unsigned char> order(np * 4);
+        {
+            up::Scope scope;
+            for (std::size_t i = 0; i < nw; ++i) {
+                const U<T> x = state(w[i]);
+                Pair<T>* r = &img[i * nimage];
+                r[abs_] = limbs(up::abs(AS(upward_abs_1, x)));
+                r[floor_] = limbs(up::floor(AS(upward_floor_1, x)));
+                r[ceil_] = limbs(up::ceil(AS(upward_ceil_1, x)));
+                r[trunc_] = limbs(up::trunc(AS(upward_trunc_1, x)));
+                r[round_] = limbs(up::round(AS(upward_round_away_1, x)));
+                r[roundeven_] = limbs(up::roundeven(AS(upward_round_even_1, x)));
+                r[sqr_] = limbs(up::sqr(AS(upward_sqr_1, x)));
+                numbers[i * 3 + 0] = up::width(AS(upward_width_1, x));
+                numbers[i * 3 + 1] = AS(upward_magnitude_1, x).magnitude();
+                numbers[i * 3 + 2] = AS(upward_mignitude_1, x).mignitude();
+                tests[i * 2 + 0] = AS(upward_singleton_1, x).is_singleton();
+                tests[i * 2 + 1] = AS(upward_common_1, x).is_common();
+            }
+            for (std::size_t k = 0; k < np; ++k) {
+                const U<T> x = state(s[pi[k]]), y = state(s[pj[k]]);
+                ext[k * 2 + 0] = limbs((up::min)(AS(upward_min_1, x), y));
+                ext[k * 2 + 1] = limbs((up::max)(AS(upward_max_1, x), y));
+                order[k * 4 + 0] = up::ieee1788::less(AS(upward_rel_less_1, x), y);
+                order[k * 4 + 1] = up::ieee1788::strictLess(AS(upward_rel_strict_less_1, x), y);
+                order[k * 4 + 2] = up::ieee1788::precedes(AS(upward_rel_precedes_1, x), y);
+                order[k * 4 + 3] = up::ieee1788::strictPrecedes(AS(upward_rel_strict_precedes_1, x), y);
+            }
+        }
+        static const char* const img_names[] = {"abs(x)", "floor(x)", "ceil(x)", "trunc(x)", "round(x)", "roundeven(x)",
+                                                "sqr(x)"};
+        static const char* const img_kernels[] = {"upward_abs_1",   "upward_floor_1",      "upward_ceil_1",
+                                                  "upward_trunc_1", "upward_round_away_1", "upward_round_even_1",
+                                                  "upward_sqr_1"};
+        for (std::size_t i = 0; i < nw; ++i) {
+            const D<T>& x = ws[i];
+            const Pair<T> a = w[i];
+            const std::string ops = std::string(f) + " " + text(x);
+            const D<T> want[] = {image_abs(x),
+                                 image(x, [](T t) { return std::floor(t); }),
+                                 image(x, [](T t) { return std::ceil(t); }),
+                                 image(x, [](T t) { return std::trunc(t); }),
+                                 image(x, [](T t) { return std::round(t); }),
+                                 image(x, [](T t) { return std::nearbyint(t); })};
+            const Pair<T>* r = &img[i * nimage];
+            for (int o = 0; o < nimage; ++o) {
+                // The square rounds: its line only, judged by the oracle, and the set of x * x
+                // containing it.
+                if (o == sqr_) check(canonical(r[o]) && (x * x).contains(as_default(r[o])), "sqr(x) inside x * x", ops);
+                else check_set(r[o], want[o], img_names[o], ops);
+                line<T>(img_kernels[o], {a.u, a.n}, {r[o].u, r[o].n});
+            }
+            const bool empty = x.is_empty();
+            const T lo = x.lower().limb[0], hi = x.upper().limb[0];
+            const T mag = empty ? T(0) : std::max(std::fabs(lo), std::fabs(hi));
+            const T mig = empty ? T(0) : lo <= 0 && hi >= 0 ? T(0) : std::min(std::fabs(lo), std::fabs(hi));
+            const T* m = &numbers[i * 3];
+            check(empty ? m[0] != m[0] : m[0] >= hi - lo, "width(x), at least hi - lo", ops);
+            check(empty ? m[1] != m[1] : m[1] == mag, "x.magnitude()", ops);
+            check(empty ? m[2] != m[2] : m[2] == mig, "x.mignitude()", ops);
+            line<T>("upward_width_1", {a.u, a.n}, {m[0]});
+            line<T>("upward_magnitude_1", {a.u, a.n}, {m[1]});
+            line<T>("upward_mignitude_1", {a.u, a.n}, {m[2]});
+            check((tests[i * 2] != 0) == (!empty && lo == hi), "x.is_singleton()", ops);
+            check((tests[i * 2 + 1] != 0) == (!empty && std::isfinite(lo) && std::isfinite(hi)), "x.is_common()", ops);
+            check((tests[i * 2 + 1] != 0) == state(a).is_finite(), "x.is_common(), the answer of x.is_finite()", ops);
+            line<T>("upward_singleton_1", {a.u, a.n}, {}, {tests[i * 2] != 0});
+            line<T>("upward_common_1", {a.u, a.n}, {}, {tests[i * 2 + 1] != 0});
+        }
+        static const char* const order_names[] = {"ieee1788::less", "ieee1788::strictLess", "ieee1788::precedes",
+                                                  "ieee1788::strictPrecedes"};
+        static const char* const order_kernels[] = {"upward_rel_less_1", "upward_rel_strict_less_1",
+                                                    "upward_rel_precedes_1", "upward_rel_strict_precedes_1"};
+        for (std::size_t k = 0; k < np; ++k) {
+            const D<T>&x = xs[pi[k]], &y = xs[pj[k]];
+            const Pair<T> a = s[pi[k]], b = s[pj[k]];
+            const std::string ops = std::string(f) + " " + text(x) + ", " + text(y);
+            check_set(ext[k * 2], image_extreme(x, y, false), "min(x, y)", ops);
+            check_set(ext[k * 2 + 1], image_extreme(x, y, true), "max(x, y)", ops);
+            line<T>("upward_min_1", {a.u, a.n, b.u, b.n}, {ext[k * 2].u, ext[k * 2].n});
+            line<T>("upward_max_1", {a.u, a.n, b.u, b.n}, {ext[k * 2 + 1].u, ext[k * 2 + 1].n});
+            const bool ex = x.is_empty(), ey = y.is_empty();
+            const T xl = x.lower().limb[0], xh = x.upper().limb[0], yl = y.lower().limb[0], yh = y.upper().limb[0];
+            const T inf = std::numeric_limits<T>::infinity();
+            const bool both = ex && ey, one = ex != ey;
+            const bool want[] = {
+                both || (!one && xl <= yl && xh <= yh),
+                both || (!one && (xl < yl || (xl == -inf && yl == -inf)) && (xh < yh || (xh == inf && yh == inf))),
+                ex || ey || xh <= yl,
+                ex || ey || xh < yl,
+            };
+            for (int o = 0; o < 4; ++o) {
+                const bool m = order[k * 4 + o] != 0;
+                check(m == want[o], order_names[o], ops);
+                line<T>(order_kernels[o], {a.u, a.n, b.u, b.n}, {}, {m});
+            }
         }
     }
 

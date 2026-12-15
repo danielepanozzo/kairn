@@ -48,10 +48,12 @@ jobs:
     # and 7 s on Linux; the oracle's self-test 17 minutes and 9): with the kernels of Milestone 2
     # the tier's tests add up to about four hours of one core there, which four cores do not finish
     # in an hour (both Windows jobs were cancelled at 60 minutes with 534 and 536 of 939 tests
-    # done). So each Windows compiler runs the tier in three shards, each its own job with its own
-    # build: ctest runs the tests that pass the label filter AND whose number is in the stride
-    # (-I start,,3), so the three shards are the job's tests, each once. The stride is quoted: the
-    # step runs in PowerShell on Windows, where a bare 1,,3 is a syntax error. With the functions on
+    # done). So each Windows compiler runs the tier in three shards (MSVC in five since 0.11.0,
+    # below), each its own job with its own build: ctest takes the tests that pass the label
+    # filter and, counting them in order, every third from the start given (-I start,,3; the
+    # number ctest prints is the test's number among all the tests, not this count), so the three
+    # shards are the job's tests, each once. The stride is quoted: the step runs in PowerShell on
+    # Windows, where a bare 1,,3 is a syntax error. With the functions on
     # arrays, the ball vectors and the exhaustive tier (2 000 tests) the others grew too: on
     # 2026-11-22 Linux x86-64 took 40 minutes with Clang and was cancelled at 60 with GCC, and macOS
     # took 55. Those three run in two shards each; Linux arm64, 29 to 31 minutes, in one job.
@@ -75,6 +77,23 @@ jobs:
     # Apple clang on the Mac on 2026-12-11 (docs/developer/testing.md, "Any number of limbs"):
     # about 5 to 11 minutes more of each job's tests, and the build's few, still well within 120.
     # The Windows jobs, which do not run those tests, keep 60.
+    #
+    # MSVC in five shards since 0.11.0 (stage S1). On main at d1ce2f7b (0.10.0) its three took 59.6,
+    # 29.9 and 32.7 minutes of their 60, the first holding the oracle's self-test and the two
+    # longest classes of the guards; in pull request 60 (2026-12-15) the first two were cancelled at
+    # 60, with 527 and 663 of their 702 tests done, and the third took 41.2. Each builds the whole
+    # tree first, 15 to 18.4 minutes with MSVC, configuring 1.4 to 1.8 more. Stage S1 added 387
+    # tests to the 1 718 these jobs ran (2 722 s of test time for the 353 that finished), and that
+    # run's runners were slower: the tests both trees have took 1.29 times as long as on main's. Its
+    # tests, counted as if one at a time, come to about 26 100 s (with clang-cl's times, scaled by
+    # MSVC's median ratio to them, 1.61, for the 214 that did not finish), the longest
+    # full.tools.docs.reference.test (1 347 s; 653 on main), full.tools.kairn-oracle.selftest
+    # (1 166), and the guards' classes IntervalGuards (502), ExtendedGuards (399) and
+    # EnclosureGuards (384). The first two are the 1st and the 17th of the tests that pass the
+    # filter, so a stride of four (or two, or eight) puts both in one shard: about 35 minutes of
+    # tests there, some 56 with the build. With five the shards come to about 19 to 27 minutes of
+    # tests on those runners (four cores, used 3.8 at a time as measured), 36 to 48 with the build;
+    # clang-cl, whose three took 30.5 to 32.6 minutes in the same run, keeps three.
     timeout-minutes: ${{ matrix.minutes || 60 }}
     strategy:
       fail-fast: false
@@ -118,20 +137,30 @@ jobs:
             cxx: clang++
             shard: '-I "2,,2"'
             minutes: 120
-          - name: Windows x64, MSVC, 1 of 3
+          - name: Windows x64, MSVC, 1 of 5
             os: windows-2025
             cxx: cl
-            shard: '-I "1,,3"'
+            shard: '-I "1,,5"'
             options: -DKAIRN_UPWARD_TESTS=OFF
-          - name: Windows x64, MSVC, 2 of 3
+          - name: Windows x64, MSVC, 2 of 5
             os: windows-2025
             cxx: cl
-            shard: '-I "2,,3"'
+            shard: '-I "2,,5"'
             options: -DKAIRN_UPWARD_TESTS=OFF
-          - name: Windows x64, MSVC, 3 of 3
+          - name: Windows x64, MSVC, 3 of 5
             os: windows-2025
             cxx: cl
-            shard: '-I "3,,3"'
+            shard: '-I "3,,5"'
+            options: -DKAIRN_UPWARD_TESTS=OFF
+          - name: Windows x64, MSVC, 4 of 5
+            os: windows-2025
+            cxx: cl
+            shard: '-I "4,,5"'
+            options: -DKAIRN_UPWARD_TESTS=OFF
+          - name: Windows x64, MSVC, 5 of 5
+            os: windows-2025
+            cxx: cl
+            shard: '-I "5,,5"'
             options: -DKAIRN_UPWARD_TESTS=OFF
           - name: Windows x64, clang-cl, 1 of 3
             os: windows-2025

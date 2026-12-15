@@ -1,0 +1,21 @@
+# The step of the sum of the magnitudes of an array of one limb that the program supplies: the
+# element passes through guard, rule R3, then its magnitude (the sign bit cleared, exact) is added
+# with add_1_1. Its claims are those of add_1_1 with the operand |x|.
+kernel:        sum_abs_entry_step_1
+input:         stored s
+input:         x
+output:        t
+value:         s+abs(x)
+ensures:       rounded t nearest
+ensures:       error t R c=1/(1+u) k=1 t=0
+min_precision: 1
+theorem:       proofs/theories/StepKernels.v sum_abs_entry_step_1_correct
+ieee_lead_theorem: proofs/theories/IeeeFolds.v sum_abs_entry_step_1_ieee_lead
+source:        add_1_1 on the magnitude of a guarded element (rule R3)
+license:       proof: MIT
+status:        proved
+entry:         yes
+
+g = guard(x)
+a = abs(g)
+t = add(s, a)

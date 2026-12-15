@@ -311,19 +311,21 @@ rather than proved is that the C++ compiled for constant evaluation is that list
 prints the C++, `IeeeModel.v` and `IeeeWith.v` from one listing, and its tests check that the two
 executions give the same bits, or for the kernels whose outputs can be an exact zero product the
 same values (`gen/tests/test_interp.py`, `TwoExecutionsOfAProduct`; `test_cxx.py` ties the C++ to
-them). The kernels `constexpr` by this rule are thirty, which `build` lists: `rmul`, `mul_1_1`,
+them). The kernels `constexpr` by this rule are 34, which `build` lists: `rmul`, `mul_1_1`,
 `split`, `two_prod_dekker`, `mul_pow2_2`, `mul_pow2_2_full`, `ball_mul_pow2_k` with its full form,
 and the bound kernels of the folds, `bound_sum_k` and `bound_dot_k`; the steps of `axpy` and of
 the scalings, `axpy_step_1`, `axpy_entry_step_1`, `mul_pow2_step_k`, `scale_step_1` and the three
 of `bv_mul_pow2_k`; and of Milestone 2, `ball_from_interval_2`, `interval_mid_rad_1` and the two
 kernels that call it, `interval_to_ball_1` and `interval_split_1`, which halve with `prod`, and of
 stage B2, through `interval_to_ball_1`, `ball_hull_1`, `ball_intersection_1` and
-`ball_from_interval_1`, and `interval_split_2`, whose midpoint halves the bounds with `mul_pow2_2`.
-Thirty-six kernels that are `constexpr` without any product compute a `guard` or a `times_inf`,
+`ball_from_interval_1`, and `interval_split_2`, whose midpoint halves the bounds with `mul_pow2_2`;
+and of stage S1, `round_away_1` and `round_away_2` and the intervals' `interval_round_away_1` and
+`interval_round_away_2`, whose tie away from zero doubles a difference with `prod` (rule R1).
+Fifty-six kernels that are `constexpr` without any product compute a `guard` or a `times_inf`,
 and so compute it otherwise in constant evaluation too: the entry kernels and constructors that
 guard their operands (among them the public constructors and the sums and differences of
 `Expansion` that take a `T`), and the full sums and differences, whose fix-ups use `times_inf`.
-They are in `IeeeWith.v` too, with the same theorem: 66 kernels in all, every kernel `constexpr`
+They are in `IeeeWith.v` too, with the same theorem: 90 kernels in all, every kernel `constexpr`
 without a variant whose C++ dispatches on constant evaluation, so that none computes otherwise
 in constant evaluation without a proof that the values are the same. The two kernels that
 dispatch and are not among them are `two_prod` and its entry form `two_prod_entry` (rule R3, the
@@ -451,7 +453,10 @@ element through `guard`, and `dot_1` (the fused step `dot_step_1`, `t = fma(x, y
 multiply their elements, which the addition part of rule R3 asks no guard of. `dot_1_entry` and
 `dot_2_entry` are `dot_1` and `dot_2` with the steps `dot_entry_step_1` and `dot_entry_step_2` on
 supplied arrays, which guard every limb of both factors first (R3, the factors of a fused
-operation, above): the dot products of `kairn/batch.hpp` call them.
+operation, above): the dot products of `kairn/batch.hpp` call them. `sum_abs_1_entry` and
+`sum_abs_2_entry`, the sums of the magnitudes (value `abs(x)`), are the sums of supplied arrays
+with the steps `sum_abs_entry_step_1` and `sum_abs_entry_step_2`, which guard the element, take its
+magnitude (exact: `abs` of one limb, `abs_2` of two) and add it as `add_1_1` and `add_2_2` do.
 The finishes `fold_finish_1` and
 `fold_finish_2` return the state with the flag true when its leading limb is finite, and
 otherwise the canonical NaN, every limb a NaN, with the flag false
@@ -2077,8 +2082,8 @@ Generated into `proofs/gen/`, following the Phase 0 tracer
 - `IeeeWith.v`: the kernels whose C++ computes an operation otherwise in constant evaluation than
   at run time (`ieee.with_kernels`): every kernel `constexpr` without a variant that computes, in
   its listing or a callee's, an operation whose spelling dispatches on constant evaluation; the
-  thirty that `build` lists as `constexpr` by the rule of the product and 36 without a product,
-  66 in all. They are in the IEEE model with the operations that constant evaluation runs
+  34 that `build` lists as `constexpr` by the rule of the product and 56 without a product,
+  90 in all. They are in the IEEE model with the operations that constant evaluation runs
   differently as arguments. These
   are the operations whose C++ in a kernel `constexpr` without a variant dispatches on
   `__builtin_is_constant_evaluated()` (`cpp.SPELL_PLAIN`): `prod`, `guard` and `times_inf`
@@ -2324,7 +2329,7 @@ field has the domain `finite`, as before.
 
 | Kind | Fields | Meaning in the extended domain |
 |---|---|---|
-| `extends` | `of`, `core`: a kernel with the same inputs and outputs, `lead`: `add`, `sub` or `mul`, `finite_when`: a list of conditions | F1 to F5 of [IEEE-like results](design/milestone1.md#ieee-like-results): the output is canonical; if it is finite, every operand is finite and every `ensures` entry of `core` holds; if every operand is finite and every condition holds, the output is finite; if every operand is finite and the output is not, it is $(\pm\infty, 0)$ with the sign of `value` (the proofs give $+0$; the sign of a zero is not part of a claim); if an operand is not finite, the output is the canonical form of `lead` applied to the leading limbs of the inputs, in order, by the rules of IEEE 754 |
+| `extends` | `of`, `core`: a kernel with the same inputs and outputs, `lead`: `add`, `sub` or `mul`, `finite_when`: a list of conditions | F1 to F5 of [IEEE-like results](design/milestone1.md#ieee-like-results): the output is canonical; if it is finite, every operand is finite and every `ensures` entry of `core` holds; if every operand is finite and every condition holds, the output is finite; if every operand is finite and the output is not, it is $(\pm\infty, 0)$ with the sign of `value` (the proofs give $+0$; the sign of a zero is not part of a claim); if an operand is not finite, the output is the canonical form of `lead` applied to the leading limbs of the inputs, in order (of a square, the one leading limb twice), by the rules of IEEE 754 |
 | `encloses` | as before, and `finite_when` | B1 to B4 of [Ball kernels](design/milestone1.md#ball-kernels): the output ball is canonical; it is empty exactly when a ball operand is empty; if it is a finite ball, every operand is finite and the containment holds; if every operand is finite and every condition holds, it is a finite ball |
 | `normalized`, `error` | as before | apply when every operand and the output are finite; the output is canonical in every case |
 | `predicate` | as before | the relation between the two values as extended real numbers; false when an operand is a NaN |
@@ -2362,7 +2367,10 @@ are](#claims-of-milestone-2): at least `value`, finite or $+\infty$.
 
 The `core` of `extends` has the inputs of the full kernel, by name, and outputs of the same shape
 under other names; they correspond by position. Its requirements are the full kernel's with
-`normalized` for `canonical`.
+`normalized` for `canonical`, and may add `format half`, which the full kernel leaves out: every
+IEEE format has $\eta \le 1/2$ (a core that requires it has a minimum precision of at least 2).
+`lead` takes the leading limbs of two operands, in order, or, for a square (one operand, `value`
+`x*x`, `lead` `mul`, as `sqr_2_full`), the leading limb of the one operand twice.
 
 Two more kinds serve the constructors
 ([values that enter from the program](design/milestone1.md#values-that-enter-from-the-program)):
@@ -2630,7 +2638,9 @@ exists only in an entry that uses it):
 The kernels are `dot_step_1` (`rounded` of `s+x*y` to nearest, in the finite domain, as
 `fma(x, y, s)` computes it), `dot_step_2` (`normalized`, and `error` of form `T`), the steps of
 the sums of supplied arrays `sum_entry_step_1`, `sum_entry_step_2` and `sum_fast_entry_step_2`
-(the claims of `add_1_1`, `add_2_2` and `add_fast_2_2`, which they call after their guards), the
+(the claims of `add_1_1`, `add_2_2` and `add_fast_2_2`, which they call after their guards), and
+`sum_abs_entry_step_1` and `sum_abs_entry_step_2` (the same claims of `add_1_1` and `add_2_2` on
+the magnitude of the guarded element), the
 finishes `fold_finish_1` and `fold_finish_2` (`finite_or_nan`, `ieee_only`), and the bounds:
 
 ```json
@@ -3597,6 +3607,50 @@ Two listings differ from the page's in form, not in value, by the rule against n
 - `certain`: `(m = true -> R)`; then, without `exact`, `(S -> (m = true <-> R))` with S the disjunction of `interval_empty_n X \/ (xval xl = XInf true /\ xval xu = XInf false)` of each interval (for a ball, `ball_empty_n \/ ball_whole_n`) and, for `member`, `~ finite t0`; and with `exact_when`, `(F -> C -> (m = true <-> R))`, F the conjunction of `interval_bounded_n` (for a ball, `ball_finite_n`) of each set and, for `member`, `finite t0`, C the conditions (`Rabs E <= omega prec emax`). With `exact`, the statement is `(m = true <-> R)` alone;
 - `trit`: `(yes = true -> R)`, `(no = true -> N)` and `~ (yes = true /\ no = true)`, N the failure for every choice; then as for `certain`, with `(yes = true <-> R) /\ (no = true <-> N)` for each equivalence.
 
+### Claims of the interval kernels of stage S1
+
+Stage S1 of the interval work adds four things to the claims, for the kernels `interval_abs_k`, `interval_floor_k`, `interval_ceil_k`, `interval_trunc_k`, `interval_round_even_k`, `interval_round_away_k`, `interval_min_k`, `interval_max_k`, `interval_sqr_k`, `interval_singleton_k`, `interval_common_k`, `interval_rel_less_k`, `interval_rel_strict_less_k`, `interval_rel_precedes_k`, `interval_rel_strict_precedes_k`, `interval_magnitude_k`, `interval_mignitude_k`, `interval_width_k` (one limb and two, `_1` and `_2`) and `interval_cancel_minus_1`. Everything above keeps its meaning and its JSON shape: the sets of `encloses_interval` take functions, `certain` takes six more relations, and two kinds are new. Every interval is a default interval, the `lower` and `upper` inputs of an `interval` requirement, and every kernel belongs to the extended domain.
+
+**A function of a set.** The `set` of an `encloses_interval` entry may be a function of names: `abs(x)`, `floor(x)`, `ceil(x)`, `trunc(x)`, `round_even(x)` (to nearest, ties to even) and `round_away(x)` (to nearest, ties away from zero) of one name; `min(x,y)` and `max(x,y)` of two distinct names; and the square `x*x` of one name. A function is the whole set and applies to names: `floor(x+y)`, `floor(floor(x))`, `-abs(x)`, `abs(x)+y` and `min(x,x)` are refused, by the generator's rules and by the oracle's reading of the claims. (`abs` inside a sum was accepted before, unused by any kernel; it is now refused, so that the range of every set is one the oracle computes exactly.) The meaning is that of every set: the range of the function, each name ranging over the members of its interval. On a nonempty X the bounds of that range are $[\mathrm{mig}(X), \mathrm{mag}(X)]$ for `abs`, the least and the greatest absolute value of a member; $[F(\ell), F(h)]$ for a rounding F to an integer, which is nondecreasing, an infinite bound staying infinite; the minima (maxima) of the lower bounds and of the upper bounds for `min` (`max`); and for the square, the squares of the bounds, from 0 when X contains 0 (not the four products of interval multiplication, which would give $[-6, 9]$ for $X = [-3, 2]$ where the range is $[0, 9]$). `tight` is as before: `exact` (the bounds of the range themselves, representable in the operands' number of limbs for every function but the square); `rounded;steps=1;when=product_large` for the square of one limb, whose condition reads the four products of the bounds of x with themselves, $x_\ell x_\ell$, $x_\ell x_u$, $x_u x_\ell$ and $x_u x_u$; `outward;rel=EXPR;abs=EXPR` for bounds of two limbs, and `zero_factor` of a square, $[0, 0]$ giving $[0, 0]$. A rounding of bounds of two limbs requires `format(wide)`, as the value functions do (`floor_2` and the others). A rounding of bounds of one limb holds where `floor_1` and the others it calls do: in formats with $q_{\max} \ge 1$, that is $p < e_{\max}$, the assumption of every IEEE-model statement. Its cross-checks keep to such toy formats. In the formal model the function is `Rabs x`, `IZR (Zfloor x)`, `IZR (Zceil x)`, `IZR (Ztrunc x)`, `IZR (ZnearestE x)`, `IZR (ZnearestA x)`, `Rmin x y`, `Rmax x y` or `x * x` inside `range_1` or `range_2`, and the statement is that of every `encloses_interval` entry.
+
+**The relations of `certain`.** Six more, with the arguments and readings of the table of `rel` above (for `certain` only; no `trit` takes them):
+
+| `rel` | `args` | Holds when |
+|---|---|---|
+| `singleton` | one set | it has exactly one member |
+| `common` | one set | it is nonempty and bounded (a common interval of IEEE 1788) |
+| `less` | two sets | every member of the first is at most some member of the second, and every member of the second at least some member of the first |
+| `strict_less` | two sets | as `less`, with $<$ in place of $\le$ |
+| `precedes` | two sets | every member of the first is at most every member of the second |
+| `strict_precedes` | two sets | as `precedes`, with $<$ |
+
+These are the four orders the section above left out, and IEEE 1788's `isSingleton` and `isCommonInterval`. On the special sets the readings are the vacuous ones: two empty sets are `less` and `strict_less`, an empty set and a nonempty one are neither, in either order; the empty set `precedes` and `strict_precedes` every set, and every set precedes it. On nonempty intervals $[\ell_x, h_x]$ and $[\ell_y, h_y]$: `less` is $\ell_x \le \ell_y$ and $h_x \le h_y$; `strict_less` is $\ell_x < \ell_y$ or both $-\infty$, and $h_x < h_y$ or both $+\infty$ (a half-line has members beyond every real); `precedes` is $h_x \le \ell_y$ and `strict_precedes` $h_x < \ell_y$; `singleton` is $\ell = h$ and `common` that both bounds are finite. The relations are printed, with the members `in_interval_n`: `singleton` as `exists z : R, forall w : R, in X w <-> w = z`; `common` as `(exists z : R, in X z) /\ (exists d : R, forall z : R, in X z -> Rabs z <= d)`; `less` as `(forall z : R, in X z -> exists w : R, in Y w /\ z <= w) /\ (forall w : R, in Y w -> exists z : R, in X z /\ z <= w)`, `strict_less` the same with `z < w`; `precedes` as `forall z w : R, in X z -> in Y w -> z <= w`, `strict_precedes` with `z < w`. The round-up interval of one limb takes them too, over its stored pairs (its kernels `upward_singleton_1` ... `upward_rel_strict_precedes_1`, in the round-up interval's section).
+
+**New kinds.**
+
+| Kind | Fields | Meaning |
+|---|---|---|
+| `interval_number` | `of`: an output of one limb, or of two with `exact`; `function`: `width`, `magnitude` or `mignitude`; `intervals`: one name; `tight` (below) | The empty set gives a NaN (the leading limb of a two-limb output). On a nonempty X the number $v$ is the width $h - \ell$, the magnitude $\max(\lvert \ell\rvert, \lvert h\rvert)$, or the mignitude, 0 when X contains 0 and otherwise $\min(\lvert \ell\rvert, \lvert h\rvert)$; $v$ is $+\infty$ for the width and the magnitude of an unbounded interval. `exact`: the output is $v$ (two limbs: canonical, their sum $v$). `rounded` (one limb): the rounding of $v$ up with overflow, for the width and the magnitude, and down for the mignitude. `outward` (one limb, bounds of two limbs, the width or the magnitude): the output is at least $v$, and where $v$ is a real number at most $2^{e_{\max}+E}$ it is finite and at most the rounding up of $v + \mathrm{rel}\,v + \mathrm{abs}$ |
+| `interval_cancel` | `lower`, `upper`: outputs of one limb; `intervals`: two names, the minuend X then the subtrahend Y, bounds of one limb; `tight`: `{"kind": "rounded"}` | IEEE 1788's `cancelMinus`, the inner difference of X and Y (S. M. Markov, "On directed interval arithmetic and its applications", J. UCS 1(7), 1995): the set of the reals $t$ with $t + b$ a member of X for every member $b$ of Y. The result Z is a canonical interval; the empty set when X is empty and Y empty or bounded; the whole line when X is nonempty and Y empty, when an operand is nonempty and unbounded, and for bounded operands when no $t$ is in the inner difference ($x_\ell - y_\ell > x_u - y_u$); otherwise every such $t$ is a member of Z, whose bounds are the roundings, down and up with overflow, of the least and the greatest of them, $x_\ell - y_\ell$ and $x_u - y_u$ |
+
+`tight` of `interval_number` is `{"kind": "exact"}`, `{"kind": "rounded"}`, or `{"kind": "outward", "rel": EXPR, "abs": EXPR, "finite": E}` with the constants of `outward` entries and E an integer at most 0; in a description, `ensures: interval_number w width x=xl,xu tight=outward;rel=EXPR;abs=EXPR;finite=-2`. `interval_cancel` is written `ensures: interval_cancel zl zu x=xl,xu y=yl,yu tight=rounded`. An empty minuend with an unbounded subtrahend is the whole line, by the clause of an unbounded operand.
+
+The `ensures` of seven kernels, as the generator writes them (`interval_floor_1`, `interval_sqr_1`, `interval_rel_less_1`, `interval_singleton_1`, `interval_magnitude_1`, `interval_width_1`, `interval_cancel_minus_1`):
+
+```json
+[{"kind": "encloses_interval", "lower": "zl", "upper": "zu", "set": "floor(x)", "intervals": {"x": {"lower": "xl", "upper": "xu"}}, "tight": {"kind": "exact"}, "bounded_when": [{"abs_le": "floor(x)", "omega": true}], "bounded_exactly": true}],
+[{"kind": "encloses_interval", "lower": "zl", "upper": "zu", "set": "x*x", "intervals": {"x": {"lower": "xl", "upper": "xu"}}, "tight": {"kind": "rounded", "steps": 1, "when": "product_large"}, "bounded_when": [{"abs_le": "x*x", "omega": true}], "bounded_exactly": true}],
+[{"kind": "certain", "of": "m", "rel": "less", "args": ["x", "y"], "intervals": {"x": {"lower": "xl", "upper": "xu"}, "y": {"lower": "yl", "upper": "yu"}}, "exact": true}],
+[{"kind": "certain", "of": "m", "rel": "singleton", "args": ["x"], "intervals": {"x": {"lower": "xl", "upper": "xu"}}, "exact": true}],
+[{"kind": "interval_number", "of": "m", "function": "magnitude", "intervals": {"x": {"lower": "xl", "upper": "xu"}}, "tight": {"kind": "exact"}}],
+[{"kind": "interval_number", "of": "w", "function": "width", "intervals": {"x": {"lower": "xl", "upper": "xu"}}, "tight": {"kind": "rounded"}}],
+[{"kind": "interval_cancel", "lower": "zl", "upper": "zu", "intervals": {"x": {"lower": "xl", "upper": "xu"}, "y": {"lower": "yl", "upper": "yu"}}, "tight": {"kind": "rounded"}}]
+```
+
+**In the formal models.** IEEE model only. `interval_number` is `(interval_empty_n X -> nan w)` (for two limbs, `nan w0`) and `(interval_nonempty_n X -> forall v : xreal, RANGE S v -> CLAIM)`, where S is `range_2 (fun s t : R => t - s) (in X) (in X)` with `range_upper` for the width, and `range_1 (fun t : R => Rabs t) (in X)` with `range_upper` for the magnitude and `range_lower` for the mignitude; CLAIM is `xval w = v` (two limbs: `canonical_2 w0 w1 /\ xval_2 w0 w1 = v`), `xval w = xru prec emax v` (`xrd` for the mignitude), or for `outward` `xle v (xval w) = true /\ (forall W : R, v = XFin W -> W <= bpow radix2 (emax + E) -> finite w /\ val w <= RU (ieee_emin prec emax) prec (W + A * W + B))`, A and B the constants `rel` and `abs`. `interval_cancel` is six clauses, with `S t` the formula `forall b : R, in Y b -> in X (t + b)`: `interval_1 zl zu`; `(interval_empty_1 X -> (interval_empty_1 Y \/ interval_bounded_1 Y) -> interval_empty_1 Z)`; `(interval_nonempty_1 X -> interval_empty_1 Y -> W)` and `((interval_nonempty_1 X /\ ~ interval_bounded_1 X) \/ (interval_nonempty_1 Y /\ ~ interval_bounded_1 Y) -> W)`, W the whole line, `xval zl = XInf true /\ xval zu = XInf false`; for bounded operands, `(~ (exists t : R, S t) -> W)` and `((exists t : R, S t) -> (forall t : R, S t -> in_interval_1 zl zu t) /\ forall lo hi : xreal, range_lower S lo -> range_upper S hi -> xval zl = xrd prec emax lo /\ xval zu = xru prec emax hi)`. No definition is new: the statements use the vocabulary of `IeeeIntervalVocabulary.v`, `IeeeVocabulary.v` and Flocq's.
+
+**In the oracle.** The judges read the same meanings at the scale of the format (`oracle/kairn_oracle/intervals.py`: `range_eval` for the functions of a set, `k_interval_number`, `k_interval_cancel`; `enclosure.py`: `relation`). `interval_number` counts the empty set, unbounded and bounded operands, a zero number, a number of the format or not, one beyond $\Omega$, and for `outward` a number within the limit $2^{e_{\max}+E}$ or beyond it, with the largest ratio of the distance to $\mathrm{rel}\,v + \mathrm{abs}$. `interval_cancel` counts each pair of the states of X and Y (empty, unbounded, bounded), bounded operands with the inner difference empty or not, each also within 4 ulps of the boundary $x_\ell - y_\ell = x_u - y_u$, and an inner difference with a bound beyond $\Omega$. The request-line generator (`gen6.py`) has the families `ivnum` and `ivcancel` and strata of its own for the functions of a set, and the cross-checks' guards (`tests/crosscheck_guards.py`) ask for those strata and counts.
+
 ### Claims of the enclosure interface: the set operations of a ball
 
 The hull, the intersection and the split of a ball ([Hull, intersection and split of balls](design/milestone2.md#hull-intersection-and-split-of-balls)), stage B2: `ball_hull_1`, `ball_intersection_1`, `ball_split_1` and `ball_split_2`. (`ball_hull_2` and `ball_intersection_2` convert balls of two limbs to intervals and back, and come with the conversions of two limbs, in the next section.) Two kinds are new; everything above keeps its meaning and its shape.
@@ -3743,6 +3797,67 @@ exact range; the kind `width`, of the width and the radius; and `certain` of a m
 `in_upward_2`, `upward_bounded_2`), the statement of `upward_add_2` printed in full on the design
 page; `proofs/gen/Upward2Audit.v` checks the theorem of each of the 20 proved kernels against its
 statement.
+
+### Claims of the exact operations
+
+The exact operations of numbers (stage S1 of the operations of the reference library, version 0.11.0)
+are the roundings to an integer and IEEE 754's minimum and maximum, of one limb and of two. Their
+results are values of the format, so their claims are the existing `represents` (two limbs) and
+`rounded t nearest` (one limb) of a `value` that uses functions the claims language gains:
+
+- `floor(E)`, `ceil(E)`, `trunc(E)`: the integer below, above, and toward zero; `round_even(E)` and
+  `round_away(E)`: the nearest integer, ties to even and ties away from zero; `min(E, E)` and
+  `max(E, E)`. In the formal model they are `IZR (Zfloor t)`, `IZR (Zceil t)`, `IZR (Ztrunc t)`,
+  `IZR (ZnearestE t)`, `IZR (ZnearestA t)` (Flocq), `Rmin` and `Rmax`; in the IEEE model the value
+  of the extended reals `xint Zfloor (...)` (an infinity and a NaN as they are) and `xminimum`,
+  `xmaximum` (a NaN when an operand is one, as IEEE 754-2019's minimum and maximum, section 9.6),
+  defined in `proofs/theories/IeeeVocabulary.v`. The oracle computes them exactly
+  (`oracle/kairn_oracle/expr.py`, `rounded_integer`; `extended.py` for infinite and NaN operands),
+  and so do the generator's interpreter and the reference pages, each its own code.
+- A value with one of them is accepted only in an `ieee_only` kernel of the extended domain whose
+  claims are `represents` or `rounded ... nearest` (`gen/kairn_gen/rules.py`): what the exact
+  operations need, and nothing the real model would have to read.
+- `requires: format wide`, a property of the format that names no input: $2p < e_{\max}$ (in the
+  oracle's terms $q_{\max} > p$), true of `binary32` ($48 < 128$) and `binary64` ($106 < 1024$),
+  false of `binary16` ($22 < 16$ is false). The integer roundings of two limbs other than `trunc`
+  require it: with $2p < e_{\max}$ every number of `T` from a quarter of the gap of $\Omega$ up is
+  an integer, so a second limb within half that gap rounds to an integer within it; in a format with
+  $2p \ge e_{\max}$, a pair $(\pm\Omega, x_1)$ whose $x_1$ is just inside half the gap of $\Omega$, and
+  not an integer, rounds to $\pm(\Omega + \tfrac12\mathrm{ulp}(\Omega))$, which no canonical pair is. The oracle
+  shows it: with the requirement taken out, `floor_2`, `ceil_2`, `round_even_2` and `round_away_2`
+  fail on one or two cases each in `fp:4:-9:4` ($q_{\max} = p$), and pass every case of
+  `fp:2:-4:3` to `fp:5:-13:6`. In the IEEE model it is the hypothesis `(2 * prec < emax)%Z`; in the
+  real model, which has no largest number, no hypothesis; the oracle's `gen` refuses a format without
+  it for such a kernel, and the cross-checks give those kernels toy formats with it
+  (`_toy_kernel_floor_2` and `_emulated_format_kernel_floor_2` in `tests/CMakeLists.txt`).
+
+The kernels (`gen/kernels/floor_1.kernel` ... `max_2_2.kernel`): of one limb, $r = \mathrm{RN}(a + k) - k$
+with $k = \pm 2^{p-1}$ of the sign of $a$ is $a$ rounded to an integer, ties to even, when
+$\lvert a\rvert < 2^{p-1}$ (J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed.,
+2018, section 5.4), and a step of 1 where needed gives the other roundings; a larger $a$ is an
+integer already, and comes out guarded, as do an infinity and a NaN. The sum $a + k$ stays below
+$2^p$ in magnitude, so it cannot overflow where $p < e_{\max}$, the hypothesis `Prec_lt_emax` of
+every statement of the IEEE model (in the oracle's terms $q_{\max} \ge 1$; `float` and `double`
+are far from it); in a toy format at the edge, `fp:4:-5:0` ($\Omega = 15$), $7.5 + 8$ rounds to
+16 and overflows, and the oracle finds each of the five roundings of one limb wrong there, and
+right in `fp:4:-6:1`. Of two limbs, where $x_0$ is not
+an integer the result is the rounding of $x_0$ alone ($\lvert x_1\rvert \le \tfrac12\mathrm{ulp}(x_0)$ is
+below the distance from $x_0$ to the next integer, or, for the nearest roundings, to the next
+half-integer, where the sign of $x_1$ decides); where $x_0$ is an integer the result is
+`fast_two_sum` of $x_0$ and the rounding of $x_1$ (Dekker 1971), exact because the rounding of
+$x_1$ is at most $\lvert x_0\rvert$, a tie of $x_1$ in `round_even_2` going the way of $x$'s
+because a canonical pair with $\lvert x_1\rvert \ge \tfrac12$ has an even $x_0$. The minimum and the
+maximum compare (`lt`, `lt_2_2`) and select, with a test of a NaN operand. Each kernel's output
+is a selection whose first case is the common one (the scalar printer's branch, `cpp.branch`): of
+one limb $\lvert a\rvert < 2^{p-1}$, of two a finite $x_0$; the minimum and the maximum copy their
+selection, and print no branch.
+
+The fourteen are proved in the IEEE model: the one-limb kernels in
+`proofs/theories/IeeeExactOne.v` (the roundings from precision 2, the minimum and the maximum from
+precision 1; each output stands for the exact value, so no rounding and no overflow is involved),
+the two-limb ones in `proofs/theories/IeeeExactTwo.v` from the one-limb lemmas
+(`floor_1_xval` ... `round_away_1_inf`), and the twelve the constant evaluation reaches have their
+two-execution theorems in `proofs/theories/IeeeTwoExecutions.v` (section `ExactTwoExecutions`).
 
 ## The line protocol
 

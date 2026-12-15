@@ -317,6 +317,9 @@ class Selftest(unittest.TestCase):
                     # An operand required not to be a NaN (stage B1, mul_ext_2_2): +inf in double,
                     # -inf in float.
                     special = (interp.INF, t != 'double')
+                if name.startswith('min_') and t == 'double':
+                    # A minimum (the exact operations): -inf, whose minimum with a number is -inf.
+                    special = (interp.INF, True)
                 self.assertIn(special, vals, fn)
                 # A kernel whose outputs are all masks (stage B2: the predicates and comparisons of
                 # the enclosure interface) has no output limb, and its masks are compared above.
@@ -348,8 +351,8 @@ class Selftest(unittest.TestCase):
                     self.assertTrue(interp.le(env[r[1]], interp.canon(False, int(r[2]), 0)), (fn, r))
                 elif r[0] == 'count':           # zero or at least 1: the self-test takes an integer >= 1
                     self.assertTrue(not env[r[1]][1] and env[r[1]][3] >= 0 and env[r[1]][2] >= 1, (fn, r))
-                elif r == ('format', 'half'):   # binary64 and binary32 contain 1/2
-                    pass
+                elif r in (('format', 'half'), ('format', 'wide')):   # binary64 and binary32 contain 1/2,
+                    pass                                                # and 2p < e_max in both
                 elif r[0] == 'interval':
                     # Bounds of a nonempty bounded interval: each normalized, the lower one first.
                     lo, hi = ([env[x] for x in g[n].limbs] for n in r[1:])

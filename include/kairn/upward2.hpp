@@ -23,9 +23,11 @@
 /// page). float and double, as for one limb; no operation mixes the two types.
 ///
 /// What is not here, because no two-limb kernel computes it: division, square root, the hull and
-/// the intersection, membership and inclusion, is_whole() and certainly_zero(), the comparisons
-/// and the relations, the conversion to the default type as a member, and the functions on arrays
-/// of a negation or with a number. Each fails to compile with a message that says so.
+/// the intersection, membership and inclusion, is_whole() and certainly_zero(), the comparisons,
+/// the relations other than ieee1788::less and ieee1788::strictLess, is_singleton(), magnitude(),
+/// mignitude() and the integer roundings, the conversion to the default type as a member, and the
+/// functions on arrays of a negation or with a number. Each fails to compile with a message that
+/// says so.
 #pragma once
 
 #if defined(_MSC_VER) && !defined(__clang__)
@@ -261,6 +263,8 @@ template <class T>
 KAIRN_FORCEINLINE bool negative(const Interval<T, 2>& x) noexcept;
 template <class T>
 KAIRN_FORCEINLINE bool contains_zero(const Interval<T, 2>& x) noexcept;
+template <class T>
+KAIRN_FORCEINLINE bool is_common(const Interval<T, 2>& x) noexcept;
 
 }  // namespace detail
 
@@ -424,10 +428,19 @@ public:
     }
     /// Whether this is a nonempty bounded interval: both heads finite, from their bit patterns, so
     /// false for the empty set, the whole line and the half-lines. A test written here, as the
-    /// one-limb type's, with no kernel, and not machine-checked. Checks nothing.
+    /// one-limb type's, with no kernel, and not machine-checked; is_common() gives the same answer
+    /// from a kernel. Checks nothing.
     bool is_finite() const noexcept {
         return ::kairn::detail::finite(detail::kernels::pair_upper(h_)) &&
                ::kairn::detail::finite(detail::kernels::pair_nlower(h_));
+    }
+    /// Whether this is a common interval of IEEE 1788 (isCommonInterval): nonempty and bounded,
+    /// both heads below +inf (kernel upward_common_2; the second limbs are not read). The answer of
+    /// is_finite(), proved. Exact.
+    bool is_common() const noexcept
+        requires detail::proved<detail::status::upward_common_2, T>
+    {
+        return detail::is_common(*this);
     }
     /// Whether every member is positive and the interval is not empty (kernel upward_positive_2):
     /// nh < 0. Exact; false for the empty set.
@@ -488,6 +501,24 @@ public:
     void intersection(const A&...) const noexcept {
         static_assert(detail::no_kernel<A...>, "kairn::upward::Interval<T, 2> has no intersection(): no "
                                                "two-limb kernel computes it (docs/concepts/upward.md)");
+    }    /// Not here (stage S1): no two-limb kernel computes it; a singleton needs the exact sum of the
+    /// limbs of both bounds (docs/concepts/upward.md).
+    template <class... A>
+    void is_singleton(const A&...) const noexcept {
+        static_assert(detail::no_kernel<A...>, "kairn::upward::Interval<T, 2> has no is_singleton(): no "
+                                               "two-limb kernel computes it (docs/concepts/upward.md)");
+    }
+    /// Not here (stage S1): no two-limb kernel computes it; kairn::upward::abs(x).upper() bounds it.
+    template <class... A>
+    void magnitude(const A&...) const noexcept {
+        static_assert(detail::no_kernel<A...>, "kairn::upward::Interval<T, 2> has no magnitude(): no "
+                                               "two-limb kernel computes it (docs/concepts/upward.md)");
+    }
+    /// Not here (stage S1): no two-limb kernel computes it; kairn::upward::abs(x).lower() bounds it.
+    template <class... A>
+    void mignitude(const A&...) const noexcept {
+        static_assert(detail::no_kernel<A...>, "kairn::upward::Interval<T, 2> has no mignitude(): no "
+                                               "two-limb kernel computes it (docs/concepts/upward.md)");
     }
 };
 
@@ -533,6 +564,8 @@ struct Unverified<upward::Interval<T, 2>> {
     bool certainly_negative() const noexcept { return upward::detail::negative(value); }
     /// x.contains_zero() of the operand.
     bool contains_zero() const noexcept { return upward::detail::contains_zero(value); }
+    /// x.is_common() of the operand.
+    bool is_common() const noexcept { return upward::detail::is_common(value); }
 };
 /// Marks x as an operand of an operation whose proof is not checked yet; see kairn::Unverified.
 template <class T>
@@ -644,7 +677,42 @@ KAIRN_DETAIL_UPWARD2_PREDICATE(is_empty, upward_empty_2)
 KAIRN_DETAIL_UPWARD2_PREDICATE(positive, upward_positive_2)
 KAIRN_DETAIL_UPWARD2_PREDICATE(negative, upward_negative_2)
 KAIRN_DETAIL_UPWARD2_PREDICATE(contains_zero, upward_zero_2)
+KAIRN_DETAIL_UPWARD2_PREDICATE(is_common, upward_common_2)
 #undef KAIRN_DETAIL_UPWARD2_PREDICATE
+// The exact operations of stage S1 (the design page, "The exact operations of stage S1"), each one
+// kernel of comparisons and selections, the same result in every mode: |X|, the minimum and the
+// maximum of two intervals (is_common above), and the relations less and strictLess of IEEE 1788.
+template <class T>
+KAIRN_FORCEINLINE Interval<T, 2> abs(const Interval<T, 2>& x) noexcept {
+    check_operand(x);
+    pair<T> h{}, l{};
+    kernels::upward_abs_2(access2::heads(x), access2::tails(x), h, l);
+    return access2::make<T>(h, l);
+}
+#define KAIRN_DETAIL_UPWARD2_SELECTION(NAME, KERNEL)                                                     \
+    template <class T>                                                                                  \
+    KAIRN_FORCEINLINE Interval<T, 2> NAME(const Interval<T, 2>& x, const Interval<T, 2>& y) noexcept {  \
+        check_operand(x);                                                                               \
+        check_operand(y);                                                                               \
+        pair<T> h{}, l{};                                                                               \
+        kernels::KERNEL(access2::heads(x), access2::tails(x), access2::heads(y), access2::tails(y), h, l); \
+        return access2::make<T>(h, l);                                                                  \
+    }
+KAIRN_DETAIL_UPWARD2_SELECTION(minimum, upward_min_2)
+KAIRN_DETAIL_UPWARD2_SELECTION(maximum, upward_max_2)
+#undef KAIRN_DETAIL_UPWARD2_SELECTION
+#define KAIRN_DETAIL_UPWARD2_RELATION(NAME, KERNEL)                                                     \
+    template <class T>                                                                                 \
+    KAIRN_FORCEINLINE bool NAME(const Interval<T, 2>& x, const Interval<T, 2>& y) noexcept {           \
+        check_operand(x);                                                                              \
+        check_operand(y);                                                                              \
+        bool m = false;                                                                                \
+        kernels::KERNEL(access2::heads(x), access2::tails(x), access2::heads(y), access2::tails(y), m); \
+        return m;                                                                                      \
+    }
+KAIRN_DETAIL_UPWARD2_RELATION(rel_less, upward_rel_less_2)
+KAIRN_DETAIL_UPWARD2_RELATION(rel_strict_less, upward_rel_strict_less_2)
+#undef KAIRN_DETAIL_UPWARD2_RELATION
 
 // --- The operations that round (internal linkage: each file compiles its own) ----------------------
 //
@@ -986,6 +1054,91 @@ static KAIRN_FORCEINLINE ::kairn::Interval<T, 2> to_interval(const ::kairn::Unve
     return detail::to_interval2(x.value);
 }
 
+// --- The exact operations of stage S1 --------------------------------------------------------------
+//
+// abs, min and max (declared (min) and (max), so that a function-like macro min or max does not
+// expand), the member is_common() and the relations less and strictLess of IEEE 1788, each one
+// kernel that compares the bounds lexicographically (head first, then the second limb; the lower
+// bounds through their negations) and selects whole bounds: exact, the same result in every
+// rounding mode, and of external linkage, as for one limb (the design page, "The exact operations
+// of stage S1").
+
+/// |X| (kernel upward_abs_2): [mig X, mag X], the hull of {|x| : x in X}; the greater of the two
+/// bounds, and the lesser raised to 0, each selected whole. Exact.
+template <class T>
+    requires detail::proved<detail::status::upward_abs_2, T>
+KAIRN_FORCEINLINE Interval<T, 2> abs(const Interval<T, 2>& x) noexcept {
+    return detail::abs(x);
+}
+/// abs(X) with a marked operand.
+template <class X>
+    requires(::kairn::detail::marked<X> && detail::upward2_interval<X>)
+KAIRN_FORCEINLINE auto abs(const X& x) noexcept -> decltype(detail::abs(::kairn::detail::unmark(x))) {
+    return detail::abs(::kairn::detail::unmark(x));
+}
+/// min(X, Y) (kernel upward_min_2): [min(a, c), min(b, d)] for X = [a, b] and Y = [c, d], the hull
+/// of {min(x, y) : x in X, y in Y}; the empty set when an operand is empty. Exact.
+template <class T>
+    requires detail::proved<detail::status::upward_min_2, T>
+KAIRN_FORCEINLINE auto(min)(const Interval<T, 2>& x, const Interval<T, 2>& y) noexcept -> Interval<T, 2> {
+    return detail::minimum(x, y);
+}
+/// max(X, Y) (kernel upward_max_2): [max(a, c), max(b, d)], the hull of {max(x, y)}. Exact.
+template <class T>
+    requires detail::proved<detail::status::upward_max_2, T>
+KAIRN_FORCEINLINE auto(max)(const Interval<T, 2>& x, const Interval<T, 2>& y) noexcept -> Interval<T, 2> {
+    return detail::maximum(x, y);
+}
+/// min(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair2<X, Y>
+KAIRN_FORCEINLINE auto(min)(const X& x, const Y& y) noexcept
+    -> decltype(detail::minimum(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::minimum(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+/// max(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair2<X, Y>
+KAIRN_FORCEINLINE auto(max)(const X& x, const Y& y) noexcept
+    -> decltype(detail::maximum(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::maximum(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+
+namespace ieee1788 {
+/// The relation less of IEEE 1788: every member of X is at most some member of Y, and every member
+/// of Y at least some member of X (kernel upward_rel_less_2): for nonempty operands a <= c and
+/// b <= d, each read on the stored pairs lexicographically. Exact; true for two empty sets, false
+/// when one operand is empty.
+template <class T>
+    requires detail::proved<detail::status::upward_rel_less_2, T>
+KAIRN_FORCEINLINE bool less(const Interval<T, 2>& x, const Interval<T, 2>& y) noexcept {
+    return detail::rel_less(x, y);
+}
+/// The relation strictLess of IEEE 1788: every member of X is below some member of Y, and every
+/// member of Y above some member of X (kernel upward_rel_strict_less_2): for nonempty operands
+/// a < c or both are -inf, and b < d or both are +inf. Exact; true for two empty sets, false when
+/// one operand is empty.
+template <class T>
+    requires detail::proved<detail::status::upward_rel_strict_less_2, T>
+KAIRN_FORCEINLINE bool strictLess(const Interval<T, 2>& x, const Interval<T, 2>& y) noexcept {
+    return detail::rel_strict_less(x, y);
+}
+/// ieee1788::less(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair2<X, Y>
+KAIRN_FORCEINLINE auto less(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_less(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::rel_less(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+/// ieee1788::strictLess(X, Y) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair2<X, Y>
+KAIRN_FORCEINLINE auto strictLess(const X& x, const Y& y) noexcept
+    -> decltype(detail::rel_strict_less(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::rel_strict_less(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+}  // namespace ieee1788
+
 // --- What two limbs do not have -------------------------------------------------------------------
 //
 // The operations of the one-limb type, and of the default type, that no two-limb kernel computes:
@@ -1026,11 +1179,20 @@ KAIRN_DETAIL_UPWARD2_MISSING(greater_equal, "comparison greater_equal()")
 KAIRN_DETAIL_UPWARD2_MISSING(equal, "comparison equal()")
 KAIRN_DETAIL_UPWARD2_MISSING(not_equal, "comparison not_equal()")
 KAIRN_DETAIL_UPWARD2_MISSING(member, "membership member()")
+// Stage S1: the integer roundings, which need the exact sign of a sum of the limbs of a bound.
+KAIRN_DETAIL_UPWARD2_MISSING(floor, "integer rounding floor()")
+KAIRN_DETAIL_UPWARD2_MISSING(ceil, "integer rounding ceil()")
+KAIRN_DETAIL_UPWARD2_MISSING(trunc, "integer rounding trunc()")
+KAIRN_DETAIL_UPWARD2_MISSING(round, "integer rounding round()")
+KAIRN_DETAIL_UPWARD2_MISSING(roundeven, "integer rounding roundeven()")
 namespace ieee1788 {
 KAIRN_DETAIL_UPWARD2_MISSING(equal, "relation ieee1788::equal()")
 KAIRN_DETAIL_UPWARD2_MISSING(subset, "relation ieee1788::subset()")
 KAIRN_DETAIL_UPWARD2_MISSING(interior, "relation ieee1788::interior()")
 KAIRN_DETAIL_UPWARD2_MISSING(disjoint, "relation ieee1788::disjoint()")
+// Stage S1: precedes compares an upper bound with a lower one, the exact sign of a sum of limbs.
+KAIRN_DETAIL_UPWARD2_MISSING(precedes, "relation ieee1788::precedes()")
+KAIRN_DETAIL_UPWARD2_MISSING(strictPrecedes, "relation ieee1788::strictPrecedes()")
 }  // namespace ieee1788
 #undef KAIRN_DETAIL_UPWARD2_MISSING
 

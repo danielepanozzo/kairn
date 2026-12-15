@@ -183,7 +183,27 @@ void type_reports() {
     sink = kairn::upward::ieee1788::disjoint(unverified(x), y) ? 1.0 : 0.0;
     sink = unverified(x).lower();
     sink = unverified(x).to_interval().upper().limb[0];
+    keep(kairn::upward::abs(unverified(x)));
+    keep((kairn::upward::min)(unverified(x), y));
+    keep((kairn::upward::max)(x, unverified(y)));
+    sink = unverified(x).magnitude() + unverified(x).mignitude();
+    sink = unverified(x).is_singleton() || unverified(x).is_common() ? 1.0 : 0.0;
+    sink = kairn::upward::ieee1788::less(unverified(x), y) || kairn::upward::ieee1788::strictLess(unverified(x), y) ? 1.0 : 0.0;
+    sink = kairn::upward::ieee1788::precedes(x, unverified(y)) || kairn::upward::ieee1788::strictPrecedes(x, unverified(y))
+               ? 1.0
+               : 0.0;
     expect_reports("the exact operations outside any scope", before, 0, "");
+    // Stage S1: the integer roundings are exact, but by sums exact only under the mode upward, so
+    // they report outside a scope as the operations that round do; and sqr and width round.
+    before = calls;
+    keep(kairn::upward::floor(unverified(x)));
+    keep(kairn::upward::ceil(unverified(x)));
+    keep(kairn::upward::trunc(unverified(x)));
+    keep(kairn::upward::round(unverified(x)));
+    keep(kairn::upward::roundeven(unverified(x)));
+    keep(kairn::upward::sqr(unverified(x)));
+    sink = kairn::upward::width(unverified(x));
+    expect_reports("the integer roundings, sqr and width outside any scope", before, 7 * r, not_upward);
     {
         Scope s;
         before = calls;
@@ -193,6 +213,10 @@ void type_reports() {
         keep(unverified(x) + 0.5);
         keep(0.5 - unverified(x));
         keep(unverified(x) * 3.0);
+        keep(kairn::upward::floor(unverified(x)));
+        keep(kairn::upward::roundeven(unverified(y)));
+        keep(kairn::upward::sqr(unverified(y)));
+        sink = kairn::upward::width(unverified(y));
         expect_reports("the operations that round, in a Scope", before, 0, "");
         {
             NearestScope n;
@@ -233,6 +257,15 @@ void type_reports() {
     before = calls;
     keep(x.hull(unverified(crossed)));
     expect_reports("the hull with a state that is not canonical", before, r, not_canonical);
+    before = calls;
+    keep((kairn::upward::max)(x, unverified(crossed)));
+    expect_reports("max with a state that is not canonical", before, r, not_canonical);
+    {
+        Scope s;
+        before = calls;
+        keep(kairn::upward::floor(unverified(crossed)));
+        expect_reports("floor of a state that is not canonical, in a Scope", before, r, not_canonical);
+    }
     before = calls;
     keep(I(unverified(D(kairn::detail::kernel_result, kairn::Expansion<double, 1>(2.0), kairn::Expansion<double, 1>(1.0)))));
     expect_reports("the conversion of a default interval [2, 1], not canonical", before, r, "converted is not canonical");

@@ -27,8 +27,10 @@
 // limb, and the conversion to the default type the same bounds. Then every pair of a list of
 // special values: the result must contain the exact range in the extended reals (0 times infinity
 // is 0) and be canonical, and is compared with Interval<double, 2>'s. Last, the product on arrays near
-// Omega, on operands of the shape of its old fault (run_near_omega). Exit status 0 when nothing
-// failed.
+// Omega, on operands of the shape of its old fault (run_near_omega). The exact operations of stage
+// S1 (abs, min, max, ieee1788::less, ieee1788::strictLess, is_common()) on every pair of operands of
+// the classes and of the special values, and on pairs that share bounds, against their definitions
+// on the exact bounds (check_exact). Exit status 0 when nothing failed.
 //
 // Built with KAIRN_TEST_FLOAT (api.upward2.check.float and its variants), the same checks of
 // kairn::upward::Interval<float, 2> against kairn::Interval<float, 2>: the constants of binary32
@@ -760,6 +762,76 @@ bool same_values(const U2& a, const U2& b) {
     return true;
 }
 
+// --- The exact operations of stage S1 ----------------------------------------------------------------
+//
+// abs, min, max, ieee1788::less, ieee1788::strictLess and is_common() against their definitions on
+// the exact bounds: abs(X) = [mig X, mag X] (mig 0 when 0 is a member), min(X, Y) = [min(a, c),
+// min(b, d)] and max(X, Y) = [max(a, c), max(b, d)], each the empty set exactly when an operand is,
+// canonical, and its bounds exactly the expected ones; less true for two empty sets, otherwise for
+// two nonempty operands with a <= c and b <= d; strictLess the same with a < c or both -inf, and
+// b < d or both +inf; is_common() nonempty with both bounds finite. On the pair (x, y) and on pairs
+// that share bounds, so that the comparisons meet equal bounds: (y, x), (x, x), (min(x, y), x),
+// (x, max(x, y)), (abs(x), x), (x, abs(x)). Exact operations, the same in every mode: no Scope.
+std::atomic<long> exact_checks{0}, exact_failures{0};
+XV xneg(const XV& v) { return v.inf ? XV{-v.inf, 0.0, 0.0} : XV{0, -v.h, -v.l}; }
+XV xmin(const XV& a, const XV& b, Exact& e) { return cmp_xv(b, a, e) < 0 ? b : a; }
+XV xmax(const XV& a, const XV& b, Exact& e) { return cmp_xv(a, b, e) < 0 ? b : a; }
+// z has the expected bounds: the same emptiness, the same values.
+bool same_bounds(const Res& z, bool empty, const XV& lo, const XV& hi, Exact& e) {
+    if (z.empty || empty) return z.empty == empty;
+    return cmp_xv(z.lo, lo, e) == 0 && cmp_xv(z.hi, hi, e) == 0;
+}
+std::string check_exact_pair(const U2& x, const U2& y, Exact& e) {
+    const Res rx = res_of(x), ry = res_of(y);
+    const bool ex = rx.empty, ey = ry.empty, em = ex || ey;
+    const XV zero{0, 0.0, 0.0};
+    std::string why;
+    {
+        const Res rz = res_of(kairn::upward::abs(x));
+        XV lo = zero, hi = zero;
+        if (!ex) {
+            hi = xmax(xneg(rx.lo), rx.hi, e);
+            if (cmp_xv(rx.lo, zero, e) > 0) lo = rx.lo;
+            else if (cmp_xv(rx.hi, zero, e) < 0) lo = xneg(rx.hi);
+        }
+        if (!canonical(rz, e) || !same_bounds(rz, ex, lo, hi, e)) why += "abs; ";
+    }
+    {
+        const Res rz = res_of((kairn::upward::min)(x, y));
+        const XV lo = em ? zero : xmin(rx.lo, ry.lo, e), hi = em ? zero : xmin(rx.hi, ry.hi, e);
+        if (!canonical(rz, e) || !same_bounds(rz, em, lo, hi, e)) why += "min; ";
+    }
+    {
+        const Res rz = res_of((kairn::upward::max)(x, y));
+        const XV lo = em ? zero : xmax(rx.lo, ry.lo, e), hi = em ? zero : xmax(rx.hi, ry.hi, e);
+        if (!canonical(rz, e) || !same_bounds(rz, em, lo, hi, e)) why += "max; ";
+    }
+    bool less = ex && ey, strict = ex && ey;
+    if (!em) {
+        const int lo = cmp_xv(rx.lo, ry.lo, e), hi = cmp_xv(rx.hi, ry.hi, e);
+        less = lo <= 0 && hi <= 0;
+        strict = (lo < 0 || (rx.lo.inf == -1 && ry.lo.inf == -1)) && (hi < 0 || (rx.hi.inf == 1 && ry.hi.inf == 1));
+    }
+    if (kairn::upward::ieee1788::less(x, y) != less) why += "ieee1788::less; ";
+    if (kairn::upward::ieee1788::strictLess(x, y) != strict) why += "ieee1788::strictLess; ";
+    if (x.is_common() != (!ex && !rx.lo.inf && !rx.hi.inf)) why += "is_common; ";
+    if (x.is_common() != x.is_finite()) why += "is_common differs from is_finite; ";
+    return why;
+}
+void check_exact(const U2& x, const U2& y, Exact& e, const char* where) {
+    const U2 mn = (kairn::upward::min)(x, y), mx = (kairn::upward::max)(x, y), ax = kairn::upward::abs(x);
+    const U2 pairs[][2] = {{x, y}, {y, x}, {x, x}, {mn, x}, {x, mx}, {ax, x}, {x, ax}};
+    for (const auto& p : pairs) {
+        exact_checks++;
+        const std::string why = check_exact_pair(p[0], p[1], e);
+        if (why.empty()) continue;
+        if (exact_failures++ < 6) {
+            std::lock_guard<std::mutex> lock(out_mutex);
+            std::printf("  EXACT %s: x=%s y=%s: %s\n", where, hex(p[0]).c_str(), hex(p[1]).c_str(), why.c_str());
+        }
+    }
+}
+
 // One class: n cases of operands from make, every operation.
 void run_class(const char* cls, long n, std::uint64_t seed, const std::function<void(Rng&, DI&, DI&, L&)>& make,
                bool chained) {
@@ -810,6 +882,7 @@ void run_class(const char* cls, long n, std::uint64_t seed, const std::function<
                 std::printf("  MEMBERS %s: x=%s: %s\n", cls, hex(x).c_str(), why.c_str());
             }
         }
+        check_exact(x, y, e, cls);
         cx.push_back(x);
         cy.push_back(y);
         for (Op op : {ADD, SUB, MUL, SQR, ADD_NUM, SUB_NUM, NUM_SUB, MUL_NUM, NEG}) {
@@ -1057,6 +1130,7 @@ void run_special() {
             const U2 y = to_type(dy);
             const Res ry = res_of(y);
             const I2 ky = I2::from_limbs(&dy.l0);
+            check_exact(x, y, e, "special values");
             for (Op op : {ADD, SUB, MUL}) {
                 const U2 z = apply(op, x, y, 0);
                 count(judge(op, rx, ry, 0, res_of(z), true, e),
@@ -1334,6 +1408,10 @@ int main(int argc, char** argv) {
     std::printf("members (bounds, predicates, width, radius, to and from one limb): %ld checked, %ld failed\n", member_checks.load(),
                 member_failures.load());
     if (member_failures) failures += 1;
+    std::printf("exact operations of stage S1 (abs, min, max, ieee1788::less, ieee1788::strictLess, is_common): %ld pairs "
+                "checked, %ld failed\n",
+                exact_checks.load(), exact_failures.load());
+    if (exact_failures) failures += 1;
     if (conversion_failures) failures += 1;
     std::printf(failures ? "FAILED: %d\n" : "ok (%d failures)\n", failures.load());
     return failures ? 1 : 0;

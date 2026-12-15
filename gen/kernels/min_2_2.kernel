@@ -1,0 +1,30 @@
+# The smaller of two canonical 2-limb numbers, IEEE 754's minimum (IEEE 754-2019, 9.6): a NaN when an
+# operand is a NaN, otherwise the smaller operand as it is (either one when they are equal). y where
+# y < x (lt_2_2, exact) or y is a NaN, x otherwise.
+kernel:        min_2_2
+input:         x = x0 x1
+input:         y = y0 y1
+output:        z = z0 z1
+value:         min(x, y)
+requires:      canonical x
+requires:      canonical y
+ensures:       represents z
+min_precision: 1
+source:        lt_2_2 and a selection (the listing of the exact operations)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeExactTwo.v min_2_2_correct
+entry:         yes
+cone_exempt:   the output is selected from the operands, after explicit tests of the order and of a NaN y; the outputs are copies of that selection, which chooses on the data and is not a fix-up, so the scalar printer computes it without a branch (cpp.branch); represents states what comes out for every operand
+
+l  = lt_2_2(y0, y1, x0, x1)
+v  = eq(y0, y0)
+n  = not(v)
+c  = or(l, n)
+w0 = select(c, y0, x0)
+w1 = select(c, y1, x1)
+z0 = copy(w0)
+z1 = copy(w1)

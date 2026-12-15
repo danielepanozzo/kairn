@@ -7,6 +7,31 @@
 // public operations and the self-test, and checks one result.
 #if defined(_WIN32)
 #include <windows.h>
+#else
+// The standard headers Kairn includes, first: libstdc++'s configuration header undefines min and
+// max at its first inclusion, so macros defined before it would never reach Kairn's code. Defined
+// after it, they do, with GCC and with Clang on libstdc++ as with MSVC.
+#include <array>
+#include <bit>
+#include <cfenv>
+#include <cfloat>
+#include <cmath>
+#include <compare>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <new>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#if defined(__x86_64__) || defined(__i386__)
+#include <immintrin.h>
+#elif defined(__aarch64__) || defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
 #endif
 
 #if !defined(min)
@@ -37,6 +62,7 @@
 #include <kairn/ball_vector.hpp>
 
 #include <cstdio>
+#include <limits>
 
 template <class T>
 static int run() {
@@ -87,6 +113,14 @@ static int run() {
         I1(B1(T(2), T(1))).upper().limb[0] != T(3) || kairn::Ball<T, 2>::from_interval(T(1), T(3)).radius() != T(1) ||
         B1(B2(T(3))).center().limb[0] != T(3) || B1(T(2), T(1)).template lower_as<T>() != T(1))
         ++failures;
+    // The minimum and the maximum of intervals (stage S1), whose names are the macros', called in
+    // parentheses, also through kairn::ieee1788.
+    const I1 v = I1(T(8), T(10));
+    const I1 imin = (kairn::min)(kairn::unverified(u), v), imax = (kairn::max)(kairn::unverified(u), v);
+    const I2 jmax = (kairn::ieee1788::max)(kairn::unverified(I2(T(1), T(2))), I2(T(-1), T(5)));
+    if (imin.lower().limb[0] != T(7) || imin.upper().limb[0] != T(9) || imax.lower().limb[0] != T(8) ||
+        imax.upper().limb[0] != T(10) || jmax.lower().limb[0] != T(1) || jmax.upper().limb[0] != T(5))
+        ++failures;
     // Packed and an array of numbers, whose names are none of the macros' either.
     kairn::SoA<T, 2> arr(std::size_t(kairn::Packed<T, 2>::lanes), x);
     const kairn::Packed<T, 2> px = arr.load(0) * kairn::Packed<T, 1>::broadcast(E1(T(2)));
@@ -101,6 +135,14 @@ static int run() {
     kairn::ldexp(bv, -1, bv);
     if (!by.is_finite() || cs[2] != T(2) || cr != T(0) ||
         kairn::convolution(bx, BV::whole()).is_finite() || !(kairn::norm_upper(bx) >= T(12)))
+        ++failures;
+    // The minimum and the maximum, whose names are the macros', called as a program that has the
+    // macros calls std::min: in parentheses; and the other exact operations, which they leave alone.
+    const E2 lo = (kairn::min)(kairn::unverified(x), y), hi = (kairn::max)(kairn::unverified(x), y);
+    if (lo.limb[0] != T(0.75) || hi.limb[0] != T(1.5) || (kairn::min)(kairn::unverified(a), E1(T(1))).limb[0] != T(0.75) ||
+        kairn::floor(kairn::unverified(x)).limb[0] != T(1) || kairn::round(kairn::unverified(x)).limb[0] != T(2) ||
+        (std::numeric_limits<E2>::max)().limb[0] != (std::numeric_limits<T>::max)() ||
+        !kairn::is_normalized((std::numeric_limits<E2>::max)()) || kairn::sign(y) != 1)
         ++failures;
     if (y.limb[0] != T(0.75) || y.limb[1] != T(0)) ++failures;
     if (a.limb[0] != T(0.75)) ++failures;

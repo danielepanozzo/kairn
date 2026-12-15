@@ -3,7 +3,7 @@
 same requests of every kernel and fold (docs/developer/testing.md, "The emulated formats").
 
     python3 tests/emulated/same_lines.py --runner LABEL EXECUTABLE ... --format F
-        --seed S --count N [--max-length L] [--claims FILE]
+        --seed S --count N [--max-length L] [--claims FILE] [--format-of KERNEL FORMAT ...]
         (--upward-runner LABEL EXECUTABLE | --no-upward)
 
 The two are implementations of the semantics of the kernel IR that share nothing: the C++ that the
@@ -16,7 +16,9 @@ runner complete in one process each; then the kernels that have a path of consta
 (RUNNER --ce-paths) the same with --ce. Any byte that differs fails the test, with the first line
 of each kernel where it does: a fault of the printer of the C++ (a select's arm, a value inlined
 from the wrong call, the fix-up branch), of the emulated arithmetic or of the interpreter. The
-oracle does not judge these lines: the tests crosscheck.emulated.K do, kernel by kernel.
+oracle does not judge these lines: the tests crosscheck.emulated.K do, kernel by kernel. A kernel
+named by --format-of takes that format instead of F: one that requires a format F is not (the integer
+roundings of two limbs require 2 p < e_max), as its own test crosscheck.emulated.K does.
 
 The kernels of the round-up interval ("rounding": "upward" in the claims; they require the rounding
 mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md, GCC and Clang
@@ -109,6 +111,8 @@ def main(argv=None):
     ap.add_argument("--count", type=int, required=True)
     ap.add_argument("--max-length", default="16")
     ap.add_argument("--claims")
+    ap.add_argument("--format-of", nargs=2, action="append", default=[], metavar=("KERNEL", "FORMAT"),
+                    help="a kernel's own format, instead of --format")
     up = ap.add_mutually_exclusive_group()
     up.add_argument("--upward-runner", nargs=2, metavar=("LABEL", "EXECUTABLE"),
                     help="the emulated runner of the round-up interval's kernels")
@@ -125,8 +129,9 @@ def main(argv=None):
     folds = claims.get("folds", [])
     t0 = time.time()
     parts = {}
+    format_of = dict(a.format_of)
     for k in kernels:
-        parts[k] = generate(k, a.format, a.seed, a.count, claims_args)
+        parts[k] = generate(k, format_of.get(k, a.format), a.seed, a.count, claims_args)
     for fd in folds:
         text = generate(fd["name"], a.format, a.seed, a.count, claims_args, ["--max-length", a.max_length])
         if fd.get("map") or fd.get("bv"):
@@ -135,8 +140,11 @@ def main(argv=None):
         parts[fd["name"]] = text
     stream = "".join(parts.values()).encode("ascii")
     lines = sum(1 for line in stream.split(b"\n") if line and not line.startswith(b"#"))
-    print("-- %d requests of %d kernels and %d folds in %s, generated in %.1f s"
-          % (lines, len(kernels), len(folds), a.format, time.time() - t0), flush=True)
+    own = sorted(k for k in kernels if k in format_of)
+    print("-- %d requests of %d kernels and %d folds in %s%s, generated in %.1f s"
+          % (lines, len(kernels), len(folds), a.format,
+             " (%d kernels in their own formats: %s)" % (len(own), ", ".join("%s %s" % (k, format_of[k]) for k in own))
+             if own else "", time.time() - t0), flush=True)
     commands = {"interp": crosscheck.INTERP}
     commands.update({label: [exe] for label, exe in a.runner})
     failed, labels = compare("the run-time path", stream, commands)

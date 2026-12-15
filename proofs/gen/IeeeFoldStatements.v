@@ -132,6 +132,15 @@ Definition sub_entry_step_1_ieee_lead_spec : Prop :=
   let z := IeeeModel.sub_entry_step_1 prec emax nan_plus nan_minus x y in
   finite z -> finite x /\ finite y.
 
+(* sum_abs_entry_step_1, the leading limb of its result: finite only if those of its operands are. IEEE-model status: proved. *)
+Definition sum_abs_entry_step_1_ieee_lead_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_abs : nan1 prec emax),
+  forall s x : binary_float prec emax,
+  let t := IeeeModel.sum_abs_entry_step_1 prec emax nan_plus nan_abs s x in
+  finite t -> finite s /\ finite x.
+
 (* sum_entry_step_1, the leading limb of its result: finite only if those of its operands are. IEEE-model status: proved. *)
 Definition sum_entry_step_1_ieee_lead_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -310,6 +319,15 @@ Definition sub_entry_step_2_ieee_lead_spec : Prop :=
   forall x0 x1 y0 y1 : binary_float prec emax,
   let '(z0, z1) := IeeeModel.sub_entry_step_2 prec emax nan_plus nan_minus nan_opp x0 x1 y0 y1 in
   finite z0 -> finite x0 /\ finite y0.
+
+(* sum_abs_entry_step_2, the leading limb of its result: finite only if those of its operands are. IEEE-model status: proved. *)
+Definition sum_abs_entry_step_2_ieee_lead_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax),
+  forall s0 s1 x0 x1 : binary_float prec emax,
+  let '(t0, t1) := IeeeModel.sum_abs_entry_step_2 prec emax nan_plus nan_minus nan_opp s0 s1 x0 x1 in
+  finite t0 -> finite s0 /\ finite x0.
 
 (* sum_entry_step_2, the leading limb of its result: finite only if those of its operands are. IEEE-model status: proved. *)
 Definition sum_entry_step_2_ieee_lead_spec : Prop :=
@@ -770,6 +788,84 @@ Definition sum_2_entry_lanes_ieee_spec : Prop :=
    normalized_2 (ieee_emin prec emax) prec (fst s) (snd s) /\
    Rabs ((fst s + snd s) - sumR (map (fun x => (fst x + snd x)) vs)) <=
       ((1 + ((3 * (u prec ^ 2)) / (1 - (4 * u prec)))) ^ (length vs - 1) - 1) * sumabs (map (fun x => (fst x + snd x)) vs)) /\
+  (flag = false -> nan r0 /\ nan r1).
+
+(* sum_abs_1_entry, the sequential order, in the IEEE model. Status: proved. *)
+Definition sum_abs_1_entry_seq_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_abs : nan1 prec emax) (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  (1 <= prec)%Z ->
+  forall xs : list (binary_float prec emax),
+  let '(r, flag) := IeeeFoldModel.sum_abs_1_entry_seq prec emax nan_plus nan_abs nan_const xs in
+  (flag = true ->
+   Forall (fun x => finite x) xs /\
+   finite r /\
+   let vs := map (fun x => val x) xs in
+   let s := FoldModel.sum_abs_1_entry_seq (ieee_emin prec emax) prec tie_even vs in
+   val r = s /\
+   fmt (ieee_emin prec emax) prec s /\
+   Rabs (s - sumR (map (fun x => (Rabs x)) vs)) <=
+      ((1 + (u prec / (1 + u prec))) ^ (length vs - 1) - 1) * sumabs (map (fun x => (Rabs x)) vs)) /\
+  (flag = false -> nan r).
+
+(* sum_abs_1_entry, the lane order, for every number of lanes W, in the IEEE model. Status: proved. *)
+Definition sum_abs_1_entry_lanes_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus : nan2 prec emax) (nan_abs : nan1 prec emax) (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  (1 <= prec)%Z ->
+  forall (W : nat) (xs : list (binary_float prec emax)),
+  let '(r, flag) := IeeeFoldModel.sum_abs_1_entry_lanes prec emax nan_plus nan_abs nan_const W xs in
+  (flag = true ->
+   Forall (fun x => finite x) xs /\
+   finite r /\
+   let vs := map (fun x => val x) xs in
+   let s := FoldModel.sum_abs_1_entry_lanes (ieee_emin prec emax) prec tie_even W vs in
+   val r = s /\
+   fmt (ieee_emin prec emax) prec s /\
+   Rabs (s - sumR (map (fun x => (Rabs x)) vs)) <=
+      ((1 + (u prec / (1 + u prec))) ^ (length vs - 1) - 1) * sumabs (map (fun x => (Rabs x)) vs)) /\
+  (flag = false -> nan r).
+
+(* sum_abs_2_entry, the sequential order, in the IEEE model. Status: proved. *)
+Definition sum_abs_2_entry_seq_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  (3 <= prec)%Z ->
+  forall xs : list (binary_float prec emax * binary_float prec emax),
+  Forall (fun x => canonical_2 (fst x) (snd x)) xs ->
+  let '(r0, r1, flag) := IeeeFoldModel.sum_abs_2_entry_seq prec emax nan_plus nan_minus nan_opp nan_abs nan_const xs in
+  (flag = true ->
+   Forall (fun x => finite (fst x) /\ finite (snd x)) xs /\
+   finite r0 /\ finite r1 /\
+   let vs := map (fun x => (val (fst x), val (snd x))) xs in
+   let s := FoldModel.sum_abs_2_entry_seq (ieee_emin prec emax) prec tie_even vs in
+   (val r0, val r1) = s /\
+   normalized_2 (ieee_emin prec emax) prec (fst s) (snd s) /\
+   Rabs ((fst s + snd s) - sumR (map (fun x => (Rabs (fst x + snd x))) vs)) <=
+      ((1 + ((3 * (u prec ^ 2)) / (1 - (4 * u prec)))) ^ (length vs - 1) - 1) * sumabs (map (fun x => (Rabs (fst x + snd x))) vs)) /\
+  (flag = false -> nan r0 /\ nan r1).
+
+(* sum_abs_2_entry, the lane order, for every number of lanes W, in the IEEE model. Status: proved. *)
+Definition sum_abs_2_entry_lanes_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  (3 <= prec)%Z ->
+  forall (W : nat) (xs : list (binary_float prec emax * binary_float prec emax)),
+  Forall (fun x => canonical_2 (fst x) (snd x)) xs ->
+  let '(r0, r1, flag) := IeeeFoldModel.sum_abs_2_entry_lanes prec emax nan_plus nan_minus nan_opp nan_abs nan_const W xs in
+  (flag = true ->
+   Forall (fun x => finite (fst x) /\ finite (snd x)) xs /\
+   finite r0 /\ finite r1 /\
+   let vs := map (fun x => (val (fst x), val (snd x))) xs in
+   let s := FoldModel.sum_abs_2_entry_lanes (ieee_emin prec emax) prec tie_even W vs in
+   (val r0, val r1) = s /\
+   normalized_2 (ieee_emin prec emax) prec (fst s) (snd s) /\
+   Rabs ((fst s + snd s) - sumR (map (fun x => (Rabs (fst x + snd x))) vs)) <=
+      ((1 + ((3 * (u prec ^ 2)) / (1 - (4 * u prec)))) ^ (length vs - 1) - 1) * sumabs (map (fun x => (Rabs (fst x + snd x))) vs)) /\
   (flag = false -> nan r0 /\ nan r1).
 
 (* sum_fast_2, the sequential order, in the IEEE model. Status: proved. *)

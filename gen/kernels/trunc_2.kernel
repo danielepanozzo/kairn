@@ -1,0 +1,35 @@
+# The integer part of a canonical 2-limb x, rounded toward zero (C's trunc), exact. Where x0 is not an
+# integer, trunc(x) = trunc(x0), one limb (as in floor_2). Where x0 is an integer, x has the sign of
+# x0, and trunc(x) is x0 + floor(x1) for x0 > 0 and x0 + ceil(x1) for x0 < 0, made exactly by Fast2Sum
+# as in floor_2. The result is never larger than x in magnitude, so every format will do. An infinity
+# and a NaN come out canonical, as they are.
+kernel:        trunc_2
+input:         x = x0 x1
+output:        z = z0 z1
+value:         trunc(x)
+requires:      canonical x
+ensures:       represents z
+min_precision: 2
+source:        trunc_1 on x0, floor_1 or ceil_1 on x1 by the sign of x0, then Fast2Sum (Dekker 1971) where x0 is an integer (the listing of the exact operations)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeExactTwo.v trunc_2_correct
+entry:         yes
+cone_exempt:   the output is selected: an infinity or a NaN x comes out as it is, after an explicit test that x0 is finite (f); the selection is the scalar printer's branch (cpp.branch), the finite case first; represents states what comes out for every operand
+
+t0     = trunc_1(x0)
+i      = eq(t0, x0)
+d1     = floor_1(x1)
+u1     = ceil_1(x1)
+n      = lt(x0, 0)
+t1     = select(n, u1, d1)
+a      = select(i, x0, t0)
+b      = select(i, t1, 0)
+(s, e) = fast_two_sum(a, b)
+ax     = abs(x0)
+f      = lt(ax, const inf)
+z0     = select(f, s, x0)
+z1     = select(f, e, x1)

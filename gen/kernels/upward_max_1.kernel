@@ -1,0 +1,30 @@
+# The greater of two intervals of the round-up interval, IEEE 1788 max (docs/developer/design/
+# upward.md, "The exact operations of stage S1"): the image {max(s, t) : s in X, t in Y} =
+# [max(a, c), max(b, d)], stored as (max(b, d), min(-a, -c)); the empty set when an operand is empty.
+# Exact, in every rounding mode. Requires the rounding mode upward set by kairn::upward::Scope and
+# the options of docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_max_1
+rounding:      upward
+input:         pair stored x = xu xn
+input:         pair stored y = yu yn
+output:        pair z = zu zn
+requires:      upward xu xn
+requires:      upward yu yn
+ensures:       encloses_interval zu zn max(x,y) x=xu,xn y=yu,yn tight=exact bounded_when=abs_le(max(x,y),omega) bounded_exactly
+min_precision: 1
+source:        the bounds compared with the lower bounds' signs changed, the lanes selected, and a test of emptiness (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardExtremes.v upward_max_1_correct
+entry:         yes
+cone_exempt:   the lanes are selected among the lanes of the operands, and the empty set after an explicit test; encloses_interval states what comes out for every pair of canonical states
+
+su = copy(xu)                  | sn = neg(xn)                   # the bounds of x, (b, a)
+tu = copy(yu)                  | tn = neg(yn)                   # the bounds of y, (d, c)
+cu = lt(su, tu)                | cn = lt(sn, tn)                # (b < d, a < c)
+wu = select(cu, yu, xu)        | wn = select(cn, yn, xn)        # (max(b, d), -max(a, c))
+eu = unord(xu, yu)             | en = unord(xn, yn)             # an operand is empty
+zu = select(eu, const nan, wu) | zn = select(en, const nan, wn)

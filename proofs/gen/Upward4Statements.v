@@ -20,6 +20,31 @@ From Kairn.Gen Require Upward4Model.
 Import ListNotations.
 Open Scope R_scope.
 
+(* upward_abs_4: gen/kairn_gen/upward_k.py: lexless of the bounds against each other, the bounds selected whole (upward_abs_1 on expansions). IEEE-model status: proved. *)
+Definition upward_abs_4_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : binary_float prec emax,
+  upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
+  let '(zu0, zu1, zu2, zu3, zn0, zn1, zn2, zn3) :=
+    Upward4Model.upward_abs_4 prec emax
+      xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 in
+  let X := in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] in
+  upward_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] /\
+  (upward_empty_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] <->
+   upward_empty_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3]) /\
+  (forall x : R, X x -> in_upward_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] (Rabs x)) /\
+  (upward_nonempty_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => Rabs x) X) lo ->
+   range_upper (range_1 (fun x : R => Rabs x) X) hi ->
+   xopp (xval_k [zn0; zn1; zn2; zn3]) = lo /\ xval_k [zu0; zu1; zu2; zu3] = hi) /\
+  (upward_bounded_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
+   (upward_bounded_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] <->
+    forall z : R,
+    range_1 (fun x : R => Rabs x) X z ->
+    Rabs z <= omega prec emax)).
+
 (* upward_add_4: gen/kairn_gen/upward_k.py: add_k (k = 4, m = 3), the guard and the specials. IEEE-model status: proved. *)
 Definition upward_add_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -89,6 +114,19 @@ Definition upward_bounds_4_spec : Prop :=
     range_1 (fun x : R => x) X z ->
     Rabs z <= omega prec emax)).
 
+(* upward_common_4: gen/kairn_gen/upward_k.py: the heads (upward_common_1 on the heads). IEEE-model status: proved. *)
+Definition upward_common_4_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax),
+  forall xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 : binary_float prec emax,
+  upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
+  let m :=
+    Upward4Model.upward_common_4 prec emax
+      xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 in
+  (m = true <->
+    ((exists z : R, in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] z) /\
+    (exists d : R, forall z : R, in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] z -> Rabs z <= d))).
+
 (* upward_empty_4: gen/kairn_gen/upward_k.py: the upper head. IEEE-model status: proved. *)
 Definition upward_empty_4_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -149,6 +187,64 @@ Definition upward_make_4_spec : Prop :=
    zu0 = infinity prec emax false /\ zn0 = infinity prec emax false /\
    zero zu1 /\ zero zu2 /\ zero zu3 /\ zero zn1 /\ zero zn2 /\ zero zn3) /\
   (xlt (xval hi) (xval lo) = true -> upward_empty_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3]).
+
+(* upward_max_4: gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_max_1 on expansions). IEEE-model status: proved. *)
+Definition upward_max_4_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax)
+         (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  forall xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : binary_float prec emax,
+  upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
+  upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] ->
+  let '(zu0, zu1, zu2, zu3, zn0, zn1, zn2, zn3) :=
+    Upward4Model.upward_max_4 prec emax nan_opp nan_const
+      xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 in
+  let X := in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] in
+  let Y := in_upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] in
+  upward_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] /\
+  (upward_empty_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] <->
+   upward_empty_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] \/ upward_empty_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3]) /\
+  (forall x y : R, X x -> Y y -> in_upward_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] (Rmax x y)) /\
+  (upward_nonempty_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] -> upward_nonempty_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmax x y) X Y) lo ->
+   range_upper (range_2 (fun x y : R => Rmax x y) X Y) hi ->
+   xopp (xval_k [zn0; zn1; zn2; zn3]) = lo /\ xval_k [zu0; zu1; zu2; zu3] = hi) /\
+  (upward_bounded_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] -> upward_bounded_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] ->
+   (upward_bounded_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] <->
+    forall z : R,
+    range_2 (fun x y : R => Rmax x y) X Y z ->
+    Rabs z <= omega prec emax)).
+
+(* upward_min_4: gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), the bounds selected whole (upward_min_1 on expansions). IEEE-model status: proved. *)
+Definition upward_min_4_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax)
+         (nan_const : {x : binary_float prec emax | is_nan prec emax x = true}),
+  forall xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : binary_float prec emax,
+  upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
+  upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] ->
+  let '(zu0, zu1, zu2, zu3, zn0, zn1, zn2, zn3) :=
+    Upward4Model.upward_min_4 prec emax nan_opp nan_const
+      xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 in
+  let X := in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] in
+  let Y := in_upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] in
+  upward_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] /\
+  (upward_empty_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] <->
+   upward_empty_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] \/ upward_empty_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3]) /\
+  (forall x y : R, X x -> Y y -> in_upward_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] (Rmin x y)) /\
+  (upward_nonempty_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] -> upward_nonempty_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => Rmin x y) X Y) lo ->
+   range_upper (range_2 (fun x y : R => Rmin x y) X Y) hi ->
+   xopp (xval_k [zn0; zn1; zn2; zn3]) = lo /\ xval_k [zu0; zu1; zu2; zu3] = hi) /\
+  (upward_bounded_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] -> upward_bounded_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] ->
+   (upward_bounded_k [zu0; zu1; zu2; zu3] [zn0; zn1; zn2; zn3] <->
+    forall z : R,
+    range_2 (fun x y : R => Rmin x y) X Y z ->
+    Rabs z <= omega prec emax)).
 
 (* upward_mul_special_4: gen/kairn_gen/upward_k.py: upward_mul_1 on the heads, padded with later limbs +0. IEEE-model status: proved. *)
 Definition upward_mul_special_4_spec : Prop :=
@@ -290,6 +386,36 @@ Definition upward_radius_4_spec : Prop :=
   (upward_nonempty_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] -> upward_bounded_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
    let W := (val_k [xu0; xu1; xu2; xu3]) + val_k [xn0; xn1; xn2; xn3] in
    xle (XFin (W / 2)) (xval r) = true).
+
+(* upward_rel_less_4: gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), and tests of emptiness (upward_rel_less_1 on expansions). IEEE-model status: proved. *)
+Definition upward_rel_less_4_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : binary_float prec emax,
+  upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
+  upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] ->
+  let m :=
+    Upward4Model.upward_rel_less_4 prec emax nan_opp
+      xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 in
+  (m = true <->
+    ((forall z : R, in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] z -> exists w : R, in_upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] w /\ z <= w) /\
+    (forall w : R, in_upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] w -> exists z : R, in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] z /\ z <= w))).
+
+(* upward_rel_strict_less_4: gen/kairn_gen/upward_k.py: lexless of the registers (u_i, -n_i), tests of the infinite bounds and of emptiness (upward_rel_strict_less_1 on expansions). IEEE-model status: proved. *)
+Definition upward_rel_strict_less_4_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax),
+  forall xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 : binary_float prec emax,
+  upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] ->
+  upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] ->
+  let m :=
+    Upward4Model.upward_rel_strict_less_4 prec emax nan_opp
+      xu0 xu1 xu2 xu3 xn0 xn1 xn2 xn3 yu0 yu1 yu2 yu3 yn0 yn1 yn2 yn3 in
+  (m = true <->
+    ((forall z : R, in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] z -> exists w : R, in_upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] w /\ z < w) /\
+    (forall w : R, in_upward_k [yu0; yu1; yu2; yu3] [yn0; yn1; yn2; yn3] w -> exists z : R, in_upward_k [xu0; xu1; xu2; xu3] [xn0; xn1; xn2; xn3] z /\ z < w))).
 
 (* upward_sqr_4: gen/kairn_gen/upward_k.py: mul_k (k = 4) of (M, m) by (M, -m), the guard and the clamp; the slow path upward_mul_special_4. IEEE-model status: proved. *)
 Definition upward_sqr_4_spec : Prop :=

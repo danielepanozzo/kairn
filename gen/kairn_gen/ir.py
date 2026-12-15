@@ -65,7 +65,8 @@ kernel is described in one file, gen/kernels/NAME.kernel:
                                       center, radius, the set, and each ball's center and radius
     ensures:       extends w core=add_2_2 lead=add [finite_when=abs_le(x,-2);abs_le(y,-2)]
                                       a full kernel: its core, the operation of T on the leading
-                                      limbs, and the conditions under which the output is finite
+                                      limbs (of a square, x*x with lead=mul, the one leading limb
+                                      twice), and the conditions under which the output is finite
     ensures:       represents x       a constructor: the output is the value, canonical
     ensures:       makes_ball cw rw from=c,r
                                       a constructor of a ball: center and radius outputs, from
@@ -118,6 +119,20 @@ kernel is described in one file, gen/kernels/NAME.kernel:
                                       an interval of two limbs that encloses a ball
     ensures:       makes_ball cw rw from_interval=lo,hi rel=u abs=eta [smallest_radius]
                                       the center near the midpoint and the smallest radius
+    ensures:       encloses_interval zl zu floor(x) x=xl,xu tight=exact
+                                      stage S1: the set may also be F(x), F one of abs, floor,
+                                      ceil, trunc, round_even, round_away, min(x,y), max(x,y) of
+                                      two names, or x*x (the square of one name)
+    ensures:       certain m less x y x=xl,xu y=yl,yu exact
+                                      stage S1: also singleton and common (one set), less,
+                                      strict_less, precedes and strict_precedes (two sets)
+    ensures:       interval_number m width x=xl,xu tight=rounded
+                                      a number of an interval (stage S1): width, magnitude or
+                                      mignitude; tight exact, rounded (above, mignitude below), or
+                                      outward;rel=EXPR;abs=EXPR;finite=E (above, E <= 0)
+    ensures:       interval_cancel zl zu x=xl,xu y=yl,yu tight=rounded
+                                      the cancellative subtraction of IEEE 1788 (stage S1): the
+                                      inner difference of x and y, rounded outward
     min_precision: 3                  optional
     theorem:       proofs/theories/Add22.v add_2_2_correct
     source:        free text
@@ -159,10 +174,11 @@ kernel is described in one file, gen/kernels/NAME.kernel:
                                       interval (docs/developer/design/upward.md): it rounds toward
                                       +infinity, with add_ru and mul_ru, and rules U1 to U7 and P1
                                       to P5 apply (rules.py)
-    assumes:       max_nl_nan_ok      optional, a two-limb kernel of the round-up interval only:
+    assumes:       max_nl_nan_ok      optional, a kernel of the round-up interval only:
                                       properties of IeeeUpwardOperations.v (UPWARD2_ASSUMES) that
                                       its IEEE-model statement assumes of an operation besides
-                                      the one every statement assumes (upward2.py)
+                                      the one every statement assumes (upward2.py; of one limb,
+                                      max_nl_nan_ok only: upward.py, stage S1)
     input:         pair stored x = xu xn
                                       a pair: two one-limb values held in one register, lane 0
                                       first (for a state, its upper bound and its negated lower
@@ -700,7 +716,7 @@ IEEE_THEOREM_NAMES = {'ieee_bridge_theorem': '{}_ieee_bridge', 'ieee_spec_theore
 # interval has infinite bounds as ordinary values, so its kernels are stated in the IEEE model only.
 NON_FINITE_ONLY = ('extends', 'represents', 'makes_ball', 'finite_or_nan', 'makes_interval', 'encloses_interval',
                    'set_bound', 'interval_set', 'ball_of_interval', 'interval_of_ball', 'splits', 'certain', 'trit',
-                   'ball_set', 'ball_splits')
+                   'ball_set', 'ball_splits', 'interval_number', 'interval_cancel')
 
 INPUT_CLASSES = ('stored', 'supplied')   # rule R3: where an entry kernel's input comes from
 
@@ -848,9 +864,14 @@ def _tight(text, where):
 
 
 # The relations of the predicates of sets, certain and trit (Milestone 2, the enclosure interface),
-# and their number of arguments: empty and entire take one set, the others two arguments.
+# and their number of arguments: empty and entire take one set, the others two arguments. Stage S1
+# adds singleton and common (one set) and the orders of IEEE 1788 between two sets: less,
+# strict_less, precedes and strict_precedes (architecture.md, "Claims of the interval kernels of
+# stage S1").
 SET_RELATION_ARITY = {'empty': 1, 'entire': 1, 'member': 2, 'subset': 2, 'equal': 2, 'interior': 2,
-                      'disjoint': 2, 'lt': 2, 'le': 2, 'eq': 2}
+                      'disjoint': 2, 'lt': 2, 'le': 2, 'eq': 2,
+                      'singleton': 1, 'common': 1, 'less': 2, 'strict_less': 2, 'precedes': 2,
+                      'strict_precedes': 2}
 
 
 def _set_kinds(e, k):
@@ -895,7 +916,9 @@ def _stored_names(k, e):
             elif key != 'upper':
                 out[key] = v
         e = out
-    if e['kind'] in ('encloses_interval', 'interval_set'):
+    # Stage S1: a number of an interval of the round-up interval (interval_number) names
+    # its set by its stored pair too.
+    if e['kind'] in ('encloses_interval', 'interval_set', 'interval_number'):
         e['intervals'] = {x: named(b['lower'], b['upper'], (UPWARD, b['lower'], b['upper']) in k.requires)
                           for x, b in e['intervals'].items()}
     return e
@@ -1210,6 +1233,28 @@ def _ensures(words, where):
         # The hull (union) or the intersection of two intervals (Milestone 2): exact.
         return {'kind': kind, 'lower': words[1], 'upper': words[2], 'set': words[3],
                 'intervals': _pairs(words[4:], where, 'interval', ('lower', 'upper'))}
+    if kind == 'interval_number' and len(words) == 5 and words[4].startswith('tight='):
+        # interval_number OUT FUNCTION NAME=LOWER,UPPER tight=...: a number of an interval (stage S1:
+        # width, magnitude, mignitude), NaN for the empty set. tight is exact, rounded, or
+        # outward;rel=EXPR;abs=EXPR;finite=E, the distance claimed where the number is at most
+        # 2^(emax + E).
+        parts = words[4][len('tight='):].split(';')
+        finite = [p for p in parts if p.startswith('finite=')]
+        entry = {'kind': kind, 'of': words[1], 'function': words[2],
+                 'intervals': _pairs(words[3:4], where, 'interval', ('lower', 'upper')),
+                 'tight': _tight(';'.join(p for p in parts if not p.startswith('finite=')), where)}
+        if finite:
+            val = finite[0][len('finite='):]
+            if len(finite) > 1 or entry['tight']['kind'] != 'outward' or not re.fullmatch(r'0|-[1-9][0-9]*', val):
+                raise DescriptionError(f'{where}: finite=E, once, of tight=outward, E an integer at most 0')
+            entry['tight']['finite'] = int(val)
+        return entry
+    if kind == 'interval_cancel' and len(words) == 6 and words[5].startswith('tight='):
+        # interval_cancel LOWER UPPER X=LOWER,UPPER Y=LOWER,UPPER tight=rounded: the cancellative
+        # subtraction of IEEE 1788 (stage S1), the inner difference of X and Y.
+        return {'kind': kind, 'lower': words[1], 'upper': words[2],
+                'intervals': _pairs(words[3:5], where, 'interval', ('lower', 'upper')),
+                'tight': _tight(words[5][len('tight='):], where)}
     if kind == 'ball_of_interval' and len(words) >= 4:
         # ball_of_interval CENTER RADIUS from=LOWER,UPPER special=S rel=EXPR abs=EXPR [smallest_radius]
         m = re.fullmatch(r'from=([a-z][a-z0-9]*),([a-z][a-z0-9]*)', words[3])
@@ -1599,10 +1644,11 @@ def parse_kernel(text, path):
         raise DescriptionError(f'{path}: "rounding: {NEAREST}" belongs to a two-limb kernel of the round-up '
                                'interval (upward_*_2) that runs outside a scope; leave the line out otherwise: '
                                'the other kernels round to nearest')
-    if k.assumes and not k.multi:
-        raise DescriptionError(f'{path}: "assumes:" belongs to a two-limb or four-limb kernel of the round-up '
-                               'interval (upward_*_2, upward_*_4): only its IEEE-model statement binds the '
-                               'operations it names')
+    if k.assumes and not k.multi and not (k.rounding == UPWARD and k.assumes == ('max_nl_nan_ok',)):
+        raise DescriptionError(f'{path}: "assumes:" belongs to a kernel of the round-up interval: of two or '
+                               'four limbs (upward_*_2, upward_*_4), whose IEEE-model statement binds the '
+                               'operations it names, or of one limb with "assumes: max_nl_nan_ok" only '
+                               '(stage S1: its statement binds max_nl)')
     if k.extended:
         # In the extended domain an encloses entry always says when the ball is finite (an empty
         # list when no condition is proved), as extends does.

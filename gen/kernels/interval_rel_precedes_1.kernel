@@ -1,0 +1,25 @@
+# The relation precedes of IEEE 1788 of two intervals with one-limb bounds: every member of X is
+# at most every member of Y; true when an operand is empty. xu <= yl, which the bounds of the
+# empty set (+inf, -inf) make true. Exact. For every precision.
+kernel:        interval_rel_precedes_1
+input:         stored xl
+input:         stored xu
+input:         stored yl
+input:         stored yu
+output:        mask m
+requires:      interval xl xu
+requires:      interval yl yu
+ensures:       certain m precedes x y x=xl,xu y=yl,yu exact
+min_precision: 1
+source:        the bounds compared (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Relations.v interval_rel_precedes_1_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+unused:        xl the upper bound of X alone decides, the empty set included
+unused:        yu the lower bound of Y alone decides, the empty set included
+
+m  = le(xu, yl)

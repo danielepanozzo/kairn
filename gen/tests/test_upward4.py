@@ -1,8 +1,9 @@
 """The four-limb round-up interval in the generator (docs/developer/design/upward-k.md, step G3 of
-"Work breakdown"): its 21 kernel descriptions, written by gen/kairn_gen/upward_k.py from the generic
-networks at k = 4, their rules, claims (gen/claims_upward4.json, stage 1) and Rocq files, and every
-kernel run through the interpreter and judged by the oracle in exact arithmetic. The kernels of
-upward_k.IEEE_THEOREMS, all 21, have their IEEE-model statement proved (stage 1 of the design page;
+"Work breakdown"): its 27 kernel descriptions (21, and the six exact operations of stage S1),
+written by gen/kairn_gen/upward_k.py from the generic networks at k = 4, their rules, claims
+(gen/claims_upward4.json, stage 1) and Rocq files, and every kernel run through the interpreter and
+judged by the oracle in exact arithmetic. The kernels of
+upward_k.IEEE_THEOREMS, all 27, have their IEEE-model statement proved (stage 1 of the design page;
 upward_mul_4 and upward_sqr_4 from precision 4; proofs/gen/Upward4Audit.v checks the theorems). The kernels
 require the rounding mode upward set by kairn::upward::Scope and the options of docs/concepts/upward.md;
 this file runs the generator and its interpreter, which need neither.
@@ -56,7 +57,10 @@ K = 4
 NAMES = sorted(f'upward_{n}_4' for n in (
     'add', 'sub', 'neg', 'mul', 'mul_special', 'add_num', 'mul_num', 'sqr', 'make', 'from_interval',
     'from_upward1', 'to_upward1', 'from_upward2', 'to_upward2', 'width', 'radius', 'bounds', 'empty',
-    'positive', 'negative', 'zero'))
+    'positive', 'negative', 'zero',
+    # Stage S1: the exact operations of stage S1 on four limbs (upward-multi.md, "The exact
+    # operations of stage S1"), selections and lexicographic comparisons of the bounds.
+    'abs', 'min', 'max', 'rel_less', 'rel_strict_less', 'common'))
 CLAIMS = os.path.join(common.GEN, 'claims_upward4.json')
 PROBE = os.path.join(common.ROOT, 'experiments', 'upward-k', 'py')
 INF, NUM, NAN = interp.INF, interp.NUM, interp.NAN
@@ -937,12 +941,16 @@ def special_jobs(names, fmts, piece_lines=20_000):
 # cases of a sum at precision 1: the samples draw the signs instead.)
 ONE_STATE = ('upward_neg_4', 'upward_sqr_4', 'upward_width_4', 'upward_radius_4', 'upward_bounds_4',
              'upward_empty_4', 'upward_positive_4', 'upward_negative_4', 'upward_zero_4',
-             'upward_to_upward1_4', 'upward_to_upward2_4', 'upward_add_num_4', 'upward_mul_num_4')
+             'upward_to_upward1_4', 'upward_to_upward2_4', 'upward_add_num_4', 'upward_mul_num_4',
+             # Stage S1: the exact operations of one state.
+             'upward_abs_4', 'upward_common_4')
 OTHERS = ('upward_make_4', 'upward_from_interval_4', 'upward_from_upward1_4', 'upward_from_upward2_4')
 F11, F12, F21 = U1.formats((1, 1), (1, 2), (2, 1))
 EVERY_QUICK = ([(n, F11, False) for n in NAMES] + [(n, F11, True) for n in ONE_STATE])
 EVERY = (EVERY_QUICK + [(n, f, False) for f in (F12, F21) for n in ONE_STATE + OTHERS] +
-         [(n, F12, False) for n in ('upward_add_4', 'upward_sub_4', 'upward_mul_4', 'upward_mul_special_4')] +
+         [(n, F12, False) for n in ('upward_add_4', 'upward_sub_4', 'upward_mul_4', 'upward_mul_special_4',
+                                    # Stage S1: the exact operations of two states.
+                                    'upward_min_4', 'upward_max_4', 'upward_rel_less_4', 'upward_rel_strict_less_4')] +
          [(n, F21, True) for n in ONE_STATE])
 # Samples: the formats of precision 3 to 8 of the design page, and binary64.
 SAMPLED = U1.formats((3, 1), (4, 1), (5, 2), (6, 1), (6, 3), (7, 1), (7, 2), (8, 1), (8, 4)) + ['binary64']

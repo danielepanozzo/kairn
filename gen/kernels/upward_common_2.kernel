@@ -1,0 +1,29 @@
+# Whether an interval of two limbs rounded upward is a common interval of IEEE 1788
+# (isCommonInterval, docs/developer/design/upward-multi.md, "The exact operations of stage S1"):
+# nonempty and bounded, both heads below +inf (a head is +inf exactly when its bound is, and a NaN
+# for the empty set). Exact, in every rounding mode. Requires the rounding mode upward set by
+# kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math,
+# MSVC /fp:strict).
+kernel:        upward_common_2
+rounding:      upward
+input:         pair stored xh = xuh xnh
+input:         pair stored xl = xul xnl
+output:        mask m
+requires:      upward xuh xul xnh xnl
+ensures:       certain m common x x=xuh,xul,xnh,xnl exact
+min_precision: 1
+source:        the heads compared with +inf (the listing of the round-up interval, upward_common_1, on the heads)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpward2Order.v upward_common_2_correct
+entry:         yes
+cone_exempt:   the result is a mask, which has no non-finite value, and a comparison with NaN is false; certain states what comes out for every canonical operand
+unused:        xul the heads tell: the second limbs are not read
+unused:        xnl the heads tell: the second limbs are not read
+
+hu = lt(xuh, const inf)                                             # b < +inf
+hn = lt(xnh, const inf)                                             # a > -inf
+m  = and(hu, hn)

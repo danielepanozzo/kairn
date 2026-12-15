@@ -1,0 +1,27 @@
+# The magnitude of an interval with 2-limb bounds (IEEE 1788, mag): max(|xl|, |xu|) by abs_2
+# and lt_2_2, exact and canonical; a NaN for the empty set.
+kernel:        interval_magnitude_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+output:        m = m0 m1
+requires:      interval xl xu
+ensures:       interval_number m magnitude x=xl,xu tight=exact
+min_precision: 1
+source:        the magnitudes of the bounds compared and selected (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Select.v interval_magnitude_2_correct
+entry:         yes
+cone_exempt:   the number is selected after explicit tests, and the empty set gives the sum of its two bounds, +inf and -inf, a NaN; interval_number states what comes out, and abs_2 is exempt
+
+(a0, a1) = abs_2(xl0, xl1)
+(b0, b1) = abs_2(xu0, xu1)
+c  = lt_2_2(a0, a1, b0, b1)
+g0 = select(c, b0, a0)
+g1 = select(c, b1, a1)
+e  = add(xl0, xu0)
+ne = lt(xl0, const inf)
+m0 = select(ne, g0, e)
+m1 = select(ne, g1, 0)

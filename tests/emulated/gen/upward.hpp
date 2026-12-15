@@ -29,6 +29,31 @@ inline numbers<kairn::emulated::Number> pair_make(kairn::emulated::Number u, kai
 inline kairn::emulated::Number pair_upper(numbers<kairn::emulated::Number> v) noexcept { return v.u; }
 inline kairn::emulated::Number pair_nlower(numbers<kairn::emulated::Number> v) noexcept { return v.n; }
 
+// The constants up(EXPR) of the integer roundings, each a power of two 2^k rounded up in the
+// current format, as the interpreter computes them (gen/kairn_gen/consts.py): 2^k itself when it
+// is a number of the format, otherwise the smallest positive number.
+inline kairn::emulated::Number up_pow2(int k) noexcept {
+    kairn::emulated::Number out;
+    if (!kairn::emulated::Number::make(false, 1, k, out)) kairn::emulated::Number::make(false, 1, kairn::emulated::format().qmin, out);
+    return out;
+}
+
+// upward_abs_1(pair x = (xu, xn)) -> pair z = (zu, zn): exact.
+// the lanes selected, the greater of the two and the lesser of the two and 0 (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_abs_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number>& z_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const bool cu = xn > xu;
+    const bool cn = xu > xn;
+    const kairn::emulated::Number gu = cu ? xn : xu;
+    const kairn::emulated::Number gn = cn ? xn : xu;
+    const bool qu = gu > std::numeric_limits<kairn::emulated::Number>::infinity();
+    const bool qn = gn > kairn::emulated::Number();
+    const kairn::emulated::Number zu = qu ? std::numeric_limits<kairn::emulated::Number>::infinity() : gu;
+    const kairn::emulated::Number zn = qn ? kairn::emulated::Number() : gn;
+    z_out = numbers<kairn::emulated::Number>{zu, zn};
+}
+
 // upward_add_1(pair x = (xu, xn), pair y = (yu, yn)) -> pair z = (zu, zn): rounds upward.
 // the sums of the lanes rounded upward (the listing of the round-up interval). Status: proved (IEEE model only).
 KAIRN_GEN_NOINLINE void upward_add_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number> y, numbers<kairn::emulated::Number>& z_out) noexcept {
@@ -56,6 +81,49 @@ KAIRN_GEN_NOINLINE void upward_add_num_1(numbers<kairn::emulated::Number> x, kai
     const kairn::emulated::Number zu = ft ? su : wu;
     const kairn::emulated::Number zn = ft ? sn : wn;
     z_out = numbers<kairn::emulated::Number>{zu, zn};
+}
+
+// upward_ceil_1(pair x = (xu, xn)) -> pair z = (zu, zn): rounds upward.
+// the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down in lane 1 where it rounded up (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_ceil_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number>& z_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number mc = -up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number mo = -up_pow2(0);
+    const bool qu = kairn::emulated::Number() > xu;
+    const bool qn = kairn::emulated::Number() > xn;
+    const kairn::emulated::Number ku = qu ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number kn = qn ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number ju = -ku;
+    const kairn::emulated::Number jn = -kn;
+    const kairn::emulated::Number su = add_ru(xu, ku);
+    const kairn::emulated::Number sn = add_ru(xn, kn);
+    const kairn::emulated::Number cu = add_ru(su, ju);
+    const kairn::emulated::Number cn = add_ru(sn, jn);
+    const bool du = cu > xu;
+    const bool dn = cn > xn;
+    const kairn::emulated::Number hu = du ? kairn::emulated::Number() : kairn::emulated::Number();
+    const kairn::emulated::Number hn = dn ? mo : kairn::emulated::Number();
+    const kairn::emulated::Number ru = add_ru(cu, hu);
+    const kairn::emulated::Number rn = add_ru(cn, hn);
+    const kairn::emulated::Number au = abs_bits(xu);
+    const kairn::emulated::Number an = abs_bits(xn);
+    const bool gu = up_pow2(kairn::emulated::format().p - 1) > au;
+    const bool gn = up_pow2(kairn::emulated::format().p - 1) > an;
+    const kairn::emulated::Number zu = gu ? ru : xu;
+    const kairn::emulated::Number zn = gn ? rn : xn;
+    z_out = numbers<kairn::emulated::Number>{zu, zn};
+}
+
+// upward_common_1(pair x = (xu, xn)) -> mask m: exact.
+// each lane compared with +inf (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_common_1(numbers<kairn::emulated::Number> x, bool& m_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const bool hu = std::numeric_limits<kairn::emulated::Number>::infinity() > xu;
+    const bool hn = std::numeric_limits<kairn::emulated::Number>::infinity() > xn;
+    const bool m = hu & hn;
+    m_out = m;
 }
 
 // upward_contains_1(pair x = (xu, xn), t) -> mask m: exact.
@@ -111,6 +179,38 @@ KAIRN_GEN_NOINLINE void upward_equal_1(numbers<kairn::emulated::Number> x, numbe
     const bool no = da | db;
     yes_out = yes;
     no_out = no;
+}
+
+// upward_floor_1(pair x = (xu, xn)) -> pair z = (zu, zn): rounds upward.
+// the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down in lane 0 where it rounded up (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_floor_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number>& z_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number mc = -up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number mo = -up_pow2(0);
+    const bool qu = kairn::emulated::Number() > xu;
+    const bool qn = kairn::emulated::Number() > xn;
+    const kairn::emulated::Number ku = qu ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number kn = qn ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number ju = -ku;
+    const kairn::emulated::Number jn = -kn;
+    const kairn::emulated::Number su = add_ru(xu, ku);
+    const kairn::emulated::Number sn = add_ru(xn, kn);
+    const kairn::emulated::Number cu = add_ru(su, ju);
+    const kairn::emulated::Number cn = add_ru(sn, jn);
+    const bool du = cu > xu;
+    const bool dn = cn > xn;
+    const kairn::emulated::Number hu = du ? mo : kairn::emulated::Number();
+    const kairn::emulated::Number hn = dn ? kairn::emulated::Number() : kairn::emulated::Number();
+    const kairn::emulated::Number ru = add_ru(cu, hu);
+    const kairn::emulated::Number rn = add_ru(cn, hn);
+    const kairn::emulated::Number au = abs_bits(xu);
+    const kairn::emulated::Number an = abs_bits(xn);
+    const bool gu = up_pow2(kairn::emulated::format().p - 1) > au;
+    const bool gn = up_pow2(kairn::emulated::format().p - 1) > an;
+    const kairn::emulated::Number zu = gu ? ru : xu;
+    const kairn::emulated::Number zn = gn ? rn : xn;
+    z_out = numbers<kairn::emulated::Number>{zu, zn};
 }
 
 // upward_from_interval_1(xl, xu) -> pair z = (zu, zn): exact.
@@ -193,6 +293,15 @@ KAIRN_GEN_NOINLINE void upward_less_equal_1(numbers<kairn::emulated::Number> x, 
     no_out = no;
 }
 
+// upward_magnitude_1(pair x = (xu, xn)) -> m: exact.
+// the greater of the two lanes (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_magnitude_1(numbers<kairn::emulated::Number> x, kairn::emulated::Number& m_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number m = max_nl(xu, xn);
+    m_out = m;
+}
+
 // upward_make_1(lo, hi) -> pair z = (zu, zn): exact.
 // constructor of an interval, the cases of interval_make_1 (the listing of the round-up interval). Status: proved (IEEE model only).
 KAIRN_GEN_NOINLINE void upward_make_1(kairn::emulated::Number lo, kairn::emulated::Number hi, numbers<kairn::emulated::Number>& z_out) noexcept {
@@ -208,6 +317,63 @@ KAIRN_GEN_NOINLINE void upward_make_1(kairn::emulated::Number lo, kairn::emulate
     const kairn::emulated::Number on = rv ? std::numeric_limits<kairn::emulated::Number>::quiet_NaN() : std::numeric_limits<kairn::emulated::Number>::infinity();
     const kairn::emulated::Number zu = v ? hi : ou;
     const kairn::emulated::Number zn = v ? nlo : on;
+    z_out = numbers<kairn::emulated::Number>{zu, zn};
+}
+
+// upward_max_1(pair x = (xu, xn), pair y = (yu, yn)) -> pair z = (zu, zn): exact.
+// the bounds compared with the lower bounds' signs changed, the lanes selected, and a test of emptiness (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_max_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number> y, numbers<kairn::emulated::Number>& z_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number yu = y.u;
+    const kairn::emulated::Number yn = y.n;
+    const kairn::emulated::Number su = xu;
+    const kairn::emulated::Number sn = -xn;
+    const kairn::emulated::Number tu = yu;
+    const kairn::emulated::Number tn = -yn;
+    const bool cu = tu > su;
+    const bool cn = tn > sn;
+    const kairn::emulated::Number wu = cu ? yu : xu;
+    const kairn::emulated::Number wn = cn ? yn : xn;
+    const bool eu = unord(xu, yu);
+    const bool en = unord(xn, yn);
+    const kairn::emulated::Number zu = eu ? std::numeric_limits<kairn::emulated::Number>::quiet_NaN() : wu;
+    const kairn::emulated::Number zn = en ? std::numeric_limits<kairn::emulated::Number>::quiet_NaN() : wn;
+    z_out = numbers<kairn::emulated::Number>{zu, zn};
+}
+
+// upward_mignitude_1(pair x = (xu, xn)) -> m: exact.
+// the lesser of the two lanes, its sign changed, and 0 where that is negative (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_mignitude_1(numbers<kairn::emulated::Number> x, kairn::emulated::Number& m_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const bool c = xn > xu;
+    const kairn::emulated::Number s = c ? xu : xn;
+    const kairn::emulated::Number ns = -s;
+    const bool p = kairn::emulated::Number() > ns;
+    const kairn::emulated::Number m = p ? kairn::emulated::Number() : ns;
+    m_out = m;
+}
+
+// upward_min_1(pair x = (xu, xn), pair y = (yu, yn)) -> pair z = (zu, zn): exact.
+// the bounds compared with the lower bounds' signs changed, the lanes selected, and a test of emptiness (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_min_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number> y, numbers<kairn::emulated::Number>& z_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number yu = y.u;
+    const kairn::emulated::Number yn = y.n;
+    const kairn::emulated::Number su = xu;
+    const kairn::emulated::Number sn = -xn;
+    const kairn::emulated::Number tu = yu;
+    const kairn::emulated::Number tn = -yn;
+    const bool cu = tu > su;
+    const bool cn = tn > sn;
+    const kairn::emulated::Number wu = cu ? xu : yu;
+    const kairn::emulated::Number wn = cn ? xn : yn;
+    const bool eu = unord(xu, yu);
+    const bool en = unord(xn, yn);
+    const kairn::emulated::Number zu = eu ? std::numeric_limits<kairn::emulated::Number>::quiet_NaN() : wu;
+    const kairn::emulated::Number zn = en ? std::numeric_limits<kairn::emulated::Number>::quiet_NaN() : wn;
     z_out = numbers<kairn::emulated::Number>{zu, zn};
 }
 
@@ -363,6 +529,190 @@ KAIRN_GEN_NOINLINE void upward_rel_interior_1(numbers<kairn::emulated::Number> x
     m_out = m;
 }
 
+// upward_rel_less_1(pair x = (xu, xn), pair y = (yu, yn)) -> mask m: exact.
+// the lanes compared lane by lane, and tests of emptiness (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_rel_less_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number> y, bool& m_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number yu = y.u;
+    const kairn::emulated::Number yn = y.n;
+    const bool gl = xn >= yn;
+    const bool gu = yu >= xu;
+    const bool bo = gl & gu;
+    const bool ex = unord(xu, xu);
+    const bool ey = unord(yu, yu);
+    const bool ee = ex & ey;
+    const bool m = bo | ee;
+    m_out = m;
+}
+
+// upward_rel_precedes_1(pair x = (xu, xn), pair y = (yu, yn)) -> mask m: exact.
+// the upper bound of the first compared with the negated lane of the second, and a test of emptiness (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_rel_precedes_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number> y, bool& m_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number yu = y.u;
+    const kairn::emulated::Number yn = y.n;
+    const kairn::emulated::Number ny = -yn;
+    const bool bc = ny >= xu;
+    const bool ee = unord(xu, yu);
+    const bool m = bc | ee;
+    m_out = m;
+}
+
+// upward_rel_strict_less_1(pair x = (xu, xn), pair y = (yu, yn)) -> mask m: exact.
+// the lanes compared lane by lane and with +inf, and tests of emptiness (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_rel_strict_less_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number> y, bool& m_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number yu = y.u;
+    const kairn::emulated::Number yn = y.n;
+    const bool sl = xn > yn;
+    const bool il = xn == std::numeric_limits<kairn::emulated::Number>::infinity();
+    const bool gl = sl | il;
+    const bool su = yu > xu;
+    const bool iu = yu == std::numeric_limits<kairn::emulated::Number>::infinity();
+    const bool gu = su | iu;
+    const bool bo = gl & gu;
+    const bool ex = unord(xu, xu);
+    const bool ey = unord(yu, yu);
+    const bool ee = ex & ey;
+    const bool m = bo | ee;
+    m_out = m;
+}
+
+// upward_rel_strict_precedes_1(pair x = (xu, xn), pair y = (yu, yn)) -> mask m: exact.
+// the upper bound of the first compared with the negated lane of the second, and a test of emptiness (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_rel_strict_precedes_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number> y, bool& m_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number yu = y.u;
+    const kairn::emulated::Number yn = y.n;
+    const kairn::emulated::Number ny = -yn;
+    const bool bc = ny > xu;
+    const bool ee = unord(xu, yu);
+    const bool m = bc | ee;
+    m_out = m;
+}
+
+// upward_round_away_1(pair x = (xu, xn)) -> pair z = (zu, zn): rounds upward.
+// the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then its distance to the lane compared with 1/2 (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_round_away_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number>& z_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number mc = -up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number mo = -up_pow2(0);
+    const bool qu = kairn::emulated::Number() > xu;
+    const bool qn = kairn::emulated::Number() > xn;
+    const kairn::emulated::Number ku = qu ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number kn = qn ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number ju = -ku;
+    const kairn::emulated::Number jn = -kn;
+    const kairn::emulated::Number su = add_ru(xu, ku);
+    const kairn::emulated::Number sn = add_ru(xn, kn);
+    const kairn::emulated::Number cu = add_ru(su, ju);
+    const kairn::emulated::Number cn = add_ru(sn, jn);
+    const kairn::emulated::Number nu = -xu;
+    const kairn::emulated::Number nn = -xn;
+    const kairn::emulated::Number eu = add_ru(cu, nu);
+    const kairn::emulated::Number en = add_ru(cn, nn);
+    const bool tu = eu >= up_pow2(-1);
+    const bool tn = en >= up_pow2(-1);
+    const bool vu = eu > up_pow2(-1);
+    const bool vn = en > up_pow2(-1);
+    const bool wu = qu & tu;
+    const bool wn = qn & tn;
+    const bool ou = vu | wu;
+    const bool ox = vn | wn;
+    const kairn::emulated::Number hu = ou ? mo : kairn::emulated::Number();
+    const kairn::emulated::Number hn = ox ? mo : kairn::emulated::Number();
+    const kairn::emulated::Number ru = add_ru(cu, hu);
+    const kairn::emulated::Number rn = add_ru(cn, hn);
+    const kairn::emulated::Number au = abs_bits(xu);
+    const kairn::emulated::Number an = abs_bits(xn);
+    const bool gu = up_pow2(kairn::emulated::format().p - 1) > au;
+    const bool gn = up_pow2(kairn::emulated::format().p - 1) > an;
+    const kairn::emulated::Number zu = gu ? ru : xu;
+    const kairn::emulated::Number zn = gn ? rn : xn;
+    z_out = numbers<kairn::emulated::Number>{zu, zn};
+}
+
+// upward_round_even_1(pair x = (xu, xn)) -> pair z = (zu, zn): rounds upward.
+// the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), its distance to the lane compared with 1/2, and on a tie the even integer by adding 2^(p-1) twice (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_round_even_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number>& z_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number mc = -up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number mo = -up_pow2(0);
+    const bool qu = kairn::emulated::Number() > xu;
+    const bool qn = kairn::emulated::Number() > xn;
+    const kairn::emulated::Number ku = qu ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number kn = qn ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number ju = -ku;
+    const kairn::emulated::Number jn = -kn;
+    const kairn::emulated::Number su = add_ru(xu, ku);
+    const kairn::emulated::Number sn = add_ru(xn, kn);
+    const kairn::emulated::Number cu = add_ru(su, ju);
+    const kairn::emulated::Number cn = add_ru(sn, jn);
+    const kairn::emulated::Number nu = -xu;
+    const kairn::emulated::Number nn = -xn;
+    const kairn::emulated::Number eu = add_ru(cu, nu);
+    const kairn::emulated::Number en = add_ru(cn, nn);
+    const kairn::emulated::Number fu = add_ru(cu, mo);
+    const kairn::emulated::Number fn = add_ru(cn, mo);
+    const kairn::emulated::Number pu = add_ru(fu, ku);
+    const kairn::emulated::Number pn = add_ru(fn, kn);
+    const kairn::emulated::Number vu = add_ru(pu, ku);
+    const kairn::emulated::Number vn = add_ru(pn, kn);
+    const kairn::emulated::Number wu = add_ru(vu, ju);
+    const kairn::emulated::Number wn = add_ru(vn, jn);
+    const kairn::emulated::Number bu = add_ru(wu, ju);
+    const kairn::emulated::Number bn = add_ru(wn, jn);
+    const bool tu = up_pow2(-1) > eu;
+    const bool tn = up_pow2(-1) > en;
+    const bool hu = eu > up_pow2(-1);
+    const bool hn = en > up_pow2(-1);
+    const kairn::emulated::Number mu = hu ? fu : bu;
+    const kairn::emulated::Number mn = hn ? fn : bn;
+    const kairn::emulated::Number ru = tu ? cu : mu;
+    const kairn::emulated::Number rn = tn ? cn : mn;
+    const kairn::emulated::Number au = abs_bits(xu);
+    const kairn::emulated::Number an = abs_bits(xn);
+    const bool gu = up_pow2(kairn::emulated::format().p - 1) > au;
+    const bool gn = up_pow2(kairn::emulated::format().p - 1) > an;
+    const kairn::emulated::Number zu = gu ? ru : xu;
+    const kairn::emulated::Number zn = gn ? rn : xn;
+    z_out = numbers<kairn::emulated::Number>{zu, zn};
+}
+
+// upward_singleton_1(pair x = (xu, xn)) -> mask m: exact.
+// the upper bound compared with the negated lower bound (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_singleton_1(numbers<kairn::emulated::Number> x, bool& m_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number nx = -xn;
+    const bool m = xu == nx;
+    m_out = m;
+}
+
+// upward_sqr_1(pair x = (xu, xn)) -> pair z = (zu, zn): rounds upward.
+// the lanes of the absolute value (upward_abs_1) times themselves with one sign changed, rounded upward (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_sqr_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number>& z_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const bool cu = xn > xu;
+    const bool cn = xu > xn;
+    const kairn::emulated::Number gu = cu ? xn : xu;
+    const kairn::emulated::Number gn = cn ? xn : xu;
+    const bool qu = gu > std::numeric_limits<kairn::emulated::Number>::infinity();
+    const bool qn = gn > kairn::emulated::Number();
+    const kairn::emulated::Number au = qu ? std::numeric_limits<kairn::emulated::Number>::infinity() : gu;
+    const kairn::emulated::Number an = qn ? kairn::emulated::Number() : gn;
+    const kairn::emulated::Number bu = au;
+    const kairn::emulated::Number bn = -an;
+    const kairn::emulated::Number zu = mul_ru(bu, au);
+    const kairn::emulated::Number zn = mul_ru(bn, an);
+    z_out = numbers<kairn::emulated::Number>{zu, zn};
+}
+
 // upward_sub_1(pair x = (xu, xn), pair y = (yu, yn)) -> pair z = (zu, zn): rounds upward.
 // the sums of the lanes of x and of y swapped, rounded upward (the listing of the round-up interval). Status: proved (IEEE model only).
 KAIRN_GEN_NOINLINE void upward_sub_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number> y, numbers<kairn::emulated::Number>& z_out) noexcept {
@@ -402,6 +752,49 @@ KAIRN_GEN_NOINLINE void upward_to_interval_1(numbers<kairn::emulated::Number> x,
     const kairn::emulated::Number zu = e ? mi : xu;
     zl_out = zl;
     zu_out = zu;
+}
+
+// upward_trunc_1(pair x = (xu, xn)) -> pair z = (zu, zn): rounds upward.
+// the ceiling of each lane by adding and subtracting 2^(p-1) of its sign, rounded upward (the method of round_even_1: J.-M. Muller et al., Handbook of Floating-Point Arithmetic, 2nd ed., 2018, section 5.4), then a step of 1 down where a lane is not negative and it rounded up (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_trunc_1(numbers<kairn::emulated::Number> x, numbers<kairn::emulated::Number>& z_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number mc = -up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number mo = -up_pow2(0);
+    const bool qu = kairn::emulated::Number() > xu;
+    const bool qn = kairn::emulated::Number() > xn;
+    const kairn::emulated::Number ku = qu ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number kn = qn ? mc : up_pow2(kairn::emulated::format().p - 1);
+    const kairn::emulated::Number ju = -ku;
+    const kairn::emulated::Number jn = -kn;
+    const kairn::emulated::Number su = add_ru(xu, ku);
+    const kairn::emulated::Number sn = add_ru(xn, kn);
+    const kairn::emulated::Number cu = add_ru(su, ju);
+    const kairn::emulated::Number cn = add_ru(sn, jn);
+    const bool du = cu > xu;
+    const bool dn = cn > xn;
+    const kairn::emulated::Number hu = du ? mo : kairn::emulated::Number();
+    const kairn::emulated::Number hn = dn ? mo : kairn::emulated::Number();
+    const kairn::emulated::Number vu = qu ? kairn::emulated::Number() : hu;
+    const kairn::emulated::Number vn = qn ? kairn::emulated::Number() : hn;
+    const kairn::emulated::Number ru = add_ru(cu, vu);
+    const kairn::emulated::Number rn = add_ru(cn, vn);
+    const kairn::emulated::Number au = abs_bits(xu);
+    const kairn::emulated::Number an = abs_bits(xn);
+    const bool gu = up_pow2(kairn::emulated::format().p - 1) > au;
+    const bool gn = up_pow2(kairn::emulated::format().p - 1) > an;
+    const kairn::emulated::Number zu = gu ? ru : xu;
+    const kairn::emulated::Number zn = gn ? rn : xn;
+    z_out = numbers<kairn::emulated::Number>{zu, zn};
+}
+
+// upward_width_1(pair x = (xu, xn)) -> w: rounds upward.
+// the two lanes added, rounded upward (the listing of the round-up interval). Status: proved (IEEE model only).
+KAIRN_GEN_NOINLINE void upward_width_1(numbers<kairn::emulated::Number> x, kairn::emulated::Number& w_out) noexcept {
+    const kairn::emulated::Number xu = x.u;
+    const kairn::emulated::Number xn = x.n;
+    const kairn::emulated::Number w = add_ru(xu, xn);
+    w_out = w;
 }
 
 // upward_zero_1(pair x = (xu, xn)) -> mask m: exact.

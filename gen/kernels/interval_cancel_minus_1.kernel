@@ -1,0 +1,71 @@
+# The cancellative subtraction of IEEE 1788 (cancelMinus) of two intervals with one-limb bounds:
+# the inner (Hukuhara) difference, the interval Z with Y + Z = X (S. M. Markov, "On directed
+# interval arithmetic and its applications", J. UCS 1(7), 1995): for nonempty bounded X and Y
+# with wid(Y) <= wid(X), [xl - yl, xu - yu] rounded outward by sub_down_1 and sub_up_1; the empty
+# set when X is empty and Y empty or bounded; the whole line in every other case. The condition
+# is decided exactly: wid(Y) <= wid(X) by le_2_2 on the exact widths, error-free sums by two_sum_ord
+# (Fast2Sum of the operands ordered by magnitude, which overflows only where the sum itself does:
+# Boldo, Graillat and Muller 2017; Knuth's TwoSum can overflow inside with a finite sum, near
+# Omega), and where both widths overflow (all four bounds are then large: X and Y straddle zero) by
+# le_2_2 on the exact differences xl - yl and xu - yu, which do not overflow there.
+kernel:        interval_cancel_minus_1
+input:         stored xl
+input:         stored xu
+input:         stored yl
+input:         stored yu
+output:        zl
+output:        zu
+requires:      interval xl xu
+requires:      interval yl yu
+ensures:       interval_cancel zl zu x=xl,xu y=yl,yu tight=rounded
+min_precision: 2
+source:        the inner difference of Markov (1995), its condition decided with error-free sums, Fast2Sum of ordered operands (stage S1 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalS1Cancel.v interval_cancel_minus_1_correct
+entry:         yes
+cone_exempt:   the bounds are directed differences, selected after explicit tests of the operands and an exact comparison; interval_cancel states what comes out for every canonical operand
+
+l  = sub_down_1(xl, yl)
+h  = sub_up_1(xu, yu)
+nxl = neg(xl)
+nyl = neg(yl)
+nyu = neg(yu)
+(c0, c1) = two_sum_ord(xu, nxl)
+(d0, d1) = two_sum_ord(yu, nyl)
+(a0, a1) = two_sum_ord(xl, nyl)
+(b0, b1) = two_sum_ord(xu, nyu)
+fc = lt(c0, const inf)
+fd = lt(d0, const inf)
+k1 = le_2_2(d0, d1, c0, c1)
+k2 = le_2_2(a0, a1, b0, b1)
+t1 = and(fd, k1)
+t2 = or(fd, k2)
+u1 = and(fc, t1)
+nc = not(fc)
+u2 = and(nc, t2)
+ok = or(u1, u2)
+axl = abs(xl)
+axu = abs(xu)
+ayl = abs(yl)
+ayu = abs(yu)
+bxl = lt(axl, const inf)
+bxu = lt(axu, const inf)
+byl = lt(ayl, const inf)
+byu = lt(ayu, const inf)
+fx = and(bxl, bxu)
+fy = and(byl, byu)
+bb = and(fx, fy)
+df = and(bb, ok)
+mi = neg(const inf)
+ex = eq(xl, const inf)
+oyl = lt(mi, yl)
+oyu = lt(yu, const inf)
+oy = and(oyl, oyu)
+em = and(ex, oy)
+el = select(em, const inf, mi)
+eu = select(em, mi, const inf)
+zl = select(df, l, el)
+zu = select(df, h, eu)

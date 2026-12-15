@@ -1,0 +1,24 @@
+# The magnitude of an interval of the round-up interval, IEEE 1788 mag (docs/developer/design/
+# upward.md, "The exact operations of stage S1"): sup{|t| : t in X} = max(b, -a) = max(u, n), a
+# NaN for the empty set (both lanes NaN: max_nl of two NaNs is a NaN, max_nl_nan_ok, which both
+# machine forms have and the statement assumes). Exact, in every rounding mode. Requires the rounding mode upward set by kairn::upward::Scope and the options of
+# docs/concepts/upward.md (GCC and Clang -frounding-math, MSVC /fp:strict).
+kernel:        upward_magnitude_1
+rounding:      upward
+input:         pair stored x = xu xn
+output:        m
+requires:      upward xu xn
+ensures:       interval_number m magnitude x=xu,xn tight=exact
+min_precision: 1
+source:        the greater of the two lanes (the listing of the round-up interval)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeUpwardExtremes.v upward_magnitude_1_correct
+assumes:       max_nl_nan_ok     # max_nl of two NaNs is a NaN: the empty set's two lanes
+entry:         yes
+cone_exempt:   the result is one of the lanes, a NaN only for the empty set; interval_number states what comes out for every canonical state
+
+m = max_nl(xu, xn)

@@ -136,6 +136,7 @@ nav:
           - A two-limb number minus a limb: reference/sub_2_1_full.md
           - A limb minus a two-limb number: reference/sub_1_2_full.md
           - Product of two two-limb numbers: reference/mul_2_2_full.md
+          - Square of a two-limb number: reference/sqr_2_full.md
           - Product of a two-limb number and a limb: reference/mul_2_1_full_entry.md
           - Fast sum of two two-limb numbers: reference/add_fast_2_2_full.md
           - Negation, two limbs: reference/neg_2.md
@@ -159,6 +160,21 @@ nav:
           - A two-limb number equal to a limb: reference/eq_2_1.md
           - A limb less than a two-limb number: reference/lt_1_2.md
           - A limb at most a two-limb number: reference/le_1_2.md
+      - Roundings to an integer, minimum and maximum:
+          - Floor, one limb: reference/floor_1.md
+          - Floor, two limbs: reference/floor_2.md
+          - Ceiling, one limb: reference/ceil_1.md
+          - Ceiling, two limbs: reference/ceil_2.md
+          - Truncation, one limb: reference/trunc_1.md
+          - Truncation, two limbs: reference/trunc_2.md
+          - Rounding to the nearest integer, ties away from zero, one limb: reference/round_away_1.md
+          - Rounding to the nearest integer, ties away from zero, two limbs: reference/round_away_2.md
+          - Rounding to the nearest integer, ties to even, one limb: reference/round_even_1.md
+          - Rounding to the nearest integer, ties to even, two limbs: reference/round_even_2.md
+          - Minimum, one limb: reference/min_1_1.md
+          - Maximum, one limb: reference/max_1_1.md
+          - Minimum, two limbs: reference/min_2_2.md
+          - Maximum, two limbs: reference/max_2_2.md
       - Conversions to one limb:
           - Rounding to nearest: reference/to_nearest_2.md
           - Rounding down: reference/to_down_2.md
@@ -265,6 +281,43 @@ nav:
           - The relation equal of IEEE 1788, two-limb bounds: reference/interval_rel_equal_2.md
           - The relation interior of IEEE 1788, two-limb bounds: reference/interval_rel_interior_2.md
           - The relation disjoint of IEEE 1788, two-limb bounds: reference/interval_rel_disjoint_2.md
+          - The absolute value of an interval, one-limb bounds: reference/interval_abs_1.md
+          - The absolute value of an interval, two-limb bounds: reference/interval_abs_2.md
+          - The minimum of two intervals, one-limb bounds: reference/interval_min_1.md
+          - The minimum of two intervals, two-limb bounds: reference/interval_min_2.md
+          - The maximum of two intervals, one-limb bounds: reference/interval_max_1.md
+          - The maximum of two intervals, two-limb bounds: reference/interval_max_2.md
+          - An interval rounded down to integers (floor), one-limb bounds: reference/interval_floor_1.md
+          - An interval rounded down to integers (floor), two-limb bounds: reference/interval_floor_2.md
+          - An interval rounded up to integers (ceil), one-limb bounds: reference/interval_ceil_1.md
+          - An interval rounded up to integers (ceil), two-limb bounds: reference/interval_ceil_2.md
+          - An interval rounded toward zero to integers (trunc), one-limb bounds: reference/interval_trunc_1.md
+          - An interval rounded toward zero to integers (trunc), two-limb bounds: reference/interval_trunc_2.md
+          - An interval rounded to the nearest integers, ties to even, one-limb bounds: reference/interval_round_even_1.md
+          - An interval rounded to the nearest integers, ties to even, two-limb bounds: reference/interval_round_even_2.md
+          - An interval rounded to the nearest integers, ties away from zero, one-limb bounds: reference/interval_round_away_1.md
+          - An interval rounded to the nearest integers, ties away from zero, two-limb bounds: reference/interval_round_away_2.md
+          - The square of an interval, one-limb bounds: reference/interval_sqr_1.md
+          - The square of an interval, two-limb bounds: reference/interval_sqr_2.md
+          - The width of an interval, one-limb bounds: reference/interval_width_1.md
+          - The width of an interval, two-limb bounds: reference/interval_width_2.md
+          - The magnitude of an interval, one-limb bounds: reference/interval_magnitude_1.md
+          - The magnitude of an interval, two-limb bounds: reference/interval_magnitude_2.md
+          - The mignitude of an interval, one-limb bounds: reference/interval_mignitude_1.md
+          - The mignitude of an interval, two-limb bounds: reference/interval_mignitude_2.md
+          - Whether an interval has exactly one member, one-limb bounds: reference/interval_singleton_1.md
+          - Whether an interval has exactly one member, two-limb bounds: reference/interval_singleton_2.md
+          - Whether an interval is nonempty and bounded, one-limb bounds: reference/interval_common_1.md
+          - Whether an interval is nonempty and bounded, two-limb bounds: reference/interval_common_2.md
+          - The relation less of IEEE 1788, one-limb bounds: reference/interval_rel_less_1.md
+          - The relation less of IEEE 1788, two-limb bounds: reference/interval_rel_less_2.md
+          - The relation strictLess of IEEE 1788, one-limb bounds: reference/interval_rel_strict_less_1.md
+          - The relation strictLess of IEEE 1788, two-limb bounds: reference/interval_rel_strict_less_2.md
+          - The relation precedes of IEEE 1788, one-limb bounds: reference/interval_rel_precedes_1.md
+          - The relation precedes of IEEE 1788, two-limb bounds: reference/interval_rel_precedes_2.md
+          - The relation strictPrecedes of IEEE 1788, one-limb bounds: reference/interval_rel_strict_precedes_1.md
+          - The relation strictPrecedes of IEEE 1788, two-limb bounds: reference/interval_rel_strict_precedes_2.md
+          - The cancellative difference of two intervals, one-limb bounds: reference/interval_cancel_minus_1.md
           - The midpoint and radius of an interval, two-limb bounds: reference/interval_mid_rad_2.md
           - A ball that contains an interval, two-limb bounds: reference/interval_to_ball_2.md
           - An interval split at its midpoint, two-limb bounds: reference/interval_split_2.md
@@ -294,6 +347,24 @@ nav:
           - The relation equal of IEEE 1788, round-up intervals: reference/upward_rel_equal_1.md
           - The relation interior of IEEE 1788, round-up intervals: reference/upward_rel_interior_1.md
           - The relation disjoint of IEEE 1788, round-up intervals: reference/upward_rel_disjoint_1.md
+          - The absolute value of a round-up interval: reference/upward_abs_1.md
+          - The minimum of two round-up intervals: reference/upward_min_1.md
+          - The maximum of two round-up intervals: reference/upward_max_1.md
+          - The floor of a round-up interval: reference/upward_floor_1.md
+          - The ceiling of a round-up interval: reference/upward_ceil_1.md
+          - The rounding toward zero of a round-up interval: reference/upward_trunc_1.md
+          - The rounding to the nearest integer, ties away from zero, of a round-up interval: reference/upward_round_away_1.md
+          - The rounding to the nearest integer, ties to even, of a round-up interval: reference/upward_round_even_1.md
+          - The square of a round-up interval: reference/upward_sqr_1.md
+          - The width of a round-up interval: reference/upward_width_1.md
+          - The magnitude of a round-up interval: reference/upward_magnitude_1.md
+          - The mignitude of a round-up interval: reference/upward_mignitude_1.md
+          - Whether a round-up interval is one point: reference/upward_singleton_1.md
+          - Whether a round-up interval is nonempty and bounded: reference/upward_common_1.md
+          - The relation less of IEEE 1788, round-up intervals: reference/upward_rel_less_1.md
+          - The relation strictLess of IEEE 1788, round-up intervals: reference/upward_rel_strict_less_1.md
+          - The relation precedes of IEEE 1788, round-up intervals: reference/upward_rel_precedes_1.md
+          - The relation strictPrecedes of IEEE 1788, round-up intervals: reference/upward_rel_strict_precedes_1.md
           - "The round-up interval: its kernels": reference/upward.md
       - The round-up interval of two limbs:
           - A round-up interval of two limbs from two values of double: reference/upward_make_2.md
@@ -317,6 +388,12 @@ nav:
           - The square of a round-up interval of two limbs: reference/upward_sqr_2.md
           - The width of a round-up interval of two limbs, rounded up: reference/upward_width_2.md
           - The radius of a round-up interval of two limbs, rounded up: reference/upward_radius_2.md
+          - The absolute value of a round-up interval of two limbs: reference/upward_abs_2.md
+          - The minimum of two round-up intervals of two limbs: reference/upward_min_2.md
+          - The maximum of two round-up intervals of two limbs: reference/upward_max_2.md
+          - Whether a round-up interval of two limbs is nonempty and bounded: reference/upward_common_2.md
+          - The relation less of IEEE 1788, round-up intervals of two limbs: reference/upward_rel_less_2.md
+          - The relation strictLess of IEEE 1788, round-up intervals of two limbs: reference/upward_rel_strict_less_2.md
       - The round-up interval of four limbs:
           - A round-up interval of four limbs from two values of double: reference/upward_make_4.md
           - A round-up interval of one limb as four limbs: reference/upward_from_upward1_4.md
@@ -339,6 +416,12 @@ nav:
           - The square of a round-up interval of four limbs: reference/upward_sqr_4.md
           - An upper bound of the width of a round-up interval of four limbs: reference/upward_width_4.md
           - An upper bound of the radius of a round-up interval of four limbs: reference/upward_radius_4.md
+          - The absolute value of a round-up interval of four limbs: reference/upward_abs_4.md
+          - The minimum of two round-up intervals of four limbs: reference/upward_min_4.md
+          - The maximum of two round-up intervals of four limbs: reference/upward_max_4.md
+          - Whether a round-up interval of four limbs is nonempty and bounded: reference/upward_common_4.md
+          - The relation less of IEEE 1788, round-up intervals of four limbs: reference/upward_rel_less_4.md
+          - The relation strictLess of IEEE 1788, round-up intervals of four limbs: reference/upward_rel_strict_less_4.md
       - The round-up interval of any number of limbs:
           - The negation of a round-up interval of K limbs: reference/upward_neg_k.md
           - The sum of two round-up intervals of K limbs: reference/upward_add_k.md
@@ -362,6 +445,7 @@ nav:
           - A lower bound of a product of two limbs, on values of the program: reference/mul_down_entry.md
           - An upper bound of a product of two limbs, on values of the program: reference/mul_up_entry.md
       - Parts of other kernels:
+          - "Square of a two-limb number, the core of `square(x)`": reference/sqr_2.md
           - A ball times a limb, two-limb center, its factor unguarded: reference/ball_scale_2_full.md
           - Both directed products of two limbs, a zero factor giving zero: reference/mul_dir_1.md
           - A sum of two-limb numbers with a bound of its error: reference/add_ball_2_2.md
@@ -395,6 +479,8 @@ nav:
           - The step of a sum of one limb, on an array of the program: reference/sum_entry_step_1.md
           - The step of a sum of two limbs, on an array of the program: reference/sum_entry_step_2.md
           - The step of a sum of two limbs with the fast addition, on an array of the program: reference/sum_fast_entry_step_2.md
+          - "The step of a sum of magnitudes of one limb, on an array of the program: the magnitude of the guarded element, added": reference/sum_abs_entry_step_1.md
+          - "The step of a sum of magnitudes of two limbs, on an array of the program: the magnitude of the guarded element, added": reference/sum_abs_entry_step_2.md
           - "The result of a fold of one limb: the state, or NaN": reference/fold_finish_1.md
           - "The result of a fold of two limbs: the state, or NaN": reference/fold_finish_2.md
           - The bound of a sum of one limb, as a function of the number of additions: reference/bound_sum_1.md
@@ -496,4 +582,5 @@ nav:
           - The round-up interval: developer/design/upward.md
           - "Two and four limbs rounded upward: proofs": developer/design/upward-multi.md
           - "Four limbs rounded upward, for every number of limbs": developer/design/upward-k.md
+          - "The operations of a reference interval library: plan and state": developer/design/operation-list-plan.md
           - The original brief: developer/design/brief.md

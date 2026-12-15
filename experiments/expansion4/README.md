@@ -475,6 +475,8 @@ c++ -std=c++20 -O2 -mfma -ffp-contract=off -o hw4 hw4.cpp && ./run_hw.sh 8 # res
 ./run_bench_linux.sh <builddir> <clang++> [core] [tag]                     # Linux: GCC and Clang, vec and novec, pinned
 # the generated lanes, from experiments/expansion4
 python3 py/lane.py > cpp/ru4_gen.hpp
+# the exact operations of kairn/experimental/expansion4.hpp (S1), exhaustive in formats of 2 to 5 bits
+python3 py/exact_ops.py                                                    # about 15 seconds
 # Rocq: copy rocq/ next to the library's proofs, then
 #   rocq compile -Q theories Kairn -Q gen Kairn.Gen -R third_party/mr22 Double -Q <rocqdir> E4 <rocqdir>/E4Net.v (then E4Add.v)
 ```
