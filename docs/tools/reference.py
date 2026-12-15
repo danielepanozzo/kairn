@@ -48,7 +48,10 @@ neighbors). The two readings of a claim, on finite operands and in the extended 
 infinities and NaN, are those of docs/developer/architecture.md ("Claims", "Claims of the second
 wave", "Claims of the non-finite layer"); the vocabulary of the round-up interval (the requirement
 upward(U, N), sets and outputs named by their stored pair, numbers, same_set) is that of "Claims of
-the round-up interval", read only for the kernels that say "rounding": "upward".
+the round-up interval", read only for the kernels that say "rounding": "upward". The words of the
+quotients and the square root (a value with / or sqrt( ), the requirements nonzero, positive and
+format(roots), the term tden eta / |den| of an error claim, the leads div and sqrt and their variant
+of F1 to F5) are those of gen/README.md and of milestone1.md, "IEEE-like results".
 """
 import argparse
 import decimal
@@ -95,7 +98,14 @@ KNOWN_STATUS = {"proved", "unverified"}
 KNOWN_WHEN = {None, "product_large"}
 KNOWN_MODES = {"nearest": "RN", "down": "RD", "up": "RU"}
 KNOWN_RELS = {"lt": "<", "le": "\\le", "eq": "="}
-KNOWN_LEADS = {"add": "+", "sub": "-", "mul": "\\cdot"}
+KNOWN_LEADS = {"add": "+", "sub": "-", "mul": "\\cdot", "div": "/", "sqrt": "\\sqrt"}
+# The leads whose full kernels state the variant of F1 to F5 for a quotient and a square root
+# (milestone1.md, "IEEE-like results"): the test of the operands takes in the divisor's leading limb
+# (not zero) or the radicand's (positive), and is a hypothesis of F2; a square root has no F3, F4.
+VARIANT_LEADS = {"div", "sqrt"}
+# The requirements on the format, format(NAME), which name no input, and the domains each is read in
+# (architecture.md, "Claims of Milestone 2": format(half); gen/README.md: format(roots), in both).
+KNOWN_FORMAT_REQUIREMENTS = {"half": {"finite"}, "wide": {"extended"}, "roots": {"finite", "extended"}}
 KNOWN_CONDITION_FIELDS = {"abs_le", "exp"}
 # The conditions of exact_when (architecture.md, "Claims of Milestone 2"): EXPR = 0 or |EXPR| > K,
 # or >= K.
@@ -171,7 +181,8 @@ KIND_FIELDS = {
 KIND_OPTIONAL = {"rounded": {"when", "zero_factor", "value"},
                  # the mask output that the conditions of exactness hold (the step of the scaling of a
                  # BallVector by a power of two)
-                 "error": {"exact_when", "exact_flag"}, "encloses": {"exact_when"},
+                 # a term tden eta / |den| more, of a quotient or a square root (stage S2)
+                 "error": {"exact_when", "exact_flag", "tden", "den"}, "encloses": {"exact_when"},
                  "bound": {"zero_factor"}, "outward": {"exact_when", "zero_factor"},
                  # the midpoint of a ball made from an interval; its center and radius (stage B2)
                  "makes_ball": {"midpoint_when", "rel", "abs", "smallest_radius"},
@@ -202,7 +213,10 @@ DOMAIN_KINDS = {
                  "splits", "certain", "trit", "ball_set", "ball_splits", "same_set"},
 }
 DOMAIN_REQUIRES = {
-    "finite": {"normalized", "abs_ge", "nonneg", "power_of_two", "count", "format", "at_most"},
+    # nonzero and positive, the divisor's and the radicand's (stage S2): a full kernel tests them
+    # instead, on the leading limbs
+    "finite": {"normalized", "abs_ge", "nonneg", "power_of_two", "count", "format", "at_most", "nonzero",
+               "positive"},
     "extended": {"canonical", "ball", "nonneg", "power_of_two", "interval", "not_nan", "upward", "format"},
 }
 # The kinds that exist only for a kernel without a statement on finite operands (a full kernel, a
@@ -367,6 +381,7 @@ def tokenize(text, where):
 
 def parse(text, where, names=None, constants=False):
     """An expression into a tree: ('num', Fraction), ('name', s), ('neg', e), ('abs', e),
+    ('sqrt', e) for the square root of the quotients and the square root (stage S2),
     ('+' | '-' | '*' | '/', a, b), the functions of the exact operations (f, e) for f in INTEGERS
     and (f, a, b) for f in EXTREMES, and in the expressions of constants of Milestone 2 ('^', e, n) for
     an integer power and ('call', 'unit' | 'tiny', K) for the constants of kernel K's bound, which only
@@ -426,11 +441,11 @@ def parse(text, where, names=None, constants=False):
             return node
         if tok.isdigit():
             return ("num", fractions.Fraction(int(tok)))
-        if tok == "abs" and peek() == "(":
+        if tok in ("abs", "sqrt") and peek() == "(":
             take("(")
             node = expr()
             take(")")
-            return ("abs", node)
+            return (tok, node)
         if tok in INTEGERS + EXTREMES and peek() == "(":
             take("(")
             node = expr()
@@ -563,6 +578,8 @@ def value(node, env):
         return abs(value(node[1], env))
     if kind in INTEGERS:
         return fractions.Fraction(rounded_integer(kind, value(node[1], env)))
+    if kind not in ("+", "-", "*", "/") + EXTREMES:
+        fail("the expression %r has no exact value here" % (node,))   # a square root is not rational
     a, b = value(node[1], env), value(node[2], env)
     if kind in EXTREMES:
         return min(a, b) if kind == "min" else max(a, b)
@@ -627,11 +644,12 @@ def num_tex(q, small=True):
     return "%s\\%sfrac{%d}{%d}" % (sign, "t" if small else "", abs(q.numerator), q.denominator)
 
 
-PREC = {"+": 1, "-": 1, "*": 2, "/": 2, "neg": 3, "num": 4, "name": 4, "abs": 4, "^": 4, "call": 4}
+PREC = {"+": 1, "-": 1, "*": 2, "/": 2, "neg": 3, "num": 4, "name": 4, "abs": 4, "sqrt": 4, "^": 4, "call": 4}
 PREC.update({f: 4 for f in INTEGERS + EXTREMES})
 
 
 def tex(node, parent=0, right=False):
+    """TeX of an expression: a quotient as \\frac, as the constants of the bounds are written."""
     kind = node[0]
     if kind == "num":
         out = num_tex(node[1], small=False)
@@ -641,6 +659,8 @@ def tex(node, parent=0, right=False):
         out = "\\lvert %s\\rvert" % tex(node[1])
     elif kind in FUNCTION_TEX:
         out = FUNCTION_TEX[kind] % tuple(tex(n) for n in node[1:])
+    elif kind == "sqrt":
+        out = "\\sqrt{%s}" % tex(node[1])
     elif kind == "neg":
         out = "-" + tex(node[1], PREC["neg"])
     elif kind == "^":
@@ -663,7 +683,7 @@ def tex(node, parent=0, right=False):
 
 def parenthesized(node):
     """TeX of an expression, in parentheses unless it is one name."""
-    return tex(node) if node[0] in ("name", "num", "abs") else "(%s)" % tex(node)
+    return tex(node) if node[0] in ("name", "num", "abs", "sqrt") else "(%s)" % tex(node)
 
 
 # --- The data -------------------------------------------------------------------------------------
@@ -929,6 +949,22 @@ def code_now(root, kernels):
 
 # --- One kernel -----------------------------------------------------------------------------------
 
+def format_requirement(name):
+    """A requirement on the format, format(NAME), in words: the same in the domains it is read in. roots is
+    q_min <= 2 - 2p, which is eta <= 4 u^2 = 2^(2-2p): the square root of eta, and so of every positive
+    number of the format, is at least the smallest normal number eta / (2u)."""
+    if name == "half":
+        return "The format contains $\\tfrac12$: $\\eta \\le \\tfrac12$, as `float` and `double` do"
+    if name == "wide":                # the integer roundings of two limbs, in the extended domain
+        return ("The format is wide: $2p < e_{\\max}$, as `float` ($48 < 128$) and `double` ($106 < 1024$) are "
+                "and binary16 is not")
+    if name == "roots":
+        return ("The square root of every positive number of the format is a normal number: $\\eta \\le 4u^2$, "
+                "as in `float` and `double` (and in every IEEE format whose overflow threshold is at least "
+                "$2^{p+1}$)")
+    fail("the requirement format(%s) has no template" % name)
+
+
 class Kernel:
     """One kernel of gen/claims.json, checked against the vocabulary this script knows, with what
     the pages need to print its statement on finite operands."""
@@ -989,9 +1025,10 @@ class Kernel:
                 fail("%s: the requirement %r is read only for a kernel of the round-up interval "
                      "(\"rounding\": \"upward\")" % (where, req))
             args = [a.strip() for a in m.group(2).split(",")]
-            if m.group(1) == "format":                # format(half), format(wide): about the format
-                if args != [{"finite": "half", "extended": "wide"}[self.domain]]:
-                    fail("%s: the requirement %r has no template" % (where, req))
+            if m.group(1) == "format":                # format(half), format(wide), format(roots)
+                if len(args) != 1 or self.domain not in KNOWN_FORMAT_REQUIREMENTS.get(args[0], ()):
+                    fail("%s: the requirement %r has no template in docs/tools/reference.py for the %s domain"
+                         % (where, req, self.domain))
                 self.requires.append(("format", args))
                 continue
             if m.group(1) == "at_most":               # at_most(g, 1): an input at most a positive integer
@@ -1038,6 +1075,8 @@ class Kernel:
                 fail("%s: the side %r of a %s claim has no template" % (where, e["side"], kind))
             if kind == "bound" and (not isinstance(e["steps"], int) or e["steps"] < 0):
                 fail("%s: the steps %r of a bound claim are not an integer >= 0" % (where, e["steps"]))
+            if kind == "error" and ("tden" in e or "den" in e):
+                self.check_den(e, where)
             if kind == "upper" and "gaps" not in e and "value" not in e:
                 fail("%s: an upper claim has gaps or a value of its own" % where)
             if kind == "upper" and "value" in e:
@@ -1141,6 +1180,11 @@ class Kernel:
             if len(entry["instances"].get(fmt, [])) != len(self.errors):
                 fail("%s: %s has %d constants for %d error claims"
                      % (where, fmt, len(entry["instances"].get(fmt, [])), len(self.errors)))
+            # The constant of the term over a denominator, tden eta, exactly when the claim has one.
+            for x, inst in zip(self.errors, entry["instances"].get(fmt, [])):
+                if ("tden" in x) != ("abs_den" in inst):
+                    fail("%s: the constants of %s %s abs_den, and the error claim %s tden" % (
+                        where, fmt, "have" if "abs_den" in inst else "lack", "has" if "tden" in x else "has no"))
 
     @staticmethod
     def formats():
@@ -1215,6 +1259,10 @@ class Kernel:
             return ["$\\lvert %s\\rvert \\ge \\lvert %s\\rvert$" % (name_tex(args[0]), name_tex(args[1]))]
         if kind == "nonneg":
             return ["$%s \\ge 0$" % name_tex(args[0])]
+        if kind == "nonzero":                         # a divisor (stage S2): its value is not zero
+            return ["$%s \\ne 0$" % name_tex(args[0])]
+        if kind == "positive":                        # a radicand (stage S2): its value is positive
+            return ["$%s > 0$" % name_tex(args[0])]
         if kind == "power_of_two":
             c = name_tex(args[0])
             return ["$%s$ is a power of two: $%s = 2^n$ for an integer $n$" % (c, c)]
@@ -1222,7 +1270,7 @@ class Kernel:
             m = name_tex(args[0])
             return ["$%s = 0$ or $%s \\ge 1$, as a number of terms is" % (m, m)]
         if kind == "format":
-            return ["The format contains $\\tfrac12$: $\\eta \\le \\tfrac12$, as `float` and `double` do"]
+            return [format_requirement(args[0])]
         if kind == "at_most":
             return ["$%s \\le %s$" % (name_tex(args[0]), args[1])]
         if kind == "not_nan":                         # a finite operand is not a NaN
@@ -1240,14 +1288,13 @@ class Kernel:
             return ("%s is a canonical ball: a finite ball (finite center%s, finite radius $\\ge 0$), the "
                     "whole line (center 0, radius $+\\infty$), or the empty set (every limb a NaN)" % (
                         ball, ", normalized" if len(self.limbs(c)) == 2 else ""))
-        if kind == "format":                          # format(wide), the integer roundings of two limbs
-            return ("The format is wide: $2p < e_{\\max}$, as `float` ($48 < 128$) and `double` ($106 < 1024$) are "
-                    "and binary16 is not")
         if kind == "nonneg":
             return "$%s \\ge 0$, or $+\\infty$, or a NaN" % name_tex(args[0])
         if kind == "power_of_two":
             c = name_tex(args[0])
             return "$%s$ is a finite power of two: $%s = 2^n$ for an integer $n$" % (c, c)
+        if kind == "format":                          # format(wide), format(roots): about the format
+            return format_requirement(args[0])
         if kind == "interval":
             lo, hi = args
             name = self.interval_names().get((lo, hi))
@@ -1320,6 +1367,8 @@ class Kernel:
     def bound_tex(self, e):
         """The right-hand side of an error claim, or None when it is zero."""
         c = parse(e["c"], "kernel %s, c" % self.name, {"u"})
+        if c[0] == "/" and c[1][0] == "num" and c[2][0] == "num":
+            c = ("num", c[1][1] / c[2][1])       # a number written as a quotient: 25/8 of sqrt_2
         k, t = e["k"], fractions.Fraction(e["t"])
         if not isinstance(k, int) or k < 1:
             fail("kernel %s: the exponent k=%r of an error claim is not a positive integer" % (self.name, k))
@@ -1345,7 +1394,7 @@ class Kernel:
         tiny = None
         if t != 0:
             tiny = "\\eta" if t == 1 else "%s\\,\\eta" % num_tex(t)
-        terms = [x for x in (rel, tiny) if x]
+        terms = [x for x in (rel, tiny, self.den_term_tex(e)) if x]
         return " + ".join(terms) if terms else None
 
     def exact_tex(self, conds):
@@ -1390,6 +1439,42 @@ class Kernel:
             parts.append("$%s = 0$ or $\\lvert %s\\rvert %s %s$" % (x, x, KNOWN_EXACT_CONDITIONS[kinds[0]], tex(bound)))
         return ", ".join(parts[:-1]) + (", and " if len(parts) > 2 else " and ") + parts[-1] if len(parts) > 1 \
             else parts[0]
+
+    def check_den(self, e, where):
+        """The term tden eta / |den| of an error claim (stage S2, gen/README.md): tden an exact constant,
+        like t; den the leading limb of an input required nonzero, or sqrt( ) of the leading limb of one
+        required positive. Anything else has no template."""
+        if "tden" not in e or "den" not in e:
+            fail("%s: an error claim has tden and den together, or neither" % where)
+        try:
+            tden = fractions.Fraction(e["tden"])
+        except (TypeError, ValueError):
+            tden = None
+        if tden is None or tden < 0:
+            fail("%s: the tden %r of an error claim is not an exact constant >= 0" % (where, e["tden"]))
+        m = re.fullmatch(r"(sqrt\()?([a-z][a-z0-9]*)(\))?", str(e["den"]))
+        root = bool(m and m.group(1) and m.group(3))
+        if m and bool(m.group(1)) == bool(m.group(3)):
+            owner = [i for i in self.inputs if self.lead_limb(i) == m.group(2)]
+            need = "positive" if root else "nonzero"
+            if owner and (need, owner) in self.requires:
+                return
+        fail("%s: the den %r of an error claim has no template: it is the leading limb of an input required "
+             "nonzero, or sqrt( ) of the leading limb of an input required positive" % (where, e["den"]))
+
+    def den_tex(self, e):
+        """The denominator of the term of an error claim, as TeX: |y_0|, |a|, or sqrt(x_0)."""
+        m = re.fullmatch(r"sqrt\(([a-z][a-z0-9]*)\)", e["den"])
+        return "\\sqrt{%s}" % name_tex(m.group(1)) if m else "\\lvert %s\\rvert" % name_tex(e["den"])
+
+    def den_term_tex(self, e):
+        """The term tden eta / |den| of an error claim, as TeX, or None when it has none or it is zero."""
+        tden = fractions.Fraction(e["tden"]) if "tden" in e else 0
+        if tden == 0:
+            return None
+        if tden.denominator == 1:
+            return "\\frac{%s\\eta}{%s}" % ("" if tden == 1 else tden.numerator, self.den_tex(e))
+        return "%s\\,\\frac{\\eta}{%s}" % (num_tex(tden), self.den_tex(e))
 
     def check_upward_vocabulary(self, e, where):
         """What the round-up interval adds to the claims (architecture.md, "Claims of the round-up
@@ -2316,14 +2401,15 @@ class Site:
                      if p["forms"] else "No public operation calls it yet")
             if p["group"] == EXPERIMENTAL_GROUP:
                 calls = EXPERIMENTAL_CALLS
-            if k.extended:
-                tested = "Rocq has not checked a proof of it"
-            elif name in self.not_judged:
-                # On the list of what the oracle does not judge yet (tests/CMakeLists.txt): the
-                # generator's tests test it, and no cross-check against the oracle is registered.
+            if name in self.not_judged:
+                # On the list of what the oracle does not judge yet (tests/CMakeLists.txt), a full kernel
+                # too (stage S2): the generator's tests test it, and no cross-check against the oracle is
+                # registered.
                 tested = ("the generator's tests test it, but the oracle does not judge it yet (it is on the list "
                           "`KAIRN_NOT_YET_CROSS_CHECKED` of `tests/CMakeLists.txt`) and Rocq has not checked a "
                           "proof of it")
+            elif k.extended:
+                tested = "Rocq has not checked a proof of it"
             else:
                 tested = "the oracle tests it, but Rocq has not checked a proof of it"
             w("**UNVERIFIED: no proof is checked.** The statement below is a target: %s. %s "
@@ -2644,11 +2730,10 @@ class Site:
 
     def extended_requirements(self, k):
         """In the order of the inputs: each requirement where its first input is, and each one-limb
-        input that no requirement constrains, which may then be any value of T."""
-        # A requirement about the format (format(wide)) names no input: it comes last.
-        lines = [(min(k.inputs.index(a) for a in args) if kind != "format" else len(k.inputs),
-                  k.extended_requirement(kind, args))
-                 for kind, args in k.requires]
+        input that no requirement constrains, which may then be any value of T; one on the format
+        (format(wide), format(roots)), which names no input, after them."""
+        lines = [(len(k.inputs) if kind == "format" else min(k.inputs.index(a) for a in args),
+                  k.extended_requirement(kind, args)) for kind, args in k.requires]
         for a in k.extended_free_inputs():
             lines.append((k.inputs.index(a), ("$%s$ is a mask, true or false" if a in k.mask_inputs else
                                               "$%s$ is any value of `T`: a number, $\\pm\\infty$ or a NaN"
@@ -2848,6 +2933,8 @@ class Site:
         view = renamed_core(core, k)
         w = x["of"]
         k.is_two_limbs(w, "extends(%s)" % w)
+        if x["lead"] in VARIANT_LEADS:
+            return self.extended_extends_variant(k, x, core, view)
         w0 = name_tex(k.lead_limb(w))
         v = tex(k.value)
         lines = ["**F1.** $%s$ is canonical: finite and normalized, or $(\\pm\\infty, \\pm 0)$, or "
@@ -2880,6 +2967,76 @@ class Site:
         lines.append("**F5.** If an operand is not finite, then $%s$ is the canonical form of $%s$ computed "
                      "in `T`: $(\\pm\\infty, 0)$ for an infinity, $(\\mathrm{NaN}, \\mathrm{NaN})$ for a NaN (for "
                      "example %s)." % (name_tex(w), op, example))
+        return lines
+
+    def variant(self, k, x):
+        """(t, ordinary) of the full kernel of a quotient or a square root: the operation of `T` on the
+        leading limbs, as TeX, and the words that say when the operands are *ordinary*. The value is the
+        quotient of the two inputs, in order, or the square root of the one input; nothing else has a
+        template."""
+        v = k.value
+        if x["lead"] == "div" and len(k.inputs) == 2 and v == ("/",) + tuple(("name", i) for i in k.inputs):
+            n0, d0 = (name_tex(k.lead_limb(i)) for i in k.inputs)
+            return ("%s / %s" % (n0, d0), "the operands are *ordinary* when their leading limbs, $%s$ and $%s$, are "
+                    "finite and the divisor's is not zero, $%s \\ne 0$" % (n0, d0, d0))
+        if x["lead"] == "sqrt" and len(k.inputs) == 1 and v == ("sqrt", ("name", k.inputs[0])):
+            x0 = name_tex(k.lead_limb(k.inputs[0]))
+            return "\\sqrt{%s}" % x0, "the operand is *ordinary* when its leading limb $%s$ is finite and positive" % x0
+        fail("kernel %s: an extends claim with lead %s has no template for the value %s" % (
+            k.name, x["lead"], k.entry.get("value")))
+
+    def extended_extends_variant(self, k, x, core, view):
+        """F1 to F5 of a quotient or a square root (milestone1.md, "IEEE-like results", the variant for a
+        quotient and a square root): the test of the operands, *ordinary*, takes in the divisor's leading
+        limb (not zero) or the radicand's (positive), and is a hypothesis of F2, since a finite result
+        also comes from an infinite divisor; outside it the result is the canonical form of t, which for
+        a zero t is t followed by a zero (the sign of a zero limb is not claimed); a square root has no
+        F3 and no F4."""
+        t, ordinary = self.variant(k, x)
+        w = x["of"]
+        w0 = name_tex(k.lead_limb(w))
+        v = tex(k.value)
+        sqrt = x["lead"] == "sqrt"
+        if sqrt and x["finite_when"]:
+            fail("kernel %s: an extends claim with lead sqrt has no F3, so no finite_when condition" % k.name)
+        ops = "the operand is" if sqrt else "the operands are"
+        # What F2 concludes finite besides the core's statement: the later limbs of the operands, and
+        # those of the result (all of them for a square root, whose F2 does not assume w0 finite).
+        finite = [l for i in k.inputs for l in k.limbs(i)[1:]] + k.limbs(w)[0 if sqrt else 1:]
+        names = ["$%s$" % name_tex(l) for l in finite]
+        names = ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]
+        lines = ["**F1.** $%s$ is canonical: finite and normalized, or $(\\pm\\infty, \\pm 0)$, or "
+                 "$(\\mathrm{NaN}, \\mathrm{NaN})$." % name_tex(w),
+                 "%s ([the variant of F1 to F5 for a %s](../developer/design/milestone1.md#ieee-like-results))." % (
+                     ordinary[0].upper() + ordinary[1:], "square root" if sqrt else "quotient")]
+        lines.append("**F2.** If %s ordinary%s, then %s are finite and $%s$ satisfies the statement of its core, "
+                     "%s:" % (ops, "" if sqrt else " and $%s$ is finite" % w0, names, name_tex(w), self.link(core.name)))
+        for c in view.entry["ensures"]:
+            lines.append("    - " + view.finite_bullet(c) + ".")
+        if sqrt:
+            lines.append("**F3, F4.** None: by F2 an ordinary operand gives a finite $%s$, the square root of a finite "
+                         "positive number being finite." % w0)
+        else:
+            conds = self.conditions(k, x["finite_when"])
+            if conds:
+                lines.append("**F3.** If the operands are ordinary and %s, then $%s$ is finite. %s" % (
+                    conds, w0, self.threshold_note(x["finite_when"])))
+            else:
+                lines.append("**F3.** No condition under which $%s$ is finite is claimed yet: the claims list none, "
+                             "which does not say that it always is." % w0)
+            lines.append("**F4.** If the operands are ordinary and $%s$ is not finite, then $%s = (\\pm\\infty, 0)$, "
+                         "with the sign of $%s$." % (w0, name_tex(w), v))
+        if sqrt:
+            x0 = name_tex(k.lead_limb(k.inputs[0]))
+            cases = ("$(+\\infty, 0)$ for $%s = +\\infty$, $(t, 0)$ for a zero $%s$, whose square root is that zero, "
+                     "and $(\\mathrm{NaN}, \\mathrm{NaN})$ for a negative $%s$, $-\\infty$ included, and for a NaN"
+                     % (x0, x0, x0))
+        else:
+            cases = ("$(\\pm\\infty, 0)$ for an infinity, $(\\mathrm{NaN}, \\mathrm{NaN})$ for a NaN, and $(t, 0)$ for "
+                     "a zero, which a finite number over an infinity gives (for example $1 / (+0) = +\\infty$, "
+                     "$0 / 0 = \\mathrm{NaN}$, $\\infty / \\infty = \\mathrm{NaN}$, $1 / \\infty = 0$)")
+        lines.append("**F5.** If %s not ordinary, then $%s$ is the canonical form of $t = %s$ computed in `T`: %s." % (
+            ops, name_tex(w), t, cases))
         return lines
 
     def extended_encloses(self, k, x):
@@ -3650,6 +3807,16 @@ class Site:
             x["kind"] == "interval_number" and all("lower" in b for b in x["intervals"].values()))), None)
         if x is not None:
             return self.computes_number_or_cancel(k, x)
+        if "extends" in kinds and next(x for x in e["ensures"] if x["kind"] == "extends")["lead"] in VARIANT_LEADS:
+            # A quotient or a square root: a zero can come out too (a number over an infinity, the
+            # square root of a zero), and the core's result counts only for ordinary operands.
+            x = next(x for x in e["ensures"] if x["kind"] == "extends")
+            w, sqrt = name_tex(x["of"]), x["lead"] == "sqrt"
+            return ("$%s$ with results like those of `T` for %s: the result of its core, %s, when the %s ordinary "
+                    "(below)%s, and otherwise a canonical infinity, NaN or zero:\n\n$$%s \\approx %s.$$" % (
+                        v, "an operand that is infinite, NaN, zero or negative" if sqrt else
+                        "infinite and NaN operands, a zero divisor and on overflow", self.link(self.core[k.name]),
+                        "operand is" if sqrt else "operands are", "" if sqrt else " and that result is finite", w, v))
         if "extends" in kinds:
             x = next(x for x in e["ensures"] if x["kind"] == "extends")
             w = name_tex(x["of"])
@@ -3954,7 +4121,13 @@ class Site:
         e = k.entry
         parts = []
         for x in e["ensures"]:
-            if x["kind"] == "extends":
+            if x["kind"] == "extends" and x["lead"] == "sqrt":
+                parts.append("canonical; the result of %s for a finite positive operand, as `T` otherwise" %
+                             self.link(self.core[k.name]))
+            elif x["kind"] == "extends" and x["lead"] == "div":
+                parts.append("canonical; the result of %s when finite, $(\\pm\\infty, 0)$ on overflow, as `T` "
+                             "for infinite and NaN operands and a zero divisor" % self.link(self.core[k.name]))
+            elif x["kind"] == "extends":
                 parts.append("canonical; the result of %s when finite, $(\\pm\\infty, 0)$ on overflow, as `T` "
                              "for infinite and NaN operands" % self.link(self.core[k.name]))
             elif x["kind"] == "encloses":
@@ -4063,13 +4236,34 @@ class Site:
             if fractions.Fraction(x["t"]) != 0:
                 w("| absolute term $t\\,\\eta$%s | %s |" % (cond, " | ".join(
                     constant_tex(k.entry["instances"][fmt][i]["abs"]) for fmt, _, _, _ in FORMATS)))
+            if k.den_term_tex(x):
+                # The term of a quotient or a square root: its numerator, tden eta (instances' abs_den).
+                w("| term $t_{\\mathrm{den}}\\,\\eta$ over $%s$%s | %s |" % (k.den_tex(x), cond, " | ".join(
+                    constant_tex(k.entry["instances"][fmt][i]["abs_den"]) for fmt, _, _, _ in FORMATS)))
         exported = [(ctype, self.bounds.get((k.name, ctype), {})) for _, ctype, _, _ in FORMATS]
+        # The claim whose constants bounds.hpp exports is the one without a condition
+        # (gen/kairn_gen/library.py); with a term over a denominator, also tiny_den and denominator.
+        plain = [x for x in k.errors if not x["when"]]
+        den = plain[0] if len(plain) == 1 and k.den_term_tex(plain[0]) else None
+        kind = ("root" if den["den"].startswith("sqrt(") else "divisor") if den else None
         if proved and all("unit" in b for _, b in exported):
             w("| `unit`, `tiny`, as compiled | %s |" % " | ".join(
                 "`%s`, `%s`" % (b["unit"], b["tiny"]) for _, b in exported))
             if all("unit_computed" in b for _, b in exported):
                 w("| `unit_computed`, `tiny_computed` | %s |" % " | ".join(
                     "`%s`, `%s`" % (b["unit_computed"], b["tiny_computed"]) for _, b in exported))
+            if den or any("tiny_den" in b for _, b in exported):
+                if not den or any(b.get("denominator") != "Denominator::" + kind or "tiny_den" not in b
+                                  for _, b in exported):
+                    claims = "a term over %s (a %s)" % (den["den"], kind) if den else "no term over a denominator"
+                    have = "; ".join("for %s, tiny_den %s and denominator %s" % (
+                        c, b.get("tiny_den"), b.get("denominator")) for c, b in exported)
+                    fail("kernel %s: its claims have %s, and include/kairn/gen/bounds.hpp exports %s; run python3 "
+                         "gen/kairn-gen build" % (k.name, claims, have))
+                w("| `tiny_den`, `denominator`, as compiled | %s |" % " | ".join(
+                    "`%s`, `%s`" % (b["tiny_den"], kind) for _, b in exported))
+                if all("tiny_den_computed" in b for _, b in exported):
+                    w("| `tiny_den_computed` | %s |" % " | ".join("`%s`" % b["tiny_den_computed"] for _, b in exported))
         w("")
         traits = self.ops.KERNELS[k.name]["traits"]
         if proved and traits:
@@ -4107,6 +4301,13 @@ class Site:
             else:
                 fail("kernel %s: its unconditional error claims have the forms %s, which the constants "
                      "sentence has no template for" % (k.name, sorted(forms)))
+            if den and forms != {"R"}:
+                fail("kernel %s: a term over a denominator with the form %s has no template in the constants "
+                     "sentence" % (k.name, sorted(forms)))
+            if den:
+                meaning += ("; both bounds have one more term, `tiny_den` over $%s$ in the first and "
+                            "`tiny_den_computed` over it in the second (`denominator` is `BoundDenominator::%s`)" % (
+                                k.den_tex(den), kind))
             w("The compiled constants are %s: %s%s." % (
                 "; ".join(names), meaning, "; " + "; ".join(shared) if shared else ""))
             w("")

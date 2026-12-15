@@ -5,3 +5,8 @@
 2^1023 + 2^1023:                  inf + 0
 (inf, 0) - (inf, 0):              nan + nan
 finite::add(2^1023, 2^1023) is finite: no
+recip(3):                         0x1.5555555555555p-2 + 0x1.5555555555555p-56
+sqrt(2):                          0x1.6a09e667f3bcdp+0 + -0x1.bdd3413b26455p-54
+sqrt(2) * sqrt(2) - 2:            0x1p-104
+1 / 0:                            inf + 0
+sqrt(-1):                         nan + nan

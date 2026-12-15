@@ -1703,6 +1703,53 @@ KERNELS = {
     "upward_rel_equal_1": page(
         "upward", "The relation equal of IEEE 1788, round-up intervals",
         form("ieee1788::equal(X, Y)", U, U, result="bool", note=UPWARD_EXACT)),
+    # The quotients and the square root of two limbs (stage S2, docs/developer/design/divsqrt.md): the
+    # cores in the group of kairn::finite, the full kernels in the arithmetic, as the products' are.
+    # div_2_1 and div_2_1_full are parts of their entry forms, which guard the divisor first (rule R3,
+    # the factors of a fused operation), as mul_2_1 and mul_2_1_full are. recip(x) is 1 / x: the
+    # kernel of a / y with a = 1.
+    "div_2_2": page(
+        "finite", "Quotient of two two-limb numbers, finite core",
+        form("finite::div(x, y)", E2, E2, result=E2, note=CORE + "; requires $y \\ne 0$"),
+        traits=["traits<Expansion<T, 2>>::div"]),
+    "div_2_1_entry": page(
+        "finite", "Quotient of a two-limb number by a limb, finite core",
+        form("finite::div(x, a)", E2, T, result=E2, note=CORE + "; requires $a \\ne 0$; $a$ is guarded "
+             "([rule R3](../developer/architecture.md#the-kernel-ir))"),
+        form("finite::div(x, y)", E2, E1, result=E2, note=ONE),
+        traits=["traits<Expansion<T, 2>>::div_limb"]),
+    "div_1_2": page(
+        "finite", "Quotient of a limb by a two-limb number, finite core",
+        form("finite::div(a, y)", T, E2, result=E2, note=CORE + "; requires $y \\ne 0$; $a$ is guarded "
+             "([rule R3](../developer/architecture.md#the-kernel-ir))"),
+        form("finite::div(x, y)", E1, E2, result=E2, note=ONE),
+        form("finite::recip(y)", E2, result=E2, note="$a = 1$: the same call as `finite::div(T(1), y)`"),
+        traits=["traits<Expansion<T, 2>>::limb_div", "traits<Expansion<T, 2>>::recip"]),
+    "sqrt_2": page(
+        "finite", "Square root of a two-limb number, finite core",
+        form("finite::sqrt(x)", E2, result=E2, note=CORE + "; requires $x > 0$"),
+        traits=["traits<Expansion<T, 2>>::sqrt"]),
+    "div_2_2_full": page(
+        "arithmetic", "Quotient of two two-limb numbers",
+        form("x / y", E2, E2, result=E2),
+        form("x /= y", E2, E2, result=E2)),
+    "div_2_1_full_entry": page(
+        "arithmetic", "Quotient of a two-limb number by a limb",
+        form("x / a", E2, T, result=E2, note="the divisor is guarded ([rule R3](../developer/architecture.md#the-kernel-ir))"),
+        form("x /= a", E2, T, result=E2),
+        form("x / y", E2, E1, result=E2, note=ONE),
+        form("x /= y", E2, E1, result=E2, note=ONE)),
+    "div_1_2_full": page(
+        "arithmetic", "Quotient of a limb by a two-limb number",
+        form("a / y", T, E2, result=E2, note="$a$ is guarded ([rule R3](../developer/architecture.md#the-kernel-ir))"),
+        form("x / y", E1, E2, result=E2, note=ONE),
+        form("recip(y)", E2, result=E2, note="$a = 1$: the same call as `T(1) / y`")),
+    "sqrt_2_full": page(
+        "arithmetic", "Square root of a two-limb number",
+        form("sqrt(x)", E2, result=E2, note="`kairn::sqrt`, found by argument-dependent lookup for an "
+             "`Expansion<T, 2>`; it takes nothing else, so `std::sqrt` of a `T` is unchanged")),
+    "div_2_1": page("building-blocks", "Quotient of a two-limb number by a limb"),
+    "div_2_1_full": page("building-blocks", "Quotient of a two-limb number by a limb, with IEEE-like results"),
     # The experimental four-limb number (kairn/experimental/expansion4.hpp): each operator is the core
     # of its kernel followed by the fix-up of the two-limb full kernels, written in the header.
     "add_4_4": page(
@@ -1852,9 +1899,9 @@ EXACT = [
     # operations of Expansion of the same name, in every lane; their pages are the forms' pages.
     exact("packed", "in each lane, the operation of `Expansion<T, 2>` of the same name, with its statement; a "
           "`Packed<T, 1>` operand is the limb of the mixed forms",
-          form("x + y, x - y, x * y, x += y, x -= y, x *= y, -x, abs(x), add_fast(x, y), ldexp(x, n), half(x)",
-               P2, P2, result=P2),
-          form("x + a, a + x, x - a, a - x, x * a, a * x", P2, P1, result=P2),
+          form("x + y, x - y, x * y, x / y, x += y, x -= y, x *= y, x /= y, -x, abs(x), add_fast(x, y), "
+               "ldexp(x, n), half(x), recip(x), sqrt(x)", P2, P2, result=P2),
+          form("x + a, a + x, x - a, a - x, x * a, a * x, x / a, a / x", P2, P1, result=P2),
           kernel="that of `Expansion` ([Packed](packed.md#the-operations))"),
     exact("packed", "in each lane, the comparison of `Expansion`: a mask of W truth values",
           form("x < y, x > y, x <= y, x >= y, x == y, x != y", PK, PK, result="PackedMask<T>"),
@@ -1863,7 +1910,8 @@ EXACT = [
           form("to_nearest(x), to_down(x), to_up(x), abs_upper(x), Packed<T, 1>(x)", P2, result=P1),
           kernel="that of `Expansion`"),
     exact("packed", "in each lane, the function of `kairn::finite` of the same name: the core, without the fix-up",
-          form("finite::add, finite::sub, finite::mul, finite::add_fast, finite::ldexp", P2, PK, result=P2),
+          form("finite::add, finite::sub, finite::mul, finite::div, finite::add_fast, finite::ldexp, "
+               "finite::recip, finite::sqrt", P2, PK, result=P2),
           kernel="that of `Expansion`"),
     exact("packed", "one limb: the operations that do not round, the exact operations of `T`, as for "
           "`Expansion<T, 1>` (its arithmetic calls kernels of its own: [Packed](packed.md#one-limb))",

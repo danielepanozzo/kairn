@@ -1,11 +1,14 @@
 // The example of "Numbers of several limbs" (docs/concepts/expansions.md): 1 + 2^-60 as two
-// doubles, what normalized means, and what the operators return at overflow and for infinities and
-// NaN. ctest builds and runs it (tests/api/CMakeLists.txt, api.example.concepts_expansions) and
-// compares what it prints with concepts_expansions.txt, which the page shows; it also checks each
-// result itself and exits with 1 if one is not what the page says.
+// doubles, what normalized means, what the operators return at overflow and for infinities and
+// NaN, and the quotient and the square root. ctest builds and runs it (tests/api/CMakeLists.txt,
+// api.example.concepts_expansions) and compares what it prints with concepts_expansions.txt, which
+// the page shows; it also checks each result itself and exits with 1 if one is not what the page
+// says.
 #include <kairn/kairn.hpp>
 
+#include <cmath>
 #include <cstdio>
+#include <limits>
 
 #include "concepts_print.hpp"
 
@@ -65,5 +68,22 @@ int main() {
     check(sum.limb[0] == std::numeric_limits<double>::infinity() && sum.limb[1] == 0, "the overflow is (+inf, 0)");
     check(nan.limb[0] != nan.limb[0] && nan.limb[1] != nan.limb[1], "inf - inf is (NaN, NaN)");
     check(!kairn::isfinite(core), "the core's result is not finite");
+
+    // --8<-- [start:divsqrt]
+    const Number third = kairn::recip(Number(3.0));  // 1/3 to about 106 bits
+    const Number root = kairn::sqrt(Number(2.0));    // the square root of 2, likewise
+    const Number back = root * root - 2.0;           // 2^-104: the errors of sqrt and of *
+    const Number inf = Number(1.0) / Number(0.0);    // (+inf, 0), as 1.0 / 0.0 gives +inf
+    const Number bad = kairn::sqrt(Number(-1.0));    // (NaN, NaN), as std::sqrt(-1.0) gives NaN
+    // --8<-- [end:divsqrt]
+    std::printf("recip(3):                         %s + %s\n", hex(third.limb[0]).c_str(), hex(third.limb[1]).c_str());
+    std::printf("sqrt(2):                          %s + %s\n", hex(root.limb[0]).c_str(), hex(root.limb[1]).c_str());
+    std::printf("sqrt(2) * sqrt(2) - 2:            %s\n", hex(back.limb[0]).c_str());
+    std::printf("1 / 0:                            %s + %s\n", hex(inf.limb[0]).c_str(), hex(inf.limb[1]).c_str());
+    std::printf("sqrt(-1):                         %s + %s\n", hex(bad.limb[0]).c_str(), hex(bad.limb[1]).c_str());
+    check(third.limb[0] == 1.0 / 3.0 && root.limb[0] == std::sqrt(2.0), "the leading limbs are those of double");
+    check(std::fabs(back.limb[0]) <= 0x1p-100, "sqrt(2) squared is 2 to about 2^-100");
+    check(inf.limb[0] == std::numeric_limits<double>::infinity() && inf.limb[1] == 0, "1 / 0 is (+inf, 0)");
+    check(bad.limb[0] != bad.limb[0] && bad.limb[1] != bad.limb[1], "sqrt(-1) is (NaN, NaN)");
     return failures == 0 ? 0 : 1;
 }

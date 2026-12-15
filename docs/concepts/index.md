@@ -56,7 +56,9 @@ milestones and does not exist yet: three and four limbs (the round-up interval o
 [Four limbs](upward.md#four-limbs) is not them: it is one opt-in interval type computed under the
 rounding mode upward, where Milestone 4 plans numbers, balls and intervals of three and four limbs
 under rounding to nearest), eight limbs and
-a number of limbs chosen at run time; division, square root and the elementary functions; decimal input and output; code for
+a number of limbs chosen at run time; division and square root beyond the numbers of two limbs
+([Division and square root](expansions.md#division-and-square-root) has those), of balls and of
+intervals, and the elementary functions; decimal input and output; code for
 GPUs (CUDA and Metal), and with it any comparison of `float` and `double` limbs on a GPU;
 conversions between limb types; matrix products (`gemv`, `gemm`); AVX-512 and the choice of an
 instruction set at run time; and the C interface for other languages

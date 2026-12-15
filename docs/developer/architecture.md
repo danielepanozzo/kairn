@@ -117,6 +117,8 @@ of the format) or masks.
 | `fma a b c`, `fms a b c`, `fnma a b c` | $\mathrm{RN}(ab + c)$, $\mathrm{RN}(ab - c)$, $\mathrm{RN}(-ab + c)$: one rounding | always a fused operation |
 | `prod a b` | $\mathrm{RN}(ab)$ | `fma(a, b, +0.0)`: the *opaque product*; in constant evaluation `a * b` (below) |
 | `muladd a b c` | $\mathrm{RN}(ab + c)$ **or** $\mathrm{RN}(\mathrm{RN}(ab) + c)$, the compiler's choice | `a * b + c`; its theorem covers both |
+| `div a b` | $\mathrm{RN}(a / b)$: IEEE 754's quotient, one rounding (stage S2) | `a / b` |
+| `sqrt a` | $\mathrm{RN}(\sqrt{a})$: IEEE 754's square root, one rounding (stage S2) | `sqrt_rn(a)` of the prelude: the square-root instruction alone, by a spelling per compiler and target (`gen/README.md`, "The square root"); not `constexpr` |
 | `lt`, `le`, `eq` | comparison, giving a mask | comparison; `lt(a, b)` and `le(a, b)` are written `b > a` and `b >= a`, which one compiler's constant evaluator gets right on a NaN where it gets `<` and `<=` wrong |
 | `and`, `or`, `not` | on masks | |
 | `select m a b` | $a$ if $m$, else $b$ | `m ? a : b`, or a blend; behind a branch only where the scalar printer puts a fix-up (below) |
@@ -151,8 +153,8 @@ Rules the generator enforces on every kernel, and refuses to generate otherwise:
    (the object-code check found it in the first listings of `bound_sum_2` and `bound_dot_2`, at
    `-O2` and `-O3` on x86-64). A doubling is written `prod(a, const up(2))`, exact and opaque.
 3. **R2.** No kernel output is an expression the compiler could fuse into the caller: outputs are
-   results of `add`, `sub`, `fma`-family, `prod`, `select`, `neg`, `abs`, `succ`, `pred`, never of
-   `muladd`.
+   results of `add`, `sub`, `fma`-family, `prod`, `div`, `sqrt`, `select`, `neg`, `abs`, `succ`,
+   `pred`, never of `muladd`.
 4. **The non-finite cone.** Every limb value reaches output limb 0 through operations that map a
    non-finite operand to a non-finite result, unless the value is itself computed from output
    limb 0 (the error term of a `two_sum`, the tail of a final `fast_two_sum`). For those values
@@ -189,6 +191,14 @@ Rules the generator enforces on every kernel, and refuses to generate otherwise:
    One-limb arithmetic (`Expansion<T, 1>`) is outside this rule by decision
    [D6](design/phase0/decisions.md#d6-one-limb-and-contraction-under-clang): it behaves like `T`,
    contraction included.
+
+   **Quotients and square roots.** A value of the program may be the dividend or the divisor of
+   `div` and the operand of `sqrt` as it is: no compiler contracts a product into a division or a
+   square root (there is no fused division, and no fused square root), so nothing of the program
+   can be fused there, and the result is a rounded number of the format, which R3 no longer
+   follows. The rule still applies to the same value where it is used elsewhere: the divisor
+   of `div_2_1` is also a factor of the `fms` of its TwoProd, so its entry form `div_2_1_entry`
+   guards it first, as `mul_2_1_entry` does (the factors of a fused operation, below).
 
    **The factors of a fused operation.** "Nothing can be fused into a product" holds of the product
    alone. It does not hold of a fused operation whose *other* factor the compiler sees to be 1 or -1
@@ -2329,7 +2339,7 @@ field has the domain `finite`, as before.
 
 | Kind | Fields | Meaning in the extended domain |
 |---|---|---|
-| `extends` | `of`, `core`: a kernel with the same inputs and outputs, `lead`: `add`, `sub` or `mul`, `finite_when`: a list of conditions | F1 to F5 of [IEEE-like results](design/milestone1.md#ieee-like-results): the output is canonical; if it is finite, every operand is finite and every `ensures` entry of `core` holds; if every operand is finite and every condition holds, the output is finite; if every operand is finite and the output is not, it is $(\pm\infty, 0)$ with the sign of `value` (the proofs give $+0$; the sign of a zero is not part of a claim); if an operand is not finite, the output is the canonical form of `lead` applied to the leading limbs of the inputs, in order (of a square, the one leading limb twice), by the rules of IEEE 754 |
+| `extends` | `of`, `core`: a kernel with the same inputs and outputs, `lead`: `add`, `sub`, `mul`, `div` or `sqrt`, `finite_when`: a list of conditions (given for `div`, none for `sqrt`) | F1 to F5 of [IEEE-like results](design/milestone1.md#ieee-like-results): the output is canonical; if it is finite, every operand is finite and every `ensures` entry of `core` holds; if every operand is finite and every condition holds, the output is finite; if every operand is finite and the output is not, it is $(\pm\infty, 0)$ with the sign of `value` (the proofs give $+0$; the sign of a zero is not part of a claim); if an operand is not finite, the output is the canonical form of `lead` applied to the leading limbs of the inputs, in order (of a square, the one leading limb twice), by the rules of IEEE 754. For `div` and `sqrt`, their variant ([the variant for a quotient and a square root](design/milestone1.md#ieee-like-results)): "every operand is finite" says also that the divisor's leading limb is not zero (the radicand's is positive), and is a hypothesis of F2 rather than one of its conclusions, since a finite output also comes from an infinite divisor ($x / \infty = \pm 0$); where it fails, the output is the canonical form of that result, which for a zero is the zero followed by $+0$ ($\sqrt{-0} = (-0, +0)$); a square root has neither F3 nor F4, the square root of a finite positive number being finite |
 | `encloses` | as before, and `finite_when` | B1 to B4 of [Ball kernels](design/milestone1.md#ball-kernels): the output ball is canonical; it is empty exactly when a ball operand is empty; if it is a finite ball, every operand is finite and the containment holds; if every operand is finite and every condition holds, it is a finite ball |
 | `normalized`, `error` | as before | apply when every operand and the output are finite; the output is canonical in every case |
 | `predicate` | as before | the relation between the two values as extended real numbers; false when an operand is a NaN |
@@ -2345,8 +2355,9 @@ integer; $2^{q_{\max} + p}$ is the overflow threshold. For example `add_2_2_full
 the radii, and the expression is the largest magnitude of a member of the exact result
 ([when the result is a finite ball](design/milestone1.md#when-the-result-is-a-finite-ball)). The
 list is empty when no condition is claimed, and an empty list claims nothing about when the
-result is finite: it does not say that it always is. Every full kernel and every full Ball
-kernel has a condition; `ball_neg_k` has none. The promise of a finite result (F3, B4) is claimed
+result is finite: it does not say that it always is. Every full kernel but the full square root,
+whose statement has no F3 (above), and every full Ball kernel has a condition; `ball_neg_k` has
+none. The promise of a finite result (F3, B4) is claimed
 in the formats of the statements, `binary_float`'s ([The formats of the
 statements](#number-formats)), not in every toy format.
 
@@ -2368,9 +2379,12 @@ are](#claims-of-milestone-2): at least `value`, finite or $+\infty$.
 The `core` of `extends` has the inputs of the full kernel, by name, and outputs of the same shape
 under other names; they correspond by position. Its requirements are the full kernel's with
 `normalized` for `canonical`, and may add `format half`, which the full kernel leaves out: every
-IEEE format has $\eta \le 1/2$ (a core that requires it has a minimum precision of at least 2).
-`lead` takes the leading limbs of two operands, in order, or, for a square (one operand, `value`
-`x*x`, `lead` `mul`, as `sqr_2_full`), the leading limb of the one operand twice.
+IEEE format has $\eta \le 1/2$ (a core that requires it has a minimum precision of at least 2);
+for a quotient or a square root, it adds `nonzero` of the divisor or `positive` of the radicand,
+which the full kernel's statement tests on the leading limbs instead. `lead` takes the leading
+limbs of two operands, in order, or, for a square (one operand, `value` `x*x`, `lead` `mul`, as
+`sqr_2_full`), the leading limb of the one operand twice, or, for a square root (`lead` `sqrt`),
+the leading limb of its one operand.
 
 Two more kinds serve the constructors
 ([values that enter from the program](design/milestone1.md#values-that-enter-from-the-program)):

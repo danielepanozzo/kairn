@@ -55,7 +55,8 @@ direction, and the quiet NaN that an operation delivers.
 <a id="jmp17"></a>**JMP17.** M. Joldes, J.-M. Muller, V. Popescu. *Tight and rigorous error
 bounds for basic building blocks of double-word arithmetic.* ACM TOMS 44(2), 2017.
 [hal-01351529](https://hal.science/hal-01351529). The fifteen algorithms of the $k = 2$ table.
-Unbounded exponent range throughout.
+Unbounded exponent range throughout. Its Algorithms 15 (DWDivFP3) and 17 (DWDivDW2) are the
+quotients of two limbs ([Division and square root](../divsqrt.md)).
 
 <a id="mr22"></a>**MR22.** J.-M. Muller, L. Rideau. *Formalization of double-word arithmetic, and
 comments on "Tight and rigorous error bounds…".* ACM TOMS 48(1), 2022.
@@ -66,9 +67,11 @@ overflow); `TwoProd` exactness is a section hypothesis; the archive is at the UR
 paper. Whether it builds on current Rocq was not tried.
 
 <a id="llmpr23"></a>**LLMPR23.** V. Lefèvre, N. Louvet, J.-M. Muller, J. Picot, L. Rideau.
-*Accurate calculation of Euclidean norms using double-word arithmetic.* ACM TOMS, 2023.
+*Accurate calculation of Euclidean norms using double-word arithmetic.* ACM TOMS 49(1), 2023.
 [hal-03482567](https://hal.science/hal-03482567). Double-word square root with bound
-$\tfrac{25}{8}u^2$, Rocq-proved (MIT), with case lemmas for gradual underflow.
+$\tfrac{25}{8}u^2$, Rocq-proved (MIT), with case lemmas for gradual underflow. Its Algorithm 8
+(SQRTDWtoDW) is the square root of two limbs (`sqrt_2`, [Division and square
+root](../divsqrt.md)), proved again from its definition; none of its Rocq text is reused.
 
 <a id="jjlm26"></a>**JJLM26.** C.-P. Jeannerod, M. Joldes, N. Louvet, J.-M. Muller.
 *Extended-precision FMA under parameterized double-word overlap.* ARITH 2026.
