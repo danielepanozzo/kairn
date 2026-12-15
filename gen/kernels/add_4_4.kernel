@@ -1,7 +1,9 @@
 # The four-limb sum: Zhang and Aiken's network (SC'25; MultiFloats.jl, MIT), 13 TwoSum, 14 Fast2Sum
-# and 4 sums. UNVERIFIED: the constant 8 is the one their automatic search published (FPANVerifier,
-# add444: 8u^4 + O(u^5)); no proof of Kairn's covers it. The exact tests of experiments/expansion4
-# found at most 2.0 u^4 |x + y|, and no error term at underflow (none is claimed).
+# and 4 sums. Proved from precision 18 (binary32 and binary64): the result is normalized and within
+# 16/(1-2u) u^4 |x + y| of the exact sum (FPANVerifier, add444, published 8u^4 + O(u^5) from an
+# automatic search). The proof (proofs/theories/Add44.v) checks, with Rocq's virtual machine,
+# certificates of an untrusted solver for an abstraction of the network (the owner's decision of
+# 2026-12-15 puts the virtual machine in the trusted base: docs/getting-started/guarantees.md).
 kernel:        add_4_4
 input:         x = x0 x1 x2 x3
 input:         y = y0 y1 y2 y3
@@ -10,12 +12,18 @@ value:         x+y
 requires:      normalized x
 requires:      normalized y
 ensures:       normalized z
-ensures:       error z R c=8 k=4 t=0
-min_precision: 3
-source:        Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound)
-license:       algorithm: MIT (MultiFloats.jl); no proof
-status:        unverified
-cone_exempt:   the networks end in Fast2Sums of later limbs, so some values reach only z1 to z3 and a non-finite one need not show in z0; UNVERIFIED: the full kernel tests z0, and the tests of experiments/expansion4 (Part B) found every limb of its result finite whenever the operands and the result are at most the largest finite number; the exact tests of the library (tests/experimental/check.cpp) then found results infinite where the exact sum is finite (as small as half the largest finite number), each time with a leading limb of an operand equal to the largest finite number: the header claims a finite result only for operands at most 2^(emax-2) in magnitude
+ensures:       error z R c=16/(1-2*u) k=4 t=0
+min_precision: 18
+theorem:       proofs/theories/Add44.v add_4_4_correct
+source:        Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444); bound and proof: Kairn
+license:       algorithm: MIT (MultiFloats.jl); proof: MIT
+status:        proved
+ieee:          bridge spec
+ieee_when:     all_limbs_finite
+ieee_bridge_theorem: proofs/theories/IeeeAdd44.v add_4_4_ieee_bridge
+ieee_spec_theorem: proofs/theories/IeeeAdd44.v add_4_4_ieee_correct
+ieee_finite:   abs_le(x0,-2);abs_le(y0,-2)
+cone_exempt:   the networks end in Fast2Sums of later limbs, so some values reach only z1 to z3 and a non-finite one need not show in z0: the statements in the IEEE model assume every output limb finite (ieee_when), which every value reaches (proofs/theories/IeeeAdd44.v); with the leading limbs of the operands at most 2^(emax-2) every value is finite (ieee_finite); above, an operand whose leading limb is the largest finite number can give an infinite result although the exact sum is finite (tests/experimental/check.cpp), and the fix-up of include/kairn/experimental/expansion4.hpp tests the four limbs, so that a result it returns as finite is the proved one
 
 (a, b)       = two_sum(x0, y0)
 (c, d)       = two_sum(x1, y1)

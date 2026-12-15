@@ -4,7 +4,8 @@ This page is the plan for bringing the operations of a reference interval librar
 where it stands, and what was decided, written so that the work can be resumed from here. It
 gathers the plan made when the work was asked for (2026-12-14), the findings of the feasibility
 probe that calibrated it (stage S0), the owner's decisions of 2026-12-14 to 2026-12-16, and the
-state after version 0.11.0, which lands the first stage. The README's
+state after version 0.11.0, which lands the first stage, and version 0.12.0, which lands the proved
+sum and difference of the four-limb number ([below](#the-four-limb-number)). The README's
 [Milestones](https://github.com/danielepanozzo/kairn/blob/main/README.md#milestones) list carries the
 same work as a short checklist; the [plan](phase0/plan.md#milestones) has its row, and the
 [decisions log](phase0/decisions.md#decisions-log) its decisions. **The work is paused** after the
@@ -98,9 +99,9 @@ reductions, GPU code, `constexpr`, `ldexp`, stream input, `float` bounds, any ty
 | S7, reverse mode | the 12 reverse functions on the intervals, tested, then containment proved | optional, last | to do |
 | S8, decorations, exception flags, the interchange encoding | — | — | excluded by the owner's decision |
 
-**The four-limb number's own proofs** run beside the stages: its sum and difference are proved and
-land next, as 0.12.0; its product and square follow, then the four-limb forms of the stages' number
-operations.
+**The four-limb number's own proofs** run beside the stages: its sum and difference are proved, in
+0.12.0 ([below](#the-four-limb-number)); its product and square follow, then the four-limb forms of
+the stages' number operations.
 
 ## What stage S1 delivered
 
@@ -123,15 +124,55 @@ Version 0.11.0 (`include/kairn/version.hpp` has the full entry):
   operations of the stage fail to compile with a message. The round-up interval of any number of
   limbs has none of the stage's operations: it gets an operation only where it comes for free.
 - **The experimental `Expansion<T, 4>`**: the same exact operations, written by hand and tested,
-  NOT VERIFIED.
+  NOT VERIFIED (and still so in 0.12.0, which proves the header's sum and difference only).
+
+## The four-limb number
+
+Version 0.12.0 lands the proved sum and difference of the experimental `Expansion<T, 4>`
+(`include/kairn/version.hpp` has the full entry; the [proofs
+page](../../proofs/index.md#the-four-limb-sum) says how; `experiments/expansion4/README.md`,
+sections 10 and 11, has the steps E2 to E4b with what each cost).
+
+- **What is proved.** For the kernels `add_4_4` and `sub_4_4`, in Rocq, for every binary format of
+  at least 18 bits of precision (`float` and `double`), rounding to nearest with gradual underflow:
+  for normalized operands the result is normalized and $\lvert z - (x \pm y)
+vert \le
+  \frac{16}{1-2u}u^4\lvert x \pm y
+vert$ (`Add44.v`); in the IEEE model, when the four limbs of the
+  result are finite, so is every operation of the kernel and the bound holds, and the result is
+  finite when the leading limbs of the operands are at most $2^{e_{\max}-2}$ (`IeeeAdd44.v`). Their
+  status in `gen/claims.json` is proved; the header is PARTLY VERIFIED: its product, its square and
+  its operations written by hand are not.
+- **The route: certificates.** Each value of the network is abstracted to a few integers (sign,
+  exponents, whether a power of two); what rounding, TwoSum and Fast2Sum say becomes clauses over
+  them, each proved sound; the bound follows from 21 facts, each refuted by a certificate that a
+  solver outside Rocq finds and a checker proved sound checks. The certificates are committed in a
+  compact form, 21 files of `proofs/theories/certs/` (12.9 MB); Rocq's virtual machine decodes and
+  checks each one in one computation, 1,358 s of processor time in all (*measured*).
+  `experiments/expansion4/cpp/run_e3.sh --check` makes them again and compares.
+- **The trusted base.** For these two kernels alone, beside Rocq's kernel and the four allowed
+  axioms: Rocq's virtual machine (the owner's decision of 2026-12-15) and its built-in 63-bit
+  integers, strings and arrays, which the decoder uses (the owner's decision of 2026-12-16). The
+  audit allows those 18 primitives to the seven theorems that rest on the certificates, named one by
+  one, and rejects them anywhere else; the solver and the decoder are not trusted.
+- **What remains: the product and the square**, by the same route: rules for the product's
+  roundings and their proofs 3 to 5 agent-days; the product's network in the tool 2 to 4; solving
+  and new rules 2 to 6 (whether the abstraction refutes every goal is known only by trying);
+  assembly with the term in $\eta$ 1 to 2: **the product 8 to 17 agent-days, the square 2 to 4
+  more, then 3 to 5 for their IEEE layer and wiring** (*estimates*; the 9 to 20 estimated before
+  included the compact certificates, now done). About 360 values against the sum's 101: the
+  certificates may be five to twenty times the sum's (*estimated*), so their check, 2 to 8 hours of
+  processor time at the sum's rate, would not fit the proofs workflow's limit, and where they are
+  checked is a question for the owner when they exist.
 
 ## What remains
 
 In the order the owner set on 2026-12-16 for landing, then the order of the stages:
 
-1. **Next, in progress** (not in 0.11.0): the proved sum and difference of the experimental
-   `Expansion<T, 4>` (as 0.12.0); the division, reciprocal and square root of `Expansion<T, 2>`,
-   proved (the first part of S2, as 0.13.0).
+1. **Next, in progress**: the division, reciprocal and square root of `Expansion<T, 2>`, proved
+   (the first part of S2, as 0.13.0). The proved sum and difference of the experimental
+   `Expansion<T, 4>`, the other item of the batch, landed as 0.12.0
+   ([above](#the-four-limb-number)).
 2. **The rest of S2**: `rsqrt`, `hypot`, `pown`, `cbrt` and `fma` of the numbers (each composition
    with a statement of its own; `cbrt` has no published double-word bound), and the four-limb
    number's division and roots, tested.
@@ -142,8 +183,9 @@ In the order the owner set on 2026-12-16 for landing, then the order of the stag
 4. **S4**: text and constants.
 5. **S5**, the elementary functions at two limbs, then **S6** at four; `double` limbs first, `float`
    after.
-6. **The four-limb number's product and square**, proved: 9 to 20 agent-days for the product and 2
-   to 4 for the square, then 3 to 5 for their IEEE layer and wiring.
+6. **The four-limb number's product and square**, proved: 8 to 17 agent-days for the product and 2
+   to 4 for the square, then 3 to 5 for their IEEE layer and wiring
+   ([above](#the-four-limb-number)).
 7. **Two open questions of stage S1**, for the owner, on the round-up intervals of two and four limbs
    ([What stage S1 leaves out](upward-multi.md#what-stage-s1-leaves-out)): the type that
    `magnitude()` and `mignitude()` return there (`T` rounded outward from the bounds of `abs(X)`, an

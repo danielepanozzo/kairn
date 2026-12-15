@@ -19,7 +19,8 @@ Two readings of a claim, because the formats here have a largest number and the 
 
 Judged: every kernel that has a real-model statement in the first reading, from its minimum
 precision on (split and two_prod_dekker are not even defined at precision 1, where the splitter is
-not a number of the format); the second wave in the second reading. A kernel of the extended domain
+not a number of the format), but for those claimed only above the precisions here (ABOVE_FORMATS);
+the second wave in the second reading. A kernel of the extended domain
 is judged here on finite operands, its requirement canonical read as normalized, as its real-model
 statement reads it; what it does with non-finite operands, and the full kernels and constructors,
 which have no real-model statement, are judged in test_nonfinite.py.
@@ -38,6 +39,11 @@ from kairn_gen import consts, expr, interp, ir, rocq
 
 # (p, qmin, qmax): every precision from 1, with subnormals and a top within a few binades.
 FORMATS = [(1, -3, 3), (2, -4, 3), (3, -5, 4), (4, -6, 4), (5, -8, 5), (6, -8, 5)]
+# The kernels claimed only from a precision above these formats, which this judge, which lists every
+# number of its format, cannot reach: the sum and the difference of four limbs, from 18, where they
+# are proved (proofs/theories/Add44.v). The oracle judges them on random cases, in binary64 and
+# binary32 and at precision 18 (tests/CMakeLists.txt, _toy_sampled_only_kernel_K).
+ABOVE_FORMATS = {'add_4_4', 'sub_4_4'}
 EXHAUSTIVE = common.size(20000, 300000)   # all operand combinations up to this many
 SAMPLE = common.size(3000, 60000)         # otherwise a random sample of this many
 
@@ -567,7 +573,9 @@ class Statements(unittest.TestCase):
         bad = self.failures('statement')
         self.assertEqual({n: v[:3] for n, v in bad.items()}, {})
         judged = {name for name, _, _ in self.results}
-        self.assertEqual(judged, set(self.ks))
+        self.assertEqual(judged, set(self.ks) - ABOVE_FORMATS)
+        top = max(p for p, _, _ in FORMATS)
+        self.assertEqual({n for n, k in self.ks.items() if (k.min_precision or 1) > top}, ABOVE_FORMATS)
 
     def test_the_claims_hold_in_the_format(self):
         """In the format itself, whenever output limb 0 is finite: what the oracle checks."""

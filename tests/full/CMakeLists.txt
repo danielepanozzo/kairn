@@ -196,11 +196,17 @@ foreach(_kernel IN LISTS _full_kernels)
   set(_toy "${_full_${_kernel}_toy}")
   set(_restrict "${_full_${_kernel}_restrict}")
   set(_error "${_full_${_kernel}_error}")
+  set(_sampled_only "${_full_${_kernel}_sampled_only}")
   set(_upward OFF)
   if(_kernel IN_LIST _upward_kernels)
     set(_upward ON)
   endif()
-  if(_restrict)
+  if(_sampled_only)
+    # Claimed from a precision no enumeration reaches (add_4_4, sub_4_4): the sampled run only,
+    # below, or the test that fails and says why.
+    set(_name full.crosscheck.interp-sampled.${_kernel})
+    set(_labels full python crosscheck interp sampled)
+  elseif(_restrict)
     set(_name full.crosscheck.interp-restricted.${_kernel})
     set(_labels full python crosscheck interp restricted)
   else()
@@ -212,6 +218,9 @@ foreach(_kernel IN LISTS _full_kernels)
   endif()
   if(_error)
     add_test(NAME ${_name} COMMAND "${CMAKE_COMMAND}" "-DERROR=${_error}" -P "${_driver}")
+  elseif(_sampled_only)
+    add_test(NAME ${_name} COMMAND "${CMAKE_COMMAND}" ${_this} "-DFORMAT=${_sampled_only}"
+      -DRUNNER=interp ${_random} "-DSUMMARY=${_summaries}/${_name}.json" -P "${_driver}")
   else()
     add_test(NAME ${_name} COMMAND "${CMAKE_COMMAND}" ${_this} "-DFORMAT=${_toy}"
       -DRUNNER=interp -DEXHAUSTIVE=ON "-DRESTRICT=${_restrict}"
@@ -227,7 +236,7 @@ foreach(_kernel IN LISTS _full_kernels)
   if(NOT _sampled AND _restrict)
     set(_sampled "${_toy}")
   endif()
-  if(_sampled AND NOT _error)
+  if(_sampled AND NOT _error AND NOT _sampled_only)
     set(_name full.crosscheck.interp-sampled.${_kernel})
     add_test(NAME ${_name} COMMAND "${CMAKE_COMMAND}" ${_this} "-DFORMAT=${_sampled}"
       -DRUNNER=interp ${_random} "-DSUMMARY=${_summaries}/${_name}.json" -P "${_driver}")
@@ -344,8 +353,17 @@ endif()
 # of emulated/gen/upward.hpp, max_nl in MAXPD's form), whose lines must be the interpreter's bytes
 # (--interp, whose form is the same), on KAIRN_EMULATED_CASES random cases; both forms of max_nl on
 # every state of small formats are the generator's suite's (gen/tests/test_upward_cxx.py, Emulated).
+# A kernel claimed only above precision 11 has no run in the tier, whose formats are of precision
+# 8 to 11 (tests/crosscheck_guards.py, emulated_problems): the sum and the difference of four limbs,
+# add_4_4 and sub_4_4, claimed from 18, where they are proved; the compiled runners check them in
+# binary64 and binary32, the interpreter at precision 18 (full.crosscheck.interp-sampled.K).
 if(_emulated AND Python3_Interpreter_FOUND AND _crosscheck)
+  set(_emulated_above_tier "")
   foreach(_kernel IN LISTS _full_kernels)
+    if(_full_${_kernel}_min MATCHES "^[0-9]+$" AND _full_${_kernel}_min GREATER 11)
+      list(APPEND _emulated_above_tier ${_kernel})
+      continue()
+    endif()
     if(_full_${_kernel}_emulated_exhaustive)
       set(_mode --exhaustive)
     else()
@@ -370,6 +388,11 @@ if(_emulated AND Python3_Interpreter_FOUND AND _crosscheck)
       ${_emulated_runners})
     set_tests_properties(${_name} PROPERTIES TIMEOUT 600 LABELS "full;crosscheck;emulated")
   endforeach()
+  if(_emulated_above_tier)
+    list(JOIN _emulated_above_tier ", " _above)
+    message(STATUS "Kairn tests: no run of the emulated tier (precision 8 to 11) for the kernels "
+      "claimed only above it: ${_above}")
+  endif()
   foreach(_fold IN LISTS _full_folds)
     set(_name full.crosscheck.emulated.${_fold})
     add_test(NAME ${_name} COMMAND ${_crosscheck} ${_full_fold_${_fold}_compiled}
@@ -776,7 +799,7 @@ endif()
 # --- The experimental header ---------------------------------------------------------------------
 #
 # full.experimental.expansion4.VARIANT.LEVEL: the exact checks of the experimental four-limb number
-# (EXPERIMENTAL, NOT VERIFIED; ../experimental/CMakeLists.txt says what they check) on more cases,
+# (EXPERIMENTAL, PARTLY VERIFIED; ../experimental/CMakeLists.txt says what they check) on more cases,
 # at -O2 and -O3, as built and with KAIRN_CHECKS 1.
 if(KAIRN_EXPERIMENTAL_TESTS)
   _kairn_experimental_full_tier()

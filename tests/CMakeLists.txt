@@ -37,10 +37,10 @@ include(CMakePushCheckState)
 # The tests of <kairn/upward.hpp>, the round-up interval (api/upward/, label upward): on by default;
 # a job that runs them on its own turns them off in the others.
 option(KAIRN_UPWARD_TESTS "Register the tests of kairn/upward.hpp, the round-up interval (label upward)" ON)
-# The tests of the experimental header kairn/experimental/expansion4.hpp (EXPERIMENTAL, NOT VERIFIED,
-# opt-in; experimental/, label experimental): on by default.
+# The tests of the experimental header kairn/experimental/expansion4.hpp (EXPERIMENTAL, PARTLY
+# VERIFIED, opt-in; experimental/, label experimental): on by default.
 option(KAIRN_EXPERIMENTAL_TESTS
-  "Register the tests of the experimental header kairn/experimental/expansion4.hpp (NOT VERIFIED; label experimental)" ON)
+  "Register the tests of the experimental header kairn/experimental/expansion4.hpp (PARTLY VERIFIED; label experimental)" ON)
 
 # MSVC and clang-cl take MSVC-style options; everything else here takes GCC-style ones.
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC" OR
@@ -710,25 +710,29 @@ set(_toy_2_r_2_r_sum fp:3:-3:2 "rx.in=${_radii},ry.in=${_radii},cx.lead=-1:0")
 set(_radii "0x0p+0/0x1p-5/0x1.8p+0")
 set(_toy_2_r_2_r_product fp:4:-5:1 "rx.in=${_radii},ry.in=${_radii},cx.lead=0:0,cy.lead=-3:0")
 
-# The kernels of four limbs of the experimental Expansion<T, 4> (EXPERIMENTAL, NOT VERIFIED:
+# The kernels of four limbs of the experimental Expansion<T, 4> (EXPERIMENTAL, PARTLY VERIFIED:
 # include/kairn/experimental/expansion4.hpp), 4 a normalized quadruple of limbs. Every quadruple of a
 # toy format is a chain of three normalized pairs, so the domains grow fast: fp:3:-8:0 has 4 003
-# quadruples, 16 million pairs of them. The sums and products enumerate x in [1/2, 1) and y in
-# [1/8, 1); at that size the third and fourth limbs are mostly subnormal or zero, so the sampled runs
+# quadruples, 16 million pairs of them. The products enumerate x in [1/2, 1) and y in [1/8, 1); at
+# that size the third and fourth limbs are mostly subnormal or zero, so the sampled runs
 # (_toy_sampled_..., random cases of the oracle's strata) are in a format of 64 binades, where every
 # limb can be normal; the four-limb networks' own exhaustive runs, without underflow and on more
 # bits, are the probe's (experiments/expansion4/README.md).
 #
-#   4 4      add_4_4, sub_4_4: x in [1/2, 1),         fp:3:-8:0      106 272 of 16 million
-#            y in [1/8, 1)
-#   4 4      mul_4_4: the same domain                 fp:3:-8:0      106 272 of 16 million
+#   4 4      mul_4_4: x in [1/2, 1), y in [1/8, 1)    fp:3:-8:0      106 272 of 16 million
 #   4        sqr_4                                    fp:5:-12:-1    130 013
-set(_toy_4_4_sum fp:3:-8:0 "x.lead=-1:-1,y.lead=-3:-1")
+#
+# The sum and the difference, add_4_4 and sub_4_4, are claimed from precision 18, where they are
+# proved (proofs/theories/Add44.v), and no enumeration of pairs of quadruples of that precision can
+# be run: the interpreter has only the sampled run for them (_toy_sampled_only_kernel_K, random
+# cases of the oracle's strata, KAIRN_CROSSCHECK_CASES of them), in a format of precision 18, the
+# claims' least, and 240 binades, where four limbs of 18 bits and the gaps between them fit.
 set(_toy_4_4_product fp:3:-8:0 "x.lead=-1:-1,y.lead=-3:-1")
 set(_toy_4 fp:5:-12:-1)
-set(_toy_sampled_4_4_sum fp:5:-60:4)
 set(_toy_sampled_4_4_product fp:5:-60:4)
 set(_toy_sampled_4 fp:5:-60:4)
+set(_toy_sampled_only_kernel_add_4_4 fp:18:-160:62)
+set(_toy_sampled_only_kernel_sub_4_4 fp:18:-160:62)
 
 # The kernels of the extended domain (the non-finite layer, "domain": "extended") have toy formats
 # of their own, by the same roles read in that domain: 1 any value of the format, infinities and
@@ -1254,6 +1258,7 @@ if(Python3_Interpreter_FOUND AND EXISTS "${_claims_file}")
   set(_upward_kernels "")
   set(_n_complete 0)
   set(_n_restricted 0)
+  set(_n_sampled_only 0)
   set(_n_not_checked 0)
   foreach(_i RANGE ${_last})
     string(JSON _kernel GET "${_claims}" kernels ${_i} name)
@@ -1376,6 +1381,12 @@ if(Python3_Interpreter_FOUND AND EXISTS "${_claims_file}")
     if(_rounding STREQUAL "upward")
       set(_toy "${_toy_up_${_inputs}}")
     endif()
+    # A kernel whose formats are too precise for any enumeration: random cases only.
+    set(_sampled_only "")
+    if(DEFINED _toy_sampled_only_kernel_${_kernel})
+      set(_sampled_only "${_toy_sampled_only_kernel_${_kernel}}")
+      set(_toy "${_sampled_only}")
+    endif()
     list(LENGTH _toy _toy_length)
     set(_restrict "")
     if(_toy_length GREATER 1)
@@ -1394,7 +1405,9 @@ if(Python3_Interpreter_FOUND AND EXISTS "${_claims_file}")
           "choose another in tests/CMakeLists.txt")
       endif()
     endif()
-    if(_restrict)
+    if(_sampled_only)
+      math(EXPR _n_sampled_only "${_n_sampled_only} + 1")
+    elseif(_restrict)
       math(EXPR _n_restricted "${_n_restricted} + 1")
     else()
       math(EXPR _n_complete "${_n_complete} + 1")
@@ -1408,6 +1421,8 @@ if(Python3_Interpreter_FOUND AND EXISTS "${_claims_file}")
     set(_full_${_kernel}_toy "${_toy}")
     set(_full_${_kernel}_restrict "${_restrict}")
     set(_full_${_kernel}_error "${_error}")
+    set(_full_${_kernel}_sampled_only "${_sampled_only}")
+    set(_full_${_kernel}_min "${_min}")
     # A sampled format of its own (the interval kernels): random cases of it in the full tier.
     set(_full_${_kernel}_sampled "${_toy_sampled${_shape}}")
     # The emulated tier (full/CMakeLists.txt, "The emulated formats"): every operand of its format
@@ -1666,7 +1681,8 @@ if(Python3_Interpreter_FOUND AND EXISTS "${_claims_file}")
     "(${_packed}), on ${KAIRN_CROSSCHECK_QUICK_CASES} cases per kernel and format in the quick "
     "tier and ${KAIRN_CROSSCHECK_CASES} in the full tier; and, in the full tier, the interpreter "
     "on ${_n_complete} complete enumerations of toy formats and ${_n_restricted} restricted ones "
-    "(each with a sampled run)")
+    "(each with a sampled run), and on random cases only for ${_n_sampled_only}, claimed from a "
+    "precision no enumeration reaches")
 endif()
 
 # --- The consumer checks ------------------------------------------------------------------------
@@ -1807,7 +1823,7 @@ endif()
 
 # --- The experimental header -------------------------------------------------------------------
 #
-# The four-limb number of kairn/experimental/ (EXPERIMENTAL, NOT VERIFIED, opt-in:
+# The four-limb number of kairn/experimental/ (EXPERIMENTAL, PARTLY VERIFIED, opt-in:
 # docs/concepts/experimental.md): its exact checks, the checks of the tree that keep it apart, the
 # guard of the opt-in and the example of its page, in experimental/ (label experimental), which also
 # defines the full tier's (full/, full.experimental.*). Its kernels are cross-checked above as every

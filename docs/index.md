@@ -20,9 +20,10 @@ with its intervals of two and of four limbs of `double` (`kairn/upward2.hpp` and
 `kairn/upward4.hpp`, GCC and Clang only), whose 21 kernels each are proved
 ([proofs page](proofs/index.md); [Two limbs](concepts/upward.md#two-limbs),
 [Four limbs](concepts/upward.md#four-limbs)); of four limbs, what is proved is that each result
-contains the exact one, and no statement bounds its width yet. Opt-in and **NOT VERIFIED**, the
+contains the exact one, and no statement bounds its width yet. Opt-in and **PARTLY VERIFIED**, the
 experimental `Expansion<T, 4>` of `kairn/experimental/expansion4.hpp` is a number of four limbs
-under rounding to nearest whose bounds are tested and not proved
+under rounding to nearest whose sum and difference are proved and whose product, square and
+operations written by hand are tested and not proved
 ([Experimental headers](concepts/experimental.md)); the experimental headers of earlier versions,
 unproved too, are removed.
 The rest of the plan is to come.
@@ -167,21 +168,27 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   the round-up interval of one limb `abs`, `min`, `max`, the roundings, `sqr`, the width, the
   magnitude, the mignitude and the relations and tests of IEEE 1788 that were missing; on balls and on
   the round-up intervals of two and four limbs a part of them; each a proved kernel. On the
-  experimental `Expansion<T, 4>` the same, tested and not verified. Division, square root, text,
-  constants and the elementary functions are the later stages.
+  experimental `Expansion<T, 4>` the same, tested and not verified. Of the same batch, version 0.12.0
+  proves the sum and the difference of the experimental `Expansion<T, 4>` (below). Division, square
+  root, text, constants and the elementary functions are the later stages.
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on
   arrays), tested by exact checks in both tiers, with no proof. They were not Milestone 4's numbers
   of three and four limbs. Version 0.5.0. Both have since been removed, with no alias: two limbs
   for `kairn/upward2.hpp` in 0.6.0, four limbs for `kairn/upward4.hpp` in 0.7.0 (above).
-- **The experimental `Expansion<T, 4>`**, the first step of Milestone 4 and **NOT VERIFIED**, by the
-  owner's decision recorded on 2026-12-11 ([page](concepts/experimental.md)): the opt-in header
+- **The experimental `Expansion<T, 4>`**, the first step of Milestone 4 and **PARTLY VERIFIED**, by
+  the owner's decision recorded on 2026-12-11 ([page](concepts/experimental.md)): the opt-in header
   `kairn/experimental/expansion4.hpp`, a number of four limbs of `float` or `double` under rounding
-  to nearest, over four generated kernels whose claims are UNVERIFIED (the constants of the
-  literature's automatic search for the sum and the product, Kairn's for the square and the terms
-  in $\eta$), tested by exact checks and by the oracle in both tiers. The proofs are the next step.
-  Version 0.9.0.
+  to nearest, over four generated kernels. The sum and the difference are proved, within
+  $\frac{16}{1-2u}u^4\lvert x \pm y\rvert$ from a precision of 18 bits, with Rocq's virtual machine
+  and its built-in integers, strings and arrays in the trusted base of their proof (the owner's
+  decisions of 2026-12-15 and 2026-12-16); the claims of the product
+  and the square are UNVERIFIED (the literature's constant for the product, Kairn's for the square
+  and the terms in $\eta$), tested by exact checks and by the oracle in both tiers. Their proofs are
+  the next step. Its exact operations (`floor`, `min`, `ldexp`, `std::numeric_limits`, ...), written
+  by hand in the header, are argued and tested, not proved. Version 0.9.0; the proofs of the sum and
+  the difference, version 0.12.0.
 - The later milestones are in the [Plan](developer/design/phase0/plan.md#milestones).
 
 ## Where to go next

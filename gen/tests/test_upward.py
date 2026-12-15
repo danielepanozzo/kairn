@@ -526,30 +526,31 @@ UNTOUCHED = ('proofs/gen/Model.v', 'proofs/gen/Statements.v', 'proofs/gen/Audit.
 # family never does. Re-pinned when the experimental kernels of four limbs (add_4_4, sub_4_4,
 # mul_4_4, sqr_4) were added. Model.v, Statements.v and Audit.v re-pinned with the interval kernels
 # of stage S1, whose square calls mul_up_1: the same lines, mul_up_1 printed earlier. All re-pinned
-# with the other kernels of stage S1 (numbers, sqr_2_full, the folds of sum_abs), which change each.
+# with the other kernels of stage S1 (numbers, sqr_2_full, the folds of sum_abs), which change each,
+# and when add_4_4 and sub_4_4 were proved.
 PINNED = {
-    'proofs/gen/Model.v': 'cd045b3e936957f41617acc9d6d93b7770b0a42b9c8e5a41e36907b02b8f71fa',
-    'proofs/gen/Statements.v': '189984066772c9eb0c8191d1630d1cbb5c78f5279942367196e627787a73295d',
-    'proofs/gen/Audit.v': 'abf2774ddf0631f2759189c8a39b6ac4535231f0abdd624cc8e8c434715f082f',
+    'proofs/gen/Model.v': 'e70d82b961f7ab3e1c29587537e9befcfeac17938e9d4e33ea9bf788149e6270',
+    'proofs/gen/Statements.v': 'a9baaf4590944fb4925a41d01821409ad98c206365d2407adbac10fcf8c7e139',
+    'proofs/gen/Audit.v': '97017d62428ac7f5d7ca425a77b973eeb76833e1cb2d39e6a801878e09ce3085',
     'proofs/gen/FoldModel.v': 'b977ec41969a30076f9e1ffec726b0c888f9f1cebd234cab0d45246a710fc235',
     'proofs/gen/FoldStatements.v': '78bfd3689363289badd7389f61bf30bded1b0f8c42411dcd083cb754b7304063',
-    'proofs/gen/IeeeModel.v': 'a1403f30ec3bd1f72b13f9d5bc0680cc88dfd823b7e3de89d7f3998da4ceb279',
-    'proofs/gen/IeeeStatements.v': 'cb608d26288e21915748742dce39c26f20705dc00882e80b4dafd8616c132cd2',
-    'proofs/gen/IeeeAudit.v': 'bda8996170e6ffdd4ab4cbabfc89363ac975ef63a7a5f322a1c3e868f70eeda6',
+    'proofs/gen/IeeeModel.v': 'd84ecb4f59fdaea56854bf8e3c49f7fe34dcc764680fc8066348dafd4dd8696d',
+    'proofs/gen/IeeeStatements.v': 'bfb717d5c135b66769bd11a2ad95108f04485a776e894eac12bace641574bec2',
+    'proofs/gen/IeeeAudit.v': 'a140a660531416e6938f5040ed9dd10053259552c2944c99d8e3c3e6781227b0',
     'proofs/gen/IeeeFoldModel.v': '81c81d3f78f816ad2a33546b932c47629b20768cc7e8d282d967b2cfb7e5452d',
     'proofs/gen/IeeeFoldStatements.v': 'd69f637b19854e4af42267e4c01ab4e8f2722b5e5be4362d7640d17f773647c1',
     'proofs/gen/IeeeWith.v': 'c5722cd68f2b668f10883a716e0199f11b94f8e3121c2cb949a38d21d2331a75',
     'include/kairn/gen/prelude.hpp': '504d94b4e76e890c900f6fdbefb0145092019427d579b7a0390ab72f2faa898a',
-    'include/kairn/gen/scalar.hpp': '35f03dc1a7299615b9d23fb5dbd42cfd4b34889c57d60452f4ef010d46ee5eb7',
+    'include/kairn/gen/scalar.hpp': 'b6058fcafab64439dd446153acd23b159580ca88927f636a4039feb0f995dd46',
     'include/kairn/gen/avx2.hpp': 'b856300b2c00fbf6496b600077a5b39b04e03cab524ac89207f78fefd2eb25fd',
     'include/kairn/gen/neon.hpp': 'e1cc6633e2518c64387a81b8530393872c638bb6bb4afa1676ec651076f42059',
-    'include/kairn/gen/bounds.hpp': '6aa32c8ecfbfb55f7a3bafc6e873f222560c52c97cba4f02f8eb946a68660d61',
+    'include/kairn/gen/bounds.hpp': '8faa01dec0632d4a75b6dc7503dab6e72439e3d8b16e0013fd4f6969d61928c5',
     'include/kairn/gen/selftest.hpp': '597bd3a2544685b1a7c97661c3127ef4054a3997576a08d1a17a72d78fb7d616',
     'gen/constant_names.json': '5cca1a6706d4a0d239c193c8e5efe5a89227b1ffef2fadd0beea3e6e76414952',
     'gen/objcode.json': '74e0b96bef34d04dadca0d1d128a9b4b9eca513cd67d3f34be73a72edcb12f8e',
     'gen/tests/runner_kernels.inc': '397843cfa624145136b8bbbc729802596ffec9f9b679589ea2a7362d21c76546',
-    'tests/emulated/gen/kernels.hpp': 'e2c38f1e287550b791190880d4a93ae7f729e77a014b1a3678acf228bb2b3110',
-    'gen/claims.json': 'e42ef0d0bb7c35276a635875e1b1fe7081ac4b280a9b8c963bb55100bed43a07',
+    'tests/emulated/gen/kernels.hpp': '429b21482d5ba895106630e98da130e34f7e430fa477b6ac9154b370ecfb18fd',
+    'gen/claims.json': 'a87a8b08c748fa292dbfac788ec4823cb24e67c26d96d55c18e2e1b3f5cd6536',
 }
 
 

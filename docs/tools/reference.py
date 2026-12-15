@@ -220,10 +220,11 @@ IEEE_ONLY_KINDS.add("interval_number")
 OWN_SET_KINDS.add("interval_number")
 
 # The group of the kernels of the experimental header kairn/experimental/expansion4.hpp (EXPERIMENTAL,
-# NOT VERIFIED; docs/tools/reference_operations.py), and what their pages say in place of the marker.
+# PARTLY VERIFIED: its sum and difference are proved; docs/tools/reference_operations.py), and what the
+# pages of its UNVERIFIED kernels say in place of the marker.
 EXPERIMENTAL_GROUP = "experimental"
 EXPERIMENTAL_CALLS = ("The operations that call it are those of the experimental header "
-                      "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, NOT VERIFIED), which compiles only in a file "
+                      "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, PARTLY VERIFIED), which compiles only in a file "
                       "that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` first: that opt-in stands for the marker "
                       "`kairn::unverified`, which does not apply to four limbs, and `kairn::traits` exports no "
                       "constants for it ([Experimental headers](../concepts/experimental.md))")
@@ -235,8 +236,11 @@ IEEE_PROOFS_SENTENCE = ("The [Proofs](../proofs/index.md#what-is-proved-and-in-w
                         "hand; this page gives the status that `gen/claims.json` gives.")
 
 # The axiom audit: the allow-list, the files with one `Print Assumptions NAME.` per audited theorem,
-# and where the CI keeps what the audit printed (.github/workflows/proofs.yml).
+# and where the CI keeps what the audit printed (.github/workflows/proofs.yml); the script, whose one
+# exception, the built-in primitives it allows to the theorems that rest on the certificates of the
+# four-limb sum, a page of those theorems names.
 ALLOWED_AXIOMS = "proofs/audit/allowed_axioms.txt"
+AUDIT_SCRIPT = "proofs/audit/audit.py"
 AUDIT_FILES = ["proofs/gen/Audit.v", "proofs/gen/IeeeAudit.v", "proofs/gen/UpwardAudit.v", "proofs/gen/Upward2Audit.v",
                "proofs/gen/Upward4Audit.v", "proofs/gen/UpwardKAudit.v", "proofs/audit/HandAudit.v"]
 # The generated files of the round-up interval: its formal models and statements (gen/kairn_gen/upward.py),
@@ -785,6 +789,22 @@ def load_audit(root):
         for name in re.findall(r"Print\s+Assumptions\s+([\w.']+?)\s*\.(?:\s|$)", strip_rocq_comments(read(p))):
             audited.setdefault(name, rel)
     return allowed, audited
+
+
+def load_certificate_allowance(root):
+    """(primitives, listed): the primitives that proofs/audit/audit.py allows to the theorems that
+    rest on the certificates of the four-limb sum, sorted, and {(audit file, theorem)} for those
+    theorems, the audit file relative to the root as in AUDIT_FILES. Read from the script itself
+    (loaded from its path, so that a test can point at a copy)."""
+    import importlib.util
+    path = in_root(root, AUDIT_SCRIPT)
+    if not os.path.exists(path):
+        fail("%s does not exist" % AUDIT_SCRIPT)
+    spec = importlib.util.spec_from_file_location("kairn_audit_%d" % id(path), path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    listed = {("proofs/" + f, name) for f, names in module.CERTIFICATE_THEOREMS.items() for name in names}
+    return sorted(module.CERTIFICATE_PRIMITIVES), listed
 
 
 def load_operations(root):
@@ -2162,6 +2182,7 @@ class Site:
         self.bounds = load_bounds(root)
         self.statements = load_statements(root)
         self.allowed_axioms, self.audited = load_audit(root)
+        self.certificate_primitives, self.certificate_theorems = load_certificate_allowance(root)
         self.not_judged = load_not_judged(root)
         # The generated formal models (the real one, and the IEEE one where it exists) and the
         # kernels each defines.
@@ -2543,7 +2564,9 @@ class Site:
                 # The experimental four-limb number: a header of its own, the opt-in, no marker.
                 text = "\n".join(rows) + "\n\n" + (
                     "`T` is `float` or `double`%s. The operations are in namespace `kairn`, header "
-                    "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, NOT VERIFIED), which `kairn/kairn.hpp` does "
+                    "`kairn/experimental/expansion4.hpp` (EXPERIMENTAL, PARTLY VERIFIED: its sum and difference "
+                    "are proved; its product, its square and its operations written by hand are not), which "
+                    "`kairn/kairn.hpp` does "
                     "not include and which compiles only in a file that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` "
                     "first. They take no marker: the opt-in stands for `kairn::unverified` ([Experimental "
                     "headers](../concepts/experimental.md))." % (
@@ -4142,11 +4165,15 @@ class Site:
         if audit is None:
             fail("kernel %s: no audit file prints the assumptions of its theorem %s (%s)"
                  % (k.name, th["name"], ", ".join(AUDIT_FILES)))
+        beyond = "the %s allowed" % self.axiom_count()
+        if (audit, th["name"]) in self.certificate_theorems:
+            beyond += (" and the %d built-in primitives of Rocq that it allows to the theorems that rest on the "
+                       "certificates of the four-limb sum" % len(self.certificate_primitives))
         return ("**Proved.** Rocq checks the theorem `%s`, in [`%s`](%s/blob/main/%s)%s; the audit of "
                 "`make -C proofs` prints the axioms its proof depends on (`Print Assumptions %s`, in "
-                "[`%s`](%s/blob/main/%s)) and finds none beyond the %s allowed ([Axioms](#axioms))." % (
+                "[`%s`](%s/blob/main/%s)) and finds none beyond %s ([Axioms](#axioms))." % (
                     th["name"], th["file"], REPO_URL, th["file"], statement, th["name"], audit, REPO_URL, audit,
-                    self.axiom_count()))
+                    beyond))
 
     def axiom_count(self):
         n = len(self.allowed_axioms)
@@ -4174,6 +4201,22 @@ class Site:
                % (self.axiom_count(), ALLOWED_AXIOMS, REPO_URL, ALLOWED_AXIOMS), ""]
         out.extend("- `%s`" % a for a in self.allowed_axioms)
         out.append("")
+        listed = [n for n in names if (self.audited.get(n), n) in self.certificate_theorems]
+        if listed:
+            one = len(listed) == 1
+            out.append("%s %s on certificates that Rocq's virtual machine decodes and checks "
+                       "([Proofs](../proofs/index.md#the-four-limb-sum)), and so %s also on built-in primitives of "
+                       "Rocq, which the decoder uses. By the owner's decision of 2026-12-16 the audit allows the "
+                       "%d that `CERTIFICATE_PRIMITIVES` of [`%s`](%s/blob/main/%s) names, and only to the "
+                       "theorems that its `CERTIFICATE_THEOREMS` names, %s among them:" % (
+                           ("The proof of `%s`" % listed[0]) if one else
+                           ("The proofs of %s" % " and ".join("`%s`" % n for n in listed)),
+                           "rests" if one else "rest", "depends" if one else "depend",
+                           len(self.certificate_primitives), AUDIT_SCRIPT, REPO_URL, AUDIT_SCRIPT,
+                           "this one" if one else "these"))
+            out.append("")
+            out.append(", ".join("`%s`" % a for a in self.certificate_primitives) + ".")
+            out.append("")
         out.append("Which of them %s is not copied here: only a run of Rocq computes it. The CI prints it for "
                    "every push to `main` and every pull request, and keeps what the audit printed as the artifact "
                    "`%s` of each run of the [Proofs workflow](%s)." % (whose, AUDIT_ARTIFACT, PROOFS_WORKFLOW))
@@ -4600,9 +4643,18 @@ class Site:
             w("No public operation calls an UNVERIFIED kernel, so none needs the marker `kairn::unverified`.")
         if experimental:
             w("")
-            w("The kernels of the experimental header `kairn/experimental/expansion4.hpp`, %s, are UNVERIFIED; its "
-              "operations need the header's opt-in, `KAIRN_EXPERIMENTAL_UNVERIFIED`, in place of the marker "
-              "([Experimental headers](../concepts/experimental.md))." % ", ".join(experimental))
+            proved_exp = [self.link(n) for n in sorted(n for n in self.kernels if self.kernels[n].proved and
+                                                         self.ops.KERNELS.get(n, {}).get("group") == EXPERIMENTAL_GROUP)]
+            if proved_exp:
+                w("Of the kernels of the experimental header `kairn/experimental/expansion4.hpp`, %s %s proved and "
+                  "%s **UNVERIFIED**; all its operations need the header's opt-in, `KAIRN_EXPERIMENTAL_UNVERIFIED`, "
+                  "in place of the marker ([Experimental headers](../concepts/experimental.md))." % (
+                      " and ".join(proved_exp), "are" if len(proved_exp) > 1 else "is",
+                      " and ".join(experimental) + (" are" if len(experimental) > 1 else " is")))
+            else:
+                w("The kernels of the experimental header `kairn/experimental/expansion4.hpp`, %s, are UNVERIFIED; "
+                  "its operations need the header's opt-in, `KAIRN_EXPERIMENTAL_UNVERIFIED`, in place of the marker "
+                  "([Experimental headers](../concepts/experimental.md))." % ", ".join(experimental))
         w("")
         w("Notation: $u = 2^{-p}$ is the unit roundoff of the limb type `T` ($2^{-53}$ for `double`, "
           "$2^{-24}$ for `float`), $\\eta$ its smallest positive number, $\\mathrm{RN}$ rounding to nearest "

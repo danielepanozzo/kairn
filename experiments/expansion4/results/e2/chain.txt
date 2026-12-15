@@ -1,0 +1,11 @@
+# e2chain P N mode seed (cpp/e2chain.cpp), 2026-12-14
+$ e2chain 5 2000000 0 1
+p=5 mode=0 cases 2000000 inexact 0 notnormalized 679
+$ e2chain 8 2000000 0 2
+p=8 mode=0 cases 2000000 inexact 0 notnormalized 621
+$ e2chain 5 2000000 1 1
+p=5 mode=1 cases 2000000 inexact 0 notnormalized 0
+$ e2chain 4 3000000 1 4
+p=4 mode=1 cases 3000000 inexact 0 notnormalized 1
+$ e2chain 5 3000000 64 5
+p=5 mode=64 cases 2567753 inexact 0 notnormalized 955

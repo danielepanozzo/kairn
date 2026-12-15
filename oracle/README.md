@@ -1995,7 +1995,8 @@ are searched (`add_ball_2_2`, `mul_ball_2_2`, `ball_lower_as_2`, `ball_upper_as_
 `ball_narrow_2_1`), from the strata of their families (`gen6.py`), a ball's radius repaired into
 its magnitude and the reversed bounds of an `interval()` exchanged; the shrinker repairs the same
 way and checks a case with `gen6.valid6`. A kernel with an input of more than two limbs (the
-experimental, UNVERIFIED kernels of four limbs) is not searched: `all` leaves it out, and naming it
+experimental kernels of four limbs, the sum and the difference proved and the product and the square
+UNVERIFIED) is not searched: `all` leaves it out, and naming it
 is an error.
 
 **How it searches.** Each quantity keeps an elite of the 16 best cases found (`--elite`), at most

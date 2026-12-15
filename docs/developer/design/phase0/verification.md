@@ -53,6 +53,10 @@ The whole run takes 7 seconds.
   generator's metadata, so a kernel without a theorem is itself an error) and fails on anything
   outside the list. `Admitted`, `Axiom`, `Parameter` and `admit` are also rejected by a plain
   text search, so that the failure is early and readable.
+- One exception, by the owner's decision of 2026-12-16: the theorems that rest on the certificates
+  of the four-limb sum, named one by one, may also depend on the 18 built-in primitives of Rocq
+  (63-bit integers, strings, arrays) that the certificates' decoder uses; every other theorem keeps
+  the list above ([The primitives of the four-limb sum](../../../proofs/index.md#the-primitives-of-the-four-limb-sum)).
 - The printed assumptions are kept as a CI artifact and shown on each operation's reference page.
 
 ## Underflow models
@@ -176,7 +180,13 @@ and 0.1 s for the same network as a plain function).
 
 A Kairn bound is as trustworthy as the following, and no more:
 
-1. The Rocq kernel and the four axioms.
+1. The Rocq kernel and the four axioms; and, for the sum and the difference of four limbs
+   (`add_4_4`, `sub_4_4`) only, Rocq's virtual machine, which decodes and checks their
+   certificates (`vm_cast_no_check`; the owner's decision of 2026-12-15), and Rocq's built-in
+   63-bit integers, strings and arrays, which the decoder uses, as the kernel and the virtual
+   machine implement them (the owner's decision of 2026-12-16; the audit allows these primitives to
+   the theorems of these two kernels alone,
+   [the four-limb sum](../../../proofs/index.md#the-four-limb-sum)).
 2. The **statements** of the theorems (a proved theorem can still say the wrong thing); the
    plain-math versions on the website are mapped one to one to the formal statements so that they
    can be read against each other.

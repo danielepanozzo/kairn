@@ -12501,7 +12501,7 @@ KAIRN_GEN_FORCEINLINE void to_nearest_2(kairn::emulated::Number x0, [[maybe_unus
 }
 
 // add_4_4(x = (x0, x1, x2, x3), y = (y0, y1, y2, y3)) -> z = (z0, z1, z2, z3)
-// Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444, its bound). Status: unverified; constexpr.
+// Zhang and Aiken, SC'25 (MultiFloats.jl mfadd; FPANVerifier add444); bound and proof: Kairn. Status: proved; constexpr.
 inline void add_4_4(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number x2, kairn::emulated::Number x3, kairn::emulated::Number y0, kairn::emulated::Number y1, kairn::emulated::Number y2, kairn::emulated::Number y3, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out, kairn::emulated::Number& z2_out, kairn::emulated::Number& z3_out) noexcept {
     // (a, b) = two_sum(x0, y0)
     const kairn::emulated::Number a = x0 + y0;
@@ -12941,7 +12941,7 @@ inline void sqr_4(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn:
 }
 
 // sub_4_4(x = (x0, x1, x2, x3), y = (y0, y1, y2, y3)) -> z = (z0, z1, z2, z3)
-// add_4_4 on -y. Status: unverified; constexpr.
+// add_4_4 on -y. Status: proved; constexpr.
 inline void sub_4_4(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number x2, kairn::emulated::Number x3, kairn::emulated::Number y0, kairn::emulated::Number y1, kairn::emulated::Number y2, kairn::emulated::Number y3, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out, kairn::emulated::Number& z2_out, kairn::emulated::Number& z3_out) noexcept {
     const kairn::emulated::Number n0 = -y0;
     const kairn::emulated::Number n1 = -y1;

@@ -440,16 +440,11 @@ EXPLICIT = {
         ("fp:4:-4:-1", ["xl.lead=-1:-1", "xu.lead=-1:-1"]),
         ("fp:5:-4:-3", ["xl.lead=-2:-2", "xu.lead=-2:-2"]),
     ]),
-    # The sums and the product of the experimental number of four limbs (UNVERIFIED), whose pairs of
-    # quadruples grow fast: the quick tier's format complete (16 million pairs), one bit more with
-    # fewer exponents complete (1.0 million), and the quick tier's restricted domain (x in [1/2, 1),
-    # y in [1/8, 1)) one and two bits more precise (0.11 million each).
-    "4_4_sum": ("fp:3:-8:0", [
-        ("fp:3:-8:0", []),
-        ("fp:4:-6:-1", []),
-        ("fp:4:-8:0", ["x.lead=-1:-1", "y.lead=-3:-1"]),
-        ("fp:5:-8:0", ["x.lead=-1:-1", "y.lead=-3:-1"]),
-    ]),
+    # The product of the experimental number of four limbs (UNVERIFIED), whose pairs of quadruples
+    # grow fast: the quick tier's format complete (16 million pairs), one bit more with fewer
+    # exponents complete (1.0 million), and the quick tier's restricted domain (x in [1/2, 1), y in
+    # [1/8, 1)) one and two bits more precise (0.11 million each). The sum and the difference are
+    # claimed from precision 18, where no enumeration can be run (NOT_ENUMERABLE).
     "4_4_product": ("fp:3:-8:0", [
         ("fp:3:-8:0", []),
         ("fp:4:-6:-1", []),
@@ -657,6 +652,15 @@ def ieee_shaped(p, exponents):
     return "fp:%d:%d:%d" % (p, qmin, 3 - 2 * p - qmin)
 
 
+# The kernels claimed only from a precision at which no enumeration of their operands can be run:
+# the sum and the difference of four limbs, from precision 18, where they are proved
+# (proofs/theories/Add44.v); a pair of quadruples of that precision is beyond any enumeration, even
+# restricted (the oracle restricts the binade and the sign of a leading limb, not its 2^17
+# significands). Random cases check them: the compiled runners in binary64 and binary32 and the
+# interpreter at precision 18 (tests/CMakeLists.txt, _toy_sampled_only_kernel_K).
+NOT_ENUMERABLE = {"add_4_4", "sub_4_4"}
+
+
 def interp_plan(kernels, only=None):
     """[{kernel, format, restrict, why}] and [errors]: what the interpreter enumerates. The kernels
     of the round-up interval are not in it: every case of the formats of their statements of
@@ -665,7 +669,7 @@ def interp_plan(kernels, only=None):
     plan, errors = [], []
     for k in kernels:
         name = k["name"]
-        if (only and name not in only) or is_upward(k):
+        if (only and name not in only) or is_upward(k) or name in NOT_ENUMERABLE:
             continue
         shape = shape_of(k)
         extended = k.get("domain") == "extended"

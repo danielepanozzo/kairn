@@ -1,33 +1,45 @@
-// EXPERIMENTAL, NOT VERIFIED: no bound stated in this file is proved. Kairn's rule is that every
-// bound it ships is machine-checked; by the owner's decision recorded on 2026-12-11 (the decisions
-// log, docs/developer/design/phase0/decisions.md) this header is an exception, shipped without
-// proofs so that programs can use four limbs while the proofs are worked on. Its bounds: 8u^4 |x + y|
-// for the sum and the difference and 256u^4 |x y| for the product are the constants that Zhang and
-// Aiken's automatic search published for these networks (SC'25, FPANVerifier; without underflow,
-// and for the product for another form of its network); the square has no published bound (Kairn
-// claims the product's); the terms 5 eta (product) and 3 eta (square) are Kairn's. All are TESTED,
-// NOT PROVED: the networks on 1.2e11 cases of formats of 2 to 6 bits and 1.3e8 of float and double
-// (experiments/expansion4); the type by the tests of the label experimental, every operation
-// against the exact result in integer arithmetic (2.2 million results in the quick tier, 21.6
-// million in each of the full tier's four builds), and its kernels by the oracle. The largest errors
-// seen: 2.0u^4 (sum), 11.0u^4 and 3.50 eta (product), 10.1u^4 and 2.00 eta (square). What protects
-// a user meanwhile: this banner, the opt-in below and those tests, which are tests, not proofs. Its
-// interface may change in any version, and the header goes away when the type moves into
-// kairn/expansion.hpp with its proofs. A file that includes it defines KAIRN_EXPERIMENTAL_UNVERIFIED
-// first, so that the choice is written in the program's code (docs/concepts/experimental.md).
+// EXPERIMENTAL, PARTLY VERIFIED: the sum and the difference are proved; the product, the square and
+// the operations written by hand in this file (floor, ceil, trunc, round, roundeven, min, max, <=>,
+// sign, isfinite, isnan, isinf, signbit, ldexp, half, to_down, to_up, std::numeric_limits) are not.
+// Kairn's rule is that every bound it ships is machine-checked; by the owner's decision recorded on
+// 2026-12-11 (the decisions log, docs/developer/design/phase0/decisions.md) this header is an
+// exception, shipped before all its proofs so that programs can use four limbs while the proofs are
+// worked on. PROVED
+// (proofs/theories/Add44.v and IeeeAdd44.v, from precision 18, which float's 24 and double's 53
+// meet): the sum and the difference, the kernels add_4_4 and sub_4_4, |z - (x + y)| <= 16/(1 - 2u)
+// u^4 |x + y| with z normalized, for normalized operands, gradual underflow included; in the IEEE
+// model, a result whose four limbs are finite is that result. The constant is Kairn's (Zhang and
+// Aiken's automatic search published 8u^4 for this network, SC'25, FPANVerifier, without
+// underflow). The proofs rest on certificates checked by Rocq's virtual machine, which is therefore
+// in their trusted base (the owner's decision of 2026-12-15; docs/getting-started/guarantees.md).
+// NOT VERIFIED, TESTED: the product, mul_4_4, 256u^4 |x y| + 5 eta (the published constant, for
+// another form of its network), and the square, sqr_4, 256u^4 x^2 + 3 eta (Kairn's; no published
+// bound), on 1.2e11 cases of formats of 2 to 6 bits and 1.3e8 of float and double
+// (experiments/expansion4), by the tests of the label experimental (every operation against the
+// exact result in integer arithmetic) and by the oracle; the largest errors seen: 11.0u^4 and 3.50
+// eta (product), 10.1u^4 and 2.00 eta (square). NOT VERIFIED, ARGUED AND TESTED: the operations
+// written by hand (detail::e4 below), checked exhaustively in formats of 2 to 4 bits
+// (experiments/expansion4/py/exact_ops.py) and against exact arithmetic in float and double. What
+// protects a user of what is not proved meanwhile: this banner, the opt-in below and those tests,
+// which are tests, not proofs. Its interface may change in any version, and the header goes away
+// when the type moves into kairn/expansion.hpp with all its proofs. A file that includes it defines
+// KAIRN_EXPERIMENTAL_UNVERIFIED first, so that the choice is written in the program's code
+// (docs/concepts/experimental.md).
 #if !defined(KAIRN_EXPERIMENTAL_UNVERIFIED)
-#error "kairn/experimental/expansion4.hpp is EXPERIMENTAL and NOT VERIFIED (no bound in it is proved): define KAIRN_EXPERIMENTAL_UNVERIFIED before including it to accept that (docs/concepts/experimental.md)"
+#error "kairn/experimental/expansion4.hpp is EXPERIMENTAL and PARTLY VERIFIED (its product, its square and its operations written by hand are not proved): define KAIRN_EXPERIMENTAL_UNVERIFIED before including it to accept that (docs/concepts/experimental.md)"
 #endif
 
 /// @file
-/// EXPERIMENTAL, NOT VERIFIED, opt-in: no bound stated here is proved (the banner above).
+/// EXPERIMENTAL, PARTLY VERIFIED, opt-in: the sum and the difference are proved; the product, the
+/// square and the operations written by hand are not (the banner above).
 /// Expansion<T, 4>: a value stored as the unevaluated sum of four limbs of type T (float or double),
 /// rounding to nearest, and its arithmetic, comparisons and conversions
 /// (docs/concepts/experimental.md).
 ///
 /// Every arithmetic operation forwards to one generated kernel (include/kairn/gen/scalar.hpp),
-/// add_4_4, sub_4_4, mul_4_4 or sqr_4, whose claims are in gen/claims.json with the status
-/// unverified, and then to the fix-up of the two-limb full kernels with three later limbs. The
+/// add_4_4, sub_4_4, mul_4_4 or sqr_4, whose claims are in gen/claims.json (add_4_4 and sub_4_4 with
+/// the status proved, mul_4_4 and sqr_4 unverified), and then to the fix-up of the two-limb full
+/// kernels with three later limbs. The
 /// marker kairn::unverified does not apply: the opt-in macro stands for it for the whole header, and
 /// a marked four-limb operand does not compile. kairn::traits has nothing for four limbs, and the
 /// other types of Kairn (Ball, Interval, the arrays, Packed) take one or two limbs only.
@@ -93,10 +105,21 @@ KAIRN_FORCEINLINE constexpr Expansion<T, 4> make(T a) noexcept {
     return of(h, l, l, l);
 }
 
-// Whether the core's leading limb is finite: the test of the fix-up, as add_2_2_full's.
+// Whether the core's leading limb is finite: the test of the fix-up of the product and the square,
+// as add_2_2_full's.
 template <class T>
 KAIRN_FORCEINLINE constexpr bool lead_finite(const Expansion<T, 4>& z) noexcept {
     return std::numeric_limits<T>::infinity() > gen::abs_bits(z.limb[0]);
+}
+// Whether the core's four limbs are finite: the test of the fix-up of the sum and the difference.
+// Their IEEE-model theorems (proofs/theories/IeeeAdd44.v) say that a result whose four limbs are
+// finite is the result of the real model, so within the proved bound; a finite leading limb alone
+// does not say it (an overflow in an error term can leave z0 finite and make a later limb infinite).
+template <class T>
+KAIRN_FORCEINLINE constexpr bool all_finite(const Expansion<T, 4>& z) noexcept {
+    constexpr T inf = std::numeric_limits<T>::infinity();
+    return inf > gen::abs_bits(z.limb[0]) && inf > gen::abs_bits(z.limb[1]) && inf > gen::abs_bits(z.limb[2]) &&
+           inf > gen::abs_bits(z.limb[3]);
 }
 // The fix-up of IEEE-like results (milestone1.md), with three later limbs, where the core's leading
 // limb is not finite: t, the operation of T on the leading limbs, times +inf (+-inf with the sign
@@ -115,7 +138,7 @@ KAIRN_FORCEINLINE constexpr Expansion<T, 4> add(const Expansion<T, 4>& x, const 
     Expansion<T, 4> z;
     gen::add_4_4(x.limb[0], x.limb[1], x.limb[2], x.limb[3], y.limb[0], y.limb[1], y.limb[2], y.limb[3],
                  z.limb[0], z.limb[1], z.limb[2], z.limb[3]);
-    if (lead_finite(z)) [[likely]]
+    if (all_finite(z)) [[likely]]
         return z;
     return fixup(T(x.limb[0] + y.limb[0]));
 }
@@ -125,7 +148,7 @@ KAIRN_FORCEINLINE constexpr Expansion<T, 4> sub(const Expansion<T, 4>& x, const 
     Expansion<T, 4> z;
     gen::sub_4_4(x.limb[0], x.limb[1], x.limb[2], x.limb[3], y.limb[0], y.limb[1], y.limb[2], y.limb[3],
                  z.limb[0], z.limb[1], z.limb[2], z.limb[3]);
-    if (lead_finite(z)) [[likely]]
+    if (all_finite(z)) [[likely]]
         return z;
     return fixup(T(x.limb[0] - y.limb[0]));
 }
@@ -421,7 +444,8 @@ KAIRN_FORCEINLINE constexpr Expansion<T, 4> ldexp(const Expansion<T, 4>& x, int 
 
 }  // namespace detail::e4
 
-/// EXPERIMENTAL, NOT VERIFIED (the banner of kairn/experimental/expansion4.hpp). Four limbs (a
+/// EXPERIMENTAL, PARTLY VERIFIED: the sum and the difference are proved, the product and the square
+/// are not (the banner of kairn/experimental/expansion4.hpp). Four limbs (a
 /// "quad-double" number): the value is limb[0] + limb[1] + limb[2] + limb[3], exactly, and each limb
 /// is at most half a unit in the last place of the limb before it. With double limbs that is about
 /// 212 bits of precision for values above about 2^-810, and with float limbs 96 bits above about
@@ -435,23 +459,27 @@ KAIRN_FORCEINLINE constexpr Expansion<T, 4> ldexp(const Expansion<T, 4>& x, int 
 /// the limbs of equal values may differ: the comparisons compare values, never limbs.
 ///
 /// Arithmetic (+, -, *, kairn::square) is IEEE-like, as two limbs' is: each operator calls the
-/// finite core of its operation, then the fix-up of the two-limb full kernels. With w the result,
-/// TESTED, NOT PROVED (u = 2^-p is the unit roundoff of T, 2^-53 for double and 2^-24 for float; eta
-/// its smallest subnormal number, 2^-1074 and 2^-149):
-/// - w is canonical;
-/// - if w0 is finite and every operand is finite, w is normalized and within the bound quoted on
-///   the operator: 8u^4 |x + y| for the sum and the difference, 256u^4 |x y| + 5 eta for the
-///   product, 256u^4 x^2 + 3 eta for the square;
-/// - if every operand is finite and w0 is not (an overflow), w is (+-inf, 0, 0, 0), with the sign of
-///   T's operation on the leading limbs;
+/// finite core of its operation, then the fix-up of the two-limb full kernels. With w the result
+/// (u = 2^-p is the unit roundoff of T, 2^-53 for double and 2^-24 for float; eta its smallest
+/// subnormal number, 2^-1074 and 2^-149):
+/// - the sum and the difference, PROVED (proofs/theories/Add44.v, IeeeAdd44.v): if every operand is
+///   finite and the four limbs of the core's result are finite, w is that result, normalized and
+///   within 16/(1 - 2u) u^4 |x + y| of x + y (of x - y for the difference), gradual underflow
+///   included; otherwise w is the fix-up below (the test is on the four limbs, see all_finite);
+/// - the product and the square, TESTED, NOT PROVED: if w0 is finite and every operand is finite, w
+///   is normalized and within 256u^4 |x y| + 5 eta (product), 256u^4 x^2 + 3 eta (square);
+/// - w is canonical (for the product and the square: tested);
+/// - if every operand is finite and the core's result is not (an overflow), w is (+-inf, 0, 0, 0),
+///   with the sign of T's operation on the leading limbs;
 /// - if an operand is not finite, w is the canonical form of T's operation on the leading limbs.
 ///
-/// The constants 8 and 256 are those Zhang and Aiken's automatic search published (SC'25,
-/// FPANVerifier), without underflow; the terms in eta (eta/2 for each rounding of a product, as the
-/// proved two-limb product has), and the square's constant, are Kairn's; what the tests saw is on
-/// docs/concepts/experimental.md. With float limbs the bounds relative to the
-/// result hold only where it is at least about 2^-30 (2^-810 for double): below, the later limbs
-/// are subnormal and the term eta dominates.
+/// The constant 16/(1 - 2u) of the sum is Kairn's, with its proof (Zhang and Aiken's automatic search
+/// published 8 for the same network, SC'25, FPANVerifier, without underflow; the tests saw at most
+/// 2.0u^4). The constant 256 of the product is theirs; the terms in eta (eta/2 for each rounding of
+/// a product, as the proved two-limb product has), and the square's constant, are Kairn's; what the
+/// tests saw is on docs/concepts/experimental.md. With float limbs the bounds of the product and the
+/// square relative to the result hold only where it is at least about 2^-30 (2^-810 for double):
+/// below, the later limbs are subnormal and the term eta dominates.
 ///
 /// A value of type T that the program passes in (to a constructor, to from_limbs, or as an operand
 /// of an operator with a four-limb number, which converts it) passes through a guard, as for two
@@ -511,13 +539,15 @@ struct Expansion<T, 4> {
     /// side of limb[1] from limb[0] (then it is the other of the two). Explicit: it rounds.
     explicit constexpr operator Expansion<T, 1>() const noexcept { return Expansion<T, 1>(limb[0]); }
 
-    /// x + y (kernel add_4_4 and the fix-up). Core: normalized, |z - (x + y)| <= 8u^4 |x + y|
-    /// (TESTED, NOT PROVED). Finite when |x| and |y| are at most 2^(e_max - 2) (tested); above,
-    /// an intermediate step can overflow although x + y is finite, and the result is then infinite.
+    /// x + y (kernel add_4_4 and the fix-up). Core: normalized, |z - (x + y)| <= 16/(1 - 2u) u^4
+    /// |x + y| (PROVED, when its four limbs are finite). Finite when the leading limbs x0 and y0 are
+    /// at most 2^(e_max - 1) in magnitude, a quarter of the overflow threshold, 2^1022 for double
+    /// (PROVED); above, an intermediate step can overflow although x + y is finite, and the result
+    /// is then infinite, never a wrong finite value.
     friend KAIRN_FORCEINLINE constexpr Expansion operator+(const Expansion& x, const Expansion& y) noexcept {
         return detail::e4::add(x, y);
     }
-    /// x - y (kernel sub_4_4, the sum with -y, and the fix-up): the bound of the sum.
+    /// x - y (kernel sub_4_4, the sum with -y, and the fix-up): the bound of the sum (PROVED).
     friend KAIRN_FORCEINLINE constexpr Expansion operator-(const Expansion& x, const Expansion& y) noexcept {
         return detail::e4::sub(x, y);
     }
@@ -544,8 +574,8 @@ struct Expansion<T, 4> {
         return detail::e4::of<T>(-x.limb[0], -x.limb[1], -x.limb[2], -x.limb[3]);
     }
     /// Whether x < y: the sign of x - y (the leading limb of sub_4_4's result, after the fix-up),
-    /// exact if sub_4_4's bound holds (TESTED, NOT PROVED); the comparison of T on the leading limbs
-    /// when one is infinite or a NaN (false if either is a NaN).
+    /// exact when the four limbs of that result are finite, by sub_4_4's proved bound; the
+    /// comparison of T on the leading limbs when one is infinite or a NaN (false if either is a NaN).
     friend KAIRN_FORCEINLINE constexpr bool operator<(const Expansion& x, const Expansion& y) noexcept {
         return detail::e4::lt(x, y);
     }

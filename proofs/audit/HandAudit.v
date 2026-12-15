@@ -177,7 +177,11 @@
      (proofs/gen/UpwardKStatements.v) of its seven kernels, which proofs/gen/UpwardKAudit.v
      lists: the lemmas they rest on (IeeeUpwardKSumNet.v, IeeeUpwardKSum.v, UpwardKMulSums.v,
      IeeeUpwardKMulNet.v, IeeeUpwardKMulLane.v, IeeeUpwardKMul.v), the product lane
-     product_lane_ok among them.
+     product_lane_ok among them;
+   - the sum and the difference of four limbs, add_4_4 and sub_4_4 (theories/IeeeAdd44.v),
+     beside the theorems of their generated statements, which proofs/gen/Audit.v and
+     IeeeAudit.v list: no overflow below a threshold (K_ieee_finite_spec), and the theorems
+     of both kernels at binary64 and binary32 with the precision condition discharged.
 
    Same form as the generated audits: for every theorem, a silent definition that fails
    to compile unless the theorem has the stated type, then the axioms it depends on, for
@@ -2520,3 +2524,50 @@ Print Assumptions IeeeUpwardKMul.special_ok.
 Print Assumptions IeeeUpwardKMul.mul_k_main.
 Print Assumptions IeeeUpwardKMul.sqr_k_main.
 Print Assumptions IeeeUpwardKMul.num_k_main.
+
+(* The sum and the difference of four limbs in the IEEE model (proofs/theories/IeeeAdd44.v),
+   beside their bridge and correctness theorems, which proofs/gen/IeeeAudit.v lists: no overflow
+   below a threshold (K_ieee_finite_spec of proofs/gen/IeeeStatements.v, which no description
+   names), and the theorems of both kernels at binary64 (prec = 53, emax = 1024) and binary32
+   (prec = 24, emax = 128), where the precision condition, 18 <= prec, is discharged. Their
+   proofs rest on the certificates of proofs/theories/certs/, decoded and checked by Rocq's virtual
+   machine (docs/proofs/index.md, "The four-limb sum"), so that their assumptions include the
+   primitives that audit/audit.py allows to these three names alone (CERTIFICATE_THEOREMS); the
+   instances are gathered in one definition, so that their assumptions are printed once. *)
+From Stdlib Require Import ZArith.
+From Kairn Require IeeeAdd44.
+
+Definition add_4_4_ieee_finite_audit : add_4_4_ieee_finite_spec := IeeeAdd44.add_4_4_ieee_finite.
+Print Assumptions IeeeAdd44.add_4_4_ieee_finite.
+
+Definition sub_4_4_ieee_finite_audit : sub_4_4_ieee_finite_spec := IeeeAdd44.sub_4_4_ieee_finite.
+Print Assumptions IeeeAdd44.sub_4_4_ieee_finite.
+
+Definition add_sub_4_4_binary64_binary32 :=
+  (fun nan_plus nan_minus nan_opp nan_fma =>
+     (IeeeAdd44.add_4_4_ieee_bridge 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_fma
+        (proj1 (Z.leb_le 18 53) eq_refl),
+      IeeeAdd44.add_4_4_ieee_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus
+        (proj1 (Z.leb_le 18 53) eq_refl),
+      IeeeAdd44.add_4_4_ieee_finite 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_fma
+        (proj1 (Z.leb_le 18 53) eq_refl),
+      IeeeAdd44.sub_4_4_ieee_bridge 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_fma
+        (proj1 (Z.leb_le 18 53) eq_refl),
+      IeeeAdd44.sub_4_4_ieee_correct 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_opp
+        (proj1 (Z.leb_le 18 53) eq_refl),
+      IeeeAdd44.sub_4_4_ieee_finite 53%Z 1024%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_fma
+        (proj1 (Z.leb_le 18 53) eq_refl)),
+   fun nan_plus nan_minus nan_opp nan_fma =>
+     (IeeeAdd44.add_4_4_ieee_bridge 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_fma
+        (proj1 (Z.leb_le 18 24) eq_refl),
+      IeeeAdd44.add_4_4_ieee_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus
+        (proj1 (Z.leb_le 18 24) eq_refl),
+      IeeeAdd44.add_4_4_ieee_finite 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_fma
+        (proj1 (Z.leb_le 18 24) eq_refl),
+      IeeeAdd44.sub_4_4_ieee_bridge 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_fma
+        (proj1 (Z.leb_le 18 24) eq_refl),
+      IeeeAdd44.sub_4_4_ieee_correct 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_opp
+        (proj1 (Z.leb_le 18 24) eq_refl),
+      IeeeAdd44.sub_4_4_ieee_finite 24%Z 128%Z eq_refl eq_refl nan_plus nan_minus nan_opp nan_fma
+        (proj1 (Z.leb_le 18 24) eq_refl))).
+Print Assumptions add_sub_4_4_binary64_binary32.

@@ -1,0 +1,46 @@
+# e2crit P 2000000 W seed (cpp/e2crit.cpp), W = 0 (normalized operands) and 4 (each limb at most half an ulp of the one before), 2026-12-14.
+# A gate line is printed only if |B| < 2^(v(A)+1) failed at that Fast2Sum gate: none was.
+p=3 W=0 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 0.9814 err/u4|v| 0.9844
+p=3 W=4 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 1.089 err/u4|v| 1.924
+p=4 W=0 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 0.9375 err/u4|v| 0.9375
+p=4 W=4 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 0.9566 err/u4|v| 1.719
+p=6 W=0 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 1.215 err/u4|v| 1.215
+p=6 W=4 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 0.9273 err/u4|v| 1.134
+p=8 W=0 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 0.8153 err/u4|v| 1.109
+p=8 W=4 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 0.8529 err/u4|v| 1.013
+p=12 W=0 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 0.8428 err/u4|v| 1.097
+p=12 W=4 cases 2000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 0.9292 err/u4|v| 1.399
+  S24 notCRIT 1 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S28 notCRIT 1 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+$ e2crit 5 1000000 6 3   (operands with each limb below one ulp of the one before)
+p=5 W=6 cases 1000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 1.494 err/u4|v| 2.488
+  S5  notCRIT 730 notORD 5761 notMAG 190 (neither, sum exact 190; neither, sum inexact 0) inexact 0
+  S10 notCRIT 1683 notORD 3847 notMAG 450 (neither, sum exact 450; neither, sum inexact 0) inexact 0
+  S12 notCRIT 1876 notORD 1924 notMAG 211 (neither, sum exact 211; neither, sum inexact 0) inexact 0
+  S13 notCRIT 961 notORD 2365 notMAG 249 (neither, sum exact 249; neither, sum inexact 0) inexact 0
+  S15 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S19 notCRIT 52 notORD 44 notMAG 6 (neither, sum exact 6; neither, sum inexact 0) inexact 0
+  S22 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S24 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S25 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S26 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S28 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S29 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S30 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S31 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+$ e2crit 5 1000000 0 7   (normalized operands, every gate shown)
+p=5 W=0 cases 1000000 outNotW 0 outNotStrong 0 err/u4(sum|limbs|) 0.7799 err/u4|v| 0.9613
+  S5  notCRIT 0 notORD 330 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S10 notCRIT 0 notORD 429 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S12 notCRIT 0 notORD 225 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S13 notCRIT 0 notORD 195 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S15 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S19 notCRIT 0 notORD 7 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S22 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S24 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S25 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S26 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S28 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S29 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S30 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0
+  S31 notCRIT 0 notORD 0 notMAG 0 (neither, sum exact 0; neither, sum inexact 0) inexact 0

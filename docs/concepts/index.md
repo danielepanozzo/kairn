@@ -42,8 +42,8 @@ Read them in this order:
    of four and of any number of limbs (that each result contains the exact one; no bound of its
    width), the checks and their limits, and MSVC's weaker assurance (one limb only).
 9. [Experimental headers](experimental.md): `Expansion<T, 4>` of `kairn/experimental/expansion4.hpp`,
-   a number of four limbs under rounding to nearest, opt-in and **NOT VERIFIED** (its bounds tested,
-   not proved): how to use it, what it has, what it states, what is tested and how fast it is; and
+   a number of four limbs under rounding to nearest, opt-in and **PARTLY VERIFIED** (its sum and
+   difference proved, its product and square tested, not proved): how to use it, what it has, what it states, what is tested and how fast it is; and
    the removed headers of versions 0.5.0 and 0.6.0, intervals of two and four limbs rounded upward
    shipped without proofs, and how a program that used them moves to `kairn/upward4.hpp`.
 

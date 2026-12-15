@@ -1,0 +1,5 @@
+# e2tail P N 3 seed (cpp/e2tail.cpp), 2026-12-14
+$ e2tail 5 2000000 3 5
+cases 2000000 | bv7 tie 65385 | bv8!=bv7 2678 (with bv7 tie 0, bv8 exact sum 6) | cv9 tie 104418 | cv10!=cv9 1884 (with tie 0) | S28 noop 2000000 S30 noop 2000000 S31 noop 2000000
+$ e2tail 8 2000000 3 8
+cases 2000000 | bv7 tie 40010 | bv8!=bv7 746 (with bv7 tie 0, bv8 exact sum 1) | cv9 tie 75319 | cv10!=cv9 650 (with tie 0) | S28 noop 2000000 S30 noop 2000000 S31 noop 2000000

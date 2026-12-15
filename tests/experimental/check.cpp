@@ -1,6 +1,7 @@
 // experimental.expansion4.check (tests/experimental/CMakeLists.txt): exact checks of the experimental
-// Expansion<T, 4> (include/kairn/experimental/expansion4.hpp; EXPERIMENTAL, NOT VERIFIED), through its
-// public operators and functions, with float and double limbs. Tests, not proofs.
+// Expansion<T, 4> (include/kairn/experimental/expansion4.hpp; EXPERIMENTAL, PARTLY VERIFIED: its sum
+// and difference are proved; its product, its square and its operations written by hand are not),
+// through its public operators and functions, with float and double limbs. Tests, not proofs.
 //
 //   check CASES SEED      CASES cases of each class below, for each operation and each limb type
 //
@@ -8,9 +9,10 @@
 //    T) and x + y2, x * y2 (y2 a two-limb number), on random normalized operands of six classes
 //    (uniform exponents, close, cancelling to a depth of one to three limbs, ties in the tails, near
 //    underflow, near overflow; the generator of experiments/expansion4/cpp/hw4.cpp). Every result
-//    must be canonical; with a finite leading limb, normalized and within the bound the header
-//    quotes (8u^4 |v| for sums, 256u^4 |v| + 5 eta for products and 256u^4 |v| + 3 eta for squares,
-//    v the exact result), judged in exact integer arithmetic; after an overflow, (+-inf, 0, 0, 0)
+//    must be canonical; with a finite leading limb, normalized and within a bound (8u^4 |v| for sums,
+//    the constant Zhang and Aiken published, kept as a tested claim: tighter than the proved
+//    16/(1 - 2u) u^4 |v|; 256u^4 |v| + 5 eta for products and 256u^4 |v| + 3 eta for squares, the
+//    bounds the header quotes; v the exact result), judged in exact integer arithmetic; after an overflow, (+-inf, 0, 0, 0)
 //    with the sign of T's operation on the leading limbs, and never where the header says the result
 //    is finite. Printed: the largest |z - v| / (u^4 |v|) away from underflow (|v| >= 2^(4p) eta), the
 //    largest excess over the relative term in units of eta, and the least |v| / Omega of an overflow
@@ -1191,7 +1193,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
     const long cases = std::atol(argv[1]);
     const std::uint64_t seed = std::strtoull(argv[2], nullptr, 10);
-    std::printf("experimental Expansion<T, 4> (NOT VERIFIED): exact checks, %ld cases per class, seed %llu\n", cases,
+    std::printf("experimental Expansion<T, 4> (PARTLY VERIFIED): exact checks, %ld cases per class, seed %llu\n", cases,
                 static_cast<unsigned long long>(seed));
     run<double>(cases, seed);
     run<float>(cases, seed);

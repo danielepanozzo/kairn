@@ -4,7 +4,7 @@
 
 Kernel `mul_4_4` · **UNVERIFIED** · [all operations](index.md) · [how to read this page](reading.md)
 
-**UNVERIFIED: no proof is checked.** The statement below is a target: the oracle tests it, but Rocq has not checked a proof of it. The operations that call it are those of the experimental header `kairn/experimental/expansion4.hpp` (EXPERIMENTAL, NOT VERIFIED), which compiles only in a file that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` first: that opt-in stands for the marker `kairn::unverified`, which does not apply to four limbs, and `kairn::traits` exports no constants for it ([Experimental headers](../concepts/experimental.md)) ([What holds today](../getting-started/guarantees.md#proved-and-unverified)).
+**UNVERIFIED: no proof is checked.** The statement below is a target: the oracle tests it, but Rocq has not checked a proof of it. The operations that call it are those of the experimental header `kairn/experimental/expansion4.hpp` (EXPERIMENTAL, PARTLY VERIFIED), which compiles only in a file that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` first: that opt-in stands for the marker `kairn::unverified`, which does not apply to four limbs, and `kairn::traits` exports no constants for it ([Experimental headers](../concepts/experimental.md)) ([What holds today](../getting-started/guarantees.md#proved-and-unverified)).
 
 ## What it computes
 
@@ -24,7 +24,7 @@ A number of several limbs stands for their exact sum: $x = x_0 + x_1 + x_2 + x_3
 | `x * y2` | `Expansion<T, 4>`, `Expansion<T, 2>` | `Expansion<T, 4>` | EXPERIMENTAL, NOT VERIFIED: the operand of `T` (or of two limbs) converts exactly to `Expansion<T, 4>`, its later limbs zero, and the four-limb operation follows; not `constexpr` |
 | `x *= y` | `Expansion<T, 4>`, `Expansion<T, 4>` | `Expansion<T, 4>` | EXPERIMENTAL, NOT VERIFIED: the core, then the fix-up of the two-limb full kernels (infinities and NaN canonical); needs the opt-in `KAIRN_EXPERIMENTAL_UNVERIFIED` ([Experimental headers](../concepts/experimental.md)); not `constexpr` |
 
-`T` is `float` or `double`; `y2` is an `Expansion<T, 2>`. The operations are in namespace `kairn`, header `kairn/experimental/expansion4.hpp` (EXPERIMENTAL, NOT VERIFIED), which `kairn/kairn.hpp` does not include and which compiles only in a file that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` first. They take no marker: the opt-in stands for `kairn::unverified` ([Experimental headers](../concepts/experimental.md)).
+`T` is `float` or `double`; `y2` is an `Expansion<T, 2>`. The operations are in namespace `kairn`, header `kairn/experimental/expansion4.hpp` (EXPERIMENTAL, PARTLY VERIFIED: its sum and difference are proved; its product, its square and its operations written by hand are not), which `kairn/kairn.hpp` does not include and which compiles only in a file that defines `KAIRN_EXPERIMENTAL_UNVERIFIED` first. They take no marker: the opt-in stands for `kairn::unverified` ([Experimental headers](../concepts/experimental.md)).
 
 ## Requires
 

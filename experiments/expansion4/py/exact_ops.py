@@ -1,5 +1,5 @@
 """The exact operations of the experimental four-limb number (include/kairn/experimental/expansion4.hpp,
-EXPERIMENTAL, NOT VERIFIED), checked exhaustively in small binary formats: every normalized four-limb
+EXPERIMENTAL, PARTLY VERIFIED; these operations NOT VERIFIED), checked exhaustively in small binary formats: every normalized four-limb
 number of the format, each result compared with the exact one in integer arithmetic. *Measured*, not
 proved: what the header argues for float and double is checked here where every case can be tried.
 

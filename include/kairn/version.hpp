@@ -5,6 +5,27 @@
 /// What each version has. Until 1.0 a minor version may change the interface, and a version names
 /// what a tree has, not a release.
 ///
+/// - 0.12.0: kairn/experimental/expansion4.hpp is EXPERIMENTAL and PARTLY VERIFIED: the sum and the
+///   difference of Expansion<T, 4>, the kernels add_4_4 and sub_4_4, are proved (the owner's
+///   decisions of 2026-12-15 and 2026-12-16); the product and the square, mul_4_4 and sqr_4, are
+///   still unverified, and so are the exact operations written by hand in the header in 0.11.0
+///   (floor, ceil, trunc, round, roundeven, min, max, <=>, sign, the classification, ldexp, half,
+///   to_down, to_up, std::numeric_limits: argued and tested), so the header keeps its opt-in
+///   KAIRN_EXPERIMENTAL_UNVERIFIED and kairn/kairn.hpp does not include it. Proved in Rocq for every
+///   binary format of at least 18 bits of precision, rounding to nearest with gradual underflow: for
+///   normalized operands the result is normalized and |z - (x +- y)| <= 16/(1 - 2u) u^4 |x +- y|,
+///   relative to the exact x +- y (Zhang and Aiken's 8u^4, published without underflow, is still the
+///   tested claim: the largest error seen is 2.0u^4); in the IEEE model, when the four limbs of the
+///   result are finite, every operation of the kernel is finite and the bound holds; the result is
+///   finite when the leading limbs of the operands are at most 2^1022 for double and 2^126 for
+///   float, a quarter of the overflow threshold, and above that may be infinite or NaN, never a
+///   wrong finite value. The sum and the difference now test the four limbs of the result, not only
+///   the leading one, before they return it. The proof rests on 21 compressed certificates in
+///   proofs/theories/certs/ that Rocq's virtual machine decodes and checks, with a checker proved
+///   sound: for these two kernels alone, the trusted base now includes the virtual machine and
+///   Rocq's built-in 63-bit integers, strings and arrays, which the decoder uses, and the axiom
+///   audit allows those 18 primitives to their theorems alone, named one by one
+///   (docs/getting-started/guarantees.md). No change to the interface.
 /// - 0.11.0: the exact operations of stage S1 of the operation list of a reference interval
 ///   library (the owner's decision of 2026-12-14: the list on every type, float and double, without
 ///   decorations, exception flags or the exchange format; division and square root later).
@@ -192,12 +213,12 @@
 /// The major version.
 #define KAIRN_VERSION_MAJOR 0
 /// The minor version.
-#define KAIRN_VERSION_MINOR 11
+#define KAIRN_VERSION_MINOR 12
 /// The patch version.
 #define KAIRN_VERSION_PATCH 0
 
 /// "MAJOR.MINOR.PATCH", as a string literal.
-#define KAIRN_VERSION_STRING "0.11.0"
+#define KAIRN_VERSION_STRING "0.12.0"
 
 /// MAJOR * 10000 + MINOR * 100 + PATCH, for comparisons in `#if`.
 #define KAIRN_VERSION (KAIRN_VERSION_MAJOR * 10000 + KAIRN_VERSION_MINOR * 100 + KAIRN_VERSION_PATCH)

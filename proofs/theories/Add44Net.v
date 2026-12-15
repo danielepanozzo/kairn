@@ -1,4 +1,5 @@
-(* EXPERIMENT (experiments/expansion4/README.md, "The proof route"): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from experiments/expansion4
+   (README.md, "The proof route").
 
    Accumulation networks as programs over registers. A network is a list of gates on a list of
    registers holding numbers of the format: TS i j replaces (r_i, r_j) by TwoSum (r_i, r_j), FS i j by

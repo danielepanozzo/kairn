@@ -25,8 +25,9 @@
   and on a stale nav, and keeps the hand-written pages of PAGES, in the nav of their group; an
   UNVERIFIED kernel is marked; runs that judged other claims are flagged;
   the statements of the extended domain (F1 to F5, B1 to B4, the constructors) are printed with
-  the kernel's own names, conditions and core; the axioms are those of the audit's allow-list, and
-  a proved theorem that no audit file prints fails; every form of ldexp beyond the powers of two
+  the kernel's own names, conditions and core; the axioms are those of the audit's allow-list, the
+  primitives a page of the four-limb sum names those that the audit script allows to its theorems,
+  and a proved theorem that no audit file prints fails; every form of ldexp beyond the powers of two
   says that its steps are not machine-checked; the C++ API is in the nav and the index.
 - The stored brute-force runs a page counts: those of every campaign whose code is the kernel's
   now; none after its code changed in place, or after a kernel it calls changed (printed again by
@@ -1853,6 +1854,25 @@ class Tool(unittest.TestCase):
         self.assertIn("one of the five listed in", page)
         self.assertIn("- `Some.new_axiom`", page)
         self.assertIn("finds none beyond the five allowed", page)
+
+    def test_the_primitives_of_the_certificates_come_from_the_audit_script(self):
+        # The theorems that rest on the certificates of the four-limb sum: their pages name the
+        # primitives that proofs/audit/audit.py allows to them alone; other pages do not.
+        primitives, listed = reference.load_certificate_allowance(self.copy.root)
+        self.assertIn(("proofs/gen/Audit.v", "add_4_4_correct"), listed)
+        page = self.page("add_4_4")
+        self.assertIn("finds none beyond the four allowed and the %d built-in primitives of Rocq" % len(primitives),
+                      page)
+        self.assertIn("The proof of `add_4_4_correct` rests on certificates", page)
+        self.assertIn(", ".join("`%s`" % p for p in primitives) + ".", page)
+        for name in ("lt_2_2", "add_2_2", "mul_4_4"):
+            self.assertNotIn("built-in primitives", self.page(name))
+        # The list is read from the script, not written into the tool.
+        self.edit_file(reference.AUDIT_SCRIPT, lambda t: t.replace('"add_4_4_correct", ', ""))
+        page = self.page("add_4_4")
+        self.assertIn("finds none beyond the four allowed ([Axioms](#axioms))", page)
+        self.assertNotIn("built-in primitives", page)
+        self.assertIn("built-in primitives", self.page("sub_4_4"))
 
     def test_an_empty_allow_list_fails(self):
         self.edit_file(reference.ALLOWED_AXIOMS, lambda t: "\n".join(l for l in t.split("\n") if l.startswith("#")))

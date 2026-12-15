@@ -53,6 +53,9 @@ PROGRAMS += ['add_1_1', 'sub_1_1', 'add_entry_step_1', 'sub_entry_step_1', 'scal
 PROGRAMS += ['bv_center_entry_1']
 # And the step of the negation of a BallVector of one limb.
 PROGRAMS += ['neg_1']
+# And the sum and the difference of four limbs, with their bridge statements (ieee: bridge spec):
+# their proofs tie the network to the program (IeeeAdd44.v).
+PROGRAMS += ['add_4_4', 'sub_4_4']
 
 
 def read(rel):
@@ -537,8 +540,9 @@ class Statements(unittest.TestCase):
         # orders (4): 438. Then S1's square of two limbs: the statement of sqr_2_full (not constexpr,
         # no two executions): 439. Then the interval kernels of stage S1: the statements of the 37
         # (37) and the two executions of the ten roundings of an interval to an integer, which guard
-        # through the roundings of their bounds (10): 439 + 47.
-        self.assertEqual(text.count('Print Assumptions'), 439 + 37 + 10)
+        # through the roundings of their bounds (10): 439 + 47. Then the sum and the difference of
+        # four limbs, add_4_4 and sub_4_4 (bridge and statement each): 4 more.
+        self.assertEqual(text.count('Print Assumptions'), 439 + 37 + 10 + 4)
         self.assertEqual(text.count('Print Assumptions IeeeTwoExecutions.'), len(ieee.with_kernels(self.ks)))
         self.assertIn('Definition ball_from_interval_1_audit : ball_from_interval_1_spec := '
                       'ball_from_interval_1_correct.\nPrint Assumptions ball_from_interval_1_correct.', text)
@@ -714,9 +718,13 @@ class CheckedFiles(unittest.TestCase):
     # changed; make -C proofs passed on these files. Then the kernels of stage S1 (the exact operations
     # of numbers, sqr_2_full, the folds of sum_abs and the interval kernels): their models and statements
     # added, mul_down_1 and mul_up_1 printed earlier (the interval square calls mul_up_1), every line
-    # of before kept; make -C proofs passed on these files.
-    DIGESTS = {'proofs/gen/IeeeModel.v': 'a1403f30ec3bd1f72b13f9d5bc0680cc88dfd823b7e3de89d7f3998da4ceb279',
-               'proofs/gen/IeeeStatements.v': 'cb608d26288e21915748742dce39c26f20705dc00882e80b4dafd8616c132cd2'}
+    # of before kept; make -C proofs passed on these files. Then add_4_4 and sub_4_4 proved (Add44.v,
+    # IeeeAdd44.v): their programs and their IEEE-model statements (bridge and spec, which assume
+    # the four limbs of the result finite, ieee_when: all_limbs_finite, and the statement of no
+    # overflow below 2^(emax-2), K_ieee_finite_spec) added, and the source line of their comments
+    # changed; nothing else changed, and make -C proofs passed on these files.
+    DIGESTS = {'proofs/gen/IeeeModel.v': 'd84ecb4f59fdaea56854bf8e3c49f7fe34dcc764680fc8066348dafd4dd8696d',
+               'proofs/gen/IeeeStatements.v': 'bfb717d5c135b66769bd11a2ad95108f04485a776e894eac12bace641574bec2'}
 
 
     def test_the_checked_files(self):
@@ -980,6 +988,33 @@ v        = add(x1, sl)
         self.assertTrue(any('unknown name b' in e for e in errors), errors)
         _, errors = self.errors('domain: extended\nieee: spec')
         self.assertTrue(any('about a kernel of the finite domain' in e for e in errors), errors)
+
+    def test_all_limbs_finite(self):
+        # ieee_when: all_limbs_finite (add_4_4, sub_4_4): the statements of ieee: assume every output
+        # limb finite, for a kernel exempt from the cone rule; refused otherwise.
+        # A kernel whose limb x1 does not reach output limb 0: exempt from the cone rule.
+        head = self.HEAD.replace('''(sh, sl) = two_sum(x0, a)
+v        = add(x1, sl)
+(z0, z1) = fast_two_sum(sh, v)''', '''(z0, e)  = two_sum(x0, a)
+z1       = add(x1, e)''')
+        ks = dict(common.kernels())
+        k = ir.parse_kernel(head.format(fields='ieee: spec bridge\nieee_when: all_limbs_finite\n'
+                                                'cone_exempt: a test'), 'k.kernel')
+        ks['k'] = k
+        self.assertEqual([str(e) for e in rules.check_all(ir.ordered(ks)) if e.kernel == 'k'], [])
+        self.assertTrue(k.ieee_all_limbs)
+        text = read('proofs/gen/IeeeStatements.v')
+        for name in ('add_4_4', 'sub_4_4'):
+            body = text.split(f'Definition {name}_ieee_spec : Prop :=', 1)[1].split('\n\n', 1)[0]
+            self.assertIn('finite z0 -> finite z1 -> finite z2 -> finite z3 ->', body)
+            body = text.split(f'Definition {name}_ieee_bridge_spec : Prop :=', 1)[1].split('\n\n', 1)[0]
+            self.assertIn('finite z0 -> finite z1 -> finite z2 -> finite z3 ->', body)
+        _, errors = self.errors('ieee: spec\nieee_when: all_limbs_finite')
+        self.assertTrue(any('for a kernel that declares cone_exempt' in e for e in errors), errors)
+        _, errors = self.errors('ieee_when: all_limbs_finite\ncone_exempt: a test')
+        self.assertTrue(any('the kernel has none' in e for e in errors), errors)
+        with self.assertRaises(ir.DescriptionError):
+            self.errors('ieee: spec\nieee_when: some_limbs_finite\ncone_exempt: a test')
 
     def test_groups_the_vocabulary_has_no_word_for(self):
         # canonical_2, xval_2, ball_2 are about two limbs: a 4-limb output that claims represents

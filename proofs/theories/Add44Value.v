@@ -1,20 +1,21 @@
-(* EXPERIMENT (experiments/expansion4/README.md, "The proof route"): not part of the library's proofs.
+(* Part of the proof of the four-limb sum add_4_4 (Add44.v), from experiments/expansion4
+   (README.md, "The proof route").
 
    The four-limb sum of rounding to nearest (cpp/nets4.hpp, add44: the network of Zhang and Aiken,
-   MultiFloats.jl mfadd / FPANVerifier add444, MIT) as a program of E4Net.v, its statement in the form
+   MultiFloats.jl mfadd / FPANVerifier add444, MIT) as a program of Add44Net.v, its statement in the form
    of the two-limb statements (proofs/gen/Statements.v, add_2_2_spec), and the reduction of that
    statement to three obligations:
      O1  every Fast2Sum gate meets an exactness condition (pre),
      O2  the four dropped rounding errors together are at most c u^4 |x + y|,
      O3  the result is normalized.
-   Proved here (no axiom but Fast2Sum_mag_exact of E4Net.v, which O1's last case uses): the value of
-   the result plus the dropped errors is exactly x + y under O1 (add_4_4_value), and the statement
-   follows from O1, O2, O3 (add_4_4_correct_from). The obligations are stated at the end, ADMITTED. *)
+   Proved here: the value of the result plus the dropped errors is exactly x + y under O1
+   (add_4_4_value, with Fast2Sum_mag_exact of Add44Net.v), and the statement follows from O1, O2, O3
+   (add_4_4_correct_from). Add44Top.v proves the three obligations. *)
 From Stdlib Require Import Reals ZArith Lia Lra List.
 From Flocq Require Import Core.
 From Kairn.Gen Require Import Model Statements.
 From Kairn Require Import Format EFT.
-From E4 Require Import E4Net.
+From Kairn Require Import Add44Net.
 Import ListNotations.
 Open Scope R_scope.
 
@@ -42,11 +43,6 @@ Definition add_4_4_dropped (x0 x1 x2 x3 y0 y1 y2 y3 : R) : R :=
   snd (add44_run x0 x1 x2 x3 y0 y1 y2 y3).
 
 End Add44.
-
-(* The invariant of four limbs, the two-limb one extended (proofs/gen/Statements.v, normalized_2). *)
-Definition normalized_4 (emin prec : Z) (x0 x1 x2 x3 : R) : Prop :=
-  fmt emin prec x0 /\ fmt emin prec x1 /\ fmt emin prec x2 /\ fmt emin prec x3 /\
-  x0 = RN emin prec (x0 + x1) /\ x1 = RN emin prec (x1 + x2) /\ x2 = RN emin prec (x2 + x3).
 
 (* The statement, in the form of add_2_2_spec: from precision pmin, constant c (a function of the
    precision, as 3 / (1 - 4u) is at two limbs). *)
@@ -174,35 +170,4 @@ specialize (Hv (ltac:(repeat constructor; assumption)) P1).
 replace (z0 + z1 + z2 + z3 - (x0 + x1 + x2 + x3 + (y0 + y1 + y2 + y3)))
   with (- add_4_4_dropped emin prec x0 x1 x2 x3 y0 y1 y2 y3) by lra.
 now rewrite Rabs_Ropp.
-Qed.
-
-(** * The three obligations: ADMITTED (conjectures of the experiment; README, "The proof route")
-
-   Evidence, not proof: exhaustive runs of the window model at 2 to 4 bits and random runs to 12 bits
-   (results/exh), random and adversarial runs in binary32 and binary64 (results/hw). The instrumented
-   run (exh4 gates) shows that the Fast2Sum gates 1, 2, 3, 4 and 6 of the network do meet operands with
-   |b| > |a|: the condition |b| <= |a| of EFT.v is not enough, the exponent condition is needed
-   (Fast2Sum_mag_exact). The constant 8 is the published leading-order one, taken here for every
-   precision from 3 on; the largest ratio seen is 1.47. *)
-
-Lemma add_4_4_O1 : forall emin prec, (3 <= prec)%Z -> forall x0 x1 x2 x3 y0 y1 y2 y3,
-  normalized_4 emin prec x0 x1 x2 x3 -> normalized_4 emin prec y0 y1 y2 y3 ->
-  pre emin prec add44_gates (add44_init x0 x1 x2 x3 y0 y1 y2 y3).
-Admitted.
-
-Lemma add_4_4_O2 : forall emin prec, (3 <= prec)%Z -> forall x0 x1 x2 x3 y0 y1 y2 y3,
-  normalized_4 emin prec x0 x1 x2 x3 -> normalized_4 emin prec y0 y1 y2 y3 ->
-  Rabs (add_4_4_dropped emin prec x0 x1 x2 x3 y0 y1 y2 y3)
-    <= 8 * u prec ^ 4 * Rabs ((x0 + x1 + x2 + x3) + (y0 + y1 + y2 + y3)).
-Admitted.
-
-Lemma add_4_4_O3 : forall emin prec, (3 <= prec)%Z -> forall x0 x1 x2 x3 y0 y1 y2 y3,
-  normalized_4 emin prec x0 x1 x2 x3 -> normalized_4 emin prec y0 y1 y2 y3 ->
-  let '(z0, z1, z2, z3) := add_4_4 emin prec x0 x1 x2 x3 y0 y1 y2 y3 in
-  normalized_4 emin prec z0 z1 z2 z3.
-Admitted.
-
-Theorem add_4_4_correct : add_4_4_spec 3 (fun _ => 8).
-Proof.
-apply add_4_4_correct_from; [lia | exact add_4_4_O1 | exact add_4_4_O2 | exact add_4_4_O3].
 Qed.
