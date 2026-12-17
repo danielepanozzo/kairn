@@ -858,14 +858,20 @@ def sized_plan(plan, cache_path=None):
 # emulated formats".
 EMULATED_PRECISIONS = (8, 9, 10, 11)
 EMULATED_QMAX = {"bound_sum_2": 16, "bound_dot_2": 16}
+# A kernel that requires a wide format (format(wide), qmax > p: the quotient of intervals of one limb
+# and the integer roundings of two limbs, of intervals and of numbers but trunc_2) is judged in the runner's
+# formats of qmax = 12 (fp:8:-25:12 to fp:11:-31:12, the smallest qmax of the runner above 11, as
+# the emulated tier's fp:8:-25:12 in tests/CMakeLists.txt): in qmax = 1 the oracle claims nothing
+# of it (until version 0.14.0 these were planned there, and judged no case).
+EMULATED_WIDE_QMAX = 12
 EMULATED_EXHAUSTIVE = 20_000_000
 EMULATED_CASES = 500_000
 EMULATED_FOLD_CASES = 20_000
 EMULATED_FOLD_LENGTH = 256
 
 
-def emulated_format(name, p):
-    qmax = EMULATED_QMAX.get(name, 1)
+def emulated_format(name, p, wide=False):
+    qmax = EMULATED_WIDE_QMAX if wide else EMULATED_QMAX.get(name, 1)
     return "fp:%d:%d:%d" % (p, 3 - qmax - 2 * p, qmax)
 
 
@@ -896,7 +902,7 @@ def emulated_plan(kernels, folds, only=None, cache_path=None, match=None):
         for p in EMULATED_PRECISIONS:
             if (k.get("min_precision") or 1) > p:
                 continue
-            fmt = emulated_format(name, p)
+            fmt = emulated_format(name, p, "format(wide)" in [r.replace(" ", "") for r in k.get("requires", [])])
             if match and not re.search(match, "%s %s" % (name, fmt)):
                 continue
             e = {"part": "emulated", "kernel": name, "format": fmt, "restrict": [],

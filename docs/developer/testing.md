@@ -1466,7 +1466,9 @@ average of 14 to 16 from other users), about five minutes on a hosted Linux runn
 **The brute force** (`tests/brute/brute.py --part emulated`; `tests/brute/README.md` has the
 options) judges the emulated kernels in the formats of the statements of precision 8 to
 11 with the smallest exponent range, `fp:8:-14:1`, `fp:9:-16:1`, `fp:10:-18:1`, `fp:11:-20:1`
-(`bound_sum_2` and `bound_dot_2` with `qmax = 16`). Every operand where the enumeration has at most
+(`bound_sum_2` and `bound_dot_2` with `qmax = 16`; since version 0.14.0 the kernels that require a
+wide format, `qmax > p`, with `qmax = 12`, `fp:8:-25:12` to `fp:11:-31:12`: in `qmax = 1` the
+oracle claims nothing of them). Every operand where the enumeration has at most
 2·10⁷ indices: at precision 8 the 77 kernels of one or two limbs (two numbers 18 931 201 cases, a
 pair 2 422 786, an interval or a ball of one limb 9.5 million) but `norm_combine` and
 `norm_step_1`, two numbers and two masks or one, 76 and 38 million; at precisions 9 to 11 the 15 kernels of

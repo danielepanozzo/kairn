@@ -81,7 +81,10 @@ Two parts:
   `kairn-emulated-runner` (`--emulated-runner PATH`, or built in the first `--build`), judged by
   the oracle in the formats of the statements of precision 8 to 11 with the smallest exponent
   range, `fp:8:-14:1`, `fp:9:-16:1`, `fp:10:-18:1` and `fp:11:-20:1` (`bound_sum_2` and
-  `bound_dot_2`, whose counts must reach about $2^{2p-2}$, in `qmax = 16`). Every operand where
+  `bound_dot_2`, whose counts must reach about $2^{2p-2}$, in `qmax = 16`; the kernels that require
+  a wide format, `qmax > p`, in `qmax = 12`, `EMULATED_WIDE_QMAX`, since version 0.14.0: in
+  `qmax = 1` the oracle claims nothing of them, and its generator refuses their random cases).
+  Every operand where
   the enumeration has at most `EMULATED_EXHAUSTIVE` (2·10⁷) indices: each kernel that reads one
   limb at every precision, each kernel of two limbs at precision 8 (two numbers: 18 931 201 cases;
   a pair, an interval or a ball of one limb: 2 to 10 million). Otherwise `EMULATED_CASES` (500 000)
