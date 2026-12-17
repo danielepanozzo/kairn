@@ -168,6 +168,11 @@ BRANCHED.update(sqr_2_full=('f',))
 # Stage S2: the full kernels of the quotients and the square root, on f as the other full kernels.
 BRANCHED.update({k: ('f',) for k in ('div_2_2_full', 'div_2_1_full', 'div_2_1_full_entry', 'div_1_2_full',
                                      'sqrt_2_full')})
+# Stage S3: the quotient of two intervals of one limb on its special cases, each a select of its
+# own listing after an explicit test: an operand empty or the divisor [0, 0] (ok), the whole line of a
+# divisor around 0 (nw), a dividend [0, 0] (nz); the square root on the empty set or no point of the
+# domain (ok). The steps of a bound by the sign of its remainder select on data, not a fix-up.
+BRANCHED.update(interval_div_1=('ok', 'nw', 'nz'), interval_sqrt_1=('ok',))
 
 
 class Cpp(unittest.TestCase):
@@ -304,6 +309,9 @@ class Cpp(unittest.TestCase):
     # the square root, which C++20 does not evaluate at compile time; with their full and entry forms.
     NOT_CONSTEXPR |= {'div_2_2', 'div_2_1', 'div_2_1_entry', 'div_1_2', 'sqrt_2', 'div_2_2_full', 'div_2_1_full',
                       'div_2_1_full_entry', 'div_1_2_full', 'sqrt_2_full'}
+    # Stage S3: the quotient and the square root of an interval of one limb, whose remainders are
+    # fms with no variant, and whose square root C++20 does not evaluate at compile time.
+    NOT_CONSTEXPR |= {'interval_div_1', 'interval_sqrt_1'}
     # The kernels whose only fused operations are prod, constexpr by the rule of the product
     # (milestone2.md, "The two executions of a product"); in Milestone 2 the ball made from an
     # interval, which halves its bounds and doubles the halves with prod.

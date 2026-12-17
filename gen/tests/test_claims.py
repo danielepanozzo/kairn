@@ -736,8 +736,11 @@ class Claims(unittest.TestCase):
         stage_s1 |= {f'interval_{name}_{k}' for k in (1, 2) for name in (
             'abs', 'floor', 'ceil', 'trunc', 'round_even', 'round_away', 'min', 'max', 'sqr', 'singleton', 'common',
             'rel_less', 'rel_strict_less', 'rel_precedes', 'rel_strict_precedes', 'magnitude', 'mignitude', 'width')}
+        # Stage S3: the quotient and the square root of an interval of one limb (architecture.md,
+        # "Claims of the division and the square root of an interval").
+        stage_s3 = {'interval_div_1', 'interval_sqrt_1'}
         self.assertEqual({k['name'] for k in self.entries if 'ieee_only' in k},
-                         full | full_ball | constructors | finishes | milestone2 | stage_s1)
+                         full | full_ball | constructors | finishes | milestone2 | stage_s1 | stage_s3)
         self.assertTrue(all(k['ieee_only'] is True for k in self.doc['kernels'] if 'ieee_only' in k))
         self.assertEqual(list(self.by['ball_add_1_full'])[:3], ['name', 'domain', 'ieee_only'])
         for name in ('ball_neg_1', 'ball_neg_2', 'neg_2', 'ball_add_1'):

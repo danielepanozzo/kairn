@@ -529,30 +529,32 @@ UNTOUCHED = ('proofs/gen/Model.v', 'proofs/gen/Statements.v', 'proofs/gen/Audit.
 # with the other kernels of stage S1 (numbers, sqr_2_full, the folds of sum_abs), which change each,
 # when add_4_4 and sub_4_4 were proved, and when the quotients and the square root of two limbs of
 # stage S2 were added, proved (div_2_2, div_2_1, div_2_1_entry, div_1_2, sqrt_2 and their full forms,
-# the operations div and sqrt with the section variables nan_div and nan_sqrt of the IEEE model).
+# the operations div and sqrt with the section variables nan_div and nan_sqrt of the IEEE model),
+# and when the quotient and the square root of an interval of one limb of stage S3 were added, proved
+# (interval_div_1, interval_sqrt_1).
 PINNED = {
     'proofs/gen/Model.v': '790b7626b39bf3061cfae49188ffefdad0c223be087e3a0d2602965f7cb001c7',
     'proofs/gen/Statements.v': '1bdbc90a11e8a214e6ad1a5e461f3d0f017b162d0ff67d821df959c900c0952c',
     'proofs/gen/Audit.v': '339989ae73f062e25e252b818b91c216a7c19bbb631df2fd1fdb14a8a6e693fd',
     'proofs/gen/FoldModel.v': 'b977ec41969a30076f9e1ffec726b0c888f9f1cebd234cab0d45246a710fc235',
     'proofs/gen/FoldStatements.v': '78bfd3689363289badd7389f61bf30bded1b0f8c42411dcd083cb754b7304063',
-    'proofs/gen/IeeeModel.v': '31f7745a62a705aba57efbf012ae37f7c356e7e45116ead7c50a0dbd6f22e2c5',
-    'proofs/gen/IeeeStatements.v': 'cf909347c2c3d0991b016d926f30b781b46b9542482aca85d25114ede7bbb714',
-    'proofs/gen/IeeeAudit.v': 'd5a6302c034f67f90706cf11732c767dd88e67a0bdb965e8a0664cfcc6ce4e93',
+    'proofs/gen/IeeeModel.v': '35b6e6905750941c984a6679210dc6cf55d3434eb906cbc0ca57b2c5bbab3ea6',
+    'proofs/gen/IeeeStatements.v': 'ecee8ca846caae9916bdb0c96bd93c595aca4bdc0377879ca4ba534bd966745d',
+    'proofs/gen/IeeeAudit.v': '62c6810a710da4455b602f886de7f229ca8fb22d26cff288e8d7d7d3f04528a9',
     'proofs/gen/IeeeFoldModel.v': '7a248bc92e34e7859851d30122981ffbcd7262f24f037a4bd772a97db19c104d',
     'proofs/gen/IeeeFoldStatements.v': 'd69f637b19854e4af42267e4c01ab4e8f2722b5e5be4362d7640d17f773647c1',
     'proofs/gen/IeeeWith.v': '20c51baffac2f82fd4faf5179f803366c69012e714855ac11de8effa6e7ebb5f',
     'include/kairn/gen/prelude.hpp': '3b36f54fa4f72dc75f4ad50d569a9651811c1b179231a9a420c2b8b4b467852e',
-    'include/kairn/gen/scalar.hpp': 'cacdaae43bd536bec1a59864145202ce8e967718986a46fe1e1aebf67587c9b9',
-    'include/kairn/gen/avx2.hpp': '4a2c5efae08fd79e5d1b2ffe7833e7b345531eed1845344636a67d6161bb56e1',
-    'include/kairn/gen/neon.hpp': '0b715b8672a987723a67639e265f47ea51e75288157e59695d9beaa5be047016',
-    'include/kairn/gen/bounds.hpp': 'b9ee82850f37042e7b3e378a636048d1b5d65c4cbe64785d00670f278b7d8f2a',
-    'include/kairn/gen/selftest.hpp': '3bee263fc22d8715167c3b46df506bf54eda08d3d122298cea364d34420c9458',
-    'gen/constant_names.json': '5cca1a6706d4a0d239c193c8e5efe5a89227b1ffef2fadd0beea3e6e76414952',
-    'gen/objcode.json': '427f99747d900a817f748f712819c7a258f9a4d2887c5fc9ee3d24878db41162',
-    'gen/tests/runner_kernels.inc': 'c0d9e3d3aaa1fbc43a2d578c34f03eae86d349f0f39feffc9a1c16f770d483ed',
-    'tests/emulated/gen/kernels.hpp': '1ea69c233af6d7eaa0911e6e9b9423efa2b870fb16fdcefc0bb06e6664011dd8',
-    'gen/claims.json': '76e9c23a94e3659de4d1b69058b76e3d3b51c9e8df8e7766f762883521ccfd4a',
+    'include/kairn/gen/scalar.hpp': 'e5bc93cfda073e6849c0e260eb272971375713562a51e4480a488bd61cc9c1d6',
+    'include/kairn/gen/avx2.hpp': 'f6624dbaca3015347694dc93a8b282a3f0f9d1b280203cd433850e1b81cddd60',
+    'include/kairn/gen/neon.hpp': '19d13aa2136532630b7dfc6a259ee43fcf234ff1224d994bf5fe863b90fb60a6',
+    'include/kairn/gen/bounds.hpp': '526f12aef2ccc396c5966b7403bc922cab644f1815bd43c238012feedfd3c98f',
+    'include/kairn/gen/selftest.hpp': '63e24e26f03de409a4c577109d2f70caa56aaaea4d415455e8bec138b8f25c3e',
+    'gen/constant_names.json': '2509f6caee26fd6a7a5dd854c64b94dab091f34be73a60d90b646a05f74e8aab',
+    'gen/objcode.json': '7f013a5757742c19fdcacf4f84fe2f1ae6f4b7b57f10d8f27dcb8ebb03585263',
+    'gen/tests/runner_kernels.inc': '43354a8cbb171c1865b100260a281d407bead1cc79c9d53c9aa0cd51c4f72ece',
+    'tests/emulated/gen/kernels.hpp': '36b576d7d717af3a94855f848d43b7870d2e5cb4ba9e84a8cb241a0befea0bd6',
+    'gen/claims.json': '7511922e1c726abfb048dd6033bd49e466be200145fbb3674ca9bb718e9c3097',
 }
 
 

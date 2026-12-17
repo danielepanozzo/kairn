@@ -177,13 +177,16 @@ lines, right and wrong.
 ## Tests
 
 - The cross-checks of every compiled runner and of the interpreter (tests/CMakeLists.txt): the
-  interpreter on every operand of `fp:2:-2:3` (188 356 pairs of intervals, a wide format of
-  precision 2 in which $T = 4$ and $\Omega = 24$) and `fp:5:-9:2` (87 152 intervals) for the root,
-  and on random cases of `fp:5:-12:6` and `fp:8:-30:8`; the compiled runners on random cases of
-  `double` and `float`; the emulated tier on `fp:8:-25:12` (division) and its usual format (root).
+  interpreter on every operand of `fp:2:-4:3` (492 804 pairs of intervals, a wide format of
+  precision 2 of the shape of the IEEE model, in which $T = 1$ and $\Omega = 24$) and of `fp:5:-9:2`
+  for the root (87 152 intervals), and on random cases of `fp:5:-13:6` (division) and `fp:8:-21:8`
+  (root); the compiled runners on random cases of `double` and `float`; the emulated tier on
+  `fp:8:-25:12` (division) and its usual format (root).
 - api.interval_div: every case of the [semantics](#semantics) written out, every public form.
 - api.oracle: the public forms through the oracle, as for every kernel.
-- The brute-force enumeration (tests/brute) of the kernels on toy formats.
+- The brute-force enumeration (tests/brute): the quotient on every operand of `fp:2:-4:3`,
+  `fp:2:-5:4` and `fp:3:-7:4` (31 million pairs; precision 4 would be `fp:4:-10:5`, 1.4 billion),
+  the root on four formats of precision 2 to 6; every one passed when the stage was written.
 
 ## Choices of the work
 

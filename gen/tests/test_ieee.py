@@ -133,7 +133,10 @@ class Model(unittest.TestCase):
         # kernels use (BoundKernels.v; gen/constant_names.json).
         # And 2^(p-1) of the roundings to an integer of one limb (the exact operations), named after
         # ceil_1, the first kernel in the order of the files that has it.
-        only_here = {'up_ball_from_interval_2_0', 'up_ceil_1_0'}
+        # And eta/u^2 of the quotient and the square root of an interval of one limb (stage S3), the
+        # threshold below which a remainder of 0 does not show the result exact, named after
+        # interval_div_1, the first of the two in the order of the files.
+        only_here = {'up_ball_from_interval_2_0', 'up_ceil_1_0', 'up_interval_div_1_0'}
         self.assertEqual(ups, {n for n in definitions(read('proofs/gen/Model.v')) if n.startswith('up_')} | only_here)
         self.assertIn('Definition up_ball_from_interval_2_0 : float := const_of (round radix2 '
                       '(FLT_exp (3 - emax - prec) prec) Zceil (1 / 2)).', m)
@@ -145,8 +148,11 @@ class Model(unittest.TestCase):
         # 1 shared); the one above; and the three of acc_radius_1 that no other kernel has
         # ((1+u) u + N, (1+u)^8, (1+u)^7 eta/2 + N); and the two of conv_radius (4 (1+u)^8 eta + eta/(2u),
         # (1+u)^7).
-        # And 2^(p-1) of the roundings to an integer of one limb, the one above: 36.
-        self.assertEqual(len(ups), 36)
+        # And 2^(p-1) of the roundings to an integer of one limb, the one above: 36. And eta/u^2 of the
+        # quotient and the square root of an interval of one limb (stage S3), the one above: 37.
+        self.assertEqual(len(ups), 37)
+        self.assertIn('Definition up_interval_div_1_0 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) '
+                      'prec) Zceil (bpow radix2 (3 - emax - prec) / (bpow radix2 (- prec) ^ 2))).', m)
         self.assertIn('Definition up_ball_mul_pow2_1_0 : float := const_of (Model.up_ball_mul_pow2_1_0 (3 - emax - prec) prec).', m)
 
     def test_programs(self):
@@ -737,8 +743,9 @@ class Statements(unittest.TestCase):
         # four limbs, add_4_4 and sub_4_4 (bridge and statement each): 4 more. Then the quotients and
         # the square root of two limbs (stage S2), proved: the theorems of their five full kernels
         # (ieee_theorem) and the IEEE-model statements of their five cores (ieee_spec_theorem): 10
-        # more.
-        self.assertEqual(text.count('Print Assumptions'), 439 + 37 + 10 + 4 + 10)
+        # more. Then the quotient and the square root of an interval of one limb (stage S3), proved:
+        # the statement of each (no two executions: neither guards its operands): 2 more.
+        self.assertEqual(text.count('Print Assumptions'), 439 + 37 + 10 + 4 + 10 + 2)
         self.assertEqual(text.count('Print Assumptions IeeeTwoExecutions.'), len(ieee.with_kernels(self.ks)))
         self.assertIn('Definition ball_from_interval_1_audit : ball_from_interval_1_spec := '
                       'ball_from_interval_1_correct.\nPrint Assumptions ball_from_interval_1_correct.', text)
@@ -926,8 +933,12 @@ class CheckedFiles(unittest.TestCase):
     # variant of F1 to F5 for the full kernels, with canonical_of_zero of IeeeVocabulary.v; the term
     # tden eta / |den| of the bounds), every earlier definition and statement the same, byte for
     # byte; make -C proofs passed on these files.
-    DIGESTS = {'proofs/gen/IeeeModel.v': '31f7745a62a705aba57efbf012ae37f7c356e7e45116ead7c50a0dbd6f22e2c5',
-               'proofs/gen/IeeeStatements.v': 'cf909347c2c3d0991b016d926f30b781b46b9542482aca85d25114ede7bbb714'}
+    # Then the quotient and the square root of an interval of one limb (stage S3), interval_div_1 and
+    # interval_sqrt_1, proved (IeeeIntervalDiv1.v, IeeeIntervalSqrt1.v): their models, the constant
+    # up_interval_div_1_0 (eta/u^2) and their statements added, no line of before changed (141 and 68
+    # lines added); make -C proofs passed on these files.
+    DIGESTS = {'proofs/gen/IeeeModel.v': '35b6e6905750941c984a6679210dc6cf55d3434eb906cbc0ca57b2c5bbab3ea6',
+               'proofs/gen/IeeeStatements.v': 'ecee8ca846caae9916bdb0c96bd93c595aca4bdc0377879ca4ba534bd966745d'}
 
 
     def test_the_checked_files(self):

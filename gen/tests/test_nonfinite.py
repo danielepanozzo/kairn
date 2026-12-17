@@ -19,6 +19,7 @@ What fails is not hidden by changing a statement: KNOWN pins the (kernel, statem
 fail, with their first cases, so that a change shows (see the report printed by the test).
 """
 import itertools
+import math
 import random
 import re
 import sys
@@ -643,6 +644,114 @@ def exact_range(tree, env):
     raise AssertionError(kind)
 
 
+def xquotient0(a, b):
+    """The quotient of a bound by a bound of a divisor not zero, a finite number by an infinity 0
+    (the limit); an infinity by an infinity is never asked (quotient_range)."""
+    if b in (PINF, NINF):
+        return F(0)
+    if a in (PINF, NINF):
+        return NINF if (a == NINF) != (b < 0) else PINF
+    return a / b
+
+
+def quotient_range(x, y):
+    """The bounds (lower, upper) of the closure of {s / t : s in X, t in Y, t not 0}, the range of
+    IEEE 1788's division over its domain (stage S3, architecture.md, "Claims of the division and the
+    square root of an interval"), for nonempty X = [a, b] and Y = [c, d] of extended bounds; None
+    when it is empty (Y = [0, 0]). Written from the definition, case by case: a divisor away from 0
+    gives the least and the greatest quotient of bounds (an infinity by an infinity left out: the
+    other quotients give the same hull); a divisor [0, d] or [c, 0] a half-line by the sign of X; 0
+    inside Y, or X across 0 with 0 in Y, the whole line."""
+    (a, b), (c, d) = x, y
+    if c == 0 and d == 0:
+        return None
+    if a == 0 and b == 0:
+        return F(0), F(0)
+    if less(F(0), c) or less(d, F(0)):
+        qs = [xquotient0(s, t) for s in (a, b) for t in (c, d) if not (s in (PINF, NINF) and t in (PINF, NINF))]
+        return min(qs, key=_rank), max(qs, key=_rank)
+    if (less(c, F(0)) and less(F(0), d)) or (less(a, F(0)) and less(F(0), b)):
+        return NINF, PINF
+    if c == 0:                          # the divisors (0, d]
+        return (xquotient0(a, d), PINF) if xle(F(0), a) else (NINF, xquotient0(b, d))
+    return (NINF, xquotient0(a, c)) if xle(F(0), a) else (xquotient0(b, c), PINF)    # [c, 0)
+
+
+def sqrt_down(fmt, v):
+    """The largest number of the format at most sqrt(v), for a Fraction v >= 0 (no overflow: the
+    root of a number of the format is below the largest), decided by exact squares."""
+    k = 2 * (fmt.p - fmt.qmin) + 8
+    r = fmt.round(F(math.isqrt(math.floor(v * 4 ** k)), 2 ** k), 'down')
+    while fmt.succ(r) * fmt.succ(r) <= v:
+        r = fmt.succ(r)
+    while r * r > v:
+        r = fmt.pred(r)
+    return r
+
+
+def sqrt_up(fmt, v):
+    """The smallest number of the format at least sqrt(v), for a Fraction v >= 0."""
+    r = sqrt_down(fmt, v)
+    return r if r * r == v else fmt.succ(r)
+
+
+def judge_interval_divsqrt(fmt, e, ins, outs, tree):
+    """I1 to I5 of the quotient X/Y and the square root sqrt(X) of intervals (stage S3): the exact
+    range is over the domain of the function (Y without 0; X from 0 on) and may be empty for
+    operands that are not (I2); contained (I3); within one step of the directed roundings of its
+    bounds, and exactly them when each finite bound of the dividend is 0 or at least T = 2^(2p) eta in
+    magnitude (dividend_large), or each finite bound of the radicand at most 0 or at least T
+    (radicand_large) (I4); bounded exactly when the range is not empty, the operands bounded, and
+    every member at most the limit of bounded_when in magnitude (I5). The bounds of a square root
+    are compared by their squares, exactly."""
+    zl, zu = outs[e['lower']], outs[e['upper']]
+    state = interval_state(fmt, zl, zu)
+    if state is None:
+        return ['I1']
+    ops = {x: interval_state(fmt, ins[b['lower']], ins[b['upper']]) for x, b in e['intervals'].items()}
+    if 'empty' in ops.values():
+        return [] if state == 'empty' else ['I2']
+    env = {x: (bound_value(ins[b['lower']]), bound_value(ins[b['upper']])) for x, b in e['intervals'].items()}
+    big = F(2) ** (2 * fmt.p) * fmt.eta
+    limits = [fmt.top if c.get('omega') else fmt.threshold * F(2) ** c['exp'] for c in e['bounded_when']]
+    if tree[0] == 'div':
+        rng = quotient_range(env[tree[1][1]], env[tree[2][1]])
+        if rng is None:
+            return [] if state == 'empty' else ['I2']
+        lo, hi = rng
+        exact = all(v in (PINF, NINF) or v == 0 or abs(v) >= big for v in env[tree[1][1]])
+        rd, ru = directed(fmt, lo, 'down'), directed(fmt, hi, 'up')
+        holds_lo, holds_hi = (lambda w: xle(w, lo)), (lambda w: xle(hi, w))
+        within = (lo not in (PINF, NINF) and hi not in (PINF, NINF) and
+                  all(max(abs(lo), abs(hi)) <= m for m in limits))
+    else:
+        a, b = env[tree[1][1]]
+        if less(b, F(0)):
+            return [] if state == 'empty' else ['I2']
+        exact = all(v in (PINF, NINF) or v <= 0 or v >= big for v in (a, b))
+        r0 = F(0) if xle(a, F(0)) else a
+        rd, ru = sqrt_down(fmt, r0), (PINF if b == PINF else sqrt_up(fmt, b))
+        holds_lo = lambda w: w == NINF or w <= 0 or w * w <= r0
+        holds_hi = lambda w: w == PINF or (b != PINF and w >= 0 and w * w >= b)
+        within = b != PINF and all(b <= m * m for m in limits)
+    if state == 'empty':
+        return ['I2', 'I3']
+    w0, w1 = bound_value(zl), bound_value(zu)
+    bad = []
+    if not (holds_lo(w0) and holds_hi(w1)):
+        bad.append('I3')
+    if exact and (w0 != rd or w1 != ru):
+        bad.append('I4 (rounded)')
+    if not (xle(stepped(fmt, rd, True, 1), w0) and xle(w0, rd) and xle(ru, w1) and xle(w1, stepped(fmt, ru, False, 1))):
+        bad.append('I4 (steps)')
+    if all(s == 'bounded' for s in ops.values()):
+        if within and state != 'bounded':
+            bad.append('I5')
+        if e.get('bounded_exactly') and state == 'bounded' and not within:
+            bad.append('I5 (exactly)')
+    return bad
+
+
 def stepped(fmt, x, below, steps):
     """x stepped `steps` times down (or up) in the format with overflow, as an extended value."""
     for _ in range(steps):
@@ -665,6 +774,9 @@ def directed(fmt, x, mode):
 
 def judge_interval(k, ks, fmt, e, ins, outs, values):
     """I1 to I5 of milestone2.md, "What is stated of an interval kernel", for canonical operands."""
+    tree = expr.parse(e['set'])
+    if tree[0] in ('div', 'sqrt'):
+        return judge_interval_divsqrt(fmt, e, ins, outs, tree)
     zl, zu = outs[e['lower']], outs[e['upper']]
     state = interval_state(fmt, zl, zu)
     names = list(e['intervals'])
@@ -1573,8 +1685,9 @@ class NonFinite(unittest.TestCase):
         # limbs: the roundings to an integer, the minimum and the maximum (14). And S1's square of two
         # limbs, sqr_2_full (1). And the interval kernels of stage S1 (37). And of stage S2 the full
         # kernels of the quotients and of the square root of two limbs, div_2_2_full, div_2_1_full,
-        # div_2_1_full_entry, div_1_2_full and sqrt_2_full (5).
-        self.assertEqual(len(self.names), 54 + 13 + 13 + 4 + 2 + 1 + 26 + 16 + 4 + 5 + 2 + 4 + 1 + 2 + 14 + 1 + 37 + 5)
+        # div_2_1_full_entry, div_1_2_full and sqrt_2_full (5). And of stage S3 the quotient and the
+        # square root of an interval of one limb, interval_div_1 and interval_sqrt_1 (2).
+        self.assertEqual(len(self.names), 54 + 13 + 13 + 4 + 2 + 1 + 26 + 16 + 4 + 5 + 2 + 4 + 1 + 2 + 14 + 1 + 37 + 5 + 2)
 
     def test_every_situation_is_reached(self):
         """The cases reach what the statements are about: every full kernel overflows on finite
@@ -2132,3 +2245,54 @@ class JudgeOfStageS1(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class JudgeOfStageS3(unittest.TestCase):
+    """The judge of the quotient and the square root of intervals (stage S3) on chosen operands and
+    results that must pass and fail: a class of its own, which needs none of NonFinite's runs."""
+
+    def test_the_judge_of_stage_s3(self):
+        fmt = Fmt(2, -4, 3)                     # the quick tier's format: T = 1, largest number 24
+        ks = common.kernels()
+        div, root = ks['interval_div_1'].ensures[0], ks['interval_sqrt_1'].ensures[0]
+
+        def v(x):
+            return x if x in (PINF, NINF) else make(F(x))
+
+        def judge(e, x, y, z):
+            ins = {'xl': [v(x[0])], 'xu': [v(x[1])]}
+            if y is not None:
+                ins.update(yl=[v(y[0])], yu=[v(y[1])])
+            return judge_interval(None, None, fmt, e, ins, {'zl': [v(z[0])], 'zu': [v(z[1])]}, None)
+        EMPTY = (PINF, NINF)
+        for x, y, good, bad, why in (
+                # [1, 3] / [2, 4] is [1/4, 3/2], numbers of the format, dividend at least T: exactly.
+                ((1, 3), (2, 4), (F(1, 4), F(3, 2)), (F(1, 4), 2), 'I4 (rounded)'),
+                ((1, 3), (2, 4), (F(1, 4), F(3, 2)), (F(1, 2), F(3, 2)), 'I3'),
+                # A divisor [0, d]: a half-line by the sign of the dividend; across 0: the whole line.
+                ((1, 2), (0, 4), (F(1, 4), PINF), (F(1, 4), 24), 'I3'),
+                ((-2, -1), (0, 4), (NINF, F(-1, 4)), (NINF, F(-1, 2)), 'I3'),
+                ((1, 2), (-4, 0), (NINF, F(-1, 4)), (NINF, F(-1, 2)), 'I3'),
+                ((-1, 2), (0, 1), (NINF, PINF), (-24, PINF), 'I3'),
+                ((0, 0), (-1, 1), (0, 0), (NINF, PINF), 'I4 (rounded)'),
+                # By [0, 0]: no member of the domain, the empty set.
+                ((1, 2), (0, 0), EMPTY, (0, 0), 'I2'),
+                # Below T: [1/2, 1/2] / [1, 1] may be a step wider, not two.
+                ((F(1, 2), F(1, 2)), (1, 1), (F(3, 8), F(1, 2)), (F(1, 4), F(1, 2)), 'I4 (steps)'),
+                # Bounded operands, range within the largest number: bounded.
+                ((1, 2), (1, 2), (F(1, 2), 2), (F(1, 2), PINF), 'I5')):
+            self.assertEqual(judge(div, x, y, good), [], (x, y, good))
+            self.assertIn(why, judge(div, x, y, bad), (x, y, bad))
+        # [1, 24] / [1/16, 1] reaches 384: unbounded, and bounded would not contain it.
+        self.assertEqual(judge(div, (1, 24), (F(1, 16), 1), (1, PINF)), [])
+        self.assertIn('I3', judge(div, (1, 24), (F(1, 16), 1), (1, 24)))
+        for x, good, bad, why in (
+                # sqrt([2, 4]) is [1.414..., 2]: rounded [1, 2], compared by squares.
+                ((2, 4), (1, 2), (F(3, 2), 2), 'I3'),
+                ((2, 4), (1, 2), (F(3, 4), 2), 'I4 (rounded)'),
+                ((-1, 4), (0, 2), (F(-1, 4), 2), 'I4 (rounded)'),
+                ((-2, -1), EMPTY, (0, 0), 'I2'),
+                ((0, PINF), (0, PINF), (0, 24), 'I3'),
+                ((4, 4), (2, 2), (2, PINF), 'I5')):
+            self.assertEqual(judge(root, x, None, good), [], (x, good))
+            self.assertIn(why, judge(root, x, None, bad), (x, bad))

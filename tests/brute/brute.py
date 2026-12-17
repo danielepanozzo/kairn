@@ -303,6 +303,14 @@ KERNEL_FORMATS = {
     # tier's format, tests/CMakeLists.txt, _toy_kernel_interval_div_1) and with one more, and
     # precision 3 (31 million pairs); precision 4 would need fp:4:-10:5, 1.4 billion.
     "interval_div_1": ("fp:2:-4:3", [("fp:2:-4:3", []), ("fp:2:-5:4", []), ("fp:3:-7:4", [])]),
+    # The integer roundings of an interval of two limbs require a wide format too, and no format of
+    # their shape is wide (fp:3:-4:1 and the formats planned from it): until stage S3 they were
+    # enumerated in those formats, where the oracle claims nothing (format(wide) unmet, out of
+    # scope), so that their enumerations judged no case. Wide formats of the IEEE shape: the quick
+    # tier's (tests/CMakeLists.txt, fp:2:-5:4, 157 640 pairs), one more exponent (367 652), and
+    # precision 3 (4.1 million).
+    **{"interval_%s_2" % r: ("fp:2:-5:4", [("fp:2:-5:4", []), ("fp:2:-6:5", []), ("fp:3:-7:4", [])])
+       for r in ("floor", "ceil", "trunc", "round_even", "round_away")},
 }
 
 # The folds (gen/claims.json, "folds"), by their arrays as tests/CMakeLists.txt names them (_1 a
@@ -734,7 +742,8 @@ def interp_plan(kernels, only=None):
             if "format(roots)" in [r.replace(" ", "") for r in k.get("requires", [])] and (
                     qmin > 2 - 2 * p):
                 continue
-            # Nor does a kernel that requires a wide format (qmax > p), and gen refuses it too.
+            # Nor does a kernel that requires a wide format (qmax > p) in a format that is not: the
+            # oracle's check claims nothing there (format(wide) unmet), so no case would be judged.
             if "format(wide)" in [r.replace(" ", "") for r in k.get("requires", [])] and qmax <= p:
                 continue
             refused = refusal(name, fmt)
