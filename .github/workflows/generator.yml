@@ -58,7 +58,12 @@ jobs:
     # test_simd.Kernels.test_lane_by_lane (18 minutes on the macOS runner, 5 on Linux) and
     # test_interp.AgainstHardware.test_kernels (4.5 to 7.5 minutes), 240 apart in the order of the
     # tests, fall in the same shard for every number of shards from 2 to 6.
-    timeout-minutes: 120
+    # 150 minutes since version 0.15.0 (the owner's decision of 2026-12-17, "Raise: 150 and 60,
+    # keep 90"): on main at 6040d57d (0.13.0) "Linux x86-64, GCC (scalar and AVX2), 1 of 2" took
+    # 102.6 minutes of 120 (64.8 for the same shard in pull request 62, the longest job of each of
+    # the six runs before 67.1 to 89.2), and stage S3 adds about 5% to the suite
+    # (docs/developer/testing.md, "The first part of stage S3").
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
