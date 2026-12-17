@@ -311,6 +311,15 @@ KERNEL_FORMATS = {
     # precision 3 (4.1 million).
     **{"interval_%s_2" % r: ("fp:2:-5:4", [("fp:2:-5:4", []), ("fp:2:-6:5", []), ("fp:3:-7:4", [])])
        for r in ("floor", "ceil", "trunc", "round_even", "round_away")},
+    # So do those of a number of two limbs but trunc_2 (stage S3 found it, with the above): of the
+    # five formats planned from their shape, the two of precisions 2 and 3 are wide, and the
+    # others (fp:7:-11:0, fp:8:-13:0, fp:8:-16:3) judged no case. Wide formats of the IEEE shape
+    # (the extended domain's) from precision 2 to 8: the two of the shape, the quick tier's
+    # (tests/CMakeLists.txt, fp:5:-13:6, 123 426 indices), and qmax = p + 1 at 7 and 8 bits (3.8
+    # and 19.7 million).
+    **{"%s_2" % r: ("fp:5:-13:6", [("fp:2:-6:5", []), ("fp:3:-7:4", []), ("fp:5:-13:6", []),
+                                   ("fp:7:-19:8", []), ("fp:8:-22:9", [])])
+       for r in ("floor", "ceil", "round_even", "round_away")},
 }
 
 # The folds (gen/claims.json, "folds"), by their arrays as tests/CMakeLists.txt names them (_1 a

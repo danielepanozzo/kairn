@@ -39,10 +39,12 @@ Two parts:
   shape's range (two in the shape of the extended domain), since all six come to 267 million
   indices, more than a bin of the nightly run finishes (`KERNEL_FORMATS`). A kernel that requires
   a wide format (`format(wide)`, $q_{max} > p$) is not planned in a format that is not, where the
-  oracle claims nothing; the quotient of two intervals of one limb and the integer roundings of an
-  interval of two limbs, none of whose shape's formats is wide, have formats of their own
-  (`KERNEL_FORMATS`; until version 0.14.0 the roundings were enumerated in their shape's formats,
-  and the oracle judged none of those cases). For the
+  oracle claims nothing; the quotient of two intervals of one limb, the integer roundings of an
+  interval of two limbs, none of whose shape's formats is wide, and those of a number of two limbs
+  but `trunc_2`, two of whose five are, have formats of their own (`KERNEL_FORMATS`; until version
+  0.14.0 the roundings were enumerated in their shape's formats, and the oracle judged none of the
+  cases of the formats that are not wide: of the intervals' none, of the numbers' those of
+  precision 7 and 8). For the
   kernels of the extended domain (the non-finite layer) every format has the shape of the
   IEEE-model statements, `qmin + qmax = 3 - 2p`, as in the quick tier, so a format with more
   precision keeps the quick tier's number of exponents rather than its exponent range; their
