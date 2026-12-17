@@ -255,6 +255,28 @@ int main() {
     sink = (x / MARK(s)).limb[0];
 #elif KAIRN_TEST_CASE == 155
     sink = (MARK(s) / x).limb[0];
+#elif KAIRN_TEST_CASE == 156
+    sink = (MARK(i) / i).lower().limb[0];
+#elif KAIRN_TEST_CASE == 157
+    sink = kairn::sqrt(MARK(i)).lower().limb[0];
+#elif KAIRN_TEST_CASE == 159
+    sink = kairn::mul_rev_to_pair(MARK(i), i).first.lower().limb[0];
+#elif KAIRN_TEST_CASE == 160
+    sink = (MARK(o) / o).radius();
+#elif KAIRN_TEST_CASE == 161
+    // Stage S3 has no division or square root of an interval of two limbs: a message, not a
+    // computation through one limb.
+#if defined(KAIRN_TEST_CONTROL)
+    sink = (j * j).lower().limb[0];
+#else
+    j / j;
+#endif
+#elif KAIRN_TEST_CASE == 162
+#if defined(KAIRN_TEST_CONTROL)
+    sink = (j * j).lower().limb[0];
+#else
+    kairn::sqrt(j);
+#endif
 #elif KAIRN_TEST_CASE == 117
     sink = B2(MARK(x), 0.5).radius();
 #elif KAIRN_TEST_CASE == 118

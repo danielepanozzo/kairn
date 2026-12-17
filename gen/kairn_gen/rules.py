@@ -95,6 +95,11 @@ LEAD_OPERANDS = {'sqrt': 1}
 SIDES = {'neighbor': ('up', 'down'), 'bound': ('below', 'above')}
 # The conditions of `when` (error, rounded): a closed vocabulary.
 WHEN = ('product_large',)
+# The conditions of `when` of the tightness of encloses_interval, each with the set it is read on
+# (architecture.md, "Claims of the interval kernels" and "Claims of the division and the square root of
+# an interval"): the four products of bounds (x*y), each finite bound of the dividend (x/y), and
+# each finite positive bound of the radicand (sqrt(x)), zero or at least a threshold.
+TIGHT_WHEN = {'product_large': 'mul', 'dividend_large': 'div', 'radicand_large': 'sqrt'}
 VALUE_TREES = {'name', 'add', 'sub', 'mul', 'neg', 'abs'}
 # The functions of the value of an exact operation (expr.INTEGERS, expr.EXTREMES): the roundings to
 # an integer, the minimum and the maximum. Only in the value of a kernel of the extended domain
@@ -1554,8 +1559,18 @@ def _encloses_interval(e, k, ins, outs, parsed, err, claim_constants, exact_when
         taken |= {b['lower'], b['upper']}
     if not 1 <= len(e['intervals']) <= 2:
         err('encloses_interval names one or two intervals (range_1 and range_2 of the statements)')
-    tree = parsed(e['set'], set(e['intervals']), 'encloses_interval set', VALUE_TREES | FUNCTION_TREES)
-    if tree is not None and expr.uses_any(tree, set(SET_FUNCTIONS) | FUNCTION_TREES):
+    tree = parsed(e['set'], set(e['intervals']), 'encloses_interval set', VALUE_TREES | FUNCTION_TREES | {'div', 'sqrt'})
+    if tree is not None and expr.uses_any(tree, {'div', 'sqrt'}):
+        # Stage S3: the quotient of two distinct names, x/y, over the members with y not zero, and the
+        # square root of one name, sqrt(x), over the members at least zero: the whole set (IEEE 1788's
+        # division and sqrt, each point function on its domain).
+        if not ((tree[0] == 'div' and all(x[0] == 'name' for x in tree[1:]) and tree[1] != tree[2]) or
+                (tree[0] == 'sqrt' and tree[1][0] == 'name')):
+            err(f'encloses_interval set {e["set"]!r}: a quotient or a square root is the whole set: x/y of two '
+                'distinct names, or sqrt(x) of one name')
+        if e.get('zero_factor'):
+            err('encloses_interval zero_factor: the set is the product of two intervals')
+    elif tree is not None and expr.uses_any(tree, set(SET_FUNCTIONS) | FUNCTION_TREES):
         # Stage S1: a function of names, and nothing else (no nesting, no function inside a sum).
         if not ((tree[0] in SET_FUNCTIONS and tree[1][0] == 'name') or
                 (tree[0] in expr.EXTREMES and all(x[0] == 'name' for x in tree[1:]) and tree[1] != tree[2])):
@@ -1566,10 +1581,15 @@ def _encloses_interval(e, k, ins, outs, parsed, err, claim_constants, exact_when
         if len(lo.limbs) != 1:
             err('tight=rounded is about bounds of one limb')
         if 'when' in t:
-            if t['when'] not in WHEN:
-                err(f'tight when={t["when"]!r}: the vocabulary is {", ".join(WHEN)}')
-            elif tree is not None and (tree[0] != 'mul' or any(x[0] != 'name' for x in tree[1:])):
-                err('tight when=product_large: the set is the product of two intervals')
+            if t['when'] not in TIGHT_WHEN:
+                err(f'tight when={t["when"]!r}: the vocabulary is {", ".join(TIGHT_WHEN)}')
+            elif tree is not None and (tree[0] != TIGHT_WHEN[t['when']] or any(x[0] != 'name' for x in tree[1:])):
+                err(f'tight when={t["when"]}: the set is ' + {'mul': 'the product of two intervals',
+                                                             'div': 'the quotient of two intervals',
+                                                             'sqrt': 'the square root of an interval'}[
+                                                                 TIGHT_WHEN[t['when']]])
+            if t['when'] in ('dividend_large', 'radicand_large') and not t.get('steps'):
+                err(f'tight when={t["when"]}: the bounds where it fails are a step beyond the rounding (steps=1)')
     elif t['kind'] == 'outward':
         claim_constants(t, ('rel', 'abs'))
         for conds in t.get('exact_when', {}).values():

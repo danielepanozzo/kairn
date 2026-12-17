@@ -130,6 +130,11 @@ STRATA_OWN.update({("ivop", "abs"): ("special", "point", "straddle"),
                                       "threshold"),
                    ("ivcancel", None): ("special", "point", "nested", "band", "top")})
 STRATA_OWN.update({("ivop", f): ("special", "point", "integers") for f in S1_INTEGERS})
+# Stage S3 (architecture.md, "Claims of the division and the square root of an interval"): X/Y and
+# sqrt(X), whose ranges are over the domains of the functions.
+STRATA_OWN.update({("ivop", "/"): ("special", "point", "threshold", "divzero", "aroundt",
+                                   "exactq"),
+                   ("ivop", "sqrt"): ("special", "point", "negative", "aroundt", "exactq")})
 # The strata of the extended domain added to the outward family's for mul_ext_2_2.
 OUTWARD_EXTENDED = ("nonfinite", "zeroinf", "edge")
 FAMILIES = ("ivop", "ivset", "ivmake", "ivmid", "ballbound", "outward", "dirmul", "ivnum",
@@ -196,7 +201,10 @@ class Shape6:
                 # Stage S1: the square of a name, one operand.
                 op = "sqr"
                 self.pairs = [e.intervals[t[1][1]]]
-            elif t[0] in ("+", "-", "*", "min", "max"):
+            elif t[0] == "sqrt":
+                # Stage S3: the square root of a name, one operand.
+                self.pairs = [e.intervals[t[1][1]]]
+            elif t[0] in ("+", "-", "*", "min", "max", "/"):
                 # The interval names in the order of the set (x then y).
                 order = [t[1][1], t[2][1]] if t[1][0] == "name" and t[2][0] == "name" else None
                 if order:
@@ -463,6 +471,9 @@ def _ivop(fmt, sh, rng, stratum):
         return ivs
     if stratum in ("threshold", "aroundp") and sh.op == "sqr":
         return [_sqrt_interval(fmt, rng, sh, stratum)]
+    if sh.op in ("/", "sqrt") and stratum in ("threshold", "divzero", "aroundt", "exactq",
+                                              "negative"):
+        return _divsqrt_case(fmt, rng, sh, stratum)
     if stratum == "special":
         ivs = [_special(fmt, rng, k) if rng.bits(1) else _interval(fmt, rng, k, "uniform")
                for _ in range(n)]
@@ -523,6 +534,161 @@ def _ivop(fmt, sh, rng, stratum):
     if stratum in ("disjoint", "touch", "nested"):
         return _ivset(fmt, sh, rng, stratum)
     raise G.GenError("unknown stratum %r" % stratum)
+
+
+# Stage S3: the strata of X/Y and sqrt(X).
+
+def _signed(v, neg):
+    return [-t for t in v] if neg else list(v)
+
+
+def _short(fmt, rng, lo_e, hi_e):
+    """A positive number of one limb with one to three set bits, its leading bit's exponent in
+    [lo_e, hi_e] (clipped to the format)."""
+    lo_e, hi_e = max(lo_e, fmt.qmin), min(hi_e, fmt.emax)
+    if lo_e > hi_e:
+        lo_e = hi_e
+    return G.in_binade(fmt, rng, rng.between(lo_e, hi_e), "short")
+
+
+def _exact_multiple(fmt, rng, y):
+    """A number of the format that is y times a number of the format (an exact quotient by y), or
+    None: y times a short odd factor and a power of two."""
+    for _ in range(8):
+        m = (1, 3, 5, 7)[rng.below(4)]
+        j = rng.between(-fmt.p - 2, fmt.p + 2)
+        v = y * m
+        if j >= 0:
+            v <<= j
+        elif v % (1 << -j):
+            continue
+        else:
+            v >>= -j
+        if v and F.is_member(fmt, v) and v <= fmt.omega:
+            return v
+    return None
+
+
+def _around(fmt, rng, t):
+    """A number of the format about the fixed value t > 0, zero to three steps from its rounding."""
+    v = F.rn_fixed(fmt, t)
+    if type(v) is not int:
+        v = fmt.omega
+    return max(min(_near(fmt, rng, max(v, 1)), fmt.omega), 1)
+
+
+def _divsqrt_case(fmt, rng, sh, stratum):
+    k = sh.k
+    z = [0] * k
+    T = 1 << (2 * fmt.p)          # dividend_large and radicand_large: 2^(2p) eta
+    if sh.op == "sqrt":
+        if stratum == "negative":
+            # Below 0, touching it, or about it: the domain clips the operand.
+            a = [-abs(_number(fmt, rng, k, ("uniform", "underflow", "extreme")[rng.below(3)])[0])]
+            b = [-abs(_number(fmt, rng, k, ("uniform", "underflow")[rng.below(2)])[0])]
+            a, b = _sorted2(a + z[1:], b + z[1:])
+            j = rng.below(4)
+            if j == 1:
+                b = list(z)
+            elif j == 2:
+                b = _number(fmt, rng, k, "uniform")
+                b = _signed(b, b[0] < 0)
+            elif j == 3:
+                a = _inf(k, -1)
+            return [(a, b)]
+        if stratum == "aroundt":
+            # Bounds about T, where radicand_large changes.
+            a = [_around(fmt, rng, T)] + z[1:]
+            b = [_around(fmt, rng, T)] + z[1:]
+            a, b = _sorted2(a, b)
+            j = rng.below(3)
+            if j == 1:
+                a = _signed(_number(fmt, rng, k, ("uniform", "underflow")[rng.below(2)]), True)
+            elif j == 2:
+                b = _inf(k, 1)
+            return [_sorted2(a, b) if type(a[0]) is int and type(b[0]) is int else (a, b)]
+        # exactq: bounds that are squares of numbers of the format (exact roots), large and small.
+        out = []
+        for _ in range(2):
+            v = None
+            for _ in range(8):
+                r = _short(fmt, rng, (fmt.qmin + fmt.p) // 2, fmt.emax // 2)
+                sq = r * r
+                if fmt.qmin <= 0 and sq % (1 << -fmt.qmin) == 0:
+                    sq >>= -fmt.qmin
+                    if F.is_member(fmt, sq) and sq <= fmt.omega:
+                        v = sq
+                        break
+            out.append([v] + z[1:] if v else _number(fmt, rng, k, "uniform"))
+        a, b = out
+        a = a if rng.chance(3, 4) else list(z)
+        a, b = [abs(a[0])] + a[1:], [abs(b[0])] + b[1:]
+        return [_sorted2(a, b)]
+    if stratum == "divzero":
+        # A divisor that touches or contains 0 (or is [0, 0]); a dividend of every kind.
+        j = rng.below(6)
+        d = _number(fmt, rng, k, ("uniform", "underflow", "extreme")[rng.below(3)])
+        d = [abs(d[0])] + d[1:]
+        if j == 0:
+            y = (list(z), list(z))
+        elif j == 1:
+            y = (list(z), d)
+        elif j == 2:
+            y = (_signed(d, True), list(z))
+        elif j == 3:
+            y = (_signed(_number(fmt, rng, k, "uniform"), True), d)
+            y = (y[0] if y[0][0] < 0 else _signed(y[0], True), y[1])
+        elif j == 4:
+            y = (list(z), _inf(k, 1))
+        else:
+            y = (_inf(k, -1), list(z))
+        x = (_special(fmt, rng, k) if rng.bits(1) else
+             _straddle(fmt, rng, k) if rng.bits(1) else _interval(fmt, rng, k, "uniform"))
+        return [x, y]
+    if stratum == "threshold":
+        # A quotient of bounds about the limit of bounded_when (Omega): a divisor below 1 and a
+        # dividend about the limit times it, or the other way round.
+        kind, e = sh.bw[rng.below(len(sh.bw))] if sh.bw else ("omega", None)
+        lim = min(_limit_fixed(fmt, kind, e), fmt.omega)
+        y = _short(fmt, rng, fmt.qmin + fmt.p, -1) if rng.bits(1) else \
+            G.in_binade(fmt, rng, rng.between(max(fmt.qmin + fmt.p, -fmt.p), -1))
+        # x = lim * y (y in units of eta: lim * (y eta)), about it.
+        t = (lim * y) >> -fmt.qmin if fmt.qmin < 0 else (lim * y) << fmt.qmin
+        x = _around(fmt, rng, max(t, 1))
+        neg = rng.bits(1)
+        xs = _sorted2(_signed([x] + z[1:], neg), _signed(_number(fmt, rng, k, "underflow"), neg)
+                      if rng.bits(1) else list(z))
+        yl = [y] + z[1:]
+        ys = _sorted2(yl, [F.succ(fmt, y)] + z[1:] if rng.bits(1) and type(F.succ(fmt, y)) is int
+                      else list(yl))
+        if rng.bits(1):
+            ys = _sorted2(_signed(ys[0], True), _signed(ys[1], True))
+        return [xs, ys]
+    if stratum == "aroundt":
+        # Dividend bounds about T, where dividend_large changes; a divisor of either sign.
+        a = _signed([_around(fmt, rng, T)] + z[1:], rng.bits(1))
+        b = _signed([_around(fmt, rng, T)] + z[1:], rng.bits(1)) if rng.bits(1) else list(z)
+        x = _sorted2(a, b)
+        y = _interval(fmt, rng, k, "uniform") if rng.bits(1) else _point(fmt, rng, k)
+        if y[0][0] == 0 and y[1][0] == 0:
+            y = (list(z), [1] + z[1:])
+        return [x, y]
+    # exactq: quotients of bounds that are numbers of the format (r = 0), the dividend large or
+    # small: xl / yu and xu / yl for a positive divisor and dividend.
+    y1 = _short(fmt, rng, fmt.qmin, fmt.emax)
+    y2 = _short(fmt, rng, fmt.qmin, fmt.emax) if rng.bits(1) else y1
+    y1, y2 = min(y1, y2), max(y1, y2)
+    x1 = _exact_multiple(fmt, rng, y2)
+    x2 = _exact_multiple(fmt, rng, y1)
+    if x1 is None or x2 is None:
+        return [_interval(fmt, rng, k, "uniform"), _interval(fmt, rng, k, "uniform")]
+    x = _sorted2([x1] + z[1:], [x2] + z[1:])
+    y = ([y1] + z[1:], [y2] + z[1:])
+    if rng.bits(1):
+        x = (_signed(x[1], True), _signed(x[0], True))
+    if rng.bits(1):
+        y = (_signed(y[1], True), _signed(y[0], True))
+    return [x, y]
 
 
 # Stage S1: the strata of the functions of a set, of interval_number and of interval_cancel.

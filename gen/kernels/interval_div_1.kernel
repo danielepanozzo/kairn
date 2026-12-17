@@ -1,0 +1,138 @@
+# The quotient of two intervals with one-limb bounds (IEEE 1788, division; stage S3), without a
+# branch. The image {x/y : x in X, y in Y, y != 0}: the empty set when an operand is empty or Y is
+# [0, 0]; when Y does not contain 0, each bound is a quotient of a bound of X by a bound of Y,
+# chosen by the signs (Y taken as positive when its lower bound is at least 0: the numerator of
+# the lower bound is xl, of the upper xu, and the other way round for a negative Y; the lower
+# bound's numerator takes yu when it is above 0, yl when below, and the bound of Y that is not
+# zero when it is zero; the upper bound's the other way round); when Y contains 0, [0, 0] for
+# X = [0, 0], the whole line when 0 is strictly inside X or inside Y, and otherwise (X on one side
+# of 0, Y touching 0 at one end) a half-line, whose finite bound the same choice gives. Each
+# finite bound is the quotient rounded to nearest, q = RN(n/d), stepped once outward when the
+# exact quotient is beyond it: the sign of r = RN(q d - n), by one fms, is that of (q - n/d) d
+# when r is not zero, and r = 0 says that q is exact when n is zero or at least T = 2^(2p) eta in
+# magnitude (then q d - n is a multiple of eta); otherwise a zero r proves nothing and the bound
+# steps (a dividend below 2^-968 in double, 2^-101 in float). So each bound is the directed
+# rounding of the bound of the exact range or one step beyond it, and the directed rounding when
+# each finite bound of X is zero or at least T. An infinite numerator or divisor gives the
+# quotient of IEEE 754, the bound of the range (r is a NaN, so the quotient is kept); an
+# overflowing quotient gives the infinity or the largest number on its side.
+kernel:        interval_div_1
+input:         stored xl
+input:         stored xu
+input:         stored yl
+input:         stored yu
+output:        zl
+output:        zu
+requires:      interval xl xu
+requires:      interval yl yu
+requires:      format wide
+ensures:       encloses_interval zl zu x/y x=xl,xu y=yl,yu tight=rounded;steps=1;when=dividend_large bounded_when=abs_le(x/y,omega) bounded_exactly
+min_precision: 2
+source:        the quotients of the bounds chosen by their signs, each rounded to nearest and stepped outward by the sign of its remainder (stage S3 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalDiv1.v interval_div_1_correct
+entry:         yes
+cone_exempt:   the bounds are quotients or their neighbors chosen by select after tests of the remainders, and the special cases are selected after explicit tests; encloses_interval states what comes out
+
+pos = le(0, yl)
+np  = not(pos)
+nl  = select(pos, xl, xu)
+a1  = le(0, nl)
+a2  = lt(0, nl)
+a3  = and(pos, a1)
+a4  = and(np, a2)
+al  = or(a3, a4)
+dl  = select(al, yu, yl)
+nu  = select(pos, xu, xl)
+b1  = lt(0, nu)
+b2  = le(0, nu)
+b3  = and(pos, b1)
+b4  = and(np, b2)
+au  = or(b3, b4)
+du  = select(au, yl, yu)
+ql  = div(nl, dl)
+rl  = fms(ql, dl, nl)
+pa  = lt(0, rl)
+pb  = lt(0, dl)
+pc  = and(pa, pb)
+na  = lt(rl, 0)
+nb  = lt(dl, 0)
+nc  = and(na, nb)
+ab  = or(pc, nc)
+zr  = eq(rl, 0)
+an  = abs(nl)
+bg  = le(const up(eta/u^2), an)
+zn  = eq(nl, 0)
+sr  = or(zn, bg)
+us  = not(sr)
+ur  = and(zr, us)
+sd  = or(ab, ur)
+pq  = pred(ql)
+lq  = select(sd, pq, ql)
+qu  = div(nu, du)
+ru  = fms(qu, du, nu)
+qa  = lt(0, ru)
+qb  = lt(du, 0)
+qc  = and(qa, qb)
+ma  = lt(ru, 0)
+mb  = lt(0, du)
+mc  = and(ma, mb)
+be  = or(qc, mc)
+zs  = eq(ru, 0)
+bn  = abs(nu)
+bh  = le(const up(eta/u^2), bn)
+zm  = eq(nu, 0)
+sh  = or(zm, bh)
+uh  = not(sh)
+vr  = and(zs, uh)
+su  = or(be, vr)
+sq  = succ(qu)
+hq  = select(su, sq, qu)
+y1  = le(yl, 0)
+y2  = le(0, yu)
+yc  = and(y1, y2)
+y3  = lt(yl, 0)
+y4  = lt(0, yu)
+yi  = and(y3, y4)
+x1  = lt(xl, 0)
+x2  = lt(0, xu)
+xs  = and(x1, x2)
+x3  = eq(xl, 0)
+x4  = eq(xu, 0)
+xz  = and(x3, x4)
+xp  = le(0, xl)
+la  = and(xp, np)
+nx  = not(xp)
+lb  = and(nx, pos)
+li  = or(la, lb)
+sl  = and(yc, li)
+nl2 = not(li)
+sv  = and(yc, nl2)
+nz  = not(xz)
+wa  = or(xs, yi)
+wb  = and(wa, nz)
+wh  = and(yc, wb)
+y5  = eq(yl, 0)
+y6  = eq(yu, 0)
+yz  = and(y5, y6)
+ex  = lt(xl, const inf)
+ey  = lt(yl, const inf)
+ee  = and(ex, ey)
+ne  = not(yz)
+ok  = and(ee, ne)
+mi  = neg(const inf)
+nw  = not(wh)
+ns  = not(sl)
+nv  = not(sv)
+l1  = select(ns, lq, mi)
+l2  = select(nz, l1, 0)
+l3  = select(nw, l2, mi)
+zl  = select(ok, l3, const inf)
+h1  = select(nv, hq, const inf)
+h2  = select(nz, h1, 0)
+h3  = select(nw, h2, const inf)
+zu  = select(ok, h3, mi)

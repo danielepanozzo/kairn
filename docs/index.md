@@ -173,9 +173,14 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   the first part of the second stage, proves the division, the reciprocal and the square root of
   the number of two limbs ([Division and square root](concepts/expansions.md#division-and-square-root)):
   within $(15 + 56u)u^2$, $3u^2$ (by a number) and $\frac{25}{8}u^2$ of the exact result, relatively,
-  with absolute terms for tiny operands. The rest of the second stage (`rsqrt`, `hypot`, `pown`,
-  `cbrt`, `fma`; four limbs tested), the division and the roots of the enclosures, text, constants
-  and the elementary functions are the later stages.
+  with absolute terms for tiny operands. Version 0.14.0, the first part of the third stage, proves
+  the division, the reciprocal, the reverse product (`mulRevToPair`) and the square root of the
+  interval of one limb, and gives them to the ball of one limb through its interval
+  ([Enclosures](concepts/enclosures.md#what-is-exact-what-is-certain-what-is-not-claimed)): the
+  range over the function's domain, as IEEE 1788 says, rounded outward. The rest of the second
+  stage (`rsqrt`, `hypot`, `pown`, `cbrt`, `fma`; four limbs tested), the division and the roots of
+  the enclosures of two limbs and of the round-up intervals, text, constants and the elementary
+  functions are the later stages.
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on

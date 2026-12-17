@@ -2401,6 +2401,50 @@ inline const char* interval_contains_1_nonfinite_float() noexcept {
     return !same(o0, false) ? "interval_contains_1 (float, a non-finite operand)" : nullptr;
 }
 
+// interval_div_1 (double)
+inline const char* interval_div_1_double() noexcept {
+    volatile double i0 = -0x1.2f8e5f1323d4bp+2;
+    volatile double i1 = -0x1.9f985deffc2c9p+1;
+    volatile double i2 = 0x1.167b27af2913ap-2;
+    volatile double i3 = 0x1.1239201b6ad84p-1;
+    double o0;
+    double o1;
+    interval_div_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -0x1.170d025d17176p+4) || !same(o1, -0x1.83fa32fc14e3ap+2) ? "interval_div_1 (double)" : nullptr;
+}
+inline const char* interval_div_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    volatile double i2 = 0x1.167b27af2913ap-2;
+    volatile double i3 = 0x1.1239201b6ad84p-1;
+    double o0;
+    double o1;
+    interval_div_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, -std::numeric_limits<double>::infinity()) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_div_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_div_1 (float)
+inline const char* interval_div_1_float() noexcept {
+    volatile float i0 = 0x1.63bedep-3f;
+    volatile float i1 = 0x1.70af36p+3f;
+    volatile float i2 = 0x1.935274p-3f;
+    volatile float i3 = 0x1.29d0bp+1f;
+    float o0;
+    float o1;
+    interval_div_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, 0x1.31cbecp-4f) || !same(o1, 0x1.d4076cp+5f) ? "interval_div_1 (float)" : nullptr;
+}
+inline const char* interval_div_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    volatile float i2 = 0x1.935274p-3f;
+    volatile float i3 = 0x1.29d0bp+1f;
+    float o0;
+    float o1;
+    interval_div_1(i0, i1, i2, i3, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_div_1 (float, a non-finite operand)" : nullptr;
+}
+
 // interval_empty_1 (double)
 inline const char* interval_empty_1_double() noexcept {
     volatile double i0 = -0x1.cc45cae6e4b0dp+3;
@@ -3603,6 +3647,42 @@ inline const char* interval_sqr_1_nonfinite_float() noexcept {
     float o1;
     interval_sqr_1(i0, i1, o0, o1);
     return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_sqr_1 (float, a non-finite operand)" : nullptr;
+}
+
+// interval_sqrt_1 (double)
+inline const char* interval_sqrt_1_double() noexcept {
+    volatile double i0 = 0x1.8c134b4c33b7cp-1;
+    volatile double i1 = 0x1.f277da15d0058p+0;
+    double o0;
+    double o1;
+    interval_sqrt_1(i0, i1, o0, o1);
+    return !same(o0, 0x1.c252a067e4cc7p-1) || !same(o1, 0x1.6538f00446ad1p+0) ? "interval_sqrt_1 (double)" : nullptr;
+}
+inline const char* interval_sqrt_1_nonfinite_double() noexcept {
+    volatile double i0 = -std::numeric_limits<double>::infinity();
+    volatile double i1 = std::numeric_limits<double>::infinity();
+    double o0;
+    double o1;
+    interval_sqrt_1(i0, i1, o0, o1);
+    return !same(o0, 0.0) || !same(o1, std::numeric_limits<double>::infinity()) ? "interval_sqrt_1 (double, a non-finite operand)" : nullptr;
+}
+
+// interval_sqrt_1 (float)
+inline const char* interval_sqrt_1_float() noexcept {
+    volatile float i0 = 0x1.ede59p-1f;
+    volatile float i1 = 0x1.850e8ap+3f;
+    float o0;
+    float o1;
+    interval_sqrt_1(i0, i1, o0, o1);
+    return !same(o0, 0x1.f6ddecp-1f) || !same(o1, 0x1.be50a4p+1f) ? "interval_sqrt_1 (float)" : nullptr;
+}
+inline const char* interval_sqrt_1_nonfinite_float() noexcept {
+    volatile float i0 = std::numeric_limits<float>::infinity();
+    volatile float i1 = -std::numeric_limits<float>::infinity();
+    float o0;
+    float o1;
+    interval_sqrt_1(i0, i1, o0, o1);
+    return !same(o0, std::numeric_limits<float>::infinity()) || !same(o1, -std::numeric_limits<float>::infinity()) ? "interval_sqrt_1 (float, a non-finite operand)" : nullptr;
 }
 
 // interval_sub_1 (double)
@@ -10615,6 +10695,10 @@ inline const char* run() noexcept {
         interval_contains_1_nonfinite_double,
         interval_contains_1_float,
         interval_contains_1_nonfinite_float,
+        interval_div_1_double,
+        interval_div_1_nonfinite_double,
+        interval_div_1_float,
+        interval_div_1_nonfinite_float,
         interval_empty_1_double,
         interval_empty_1_nonfinite_double,
         interval_empty_1_float,
@@ -10743,6 +10827,10 @@ inline const char* run() noexcept {
         interval_sqr_1_nonfinite_double,
         interval_sqr_1_float,
         interval_sqr_1_nonfinite_float,
+        interval_sqrt_1_double,
+        interval_sqrt_1_nonfinite_double,
+        interval_sqrt_1_float,
+        interval_sqrt_1_nonfinite_float,
         interval_sub_1_double,
         interval_sub_1_nonfinite_double,
         interval_sub_1_float,

@@ -1219,6 +1219,34 @@ KERNELS = {
              NOT_CONSTEXPR_INTERVAL),
         form("ieee1788::sqr(X)", I1, result=I1, note="the standard's name of `sqr(X)`; " + NOT_CONSTEXPR_INTERVAL),
         form("sqr(X)", B1, result=B1, note="$\\{x^2 : x \\in X\\}$, tighter than `X * X` when $X$ contains 0; " + ball_through(1, constexpr=False))),
+    # Stage S3: the division and the square root of one limb.
+    "interval_div_1": page(
+        "intervals", "Quotient of intervals, one-limb bounds",
+        form("X / Y", I1, I1, result=I1, note="$\\{x / y : x \\in X, y \\in Y, y \\ne 0\\}$ (IEEE 1788); " +
+             NOT_CONSTEXPR_INTERVAL),
+        form("X / a", I1, T, result=I1, note="`X / Interval(a)`; " + NOT_CONSTEXPR_INTERVAL),
+        form("a / Y", T, I1, result=I1, note="`Interval(a) / Y`; " + NOT_CONSTEXPR_INTERVAL),
+        form("X /= Y", I1, I1, result=I1, note=NOT_CONSTEXPR_INTERVAL),
+        form("X /= a", I1, T, result=I1, note=NOT_CONSTEXPR_INTERVAL),
+        form("recip(Y)", I1, result=I1, note="`Interval(1) / Y`; " + NOT_CONSTEXPR_INTERVAL),
+        form("ieee1788::recip(Y)", I1, result=I1, note="the standard's name of `recip(Y)`; " +
+             NOT_CONSTEXPR_INTERVAL),
+        form("mul_rev_to_pair(B, C)", I1, I1, result="IntervalPair<T, 1>",
+             note="$\\{x : x b = c, b \\in B, c \\in C\\}$ as two intervals (IEEE 1788, mulRevToPair), each a "
+             "quotient by this kernel; the union contains the set by an argument from its statements, not one "
+             "statement; " + NOT_CONSTEXPR_INTERVAL),
+        form("ieee1788::mulRevToPair(B, C)", I1, I1, result="IntervalPair<T, 1>",
+             note="the standard's name of `mul_rev_to_pair(B, C)`; " + NOT_CONSTEXPR_INTERVAL),
+        form("X / Y", B1, B1, result=B1, note=ball_through(1, constexpr=False)),
+        form("X /= Y", B1, B1, result=B1, note=ball_through(1, constexpr=False)),
+        form("recip(Y)", B1, result=B1, note="`Ball(1) / Y`; " + ball_through(1, constexpr=False))),
+    "interval_sqrt_1": page(
+        "intervals", "The square root of an interval, one-limb bounds",
+        form("sqrt(X)", I1, result=I1, note="$\\{\\sqrt{x} : x \\in X, x \\ge 0\\}$ (IEEE 1788); " +
+             NOT_CONSTEXPR_INTERVAL),
+        form("ieee1788::sqrt(X)", I1, result=I1, note="the standard's name of `sqrt(X)`; " + NOT_CONSTEXPR_INTERVAL),
+        form("sqrt(X)", B1, result=B1, note="$\\{\\sqrt{x} : x \\in X, x \\ge 0\\}$; " +
+             ball_through(1, constexpr=False))),
     "interval_sqr_2": page(
         "intervals", "The square of an interval, two-limb bounds",
         form("sqr(X)", I2, result=I2, note="$\\{x^2 : x \\in X\\}$, tighter than `X * X` when $X$ contains 0; " +

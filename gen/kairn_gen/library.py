@@ -362,11 +362,17 @@ def selftest_case(k, kernels, f):
     # below 1 would round to 0: a case whose outputs are all zero checks little); those of an
     # interval whose mignitude is asked are positive (the mignitude of an interval that contains 0
     # is 0). Lower first.
+    # Stage S3: the divisor of a quotient and the radicand of a square root are positive (a divisor
+    # that contains 0 gives a half-line or the whole line, a radicand below 0 the empty set).
     for e in k.ensures:
         integer = e['kind'] == 'encloses_interval' and expr.uses_any(expr.parse(e['set']), expr.INTEGERS)
         positive = e['kind'] == 'interval_number' and e['function'] == 'mignitude'
-        if integer or positive:
-            for b in e['intervals'].values():
+        tree = expr.parse(e['set']) if e['kind'] == 'encloses_interval' else None
+        roots = tree is not None and tree[0] in ('div', 'sqrt')
+        if integer or positive or roots:
+            for name, b in e['intervals'].items():
+                if roots and not (tree[0] == 'sqrt' or name == tree[2][1]):
+                    continue
                 drawn = []
                 for _ in range(2):
                     limbs = [_number(f, rng, 1, 6) if integer else _number(f, rng, -3, 3, positive=True)]

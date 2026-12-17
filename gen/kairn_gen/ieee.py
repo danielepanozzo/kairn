@@ -926,27 +926,66 @@ def _product_large(a, b):
             f'<= Rabs (val {a} * val {b}))')
 
 
+def _domain(tree):
+    """Stage S3: the condition on a member of an operand outside which the point function of a set is
+    not defined (IEEE 1788: the range is over the domain): {name: condition on that name} for x/y
+    (y not zero) and sqrt(x) (x at least zero), empty for every other set."""
+    if tree[0] == 'div':
+        return {tree[2][1]: f'{tree[2][1]} <> 0'}
+    if tree[0] == 'sqrt':
+        return {tree[1][1]: f'0 <= {tree[1][1]}'}
+    return {}
+
+
+def _dividend_large(a):
+    """The condition dividend_large of a bound of one limb (stage S3): finite, it is zero or at least
+    2^(2 prec) eta in magnitude, the threshold above which a zero remainder of the quotient is exact."""
+    return (f'(finite {a} ->\n    val {a} = 0 \\/ bpow radix2 (2 * prec) * eta {EMIN} <= Rabs (val {a}))')
+
+
+def _radicand_large(a):
+    """The condition radicand_large of a bound of one limb (stage S3): finite, it is at most zero or at
+    least 2^(2 prec) eta."""
+    return (f'(finite {a} ->\n    val {a} <= 0 \\/ bpow radix2 (2 * prec) * eta {EMIN} <= val {a})')
+
+
 def _interval_spec(k, kernels, e):
     """I1 to I5 of milestone2.md, "What is stated of an interval kernel", for canonical operands, in
     the shapes of the theorems of IeeeInterval1.v (interval_add_1_correct, and for a tightness
-    of steps, interval_mul_1_tight_range)."""
+    of steps, interval_mul_1_tight_range). A set whose point function has a domain (stage S3: x/y,
+    sqrt(x)) ranges over the members in the domain: the result is empty exactly when that range is,
+    the tightness is stated when it is not empty, and the result is bounded exactly when it is not
+    empty and within the limit (architecture.md, "Claims of the division and the square root of an
+    interval")."""
     t = _Terms(k)
     nans = _used_nans(k, kernels)
     lines = _head(k, nans, precision=_interval_precision(k)) + _hyps_extended(k, t) + [_let(k, kernels)]
     zlo, zhi, n, groups = _interval_bounds(k, e, t)
     z = ' '.join(zlo + zhi)
+    tree = expr.parse(e['set'])
+    domain = _domain(tree)
 
     def member(name):
-        return f'in_interval_{n} {" ".join(groups[name])}'
+        inside = f'in_interval_{n} {" ".join(groups[name])}'
+        if name in domain:
+            return f'fun {name} : R => {inside} {name} /\\ {domain[name]}'
+        return inside
     names = list(groups)
     S = _set_of(k, e, groups, member)
-    tree = expr.parse(e['set'])
-    empties = ' \\/ '.join(f'interval_empty_{n} {" ".join(groups[x])}' for x in names)
-    claims = [f'interval_{n} {z}', f'(interval_empty_{n} {z} <-> {empties})']
+    if domain:
+        claims = [f'interval_{n} {z}', f'(interval_empty_{n} {z} <-> forall z : R, ~ {_strip(S)} z)']
+    else:
+        empties = ' \\/ '.join(f'interval_empty_{n} {" ".join(groups[x])}' for x in names)
+        claims = [f'interval_{n} {z}', f'(interval_empty_{n} {z} <-> {empties})']
     target = rocq._term(tree, lambda x: x)
-    claims.append(f'(forall {" ".join(names)} : R, ' + ' '.join(f'{member(x)} {x} ->' for x in names) +
+    claims.append(f'(forall {" ".join(names)} : R, ' + ' '.join(f'in_interval_{n} {" ".join(groups[x])} {x} ->'
+                                                              for x in names) +
+                  ''.join(f' {domain[x]} ->' for x in names if x in domain) +
                   f'\n   in_interval_{n} {z} {target})')
-    nonempty = ' '.join(f'interval_nonempty_{n} {" ".join(groups[x])} ->' for x in names)
+    if domain:
+        nonempty = f'(exists z : R, {_strip(S)} z) ->'
+    else:
+        nonempty = ' '.join(f'interval_nonempty_{n} {" ".join(groups[x])} ->' for x in names)
     bounded = ' '.join(f'interval_bounded_{n} {" ".join(groups[x])} ->' for x in names)
     ranges = f'range_lower {S} lo ->\n   range_upper {S} hi ->'
     tight = e['tight']
@@ -968,6 +1007,9 @@ def _interval_spec(k, kernels, e):
                 a, b = (groups[x[1]] for x in tree[1:])
                 pairs = [(a[0], b[0]), (a[0], b[1]), (a[1], b[0]), (a[1], b[1])]
                 parts.append('(' + ' ->\n   '.join(_product_large(p, q) for p, q in pairs) + f' ->\n   {exact})')
+            elif tight.get('when') in ('dividend_large', 'radicand_large'):
+                cond = _dividend_large if tight['when'] == 'dividend_large' else _radicand_large
+                parts.append('(' + ' ->\n   '.join(cond(b) for b in groups[tree[1][1]]) + f' ->\n   {exact})')
             elif not steps:
                 parts.append(exact)
             body = ' /\\\n   '.join(parts)
@@ -998,7 +1040,14 @@ def _interval_spec(k, kernels, e):
         limit = 'omega prec emax' if c.get('omega') else \
             'bpow radix2 ' + ('emax' if c['exp'] == 0 else f'(emax {"-" if c["exp"] < 0 else "+"} {abs(c["exp"])})')
         conds.append(f'forall z : R,\n    {_strip(S)} z ->\n    Rabs z <= {limit}')
-    if conds:
+    if conds and domain:
+        # The range may be empty for bounded operands (Y = [0, 0], X below 0): bounded exactly when it
+        # is not empty and within the limit.
+        if not e.get('bounded_exactly'):
+            raise PrintError(f'kernel {k.name}: a set with a domain claims bounded_when exactly')
+        conds_text = ' /\\\n    '.join([f'(exists z : R, {_strip(S)} z)'] + [f'({c})' for c in conds])
+        claims.append(f'({bounded}\n   (interval_bounded_{n} {z} <->\n    {conds_text}))')
+    elif conds:
         if e.get('bounded_exactly'):
             conds_text = ' /\\\n    '.join(conds if len(conds) == 1 else [f'({c})' for c in conds])
             claims.append(f'({bounded}\n   (interval_bounded_{n} {z} <->\n    {conds_text}))')

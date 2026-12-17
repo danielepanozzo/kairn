@@ -6,7 +6,7 @@ Every public operation of Kairn, grouped by what it does, with the kernel that c
 
 The [C++ API](../api/index.md), which Doxygen generates from the comments of the public headers, lists every class, function and macro of `include/kairn/*.hpp` with its declaration and its comment; the comment of an operation names the kernel it calls.
 
-Of the 350 kernels, 348 are proved and 2 are **UNVERIFIED**: [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md).
+Of the 352 kernels, 350 are proved and 2 are **UNVERIFIED**: [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md).
 
 The round-up interval of two limbs has 27 kernels more, with claims of their own (`gen/claims_upward2.json`): all proved.
 
@@ -294,6 +294,8 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `round(X)`, `ieee1788::roundTiesToAway(X)` | `Interval<T, 1>` | a canonical interval that contains every $\operatorname{round}(x)$; exactly the range | [`interval_round_away_1`](interval_round_away_1.md) |
 | `round(X)`, `ieee1788::roundTiesToAway(X)` | `Interval<T, 2>` | a canonical interval that contains every $\operatorname{round}(x)$; exactly the range | [`interval_round_away_2`](interval_round_away_2.md) |
 | `sqr(X)`, `ieee1788::sqr(X)` | `Interval<T, 1>` | a canonical interval that contains every $x^{2}$; the range rounded outward, within a step | [`interval_sqr_1`](interval_sqr_1.md) |
+| `X / Y`, `X / a`, `a / Y`, `X /= Y`, `X /= a`, `recip(Y)`, `ieee1788::recip(Y)`, `mul_rev_to_pair(B, C)`, `ieee1788::mulRevToPair(B, C)` | `Interval<T, 1>`, `Interval<T, 1>` | a canonical interval that contains every $\frac{x}{y}$; the range rounded outward, within a step | [`interval_div_1`](interval_div_1.md) |
+| `sqrt(X)`, `ieee1788::sqrt(X)` | `Interval<T, 1>` | a canonical interval that contains every $\sqrt{x}$; the range rounded outward, within a step | [`interval_sqrt_1`](interval_sqrt_1.md) |
 | `sqr(X)`, `ieee1788::sqr(X)` | `Interval<T, 2>` | a canonical interval that contains every $x^{2}$; within $A\lvert v\rvert + B$ of the range | [`interval_sqr_2`](interval_sqr_2.md) |
 | `X.width()`, `ieee1788::wid(X)` | `Interval<T, 1>` | the width, rounded up; NaN for the empty set | [`interval_width_1`](interval_width_1.md) |
 | `X.width()`, `ieee1788::wid(X)` | `Interval<T, 2>` | an upper bound of the width, at most $\mathrm{RU}(v + A\,v + B)$ up to $2^{e_{\max} - 2}$; NaN for the empty set | [`interval_width_2`](interval_width_2.md) |

@@ -3126,13 +3126,32 @@ class Site:
             node = ("^", node[1], 2)
         each = ", ".join(["$%s \\in %s$" % (name_tex(n), name_tex(n).upper()) for n in names] +
                          ["$%s' \\in \\langle %s\\rangle$" % (name_tex(t), name_tex(t)) for t in nums])
+        dom = self.domain_tex(x)
+        if dom:
+            each += " with $%s$" % dom
         return tex(node), each, names
 
     @staticmethod
+    def domain_tex(x):
+        """Stage S3: the domain of the function of the set X/Y or sqrt(X), whose range is over it
+        (IEEE 1788), as TeX (y \\ne 0, x \\ge 0); None for every other set."""
+        t = x["set"].replace(" ", "")
+        m = re.fullmatch(r"(\w+)/(\w+)", t)
+        if m:
+            return "%s \\ne 0" % name_tex(m.group(2))
+        m = re.fullmatch(r"sqrt\((\w+)\)", t)
+        if m:
+            return "%s \\ge 0" % name_tex(m.group(1))
+        return None
+
+    @staticmethod
     def members_tex(x):
-        """The members an encloses_interval claim ranges over, as TeX: x \\in X, t' \\in <t>."""
+        """The members an encloses_interval claim ranges over, as TeX: x \\in X, t' \\in <t>; with
+        the domain of the function of stage S3 (y \\ne 0, x \\ge 0)."""
+        dom = Site.domain_tex(x)
         return ", ".join(["%s \\in %s" % (name_tex(n), name_tex(n).upper()) for n in x["intervals"]] +
-                         ["%s' \\in \\langle %s\\rangle" % (name_tex(t), name_tex(t)) for t in x.get("numbers", [])])
+                         ["%s' \\in \\langle %s\\rangle" % (name_tex(t), name_tex(t)) for t in x.get("numbers", [])] +
+                         ([dom] if dom else []))
 
     @staticmethod
     def numbers_text(x):
@@ -3150,9 +3169,15 @@ class Site:
         big = [name_tex(n).upper() for n in names]
         zl, zu = bounds_tex(x)
         ops = " and ".join("$%s$" % n for n in big)
+        dom = self.domain_tex(x)
+        # Stage S3: the range is over the domain of the function, and may be empty of itself.
+        empty_when = ("an operand is" if len(names) > 1 else "$%s$ is" % big[0])
+        if dom and len(names) > 1:
+            empty_when = "an operand is, or $%s = [0, 0]$ (no member of the domain)" % big[1]
+        elif dom:
+            empty_when = "$%s$ is, or every member of $%s$ is below 0 (no member of the domain)" % (big[0], big[0])
         lines = ["**I1.** " + self.result_text(x),
-                 "**I2.** $Z$ is empty exactly when %s." % (
-                     "an operand is" if len(names) > 1 else "$%s$ is" % big[0]),
+                 "**I2.** $Z$ is empty exactly when %s." % empty_when,
                  "**I3.** $Z$ contains $%s$ for every %s, unbounded operands included (their members are real "
                  "numbers)%s." % (s, each, self.numbers_text(x))]
         t = x["tight"]
@@ -3162,11 +3187,12 @@ class Site:
         closed = self.range_bounds(k, x)
         if closed:
             rng += " (%s)" % closed
+        nonempty = "nonempty %s" % ops if not dom else "a nonempty exact range"
         if t["kind"] == "exact":
-            lines.append("**I4.** For nonempty %s, where %s: $%s = \\ell$ and $%s = h$, exactly." % (ops, rng, zl, zu))
+            lines.append("**I4.** For %s, where %s: $%s = \\ell$ and $%s = h$, exactly." % (nonempty, rng, zl, zu))
         elif t["kind"] == "rounded":
             steps = t.get("steps", 0)
-            text = ("**I4.** For nonempty %s, where %s: %s" % (ops, rng, (
+            text = ("**I4.** For %s, where %s: %s" % (nonempty, rng, (
                 "$%s = \\mathrm{RD}(\\ell)$ and $%s = \\mathrm{RU}(h)$, the roundings in the format with overflow "
                 "(an infinite bound of the range is returned as such)" % (zl, zu)) if not steps else (
                 "$%s$ is $\\mathrm{RD}(\\ell)$ or at most %d step%s of `T` below it, and $%s$ is $\\mathrm{RU}(h)$ "
@@ -3183,6 +3209,15 @@ class Site:
             elif t.get("when") == "product_large":
                 text += ("; exactly $\\mathrm{RD}(\\ell)$ and $\\mathrm{RU}(h)$ when each product of a finite bound "
                          "of $%s$ and a finite bound of $%s$ is zero or at least $\\eta/(2u^2)$ in magnitude" % tuple(big))
+            elif t.get("when") == "dividend_large":
+                # Stage S3: T = 2^(2p) eta = eta/u^2.
+                text += ("; exactly $\\mathrm{RD}(\\ell)$ and $\\mathrm{RU}(h)$ when each finite bound of $%s$ is zero "
+                         "or at least $\\eta/u^2$ in magnitude (the step is taken only for a nonzero bound of "
+                         "the dividend below it, where a zero remainder does not prove the quotient exact)" % big[0])
+            elif t.get("when") == "radicand_large":
+                text += ("; exactly $\\mathrm{RD}(\\ell)$ and $\\mathrm{RU}(h)$ when each finite bound of $%s$ is at most 0 "
+                         "or at least $\\eta/u^2$ (the step is taken only for a positive bound below it, where a zero "
+                         "remainder does not prove the root exact)" % big[0])
             lines.append(text + ".")
         else:
             conds = ", ".join("for the %s bound when %s" % (side, k.exact_tex(c))
@@ -3204,8 +3239,9 @@ class Site:
         if cs:
             # A number (the round-up interval) is a bounded operand when it is finite.
             bounded = ops + "".join(" and a finite $%s$" % name_tex(n) for n in x.get("numbers", []))
-            lines.append("**I5.** For bounded %s, $Z$ is bounded %s every member $z$ of the exact range satisfies %s.%s" % (
-                bounded, "exactly when" if x.get("bounded_exactly") else "when", " and ".join(cs),
+            lines.append("**I5.** For bounded %s, $Z$ is bounded %s%s every member $z$ of the exact range satisfies %s.%s" % (
+                bounded, "exactly when" if x.get("bounded_exactly") else "when",
+                " the exact range is not empty and" if dom else "", " and ".join(cs),
                 "" if all(c.get("omega") for c in x["bounded_when"]) else
                 " " + self.threshold_note([c for c in x["bounded_when"] if not c.get("omega")])))
         else:

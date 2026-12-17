@@ -539,6 +539,14 @@ IV_STRATA = {
 IV_S1_INTEGERS = ("floor", "ceil", "trunc", "round_even", "round_away")
 IV_STRATA.update({("ivop", f): ("special", "point", "integers") for f in IV_S1_INTEGERS})
 IV_S1_FUNCTIONS = ("abs", "min", "max", "sqr") + IV_S1_INTEGERS
+# Stage S3 (gen6.py): X/Y and sqrt(X), whose ranges are over the domains of the functions: an
+# operand without a member in the domain (Y = [0, 0], X below 0) gives the empty range, and a
+# quotient by bounded operands an unbounded one when Y contains 0.
+IV_STRATA.update({("ivop", "/"): ("special", "point", "threshold", "divzero", "aroundt",
+                                  "exactq"),
+                  ("ivop", "sqrt"): ("special", "point", "negative", "aroundt", "exactq")})
+IV_RANGE_EMPTY = "operands not empty, range empty (no member in the domain)"
+IV_RANGE_UNBOUNDED = "bounded operands, unbounded range"
 # interval_number and interval_cancel (oracle/kairn_oracle/intervals.py).
 IV_NUM_STATES = ("X: empty", "X: nonempty, unbounded", "X: bounded", "value zero")
 IV_NUM_EXACT = "output the value exactly"
@@ -623,6 +631,11 @@ def iv_family(kernel):
             return "ivop", f.group(1)
         if re.fullmatch(r"(\w+)\*\1", t):
             return "ivop", "sqr"
+        # Stage S3: a quotient of two names, the square root of one.
+        if re.fullmatch(r"\w+/\w+", t):
+            return "ivop", "/"
+        if re.fullmatch(r"sqrt\(\w+\)", t):
+            return "ivop", "sqrt"
         return "ivop", op_of(e.get("set"))
     if "interval_set" in kinds:
         return "ivset", None
@@ -712,17 +725,22 @@ def iv_needs(kernel, e, a):
                 need.append(IV_I5[1])
         t = e.get("tight") or {}
         sides = ("lower", "upper")
+        if fn in ("/", "sqrt"):
+            need.append(IV_RANGE_EMPTY)
+        if fn == "/":
+            need.append(IV_RANGE_UNBOUNDED)
         if t.get("kind") == "rounded":
             for s in sides:
                 need += ["%s: range bound a number of the format" % s,
                          "%s: range bound not a number of the format" % s]
-                if not (fn == "sqr" and s == "lower"):
+                if not (fn in ("sqr", "sqrt") and s == "lower"):
                     need.append("%s: range bound infinite" % s)
                 if t.get("steps"):
                     need.append("%s: one step beyond the directed rounding" % s)
                 if t.get("when"):
-                    need += ["%s: product_large holds" % s,
-                             "%s: product_large does not hold (within the steps)" % s]
+                    # product_large, or of stage S3 dividend_large and radicand_large.
+                    need += ["%s: %s holds" % (s, t["when"]),
+                             "%s: %s does not hold (within the steps)" % (s, t["when"])]
         elif t.get("kind") == "outward":
             for s in sides:
                 if not (fn == "sqr" and s == "lower"):

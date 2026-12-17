@@ -163,6 +163,9 @@ Definition up_conv_radius_0 : float := const_of (Model.up_conv_radius_0 (3 - ema
 (* up((1+u)^7), as a number of the format. *)
 Definition up_conv_radius_1 : float := const_of (Model.up_conv_radius_1 (3 - emax - prec) prec).
 
+(* up(eta/u^2), as a number of the format. *)
+Definition up_interval_div_1_0 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (bpow radix2 (3 - emax - prec) / (bpow radix2 (- prec) ^ 2))).
+
 (* up(eta/(2*u^2)), as a number of the format. *)
 Definition up_mul_down_1_0 : float := const_of (Model.up_mul_down_1_0 (3 - emax - prec) prec).
 
@@ -1082,6 +1085,108 @@ Definition interval_contains_1 (xl xu t : float) : bool :=
   let m := andb ab ft in
   m.
 
+(* interval_div_1: the quotients of the bounds chosen by their signs, each rounded to nearest and stepped outward by the sign of its remainder (stage S3 listing). *)
+Definition interval_div_1 (xl xu yl yu : float) : float * float :=
+  let pos := le pzero yl in
+  let np := negb pos in
+  let nl := if pos then xl else xu in
+  let a1 := le pzero nl in
+  let a2 := lt pzero nl in
+  let a3 := andb pos a1 in
+  let a4 := andb np a2 in
+  let al := orb a3 a4 in
+  let dl := if al then yu else yl in
+  let nu := if pos then xu else xl in
+  let b1 := lt pzero nu in
+  let b2 := le pzero nu in
+  let b3 := andb pos b1 in
+  let b4 := andb np b2 in
+  let au := orb b3 b4 in
+  let du := if au then yl else yu in
+  let ql := div nl dl in
+  let rl := fms ql dl nl in
+  let pa := lt pzero rl in
+  let pb := lt pzero dl in
+  let pc := andb pa pb in
+  let na := lt rl pzero in
+  let nb := lt dl pzero in
+  let nc := andb na nb in
+  let ab := orb pc nc in
+  let zr := eq rl pzero in
+  let an := abs nl in
+  let bg := le up_interval_div_1_0 an in
+  let zn := eq nl pzero in
+  let sr := orb zn bg in
+  let us := negb sr in
+  let ur := andb zr us in
+  let sd := orb ab ur in
+  let pq := pred ql in
+  let lq := if sd then pq else ql in
+  let qu := div nu du in
+  let ru := fms qu du nu in
+  let qa := lt pzero ru in
+  let qb := lt du pzero in
+  let qc := andb qa qb in
+  let ma := lt ru pzero in
+  let mb := lt pzero du in
+  let mc := andb ma mb in
+  let be := orb qc mc in
+  let zs := eq ru pzero in
+  let bn := abs nu in
+  let bh := le up_interval_div_1_0 bn in
+  let zm := eq nu pzero in
+  let sh := orb zm bh in
+  let uh := negb sh in
+  let vr := andb zs uh in
+  let su := orb be vr in
+  let sq := succ qu in
+  let hq := if su then sq else qu in
+  let y1 := le yl pzero in
+  let y2 := le pzero yu in
+  let yc := andb y1 y2 in
+  let y3 := lt yl pzero in
+  let y4 := lt pzero yu in
+  let yi := andb y3 y4 in
+  let x1 := lt xl pzero in
+  let x2 := lt pzero xu in
+  let xs := andb x1 x2 in
+  let x3 := eq xl pzero in
+  let x4 := eq xu pzero in
+  let xz := andb x3 x4 in
+  let xp := le pzero xl in
+  let la := andb xp np in
+  let nx := negb xp in
+  let lb := andb nx pos in
+  let li := orb la lb in
+  let sl := andb yc li in
+  let nl2 := negb li in
+  let sv := andb yc nl2 in
+  let nz := negb xz in
+  let wa := orb xs yi in
+  let wb := andb wa nz in
+  let wh := andb yc wb in
+  let y5 := eq yl pzero in
+  let y6 := eq yu pzero in
+  let yz := andb y5 y6 in
+  let ex := lt xl pinf in
+  let ey := lt yl pinf in
+  let ee := andb ex ey in
+  let ne := negb yz in
+  let ok := andb ee ne in
+  let mi := neg pinf in
+  let nw := negb wh in
+  let ns := negb sl in
+  let nv := negb sv in
+  let l1 := if ns then lq else mi in
+  let l2 := if nz then l1 else pzero in
+  let l3 := if nw then l2 else mi in
+  let zl := if ok then l3 else pinf in
+  let h1 := if nv then hq else pinf in
+  let h2 := if nz then h1 else pzero in
+  let h3 := if nw then h2 else pinf in
+  let zu := if ok then h3 else mi in
+  (zl, zu).
+
 (* interval_empty_1: the lower bound compared with +inf (Milestone 2 listing). *)
 Definition interval_empty_1 (xl xu : float) : bool :=
   let m := eq xl pinf in
@@ -1487,6 +1592,42 @@ Definition interval_sqr_1 (xl xu : float) : float * float :=
   let mi := neg pinf in
   let zl := if ne then d else pinf in
   let zu := if ne then h else mi in
+  (zl, zu).
+
+(* interval_sqrt_1: the bounds' square roots rounded to nearest, each stepped outward by the sign of its remainder, the lower radicand clipped at 0 (stage S3 listing). *)
+Definition interval_sqrt_1 (xl xu : float) : float * float :=
+  let ps := lt pzero xl in
+  let a := if ps then xl else pzero in
+  let sl := sqrt a in
+  let rl := fms sl sl a in
+  let pa := lt pzero rl in
+  let zr := eq rl pzero in
+  let bg := le up_interval_div_1_0 a in
+  let za := eq a pzero in
+  let sr := orb za bg in
+  let us := negb sr in
+  let ur := andb zr us in
+  let sd := orb pa ur in
+  let pq := pred sl in
+  let lq := if sd then pq else sl in
+  let su := sqrt xu in
+  let ru := fms su su xu in
+  let na := lt ru pzero in
+  let zs := eq ru pzero in
+  let bh := le up_interval_div_1_0 xu in
+  let zb := eq xu pzero in
+  let sh := orb zb bh in
+  let uh := negb sh in
+  let vr := andb zs uh in
+  let sp := orb na vr in
+  let sq := succ su in
+  let hq := if sp then sq else su in
+  let ne := lt xl pinf in
+  let nn := le pzero xu in
+  let ok := andb ne nn in
+  let mi := neg pinf in
+  let zl := if ok then lq else pinf in
+  let zu := if ok then hq else mi in
   (zl, zu).
 
 (* interval_sub_1: directed differences of the bounds (Milestone 2 listing). *)

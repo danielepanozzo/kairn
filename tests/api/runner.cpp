@@ -1071,6 +1071,27 @@ FORM(ball_from_interval_1_from_bounds_marked, put(out, B1<T>::from_bounds(kairn:
     FORM(interval_entire_##K##_ieee1788_is_entire, mo[0] = kairn::ieee1788::isEntire(IV(in)))
 S1_INTERVAL_FORMS(1, iv1)
 S1_INTERVAL_FORMS(2, iv2)
+// Stage S3: the quotient and the square root of one limb, through every public form (X / Y, X / a
+// and a / Y with a number of T as a point interval, /=, recip, sqrt, the standard's spellings, the
+// marked forms). A form with a number is reached when the operand is a point (its two bounds equal
+// and finite), and computes the quotient of the intervals otherwise. recip(Y), which is
+// Interval(1) / Y, is compared with it bit for bit by api.interval_div (interval_div.cpp) instead.
+FORM(interval_div_1_divide, put(out, AS(interval_div_1, iv1(in)) / iv1(in + 2)))
+FORM(interval_div_1_divide_assign, auto x = iv1(in); x /= AS(interval_div_1, iv1(in + 2)); put(out, x))
+FORM(interval_div_1_divide_number, const I1<T> x = iv1(in);
+     if (!(in[2] == in[3] && std::isfinite(in[2]))) { put(out, x / iv1(in + 2)); return; } ++reached;
+     put(out, x / in[2]))
+FORM(interval_div_1_number_divide, const I1<T> y = iv1(in + 2);
+     if (!(in[0] == in[1] && std::isfinite(in[0]))) { put(out, iv1(in) / y); return; } ++reached;
+     put(out, in[0] / y))
+FORM(interval_div_1_divide_assign_number, auto x = iv1(in);
+     if (!(in[2] == in[3] && std::isfinite(in[2]))) { x /= iv1(in + 2); put(out, x); return; } ++reached;
+     x /= in[2]; put(out, x))
+FORM(interval_div_1_marked, put(out, iv1(in) / kairn::unverified(iv1(in + 2))))
+FORM(interval_sqrt_1_sqrt, put(out, kairn::sqrt(AS(interval_sqrt_1, iv1(in)))))
+FORM(interval_sqrt_1_sqrt_adl, using std::sqrt; put(out, sqrt(AS(interval_sqrt_1, iv1(in)))))
+FORM(interval_sqrt_1_ieee1788_sqrt, put(out, kairn::ieee1788::sqrt(AS(interval_sqrt_1, iv1(in)))))
+FORM(interval_sqrt_1_marked, put(out, kairn::sqrt(kairn::unverified(iv1(in)))))
 // The cancellative difference of one limb, and the cancellative sum cancel_plus(X, -Y), which is
 // cancel_minus(X, Y): the negation of Y, exact (interval_neg_1), twice.
 FORM(interval_cancel_minus_1_cancel_minus, put(out, kairn::cancel_minus(AS(interval_cancel_minus_1, iv1(in)), iv1(in + 2))))
@@ -1949,6 +1970,16 @@ const Form forms[] = {
     SOME(ball_contains_point_2, contains_limb, "lllll", "mm")
     S1_INTERVAL_ROWS(1, "ll", "llll", "l")
     S1_INTERVAL_ROWS(2, "llll", "llllllll", "ll")
+    ROW(interval_div_1, divide, "llll", "ll")
+    ROW(interval_div_1, divide_assign, "llll", "ll")
+    SOME(interval_div_1, divide_number, "llll", "ll")
+    SOME(interval_div_1, number_divide, "llll", "ll")
+    SOME(interval_div_1, divide_assign_number, "llll", "ll")
+    ROW(interval_div_1, marked, "llll", "ll")
+    ROW(interval_sqrt_1, sqrt, "ll", "ll")
+    ROW(interval_sqrt_1, sqrt_adl, "ll", "ll")
+    ROW(interval_sqrt_1, ieee1788_sqrt, "ll", "ll")
+    ROW(interval_sqrt_1, marked, "ll", "ll")
     ROW(interval_cancel_minus_1, cancel_minus, "llll", "ll")
     ROW(interval_cancel_minus_1, ieee1788_cancel_minus, "llll", "ll")
     ROW(interval_cancel_minus_1, marked, "llll", "ll")

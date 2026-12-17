@@ -297,6 +297,12 @@ KERNEL_FORMATS = {
     # (17 million).
     "div_2_2": ("fp:7:-12:1", [("fp:7:-3:2", []), ("fp:8:-3:1", [])]),
     "div_2_2_full": ("fp:7:-12:1", [("fp:7:-8:-3", []), ("fp:8:-8:-5", [])]),
+    # The quotient of two intervals of one limb (stage S3), which requires a wide format
+    # (qmax > p, 2p < e_max): its shape's formats are not all wide. Formats of the shape of the
+    # IEEE model (qmin + qmax = 3 - 2p), each wide: precision 2 with the fewest exponents (the quick
+    # tier's format, tests/CMakeLists.txt, _toy_kernel_interval_div_1) and with one more, and
+    # precision 3 (31 million pairs); precision 4 would need fp:4:-10:5, 1.4 billion.
+    "interval_div_1": ("fp:2:-4:3", [("fp:2:-4:3", []), ("fp:2:-5:4", []), ("fp:3:-7:4", [])]),
 }
 
 # The folds (gen/claims.json, "folds"), by their arrays as tests/CMakeLists.txt names them (_1 a
@@ -727,6 +733,9 @@ def interp_plan(kernels, only=None):
             # docs/developer/design/divsqrt.md), and the oracle's gen refuses such a format.
             if "format(roots)" in [r.replace(" ", "") for r in k.get("requires", [])] and (
                     qmin > 2 - 2 * p):
+                continue
+            # Nor does a kernel that requires a wide format (qmax > p), and gen refuses it too.
+            if "format(wide)" in [r.replace(" ", "") for r in k.get("requires", [])] and qmax <= p:
                 continue
             refused = refusal(name, fmt)
             if refused:

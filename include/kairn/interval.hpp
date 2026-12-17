@@ -85,6 +85,8 @@ struct interval_kernels<T, 1> {
     using round_even = gen::bounds::interval_round_even_1<T>;
     using round_away = gen::bounds::interval_round_away_1<T>;
     using sqr = gen::bounds::interval_sqr_1<T>;
+    using div = gen::bounds::interval_div_1<T>;
+    using sqrt = gen::bounds::interval_sqrt_1<T>;
     using width = gen::bounds::interval_width_1<T>;
     using magnitude = gen::bounds::interval_magnitude_1<T>;
     using mignitude = gen::bounds::interval_mignitude_1<T>;
@@ -1298,6 +1300,10 @@ template <class T>
 KAIRN_DETAIL_ENCLOSURE Interval<T, 1> sqr(const Interval<T, 1>& x) noexcept;
 template <class T>
 KAIRN_DETAIL_ENCLOSURE Interval<T, 2> sqr(const Interval<T, 2>& x) noexcept;
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 1> interval_div(const Interval<T, 1>& x, const Interval<T, 1>& y) noexcept;
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 1> interval_sqrt(const Interval<T, 1>& x) noexcept;
 KAIRN_DETAIL_ENCLOSURE_END
 
 // The instances of those operations that KAIRN_ENCLOSURE_CODE_EXTERNAL leaves to
@@ -1311,7 +1317,14 @@ KAIRN_DETAIL_ENCLOSURE_END
     PREFIX template Interval<T, 2> sub<T>(const Interval<T, 2>&, const Interval<T, 2>&) noexcept;           \
     PREFIX template Interval<T, 2> mul<T>(const Interval<T, 2>&, const Interval<T, 2>&) noexcept;           \
     PREFIX template Interval<T, 1> sqr<T>(const Interval<T, 1>&) noexcept;                                  \
-    PREFIX template Interval<T, 2> sqr<T>(const Interval<T, 2>&) noexcept;
+    PREFIX template Interval<T, 2> sqr<T>(const Interval<T, 2>&) noexcept;                                  \
+    PREFIX template Interval<T, 1> interval_div<T>(const Interval<T, 1>&, const Interval<T, 1>&) noexcept;  \
+    PREFIX template Interval<T, 1> interval_sqrt<T>(const Interval<T, 1>&) noexcept;
+
+// False for every type, so that a static_assert on it fires only when the template that holds it is
+// instantiated (the operations of two limbs that have no kernel yet).
+template <class... A>
+inline constexpr bool interval_no_kernel = false;
 
 template <class X, class Y>
 concept marked_interval_pair = (marked<X> || marked<Y>) && (interval<X> || interval<Y>);
@@ -1322,7 +1335,8 @@ concept marked_interval_rhs = marked<Y> && !marked<X> && interval<X>;
 
 // The operators. As for Expansion and Ball, they are function templates, so that no operand
 // converts: two intervals of the same T and K, and nothing else. A number is not an operand of an
-// interval operation (no kernel takes one); Interval(a) is the interval of a point.
+// interval operation (no kernel takes one), but of the division (stage S3, below), where X / a and
+// a / Y are X / Interval(a) and Interval(a) / Y; Interval(a) is the interval of a point.
 
 /// X + Y (kernel interval_add_1 or interval_add_2). Proved, in the IEEE model, for canonical X and
 /// Y (I1 to I5): the result Z is canonical, empty exactly when an operand is, and contains x + y for
@@ -1444,6 +1458,146 @@ template <class X, class Y>
     requires detail::marked_interval_rhs<X, Y>
 KAIRN_FORCEINLINE auto operator*=(X& x, const Y& y) noexcept -> decltype(x = detail::mul(x, detail::unmark(y))) {
     return x = detail::mul(x, detail::unmark(y));
+}
+
+// The division of stage S3 (IEEE 1788.1, div, recip and mulRevToPair), of one limb: the kernel
+// interval_div_1. A number is an operand here, unlike in the other operations: X / a and a / X are
+// X / Interval(a) and Interval(a) / X, a number of T exactly (no conversion; a NaN or an infinite a
+// is the whole line, as Interval(a) makes it). Bounds of two limbs have no division yet: the
+// overloads below for them stop the compilation with a message.
+
+/// X / Y, the image {x / y : x in X, y in Y, y != 0} (IEEE 1788, div: the range over the domain of
+/// the function, so a zero of Y is left out; kernel interval_div_1). Proved, in the IEEE model, for
+/// canonical X and Y, in a format where 2 p < e_max (double and float): the result Z is canonical;
+/// it is empty exactly when the image is (X or Y empty, or Y = [0, 0]); it contains x / y for every
+/// x in X and every nonzero y in Y, unbounded operands included. When Y does not contain 0 its
+/// bounds are quotients of bounds; when Y contains 0 at one end and X is on one side of 0 the image
+/// is a half-line; when 0 is inside Y, or X has members of both signs and Y contains 0, it is the
+/// whole line; [0, 0] / Y is [0, 0] for a Y that is not [0, 0]. Of nonempty operands with exact
+/// range [l, h] (infinite bounds included): zl is RD(l) or the number of T below it, zu is RU(h)
+/// or the number above it, and exactly RD(l) and RU(h) when each finite bound of X is zero or at
+/// least 2^(2p) eta in magnitude (2^-968 for double, 2^-101 for float); for bounded operands Z is
+/// bounded exactly when the image is not empty and every member of it is at most Omega in
+/// magnitude. Rounds. Not usable in constant evaluation: its kernel has fused operations, and its
+/// code is where KAIRN_ENCLOSURE_CODE puts it.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::div>
+KAIRN_FORCEINLINE Interval<T, K> operator/(const Interval<T, K>& x, const Interval<T, K>& y) noexcept {
+    return detail::interval_div(x, y);
+}
+/// X / a: X / Interval(a), a number of T (the empty set for a = 0, the image over y != 0 being
+/// empty).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::div>
+KAIRN_FORCEINLINE Interval<T, K> operator/(const Interval<T, K>& x, T a) noexcept {
+    return detail::interval_div(x, Interval<T, K>(a));
+}
+/// a / Y: Interval(a) / Y, a number of T.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::div>
+KAIRN_FORCEINLINE Interval<T, K> operator/(T a, const Interval<T, K>& y) noexcept {
+    return detail::interval_div(Interval<T, K>(a), y);
+}
+/// X = X / Y (kernel interval_div_1).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::div>
+KAIRN_FORCEINLINE Interval<T, K>& operator/=(Interval<T, K>& x, const Interval<T, K>& y) noexcept {
+    return x = detail::interval_div(x, y);
+}
+/// X = X / a, a number of T.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::div>
+KAIRN_FORCEINLINE Interval<T, K>& operator/=(Interval<T, K>& x, T a) noexcept {
+    return x = detail::interval_div(x, Interval<T, K>(a));
+}
+/// X / Y with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE auto operator/(const X& x, const Y& y) noexcept
+    -> decltype(detail::interval_div(detail::unmark(x), detail::unmark(y))) {
+    return detail::interval_div(detail::unmark(x), detail::unmark(y));
+}
+/// X = X / Y with a marked right operand.
+template <class X, class Y>
+    requires detail::marked_interval_rhs<X, Y>
+KAIRN_FORCEINLINE auto operator/=(X& x, const Y& y) noexcept
+    -> decltype(x = detail::interval_div(x, detail::unmark(y))) {
+    return x = detail::interval_div(x, detail::unmark(y));
+}
+/// recip(Y), the image {1 / y : y in Y, y != 0} (IEEE 1788, recip): Interval(1) / Y, with the
+/// statements of X / Y (the dividend 1 is at least 2^(2p) eta, so the bounds are exactly RD(l) and
+/// RU(h)).
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::div>
+KAIRN_FORCEINLINE Interval<T, K> recip(const Interval<T, K>& y) noexcept {
+    return detail::interval_div(Interval<T, K>(T(1)), y);
+}
+/// recip(Y) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE auto recip(const X& y) noexcept -> decltype(::kairn::recip(detail::unmark(y))) {
+    return ::kairn::recip(detail::unmark(y));
+}
+/// The two intervals of mul_rev_to_pair: first below second, second empty when the set is one
+/// interval, both empty when it is empty.
+template <class T, int K>
+struct IntervalPair {
+    /// The lower part, or the whole set when it is one interval.
+    Interval<T, K> first;
+    /// The upper part; the empty set when the set is one interval.
+    Interval<T, K> second;
+};
+namespace detail {
+// mul_rev_to_pair of one limb on the bounds: the tests compare limbs (exact), the parts of B are
+// built from its bounds and a zero (canonical as they are), and each quotient is interval_div.
+template <class T>
+KAIRN_FORCEINLINE IntervalPair<T, 1> interval_mul_rev_to_pair(const Interval<T, 1>& b, const Interval<T, 1>& c) noexcept {
+    using I = Interval<T, 1>;
+    const T bl = b.lower().limb[0], bu = b.upper().limb[0], cl = c.lower().limb[0], cu = c.upper().limb[0];
+    if (bu < bl || cu < cl) return {I::empty(), I::empty()};                // an empty operand: (+inf, -inf)
+    if (bl <= T(0) && T(0) <= bu && cl <= T(0) && T(0) <= cu) return {I::whole(), I::empty()};
+    if (!(bl < T(0) && T(0) < bu)) return {interval_div(c, b), I::empty()};
+    const Expansion<T, 1> zero(T(0)), lo(bl), hi(bu);
+    const I p = interval_div(c, I(kernel_result, lo, zero));
+    const I q = interval_div(c, I(kernel_result, zero, hi));
+    if (q.lower().limb[0] < p.lower().limb[0]) return {q, p};
+    return {p, q};
+}
+}  // namespace detail
+/// mul_rev_to_pair(B, C), the set {x : x b = c for some b in B and c in C} as two intervals
+/// (IEEE 1788, mulRevToPair, the division of the interval Newton method): the whole line and the
+/// empty set when B and C both contain 0 (every x solves x 0 = 0); otherwise C / B when B is on one
+/// side of 0 (0 at an end of B or outside it), and when 0 is strictly inside B and C does not
+/// contain it, C / [bl, 0] and C / [0, bu], the two half-lines, the lower one first; the empty set
+/// twice when B or C is empty. Each part is a division by the kernel interval_div_1, with its
+/// statements; that their union contains the set is argued from them (a solution x with b != 0 is
+/// c / b with b in one of the parts of B), not proved as a whole, and tested
+/// (tests/api/interval_div.cpp). The two parts, each rounded outward, may touch at 0 (both
+/// bounds 0 after an underflow); they are kept apart.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::div>
+KAIRN_FORCEINLINE IntervalPair<T, K> mul_rev_to_pair(const Interval<T, K>& b, const Interval<T, K>& c) noexcept {
+    return detail::interval_mul_rev_to_pair(b, c);
+}
+/// mul_rev_to_pair(B, C) with a marked operand.
+template <class X, class Y>
+    requires detail::marked_interval_pair<X, Y>
+KAIRN_FORCEINLINE auto mul_rev_to_pair(const X& b, const Y& c) noexcept
+    -> decltype(detail::interval_mul_rev_to_pair(detail::unmark(b), detail::unmark(c))) {
+    return detail::interval_mul_rev_to_pair(detail::unmark(b), detail::unmark(c));
+}
+
+/// Not here: no kernel divides intervals of two limbs yet (stage S3 has one limb only).
+template <class T>
+void operator/(const Interval<T, 2>&, const Interval<T, 2>&) noexcept {
+    static_assert(detail::interval_no_kernel<T>,
+                  "kairn::Interval<T, 2> has no division yet: only Interval<T, 1> divides (docs/concepts/enclosures.md)");
+}
+/// Not here: no kernel divides intervals of two limbs yet.
+template <class T>
+void operator/=(Interval<T, 2>&, const Interval<T, 2>&) noexcept {
+    static_assert(detail::interval_no_kernel<T>,
+                  "kairn::Interval<T, 2> has no division yet: only Interval<T, 1> divides (docs/concepts/enclosures.md)");
 }
 
 // The functions of a set of stage S1 (IEEE 1788.1, Table 4.1: abs, min, max, sqr, the roundings to
@@ -1595,6 +1749,33 @@ template <class X>
     requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
 KAIRN_FORCEINLINE auto sqr(const X& x) noexcept -> decltype(detail::sqr(detail::unmark(x))) {
     return detail::sqr(detail::unmark(x));
+}
+/// sqrt(X), the image {sqrt(x) : x in X, x >= 0} (IEEE 1788, sqrt: the range over the domain, so
+/// the part of X below 0 is left out; kernel interval_sqrt_1): [sqrt(max(xl, 0)), sqrt(xu)], each
+/// root rounded to nearest and stepped outward by the sign of its remainder. Proved, in the IEEE
+/// model, for a canonical X, in every format: the result is canonical; empty exactly when X is or
+/// X is below 0; contains sqrt(x) for every member x >= 0. Of an X with a member at least 0 and
+/// exact range [l, h]: zl is RD(l) or the number of T below it, zu is RU(h) or the number above it,
+/// and exactly RD(l) and RU(h) when each finite bound of X is at most 0 or at least 2^(2p) eta
+/// (2^-968 for double, 2^-101 for float); for a bounded X the result is bounded exactly when the
+/// image is not empty. Rounds. Not usable in constant evaluation: its kernel has fused operations,
+/// and its code is where KAIRN_ENCLOSURE_CODE puts it.
+template <class T, int K>
+    requires detail::proof_checked<typename detail::interval_kernels<T, K>::sqrt>
+KAIRN_FORCEINLINE Interval<T, K> sqrt(const Interval<T, K>& x) noexcept {
+    return detail::interval_sqrt(x);
+}
+/// sqrt(X) with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>
+KAIRN_FORCEINLINE auto sqrt(const X& x) noexcept -> decltype(detail::interval_sqrt(detail::unmark(x))) {
+    return detail::interval_sqrt(detail::unmark(x));
+}
+/// Not here: no kernel computes the square root of an interval of two limbs yet.
+template <class T>
+void sqrt(const Interval<T, 2>&) noexcept {
+    static_assert(detail::interval_no_kernel<T>,
+                  "kairn::Interval<T, 2> has no square root yet: only Interval<T, 1> has one (docs/concepts/enclosures.md)");
 }
 /// cancel_minus(X, Y), the cancellative difference of IEEE 1788 (cancelMinus, IEEE 1788.1 4.5.3):
 /// the inner (Hukuhara) difference, the interval Z with Y + Z = X (S. M. Markov, "On directed
@@ -1785,6 +1966,77 @@ template <class X>
     requires detail::marked<X> && detail::ball<X>
 KAIRN_FORCEINLINE auto sqr(const X& x) noexcept -> decltype(detail::ball_sqr(detail::unmark(x))) {
     return detail::ball_sqr(detail::unmark(x));
+}
+namespace detail {
+// The division and the square root of a ball of one limb (stage S3), through its interval: of one
+// limb only, so that a marked operand of two limbs finds no form.
+template <class T>
+KAIRN_FORCEINLINE Ball<T, 1> ball_div(const Ball<T, 1>& x, const Ball<T, 1>& y) noexcept {
+    if (x.is_empty() || y.is_empty()) return Ball<T, 1>::empty();
+    return detail::to_ball(detail::interval_div(detail::to_interval(x), detail::to_interval(y)));
+}
+template <class T>
+KAIRN_FORCEINLINE Ball<T, 1> ball_recip(const Ball<T, 1>& y) noexcept {
+    return ball_div(Ball<T, 1>(unverified(T(1))), y);
+}
+template <class T>
+KAIRN_FORCEINLINE Ball<T, 1> ball_sqrt(const Ball<T, 1>& x) noexcept {
+    if (x.is_empty()) return x;
+    return detail::to_ball(detail::interval_sqrt(detail::to_interval(x)));
+}
+}  // namespace detail
+/// X / Y of balls (stage S3, one limb), a ball that contains {x / y : x in X, y in Y, y != 0}
+/// (kernel interval_div_1, between the conversions ball_to_interval_1 and interval_to_ball_1): the
+/// ball of I / J, I and J the intervals of X and Y. The empty ball when X or Y is, or when Y is the
+/// point 0 (no member of the domain); the whole line when Y contains 0 and is not a point, unless X
+/// is the point 0 (a ball cannot be a half-line). Containment by composition, as sqr(X): each of
+/// the three kernels is proved, the ball of an interval contains it, and the interval of a ball
+/// contains the ball. Rounds; not usable in constant evaluation.
+template <class T, int K>
+    requires detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::div>
+KAIRN_FORCEINLINE Ball<T, K> operator/(const Ball<T, K>& x, const Ball<T, K>& y) noexcept {
+    return detail::ball_div(x, y);
+}
+/// X = X / Y of balls.
+template <class T, int K>
+    requires detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::div>
+KAIRN_FORCEINLINE Ball<T, K>& operator/=(Ball<T, K>& x, const Ball<T, K>& y) noexcept {
+    return x = detail::ball_div(x, y);
+}
+/// recip(Y) of a ball: Ball(1) / Y.
+template <class T, int K>
+    requires(detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::div> &&
+             detail::point_proved<T, K>)
+KAIRN_FORCEINLINE Ball<T, K> recip(const Ball<T, K>& y) noexcept {
+    return detail::ball_recip(y);
+}
+/// recip(Y) of a ball with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::ball<X>
+KAIRN_FORCEINLINE auto recip(const X& y) noexcept -> decltype(detail::ball_recip(detail::unmark(y))) {
+    return detail::ball_recip(detail::unmark(y));
+}
+/// X / Y of balls with a marked operand.
+template <class X, class Y>
+    requires detail::marked_ball_both<X, Y>
+KAIRN_FORCEINLINE auto operator/(const X& x, const Y& y) noexcept
+    -> decltype(detail::ball_div(detail::unmark(x), detail::unmark(y))) {
+    return detail::ball_div(detail::unmark(x), detail::unmark(y));
+}
+/// sqrt(X) of a ball (stage S3, one limb), a ball that contains {sqrt(x) : x in X, x >= 0}
+/// (kernel interval_sqrt_1, between the conversions ball_to_interval_1 and interval_to_ball_1): the
+/// ball of sqrt(I), I the interval of X; the empty ball when X is empty or below 0. Containment by
+/// composition, as sqr(X). Rounds; not usable in constant evaluation.
+template <class T, int K>
+    requires detail::ball_through_interval<T, K, typename detail::interval_kernels<T, K>::sqrt>
+KAIRN_FORCEINLINE Ball<T, K> sqrt(const Ball<T, K>& x) noexcept {
+    return detail::ball_sqrt(x);
+}
+/// sqrt(X) of a ball with a marked operand.
+template <class X>
+    requires detail::marked<X> && detail::ball<X>
+KAIRN_FORCEINLINE auto sqrt(const X& x) noexcept -> decltype(detail::ball_sqrt(detail::unmark(x))) {
+    return detail::ball_sqrt(detail::unmark(x));
 }
 // The roundings of a ball to an integer: the ball of the rounding of its interval, [f(l), f(h)]
 // (kernels ball_to_interval_k, interval_F_k and interval_to_ball_k), which contains f(x) for every
@@ -2253,6 +2505,24 @@ KAIRN_FORCEINLINE constexpr auto mig(const X& x) noexcept -> decltype(detail::mi
 
 // The functions of a set under the standard's names: each forwards to the function of kairn of the
 // same meaning, marked operands included, with its statements.
+/// sqrt(X): kairn::sqrt(X), of one limb.
+template <class X>
+    requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)
+KAIRN_FORCEINLINE auto sqrt(const X& x) noexcept -> decltype(::kairn::sqrt(x)) {
+    return ::kairn::sqrt(x);
+}
+/// recip(X): kairn::recip(X), of one limb.
+template <class X>
+    requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)
+KAIRN_FORCEINLINE auto recip(const X& x) noexcept -> decltype(::kairn::recip(x)) {
+    return ::kairn::recip(x);
+}
+/// mulRevToPair(B, C): kairn::mul_rev_to_pair(B, C), of one limb.
+template <class T, int K>
+KAIRN_FORCEINLINE auto mulRevToPair(const Interval<T, K>& b, const Interval<T, K>& c) noexcept
+    -> decltype(::kairn::mul_rev_to_pair(b, c)) {
+    return ::kairn::mul_rev_to_pair(b, c);
+}
 /// sqr(X): kairn::sqr(X).
 template <class X>
     requires detail::interval<X> || (detail::marked<X> && detail::interval<decltype(detail::unmark(std::declval<const X&>()))>)

@@ -906,8 +906,9 @@ def brute_driver(ctx):
 # (selftest10), those of their folds (selftest11), and those of the enclosure interface's
 # predicates, comparisons, set operations of a ball and conversions of two limbs
 # (selftest_enc), those of the round-up interval (selftest_up), those of the claims of the interval
-# kernels of stage S1 (selftest_s1i), and those of the division and the square root of two limbs
-# (selftest_div) last.
+# kernels of stage S1 (selftest_s1i), those of the division and the square root of two limbs
+# (selftest_div), and those of the division and the square root of an interval (stage S3,
+# selftest_s3i) last.
 from . import selftest2  # noqa: E402,F401
 from . import selftest3  # noqa: E402,F401
 from . import selftest4  # noqa: E402,F401
@@ -922,6 +923,7 @@ from . import selftest_enc  # noqa: E402,F401
 from . import selftest_up  # noqa: E402,F401
 from . import selftest_s1i  # noqa: E402,F401
 from . import selftest_div  # noqa: E402,F401
+from . import selftest_s3i  # noqa: E402,F401
 
 
 # ---------------------------------------------------------------------------

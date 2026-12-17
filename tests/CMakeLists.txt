@@ -1038,6 +1038,28 @@ list(APPEND _enclosure_kernels
   interval_mignitude_2 interval_singleton_2 interval_common_2 interval_rel_less_2 interval_rel_strict_less_2
   interval_rel_precedes_2 interval_rel_strict_precedes_2)
 
+# The division and the square root of an interval of one limb (stage S3, interval_div_1 and
+# interval_sqrt_1), in the extended domain, with formats of their own, each of the shape
+# q_min + q_max = 3 - 2p:
+#
+#   inputs       kernels                                      format        cases     sampled
+#   ext i1 i1 /  interval_div_1, which requires a wide        fp:2:-4:3     492 804   fp:5:-13:6
+#                format (2 p < e_max; fp:2:-3:2 of the shape
+#                ext i1 i1 is not): q_max = 3 > p = 2, and
+#                T = 2^(2p) eta = 1 inside the format (Omega
+#                = 24), where dividend_large changes
+#   ext i1       interval_sqrt_1: the format of its shape,    fp:5:-9:2      87 152   fp:8:-21:8
+#                T = 2, Omega = 124
+#
+# In the emulated tier (KAIRN_EMULATED_FORMAT fp:8:-14:1, not wide) interval_div_1 takes
+# fp:8:-25:12, as the roundings to an integer of two limbs above. The quick tier gives both the
+# cases of the enclosure interface, KAIRN_CROSSCHECK_INTERVAL_QUICK_CASES.
+set(_toy_kernel_interval_div_1 fp:2:-4:3)
+set(_toy_sampled_kernel_interval_div_1 fp:5:-13:6)
+set(_emulated_format_kernel_interval_div_1 fp:8:-25:12)
+set(_toy_sampled_kernel_interval_sqrt_1 fp:8:-21:8)
+list(APPEND _enclosure_kernels interval_div_1 interval_sqrt_1)
+
 # --- Not yet cross-checked by the oracle ------------------------------------------------------
 #
 # Kernels of gen/claims.json and folds of its list "folds" that the oracle does not judge yet: no
@@ -1099,7 +1121,9 @@ set(KAIRN_NOT_PUBLIC_YET_FOLDS)
 # those loops' forms, api/CMakeLists.txt, _api_loop_parts, sub_1_1 and neg_1 among them; and the
 # quotients and the square root of two limbs of stage S2 with the operators /, /= and the functions
 # recip and sqrt of include/kairn/expansion.hpp and packed.hpp, runner.cpp mapping a public form to
-# each entry kernel, div_2_1 and div_2_1_full as building blocks.)
+# each entry kernel, div_2_1 and div_2_1_full as building blocks; and the quotient and the square
+# root of an interval of one limb of stage S3 with /, recip, sqrt and mul_rev_to_pair of
+# include/kairn/interval.hpp.)
 set(KAIRN_NOT_PUBLIC_YET axpy_step_1 axpy_step_2 axpy_step_2_1)
 
 # The folds (gen/claims.json, "folds"): random arrays through every compiled runner in the quick
@@ -1449,8 +1473,12 @@ if(Python3_Interpreter_FOUND AND EXISTS "${_claims_file}")
     set(_full_${_kernel}_error "${_error}")
     set(_full_${_kernel}_sampled_only "${_sampled_only}")
     set(_full_${_kernel}_min "${_min}")
-    # A sampled format of its own (the interval kernels): random cases of it in the full tier.
+    # A sampled format of its own (the interval kernels): random cases of it in the full tier; a
+    # kernel may name its own (_toy_sampled_kernel_KERNEL, stage S3).
     set(_full_${_kernel}_sampled "${_toy_sampled${_shape}}")
+    if(DEFINED _toy_sampled_kernel_${_kernel})
+      set(_full_${_kernel}_sampled "${_toy_sampled_kernel_${_kernel}}")
+    endif()
     # The emulated tier (full/CMakeLists.txt, "The emulated formats"): every operand of its format
     # when the kernel reads one limb (masks besides), random cases otherwise.
     set(_emulated_limbs 0)

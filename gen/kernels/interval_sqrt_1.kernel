@@ -1,0 +1,61 @@
+# The square root of an interval with one-limb bounds (IEEE 1788, sqrt; stage S3), without a branch.
+# The image {sqrt(x) : x in X, x >= 0}: the empty set when X is empty or below 0; otherwise
+# [sqrt(max(xl, 0)), sqrt(xu)], the lower bound's radicand xl clipped at 0. Each bound is the root
+# rounded to nearest, s = RN(sqrt(a)), stepped once outward when the exact root is beyond it: the
+# sign of r = RN(s s - a), by one fms, is that of s - sqrt(a) when r is not zero, and r = 0 says
+# that s is exact when a is zero or at least T = 2^(2p) eta (then s s - a is a multiple of eta);
+# otherwise a zero r proves nothing and the bound steps (a radicand below 2^-968 in double,
+# 2^-101 in float). So each bound is the directed rounding of the bound of the exact range or one
+# step beyond it, and the directed rounding when each finite positive bound of X is at least T.
+# An infinite upper bound gives +inf (r is a NaN, so the root is kept); the lower bound of a
+# nonempty interval is never +inf.
+kernel:        interval_sqrt_1
+input:         stored xl
+input:         stored xu
+output:        zl
+output:        zu
+requires:      interval xl xu
+ensures:       encloses_interval zl zu sqrt(x) x=xl,xu tight=rounded;steps=1;when=radicand_large bounded_when=abs_le(sqrt(x),omega) bounded_exactly
+min_precision: 2
+source:        the bounds' square roots rounded to nearest, each stepped outward by the sign of its remainder, the lower radicand clipped at 0 (stage S3 listing)
+license:       algorithm and proof: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalSqrt1.v interval_sqrt_1_correct
+entry:         yes
+cone_exempt:   the bounds are roots or their neighbors chosen by select after tests of the remainders, and the empty set is selected after explicit tests; encloses_interval states what comes out
+
+ps  = lt(0, xl)
+a   = select(ps, xl, 0)
+sl  = sqrt(a)
+rl  = fms(sl, sl, a)
+pa  = lt(0, rl)
+zr  = eq(rl, 0)
+bg  = le(const up(eta/u^2), a)
+za  = eq(a, 0)
+sr  = or(za, bg)
+us  = not(sr)
+ur  = and(zr, us)
+sd  = or(pa, ur)
+pq  = pred(sl)
+lq  = select(sd, pq, sl)
+su  = sqrt(xu)
+ru  = fms(su, su, xu)
+na  = lt(ru, 0)
+zs  = eq(ru, 0)
+bh  = le(const up(eta/u^2), xu)
+zb  = eq(xu, 0)
+sh  = or(zb, bh)
+uh  = not(sh)
+vr  = and(zs, uh)
+sp  = or(na, vr)
+sq  = succ(su)
+hq  = select(sp, sq, su)
+ne  = lt(xl, const inf)
+nn  = le(0, xu)
+ok  = and(ne, nn)
+mi  = neg(const inf)
+zl  = select(ok, lq, const inf)
+zu  = select(ok, hq, mi)

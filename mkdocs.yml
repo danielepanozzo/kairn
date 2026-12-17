@@ -306,6 +306,8 @@ nav:
           - An interval rounded to the nearest integers, ties away from zero, one-limb bounds: reference/interval_round_away_1.md
           - An interval rounded to the nearest integers, ties away from zero, two-limb bounds: reference/interval_round_away_2.md
           - The square of an interval, one-limb bounds: reference/interval_sqr_1.md
+          - Quotient of intervals, one-limb bounds: reference/interval_div_1.md
+          - The square root of an interval, one-limb bounds: reference/interval_sqrt_1.md
           - The square of an interval, two-limb bounds: reference/interval_sqr_2.md
           - The width of an interval, one-limb bounds: reference/interval_width_1.md
           - The width of an interval, two-limb bounds: reference/interval_width_2.md
@@ -595,4 +597,5 @@ nav:
           - "Four limbs rounded upward, for every number of limbs": developer/design/upward-k.md
           - "The operations of a reference interval library: plan and state": developer/design/operation-list-plan.md
           - Division and square root of two limbs: developer/design/divsqrt.md
+          - "Division and square root of an interval: stage S3": developer/design/enclosure-divsqrt.md
           - The original brief: developer/design/brief.md

@@ -94,7 +94,7 @@ reductions, GPU code, `constexpr`, `ldexp`, stream input, `float` bounds, any ty
 | S0, the probe | division and square root on the numbers and the enclosures, `exp` on the enclosures by composition, its certificates; a calibrated cost | none: `experiments/t1-s0/` on the branch [`t1-s0-probe`](https://github.com/danielepanozzo/kairn/tree/t1-s0-probe/experiments/t1-s0) | done, 2026-12-14 ([findings](#the-probes-findings)) |
 | S1, the exact operations | on numbers, arrays, intervals, balls and the round-up intervals: the operations that do not approximate ([below](#what-stage-s1-delivered)) | 0.11.0 | landed |
 | S2, the algebraic operations of the numbers | `Expansion<T, 2>` proved: division by a two-limb number and by a `T`, a `T` divided by a two-limb number, the reciprocal, the square root; then `rsqrt`, `hypot`, `pown`, `cbrt` and `fma`; `Expansion<T, 4>` tested | division, reciprocal and square root of two limbs: 0.13.0 | the first part landed ([below](#the-division-and-the-square-root-of-two-limbs)); the rest to do |
-| S3, the algebraic operations of the enclosures | on `Interval<T, 2>`, `Ball<T, 2>` and the round-up intervals of two and four limbs: division with every case of IEEE 1788 (a divisor containing zero, half-lines, the empty set), `recip`, `sqrt`, `rsqrt`, `cbrt`, `hypot`, `pown`, `fma`, `mulRevToPair`; containment proved; the one-limb directed division and root in the IEEE model; compositions in the generator | later | to do |
+| S3, the algebraic operations of the enclosures | on `Interval<T, 2>`, `Ball<T, 2>` and the round-up intervals of two and four limbs: division with every case of IEEE 1788 (a divisor containing zero, half-lines, the empty set), `recip`, `sqrt`, `rsqrt`, `cbrt`, `hypot`, `pown`, `fma`, `mulRevToPair`; containment proved; the one-limb directed division and root in the IEEE model; compositions in the generator | division, `recip`, `sqrt` and `mulRevToPair` of one limb: 0.14.0 | the one-limb part landed ([below](#the-division-and-the-square-root-of-one-limb-enclosures)); two limbs and the round-up intervals to do |
 | S4, text and constants | exact hexadecimal text, proved; decimal input and output, tested; for numbers (nearest) and enclosures (outward), two and four limbs; `operator<<`, `to_chars`, `from_chars`, IEEE 1788 literals, rationals of any length; the constants $\pi$, $\pi/2$, $3\pi/2$, $2\pi$, $\ln 2$, $\ln 10$, $e$ as numbers and enclosures | later | to do |
 | S5, elementary functions at two limbs | the 38 functions on `Interval<T, 2>`, `Ball<T, 2>` and the round-up `Interval<T, 2>` with containment proved, on `Expansion<T, 2>` tested and marked unverified; by families: exp, log, trigonometric, inverse trigonometric and `atan2`, hyperbolic and inverse hyperbolic, `pow`, `erf` and `erfc`; `double` limbs first, then `float` | later | to do |
 | S6, elementary functions at four limbs | the same on the round-up `Interval<T, 4>` with containment proved and on `Expansion<T, 4>` tested; `double` first, then `float` | later | to do |
@@ -221,6 +221,32 @@ them as choices of the work, not the owner's):
   in the theorem. Above that, a quotient that would fit may overflow to an infinity. Is that
   acceptable, or should the work look for a scaling that removes the gap, at some cost in speed?
 
+## The division and the square root of one-limb enclosures
+
+Version 0.14.0 lands the first part of stage S3: `X / Y`, `X / a`, `a / Y`, `/=`, `recip(Y)`,
+`sqrt(X)` and `mul_rev_to_pair(B, C)` (`mulRevToPair`) of `Interval<T, 1>`, and `X / Y`, `recip(Y)`
+and `sqrt(X)` of `Ball<T, 1>` through its interval, `T` `float` or `double` ([design](enclosure-divsqrt.md)).
+
+- **What is proved.** Two generated kernels, `interval_div_1` and `interval_sqrt_1`, in the IEEE
+  model, from a precision of 2 bits (the division in a format with $2p < e_{\max}$): the result is
+  canonical, empty exactly when the range over the function's domain is (a zero divisor and
+  negative radicands left out, as IEEE 1788 says), contains every member of it, unbounded operands
+  included, and each bound is the directed rounding of the range's bound, or one number beyond it
+  when the dividend's or radicand's bound is nonzero and below $2^{2p}\eta$; bounded exactly when
+  the range is within $\Omega$. Four axioms, the usual ones. `recip`, the forms with a number and
+  the ball's operations are compositions of proved kernels; `mul_rev_to_pair` is two proved
+  divisions whose union's containment is argued and tested, not one theorem.
+- **Not done.** The same operations on `Interval<T, 2>` and `Ball<T, 2>` (the default types), on
+  the round-up intervals of one and two limbs, and `pown`, `hypot`, `rsqrt`, `cbrt` and `fma` of the
+  enclosures: [What is left](enclosure-divsqrt.md#what-is-left).
+
+**What it taught.** The directed operation of one limb needs no new primitive: the quotient
+rounded to nearest and the sign of its remainder, by one fused multiply-add, give the directed
+rounding exactly wherever a zero remainder proves the quotient exact, which is above $2^{2p}\eta$;
+below, one step outward costs a number of `T` and saves a proof of exactness that does not hold.
+The range over the domain needed the oracle to represent quotients and roots exactly enough to
+compare them with numbers of the format; a sticky bit at half the smallest subnormal does.
+
 ## What remains
 
 In the order the owner set on 2026-12-16 for landing, then the order of the stages:
@@ -233,7 +259,8 @@ In the order the owner set on 2026-12-16 for landing, then the order of the stag
    with a statement of its own; `cbrt` has no published double-word bound), and the four-limb
    number's division and roots, tested.
 3. **S3**: division, roots and the operations of intervals only on the default intervals, the balls
-   and the round-up intervals. An option inside it: a dedicated division kernel for the round-up
+   and the round-up intervals; the one-limb `Interval` and `Ball` landed as 0.14.0
+   ([above](#the-division-and-the-square-root-of-one-limb-enclosures)). An option inside it: a dedicated division kernel for the round-up
    interval of two limbs, since the residual method is slow there (below), 2 to 3 agent-days tested
    or 5 to 10 proved.
 4. **S4**: text and constants.

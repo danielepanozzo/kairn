@@ -127,7 +127,11 @@ lists:
   (`IeeeIntervalConvert2.v`), and whether a ball of two limbs contains a point of two limbs
   (`IeeeBallContains2.v`), and the hull and the intersection of two balls with a center of one
   limb and of two (`IeeeBallHull.v`), and the roundings to an integer, the minimum and the
-  maximum of numbers of one limb and of two, exact (`IeeeExactOne.v`, `IeeeExactTwo.v`); and the
+  maximum of numbers of one limb and of two, exact (`IeeeExactOne.v`, `IeeeExactTwo.v`), and the
+  quotient and the square root of an interval of one limb, over the domain of the function, each
+  bound the exact one rounded outward or one number beyond it (`IeeeIntervalDiv1.v`,
+  `IeeeIntervalSqrt1.v`; [Division and square root of an
+  interval](../developer/design/enclosure-divsqrt.md#the-theorems)); and the
   theorems of the folds, `F_seq_correct` and `F_lanes_correct` per fold `F` (`FoldSums.v`), of their steps,
   finishes and bound kernels
   (`StepKernels.v`, `IeeeFoldFinish.v`, `BoundKernels.v`), of the two together

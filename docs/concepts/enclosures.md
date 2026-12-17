@@ -127,6 +127,20 @@ is a number of two limbs, so a rounding of a ball whose bound is an integer may 
 integer (`ceil` of the ball of center 3 and radius 1 is $[2, 5]$ rather than $[2, 4]$). The width,
 the magnitude, the mignitude and the relations of stage S1 are of the interval only.
 
+**Division and the square root** (stage S3) exist for **one limb only** so far: `X / Y`, `X / a`,
+`a / Y`, `/=`, `recip(Y)`, `sqrt(X)` and `mul_rev_to_pair(B, C)` of `Interval<T, 1>`, and `X / Y`,
+`recip(Y)` and `sqrt(X)` of `Ball<T, 1>`, through its interval as above. Each result contains the
+range of the function over the members **where it is defined**, as IEEE 1788 says: a zero of the
+divisor and the negative members of a radicand are left out. So `[1, 2] / [0, 4]` is
+$[1/4, +\infty]$, `X / [0, 0]` and `sqrt([-2, -1])` are empty, and a divisor with 0 strictly inside
+gives the whole line unless the dividend is $[0, 0]$. `mul_rev_to_pair(B, C)` returns the two
+half-lines of `C / B` for such a divisor, as a pair. Each bound is the exact one rounded outward,
+or at most one number of `T` beyond it when the dividend's (or radicand's) bound is below
+$2^{2p}\eta$, about $2^{-968}$ for `double`: [proved](../developer/design/enclosure-divsqrt.md#the-theorems),
+for `float` and `double`. The intervals and balls of two limbs, the default types, do not divide
+yet: `X / Y` and `sqrt(X)` of an `Interval<T, 2>` stop the compilation with a message, and a
+`Ball<T, 2>` has neither.
+
 The three-valued comparisons return a `kairn::Trit`, *yes*, *no* or *unknown*, which converts to no
 `bool`: a program writes `kairn::certainly(less(x, y))` or `kairn::possibly(...)`, and the sets have
 no comparison operators ([Three-valued answers](../reference/enclosure.md#three-valued-answers)).

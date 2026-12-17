@@ -4,8 +4,9 @@
 // 1. The building blocks of kairn/blocks.hpp: the sums, differences and products rounded down and
 //    up, next_up, next_down, radd, rmul, two_sum, two_prod; the floors add, sub, mul (one plain
 //    operation of T).
-// 2. Interval<T, 1>: + - *, negation, hull, intersection, midpoint and radius, split, the
-//    conversions to and from Ball<T, 1>; the floors pair_add_1, pair_sub_1, pair_mul_1 (two plain
+// 2. Interval<T, 1>: + - *, / and sqrt (since stage S3), negation, hull, intersection, midpoint
+//    and radius, split, the conversions to and from Ball<T, 1>; the floors pair_add_1, pair_sub_1,
+//    pair_mul_1 (two plain
 //    operations of T), plain4_mul_1 (the four products and their least and greatest, rounded to
 //    nearest), plain_midrad_1, plain_bounds_1; and Ball<T, 1> for the same operations.
 // 3. Interval<T, 2>: + - *, hull, intersection; the floors pair_add_2, pair_sub_2, pair_mul_2
@@ -671,6 +672,11 @@ KAIRN_GEN_FORCEINLINE void inline_8_4(T xl0, T xl1, T, T, T, T, T yu0, T yu1, T&
     X(B, SUF, T, tp, interval_sub_1, op, R_I1, 2 * kN, nullptr, KB_EACH(d.zi1[i] = d.x1[i] - d.y1[i])) \
     X(B, SUF, T, tp, interval_mul_1, kairn, R_OUT, 2 * kN, nullptr, KB_EACH(kg::interval_mul_1(XL, XU, YL, YU, OUT2))) \
     X(B, SUF, T, tp, interval_mul_1, op, R_I1, 2 * kN, nullptr, KB_EACH(d.zi1[i] = d.x1[i] * d.y1[i])) \
+    /* Stage S3: the quotient X / Y (Y away from 0) and the root of F (positive). */               \
+    X(B, SUF, T, tp, interval_div_1, kairn, R_OUT, 2 * kN, nullptr, KB_EACH(kg::interval_div_1(XL, XU, YL, YU, OUT2))) \
+    X(B, SUF, T, tp, interval_div_1, op, R_I1, 2 * kN, nullptr, KB_EACH(d.zi1[i] = d.x1[i] / d.y1[i])) \
+    X(B, SUF, T, tp, interval_sqrt_1, kairn, R_OUT, 2 * kN, nullptr, KB_EACH(kg::interval_sqrt_1(FL, FU, OUT2))) \
+    X(B, SUF, T, tp, interval_sqrt_1, op, R_I1, 2 * kN, nullptr, KB_EACH(d.zi1[i] = kairn::sqrt(d.f1[i]))) \
     X(B, SUF, T, tp, interval_neg_1, kairn, R_OUT, 2 * kN, nullptr, KB_EACH(kg::interval_neg_1(XL, XU, OUT2))) \
     X(B, SUF, T, tp, interval_neg_1, op, R_I1, 2 * kN, nullptr, KB_EACH(d.zi1[i] = -d.x1[i]))      \
     X(B, SUF, T, tp, interval_neg_1, plain, R_OUT, 2 * kN, nullptr, KB_EACH(r.out[2 * i] = -XU; r.out[2 * i + 1] = -XL)) \
