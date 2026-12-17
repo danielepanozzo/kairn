@@ -579,6 +579,7 @@ nav:
           - Benchmarks, the round-up interval: developer/results/bench-upward.md
           - Benchmarks, the experimental four-limb number: developer/results/bench-expansion4.md
           - Benchmarks, division and square root: developer/results/bench-divsqrt.md
+          - Benchmarks, division and square root of an interval: developer/results/bench-enclosure-divsqrt.md
       - Design notes:
           - Phase 0 report:
               - developer/design/phase0/index.md

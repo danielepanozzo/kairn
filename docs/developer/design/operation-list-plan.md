@@ -236,6 +236,9 @@ and `sqrt(X)` of `Ball<T, 1>` through its interval, `T` `float` or `double` ([de
   the range is within $\Omega$. Four axioms, the usual ones. `recip`, the forms with a number and
   the ball's operations are compositions of proved kernels; `mul_rev_to_pair` is two proved
   divisions whose union's containment is argued and tested, not one theorem.
+- **What it costs** ([measured](../results/bench-enclosure-divsqrt.md)): a quotient of
+  `Interval<double, 1>` 0.5 to 1.5 times its product on the three compilers measured, a square
+  root 0.4 to 0.7 times.
 - **Not done.** The same operations on `Interval<T, 2>` and `Ball<T, 2>` (the default types), on
   the round-up intervals of one and two limbs, and `pown`, `hypot`, `rsqrt`, `cbrt` and `fma` of the
   enclosures: [What is left](enclosure-divsqrt.md#what-is-left).

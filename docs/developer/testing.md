@@ -3724,6 +3724,62 @@ shard changes: the largest of these estimates comes from a run twice as slow as 
 same job, and such differences from run to run on the hosted runners are larger than what this
 stage adds.
 
+### The first part of stage S3
+
+The division, the reciprocal and the square root of the intervals and balls of one limb (version
+0.14.0) add two kernels and their tests. Measured on the Linux machine on 2026-12-17, the tree of
+0.13.0 (`6040d57d`) and that of 0.14.0 side by side, each on 16 pinned threads of a machine at a
+load average of 25 to 37, so that both saw the same load:
+
+- **Build** (GCC 13, the whole tree): 611 seconds before, 612 after; Clang 18, 420 after.
+- **The quick tier**: 2 074 tests before, 2 089 after (Clang 18 the same); the 15 new tests took
+  25 seconds of test time with GCC and 27 with Clang, of about 4 000 (0.6 to 0.7%). On the Mac,
+  2 072 tests, the new ones 8 seconds of 1 773.
+- **The full tier**: 3 012 tests before, 3 030 after (3 033 with Clang). The 18 new tests took 129
+  seconds of test time with GCC and 128 with Clang (0.6%); the tests both trees have, the
+  generator's two and the brute-force driver's apart, 21 750 seconds before and 21 733 after with
+  GCC (21 032 with Clang). On the Mac, 3 033 tests, the new ones 103 seconds of 17 960.
+- **The generator's tests**, alone, one at a time: the four classes of `full.kairn-gen.test`
+  (limit 1 800) 1 057 seconds before, 1 073 after with GCC and 1 069 with Clang;
+  `full.tools.kairn-gen.test` (limit 2 700) 2 248 seconds before (beside 40 pipelines of the
+  enumerations below, on other processors), 1 945 after with GCC and 1 967 with Clang, 2 234
+  before inside the full tier; `full.tools.brute.driver.test` 22 seconds before, 24 and 25 after.
+  What the stage adds to them is within the noise of the machine; neither limit changes.
+- **The generator's whole suite** with its C++ tests (`--cxx g++`, as `generator.yml` runs it): 637
+  tests in 4 629 seconds before, 638 in 4 864 after (+5.1%), each beside the other runs above.
+- **The proofs**: the two new files take 4.6 seconds of one processor (`IeeeIntervalDiv1.v` 3.1 of
+  them); the build from scratch and the audit took 53 minutes on four processes there (3 202
+  seconds). The workflow's 70 minutes stay.
+- **The nightly enumerations**: the interpreter's plan has 1 658 enumerations of 3 461 860 443
+  indices, against 1 656 of 3 343 839 777 (+3.5%). The new kernels' are 7 of 33 million in all,
+  the largest 31 million (the quotient in `fp:3:-7:4`). The rest is the integer roundings, which
+  require a wide format and were enumerated in formats that are not, where nothing was judged:
+  those of an interval of two limbs in all their formats, those of a number of two limbs (but
+  `trunc_2`) in those of precision 7 and 8. They have wide formats of their own now
+  (`tests/brute/README.md`): 23 million indices for the intervals'
+  and 95 million for the numbers' (19.7 million the largest, below the plan's largest, 140
+  million), in place of 5 and 28 million that judged nothing. The emulated part: 1 444 entries
+  against 1 436, 167 enumerations of 1 053 226 240 indices against 170 of 1 053 440 904, and 1 277
+  random series of 536 740 000 cases against 1 266 of 531 240 000 (+0.3% in all), the kernels
+  that require a wide format moved to formats of `qmax = 12`.
+
+On the hosted runners, against the run of `full.yml` on `main` at `6040d57d` (0.13.0, 2026-12-15):
+its longest jobs were "Linux x86-64, GCC, 2 of 2" with 97.1 minutes of its 120 (81%), "Linux arm64,
+GCC" 89.2 and "macOS arm64, Apple clang, 1 of 2" 81.2; the Windows jobs, MSVC 28.1 to 49.5 minutes
+of their 60, and clang-cl 39.5, 59.0 and 45.5 (98% for the second; 58.1, 56.6 and 46.7 in pull
+request 62). The jobs of Linux and macOS gain the new tests' time, about half a minute each. On
+Windows 14 of the 18 run (the interpreter's two per kernel are labelled `python`), about 2 minutes
+of one core, and the tests after them in the order change shards (`ctest -I start,,N` counts the
+tests that pass the label filter): with that run's time of each test and each new test's taken as
+that of `interval_mul_1`, clang-cl's three come to about 50, 50 and 44 minutes and MSVC's five to
+about 38 to 48. clang-cl's jobs have 90 minutes since (a choice of the work, the decisions log of
+2026-12-17), 1.5 times the longest run; MSVC's keep 60. `generator.yml` took at most 102.6 minutes
+of its 120 in that run ("Linux x86-64, GCC (scalar and AVX2), 1 of 2"; 64.8 for the same shard in
+pull request 62, and the longest job of each of the six runs before took 67.1 to 89.2): the suite's 5.1% more puts that run's
+longest at about 108 (90%), within the differences from run to run there. `build.yml`'s "Windows
+x64, MSVC" took 41.4 of its 45 (the owner's limit of 2026-11-27); the quick tier's 0.6% and the
+build's few new files add well under a minute. The proofs took 38.3 minutes of 70.
+
 ### The tools' tests leave the quick tier
 
 On the hosted runners the quick tier's ctest step took 128 to 202 seconds on Windows (167 and 172
@@ -4502,7 +4558,7 @@ driver:
 | Workflow | Jobs |
 |---|---|
 | `build.yml`, "Build and test" | The quick tier: configure, build and `ctest` with Ninja, `Release` and warnings as errors, on Linux x86-64 with GCC and with Clang (packed: AVX2), Linux arm64 with GCC and with Clang (NEON), macOS arm64 with Apple clang (NEON), and Windows x64 with MSVC and with clang-cl (AVX2), the two Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`; and "Windows x64, upward", with MSVC and with clang-cl, which builds the target `kairn-upward-tests` alone and runs the tests labelled `upward` of the quick tier and those of the full tier that depend on the compiler ([The round-up interval](#the-round-up-interval)). Each job has 45 minutes since version 0.11.0 ([Stage S1 on the hosted runners](#stage-s1-on-the-hosted-runners); 30 before, but the job "Windows x64, MSVC", which has had 45 since 2026-11-27), and those of Linux x86-64 and macOS 60 since the `float` forms of the kernels of two and four limbs (about 29 minutes for the longest, Linux x86-64 with GCC, which took 21 on 2026-12-10; the workflow's comments give the times); the jobs "Windows x64, upward" 30 |
-| `full.yml`, "Full tier" | The full tier's tests that depend on the compiler, and the tools' own tests but the generator's (`ctest --test-dir build/tests/full` with `-LE` of the labels `python` and `generator`: the compiled runners' cross-checks and the public interface on more cases, the [flag sets](#flag-sets), the object code on the whole flag matrix, the adversarial search, and the tests labelled `tools`), on the same seven platforms and compilers, configured and built as in `build.yml` (the Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`, the round-up interval's being the job "Windows x64, upward" of `build.yml`); and those in exact arithmetic (`-L python`), once, on Linux, configured but not built, in two jobs: the interpreter's enumerations (`-L interp`) and the oracle's (`-L python -LE interp`). The jobs of Linux and macOS have 120 minutes since the `float` forms of the kernels of two and four limbs (they took 26 to 59 minutes on 2026-12-10, and those forms bring the longest to about 68), the Windows jobs 60. Linux x86-64 and macOS run the tier as two jobs of every second test each, MSVC as five jobs of every fifth test since version 0.11.0 ([Stage S1 on the hosted runners](#stage-s1-on-the-hosted-runners); three before) and clang-cl as three, each job with its own build (`ctest -I start,,N` counts the tests that pass the label filter) |
+| `full.yml`, "Full tier" | The full tier's tests that depend on the compiler, and the tools' own tests but the generator's (`ctest --test-dir build/tests/full` with `-LE` of the labels `python` and `generator`: the compiled runners' cross-checks and the public interface on more cases, the [flag sets](#flag-sets), the object code on the whole flag matrix, the adversarial search, and the tests labelled `tools`), on the same seven platforms and compilers, configured and built as in `build.yml` (the Windows jobs with `-DKAIRN_UPWARD_TESTS=OFF`, the round-up interval's being the job "Windows x64, upward" of `build.yml`); and those in exact arithmetic (`-L python`), once, on Linux, configured but not built, in two jobs: the interpreter's enumerations (`-L interp`) and the oracle's (`-L python -LE interp`). The jobs of Linux and macOS have 120 minutes since the `float` forms of the kernels of two and four limbs (they took 26 to 59 minutes on 2026-12-10, and those forms bring the longest to about 68), the Windows jobs 60, but clang-cl's 90 since version 0.14.0 ([The first part of stage S3](#the-first-part-of-stage-s3)). Linux x86-64 and macOS run the tier as two jobs of every second test each, MSVC as five jobs of every fifth test since version 0.11.0 ([Stage S1 on the hosted runners](#stage-s1-on-the-hosted-runners); three before) and clang-cl as three, each job with its own build (`ctest -I start,,N` counts the tests that pass the label filter) |
 | `generator.yml`, "Generator's full suite" | `python gen/kairn-gen test --cxx CXX`, C++ included, on Linux x86-64 and Linux arm64 with GCC and with Clang, and macOS arm64 with Apple clang, each as two jobs of every second test (`--shard 1/2`, `--shard 2/2`: as one job the suite took 58 of its 60 minutes on the hosted macOS runner at the end of Milestone 2 and was cancelled once, and on 2026-11-22 the job of GCC on Linux x86-64 took 33 to 59 minutes from one run to the next and was cancelled in a third), macOS as three jobs of every third test since the tests of four limbs (`--shard 1/3` to `3/3`: its first shard took 51 minutes on 2026-12-09, and they would add about 7), each job printing its 25 slowest tests (`--durations 25`); and `--no-cxx` on Windows x64, as two jobs of every second test (it took 51 and 58 minutes on 2026-12-09, and the tests of four limbs add about 7). Each job has 120 minutes since the `float` forms of the kernels of two and four limbs: on 2026-12-10 the longest jobs took 49 minutes (Linux x86-64), 41 (Linux arm64), 46 (macOS) and 50 (Windows), and those forms make the tests of the round-up intervals about 1.6 times as long, which comes to about 56, 49, 52 and 59 minutes; the shards stay as they are (the workflow's comment says why). It contains the full tier's `full.kairn-gen.test` and `full.tools.kairn-gen.test` (label `generator`), which `full.yml` leaves out |
 | `proofs.yml`, "Proofs" | `make -C proofs` in the Rocq team's image `rocq/rocq-prover:9.0` (Rocq 9.0.1), with Flocq 4.2.2 from opam, cached between runs; what the audit printed is kept as the run's artifact `proof-audit`. The job has 70 minutes: it took 28.6 at version 0.11.0, and the certificates of the four-limb sum add about a sixth (the workflow's comment says how this was measured) |
 | `checks.yml`, "Generated files and documentation" | `gen/kairn-gen check`, `docs/tools/reference.py --check` and its tests, `mkdocs build --strict`, Doxygen 1.18.0 on `docs/Doxyfile` with warnings as errors into the site's `api/`, `docs/tools/check_links.py`; the built site is kept as the run's artifact `site`, and on a push to `main` published at <https://danielepanozzo.github.io/kairn/> |

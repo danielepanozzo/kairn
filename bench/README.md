@@ -576,6 +576,29 @@ python3 bench/divsqrt_report.py results/divsqrt/bench
 The runs are in `results/divsqrt/bench/`; [Benchmarks, division and square
 root](../docs/developer/results/bench-divsqrt.md) gives their tables, which `divsqrt_report.py` prints.
 
+### Of an interval of one limb
+
+The quotient and the square root of `Interval<T, 1>` (stage S3; [their
+design](../docs/developer/design/enclosure-divsqrt.md)) are rows of `m2.cpp`, next to the product
+`interval_mul_1` on the same arrays: kernels `interval_div_1` and `interval_sqrt_1`, with the
+variants `kairn` (the generated kernel on the bounds) and `op` (`X / Y` and `kairn::sqrt(X)` of
+`Interval<T, 1>`), for `double` (`m2/`) and `float` (`m2f/`). The divisors are the intervals of the
+product's second operand, none containing 0; the radicands are intervals around numbers in
+$[2^{-1/4}, 2^{1/4}]$.
+
+```sh
+cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DKAIRN_BUILD_TESTS=OFF -DKAIRN_BUILD_BENCHMARKS=ON \
+      [-DCMAKE_CXX_COMPILER=g++]
+cmake --build build-bench --target kairn-bench-m2-O2
+taskset -c 5 build-bench/bench/kairn-bench-m2-O2 --cpu 5 --reps 31 --filter m2/tp/interval_,m2f/tp/interval_ \
+    --machine "..." --commit "$(git rev-parse --short HEAD)" --json results/enclosure-divsqrt/bench/linux-gcc-O2-r1.json
+python3 bench/s3_report.py results/enclosure-divsqrt/bench
+```
+
+The runs are in `results/enclosure-divsqrt/bench/`; [Benchmarks, division and square root of an
+interval](../docs/developer/results/bench-enclosure-divsqrt.md) gives their table, which
+`s3_report.py` prints.
+
 ## Other costs
 
 The tools behind [Compile times and other costs, Milestone

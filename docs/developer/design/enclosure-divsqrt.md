@@ -93,6 +93,13 @@ radicand is $\max(x_l, 0)$ ($+0$ when $x_l \le 0$, whose root is exact), the upp
 The remainder does not overflow: $|s s - a| \le 1$ for $a \le 1$, and $\le a$ for $a > 1$, where
 $\sqrt{a}$ is normal and $s$ within a relative $u$ of it.
 
+**What they cost** ([Benchmarks, division and square root of an
+interval](../results/bench-enclosure-divsqrt.md)): the quotient of `Interval<double, 1>` 0.9
+times its product on the Mac, 1.5 times with GCC 13 and 0.5 times with Clang 18 on the Linux
+machine; the root 0.4 to 0.7 times. In `float` the operator's quotient 0.7 to 1.1 times the
+product, but 3.0 times with GCC 13, where the quotient costs as much as in `double` and the product
+half of it.
+
 ## Claims
 
 In the vocabulary of `gen/kernels/` (gen/README.md), each kernel has one `encloses_interval` entry:
