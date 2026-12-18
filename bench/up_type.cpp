@@ -5,7 +5,9 @@
 // option of the target kairn::upward, and every function here that rounds holds a Scope or runs
 // inside one.
 //
-// The type: loops of sums, differences and products (KIND tp), a chain of sums and one of products
+// The type: loops of sums, differences and products (KIND tp), and since stage S3 of quotients and
+// square roots (tp/interval_div_1 and tp/interval_sqrt_1, native: the default type's kernel to
+// nearest inside a scope of its own, between exact conversions, next to the product), a chain of sums and one of products
 // (sum, prod), Horner (tp, and lat: dependent evaluations), the determinant of coordinate
 // differences (tp/det3_i1), each timed function holding one Scope around its loop or chain, as a
 // program holds one around a region of many operations. Two layouts:
@@ -277,7 +279,9 @@ extern "C" KB_UP_NOIPA void kb_upws_one_nearest(const I1<double>* x, const I1<do
     X(B, SUF, T, tp, interval_add_1, native, kN, ku::Scope scope; KB_EACH(d.z[i] = d.x[i] + d.y[i]))  \
     X(B, SUF, T, tp, interval_add_1, conv, kN, ku::Scope scope; KB_EACH(d.z1[i] = (CV(x1) + CV(y1)).to_interval())) \
     X(B, SUF, T, tp, interval_mul_1, native, kN, ku::Scope scope; KB_EACH(d.z[i] = d.x[i] * d.y[i]))  \
-    X(B, SUF, T, tp, interval_mul_1, conv, kN, ku::Scope scope; KB_EACH(d.z1[i] = (CV(x1) * CV(y1)).to_interval()))
+    X(B, SUF, T, tp, interval_mul_1, conv, kN, ku::Scope scope; KB_EACH(d.z1[i] = (CV(x1) * CV(y1)).to_interval())) \
+    X(B, SUF, T, tp, interval_div_1, native, kN, ku::Scope scope; KB_EACH(d.z[i] = d.x[i] / d.y[i]))  \
+    X(B, SUF, T, tp, interval_sqrt_1, native, kN, ku::Scope scope; KB_EACH(d.z[i] = ku::sqrt(d.f[i])))
 #define KB_TYPE_LIST_DOUBLE(X, B, SUF, T)                                                          \
     KB_TYPE_LIST(X, B, SUF, T)                                                                     \
     X(B, SUF, T, tp, interval_add_1, native_x16, up::kPasses * kN, ku::Scope scope;                   \

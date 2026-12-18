@@ -591,13 +591,46 @@ cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DKAIRN_BUILD_TEST
       [-DCMAKE_CXX_COMPILER=g++]
 cmake --build build-bench --target kairn-bench-m2-O2
 taskset -c 5 build-bench/bench/kairn-bench-m2-O2 --cpu 5 --reps 31 --filter m2/tp/interval_,m2f/tp/interval_ \
-    --machine "..." --commit "$(git rev-parse --short HEAD)" --json results/enclosure-divsqrt/bench/linux-gcc-O2-r1.json
+    --machine "..." --commit 0.14.0 --json results/enclosure-divsqrt/bench/linux-gcc-O2-r1.json
 python3 bench/s3_report.py results/enclosure-divsqrt/bench
 ```
 
 The runs are in `results/enclosure-divsqrt/bench/`; [Benchmarks, division and square root of an
 interval](../docs/developer/results/bench-enclosure-divsqrt.md) gives their table, which
-`s3_report.py` prints.
+`s3_report.py` prints. `--commit` records the version of the tree, not a commit: the history is
+rewritten before it is public.
+
+### Of the enclosures of two limbs, the balls and the round-up intervals
+
+Version 0.15.0 adds rows to `m2.cpp`: `interval_div_2` and `interval_sqrt_2` (variants `kairn`, the
+kernel on the bounds, and `op`, `X / Y` and `kairn::sqrt(X)` of `Interval<T, 2>`), and
+`ball_div_K` and `ball_sqrt_K` for K = 1, 2 (`op`, the operators of `Ball<T, K>`; `kairn`, the
+composition of `ball_to_interval_K`, the interval's kernel and `interval_to_ball_K`, which is the
+reference the operator is checked against). The round-up intervals have rows of their own:
+`upw/tp/interval_div_1/native` and `upw/tp/interval_sqrt_1/native` (and `upwf/`) in `up_type.cpp`,
+checked against the default kernels bit for bit (`up_check.cpp`), and `x2/tp/interval_div_2/native`
+and `x2/tp/interval_sqrt_2/native` in `x2_type.cpp`, checked against the same expression on
+volatile operands and for the exact quotients and roots of the bounds (`x2_check.cpp`).
+
+```sh
+cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DKAIRN_BUILD_TESTS=OFF -DKAIRN_BUILD_BENCHMARKS=ON \
+      -DKAIRN_BENCH_UPWARD2=ON [-DCMAKE_CXX_COMPILER=g++]
+cmake --build build-bench --target kairn-bench-m2-O2 kairn-bench-up-O2
+M2F=m2/tp/interval_mul_,m2/tp/interval_div_,m2/tp/interval_sqrt_,m2/tp/ball_mul_,m2/tp/ball_div_,m2/tp/ball_sqrt_
+M2F=$M2F,m2f/tp/interval_mul_,m2f/tp/interval_div_,m2f/tp/interval_sqrt_,m2f/tp/ball_mul_,m2f/tp/ball_div_,m2f/tp/ball_sqrt_
+UPF=upw/tp/interval_mul_1/native,upw/tp/interval_div_1/,upw/tp/interval_sqrt_1/
+UPF=$UPF,upwf/tp/interval_mul_1/native,upwf/tp/interval_div_1/,upwf/tp/interval_sqrt_1/
+UPF=$UPF,x2/tp/interval_mul_2/native,x2/tp/interval_div_2/,x2/tp/interval_sqrt_2/
+taskset -c 5 build-bench/bench/kairn-bench-m2-O2 --cpu 5 --reps 31 --filter "$M2F" \
+    --machine "..." --commit 0.15.0 --json results/enclosure-divsqrt/bench2/linux-gcc-O2-r1.json
+taskset -c 5 build-bench/bench/kairn-bench-up-O2 --cpu 5 --reps 31 --filter "$UPF" \
+    --machine "..." --commit 0.15.0 --json results/enclosure-divsqrt/upward/linux-gcc-O2-r1.json
+python3 bench/s3_report.py --two results/enclosure-divsqrt/bench2
+python3 bench/s3_report.py --upward results/enclosure-divsqrt/upward
+```
+
+The runs are in `results/enclosure-divsqrt/bench2/` and `results/enclosure-divsqrt/upward/`; the
+same page gives their tables.
 
 ## Other costs
 

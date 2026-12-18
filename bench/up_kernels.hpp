@@ -36,6 +36,20 @@ KB_UP_INLINE K1<T> operator*(const K1<T>& x, const K1<T>& y) {
     kg::interval_mul_1(x.l, x.u, y.l, y.u, z.l, z.u);
     return z;
 }
+// The quotient and the root (stage S3), the kernels that the round-up interval's / and sqrt call
+// between its exact conversions.
+template <class T>
+KB_UP_INLINE K1<T> operator/(const K1<T>& x, const K1<T>& y) {
+    K1<T> z;
+    kg::interval_div_1(x.l, x.u, y.l, y.u, z.l, z.u);
+    return z;
+}
+template <class T>
+KB_UP_INLINE K1<T> sqrt(const K1<T>& x) {
+    K1<T> z;
+    kg::interval_sqrt_1(x.l, x.u, z.l, z.u);
+    return z;
+}
 
 // Interval<T, 2>: the limbs l0, l1 of the lower bound and h0, h1 of the upper one.
 template <class T>

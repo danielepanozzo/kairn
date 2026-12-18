@@ -2,7 +2,7 @@
   "schema": 1,
   "what": "kairn-bench-m2",
   "date": "2026-12-17",
-  "commit": "a02d24ea",
+  "commit": "0.14.0",
   "machine": {"description": "Linux x86-64, AMD EPYC 7452 (Zen 2); one logical CPU, its SMT sibling idle", "cpu": "AMD EPYC 7452 32-Core Processor", "os": "Linux", "arch": "x86-64", "pinning": "pinned to one logical CPU"},
   "load_average": {"start": [25.38, 29.78, 31.84], "end": [25.55, 29.6, 31.75]},
   "compiler": "Clang 18.1.3 (1ubuntu1)",

@@ -314,6 +314,38 @@ bool check(const Entry& e, char* why, std::size_t size) {
                     p.add_product(x[a + 1], x[a + 1]);
                     if (cmp(z, p, t) > 0) return fail(i, "the least square");
                 }
+            } else if (kernel == "interval_div_2") {
+                // Each quotient of bounds x_a / y_b (Y away from 0) inside z, exactly: z_l y_b <= x_a <=
+                // z_h y_b for y_b > 0, the reverse below 0, by the sign of z_s y_b - x_a.
+                for (int a = 0; a < 4; a += 2)
+                    for (int b = 0; b < 4; b += 2)
+                        for (int s = 0; s < 4; s += 2) {
+                            p.clear();
+                            p.add_product(z[s], y[b]);
+                            p.add_product(z[s], y[b + 1]);
+                            p.add_product(z[s + 1], y[b]);
+                            p.add_product(z[s + 1], y[b + 1]);
+                            p.sub(x[a]);
+                            p.sub(x[a + 1]);
+                            const int sg = p.sign();
+                            if ((s == 0) == (y[b] > 0) ? sg > 0 : sg < 0) return fail(i, "a quotient of bounds");
+                        }
+            } else if (kernel == "interval_sqrt_2") {
+                // The root of each bound f_a of F (positive) inside z, exactly: z_l <= 0 or z_l^2 <= f_a,
+                // and z_h >= 0 with z_h^2 >= f_a.
+                const double* f = o.f + 4 * i;
+                for (int a = 0; a < 4; a += 2)
+                    for (int s = 0; s < 4; s += 2) {
+                        p.clear();
+                        p.add_product(z[s], z[s]);
+                        p.add_product(z[s], z[s + 1]);
+                        p.add_product(z[s + 1], z[s]);
+                        p.add_product(z[s + 1], z[s + 1]);
+                        p.sub(f[a]);
+                        p.sub(f[a + 1]);
+                        const int sg = p.sign();
+                        if (s == 0 ? (z[0] > 0 && sg > 0) : (z[2] < 0 || sg < 0)) return fail(i, "the root of a bound");
+                    }
             } else if (kernel == "horner_i2") {
                 for (int a = 0; a < 4; a += 2) {
                     horner_exact(o.hc, o.h[4 * i + a], o.h[4 * i + a + 1], ex);

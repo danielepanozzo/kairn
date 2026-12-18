@@ -2,7 +2,7 @@
   "schema": 1,
   "what": "kairn-bench-m2",
   "date": "2026-12-17",
-  "commit": "941aec41",
+  "commit": "0.14.0",
   "machine": {"description": "macOS arm64, Apple M3 Max", "cpu": "Apple M3 Max", "os": "macOS", "arch": "arm64", "pinning": "not pinned (no affinity on macOS); QoS user-interactive"},
   "load_average": {"start": [3.071, 3.901, 4.888], "end": [2.691, 3.775, 4.825]},
   "compiler": "Apple clang 21.0.0 (clang-2100.4.1.1)",
