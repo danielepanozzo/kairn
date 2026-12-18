@@ -1060,6 +1060,19 @@ set(_emulated_format_kernel_interval_div_1 fp:8:-25:12)
 set(_toy_sampled_kernel_interval_sqrt_1 fp:8:-21:8)
 list(APPEND _enclosure_kernels interval_div_1 interval_sqrt_1)
 
+# The division and the square root of an interval of two limbs (stage S3, interval_div_2 and
+# interval_sqrt_2) are claimed from precision 7, the least of their proofs (u <= 1/128), where an
+# interval of two limbs is beyond any enumeration: its two bounds are pairs, and the oracle's
+# restrictions keep leading limbs, not the tails (a few hundred per leading limb at precision 7,
+# so a few million intervals for two leading limbs per bound, and the square of that for the
+# quotient). The interpreter has only the sampled run for them (_toy_sampled_only_kernel_K, as
+# add_4_4 above): random cases of the oracle's strata in fp:7:-19:8, of the IEEE shape, where
+# T = 2^(2p) eta = 2^-5 and the overflow threshold 2^15 are both inside the format; the compiled
+# runners judge random cases in binary64 and binary32, and the proofs every value.
+set(_toy_sampled_only_kernel_interval_div_2 fp:7:-19:8)
+set(_toy_sampled_only_kernel_interval_sqrt_2 fp:7:-19:8)
+list(APPEND _enclosure_kernels interval_div_2 interval_sqrt_2)
+
 # --- Not yet cross-checked by the oracle ------------------------------------------------------
 #
 # Kernels of gen/claims.json and folds of its list "folds" that the oracle does not judge yet: no

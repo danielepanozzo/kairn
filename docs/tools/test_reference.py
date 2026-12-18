@@ -530,8 +530,12 @@ class Upward2Table(unittest.TestCase):
         self.assertIn((("op", "from_interval", ("Interval<double, 2>",)), ("upward_from_interval_2",)), keys)
         self.assertIn((("op", "to_interval", (U2,)), ("upward_to_interval_2",)), keys)
         self.assertIn((("op", "mul", (UW2, UR2, UR2)), ("upward_mul_sel2_2",)), keys)
-        # What has no kernel of two limbs is not read as an operation: division, the comparisons.
-        self.assertFalse([k for k, _ in keys if k[1] in ("operator/", "sqrt", "less")])
+        # The quotient and the root (stage S3) name the conversions they go through, not the default
+        # type's kernel between them; what has no kernel of two limbs is not read as an operation: the
+        # comparisons.
+        self.assertIn((("op", "operator/", (U2, U2)), ("upward_from_interval_2", "upward_to_interval_2")), keys)
+        self.assertIn((("op", "sqrt", (U2,)), ("upward_to_interval_2", "upward_from_interval_2")), keys)
+        self.assertFalse([k for k, _ in keys if k[1] in ("less",)])
 
 
 class Upward4Table(unittest.TestCase):

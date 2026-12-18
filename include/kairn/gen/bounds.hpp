@@ -2688,6 +2688,15 @@ template <> struct interval_contains_2<float> {
     static constexpr bool proved = true;
 };
 
+// interval_div_2: proved. Claims: encloses_interval.
+template <class T> struct interval_div_2;
+template <> struct interval_div_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_div_2<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_empty_2: proved. Claims: certain.
 template <class T> struct interval_empty_2;
 template <> struct interval_empty_2<double> {
@@ -2995,6 +3004,40 @@ template <> struct interval_sqr_2<float> {
     static constexpr bool proved = true;
 };
 
+// sqrt_2: proved. Claims: normalized; error, form R, c = 25/8, k = 2, t = 1/2, tden = 1/2, den = sqrt(x0).
+template <class T> struct sqrt_2;
+template <> struct sqrt_2<double> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr double unit = 0x1.9p-105;
+    static constexpr double tiny = 0x1p-1074;
+    static constexpr double unit_computed = 0x1.9000000000001p-105;
+    static constexpr double tiny_computed = 0x1p-1074;
+    static constexpr double tiny_den = 0x1p-1074;
+    static constexpr double tiny_den_computed = 0x1p-1074;
+    static constexpr Denominator denominator = Denominator::root;
+};
+template <> struct sqrt_2<float> {
+    static constexpr bool proved = true;
+    static constexpr Form form = Form::result;
+    static constexpr float unit = 0x1.9p-47f;
+    static constexpr float tiny = 0x1p-149f;
+    static constexpr float unit_computed = 0x1.900002p-47f;
+    static constexpr float tiny_computed = 0x1p-149f;
+    static constexpr float tiny_den = 0x1p-149f;
+    static constexpr float tiny_den_computed = 0x1p-149f;
+    static constexpr Denominator denominator = Denominator::root;
+};
+
+// interval_sqrt_2: proved. Claims: encloses_interval.
+template <class T> struct interval_sqrt_2;
+template <> struct interval_sqrt_2<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_sqrt_2<float> {
+    static constexpr bool proved = true;
+};
+
 // sub_down_2_2: proved. Claims: normalized; outward.
 template <class T> struct sub_down_2_2;
 template <> struct sub_down_2_2<double> {
@@ -3231,31 +3274,6 @@ template <> struct sqr_2_full<double> {
 };
 template <> struct sqr_2_full<float> {
     static constexpr bool proved = true;
-};
-
-// sqrt_2: proved. Claims: normalized; error, form R, c = 25/8, k = 2, t = 1/2, tden = 1/2, den = sqrt(x0).
-template <class T> struct sqrt_2;
-template <> struct sqrt_2<double> {
-    static constexpr bool proved = true;
-    static constexpr Form form = Form::result;
-    static constexpr double unit = 0x1.9p-105;
-    static constexpr double tiny = 0x1p-1074;
-    static constexpr double unit_computed = 0x1.9000000000001p-105;
-    static constexpr double tiny_computed = 0x1p-1074;
-    static constexpr double tiny_den = 0x1p-1074;
-    static constexpr double tiny_den_computed = 0x1p-1074;
-    static constexpr Denominator denominator = Denominator::root;
-};
-template <> struct sqrt_2<float> {
-    static constexpr bool proved = true;
-    static constexpr Form form = Form::result;
-    static constexpr float unit = 0x1.9p-47f;
-    static constexpr float tiny = 0x1p-149f;
-    static constexpr float unit_computed = 0x1.900002p-47f;
-    static constexpr float tiny_computed = 0x1p-149f;
-    static constexpr float tiny_den = 0x1p-149f;
-    static constexpr float tiny_den_computed = 0x1p-149f;
-    static constexpr Denominator denominator = Denominator::root;
 };
 
 // sqrt_2_full: proved. Claims: extends.

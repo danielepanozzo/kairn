@@ -116,7 +116,10 @@ KNOWN_SIDES = {"neighbor": {"up": ("succ", "above"), "down": ("pred", "below")},
                "set_bound": {"below": ("RD", "down"), "above": ("RU", "up")}}
 # The tightness of an interval kernel and of a bound of a set (architecture.md, "Claims of the
 # interval kernels").
-KNOWN_TIGHT = {"exact": set(), "rounded": {"steps", "when"}, "outward": {"rel", "abs", "exact_when"}}
+KNOWN_TIGHT = {"exact": set(), "rounded": {"steps", "when"}, "outward": {"rel", "abs", "exact_when", "when"}}
+# The conditions of the outward tightness of the default intervals (stage S3, bounds of two limbs):
+# the distance is claimed where the condition on the operand of the quotient or the root holds.
+OUTWARD_WHEN = {"dividend_large": "/", "radicand_large": "sqrt"}
 # The kinds whose entries name their own set, or make a value from the inputs: a kernel whose every
 # entry is one of them has no value.
 OWN_SET_KINDS = {"makes_ball", "makes_interval", "encloses_interval", "set_bound", "interval_set",
@@ -1141,6 +1144,11 @@ class Kernel:
             if tight is not None and (tight.get("kind") not in KNOWN_TIGHT
                                       or set(tight) - {"kind"} - KNOWN_TIGHT[tight["kind"]]):
                 fail("%s: the tightness %r has no template" % (where, tight))
+            if (tight or {}).get("kind") == "outward" and "when" in tight:
+                tree = parse(e["set"], "%s, set" % where, set(e.get("intervals", {})))
+                if OUTWARD_WHEN.get(tight["when"]) != tree[0] or "exact_when" in tight:
+                    fail("%s: the condition when=%r of an outward claim has no template for the set %r" % (
+                        where, tight["when"], e["set"]))
             if kind == "outward" or (tight or {}).get("kind") == "outward":
                 for key in ("rel", "abs"):
                     for fmt in self.formats():
@@ -1150,7 +1158,10 @@ class Kernel:
                     if set(c) != {"zero"}:
                         fail("%s: the condition %r of an outward claim has no template" % (where, c))
             for c in e.get("bounded_when", []):
-                if set(c) not in ({"abs_le", "omega"}, {"abs_le", "exp"}) or c["abs_le"] != e["set"]:
+                # (stage S3: a condition on the members of the dividend of a quotient of two-limb bounds)
+                dividend = ((tight or {}).get("when") == "dividend_large" and set(c) == {"abs_le", "exp"} and
+                            c["abs_le"] == parse(e["set"], "%s, set" % where, set(e.get("intervals", {})))[1][1])
+                if set(c) not in ({"abs_le", "omega"}, {"abs_le", "exp"}) or (c["abs_le"] != e["set"] and not dividend):
                     fail("%s: the bounded_when condition %r has no template" % (where, c))
             for c in e.get("midpoint_when", []):
                 if set(c) != {"half_in_format"} or c["half_in_format"] not in self.inputs:
@@ -3219,6 +3230,17 @@ class Site:
                          "or at least $\\eta/u^2$ (the step is taken only for a positive bound below it, where a zero "
                          "remainder does not prove the root exact)" % big[0])
             lines.append(text + ".")
+        elif t.get("when") in OUTWARD_WHEN:
+            # Stage S3, bounds of two limbs: each bound the quotient or the root of two limbs moved
+            # outward by the proved bound of its error; the distance where the operand is large.
+            large = ("each finite bound of $%s$ is zero or at least $\\eta/u^2$ in magnitude" % big[0]
+                     if t["when"] == "dividend_large" else
+                     "each finite bound of $%s$ is at most 0 or at least $\\eta/u^2$" % big[0])
+            lines.append("**I4.** For bounded %s and a bounded $Z$, where %s, when %s: $\\ell - %s \\le A\\,\\lvert "
+                         "\\ell\\rvert + B$ and $%s - h \\le A\\,\\lvert h\\rvert + B$, with the constants $A$ and $B$ "
+                         "below; below that threshold the bounds are still on their sides of the range (I3), and no "
+                         "distance is claimed. For nonempty operands, an infinite bound of the range is returned as "
+                         "such." % (ops, rng, large, zl, zu))
         else:
             conds = ", ".join("for the %s bound when %s" % (side, k.exact_tex(c))
                               for side, c in t.get("exact_when", {}).items())
@@ -3235,7 +3257,14 @@ class Site:
                          "unbounded included ($0 \\cdot \\infty = 0$, the rule of interval arithmetic)." % ops)
         cs = []
         for c in x["bounded_when"]:
+            if c["abs_le"] != x["set"]:
+                continue                        # stage S3: a condition on the dividend, below
             cs.append("$\\lvert z\\rvert \\le %s$" % ("\\Omega" if c.get("omega") else power_tex(c["exp"])))
+        operand = [c for c in x["bounded_when"] if c["abs_le"] != x["set"]]
+        if operand:
+            cs.append("every member $%s$ of $%s$ satisfies %s" % (
+                name_tex(operand[0]["abs_le"]), big[0], " and ".join(
+                    "$\\lvert %s\\rvert \\le %s$" % (name_tex(c["abs_le"]), power_tex(c["exp"])) for c in operand)))
         if cs:
             # A number (the round-up interval) is a bounded operand when it is finite.
             bounded = ops + "".join(" and a finite $%s$" % name_tex(n) for n in x.get("numbers", []))

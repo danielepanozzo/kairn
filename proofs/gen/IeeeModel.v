@@ -166,6 +166,24 @@ Definition up_conv_radius_1 : float := const_of (Model.up_conv_radius_1 (3 - ema
 (* up(eta/u^2), as a number of the format. *)
 Definition up_interval_div_1_0 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (bpow radix2 (3 - emax - prec) / (bpow radix2 (- prec) ^ 2))).
 
+(* up((1+u)*(15+56*u)*u^2), as a number of the format. *)
+Definition up_interval_div_2_1 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (((1 + bpow radix2 (- prec)) * (15 + (56 * bpow radix2 (- prec)))) * (bpow radix2 (- prec) ^ 2))).
+
+(* up(1/((1-u)^3*(1-(15+56*u)*u^2))), as a number of the format. *)
+Definition up_interval_div_2_2 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (1 / (((1 - bpow radix2 (- prec)) ^ 3) * (1 - ((15 + (56 * bpow radix2 (- prec))) * (bpow radix2 (- prec) ^ 2)))))).
+
+(* up(4*u), as a number of the format. *)
+Definition up_interval_div_2_4 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (4 * bpow radix2 (- prec))).
+
+(* up((1+u)*25/8*u^2), as a number of the format. *)
+Definition up_interval_sqrt_2_1 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil ((((1 + bpow radix2 (- prec)) * 25) / 8) * (bpow radix2 (- prec) ^ 2))).
+
+(* up(1/((1-u)^3*(1-25/8*u^2))), as a number of the format. *)
+Definition up_interval_sqrt_2_2 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (1 / (((1 - bpow radix2 (- prec)) ^ 3) * (1 - ((25 / 8) * (bpow radix2 (- prec) ^ 2)))))).
+
+(* up(2*u), as a number of the format. *)
+Definition up_interval_sqrt_2_4 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) prec) Zceil (2 * bpow radix2 (- prec))).
+
 (* up(eta/(2*u^2)), as a number of the format. *)
 Definition up_mul_down_1_0 : float := const_of (Model.up_mul_down_1_0 (3 - emax - prec) prec).
 
@@ -2911,6 +2929,134 @@ Definition interval_contains_2 (xl0 xl1 xu0 xu1 t0 t1 : float) : bool :=
   let m := andb ab ft in
   m.
 
+(* interval_div_2: the quotients of the bounds chosen by their signs, each by div_2_2 widened by its proved error bound (stage S3 listing; div_2_2: JMP17 Alg. 17 with Alg. 9, bound from JMP17 Theorem 7.1). *)
+Definition interval_div_2 (xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : float) : float * float * float * float :=
+  let pos := le pzero yl0 in
+  let np := negb pos in
+  let na0 := if pos then xl0 else xu0 in
+  let na1 := if pos then xl1 else xu1 in
+  let a1 := le pzero na0 in
+  let a2 := lt pzero na0 in
+  let a3 := andb pos a1 in
+  let a4 := andb np a2 in
+  let al := orb a3 a4 in
+  let da0 := if al then yu0 else yl0 in
+  let da1 := if al then yu1 else yl1 in
+  let nb0 := if pos then xu0 else xl0 in
+  let nb1 := if pos then xu1 else xl1 in
+  let b1 := lt pzero nb0 in
+  let b2 := le pzero nb0 in
+  let b3 := andb pos b1 in
+  let b4 := andb np b2 in
+  let au := orb b3 b4 in
+  let db0 := if au then yl0 else yu0 in
+  let db1 := if au then yl1 else yu1 in
+  let '(wa0, wa1) := div_2_2 na0 na1 da0 da1 in
+  let pa := abs da0 in
+  let sma := lt pa up_interval_div_2_4 in
+  let pma := if sma then pa else up_interval_div_2_4 in
+  let oma := div up_ball_mul_pow2_1_0 pma in
+  let oa := prod oma up_interval_div_2_4 in
+  let va := abs wa0 in
+  let ta := fma va up_interval_div_2_1 oa in
+  let ea := fma ta up_interval_div_2_2 up_ball_mul_pow2_1_0 in
+  let ma := neg wa1 in
+  let sa := add_up_1 ea ma in
+  let ga := neg sa in
+  let '(ca0, ca1) := two_sum_ord wa0 ga in
+  let qa := div na0 da0 in
+  let fa1 := abs na0 in
+  let fa2 := lt fa1 pinf in
+  let fa3 := lt pa pinf in
+  let foa := andb fa2 fa3 in
+  let ka := abs ca0 in
+  let kfa := lt ka pinf in
+  let mi := neg pinf in
+  let ra0 := if kfa then ca0 else mi in
+  let ra1 := if kfa then ca1 else pzero in
+  let sa0 := if foa then ra0 else qa in
+  let sa1 := if foa then ra1 else pzero in
+  let za := eq na0 pzero in
+  let la0 := if za then pzero else sa0 in
+  let la1 := if za then pzero else sa1 in
+  let '(wb0, wb1) := div_2_2 nb0 nb1 db0 db1 in
+  let pb := abs db0 in
+  let smb := lt pb up_interval_div_2_4 in
+  let pmb := if smb then pb else up_interval_div_2_4 in
+  let omb := div up_ball_mul_pow2_1_0 pmb in
+  let ob := prod omb up_interval_div_2_4 in
+  let vb := abs wb0 in
+  let tb := fma vb up_interval_div_2_1 ob in
+  let eb := fma tb up_interval_div_2_2 up_ball_mul_pow2_1_0 in
+  let gb := add_up_1 wb1 eb in
+  let '(cb0, cb1) := two_sum_ord wb0 gb in
+  let qb := div nb0 db0 in
+  let fb1 := abs nb0 in
+  let fb2 := lt fb1 pinf in
+  let fb3 := lt pb pinf in
+  let fob := andb fb2 fb3 in
+  let kb := abs cb0 in
+  let kfb := lt kb pinf in
+  let rb0 := if kfb then cb0 else pinf in
+  let rb1 := if kfb then cb1 else pzero in
+  let sb0 := if fob then rb0 else qb in
+  let sb1 := if fob then rb1 else pzero in
+  let zb := eq nb0 pzero in
+  let hb0 := if zb then pzero else sb0 in
+  let hb1 := if zb then pzero else sb1 in
+  let y1 := le yl0 pzero in
+  let y2 := le pzero yu0 in
+  let yc := andb y1 y2 in
+  let y3 := lt yl0 pzero in
+  let y4 := lt pzero yu0 in
+  let yi := andb y3 y4 in
+  let x1 := lt xl0 pzero in
+  let x2 := lt pzero xu0 in
+  let xs := andb x1 x2 in
+  let x3 := eq xl0 pzero in
+  let x4 := eq xu0 pzero in
+  let xz := andb x3 x4 in
+  let xp := le pzero xl0 in
+  let lp := andb xp np in
+  let nx := negb xp in
+  let lq := andb nx pos in
+  let li := orb lp lq in
+  let sl := andb yc li in
+  let nli := negb li in
+  let sv := andb yc nli in
+  let nz := negb xz in
+  let wo := orb xs yi in
+  let wn := andb wo nz in
+  let wh := andb yc wn in
+  let y5 := eq yl0 pzero in
+  let y6 := eq yu0 pzero in
+  let yz := andb y5 y6 in
+  let ex := lt xl0 pinf in
+  let ey := lt yl0 pinf in
+  let ee := andb ex ey in
+  let ne := negb yz in
+  let ok := andb ee ne in
+  let nw := negb wh in
+  let ns := negb sl in
+  let nv := negb sv in
+  let l10 := if ns then la0 else mi in
+  let l11 := if ns then la1 else pzero in
+  let l20 := if nz then l10 else pzero in
+  let l21 := if nz then l11 else pzero in
+  let l30 := if nw then l20 else mi in
+  let l31 := if nw then l21 else pzero in
+  let zl0 := if ok then l30 else pinf in
+  let zl1 := if ok then l31 else pzero in
+  let h10 := if nv then hb0 else pinf in
+  let h11 := if nv then hb1 else pzero in
+  let h20 := if nz then h10 else pzero in
+  let h21 := if nz then h11 else pzero in
+  let h30 := if nw then h20 else pinf in
+  let h31 := if nw then h21 else pzero in
+  let zu0 := if ok then h30 else mi in
+  let zu1 := if ok then h31 else pzero in
+  (zl0, zl1, zu0, zu1).
+
 (* interval_empty_2: the leading limb of the lower bound compared with +inf (Milestone 2 listing). *)
 Definition interval_empty_2 (xl0 xl1 xu0 xu1 : float) : bool :=
   let m := eq xl0 pinf in
@@ -3418,6 +3564,66 @@ Definition interval_sqr_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * fl
   let zu1 := if ne then r1 else pzero in
   (zl0, zl1, zu0, zu1).
 
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. *)
+Definition sqrt_2 (x0 x1 : float) : float * float :=
+  let sh := sqrt x0 in
+  let e := fms sh sh x0 in
+  let r := sub x1 e in
+  let h2 := prod sh up_bound_dot_1_2 in
+  let sl := div r h2 in
+  let '(z0, z1) := fast_two_sum sh sl in
+  (z0, z1).
+
+(* interval_sqrt_2: the roots of the bounds, the lower radicand clipped at 0, each by sqrt_2 widened by its proved error bound (stage S3 listing; sqrt_2: LLMPR23 Alg. 8, bound from LLMPR23 Theorem 3.6). *)
+Definition interval_sqrt_2 (xl0 xl1 xu0 xu1 : float) : float * float * float * float :=
+  let ps := lt pzero xl0 in
+  let a0 := if ps then xl0 else pzero in
+  let a1 := if ps then xl1 else pzero in
+  let '(wa0, wa1) := sqrt_2 a0 a1 in
+  let sa := sqrt a0 in
+  let sma := lt sa up_interval_sqrt_2_4 in
+  let pma := if sma then sa else up_interval_sqrt_2_4 in
+  let oma := div up_ball_mul_pow2_1_0 pma in
+  let oa := prod oma up_interval_sqrt_2_4 in
+  let va := abs wa0 in
+  let ta := fma va up_interval_sqrt_2_1 oa in
+  let ea := fma ta up_interval_sqrt_2_2 up_ball_mul_pow2_1_0 in
+  let ma := neg wa1 in
+  let ka := add_up_1 ea ma in
+  let ga := neg ka in
+  let '(ca0, ca1) := two_sum_ord wa0 ga in
+  let cn := lt ca0 pzero in
+  let za := eq a0 pzero in
+  let zn := orb cn za in
+  let la0 := if zn then pzero else ca0 in
+  let la1 := if zn then pzero else ca1 in
+  let '(wb0, wb1) := sqrt_2 xu0 xu1 in
+  let sb := sqrt xu0 in
+  let smb := lt sb up_interval_sqrt_2_4 in
+  let pmb := if smb then sb else up_interval_sqrt_2_4 in
+  let omb := div up_ball_mul_pow2_1_0 pmb in
+  let ob := prod omb up_interval_sqrt_2_4 in
+  let vb := abs wb0 in
+  let tb := fma vb up_interval_sqrt_2_1 ob in
+  let eb := fma tb up_interval_sqrt_2_2 up_ball_mul_pow2_1_0 in
+  let gb := add_up_1 wb1 eb in
+  let '(cb0, cb1) := two_sum_ord wb0 gb in
+  let fb := lt xu0 pinf in
+  let rb0 := if fb then cb0 else pinf in
+  let rb1 := if fb then cb1 else pzero in
+  let zb := eq xu0 pzero in
+  let hb0 := if zb then pzero else rb0 in
+  let hb1 := if zb then pzero else rb1 in
+  let ne := lt xl0 pinf in
+  let nn := le pzero xu0 in
+  let ok := andb ne nn in
+  let mi := neg pinf in
+  let zl0 := if ok then la0 else pinf in
+  let zl1 := if ok then la1 else pzero in
+  let zu0 := if ok then hb0 else mi in
+  let zu1 := if ok then hb1 else pzero in
+  (zl0, zl1, zu0, zu1).
+
 (* sub_down_2_2: add_down_2_2 on x and -y (Milestone 2 listing). *)
 Definition sub_down_2_2 (x0 x1 y0 y1 : float) : float * float :=
   let '(n0, n1) := neg_2 y0 y1 in
@@ -3648,16 +3854,6 @@ Definition sqr_2_full (x0 x1 : float) : float * float :=
   let w0 := if f then z0 else r0 in
   let w1 := if f then z1 else r1 in
   (w0, w1).
-
-(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. *)
-Definition sqrt_2 (x0 x1 : float) : float * float :=
-  let sh := sqrt x0 in
-  let e := fms sh sh x0 in
-  let r := sub x1 e in
-  let h2 := prod sh up_bound_dot_1_2 in
-  let sl := div r h2 in
-  let '(z0, z1) := fast_two_sum sh sl in
-  (z0, z1).
 
 (* sqrt_2_full: sqrt_2, then the fix-up of IEEE-like results for a square root. *)
 Definition sqrt_2_full (x0 x1 : float) : float * float :=

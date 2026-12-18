@@ -274,3 +274,6 @@ theories/IeeeSqrt2.v
 theories/IeeeDivSqrt.v
 theories/IeeeIntervalDiv1.v
 theories/IeeeIntervalSqrt1.v
+theories/IeeeIntervalDiv2.v
+theories/IeeeIntervalSqrt2.v
+theories/IeeeComposed.v

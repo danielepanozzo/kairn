@@ -268,7 +268,12 @@ class Claims(unittest.TestCase):
                     t = e.get('tight')
                     if t is not None:
                         self.assertIn(list(t), (['kind'], ['kind', 'steps'], ['kind', 'steps', 'when'],
-                                                ['kind', 'rel', 'abs'], ['kind', 'rel', 'abs', 'exact_when']), k['name'])
+                                                ['kind', 'rel', 'abs'], ['kind', 'rel', 'abs', 'exact_when'],
+                                                ['kind', 'rel', 'abs', 'when']), k['name'])
+                        if t['kind'] == 'outward' and 'when' in t:
+                            # Stage S3: the quotient and the square root of bounds of two limbs.
+                            self.assertIn((t['when'], e['set']), (('dividend_large', 'x/y'),
+                                                                  ('radicand_large', 'sqrt(x)')), k['name'])
                         for side, conds in t.get('exact_when', {}).items():
                             self.assertIn(side, ('lower', 'upper'))
                             self.assertTrue(all(list(c) == ['zero'] for c in conds), k['name'])
@@ -738,7 +743,7 @@ class Claims(unittest.TestCase):
             'rel_less', 'rel_strict_less', 'rel_precedes', 'rel_strict_precedes', 'magnitude', 'mignitude', 'width')}
         # Stage S3: the quotient and the square root of an interval of one limb (architecture.md,
         # "Claims of the division and the square root of an interval").
-        stage_s3 = {'interval_div_1', 'interval_sqrt_1'}
+        stage_s3 = {'interval_div_1', 'interval_sqrt_1', 'interval_div_2', 'interval_sqrt_2'}
         self.assertEqual({k['name'] for k in self.entries if 'ieee_only' in k},
                          full | full_ball | constructors | finishes | milestone2 | stage_s1 | stage_s3)
         self.assertTrue(all(k['ieee_only'] is True for k in self.doc['kernels'] if 'ieee_only' in k))

@@ -698,7 +698,10 @@ def ieee_shaped(p, exponents):
 # restricted (the oracle restricts the binade and the sign of a leading limb, not its 2^17
 # significands). Random cases check them: the compiled runners in binary64 and binary32 and the
 # interpreter at precision 18 (tests/CMakeLists.txt, _toy_sampled_only_kernel_K).
-NOT_ENUMERABLE = {"add_4_4", "sub_4_4"}
+# The division and the square root of an interval of two limbs (stage S3), claimed from precision
+# 7, are not enumerable either: an interval of two limbs is two pairs, whose tails no restriction
+# keeps (tests/CMakeLists.txt, _toy_sampled_only_kernel_interval_div_2).
+NOT_ENUMERABLE = {"add_4_4", "sub_4_4", "interval_div_2", "interval_sqrt_2"}
 
 
 def interp_plan(kernels, only=None):

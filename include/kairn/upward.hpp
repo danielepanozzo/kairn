@@ -978,6 +978,70 @@ KAIRN_FORCEINLINE T width(const Interval<T>& x) noexcept {
     kernels::upward_width_1(access::get(x), w);
     return w;
 }
+// The quotient and the root of stage S3 (the owner's decision of 2026-12-17, "Straightforward, then
+// measure": a simple proved division, no kernel of its own): the default interval's kernel
+// (interval_div_1, interval_sqrt_1) between the exact conversions upward_to_interval_1 and
+// upward_from_interval_1, computed to nearest inside a scope of its own that writes the register
+// only (as the functions on arrays hold theirs), its operands brought in and its result taken out
+// through barriers (the design page, "Code around a scope"). One theorem for each
+// (proofs/theories/IeeeComposed.v, upward_div_1_contains and upward_sqrt_1_contains); the bounds are
+// the default type's, the conversions being exact.
+template <class T, class Kernel>
+concept through_default = proved<status::upward_to_interval_1, T> && proved<status::upward_from_interval_1, T> &&
+                          ::kairn::detail::proof_checked<Kernel>;
+// An operand of the default kernel, brought into the scope to nearest through a barrier: a default
+// interval as it is, a number t as Interval(t) (the default type's constructor, which a checked
+// build checks to nearest).
+template <class T>
+KAIRN_FORCEINLINE ::kairn::Interval<T, 1> nearest_operand(const ::kairn::Interval<T, 1>& a) noexcept {
+    return ::kairn::upward::pass(a);
+}
+template <class T>
+KAIRN_FORCEINLINE ::kairn::Interval<T, 1> nearest_operand(T t) noexcept {
+    return ::kairn::Interval<T, 1>(::kairn::upward::pass(t));
+}
+// The default quotient A / B to nearest, its bounds after a barrier inside the scope and another
+// after it.
+template <class T, class A, class B>
+KAIRN_FORCEINLINE ::kairn::Interval<T, 1> nearest_div(const A& a, const B& b) noexcept {
+    ::kairn::Interval<T, 1> z;
+    {
+        BasicScope<Direction::nearest, false> nearest;
+        z = ::kairn::upward::pass(
+            ::kairn::detail::interval_div(nearest_operand<T>(a), nearest_operand<T>(b)));
+    }
+    return ::kairn::upward::pass(z);
+}
+template <class T>
+KAIRN_FORCEINLINE Interval<T> div(const Interval<T>& x, const Interval<T>& y) noexcept {
+    check_rounding(x, y);
+    return from_interval(nearest_div<T>(to_interval(x), to_interval(y)));
+}
+template <class T>
+KAIRN_FORCEINLINE Interval<T> div(const Interval<T>& x, std::type_identity_t<T> t) noexcept {
+    check_rounding(x);
+    return from_interval(nearest_div<T>(to_interval(x), t));
+}
+template <class T>
+KAIRN_FORCEINLINE Interval<T> div(std::type_identity_t<T> t, const Interval<T>& y) noexcept {
+    check_rounding(y);
+    return from_interval(nearest_div<T>(t, to_interval(y)));
+}
+template <class T>
+KAIRN_FORCEINLINE Interval<T> recip(const Interval<T>& y) noexcept {
+    return detail::div<T>(T(1), y);
+}
+template <class T>
+KAIRN_FORCEINLINE Interval<T> sqrt(const Interval<T>& x) noexcept {
+    check_rounding(x);
+    const ::kairn::Interval<T, 1> a = to_interval(x);
+    ::kairn::Interval<T, 1> z;
+    {
+        BasicScope<Direction::nearest, false> nearest;
+        z = ::kairn::upward::pass(::kairn::detail::interval_sqrt(::kairn::upward::pass(a)));
+    }
+    return from_interval(::kairn::upward::pass(z));
+}
 }  // namespace
 /// @endcond
 
@@ -1637,6 +1701,83 @@ static KAIRN_FORCEINLINE Interval<T> sqr(const Interval<T>& x) noexcept {
 template <class T>
 static KAIRN_FORCEINLINE Interval<T> sqr(const ::kairn::Unverified<Interval<T>>& x) noexcept {
     return detail::sqr(x.value);
+}
+/// X / Y, the image {x / y : x in X, y in Y, y != 0} (IEEE 1788, div; stage S3, the owner's decision
+/// of 2026-12-17, "Straightforward, then measure"): the default interval's quotient (kernel
+/// interval_div_1) of the default intervals of X and Y (kernels upward_to_interval_1 and
+/// upward_from_interval_1, exact both ways), computed to nearest inside a scope of its own that
+/// writes the control register on entry and on exit (the register only, not the C library's mode),
+/// so that its cost is that of two writes of the mode beside the quotient's
+/// (docs/developer/results/bench-enclosure-divsqrt.md). The same set as
+/// kairn::Interval<T, 1>'s X / Y, with every case and statement of it (the empty set exactly when
+/// the image is, half-lines and the whole line when Y contains 0, each bound the exact one rounded
+/// outward or one number of T beyond it below 2^(2p) eta), but for the sign of a zero bound.
+/// Containment by composition, one theorem (proofs/theories/IeeeComposed.v,
+/// upward_div_1_contains). Rounds; inside an upward scope.
+template <class T>
+    requires detail::through_default<T, typename ::kairn::detail::interval_kernels<T, 1>::div>
+static KAIRN_FORCEINLINE Interval<T> operator/(const Interval<T>& x, const Interval<T>& y) noexcept {
+    return detail::div(x, y);
+}
+/// X / t: X / Interval(t) of the default type (a NaN or an infinite t the whole line, t = 0 the
+/// empty set). Rounds.
+template <class T>
+    requires detail::through_default<T, typename ::kairn::detail::interval_kernels<T, 1>::div>
+static KAIRN_FORCEINLINE Interval<T> operator/(const Interval<T>& x, std::type_identity_t<T> t) noexcept {
+    return detail::div<T>(x, t);
+}
+/// t / Y: Interval(t) / Y of the default type. Rounds.
+template <class T>
+    requires detail::through_default<T, typename ::kairn::detail::interval_kernels<T, 1>::div>
+static KAIRN_FORCEINLINE Interval<T> operator/(std::type_identity_t<T> t, const Interval<T>& y) noexcept {
+    return detail::div<T>(t, y);
+}
+/// X = X / Y. Rounds.
+template <class T>
+    requires detail::through_default<T, typename ::kairn::detail::interval_kernels<T, 1>::div>
+static KAIRN_FORCEINLINE Interval<T>& operator/=(Interval<T>& x, const Interval<T>& y) noexcept {
+    return x = detail::div(x, y);
+}
+/// X = X / t. Rounds.
+template <class T>
+    requires detail::through_default<T, typename ::kairn::detail::interval_kernels<T, 1>::div>
+static KAIRN_FORCEINLINE Interval<T>& operator/=(Interval<T>& x, std::type_identity_t<T> t) noexcept {
+    return x = detail::div<T>(x, t);
+}
+/// X / Y, X / t and t / Y with a marked operand.
+template <class X, class Y>
+    requires detail::marked_pair<X, Y>
+static KAIRN_FORCEINLINE auto operator/(const X& x, const Y& y) noexcept
+    -> decltype(detail::div(::kairn::detail::unmark(x), ::kairn::detail::unmark(y))) {
+    return detail::div(::kairn::detail::unmark(x), ::kairn::detail::unmark(y));
+}
+/// recip(Y), the image {1 / y : y in Y, y != 0} (IEEE 1788, recip): 1 / Y. Rounds.
+template <class T>
+    requires detail::through_default<T, typename ::kairn::detail::interval_kernels<T, 1>::div>
+static KAIRN_FORCEINLINE Interval<T> recip(const Interval<T>& y) noexcept {
+    return detail::recip(y);
+}
+/// The same with a marked operand.
+template <class T>
+static KAIRN_FORCEINLINE Interval<T> recip(const ::kairn::Unverified<Interval<T>>& y) noexcept {
+    return detail::recip(y.value);
+}
+/// sqrt(X), the image {sqrt(x) : x in X, x >= 0} (IEEE 1788, sqrt: the negative members left out, so
+/// the root of an interval below 0 is empty): the default interval's root (kernel interval_sqrt_1)
+/// between the exact conversions (kernels upward_to_interval_1 and upward_from_interval_1), to
+/// nearest inside a scope of its own, as X / Y. The same set as
+/// kairn::Interval<T, 1>'s sqrt(X), but for the sign of a zero bound. Containment by composition,
+/// one theorem (proofs/theories/IeeeComposed.v, upward_sqrt_1_contains). Rounds; inside an upward
+/// scope.
+template <class T>
+    requires detail::through_default<T, typename ::kairn::detail::interval_kernels<T, 1>::sqrt>
+static KAIRN_FORCEINLINE Interval<T> sqrt(const Interval<T>& x) noexcept {
+    return detail::sqrt(x);
+}
+/// The same with a marked operand.
+template <class T>
+static KAIRN_FORCEINLINE Interval<T> sqrt(const ::kairn::Unverified<Interval<T>>& x) noexcept {
+    return detail::sqrt(x.value);
 }
 /// The width b - a rounded up (kernel upward_width_1, one addition u + n): NaN for the empty set,
 /// +inf for a nonempty unbounded interval and on overflow. Rounds.

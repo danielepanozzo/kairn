@@ -250,6 +250,36 @@ below, one step outward costs a number of `T` and saves a proof of exactness tha
 The range over the domain needed the oracle to represent quotients and roots exactly enough to
 compare them with numbers of the format; a sticky bit at half the smallest subnormal does.
 
+## The division and the square root of two-limb enclosures and of the round-up intervals
+
+Version 0.15.0 lands the second part of stage S3, by the owner's decisions of 2026-12-17: the same
+operations on `Interval<T, 2>` (`X / Y`, `X / a`, `a / Y`, `/=`, `recip(Y)`, `sqrt(X)`,
+`mul_rev_to_pair(B, C)`) and on `Ball<T, 2>` through its interval, and `/` (with a number on
+either side), `/=`, `recip` and `sqrt` of the round-up intervals of one and two limbs through the
+default ones ([design](enclosure-divsqrt.md#two-limbs-the-quotient-and-the-root-widened-by-their-proved-bounds)).
+
+- **What is proved.** Two generated kernels, `interval_div_2` and `interval_sqrt_2`, in the IEEE
+  model from a precision of 7 bits: I1 to I5 as for one limb, each finite bound the two-limb
+  quotient or root to nearest moved outward by a proved bound of its error ("Widen by the proved
+  bound"), within $36u^2|v| + 4N$ (the root: $10.25u^2|v| + 4N$) of the exact bound $v$ where the
+  dividend (radicand) is zero or at least $2^{2p}\eta$, against about $2u^2|v| + \eta$ for the
+  tightest; one theorem for each composition of a ball or a round-up interval
+  (`proofs/theories/IeeeComposed.v`, eight in all). Four axioms, the usual ones.
+- **What it costs** ([measured](../results/bench-enclosure-divsqrt.md)): a quotient of
+  `Interval<T, 2>` 0.5 to 0.6 times its product, a root 0.2 to 0.4 times; a ball's 2 to 6.5 times
+  the interval's (the conversions around it); the round-up quotient 14 to 33 times the round-up
+  product, the root 10 to 30 times, the two writes of the control register costing more than the
+  quotient.
+- **Not done.** `pown`, `hypot`, `rsqrt`, `cbrt` and `fma` of the enclosures; the division and
+  the root of the round-up intervals of four and more limbs; a dedicated round-up division kernel,
+  which the owner set aside: [What is left](enclosure-divsqrt.md#what-is-left).
+
+**What it taught.** Widening by the proved bound costs one radius per bound, a few products and
+sums to nearest, and it composes the proofs without a new primitive; the rule of the listings (no
+subnormal number) shaped the radius, at the cost of an absolute term of $4N$ instead of about
+$14\eta$. The straightforward round-up division is correct by construction and proved in a few
+lines, but its two writes of the control register cost more than the quotient itself.
+
 ## What remains
 
 In the order the owner set on 2026-12-16 for landing, then the order of the stages:
@@ -263,9 +293,12 @@ In the order the owner set on 2026-12-16 for landing, then the order of the stag
    number's division and roots, tested.
 3. **S3**: division, roots and the operations of intervals only on the default intervals, the balls
    and the round-up intervals; the one-limb `Interval` and `Ball` landed as 0.14.0
-   ([above](#the-division-and-the-square-root-of-one-limb-enclosures)). An option inside it: a dedicated division kernel for the round-up
-   interval of two limbs, since the residual method is slow there (below), 2 to 3 agent-days tested
-   or 5 to 10 proved.
+   ([above](#the-division-and-the-square-root-of-one-limb-enclosures)), those of two limbs and the
+   round-up intervals of one and two limbs as 0.15.0
+   ([above](#the-division-and-the-square-root-of-two-limb-enclosures-and-of-the-round-up-intervals));
+   left: `pown`, `hypot`, `rsqrt`, `cbrt`, `fma` and the operations of intervals only. An option
+   the owner set aside on 2026-12-17 ("Straightforward, then measure"): a dedicated division kernel
+   for the round-up intervals, 2 to 3 agent-days tested or 5 to 10 proved.
 4. **S4**: text and constants.
 5. **S5**, the elementary functions at two limbs, then **S6** at four; `double` limbs first, `float`
    after.

@@ -1,0 +1,171 @@
+# The quotient of two intervals with 2-limb bounds (IEEE 1788, division; stage S3), without a branch.
+# The cases are those of interval_div_1, decided on the leading limbs (a canonical 2-limb value has
+# the sign of its leading limb, and is zero or infinite exactly when that limb is): the empty set
+# when an operand is empty or Y is [0, 0]; when Y does not contain 0, each bound a quotient of a
+# bound of X by a bound of Y chosen by the signs; when Y contains 0, [0, 0] for X = [0, 0], the
+# whole line when 0 is strictly inside X or inside Y, and otherwise a half-line. Each finite bound
+# is the quotient widened by the proved bound of its error (the owner's decision of 2026-12-17,
+# "Widen by the proved bound"): with w = div_2_2(n, d), whose error is at most
+# B = (15 + 56u) u^2 |n/d| + eta + 2 eta / |d0| (JMP17 Theorem 7.1 with the underflow terms of
+# Div22.v), e is computed from |w0| and |d0| by rounding to nearest on nonnegative numbers,
+# q = RN(N / m) 4u with m = min(|d0|, 4u), t = RN(|w0| C + q), e = RN(t G + N), with
+# C = (1 + u) c u^2, G = 1 / ((1 - u)^3 (1 - c u^2)), c = 15 + 56u, C and G rounded up, and
+# N = eta / (2u) the smallest normal number, which absorb the three roundings and the passage from
+# |w0| to |n/d|, so that e >= B (IeeeIntervalDiv2.v). No constant and no operation of the radius is
+# subnormal (milestone2.md, the rule of the listings): N 4u / m is 2 eta / m, N / m is normal and
+# finite for every m between eta and 4u, and its product by 4u is exact; for |d0| >= 4u, where
+# 2 eta / |d0| <= N, q is N. The lower bound is w moved down by e, the upper one w moved up, each renormalized
+# exactly, as mul_dir_2_2 moves its product; a moved value that is not finite is the infinity on
+# its side. A zero dividend gives 0 (the quotient is exact), and an infinite dividend or divisor
+# the quotient of IEEE 754 of the leading limbs (an infinity, or a zero), as div_2_2_full does.
+# Every bound is on its side of the bound of the exact range. When each finite bound of X is zero
+# or at least T = 2^(2p) eta (dividend_large), the term 2 eta / |d0| of the error is at most
+# 2 (1 + u) u^2 |n/d|, and each finite bound of a bounded result is within rel |v| + abs of the
+# bound v of the exact range. The result is bounded when the exact range and X are within
+# 2^(emax - 1) (where div_2_2 is proved finite).
+kernel:        interval_div_2
+input:         xl = xl0 xl1
+input:         xu = xu0 xu1
+input:         yl = yl0 yl1
+input:         yu = yu0 yu1
+output:        zl = zl0 zl1
+output:        zu = zu0 zu1
+requires:      interval xl xu
+requires:      interval yl yu
+ensures:       encloses_interval zl zu x/y x=xl,xu y=yl,yu tight=outward;rel=(2*(1+u)^3*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*(((1+u)*(15+56*u)*u^2)*(1+2*u)+eta)+2*u^2)*(1+(15+56*u)*u^2)/(1-u)+((2*(1+u)^3*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*(((1+u)*(15+56*u)*u^2)*(1+2*u)+eta)+2*u^2)/(1-u)+2*(1+u)^4*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta))*2*(1+u)*u^2;abs=(2*(1+u)^3*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*(((1+u)*(15+56*u)*u^2)*(1+2*u)+eta)+2*u^2)*eta/(1-u)+2*(1+u)*((1+u)^2*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*eta/2+(1+u)*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*eta/2+(1+u)*(((eta/(2*u))*(1+2*u)+eta)+(1+u)*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*eta/(2*u))+eta/2)+eta;when=dividend_large bounded_when=abs_le(x/y,-1);abs_le(x,-1)
+min_precision: 7
+source:        the quotients of the bounds chosen by their signs, each by div_2_2 widened by its proved error bound (stage S3 listing; div_2_2: JMP17 Alg. 17 with Alg. 9, bound from JMP17 Theorem 7.1)
+license:       quotient: as div_2_2; the rest: MIT
+status:        proved
+domain:        extended
+ieee_only:     yes
+ieee_status:   proved
+ieee_theorem:  proofs/theories/IeeeIntervalDiv2.v interval_div_2_correct
+entry:         yes
+ordinary_inline: two quotients of two limbs with their bounds and the selects of the cases, some two hundred operations after inlining: an ordinary inline function, as interval_mul_2 is
+cone_exempt:   the bounds are selected among the moved quotients, their IEEE quotients and the infinities after explicit tests of the operands and of the moved values; encloses_interval states what comes out
+
+pos = le(0, yl0)
+np  = not(pos)
+na0 = select(pos, xl0, xu0)
+na1 = select(pos, xl1, xu1)
+a1  = le(0, na0)
+a2  = lt(0, na0)
+a3  = and(pos, a1)
+a4  = and(np, a2)
+al  = or(a3, a4)
+da0 = select(al, yu0, yl0)
+da1 = select(al, yu1, yl1)
+nb0 = select(pos, xu0, xl0)
+nb1 = select(pos, xu1, xl1)
+b1  = lt(0, nb0)
+b2  = le(0, nb0)
+b3  = and(pos, b1)
+b4  = and(np, b2)
+au  = or(b3, b4)
+db0 = select(au, yl0, yu0)
+db1 = select(au, yl1, yu1)
+(wa0, wa1) = div_2_2(na0, na1, da0, da1)
+pa  = abs(da0)
+sma = lt(pa, const up(4*u))
+pma = select(sma, pa, const up(4*u))
+oma = div(const up(eta/(2*u)), pma)
+oa  = prod(oma, const up(4*u))
+va  = abs(wa0)
+ta  = fma(va, const up((1+u)*(15+56*u)*u^2), oa)
+ea  = fma(ta, const up(1/((1-u)^3*(1-(15+56*u)*u^2))), const up(eta/(2*u)))
+ma  = neg(wa1)
+sa  = add_up_1(ea, ma)
+ga  = neg(sa)
+(ca0, ca1) = two_sum_ord(wa0, ga)
+qa  = div(na0, da0)
+fa1 = abs(na0)
+fa2 = lt(fa1, const inf)
+fa3 = lt(pa, const inf)
+foa = and(fa2, fa3)
+ka  = abs(ca0)
+kfa = lt(ka, const inf)
+mi  = neg(const inf)
+ra0 = select(kfa, ca0, mi)
+ra1 = select(kfa, ca1, 0)
+sa0 = select(foa, ra0, qa)
+sa1 = select(foa, ra1, 0)
+za  = eq(na0, 0)
+la0 = select(za, 0, sa0)
+la1 = select(za, 0, sa1)
+(wb0, wb1) = div_2_2(nb0, nb1, db0, db1)
+pb  = abs(db0)
+smb = lt(pb, const up(4*u))
+pmb = select(smb, pb, const up(4*u))
+omb = div(const up(eta/(2*u)), pmb)
+ob  = prod(omb, const up(4*u))
+vb  = abs(wb0)
+tb  = fma(vb, const up((1+u)*(15+56*u)*u^2), ob)
+eb  = fma(tb, const up(1/((1-u)^3*(1-(15+56*u)*u^2))), const up(eta/(2*u)))
+gb  = add_up_1(wb1, eb)
+(cb0, cb1) = two_sum_ord(wb0, gb)
+qb  = div(nb0, db0)
+fb1 = abs(nb0)
+fb2 = lt(fb1, const inf)
+fb3 = lt(pb, const inf)
+fob = and(fb2, fb3)
+kb  = abs(cb0)
+kfb = lt(kb, const inf)
+rb0 = select(kfb, cb0, const inf)
+rb1 = select(kfb, cb1, 0)
+sb0 = select(fob, rb0, qb)
+sb1 = select(fob, rb1, 0)
+zb  = eq(nb0, 0)
+hb0 = select(zb, 0, sb0)
+hb1 = select(zb, 0, sb1)
+y1  = le(yl0, 0)
+y2  = le(0, yu0)
+yc  = and(y1, y2)
+y3  = lt(yl0, 0)
+y4  = lt(0, yu0)
+yi  = and(y3, y4)
+x1  = lt(xl0, 0)
+x2  = lt(0, xu0)
+xs  = and(x1, x2)
+x3  = eq(xl0, 0)
+x4  = eq(xu0, 0)
+xz  = and(x3, x4)
+xp  = le(0, xl0)
+lp  = and(xp, np)
+nx  = not(xp)
+lq  = and(nx, pos)
+li  = or(lp, lq)
+sl  = and(yc, li)
+nli = not(li)
+sv  = and(yc, nli)
+nz  = not(xz)
+wo  = or(xs, yi)
+wn  = and(wo, nz)
+wh  = and(yc, wn)
+y5  = eq(yl0, 0)
+y6  = eq(yu0, 0)
+yz  = and(y5, y6)
+ex  = lt(xl0, const inf)
+ey  = lt(yl0, const inf)
+ee  = and(ex, ey)
+ne  = not(yz)
+ok  = and(ee, ne)
+nw  = not(wh)
+ns  = not(sl)
+nv  = not(sv)
+l10 = select(ns, la0, mi)
+l11 = select(ns, la1, 0)
+l20 = select(nz, l10, 0)
+l21 = select(nz, l11, 0)
+l30 = select(nw, l20, mi)
+l31 = select(nw, l21, 0)
+zl0 = select(ok, l30, const inf)
+zl1 = select(ok, l31, 0)
+h10 = select(nv, hb0, const inf)
+h11 = select(nv, hb1, 0)
+h20 = select(nz, h10, 0)
+h21 = select(nz, h11, 0)
+h30 = select(nw, h20, const inf)
+h31 = select(nw, h21, 0)
+zu0 = select(ok, h30, mi)
+zu1 = select(ok, h31, 0)

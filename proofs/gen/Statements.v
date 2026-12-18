@@ -1455,6 +1455,17 @@ Definition mul_dir_2_2_spec : Prop :=
   ((x0 + x1) * (y0 + y1)) <= (h0 + h1) /\
   Rabs ((h0 + h1) - ((x0 + x1) * (y0 + y1))) <= ((((((2 * ((1 + u prec) ^ 3)) * up_ball_mul_2_1 emin prec) * up_ball_mul_2_0 emin prec) + (2 * (u prec ^ 2))) * (1 + (4 * u prec ^ 2))) / (1 - u prec)) * Rabs ((x0 + x1) * (y0 + y1)) + ((((2 * ((1 + u prec) ^ 2)) * ((((/ 2) * up_ball_mul_2_1 emin prec) * eta emin) + up_ball_mul_2_2 emin prec)) + eta emin) + ((((((2 * ((1 + u prec) ^ 3)) * up_ball_mul_2_1 emin prec) * up_ball_mul_2_0 emin prec) + (2 * (u prec ^ 2))) / (1 - u prec)) * ((3 / 2) * eta emin))).
 
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. Status: proved. *)
+Definition sqrt_2_spec : Prop :=
+  forall emin prec : Z, (5 <= prec)%Z ->
+  forall x0 x1 : R,
+  normalized_2 emin prec x0 x1 ->
+  0 < (x0 + x1) ->
+  (emin <= 2 - 2 * prec)%Z ->
+  let '(z0, z1) := sqrt_2 emin prec tie_even x0 x1 in
+  normalized_2 emin prec z0 z1 /\
+  Rabs ((z0 + z1) - (sqrt (x0 + x1))) <= (25 / 8) * u prec ^ 2 * Rabs (sqrt (x0 + x1)) + (1 / 2) * eta emin + (1 / 2) * eta emin / sqrt x0.
+
 (* sub_down_2_2: add_down_2_2 on x and -y (Milestone 2 listing). Status: proved. *)
 Definition sub_down_2_2_spec : Prop :=
   forall emin prec : Z, (3 <= prec)%Z ->
@@ -1539,17 +1550,6 @@ Definition sqr_2_spec : Prop :=
   let '(z0, z1) := sqr_2 emin prec tie_even x0 x1 in
   normalized_2 emin prec z0 z1 /\
   Rabs ((z0 + z1) - ((x0 + x1) * (x0 + x1))) <= 3 * u prec ^ 2 * Rabs ((x0 + x1) * (x0 + x1)) + 1 * eta emin.
-
-(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. Status: proved. *)
-Definition sqrt_2_spec : Prop :=
-  forall emin prec : Z, (5 <= prec)%Z ->
-  forall x0 x1 : R,
-  normalized_2 emin prec x0 x1 ->
-  0 < (x0 + x1) ->
-  (emin <= 2 - 2 * prec)%Z ->
-  let '(z0, z1) := sqrt_2 emin prec tie_even x0 x1 in
-  normalized_2 emin prec z0 z1 /\
-  Rabs ((z0 + z1) - (sqrt (x0 + x1))) <= (25 / 8) * u prec ^ 2 * Rabs (sqrt (x0 + x1)) + (1 / 2) * eta emin + (1 / 2) * eta emin / sqrt x0.
 
 (* sub_1_2: add_2_1 (JMP17 Alg. 4) on -y and a. Status: proved. *)
 Definition sub_1_2_spec : Prop :=

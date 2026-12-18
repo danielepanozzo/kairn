@@ -107,6 +107,26 @@ KAIRN_DETAIL_ENCLOSURE Interval<T, 1> interval_sqrt(const Interval<T, 1>& x) noe
     gen::interval_sqrt_1(x.lower().limb[0], x.upper().limb[0], l, h);
     return Interval<T, 1>(kernel_result, Expansion<T, 1>(l), Expansion<T, 1>(h));
 }
+// The same of two limbs (kernels interval_div_2 and interval_sqrt_2): each bound of two limbs
+// moved outward by the proved bound of its error.
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 2> interval_div(const Interval<T, 2>& x, const Interval<T, 2>& y) noexcept {
+    check_interval(x);
+    check_interval(y);
+    Expansion<T, 2> l, h;
+    gen::interval_div_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0], x.upper().limb[1], y.lower().limb[0],
+                        y.lower().limb[1], y.upper().limb[0], y.upper().limb[1], l.limb[0], l.limb[1], h.limb[0],
+                        h.limb[1]);
+    return Interval<T, 2>(kernel_result, l, h);
+}
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 2> interval_sqrt(const Interval<T, 2>& x) noexcept {
+    check_interval(x);
+    Expansion<T, 2> l, h;
+    gen::interval_sqrt_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0], x.upper().limb[1], l.limb[0],
+                         l.limb[1], h.limb[0], h.limb[1]);
+    return Interval<T, 2>(kernel_result, l, h);
+}
 KAIRN_DETAIL_ENCLOSURE_END
 }  // namespace kairn::detail
 KAIRN_GEN_POP_WARNINGS

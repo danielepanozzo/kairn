@@ -9,14 +9,17 @@ positive subnormal number, $\Omega$ the greatest finite number, $2^{e_{\max}}$ t
 threshold, RN, RD and RU the roundings to nearest even, down and up. $T = 2^{2p}\eta = \eta/u^2$:
 $2^{-968}$ for `double`, $2^{-101}$ for `float`.
 
-**State (version 0.14.0).** Built, proved and tested for `Interval<T, 1>`, and for `Ball<T, 1>`
-through its interval: the kernels `interval_div_1` and `interval_sqrt_1`, their theorems
-(`proofs/theories/IeeeIntervalDiv1.v`, `proofs/theories/IeeeIntervalSqrt1.v`), the oracle's
-vocabulary for them, and the public operations below. **Not built**: the division and the square
-root of `Interval<T, 2>` and `Ball<T, 2>` (the default types), and of the round-up intervals of one
-and two limbs; the operations of the plan that come after them in S3 (`pown`, `hypot`, `rsqrt`,
-`cbrt`, `fma`). The operations of two limbs stop the compilation with a message that says so.
-[What is left](#what-is-left) says what each needs.
+**State (version 0.15.0).** Built, proved and tested for `Interval<T, 1>` and `Interval<T, 2>`,
+for `Ball<T, 1>` and `Ball<T, 2>` through their intervals, and for the round-up intervals of one
+and two limbs through the default ones: the kernels `interval_div_1`, `interval_sqrt_1`
+(version 0.14.0), `interval_div_2` and `interval_sqrt_2` (0.15.0), their theorems
+(`proofs/theories/IeeeIntervalDiv1.v`, `IeeeIntervalSqrt1.v`, `IeeeIntervalDiv2.v`,
+`IeeeIntervalSqrt2.v`), one theorem for each composition of a ball or a round-up interval
+(`proofs/theories/IeeeComposed.v`), the oracle's vocabulary for them, and the public operations
+below. **Not built**: the operations of the plan that come after them in S3 (`pown`, `hypot`,
+`rsqrt`, `cbrt`, `fma`), and the division and the root of the round-up intervals of four or more
+limbs, which still stop the compilation with a message. [What is left](#what-is-left) says what
+each needs.
 
 ## Sources
 
@@ -31,6 +34,11 @@ and two limbs; the operations of the plan that come after them in S3 (`pown`, `h
 * **BD03**: S. Boldo, M. Daumas, "Representable correction terms for possibly underflowing
   floating point operations", ARITH 16, 2003: when the remainder of a division is exact. Not used
   by the proofs, which need less (below), but the reason why the exactness test needs a threshold.
+
+* **JMP17** and **LLMPR23**: the two-limb quotient (DWDivDW2, Theorem 7.1) and square root
+  (SQRTDWtoDW, Theorem 3.6) of stage S2 and their error bounds, as [divsqrt.md](divsqrt.md) cites
+  them. The kernels of two limbs use those bounds through the theorems of stage S2 (`Div22.v`,
+  `Sqrt2.v`, written for this work), nothing more of the papers.
 
 The proofs are new to this work (MIT, as the rest of `proofs/`), with Flocq 4.2.2 (LGPL-3.0, used
 as a library, as everywhere in `proofs/`). No code or proof was taken from elsewhere.
@@ -146,20 +154,110 @@ or one step beyond, the step only below $T$" into I1 to I5. The root (`IeeeInter
 reuses result_of_range and exact_remainder. `Print Assumptions` of both lists the four allowed
 axioms only (the audit, `make -C proofs`).
 
-## Composed operations: proved parts, argued whole
+## Two limbs: the quotient and the root widened by their proved bounds
 
-- `recip(Y)` is `Interval(1) / Y`: the theorem of the division with $X = [1, 1]$ (and 1 is at
-  least $T$, so the bounds are the directed roundings exactly).
-- `X / a` and `a / Y` are quotients by and of `Interval(a)`, the theorem of the constructor and
-  that of the division.
+The owner's decision of 2026-12-17, "Widen by the proved bound": each bound of `Interval<T, 2>`
+is the two-limb quotient or root to nearest of stage S2 (`div_2_2`, `sqrt_2`;
+[divsqrt.md](divsqrt.md)), moved outward by a number at least its proved error, and the proof
+composes the two. No exact remainder test of two limbs.
+
+**The kernels** `interval_div_2` and `interval_sqrt_2` (gen/kernels/), without a branch, decide
+the cases of [the semantics](#semantics) on the leading limbs (a canonical two-limb value has the
+sign of its leading limb, and is zero or infinite exactly when that limb is). For a finite bound,
+$w = $ `div_2_2(n, d)`, whose error is at most
+$B = (15 + 56u)u^2|n/d| + \eta + 2\eta/|d_0|$ (JMP17, Theorem 7.1, with the underflow terms of
+`Div22.v`), or $w = $ `sqrt_2(a)`, at most $B = \tfrac{25}{8}u^2\sqrt{a} + \eta/2 +
+\tfrac12\eta/\sqrt{a_0}$ (LLMPR23, Theorem 3.6, with those of `Sqrt2.v`). A radius $e \ge B$
+is computed by rounding to nearest on nonnegative numbers, from $|w_0|$ and from $|d_0|$ (the root:
+from $s = \mathrm{RN}(\sqrt{a_0})$, at most $2\sqrt{a_0}$):
+$q = \mathrm{RN}(N/m)\cdot 4u$ with $m = \min(|d_0|, 4u)$ (the root: $\mathrm{RN}(N/m)\cdot 2u$ with
+$m = \min(s, 2u)$), $t = \mathrm{RN}(|w_0| C + q)$, $e = \mathrm{RN}(t G + N)$, where
+$N = \eta/(2u)$ is the smallest normal number, $C = (1 + u)c\,u^2$ and
+$G = 1/((1 - u)^3(1 - c\,u^2))$ rounded up, $c = 15 + 56u$ (the root: $c = 25/8$). The lower
+bound is $w$ moved down by $e$, the upper one $w$ moved up, each renormalized exactly as
+`mul_dir_2_2` moves its product; a moved value that is not finite is the infinity on its side; the
+lower bound of a root moved below 0 is 0. A zero dividend or radicand gives 0, an infinite operand
+the quotient of IEEE 754 of the leading limbs (as `div_2_2_full` does), or $+\infty$.
+
+**No subnormal number in the radius** (a choice of the work, below). The rule of the listings
+(milestone2.md) admits no subnormal constant or operation in `binary64` and `binary32`; the term
+$2\eta/|d_0|$ is $N \cdot 4u/|d_0|$, so $N/m$ is normal and finite for every $m$ between $\eta$ and
+$4u$ and its product by $4u$ exact; for $|d_0| \ge 4u$ it is at most $N$ and $q$ is $N$. The cost
+is the absolute term of the claim: about $4N$, where a radius that added $\eta$-sized terms would
+have had about $14\eta$.
+
+**Claims**, in the vocabulary of `gen/kernels/`:
+
+```
+ensures: encloses_interval zl zu x/y x=xl,xu y=yl,yu tight=outward;rel=R;abs=A;when=dividend_large bounded_when=abs_le(x/y,-1);abs_le(x,-1)
+ensures: encloses_interval zl zu sqrt(x) x=xl,xu tight=outward;rel=R;abs=A;when=radicand_large bounded_when=abs_le(sqrt(x),omega) bounded_exactly
+```
+
+with $R$ and $A$ the expressions of the kernels' files: $R = 36.000\,u^2$ for the quotient
+($36.00003\,u^2$ in `float`) and $10.25\,u^2$ for the root, $A = 4.000\,N$ (`double`: $8.9 \cdot
+10^{-308}$, $2^{54}\eta$; `float`: $4.7 \cdot 10^{-38}$). `tight=outward` says: each bound on
+its side of the bound $v$ of the exact range, and, under `dividend_large` (`radicand_large`) and
+when the result is bounded, within $R|v| + A$ of it. The quotient is bounded when the range and
+$X$ are within $2^{e_{\max}-1}$ (where `div_2_2` is proved finite); the root exactly when the
+range is not empty and $X$ bounded above.
+
+**How much wider than the tightest.** The tightest two-limb enclosure of a bound $v$ is within
+about $2u^2|v| + \eta$ of it (the spacing of two-limb numbers). The proved distance is
+$36u^2|v| + 4N$ for the quotient, up to 18 times as far in relative terms, and
+$10.25u^2|v| + 4N$ for the root, about 5 times. The absolute term outweighs the relative one only
+for $|v|$ below $4N/(36u^2)$, about $2^{-919}$ in `double` and $2^{-81}$ in `float` (the root:
+$2^{-917}$, $2^{-79}$). Below `dividend_large` ($|n| < T$) the term $2\eta/|d_0|$ of $B$ is not
+relative to the quotient and the theorem claims containment only, as for one limb.
+
+**The theorems** `interval_div_2_correct` and `interval_sqrt_2_correct` (`IeeeIntervalDiv2.v`,
+`IeeeIntervalSqrt2.v`) prove the generated statements I1 to I5 in the IEEE model from precision 7
+(the real-number lemmas use $u \le 1/128$; `float` and `double` have 24 and 53: a minimum
+precision of at most 24, acceptable for the two formats Kairn ships). The core is one lemma per
+kernel (`bound_core`): $e \ge B$, from the error theorems of `div_2_2` and `sqrt_2` in the IEEE
+model, the three roundings of the radius, and the passage from $|w_0|$ to $|n/d|$. Containment
+then follows from the exact moves; the case analysis of the signs is that of one limb.
+`Print Assumptions` lists the four allowed axioms.
+
+## The compositions
+
+Each is one theorem of `proofs/theories/IeeeComposed.v`, for canonical operands, from precision 2
+with one limb (and $2p < e_{\max}$ for the quotient) and from precision 7 with two.
+
+- **`Ball<T, K>`, K = 1, 2**: `X / Y`, `X /= Y` and `sqrt(X)` are the ball of the quotient or the
+  root of the operands' intervals (`ball_to_interval_K`, `interval_div_K` or `interval_sqrt_K`,
+  `interval_to_ball_K`); C++ returns the empty ball at once when an operand is empty, which the
+  composition gives too. `ball_div_1_contains`, `ball_div_2_contains`, `ball_sqrt_1_contains`,
+  `ball_sqrt_2_contains`: the result is a canonical ball, empty when an operand is, and contains
+  $x/y$ for every member $x$ of $X$ and $y \ne 0$ of $Y$ ($\sqrt{x}$ for every $x \ge 0$ of $X$).
+  `recip(Y)` is `Ball(1) / Y`.
+- **The round-up intervals of one and two limbs**: the owner's decision of 2026-12-17,
+  "Straightforward, then measure": no kernel of their own. `X / Y` (and `X / t`, `t / X`, `/=`,
+  `recip`) and `sqrt(X)` convert each operand to the default interval (`upward_to_interval_K`),
+  compute the default type's quotient or root rounded to nearest inside a scope that sets the
+  register's mode to nearest, and convert the result back (`upward_from_interval_K`). With one
+  limb both conversions are exact, so the bounds are those of `Interval<T, 1>`, the sign of a
+  zero bound aside (tests/api/upward/differential.cpp checks the same set); with two, `upward_to_interval_2` rounds to
+  nearest inside the scope and `upward_from_interval_2` upward after it, in the caller's upward
+  scope, and moves each bound out by at most $4u^2$ of it (its claim). `upward_div_1_contains`,
+  `upward_div_2_contains`, `upward_sqrt_1_contains`, `upward_sqrt_2_contains`: the result is
+  canonical, empty exactly when the exact range is, and contains it. Each operation writes the
+  control register twice (the scope's entry and exit); on MSVC the gap of the round-up type
+  ([upward.md](../../concepts/upward.md#msvc)) applies to the scope as to every scope.
+
+
+## What is still argued, not one theorem
+
 - `mul_rev_to_pair(B, C)`: one or two divisions, each proved; that their union contains the set
   is an argument (a solution $x$ with $b \ne 0$ is $c / b$ with $b$ in $B$, and in one of
   $[b_l, 0]$, $[0, b_u]$ when 0 is inside $B$; with $b = 0$, $c = 0$ and every $x$ is one), tested
-  case by case (tests/api/interval_div.cpp), **not one theorem**. The two parts are kept apart even
-  when the outward roundings make them touch at 0 (a choice of the work).
-- `Ball<T, 1>`: `X / Y`, `recip(Y)` and `sqrt(X)` go through the interval of the ball, the proved
-  kernel, and the ball of the result: containment by composition of proved kernels, as `sqr` of a
-  ball, not one statement.
+  case by case (tests/api/interval_div.cpp). The two parts are kept apart even when the outward
+  roundings make them touch at 0 (a choice of the work).
+- `recip(Y)` of an interval is `Interval(1) / Y`, and `X / a`, `a / Y` are quotients by and of
+  `Interval(a)`: instances of the division's theorem with the constructor's operand (1 is at
+  least $T$, so the bounds of `recip` of one limb are the directed roundings exactly). The same
+  for the forms with a number of the round-up intervals (`X / t`, `t / X`), whose number becomes
+  the default `Interval(t)` inside the scope, and for `recip(Y)` of a ball, `Ball(1) / Y`.
+  Immediate, not written as theorems of their own.
 
 ## The oracle
 
@@ -189,8 +287,19 @@ lines, right and wrong.
   for the root (87 152 intervals), and on random cases of `fp:5:-13:6` (division) and `fp:8:-21:8`
   (root); the compiled runners on random cases of `double` and `float`; the emulated tier on
   `fp:8:-25:12` (division) and its usual format (root).
-- api.interval_div: every case of the [semantics](#semantics) written out, every public form.
-- api.oracle: the public forms through the oracle, as for every kernel.
+- Two limbs: an interval of two limbs is two pairs, beyond any enumeration at precision 7, the
+  least of the proofs; the interpreter judges random cases of the oracle's strata in `fp:7:-19:8`
+  (of the IEEE shape, $T = 2^{-5}$ and the overflow threshold $2^{15}$ inside the format), the
+  compiled runners random cases of `double` and `float`, the emulated tier its usual formats.
+- api.interval_div: every case of the [semantics](#semantics) written out, every public form, for
+  one and two limbs (the bounds of two limbs on their side of the exact ones and within $40u^2$ of
+  them in relative terms), and the balls of one and two limbs.
+- api.oracle: the public forms through the oracle, as for every kernel, of one and two limbs.
+- The round-up intervals: tests/api/upward/differential.cpp compares `/`, `/=`, the forms with a
+  number, `recip` and `sqrt` of one limb with the default type's, the same set, on every pair of its
+  intervals (274 268 comparisons with the default type in all); tests/api/upward2/check.cpp checks
+  those of two limbs against the composition they are (the conversion of the default type's
+  result) on its special values; the reject tests that a default operand is refused.
 - The brute-force enumeration (tests/brute): the quotient on every operand of `fp:2:-4:3`,
   `fp:2:-5:4` and `fp:3:-7:4` (31 million pairs; precision 4 would be `fp:4:-10:5`, 1.4 billion),
   the root on four formats of precision 2 to 6; every one passed when the stage was written.
@@ -207,21 +316,33 @@ Each was made by the authors of this stage, not by the owner, and is in
    take: the plan asks for it; it is `Interval(a)`, so a NaN or an infinite `a` is the whole line.
 3. `mul_rev_to_pair` returns `IntervalPair<T, K>` (`first`, `second`), the parts kept apart even
    when they touch at 0, and is built from two divisions in C++ rather than a kernel of its own.
-4. The operations of two limbs are refused at compile time with a message, rather than computed
-   through one limb.
+4. (Version 0.14.0, now replaced.) The operations of two limbs were refused at compile time with
+   a message, rather than computed through one limb.
+5. The radius of two limbs without a subnormal number, so that its listing follows the rule of
+   the listings: the absolute term of the claim is about $4N$ ($N$ the smallest normal number,
+   $2^{54}\eta$ in `double`) instead of about $14\eta$. It matters only for bounds below about
+   $2^{-919}$ in `double`. **Flagged**: a weaker absolute term than a radius computed with
+   subnormal numbers would have.
+6. The radius computed at run time from $|w_0|$ and $|d_0|$ (or $s$), not a fixed multiple of
+   $|w_0|$, so that the term $2\eta/|d_0|$ of the error is covered for every divisor.
+7. Minimum precision 7 for the two-limb kernels, that of the real-number lemmas ($u \le 1/128$);
+   `float` and `double` are far above it.
+8. The balls of two limbs through their intervals, as those of one limb; and `Interval<T, 2>` not
+   through the ball: the ball's quotient is the interval's plus the conversions, and measured 2
+   to 6.5 times the interval's ([the benchmarks](../results/bench-enclosure-divsqrt.md)).
+9. The division and the root of the round-up intervals through the default type's kernels inside
+   a scope that sets the register's mode to nearest (the owner chose "straightforward" and no
+   dedicated kernel; the scope is the work's way of doing it), with the forms with a number
+   (`X / t`, `t / X`) that the other operations of the round-up type also take.
 
 ## What is left
 
-- `Interval<T, 2>` and `Ball<T, 2>`: a directed quotient and root of two limbs. The two-limb
-  number's quotient (`div_2_2`, within about $3.6u^2$) is not directed: an enclosure needs either
-  a widening by its proved bound (two limbs, the bound of [divsqrt.md](divsqrt.md)) with a proof
-  that composes the claims of `div_2_2` with the interval's, or an exact remainder test of two
-  limbs. Neither is written; the plan estimates 4 to 7 agent-days for the ball and 1 to 2 for the
-  interval through it.
-- The round-up intervals of one and two limbs: their division and root are computed under the
-  rounding mode upward, so the one-limb operations are the IEEE operations themselves; they need
-  the IR operations of a division and a root rounded upward, their models and their kernels. The
-  two-limb residual division is the larger part (the probe measured it at 19 to 29 times the
-  product).
 - `pown`, `hypot`, `rsqrt`, `cbrt`, `fma` of the enclosures (S3's second half), which need the
   number-level kernels of S2.
+- The division and the root of the round-up intervals of four limbs and of the general $K$, which
+  still stop the compilation with a message: the default type has no kernel of those limb counts
+  to go through.
+- A faster round-up division: each operation now writes the control register twice, which
+  dominates its cost ([the benchmarks](../results/bench-enclosure-divsqrt.md)). A kernel of its own
+  under the mode upward would need IR operations of a division and a root rounded upward; the
+  owner chose not to write one for now.

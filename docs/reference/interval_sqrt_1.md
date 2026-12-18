@@ -17,8 +17,9 @@ $$Z \supseteq \{\, \sqrt{x} : x \in X, x \ge 0 \,\}.$$
 | `sqrt(X)` | `Interval<T, 1>` | `Interval<T, 1>` | $\{\sqrt{x} : x \in X, x \ge 0\}$ (IEEE 1788); rounds; not `constexpr`: its code is where `KAIRN_ENCLOSURE_CODE` puts it |
 | `ieee1788::sqrt(X)` | `Interval<T, 1>` | `Interval<T, 1>` | the standard's name of `sqrt(X)`; rounds; not `constexpr`: its code is where `KAIRN_ENCLOSURE_CODE` puts it |
 | `sqrt(X)` | `Ball<T, 1>` | `Ball<T, 1>` | $\{\sqrt{x} : x \in X, x \ge 0\}$; of a ball: through its interval, between [`ball_to_interval_1`](ball_to_interval_1.md) and [`interval_to_ball_1`](interval_to_ball_1.md); contains the image of the members by composition of proved kernels, not one statement; rounds (the conversions); not `constexpr` |
+| `sqrt(X)` | `upward::Interval<T>` | `upward::Interval<T>` | `kairn/upward.hpp`: the default interval's root between the exact conversions ([upward_to_interval_1](upward_to_interval_1.md), [upward_from_interval_1](upward_from_interval_1.md)), computed to nearest inside a scope of its own that writes the control register on entry and on exit; the same set as `Interval<T, 1>`'s but for the sign of a zero bound, one theorem (`upward_sqrt_1_contains`); rounds upward: only inside an upward scope ([The scopes](../concepts/upward.md#the-scopes)); not `constexpr` |
 
-`T` is `float` or `double`; the operations are in namespace `kairn`, header `kairn/kairn.hpp`. The operators and functions also accept the marker `kairn::unverified` on an operand, which they need while the kernel is UNVERIFIED.
+`T` is `float` or `double`; `upward::Interval<T>` is the round-up interval `kairn::upward::Interval<T>`, and `Interval<T, 1>` the default `kairn::Interval<T, 1>`. The operations are in namespace `kairn::upward`, header `kairn/upward.hpp`, which `kairn/kairn.hpp` does not include and which requires the options of [The round-up interval](../concepts/upward.md) (GCC and Clang `-frounding-math`, MSVC `/fp:strict`); an operation that rounds runs only inside an upward scope. The operators and functions also accept the marker `kairn::unverified` on an operand, which they need while the kernel is UNVERIFIED.
 
 ## Requires
 

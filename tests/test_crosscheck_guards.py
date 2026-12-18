@@ -952,6 +952,17 @@ class IntervalGuards(unittest.TestCase):
         s = edited(self.down, 1, lambda e: e["maxima"].update({name: [["1", "5"], ""]}))
         self.fails(s, "add_down_2_2", IV, *self.args, reason="below 1/4")
 
+    def test_outward_with_a_condition(self):
+        # Stage S3: the root of two limbs claims its distance where radicand_large holds, so a run
+        # must see the condition hold and fail on each side; its lower bound is never infinite.
+        fmt = "fp:7:-19:8"
+        s = pipeline("interval_sqrt_2", fmt, *self.args)
+        self.passes(s, "interval_sqrt_2", fmt, *self.args)
+        for name in ("lower: radicand_large holds",
+                     "upper: radicand_large does not hold (the distance not claimed)"):
+            bad = edited(s, 0, lambda e: e["counts"].pop(name, None))
+            self.fails(bad, "interval_sqrt_2", fmt, *self.args, reason='saw no case of "%s"' % name)
+
     def test_exact_when_that_never_holds_or_never_fails(self):
         s = edited(self.add2, 0, lambda e: e["counts"].pop("lower: exact_when holds", None))
         self.fails(s, "interval_add_2", IV, *self.args, reason='saw no case of "lower: exact_when '

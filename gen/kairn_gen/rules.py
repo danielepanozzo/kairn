@@ -1594,14 +1594,30 @@ def _encloses_interval(e, k, ins, outs, parsed, err, claim_constants, exact_when
         claim_constants(t, ('rel', 'abs'))
         for conds in t.get('exact_when', {}).values():
             exact_when(e, conds, zero=True)
+        if t.get('when') in ('dividend_large', 'radicand_large'):
+            # Stage S3, bounds of two limbs: the distance only where the condition on the operand holds.
+            if len(lo.limbs) != 2 or tree is None or tree[0] != TIGHT_WHEN[t['when']]:
+                err(f'tight=outward when={t["when"]}: bounds of two limbs, and the set is '
+                    + {'div': 'the quotient of two intervals', 'sqrt': 'the square root of an interval'}[
+                        TIGHT_WHEN[t['when']]])
+    # Stage S3: a condition of bounded_when on the members of the dividend of a quotient of two-limb
+    # bounds, abs_le(x, E) for X/Y (where div_2_2 is proved finite), besides those on the exact range.
+    dividend = tree[1][1] if (tree is not None and tree[0] == 'div' and len(lo.limbs) == 2
+                              and t['kind'] == 'outward') else None
     for c in e['bounded_when']:
         try:
             same = expr.parse(c['abs_le']) == expr.parse(e['set'])
         except expr.ExprError:
             same = False
+        if not same and dividend is not None and c['abs_le'] == dividend and 'exp' in c:
+            continue
         if not same:
             err(f'bounded_when {c["abs_le"]!r}: a condition is on the members of the exact range: abs_le(SET, ...) '
-                'with the set of the claim')
+                'with the set of the claim (or, for a quotient of two-limb bounds, abs_le(X,E) of its dividend)')
+    if dividend is not None and e['bounded_when'] and all(c['abs_le'] == dividend for c in e['bounded_when']):
+        err('bounded_when: a condition on the dividend goes with one on the exact range')
+    if dividend is not None and any(c['abs_le'] == dividend for c in e['bounded_when']) and e.get('bounded_exactly'):
+        err('bounded_when with a condition on the dividend is an implication, not bounded_exactly')
     if e.get('bounded_exactly') and not e['bounded_when']:
         err('bounded_exactly needs a condition of bounded_when')
     if e.get('zero_factor') and (tree is None or tree[0] != 'mul' or any(x[0] != 'name' for x in tree[1:])):
@@ -4142,8 +4158,10 @@ def _family2_vocabulary(k):
             found.append('ensures width')
         if 'bounded_only_when' in e:
             found.append(f'ensures {e["kind"]} bounded_only_when=')
-        if isinstance(e.get('tight'), dict) and e['tight'].get('kind') == 'outward' and 'when' in e['tight']:
-            found.append(f'ensures {e["kind"]} tight=...;when=')
+        if isinstance(e.get('tight'), dict) and e['tight'].get('kind') == 'outward' \
+                and e['tight'].get('when') == 'bounded_when':
+            # (when=dividend_large and radicand_large belong to the default intervals of two limbs.)
+            found.append(f'ensures {e["kind"]} tight=...;when=bounded_when')
         if isinstance(e.get('tight'), dict) and e['tight'].get('kind') == 'none':
             found.append(f'ensures {e["kind"]} tight=none')
         if isinstance(e.get('upper'), list) or two(e.get('of')) or two(e.get('from')) \

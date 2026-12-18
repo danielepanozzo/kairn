@@ -949,6 +949,15 @@ def _radicand_large(a):
     return (f'(finite {a} ->\n    val {a} <= 0 \\/ bpow radix2 (2 * prec) * eta {EMIN} <= val {a})')
 
 
+def _operand_large_2(when, b0, b1):
+    """dividend_large or radicand_large of a bound of two limbs (stage S3): its leading limb finite,
+    its value is zero (at most zero) or at least 2^(2 prec) eta in magnitude."""
+    v = f'(val {b0} + val {b1})'
+    if when == 'dividend_large':
+        return f'(finite {b0} ->\n    {v} = 0 \\/ bpow radix2 (2 * prec) * eta {EMIN} <= Rabs {v})'
+    return f'(finite {b0} ->\n    {v} <= 0 \\/ bpow radix2 (2 * prec) * eta {EMIN} <= {v})'
+
+
 def _interval_spec(k, kernels, e):
     """I1 to I5 of milestone2.md, "What is stated of an interval kernel", for canonical operands, in
     the shapes of the theorems of IeeeInterval1.v (interval_add_1_correct, and for a tightness
@@ -956,7 +965,9 @@ def _interval_spec(k, kernels, e):
     sqrt(x)) ranges over the members in the domain: the result is empty exactly when that range is,
     the tightness is stated when it is not empty, and the result is bounded exactly when it is not
     empty and within the limit (architecture.md, "Claims of the division and the square root of an
-    interval")."""
+    interval"); with bounds of two limbs, the distance where the operand is large (when=
+    dividend_large or radicand_large), and bounded when the range is not empty and the conditions
+    of bounded_when hold, one of which may bound the members of the dividend."""
     t = _Terms(k)
     nans = _used_nans(k, kernels)
     lines = _head(k, nans, precision=_interval_precision(k)) + _hyps_extended(k, t) + [_let(k, kernels)]
@@ -1022,7 +1033,12 @@ def _interval_spec(k, kernels, e):
         rel = rocq.claim_constant_term(tight['rel'], kernels, EMIN)
         absolute = rocq.claim_constant_term(tight['abs'], kernels, EMIN)
         vl, vh = _val_sum(zlo), _val_sum(zhi)
-        inner = [f'(interval_bounded_{n} {z} ->\n    lo - {vl} <= {rel} * Rabs lo + {absolute} /\\\n'
+        # Stage S3 (two limbs): the distance only where the operand's condition holds.
+        large = ''
+        if tight.get('when') in ('dividend_large', 'radicand_large'):
+            b = groups[tree[1][1]]
+            large = ''.join(_operand_large_2(tight['when'], b[i], b[i + 1]) + ' ->\n    ' for i in (0, n))
+        inner = [f'({large}interval_bounded_{n} {z} ->\n    lo - {vl} <= {rel} * Rabs lo + {absolute} /\\\n'
                  f'    {vh} - hi <= {rel} * Rabs hi + {absolute})']
         for side, var, limbs in (('lower', 'lo', zlo), ('upper', 'hi', zhi)):
             conds = tight.get('exact_when', {}).get(side)
@@ -1039,12 +1055,19 @@ def _interval_spec(k, kernels, e):
     for c in e['bounded_when']:
         limit = 'omega prec emax' if c.get('omega') else \
             'bpow radix2 ' + ('emax' if c['exp'] == 0 else f'(emax {"-" if c["exp"] < 0 else "+"} {abs(c["exp"])})')
+        if c['abs_le'] in groups:
+            # Stage S3: a condition on the members of an operand (the dividend of a quotient of two-limb
+            # bounds).
+            conds.append(f'forall z : R,\n    in_interval_{n} {" ".join(groups[c["abs_le"]])} z ->\n    Rabs z <= {limit}')
+            continue
         conds.append(f'forall z : R,\n    {_strip(S)} z ->\n    Rabs z <= {limit}')
-    if conds and domain:
+    if conds and domain and not e.get('bounded_exactly'):
+        # Stage S3, two limbs: bounded when the range is not empty and the conditions hold.
+        claims.append(f'({bounded}\n   (exists z : R, {_strip(S)} z) ->\n   ' +
+                      ' ->\n   '.join(f'({c})' for c in conds) + f' ->\n   interval_bounded_{n} {z})')
+    elif conds and domain:
         # The range may be empty for bounded operands (Y = [0, 0], X below 0): bounded exactly when it
         # is not empty and within the limit.
-        if not e.get('bounded_exactly'):
-            raise PrintError(f'kernel {k.name}: a set with a domain claims bounded_when exactly')
         conds_text = ' /\\\n    '.join([f'(exists z : R, {_strip(S)} z)'] + [f'({c})' for c in conds])
         claims.append(f'({bounded}\n   (interval_bounded_{n} {z} <->\n    {conds_text}))')
     elif conds:

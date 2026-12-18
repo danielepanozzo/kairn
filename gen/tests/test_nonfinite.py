@@ -703,7 +703,11 @@ def judge_interval_divsqrt(fmt, e, ins, outs, tree):
     magnitude (dividend_large), or each finite bound of the radicand at most 0 or at least T
     (radicand_large) (I4); bounded exactly when the range is not empty, the operands bounded, and
     every member at most the limit of bounded_when in magnitude (I5). The bounds of a square root
-    are compared by their squares, exactly."""
+    are compared by their squares, exactly. For two limbs (tight=outward, stage S3), I4 is the
+    distance of the claim instead, rel |v| + abs from each bound v of the range, under the same
+    condition and for a bounded result, an infinite bound of the range being that of Z; and I5
+    holds when every condition of bounded_when does, one of which may bound the members of the
+    dividend."""
     zl, zu = outs[e['lower']], outs[e['upper']]
     state = interval_state(fmt, zl, zu)
     if state is None:
@@ -713,7 +717,13 @@ def judge_interval_divsqrt(fmt, e, ins, outs, tree):
         return [] if state == 'empty' else ['I2']
     env = {x: (bound_value(ins[b['lower']]), bound_value(ins[b['upper']])) for x, b in e['intervals'].items()}
     big = F(2) ** (2 * fmt.p) * fmt.eta
-    limits = [fmt.top if c.get('omega') else fmt.threshold * F(2) ** c['exp'] for c in e['bounded_when']]
+    # The limits of bounded_when on the range, and on the members of an operand (the dividend).
+    limits = [fmt.top if c.get('omega') else fmt.threshold * F(2) ** c['exp'] for c in e['bounded_when']
+              if c['abs_le'] not in e['intervals']]
+    on_operand = [(c['abs_le'], fmt.top if c.get('omega') else fmt.threshold * F(2) ** c['exp'])
+                  for c in e['bounded_when'] if c['abs_le'] in e['intervals']]
+    operands_within = all(v not in (PINF, NINF) and abs(v) <= m for x, m in on_operand for v in env[x])
+    t = e['tight']
     if tree[0] == 'div':
         rng = quotient_range(env[tree[1][1]], env[tree[2][1]])
         if rng is None:
@@ -723,7 +733,12 @@ def judge_interval_divsqrt(fmt, e, ins, outs, tree):
         rd, ru = directed(fmt, lo, 'down'), directed(fmt, hi, 'up')
         holds_lo, holds_hi = (lambda w: xle(w, lo)), (lambda w: xle(hi, w))
         within = (lo not in (PINF, NINF) and hi not in (PINF, NINF) and
-                  all(max(abs(lo), abs(hi)) <= m for m in limits))
+                  all(max(abs(lo), abs(hi)) <= m for m in limits) and operands_within)
+        # The distance of the claim from a finite bound v of the range.
+        if t['kind'] == 'outward':
+            rel, absolute = ts.claim_constant(t['rel'], fmt), ts.claim_constant(t['abs'], fmt)
+            near_lo = lambda w: lo - w <= rel * abs(lo) + absolute
+            near_hi = lambda w: w - hi <= rel * abs(hi) + absolute
     else:
         a, b = env[tree[1][1]]
         if less(b, F(0)):
@@ -733,17 +748,31 @@ def judge_interval_divsqrt(fmt, e, ins, outs, tree):
         rd, ru = sqrt_down(fmt, r0), (PINF if b == PINF else sqrt_up(fmt, b))
         holds_lo = lambda w: w == NINF or w <= 0 or w * w <= r0
         holds_hi = lambda w: w == PINF or (b != PINF and w >= 0 and w * w >= b)
-        within = b != PINF and all(b <= m * m for m in limits)
+        within = b != PINF and all(b <= m * m for m in limits) and operands_within
+        lo, hi = (NINF if r0 == NINF else F(0) if r0 == 0 else None), (PINF if b == PINF else None)
+        if t['kind'] == 'outward':
+            # sqrt(r0) - w <= rel sqrt(r0) + abs and w - sqrt(b) <= rel sqrt(b) + abs, by squares.
+            rel, absolute = ts.claim_constant(t['rel'], fmt), ts.claim_constant(t['abs'], fmt)
+            near_lo = lambda w: w + absolute >= 0 and r0 <= ((w + absolute) / (1 - rel)) ** 2
+            near_hi = lambda w: w - absolute <= 0 or (w - absolute) ** 2 <= b * (1 + rel) ** 2
     if state == 'empty':
         return ['I2', 'I3']
     w0, w1 = bound_value(zl), bound_value(zu)
     bad = []
     if not (holds_lo(w0) and holds_hi(w1)):
         bad.append('I3')
-    if exact and (w0 != rd or w1 != ru):
-        bad.append('I4 (rounded)')
-    if not (xle(stepped(fmt, rd, True, 1), w0) and xle(w0, rd) and xle(ru, w1) and xle(w1, stepped(fmt, ru, False, 1))):
-        bad.append('I4 (steps)')
+    if t['kind'] == 'outward':
+        if lo == NINF and w0 != NINF or hi == PINF and w1 != PINF:
+            bad.append('I4 (infinite)')
+        if exact and state == 'bounded' and all(s == 'bounded' for s in ops.values()) and \
+                not (near_lo(w0) and near_hi(w1)):
+            bad.append('I4 (outward)')
+    else:
+        if exact and (w0 != rd or w1 != ru):
+            bad.append('I4 (rounded)')
+        if not (xle(stepped(fmt, rd, True, 1), w0) and xle(w0, rd) and xle(ru, w1) and
+                xle(w1, stepped(fmt, ru, False, 1))):
+            bad.append('I4 (steps)')
     if all(s == 'bounded' for s in ops.values()):
         if within and state != 'bounded':
             bad.append('I5')
@@ -1686,8 +1715,10 @@ class NonFinite(unittest.TestCase):
         # limbs, sqr_2_full (1). And the interval kernels of stage S1 (37). And of stage S2 the full
         # kernels of the quotients and of the square root of two limbs, div_2_2_full, div_2_1_full,
         # div_2_1_full_entry, div_1_2_full and sqrt_2_full (5). And of stage S3 the quotient and the
-        # square root of an interval of one limb, interval_div_1 and interval_sqrt_1 (2).
-        self.assertEqual(len(self.names), 54 + 13 + 13 + 4 + 2 + 1 + 26 + 16 + 4 + 5 + 2 + 4 + 1 + 2 + 14 + 1 + 37 + 5 + 2)
+        # square root of an interval of one limb, interval_div_1 and interval_sqrt_1 (2), and of two
+        # limbs, interval_div_2 and interval_sqrt_2 (2).
+        self.assertEqual(len(self.names),
+                         54 + 13 + 13 + 4 + 2 + 1 + 26 + 16 + 4 + 5 + 2 + 4 + 1 + 2 + 14 + 1 + 37 + 5 + 2 + 2)
 
     def test_every_situation_is_reached(self):
         """The cases reach what the statements are about: every full kernel overflows on finite

@@ -46,6 +46,7 @@ From Kairn Require Import IeeeInterval2.
 From Kairn Require Import IeeeIntervalConvert.
 From Kairn Require Import IeeeIntervalConvert2.
 From Kairn Require Import IeeeIntervalDiv1.
+From Kairn Require Import IeeeIntervalDiv2.
 From Kairn Require Import IeeeIntervalExact.
 From Kairn Require Import IeeeIntervalMul2.
 From Kairn Require Import IeeeIntervalPredicates.
@@ -55,6 +56,7 @@ From Kairn Require Import IeeeIntervalS1Round.
 From Kairn Require Import IeeeIntervalS1Select.
 From Kairn Require Import IeeeIntervalS1SqrWidth.
 From Kairn Require Import IeeeIntervalSqrt1.
+From Kairn Require Import IeeeIntervalSqrt2.
 From Kairn Require Import IeeeIntervalSub2.
 From Kairn Require Import IeeeMake.
 From Kairn Require Import IeeeMakeEntry.
@@ -528,6 +530,9 @@ Print Assumptions interval_common_2_correct.
 Definition interval_contains_2_audit : interval_contains_2_spec := interval_contains_2_correct.
 Print Assumptions interval_contains_2_correct.
 
+Definition interval_div_2_audit : interval_div_2_spec := interval_div_2_correct.
+Print Assumptions interval_div_2_correct.
+
 Definition interval_empty_2_audit : interval_empty_2_spec := interval_empty_2_correct.
 Print Assumptions interval_empty_2_correct.
 
@@ -620,6 +625,9 @@ Print Assumptions interval_split_2_correct.
 
 Definition interval_sqr_2_audit : interval_sqr_2_spec := interval_sqr_2_correct.
 Print Assumptions interval_sqr_2_correct.
+
+Definition interval_sqrt_2_audit : interval_sqrt_2_spec := interval_sqrt_2_correct.
+Print Assumptions interval_sqrt_2_correct.
 
 Definition interval_sub_2_audit : interval_sub_2_spec := interval_sub_2_correct.
 Print Assumptions interval_sub_2_correct.
@@ -830,6 +838,9 @@ Print Assumptions dot_entry_step_2_ieee_bridge.
 Definition dot_entry_step_2_ieee_audit : dot_entry_step_2_ieee_spec := dot_entry_step_2_ieee_correct.
 Print Assumptions dot_entry_step_2_ieee_correct.
 
+Definition sqrt_2_ieee_audit : sqrt_2_ieee_spec := sqrt_2_ieee_correct.
+Print Assumptions sqrt_2_ieee_correct.
+
 Definition mul_2_1_entry_ieee_bridge_audit : mul_2_1_entry_ieee_bridge_spec := mul_2_1_entry_ieee_bridge.
 Print Assumptions mul_2_1_entry_ieee_bridge.
 
@@ -847,9 +858,6 @@ Print Assumptions scale_entry_step_2_ieee_bridge.
 
 Definition scale_entry_step_2_ieee_audit : scale_entry_step_2_ieee_spec := scale_entry_step_2_ieee_correct.
 Print Assumptions scale_entry_step_2_ieee_correct.
-
-Definition sqrt_2_ieee_audit : sqrt_2_ieee_spec := sqrt_2_ieee_correct.
-Print Assumptions sqrt_2_ieee_correct.
 
 Definition sub_entry_step_2_ieee_bridge_audit : sub_entry_step_2_ieee_bridge_spec := sub_entry_step_2_ieee_bridge.
 Print Assumptions sub_entry_step_2_ieee_bridge.

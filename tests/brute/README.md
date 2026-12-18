@@ -34,7 +34,10 @@ Two parts:
   tier's format one and two bits more precise, and other exponent
   ranges; for the two-limb balls with two operands, complete enumerations of formats with fewer
   exponents and larger restricted domains (`SHAPES` and `EXPLICIT` in `brute.py`). The sum and
-  the difference of four limbs, claimed from precision 18, have none (`NOT_ENUMERABLE`). The
+  the difference of four limbs, claimed from precision 18, have none (`NOT_ENUMERABLE`), nor
+  have the quotient and the root of intervals of two limbs (stage S3, version 0.15.0), claimed
+  from precision 7, whose operands are two or four pairs that no restriction keeps small: random
+  cases judge them (`_toy_sampled_only_kernel_K` of `tests/CMakeLists.txt`). The
   quotients by two limbs, from precision 7, have at precision 8 one exponent fewer than their
   shape's range (two in the shape of the extended domain), since all six come to 267 million
   indices, more than a bin of the nightly run finishes (`KERNEL_FORMATS`). A kernel that requires

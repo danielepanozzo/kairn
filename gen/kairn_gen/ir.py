@@ -87,6 +87,12 @@ kernel is described in one file, gen/kernels/NAME.kernel:
                    [exact_upper=...] [bounded_when=abs_le(x+y,omega)] [bounded_exactly]
                                       I1 to I5 of an interval kernel; tight is exact, rounded
                                       [;steps=N][;when=product_large], or outward;rel=EXPR;abs=EXPR
+    ensures:       encloses_interval zl zu x/y x=xl,xu y=yl,yu tight=outward;rel=EXPR;abs=EXPR;
+                   when=dividend_large bounded_when=abs_le(x/y,-1);abs_le(x,-1)
+                                      stage S3, bounds of two limbs: the distance claimed only
+                                      where dividend_large (radicand_large for sqrt(x)) holds; a
+                                      condition of bounded_when may also bound the members of
+                                      the dividend x (I5 then an implication)
     ensures:       set_bound l below x x=c,r [tight=rounded]
                                       a bound of a set, as a number of T
     ensures:       outward l below rel=EXPR abs=EXPR [exact_when=zero(x+y)]
@@ -858,6 +864,10 @@ def _bounded_when(text, where):
 # slow path of the two-limb round-up interval's products, upward-multi.md, decision 9: the rules
 # refuse it in every other kernel).
 TIGHT_KINDS = ('rounded', 'exact', 'outward', 'none')
+# The conditions of `when` of the outward tightness: bounded_when (the round-up interval of two
+# limbs), dividend_large and radicand_large (stage S3: the quotient and the square root of an
+# interval of two limbs, whose error has a term in eta over the divisor or the root).
+OUTWARD_WHEN = ('bounded_when', 'dividend_large', 'radicand_large')
 
 
 def _tight(text, where):
@@ -868,12 +878,14 @@ def _tight(text, where):
         raise DescriptionError(f'{where}: tight is {", ".join(TIGHT_KINDS)}, got {kind!r}')
     out = {'kind': kind}
     # when=bounded_when on outward (the two-limb kernels of the round-up interval, I4' of
-    # upward-multi.md): the distance is claimed only where the entry's bounded_when holds.
+    # upward-multi.md): the distance is claimed only where the entry's bounded_when holds; and
+    # when=dividend_large or radicand_large (stage S3, the quotient and the square root of an
+    # interval of two limbs): only where that condition on the operand holds.
     allowed = {'rounded': ('steps', 'when'), 'exact': (), 'outward': ('rel', 'abs', 'when'), 'none': ()}[kind]
     for p in parts[1:]:
         key, eq, val = p.partition('=')
-        if not eq or key not in allowed or key in out or not val or (kind == 'outward' and key == 'when'
-                                                                     and val != 'bounded_when'):
+        if not eq or key not in allowed or key in out or not val or (
+                kind == 'outward' and key == 'when' and val not in OUTWARD_WHEN):
             raise DescriptionError(f'{where}: bad or repeated field {p!r} of tight={kind}')
         if key == 'steps':
             if not re.fullmatch(r'[0-9]+', val):

@@ -121,9 +121,11 @@
 //          hull (122-125); the constructor of two bounds and a sum in a constant expression (126,
 //          127: nothing of the type is constexpr); what the type deliberately does not have: the
 //          midpoint, the radius, mid_rad, split, the conversions to and from a Ball, a comparison
-//          operator, a division, the interval of an Interval<T, 2> (128-136); each control writes
-//          what compiles instead (the explicit conversion, the conversion first, the same at run
-//          time, the default interval's member, kairn::upward::less, the product, Interval<T, 1>)
+//          operator, the interval of an Interval<T, 2> (128-134, 136); a quotient with a default
+//          interval (135: the type divides since stage S3, through the default type's kernel, but
+//          mixes the two types no more than the other operators do); each control writes what
+//          compiles instead (the explicit conversion, the conversion first, the same at run time,
+//          the default interval's member, kairn::upward::less, Interval<T, 1>)
 //   137-143 an UNVERIFIED operation of the type written without kairn::unverified, against a copy
 //          of the headers in which every kernel of gen/upward.hpp is marked unverified (the
 //          fixture of tests/api/upward/reject_fixture.cmake): an operator, the constructor of two
@@ -264,19 +266,13 @@ int main() {
 #elif KAIRN_TEST_CASE == 160
     sink = (MARK(o) / o).radius();
 #elif KAIRN_TEST_CASE == 161
-    // Stage S3 has no division or square root of an interval of two limbs: a message, not a
-    // computation through one limb.
-#if defined(KAIRN_TEST_CONTROL)
-    sink = (j * j).lower().limb[0];
-#else
-    j / j;
-#endif
+    sink = (MARK(j) / j).lower().limb[0];
 #elif KAIRN_TEST_CASE == 162
-#if defined(KAIRN_TEST_CONTROL)
-    sink = (j * j).lower().limb[0];
-#else
-    kairn::sqrt(j);
-#endif
+    sink = kairn::sqrt(MARK(j)).lower().limb[0];
+#elif KAIRN_TEST_CASE == 163
+    sink = (MARK(p) / q).radius();
+#elif KAIRN_TEST_CASE == 164
+    sink = kairn::sqrt(MARK(p)).radius();
 #elif KAIRN_TEST_CASE == 117
     sink = B2(MARK(x), 0.5).radius();
 #elif KAIRN_TEST_CASE == 118
@@ -837,10 +833,11 @@ int main() {
     sink = u < w;
 #endif
 #elif KAIRN_TEST_CASE == 135
+    // The quotient (stage S3) mixes no default interval either: the conversion by name.
 #if defined(KAIRN_TEST_CONTROL)
-    sink = kairn::unverified(kairn::unverified(u) * w).upper();
+    sink = kairn::unverified(u / UI(i)).upper();
 #else
-    sink = kairn::unverified(u / w).upper();
+    sink = kairn::unverified(u / i).upper();
 #endif
 #elif KAIRN_TEST_CASE == 136
     // No round-up interval of one limb made of an Interval<T, 2>. (The round-up interval of two limbs

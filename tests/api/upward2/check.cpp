@@ -762,6 +762,17 @@ bool same_values(const U2& a, const U2& b) {
     return true;
 }
 
+// Stage S3 (x / y, x /= y, x / t, t / x, recip, sqrt): the operator against the composition written
+// out by the program, the default interval's operation under rounding to nearest outside any scope
+// between kairn::upward::to_interval and kairn::upward::from_interval (in a Scope); the same values,
+// and the result contains the default result.
+std::atomic<long> s3_checks{0}, s3_failures{0};
+U2 to_type_of(const I2& d) {
+    kairn::upward::Scope scope;
+    return kairn::upward::from_interval(d);
+}
+bool contains_default(const U2& z, const I2& d) { return kairn::ieee1788::subset(d, to_default(z)); }
+
 // --- The exact operations of stage S1 ----------------------------------------------------------------
 //
 // abs, min, max, ieee1788::less, ieee1788::strictLess and is_common() against their definitions on
@@ -1140,6 +1151,60 @@ void run_special() {
                 compare_with_default(kOpName[op], "x=" + hex(dx) + " y=" + hex(dy), res_of(to_default(z)),
                                      res_of(apply_default(op, kx, ky, 0)));
             }
+            // Stage S3: x / y and x /= y bit for bit the composition written out by the program (the
+            // default intervals and their quotient under rounding to nearest, outside any scope; the
+            // conversion back in a Scope), so that the scope to nearest of the operator is seen to
+            // take effect; and the result contains the default quotient.
+            {
+                U2 z, za;
+                {
+                    kairn::upward::Scope scope;
+                    z = x / y;
+                    za = x;
+                    za /= y;
+                }
+                const I2 d = to_default(x) / to_default(y);
+                const U2 w = to_type_of(d);
+                const std::string what = "x=" + hex(dx) + " y=" + hex(dy);
+                ++s3_checks;
+                if (!same_values(z, w) || !same_values(za, z) || !contains_default(z, d)) {
+                    ++s3_failures;
+                    std::printf("  S3 x / y %s: %s, the composition %s\n", what.c_str(), hex(z).c_str(), hex(w).c_str());
+                }
+            }
+        }
+        // Stage S3 of one operand: recip, sqrt, x / t and t / x, the same way.
+        {
+            U2 r, s;
+            {
+                kairn::upward::Scope scope;
+                r = kairn::upward::recip(x);
+                s = kairn::upward::sqrt(x);
+            }
+            const I2 dr = kairn::recip(to_default(x)), ds = kairn::sqrt(to_default(x));
+            s3_checks += 2;
+            if (!same_values(r, to_type_of(dr)) || !contains_default(r, dr)) {
+                ++s3_failures;
+                std::printf("  S3 recip %s: %s, the composition %s\n", hex(dx).c_str(), hex(r).c_str(), hex(to_type_of(dr)).c_str());
+            }
+            if (!same_values(s, to_type_of(ds)) || !contains_default(s, ds)) {
+                ++s3_failures;
+                std::printf("  S3 sqrt %s: %s, the composition %s\n", hex(dx).c_str(), hex(s).c_str(), hex(to_type_of(ds)).c_str());
+            }
+            for (L t : ts) {
+                U2 a, b;
+                {
+                    kairn::upward::Scope scope;
+                    a = x / t;
+                    b = t / x;
+                }
+                const I2 da = to_default(x) / I2(t), db = I2(t) / to_default(x);
+                s3_checks += 2;
+                if (!same_values(a, to_type_of(da)) || !same_values(b, to_type_of(db))) {
+                    ++s3_failures;
+                    std::printf("  S3 x / t, t / x %s t=%a: %s and %s\n", hex(dx).c_str(), double(t), hex(a).c_str(), hex(b).c_str());
+                }
+            }
         }
     }
     long arrays_differ = 0, mul_differ = 0;
@@ -1412,6 +1477,10 @@ int main(int argc, char** argv) {
                 "checked, %ld failed\n",
                 exact_checks.load(), exact_failures.load());
     if (exact_failures) failures += 1;
+    std::printf("stage S3 (x / y, x /= y, x / t, t / x, recip, sqrt) on the special values against the composition "
+                "written out: %ld checked, %ld failed\n",
+                s3_checks.load(), s3_failures.load());
+    if (s3_failures) failures += 1;
     if (conversion_failures) failures += 1;
     std::printf(failures ? "FAILED: %d\n" : "ok (%d failures)\n", failures.load());
     return failures ? 1 : 0;

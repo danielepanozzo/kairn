@@ -5,6 +5,27 @@
 /// What each version has. Until 1.0 a minor version may change the interface, and a version names
 /// what a tree has, not a release.
 ///
+/// - 0.15.0: the division, the reciprocal and the square root of kairn::Interval<T, 2> and
+///   kairn::Ball<T, 2>, and of the round-up intervals kairn::upward::Interval<T> and
+///   kairn::upward::Interval<T, 2>, for T float or double (the second part of stage S3). Interval<T, 2>:
+///   X / Y, X / a, a / Y, X /= Y, X /= a, recip(Y), sqrt(X) (and kairn::ieee1788::recip, sqrt) and
+///   mul_rev_to_pair(B, C), with the cases of IEEE 1788 as for one limb, over two generated kernels,
+///   interval_div_2 and interval_sqrt_2, proved in the IEEE model from precision 7: each finite bound
+///   the two-limb quotient (div_2_2) or root (sqrt_2) to nearest moved outward by a proved bound of
+///   its error (the owner's decision of 2026-12-17, "Widen by the proved bound"), on its side of the
+///   exact bound v and, when each finite bound of the dividend (radicand) is zero or at least
+///   2^(2p) eta and the result is bounded, within 36 u^2 |v| + 4 N (the root: 10.25 u^2 |v| + 4 N),
+///   N the smallest normal number, where the tightest two-limb bound is within about
+///   2 u^2 |v| + eta. Ball<T, 2>: X / Y, X /= Y, recip(Y), sqrt(X) through its interval. The
+///   round-up intervals of one and two limbs: x / y, x / t, t / x, x /= y, x /= t, recip(y) and
+///   sqrt(x) (the owner's decision "Straightforward, then measure"), the default type's quotient or
+///   root to nearest inside a scope that sets the register's mode to nearest, between the
+///   conversions; with one limb the bounds of Interval<T, 1>. The compositions of a ball
+///   and of a round-up interval are one theorem each (proofs/theories/IeeeComposed.v). Measured: the
+///   two-limb quotient 0.5 to 0.6 times the two-limb product, the root 0.2 to 0.4 times; the
+///   round-up quotient 14 to 33 times the round-up product, the two writes of the control register
+///   dominating (docs/developer/results/bench-enclosure-divsqrt.md). The round-up intervals of four and more
+///   limbs still have no division or square root (a compile-time message).
 /// - 0.14.0: the division, the reciprocal and the square root of kairn::Interval<T, 1> and
 ///   kairn::Ball<T, 1> for T float or double (the first part of stage S3): X / Y, X / a, a / Y,
 ///   X /= Y, X /= a, kairn::recip(Y), kairn::sqrt(X) (and kairn::ieee1788::recip, sqrt) and
@@ -18,7 +39,7 @@
 ///   when the dividend's or radicand's bound is nonzero and below 2^(2p) eta. recip, the forms with
 ///   a number and the ball's are compositions of proved kernels; mul_rev_to_pair is two proved
 ///   divisions, its union argued and tested. No division or square root of Interval<T, 2> (a
-///   compile-time message), Ball<T, 2> or the round-up intervals yet.
+///   compile-time message), Ball<T, 2> or the round-up intervals yet (0.15.0 adds them).
 /// - 0.13.0: the division, the reciprocal and the square root of kairn::Expansion<T, 2> for T float
 ///   or double: x / y, x / a and a / y (a a T or an Expansion<T, 1>), x /= y, x /= a,
 ///   kairn::recip(x) and kairn::sqrt(x), found by argument-dependent lookup (std::sqrt unchanged);
@@ -241,12 +262,12 @@
 /// The major version.
 #define KAIRN_VERSION_MAJOR 0
 /// The minor version.
-#define KAIRN_VERSION_MINOR 14
+#define KAIRN_VERSION_MINOR 15
 /// The patch version.
 #define KAIRN_VERSION_PATCH 0
 
 /// "MAJOR.MINOR.PATCH", as a string literal.
-#define KAIRN_VERSION_STRING "0.14.0"
+#define KAIRN_VERSION_STRING "0.15.0"
 
 /// MAJOR * 10000 + MINOR * 100 + PATCH, for comparisons in `#if`.
 #define KAIRN_VERSION (KAIRN_VERSION_MAJOR * 10000 + KAIRN_VERSION_MINOR * 100 + KAIRN_VERSION_PATCH)

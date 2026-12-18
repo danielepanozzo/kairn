@@ -6,7 +6,7 @@ Every public operation of Kairn, grouped by what it does, with the kernel that c
 
 The [C++ API](../api/index.md), which Doxygen generates from the comments of the public headers, lists every class, function and macro of `include/kairn/*.hpp` with its declaration and its comment; the comment of an operation names the kernel it calls.
 
-Of the 352 kernels, 350 are proved and 2 are **UNVERIFIED**: [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md).
+Of the 354 kernels, 352 are proved and 2 are **UNVERIFIED**: [`mul_4_4`](mul_4_4.md), [`sqr_4`](sqr_4.md).
 
 The round-up interval of two limbs has 27 kernels more, with claims of their own (`gen/claims_upward2.json`): all proved.
 
@@ -296,6 +296,8 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `sqr(X)`, `ieee1788::sqr(X)` | `Interval<T, 1>` | a canonical interval that contains every $x^{2}$; the range rounded outward, within a step | [`interval_sqr_1`](interval_sqr_1.md) |
 | `X / Y`, `X / a`, `a / Y`, `X /= Y`, `X /= a`, `recip(Y)`, `ieee1788::recip(Y)`, `mul_rev_to_pair(B, C)`, `ieee1788::mulRevToPair(B, C)` | `Interval<T, 1>`, `Interval<T, 1>` | a canonical interval that contains every $\frac{x}{y}$; the range rounded outward, within a step | [`interval_div_1`](interval_div_1.md) |
 | `sqrt(X)`, `ieee1788::sqrt(X)` | `Interval<T, 1>` | a canonical interval that contains every $\sqrt{x}$; the range rounded outward, within a step | [`interval_sqrt_1`](interval_sqrt_1.md) |
+| `X / Y`, `X / a`, `a / Y`, `X /= Y`, `X /= a`, `recip(Y)`, `ieee1788::recip(Y)`, `mul_rev_to_pair(B, C)`, `ieee1788::mulRevToPair(B, C)` | `Interval<T, 2>`, `Interval<T, 2>` | a canonical interval that contains every $\frac{x}{y}$; within $A\lvert v\rvert + B$ of the range | [`interval_div_2`](interval_div_2.md) |
+| `sqrt(X)`, `ieee1788::sqrt(X)` | `Interval<T, 2>` | a canonical interval that contains every $\sqrt{x}$; within $A\lvert v\rvert + B$ of the range | [`interval_sqrt_2`](interval_sqrt_2.md) |
 | `sqr(X)`, `ieee1788::sqr(X)` | `Interval<T, 2>` | a canonical interval that contains every $x^{2}$; within $A\lvert v\rvert + B$ of the range | [`interval_sqr_2`](interval_sqr_2.md) |
 | `X.width()`, `ieee1788::wid(X)` | `Interval<T, 1>` | the width, rounded up; NaN for the empty set | [`interval_width_1`](interval_width_1.md) |
 | `X.width()`, `ieee1788::wid(X)` | `Interval<T, 2>` | an upper bound of the width, at most $\mathrm{RU}(v + A\,v + B)$ up to $2^{e_{\max} - 2}$; NaN for the empty set | [`interval_width_2`](interval_width_2.md) |
@@ -334,8 +336,8 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | C++ | Operands | What it gives | Kernel |
 |---|---|---|---|
 | `upward::Interval<T>(lo, hi)`, `upward::Interval<T>(a)`, `from_bounds(lo, hi)` | `T`, `T` | the state of the interval $[l_o, h_i]$, canonical; the whole line for a NaN bound and for the same infinity twice | [`upward_make_1`](upward_make_1.md) |
-| `upward::Interval<T>(X)` | `Interval<T, 1>` | the same set as a state of the round-up interval, exactly | [`upward_from_interval_1`](upward_from_interval_1.md) |
-| `X.to_interval()`, `X.lower()`, `X.upper()` | `upward::Interval<T>` | the same set as an interval of the default type, exactly | [`upward_to_interval_1`](upward_to_interval_1.md) |
+| `upward::Interval<T>(X)`, `X / Y`, `sqrt(X)` | `Interval<T, 1>` | the same set as a state of the round-up interval, exactly | [`upward_from_interval_1`](upward_from_interval_1.md) |
+| `X.to_interval()`, `X.lower()`, `X.upper()`, `X / Y`, `sqrt(X)` | `upward::Interval<T>` | the same set as an interval of the default type, exactly | [`upward_to_interval_1`](upward_to_interval_1.md) |
 | `-X`, `neg(z, x)`, `t - X` | `upward::Interval<T>` | a canonical state that contains every $-x$; exactly the range | [`upward_neg_1`](upward_neg_1.md) |
 | `X + Y`, `X += Y`, `add(z, x, y)` | `upward::Interval<T>`, `upward::Interval<T>` | a canonical state that contains every $x + y$; the range rounded outward | [`upward_add_1`](upward_add_1.md) |
 | `X - Y`, `X -= Y`, `sub(z, x, y)` | `upward::Interval<T>`, `upward::Interval<T>` | a canonical state that contains every $x - y$; the range rounded outward | [`upward_sub_1`](upward_sub_1.md) |
@@ -393,8 +395,8 @@ Arithmetic on balls: the result contains every result on points of the operands;
 | `upward::Interval<double, 2>(lo, hi)`, `upward::Interval<double, 2>(a)`, `from_bounds(lo, hi)` | `double`, `double` | the state of $[\mathit{lo}, \mathit{hi}]$, canonical; the whole line for a NaN bound and for the same infinity twice | [`upward_make_2`](upward_make_2.md) |
 | `upward::Interval<double, 2>(X)` | `upward::Interval<double>` | a canonical state of the round-up interval of two limbs with the same members, exactly | [`upward_from_upward1_2`](upward_from_upward1_2.md) |
 | `upward::Interval<double>(X)` | `upward::Interval<double, 2>` | a canonical state of one limb that contains every $x$; the range rounded outward | [`upward_to_upward1_2`](upward_to_upward1_2.md) |
-| `from_interval(X)` | `Interval<double, 2>` | a canonical state of two limbs that contains every $x$; each bound within $4u^2\,\lvert v\rvert$ of the range's | [`upward_from_interval_2`](upward_from_interval_2.md) |
-| `to_interval(X)` | `upward::Interval<double, 2>` | a canonical interval of the default type `Interval<double, 2>` with the same members, exactly | [`upward_to_interval_2`](upward_to_interval_2.md) |
+| `from_interval(X)`, `X / Y`, `sqrt(X)` | `Interval<double, 2>` | a canonical state of two limbs that contains every $x$; each bound within $4u^2\,\lvert v\rvert$ of the range's | [`upward_from_interval_2`](upward_from_interval_2.md) |
+| `to_interval(X)`, `X / Y`, `sqrt(X)` | `upward::Interval<double, 2>` | a canonical interval of the default type `Interval<double, 2>` with the same members, exactly | [`upward_to_interval_2`](upward_to_interval_2.md) |
 | `X.lower()`, `X.upper()` | `upward::Interval<double, 2>` | a canonical interval of one limb that contains every $x$; the range rounded outward | [`upward_bounds_2`](upward_bounds_2.md) |
 | `X.is_empty()` | `upward::Interval<double, 2>` | true exactly when $X$ is empty; exact | [`upward_empty_2`](upward_empty_2.md) |
 | `X.certainly_positive()` | `upward::Interval<double, 2>` | true exactly when $X$ is nonempty and $0 < x$ for every $x \in X$; exact | [`upward_positive_2`](upward_positive_2.md) |

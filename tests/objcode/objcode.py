@@ -845,7 +845,11 @@ def control_counts(tools, workdir, expected, limb_types, folds=None):
 # S3, Clang 18 on x86-64 packs the two independent remainders (fms) of the bounds of the square root
 # of an interval of one limb, interval_sqrt_1, into one vfmsub213pd, and packs nothing of the
 # division interval_div_1 (measured on the Linux machine when they were added; Apple clang 21 and
-# GCC 13 pack neither). An entry
+# GCC 13 pack neither); with the second part of stage S3 (version 0.15.0), Clang 18 on x86-64 packs
+# the twelve FMAs of the two-limb division interval_div_2, whose two bounds are computed apart, in
+# pairs into six 128-bit instructions (vfmadd213pd and the like, or ps), for double and float, and
+# nothing of the two-limb root interval_sqrt_2 (measured on the Linux machine when they were added;
+# Apple clang 21 and GCC 13 pack neither). An entry
 # that stops holding, a compiler that stops packing or another that starts, fails the control: the
 # table is what we know, not what we expect. It is what we know of the VERSIONS measured: of
 # another version, or of a compiler never measured (clang-cl, Clang on AArch64), the control
@@ -857,7 +861,7 @@ VECTORIZED_SCALAR = {'clang x86-64': ('acc_mul_1', 'acc_mul_entry_1', 'ball_from
                                       'interval_mul_1', 'interval_sub_2', 'ball_to_interval_2', 'ball_hull_2',
                                       'ball_intersection_2', 'interval_mid_rad_2', 'interval_to_ball_2', 'ball_split_1',
                                       'ball_split_2', 'interval_round_away_1', 'interval_round_away_2',
-                                      'interval_sqr_1', 'interval_sqrt_1'),
+                                      'interval_sqr_1', 'interval_sqrt_1', 'interval_div_2'),
                      'apple clang aarch64': ('interval_add_2', 'interval_sub_2', 'ball_to_interval_2', 'ball_hull_2',
                                              'ball_intersection_2', 'interval_mid_rad_2', 'interval_to_ball_2',
                                              'interval_round_away_1', 'interval_round_away_2')}

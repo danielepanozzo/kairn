@@ -279,7 +279,7 @@ it, with `from_limbs` and `to_limbs` inside one `Scope`, is the same code
 5. **No midpoint, radius, `mid_rad`, `split`, `Ball` or bounds of two limbs** ([What it is
    for](#what-it-is-for)); no comparison operators, as for the default type (the three-valued
    `less`, `less_equal`, `greater`, `greater_equal`, `equal` and `not_equal`, and the relations of
-   `kairn::upward::ieee1788`, as the default type has them), and no division.
+   `kairn::upward::ieee1788`, as the default type has them).
 6. **The operations that round run only inside an upward scope**, and so do the five integer
    roundings, which are exact but compute with sums that are exact only under the mode upward
    ([The functions of an interval](#the-functions-of-an-interval)). The other exact ones (the
@@ -317,6 +317,7 @@ proved kernel with the meaning IEEE 1788 gives it, the empty set and unbounded i
 | `x.magnitude()`, `x.mignitude()` | $\max(\lvert a\rvert, \lvert b\rvert)$; $0$ when $0 \in X$, otherwise $\min(\lvert a\rvert, \lvert b\rvert)$; NaN for the empty set | exact, every mode |
 | `x.is_singleton()`, `x.is_common()` | one member; nonempty and bounded (the answer of `is_finite()`) | exact, every mode |
 | `ieee1788::less`, `strictLess`, `precedes`, `strictPrecedes` | the order relations of IEEE 1788, under the names of `kairn::ieee1788` | exact, every mode |
+| `x / y`, `x / t`, `t / x`, `x /= y`, `x /= t`, `recip(y)`, `sqrt(x)` (stage S3) | the quotient over the divisor's members other than 0 and the root over the radicand's members at least 0, as IEEE 1788 says and `Interval<T, 1>` computes them (`X / [0, 0]` and the root of a negative interval empty, a divisor around 0 the whole line or a half-line) | rounded outward, inside a scope: the bounds of `Interval<T, 1>` |
 
 `min` and `max` are declared `(min)` and `(max)`, so that a macro `min` or `max` (`<windows.h>`)
 does not expand in them; call them qualified, `kairn::upward::min(x, y)`, or as `(min)(x, y)` where
@@ -328,6 +329,18 @@ of their own, and, since stage S1, `abs`, `min`, `max`, `ieee1788::less`, `ieee1
 `is_common()`, each a kernel of their own; none has the others. That of any number of limbs has
 `sqr` and `width` only ([Two limbs](#two-limbs), [Four limbs](#four-limbs),
 [Any number of limbs](#any-number-of-limbs)).
+
+**The division and the root** have no kernel of their own (the owner's decision of 2026-12-17,
+"Straightforward, then measure"). Each converts its operands to `Interval<T, 1>` (exact), computes
+the default type's quotient or root (kernels `interval_div_1` and `interval_sqrt_1`) to nearest
+inside a scope of its own that sets the control register's mode to nearest, and converts the result
+back (exact), the values crossing the scope's boundaries through barriers: the bounds of the default
+type (the sign of a zero bound aside), one theorem for each operation (`proofs/theories/IeeeComposed.v`). A number `t`
+is `Interval(t)` of the default type, so a NaN or an infinite `t` is the whole line. The two writes
+of the control register cost more than the quotient: the quotient 14 to 16 times the type's
+product on the Linux machine, about 33 times on the Mac
+([the benchmarks](../developer/results/bench-enclosure-divsqrt.md)). On MSVC the
+scope has the gap of every scope ([MSVC](#msvc)).
 
 ## Checks
 
@@ -624,14 +637,21 @@ that the operations that round run as IEEE 754's rounded upward, which the optio
 arrange; `x - t` and `t - x`, compositions through an exact negation; `is_finite()`, a test of bits;
 the functions on arrays as loops of their kernels.
 
-**What it does not have**, because no kernel of two limbs computes it: division, square root, the
+**Division and square root** (`x / y`, `x / t`, `t / x`, `/=`, `recip`, `sqrt`) go through
+`Interval<T, 2>` as those of one limb go through `Interval<T, 1>` ([above](#the-functions-of-an-interval)):
+the conversion in rounds to nearest inside the scope, the quotient or root of `Interval<T, 2>`
+(`interval_div_2`, `interval_sqrt_2`: the two-limb quotient or root widened by its proved error),
+and the conversion out after the scope, upward, which moves each bound out by at most $4u^2$ of it;
+one theorem for each (`proofs/theories/IeeeComposed.v`).
+
+**What it does not have**, because no kernel of two limbs computes it: the
 hull and the intersection, membership and inclusion (`contains`, `member`, the relations of
 `kairn::upward::ieee1788` but `less` and `strictLess`), the comparisons (`<` and the others), `is_whole()` and
 `certainly_zero()`, the conversion to the default type as a member (`x.to_interval()`; the function
 `kairn::upward::to_interval(x)` is there), and the functions on arrays of a negation or with a
 number; nor, as for one limb, a midpoint, `split`, a `Ball`, or anything `constexpr`. Each fails to
-compile with a message that says so, as `x / y` does with `kairn::upward::Interval<T, 2> has no
-division: no two-limb kernel computes it`; the tests compile each (`api.upward2.reject.*`). Of the
+compile with a message that says so, as `x.contains(t)` does; the tests compile each
+(`api.upward2.reject.*`). Of the
 functions of stage S1 ([The functions of an interval](#the-functions-of-an-interval)), the type
 does not have the integer roundings (`floor`, `ceil`, `trunc`, `round`, `roundeven`),
 `magnitude()` and `mignitude()`, `is_singleton()`, and `ieee1788::precedes` and `strictPrecedes`:

@@ -530,31 +530,32 @@ UNTOUCHED = ('proofs/gen/Model.v', 'proofs/gen/Statements.v', 'proofs/gen/Audit.
 # when add_4_4 and sub_4_4 were proved, and when the quotients and the square root of two limbs of
 # stage S2 were added, proved (div_2_2, div_2_1, div_2_1_entry, div_1_2, sqrt_2 and their full forms,
 # the operations div and sqrt with the section variables nan_div and nan_sqrt of the IEEE model),
-# and when the quotient and the square root of an interval of one limb of stage S3 were added, proved
-# (interval_div_1, interval_sqrt_1).
+# when the quotient and the square root of an interval of one limb of stage S3 were added, proved
+# (interval_div_1, interval_sqrt_1), and when those of two limbs were (interval_div_2,
+# interval_sqrt_2).
 PINNED = {
-    'proofs/gen/Model.v': '790b7626b39bf3061cfae49188ffefdad0c223be087e3a0d2602965f7cb001c7',
-    'proofs/gen/Statements.v': '1bdbc90a11e8a214e6ad1a5e461f3d0f017b162d0ff67d821df959c900c0952c',
-    'proofs/gen/Audit.v': '339989ae73f062e25e252b818b91c216a7c19bbb631df2fd1fdb14a8a6e693fd',
+    'proofs/gen/Model.v': '06004ec59caa5b5f5b800db768048dd406e666078dc1204e05bb4ef0309fd981',
+    'proofs/gen/Statements.v': 'c2f1ef59155cec09fe8811bdd050051f669c741826ea756d93e4385eadf26f4e',
+    'proofs/gen/Audit.v': '67e5ba0c6830129ebdbc0824f72dab13a11d0ef28b301700a148b21d5328dc28',
     'proofs/gen/FoldModel.v': 'b977ec41969a30076f9e1ffec726b0c888f9f1cebd234cab0d45246a710fc235',
     'proofs/gen/FoldStatements.v': '78bfd3689363289badd7389f61bf30bded1b0f8c42411dcd083cb754b7304063',
-    'proofs/gen/IeeeModel.v': '35b6e6905750941c984a6679210dc6cf55d3434eb906cbc0ca57b2c5bbab3ea6',
-    'proofs/gen/IeeeStatements.v': 'ecee8ca846caae9916bdb0c96bd93c595aca4bdc0377879ca4ba534bd966745d',
-    'proofs/gen/IeeeAudit.v': '62c6810a710da4455b602f886de7f229ca8fb22d26cff288e8d7d7d3f04528a9',
+    'proofs/gen/IeeeModel.v': '3ad6bd62dcfb95e1347fa1639e0d25c6603f70f9d8a8632a7aaf92d6ae328c86',
+    'proofs/gen/IeeeStatements.v': '1346445ce3fd06a59b5aeb878a98cd23f6996a070e33d03ecf01191be91bac12',
+    'proofs/gen/IeeeAudit.v': '8009e90d8fcc614373b9ad6d0db78bda155c7404e36e7d9a7739bb003a0fd00a',
     'proofs/gen/IeeeFoldModel.v': '7a248bc92e34e7859851d30122981ffbcd7262f24f037a4bd772a97db19c104d',
     'proofs/gen/IeeeFoldStatements.v': 'd69f637b19854e4af42267e4c01ab4e8f2722b5e5be4362d7640d17f773647c1',
     'proofs/gen/IeeeWith.v': '20c51baffac2f82fd4faf5179f803366c69012e714855ac11de8effa6e7ebb5f',
     'include/kairn/gen/prelude.hpp': '3b36f54fa4f72dc75f4ad50d569a9651811c1b179231a9a420c2b8b4b467852e',
-    'include/kairn/gen/scalar.hpp': 'e5bc93cfda073e6849c0e260eb272971375713562a51e4480a488bd61cc9c1d6',
-    'include/kairn/gen/avx2.hpp': 'f6624dbaca3015347694dc93a8b282a3f0f9d1b280203cd433850e1b81cddd60',
-    'include/kairn/gen/neon.hpp': '19d13aa2136532630b7dfc6a259ee43fcf234ff1224d994bf5fe863b90fb60a6',
-    'include/kairn/gen/bounds.hpp': '526f12aef2ccc396c5966b7403bc922cab644f1815bd43c238012feedfd3c98f',
-    'include/kairn/gen/selftest.hpp': '63e24e26f03de409a4c577109d2f70caa56aaaea4d415455e8bec138b8f25c3e',
-    'gen/constant_names.json': '2509f6caee26fd6a7a5dd854c64b94dab091f34be73a60d90b646a05f74e8aab',
-    'gen/objcode.json': '7f013a5757742c19fdcacf4f84fe2f1ae6f4b7b57f10d8f27dcb8ebb03585263',
-    'gen/tests/runner_kernels.inc': '43354a8cbb171c1865b100260a281d407bead1cc79c9d53c9aa0cd51c4f72ece',
-    'tests/emulated/gen/kernels.hpp': '36b576d7d717af3a94855f848d43b7870d2e5cb4ba9e84a8cb241a0befea0bd6',
-    'gen/claims.json': '7511922e1c726abfb048dd6033bd49e466be200145fbb3674ca9bb718e9c3097',
+    'include/kairn/gen/scalar.hpp': '9e7bb8c970d9fa557eb255be1bfef6e40febe368c93b3773da97efef998527b8',
+    'include/kairn/gen/avx2.hpp': '48a81ed91d14e3d7e41e77896a43fb206d56483db1a88f0c046e7733c2dc1a22',
+    'include/kairn/gen/neon.hpp': '1f736dfef24c0013b89a71389613056f9ceeecedac6e5d745c66b46c33e6e176',
+    'include/kairn/gen/bounds.hpp': 'fb020b41731f8c2f5779fc482bab2a40891c120d818179cc9a21a44d8fdaf667',
+    'include/kairn/gen/selftest.hpp': '5bede4d77a5598784a44fb31a31bcfce70d71eeeaeeea84545c6ae33fd1e6939',
+    'gen/constant_names.json': 'f4c3c6bbcb2002ef0915fa81e042e4869a25b6a9b4492f47133d479d632287fd',
+    'gen/objcode.json': 'df8c83a2f72d63627852a1d0f9c2af7a9ad550267fae7c7014d457cae7211ccb',
+    'gen/tests/runner_kernels.inc': 'f68ee855853ec9a1fa9c5248f3a7a54a708637a581026f72c74870ebc0bc8ff6',
+    'tests/emulated/gen/kernels.hpp': '5d4ee384f8a4c17f180b6e7fd4f9fc2a680ab62465bca38465335f9da43af465',
+    'gen/claims.json': 'd370a42556f83985e2453766b797104cf075d0fb0a3f3d697780d8b091b4bf21',
 }
 
 
