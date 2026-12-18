@@ -9,7 +9,7 @@
 // the first arms of its selects need come first; when the masks are true the outputs are
 // those arms; otherwise the rest of the listing runs (docs/developer/design/milestone1.md,
 // "Emission").
-// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, mul_dir_1, interval_mul_1, mul_down_1, mul_up_1, interval_sqr_1, mul_down_entry, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, div_2_2, div_1_2, div_1_2_full, div_2_1, div_2_1_entry, div_2_1_full, div_2_1_full_entry, div_2_2_full, dot_entry_step_2, interval_add_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, interval_sqr_2, sub_down_2_2, sub_up_2_2, interval_sub_2, interval_width_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, sqr_2, sqr_2_full, sqrt_2, sqrt_2_full, mul_4_4, sqr_4.
+// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, interval_div_1, mul_dir_1, interval_mul_1, mul_down_1, mul_up_1, interval_sqr_1, interval_sqrt_1, mul_down_entry, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, div_2_2, div_1_2, div_1_2_full, div_2_1, div_2_1_entry, div_2_1_full, div_2_1_full_entry, div_2_2_full, dot_entry_step_2, interval_add_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, interval_sqr_2, sub_down_2_2, sub_up_2_2, interval_sub_2, interval_width_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, sqr_2, sqr_2_full, sqrt_2, sqrt_2_full, mul_4_4, sqr_4.
 #pragma once
 
 #include <cstddef>
@@ -4693,6 +4693,257 @@ KAIRN_GEN_FORCEINLINE constexpr void interval_contains_1(float xl, float xu, flo
     m_out = m;
 }
 
+// interval_div_1(xl, xu, yl, yu) -> zl, zu
+// the quotients of the bounds chosen by their signs, each rounded to nearest and stepped outward by the sign of its remainder (stage S3 listing). Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 2> interval_div_1(bool nz, bool ok, double mi, bool nw, double l1, double h1) noexcept {
+    const double l2 = nz ? l1 : 0.0;
+    const double l3 = nw ? l2 : mi;
+    const double zl = ok ? l3 : std::numeric_limits<double>::infinity();
+    const double h2 = nz ? h1 : 0.0;
+    const double h3 = nw ? h2 : std::numeric_limits<double>::infinity();
+    const double zu = ok ? h3 : mi;
+    return {{zl, zu}};
+}
+KAIRN_GEN_COLD result<float, 2> interval_div_1(bool nz, bool ok, float mi, bool nw, float l1, float h1) noexcept {
+    const float l2 = nz ? l1 : 0.0f;
+    const float l3 = nw ? l2 : mi;
+    const float zl = ok ? l3 : std::numeric_limits<float>::infinity();
+    const float h2 = nz ? h1 : 0.0f;
+    const float h3 = nw ? h2 : std::numeric_limits<float>::infinity();
+    const float zu = ok ? h3 : mi;
+    return {{zl, zu}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void interval_div_1(double xl, double xu, double yl, double yu, double& zl_out, double& zu_out) noexcept {
+    const bool pos = yl >= 0.0;
+    const bool np = !pos;
+    const double nl = pos ? xl : xu;
+    const bool a1 = nl >= 0.0;
+    const bool a2 = nl > 0.0;
+    const bool a3 = pos & a1;
+    const bool a4 = np & a2;
+    const bool al = a3 | a4;
+    const double dl = al ? yu : yl;
+    const double nu = pos ? xu : xl;
+    const bool b1 = nu > 0.0;
+    const bool b2 = nu >= 0.0;
+    const bool b3 = pos & b1;
+    const bool b4 = np & b2;
+    const bool au = b3 | b4;
+    const double du = au ? yl : yu;
+    const double ql = nl / dl;
+    const double rl = fma_rn(ql, dl, -nl);
+    const bool pa = rl > 0.0;
+    const bool pb = dl > 0.0;
+    const bool pc = pa & pb;
+    const bool na = 0.0 > rl;
+    const bool nb = 0.0 > dl;
+    const bool nc = na & nb;
+    const bool ab = pc | nc;
+    const bool zr = rl == 0.0;
+    const double an = abs_bits(nl);
+    const bool bg = an >= 0x1p-968;
+    const bool zn = nl == 0.0;
+    const bool sr = zn | bg;
+    const bool us = !sr;
+    const bool ur = zr & us;
+    const bool sd = ab | ur;
+    const double pq = next_down_bits(ql);
+    const double lq = sd ? pq : ql;
+    const double qu = nu / du;
+    const double ru = fma_rn(qu, du, -nu);
+    const bool qa = ru > 0.0;
+    const bool qb = 0.0 > du;
+    const bool qc = qa & qb;
+    const bool ma = 0.0 > ru;
+    const bool mb = du > 0.0;
+    const bool mc = ma & mb;
+    const bool be = qc | mc;
+    const bool zs = ru == 0.0;
+    const double bn = abs_bits(nu);
+    const bool bh = bn >= 0x1p-968;
+    const bool zm = nu == 0.0;
+    const bool sh = zm | bh;
+    const bool uh = !sh;
+    const bool vr = zs & uh;
+    const bool su = be | vr;
+    const double sq = next_up_bits(qu);
+    const double hq = su ? sq : qu;
+    const bool y1 = 0.0 >= yl;
+    const bool y2 = yu >= 0.0;
+    const bool yc = y1 & y2;
+    const bool y3 = 0.0 > yl;
+    const bool y4 = yu > 0.0;
+    const bool yi = y3 & y4;
+    const bool x1 = 0.0 > xl;
+    const bool x2 = xu > 0.0;
+    const bool xs = x1 & x2;
+    const bool x3 = xl == 0.0;
+    const bool x4 = xu == 0.0;
+    const bool xz = x3 & x4;
+    const bool xp = xl >= 0.0;
+    const bool la = xp & np;
+    const bool nx = !xp;
+    const bool lb = nx & pos;
+    const bool li = la | lb;
+    const bool sl = yc & li;
+    const bool nl2 = !li;
+    const bool sv = yc & nl2;
+    const bool nz = !xz;
+    const bool wa = xs | yi;
+    const bool wb = wa & nz;
+    const bool wh = yc & wb;
+    const bool y5 = yl == 0.0;
+    const bool y6 = yu == 0.0;
+    const bool yz = y5 & y6;
+    const bool ex = std::numeric_limits<double>::infinity() > xl;
+    const bool ey = std::numeric_limits<double>::infinity() > yl;
+    const bool ee = ex & ey;
+    const bool ne = !yz;
+    const bool ok = ee & ne;
+    const double mi = -std::numeric_limits<double>::infinity();
+    const bool nw = !wh;
+    const bool ns = !sl;
+    const bool nv = !sv;
+    const double l1 = ns ? lq : mi;
+    const double h1 = nv ? hq : std::numeric_limits<double>::infinity();
+    if (ok & nw & nz) [[likely]] {
+        zl_out = l1;
+        zu_out = h1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::interval_div_1(nz, ok, mi, nw, l1, h1);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const double l2 = nz ? l1 : 0.0;
+        const double l3 = nw ? l2 : mi;
+        const double zl = ok ? l3 : std::numeric_limits<double>::infinity();
+        const double h2 = nz ? h1 : 0.0;
+        const double h3 = nw ? h2 : std::numeric_limits<double>::infinity();
+        const double zu = ok ? h3 : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void interval_div_1(float xl, float xu, float yl, float yu, float& zl_out, float& zu_out) noexcept {
+    const bool pos = yl >= 0.0f;
+    const bool np = !pos;
+    const float nl = pos ? xl : xu;
+    const bool a1 = nl >= 0.0f;
+    const bool a2 = nl > 0.0f;
+    const bool a3 = pos & a1;
+    const bool a4 = np & a2;
+    const bool al = a3 | a4;
+    const float dl = al ? yu : yl;
+    const float nu = pos ? xu : xl;
+    const bool b1 = nu > 0.0f;
+    const bool b2 = nu >= 0.0f;
+    const bool b3 = pos & b1;
+    const bool b4 = np & b2;
+    const bool au = b3 | b4;
+    const float du = au ? yl : yu;
+    const float ql = nl / dl;
+    const float rl = fma_rn(ql, dl, -nl);
+    const bool pa = rl > 0.0f;
+    const bool pb = dl > 0.0f;
+    const bool pc = pa & pb;
+    const bool na = 0.0f > rl;
+    const bool nb = 0.0f > dl;
+    const bool nc = na & nb;
+    const bool ab = pc | nc;
+    const bool zr = rl == 0.0f;
+    const float an = abs_bits(nl);
+    const bool bg = an >= 0x1p-101f;
+    const bool zn = nl == 0.0f;
+    const bool sr = zn | bg;
+    const bool us = !sr;
+    const bool ur = zr & us;
+    const bool sd = ab | ur;
+    const float pq = next_down_bits(ql);
+    const float lq = sd ? pq : ql;
+    const float qu = nu / du;
+    const float ru = fma_rn(qu, du, -nu);
+    const bool qa = ru > 0.0f;
+    const bool qb = 0.0f > du;
+    const bool qc = qa & qb;
+    const bool ma = 0.0f > ru;
+    const bool mb = du > 0.0f;
+    const bool mc = ma & mb;
+    const bool be = qc | mc;
+    const bool zs = ru == 0.0f;
+    const float bn = abs_bits(nu);
+    const bool bh = bn >= 0x1p-101f;
+    const bool zm = nu == 0.0f;
+    const bool sh = zm | bh;
+    const bool uh = !sh;
+    const bool vr = zs & uh;
+    const bool su = be | vr;
+    const float sq = next_up_bits(qu);
+    const float hq = su ? sq : qu;
+    const bool y1 = 0.0f >= yl;
+    const bool y2 = yu >= 0.0f;
+    const bool yc = y1 & y2;
+    const bool y3 = 0.0f > yl;
+    const bool y4 = yu > 0.0f;
+    const bool yi = y3 & y4;
+    const bool x1 = 0.0f > xl;
+    const bool x2 = xu > 0.0f;
+    const bool xs = x1 & x2;
+    const bool x3 = xl == 0.0f;
+    const bool x4 = xu == 0.0f;
+    const bool xz = x3 & x4;
+    const bool xp = xl >= 0.0f;
+    const bool la = xp & np;
+    const bool nx = !xp;
+    const bool lb = nx & pos;
+    const bool li = la | lb;
+    const bool sl = yc & li;
+    const bool nl2 = !li;
+    const bool sv = yc & nl2;
+    const bool nz = !xz;
+    const bool wa = xs | yi;
+    const bool wb = wa & nz;
+    const bool wh = yc & wb;
+    const bool y5 = yl == 0.0f;
+    const bool y6 = yu == 0.0f;
+    const bool yz = y5 & y6;
+    const bool ex = std::numeric_limits<float>::infinity() > xl;
+    const bool ey = std::numeric_limits<float>::infinity() > yl;
+    const bool ee = ex & ey;
+    const bool ne = !yz;
+    const bool ok = ee & ne;
+    const float mi = -std::numeric_limits<float>::infinity();
+    const bool nw = !wh;
+    const bool ns = !sl;
+    const bool nv = !sv;
+    const float l1 = ns ? lq : mi;
+    const float h1 = nv ? hq : std::numeric_limits<float>::infinity();
+    if (ok & nw & nz) [[likely]] {
+        zl_out = l1;
+        zu_out = h1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::interval_div_1(nz, ok, mi, nw, l1, h1);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const float l2 = nz ? l1 : 0.0f;
+        const float l3 = nw ? l2 : mi;
+        const float zl = ok ? l3 : std::numeric_limits<float>::infinity();
+        const float h2 = nz ? h1 : 0.0f;
+        const float h3 = nw ? h2 : std::numeric_limits<float>::infinity();
+        const float zu = ok ? h3 : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+
 // interval_empty_1(xl, xu) -> mask m
 // the lower bound compared with +inf (Milestone 2 listing). Status: proved (IEEE model only); constexpr.
 KAIRN_GEN_FORCEINLINE constexpr void interval_empty_1(double xl, [[maybe_unused]] double xu, bool& m_out) noexcept {
@@ -6495,6 +6746,119 @@ KAIRN_GEN_FORCEINLINE void interval_sqr_1(float xl, float xu, float& zl_out, flo
         const float mi = -std::numeric_limits<float>::infinity();
         const float zl = ne ? d : std::numeric_limits<float>::infinity();
         const float zu = ne ? h : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+
+// interval_sqrt_1(xl, xu) -> zl, zu
+// the bounds' square roots rounded to nearest, each stepped outward by the sign of its remainder, the lower radicand clipped at 0 (stage S3 listing). Status: proved (IEEE model only); not constexpr: it has a square root, which C++20 does not evaluate at compile time, and fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<double, 2> interval_sqrt_1(double lq, double hq, bool ok) noexcept {
+    const double mi = -std::numeric_limits<double>::infinity();
+    const double zl = ok ? lq : std::numeric_limits<double>::infinity();
+    const double zu = ok ? hq : mi;
+    return {{zl, zu}};
+}
+KAIRN_GEN_COLD result<float, 2> interval_sqrt_1(float lq, float hq, bool ok) noexcept {
+    const float mi = -std::numeric_limits<float>::infinity();
+    const float zl = ok ? lq : std::numeric_limits<float>::infinity();
+    const float zu = ok ? hq : mi;
+    return {{zl, zu}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void interval_sqrt_1(double xl, double xu, double& zl_out, double& zu_out) noexcept {
+    const bool ps = xl > 0.0;
+    const double a = ps ? xl : 0.0;
+    const double sl = sqrt_rn(a);
+    const double rl = fma_rn(sl, sl, -a);
+    const bool pa = rl > 0.0;
+    const bool zr = rl == 0.0;
+    const bool bg = a >= 0x1p-968;
+    const bool za = a == 0.0;
+    const bool sr = za | bg;
+    const bool us = !sr;
+    const bool ur = zr & us;
+    const bool sd = pa | ur;
+    const double pq = next_down_bits(sl);
+    const double lq = sd ? pq : sl;
+    const double su = sqrt_rn(xu);
+    const double ru = fma_rn(su, su, -xu);
+    const bool na = 0.0 > ru;
+    const bool zs = ru == 0.0;
+    const bool bh = xu >= 0x1p-968;
+    const bool zb = xu == 0.0;
+    const bool sh = zb | bh;
+    const bool uh = !sh;
+    const bool vr = zs & uh;
+    const bool sp = na | vr;
+    const double sq = next_up_bits(su);
+    const double hq = sp ? sq : su;
+    const bool ne = std::numeric_limits<double>::infinity() > xl;
+    const bool nn = xu >= 0.0;
+    const bool ok = ne & nn;
+    if (ok) [[likely]] {
+        zl_out = lq;
+        zu_out = hq;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<double, 2> fixed_ = fixup::interval_sqrt_1(lq, hq, ok);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const double mi = -std::numeric_limits<double>::infinity();
+        const double zl = ok ? lq : std::numeric_limits<double>::infinity();
+        const double zu = ok ? hq : mi;
+        zl_out = zl;
+        zu_out = zu;
+#endif
+    }
+}
+KAIRN_GEN_FORCEINLINE void interval_sqrt_1(float xl, float xu, float& zl_out, float& zu_out) noexcept {
+    const bool ps = xl > 0.0f;
+    const float a = ps ? xl : 0.0f;
+    const float sl = sqrt_rn(a);
+    const float rl = fma_rn(sl, sl, -a);
+    const bool pa = rl > 0.0f;
+    const bool zr = rl == 0.0f;
+    const bool bg = a >= 0x1p-101f;
+    const bool za = a == 0.0f;
+    const bool sr = za | bg;
+    const bool us = !sr;
+    const bool ur = zr & us;
+    const bool sd = pa | ur;
+    const float pq = next_down_bits(sl);
+    const float lq = sd ? pq : sl;
+    const float su = sqrt_rn(xu);
+    const float ru = fma_rn(su, su, -xu);
+    const bool na = 0.0f > ru;
+    const bool zs = ru == 0.0f;
+    const bool bh = xu >= 0x1p-101f;
+    const bool zb = xu == 0.0f;
+    const bool sh = zb | bh;
+    const bool uh = !sh;
+    const bool vr = zs & uh;
+    const bool sp = na | vr;
+    const float sq = next_up_bits(su);
+    const float hq = sp ? sq : su;
+    const bool ne = std::numeric_limits<float>::infinity() > xl;
+    const bool nn = xu >= 0.0f;
+    const bool ok = ne & nn;
+    if (ok) [[likely]] {
+        zl_out = lq;
+        zu_out = hq;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<float, 2> fixed_ = fixup::interval_sqrt_1(lq, hq, ok);
+        zl_out = fixed_.limb[0];
+        zu_out = fixed_.limb[1];
+#else
+        const float mi = -std::numeric_limits<float>::infinity();
+        const float zl = ok ? lq : std::numeric_limits<float>::infinity();
+        const float zu = ok ? hq : mi;
         zl_out = zl;
         zu_out = zu;
 #endif

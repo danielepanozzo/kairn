@@ -5235,6 +5235,91 @@
       }
     },
     {
+      "name": "interval_div_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        },
+        {
+          "name": "yl",
+          "limbs": 1
+        },
+        {
+          "name": "yu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)",
+        "format(wide)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "x/y",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "tight": {
+            "kind": "rounded",
+            "steps": 1,
+            "when": "dividend_large"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x/y",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalDiv1.v",
+        "name": "interval_div_1_correct"
+      },
+      "source": {
+        "cite": "the quotients of the bounds chosen by their signs, each rounded to nearest and stepped outward by the sign of its remainder (stage S3 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 2,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_empty_1",
       "domain": "extended",
       "ieee_only": true,
@@ -7536,6 +7621,77 @@
         "license": "algorithm and proof: MIT"
       },
       "flops": 4,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
+      "name": "interval_sqrt_1",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 1
+        },
+        {
+          "name": "xu",
+          "limbs": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 1
+        },
+        {
+          "name": "zu",
+          "limbs": 1
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "sqrt(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "rounded",
+            "steps": 1,
+            "when": "radicand_large"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "sqrt(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 2,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalSqrt1.v",
+        "name": "interval_sqrt_1_correct"
+      },
+      "source": {
+        "cite": "the bounds' square roots rounded to nearest, each stepped outward by the sign of its remainder, the lower radicand clipped at 0 (stage S3 listing)",
+        "license": "algorithm and proof: MIT"
+      },
+      "flops": 2,
       "instances": {
         "binary64": [],
         "binary32": []

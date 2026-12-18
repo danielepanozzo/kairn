@@ -902,6 +902,15 @@ template <> struct interval_contains_1<float> {
     static constexpr bool proved = true;
 };
 
+// interval_div_1: proved. Claims: encloses_interval.
+template <class T> struct interval_div_1;
+template <> struct interval_div_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_div_1<float> {
+    static constexpr bool proved = true;
+};
+
 // interval_empty_1: proved. Claims: certain.
 template <class T> struct interval_empty_1;
 template <> struct interval_empty_1<double> {
@@ -1215,6 +1224,15 @@ template <> struct interval_sqr_1<double> {
     static constexpr bool proved = true;
 };
 template <> struct interval_sqr_1<float> {
+    static constexpr bool proved = true;
+};
+
+// interval_sqrt_1: proved. Claims: encloses_interval.
+template <class T> struct interval_sqrt_1;
+template <> struct interval_sqrt_1<double> {
+    static constexpr bool proved = true;
+};
+template <> struct interval_sqrt_1<float> {
     static constexpr bool proved = true;
 };
 

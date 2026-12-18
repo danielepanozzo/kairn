@@ -45,6 +45,7 @@ From Kairn Require Import IeeeInterval1.
 From Kairn Require Import IeeeInterval2.
 From Kairn Require Import IeeeIntervalConvert.
 From Kairn Require Import IeeeIntervalConvert2.
+From Kairn Require Import IeeeIntervalDiv1.
 From Kairn Require Import IeeeIntervalExact.
 From Kairn Require Import IeeeIntervalMul2.
 From Kairn Require Import IeeeIntervalPredicates.
@@ -53,6 +54,7 @@ From Kairn Require Import IeeeIntervalS1Relations.
 From Kairn Require Import IeeeIntervalS1Round.
 From Kairn Require Import IeeeIntervalS1Select.
 From Kairn Require Import IeeeIntervalS1SqrWidth.
+From Kairn Require Import IeeeIntervalSqrt1.
 From Kairn Require Import IeeeIntervalSub2.
 From Kairn Require Import IeeeMake.
 From Kairn Require Import IeeeMakeEntry.
@@ -205,6 +207,9 @@ Print Assumptions interval_common_1_correct.
 Definition interval_contains_1_audit : interval_contains_1_spec := interval_contains_1_correct.
 Print Assumptions interval_contains_1_correct.
 
+Definition interval_div_1_audit : interval_div_1_spec := interval_div_1_correct.
+Print Assumptions interval_div_1_correct.
+
 Definition interval_empty_1_audit : interval_empty_1_spec := interval_empty_1_correct.
 Print Assumptions interval_empty_1_correct.
 
@@ -303,6 +308,9 @@ Print Assumptions mul_up_1_ieee_correct.
 
 Definition interval_sqr_1_audit : interval_sqr_1_spec := interval_sqr_1_correct.
 Print Assumptions interval_sqr_1_correct.
+
+Definition interval_sqrt_1_audit : interval_sqrt_1_spec := interval_sqrt_1_correct.
+Print Assumptions interval_sqrt_1_correct.
 
 Definition interval_sub_1_audit : interval_sub_1_spec := interval_sub_1_correct.
 Print Assumptions interval_sub_1_correct.

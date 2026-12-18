@@ -1056,6 +1056,41 @@ Definition interval_contains_1_spec : Prop :=
   (m = true <->
     finite t /\ in_interval_1 xl xu (val t)).
 
+(* interval_div_1: the quotients of the bounds chosen by their signs, each rounded to nearest and stepped outward by the sign of its remainder (stage S3 listing). IEEE-model status: proved. *)
+Definition interval_div_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu yl yu : binary_float prec emax,
+  interval_1 xl xu ->
+  interval_1 yl yu ->
+  (2 * prec < emax)%Z ->
+  let '(zl, zu) := IeeeModel.interval_div_1 prec emax nan_opp nan_abs nan_fma nan_div xl xu yl yu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> forall z : R, ~ range_2 (fun x y : R => x / y) (in_interval_1 xl xu) (fun y : R => in_interval_1 yl yu y /\ y <> 0) z) /\
+  (forall x y : R, in_interval_1 xl xu x -> in_interval_1 yl yu y -> y <> 0 ->
+   in_interval_1 zl zu (x / y)) /\
+  ((exists z : R, range_2 (fun x y : R => x / y) (in_interval_1 xl xu) (fun y : R => in_interval_1 yl yu y /\ y <> 0) z) ->
+   forall lo hi : xreal,
+   range_lower (range_2 (fun x y : R => x / y) (in_interval_1 xl xu) (fun y : R => in_interval_1 yl yu y /\ y <> 0)) lo ->
+   range_upper (range_2 (fun x y : R => x / y) (in_interval_1 xl xu) (fun y : R => in_interval_1 yl yu y /\ y <> 0)) hi ->
+   xle (xpred prec emax (xrd prec emax lo)) (xval zl) = true /\
+   xle (xval zl) (xrd prec emax lo) = true /\
+   xle (xru prec emax hi) (xval zu) = true /\
+   xle (xval zu) (xsucc prec emax (xru prec emax hi)) = true /\
+   ((finite xl ->
+    val xl = 0 \/ bpow radix2 (2 * prec) * eta (ieee_emin prec emax) <= Rabs (val xl)) ->
+   (finite xu ->
+    val xu = 0 \/ bpow radix2 (2 * prec) * eta (ieee_emin prec emax) <= Rabs (val xu)) ->
+   xval zl = xrd prec emax lo /\ xval zu = xru prec emax hi)) /\
+  (interval_bounded_1 xl xu -> interval_bounded_1 yl yu ->
+   (interval_bounded_1 zl zu <->
+    (exists z : R, range_2 (fun x y : R => x / y) (in_interval_1 xl xu) (fun y : R => in_interval_1 yl yu y /\ y <> 0) z) /\
+    (forall z : R,
+    range_2 (fun x y : R => x / y) (in_interval_1 xl xu) (fun y : R => in_interval_1 yl yu y /\ y <> 0) z ->
+    Rabs z <= omega prec emax))).
+
 (* interval_empty_1: the lower bound compared with +inf (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_empty_1_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -1623,6 +1658,39 @@ Definition interval_sqr_1_spec : Prop :=
     forall z : R,
     range_1 (fun x : R => x * x) (in_interval_1 xl xu) z ->
     Rabs z <= omega prec emax)).
+
+(* interval_sqrt_1: the bounds' square roots rounded to nearest, each stepped outward by the sign of its remainder, the lower radicand clipped at 0 (stage S3 listing). IEEE-model status: proved. *)
+Definition interval_sqrt_1_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_sqrt : nan1 prec emax),
+  (2 <= prec)%Z ->
+  forall xl xu : binary_float prec emax,
+  interval_1 xl xu ->
+  let '(zl, zu) := IeeeModel.interval_sqrt_1 prec emax nan_opp nan_fma nan_sqrt xl xu in
+  interval_1 zl zu /\
+  (interval_empty_1 zl zu <-> forall z : R, ~ range_1 (fun x : R => sqrt x) (fun x : R => in_interval_1 xl xu x /\ 0 <= x) z) /\
+  (forall x : R, in_interval_1 xl xu x -> 0 <= x ->
+   in_interval_1 zl zu (sqrt x)) /\
+  ((exists z : R, range_1 (fun x : R => sqrt x) (fun x : R => in_interval_1 xl xu x /\ 0 <= x) z) ->
+   forall lo hi : xreal,
+   range_lower (range_1 (fun x : R => sqrt x) (fun x : R => in_interval_1 xl xu x /\ 0 <= x)) lo ->
+   range_upper (range_1 (fun x : R => sqrt x) (fun x : R => in_interval_1 xl xu x /\ 0 <= x)) hi ->
+   xle (xpred prec emax (xrd prec emax lo)) (xval zl) = true /\
+   xle (xval zl) (xrd prec emax lo) = true /\
+   xle (xru prec emax hi) (xval zu) = true /\
+   xle (xval zu) (xsucc prec emax (xru prec emax hi)) = true /\
+   ((finite xl ->
+    val xl <= 0 \/ bpow radix2 (2 * prec) * eta (ieee_emin prec emax) <= val xl) ->
+   (finite xu ->
+    val xu <= 0 \/ bpow radix2 (2 * prec) * eta (ieee_emin prec emax) <= val xu) ->
+   xval zl = xrd prec emax lo /\ xval zu = xru prec emax hi)) /\
+  (interval_bounded_1 xl xu ->
+   (interval_bounded_1 zl zu <->
+    (exists z : R, range_1 (fun x : R => sqrt x) (fun x : R => in_interval_1 xl xu x /\ 0 <= x) z) /\
+    (forall z : R,
+    range_1 (fun x : R => sqrt x) (fun x : R => in_interval_1 xl xu x /\ 0 <= x) z ->
+    Rabs z <= omega prec emax))).
 
 (* interval_sub_1: directed differences of the bounds (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_sub_1_spec : Prop :=

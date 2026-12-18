@@ -90,6 +90,12 @@ is an input of the library, of the generator, or of the proofs.
   `mul22`), named by the machine, the compiler, the optimization level and the run, three runs per
   configuration; `bench/divsqrt_report.py` prints the tables of
   `docs/developer/results/bench-divsqrt.md` from them.
+- `enclosure-divsqrt/bench/`: benchmark measurements of the division and the square root of an
+  interval of one limb (stage S3), one JSON file per run of `kairn-bench-m2-O2 --filter
+  m2/tp/interval_,m2f/tp/interval_` (`bench/m2.cpp`, its rows `interval_div_1` and
+  `interval_sqrt_1` next to `interval_mul_1`), named by the machine, the compiler, the optimization
+  level and the run, three runs per configuration; `bench/s3_report.py` prints the table of
+  `docs/developer/results/bench-enclosure-divsqrt.md` from them.
 - `brute-code.json`: for every commit that a summary under `*/brute/` names as the code of its
   runs, the SHA-256 of the code and of the claims of every kernel and loop at that commit, written
   from the repository's history by `docs/tools/brute_code.py`. A kernel's reference page shows the

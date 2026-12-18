@@ -172,6 +172,7 @@ common strata, read for its operands, and strata of its own, each coming round t
 | Family | Kernels | Strata of its own |
 |---|---|---|
 | `ivop` | an `encloses_interval` entry: `interval_neg_k`, `interval_add_k`, `interval_sub_k`, `interval_mul_k` | `special` (each operand the empty set, the whole line, a half-line on either side, $[0, 0]$, a point or bounded, one of them special); `point` (points, bounds one step apart, $[0, 0]$, $[-\eta, \eta]$); sums and products: `threshold` (bounded operands whose range reaches the limit of `bounded_when`, $\Omega$ or $2^{q_{\max}+p+E}$, exactly or one unit inside or outside, on the upper or the lower side); sums: `cancel` (a bound of one operand within a step of minus a bound of the other; for two limbs the leading limbs cancelling and not the tails) and `zerosum` (a bound of the range exactly zero: `exact_when` true); products: `zeroinf` ($[0, 0]$ or a zero bound against an unbounded operand) and `aroundp` (products of bounds around $P = 2^{2p-1}\eta$, `product_large` both ways) |
+| `ivop` (stage S3) | the sets `x/y` and `sqrt(x)`: `interval_div_1`, `interval_sqrt_1` | the quotient: `special`, `point`, `threshold` (quotients of bounds about $\Omega$), `divzero` (a divisor touching 0 at either end, containing it, $[0, 0]$, against dividends of every sign), `aroundt` (dividend bounds about $T = 2^{2p}\eta$, `dividend_large` both ways), `exactq` (exact quotients of bounds, so that the remainder is zero above and below $T$); the root: `special`, `point`, `negative` (operands below 0, with 0 at an end, or reaching below it), `aroundt` (`radicand_large` both ways), `exactq` (squares of numbers of the format) |
 | `ivset` | `interval_set`: the hulls and intersections | `special` (both empty an eighth of the time), `point` (equal intervals and points), `disjoint`, `touch` (one common point), `nested` |
 | `ivmake` | `makes_interval`, `makes_ball` from an interval: `interval_make_k`, `ball_from_interval_2` | `nanbound` (a NaN bound, the other any value), `reversed` ($lo > hi$, $[+\infty, h]$, $[l, -\infty]$), `infinities` (each bound an infinity or a number: half-lines, the whole line, equal infinities), `point`; for the ball also `oddeta` (bounds odd multiples of $\eta$ below $2N$, whose halves are not numbers) and `top` (bounds at and next to $\pm\Omega$) |
 | `ivmid` | `ball_of_interval`, `splits`: `interval_mid_rad_1`, `interval_to_ball_1`, `interval_split_1` | `special`, `point`, `step` (bounds one or two steps apart), `oddeta`, `top` ($[-\Omega, \Omega]$, $[\Omega, \Omega]$, $[\mathrm{pred}(\Omega), \Omega]$, ...) |
@@ -563,6 +564,18 @@ never judged.
   $0 \cdot \infty = 0$; for a single-use expression this is the greatest lower bound and the least
   upper bound of the values over the members (a finite ball is $[c - r, c + r]$, the whole line
   $[-\infty, +\infty]$). Values are integers at the scale of the expression.
+- **The quotient and the square root** (stage S3, architecture.md, "Claims of the division and the
+  square root of an interval"): `x/y` ranges over the members with $y \ne 0$, `sqrt(x)` over those
+  with $x \ge 0$, so the range may be empty for nonempty operands (counted as `operands not empty,
+  range empty (no member in the domain)`; I2 then asks for an empty result) and unbounded for
+  bounded ones (`bounded operands, unbounded range`). A bound of the range is a quotient of two
+  bounds or the root of one, which is not an integer at any fixed scale: it is kept at the scale
+  $\eta/2$ with a sticky bit, $2\lfloor v/\eta\rfloor + 1$ when $v$ is not a multiple of $\eta$
+  and $2v/\eta$ when it is. Every number of the format, $\Omega$ and the limits of `bounded_when`
+  are multiples of $\eta$, and the sticky value lies strictly between the same two of them as $v$,
+  so RD, RU, the steps and I5 are judged as with $v$ itself. `when: dividend_large` holds when every
+  finite bound of $x$ is zero or at least $T = 2^{2p}\eta$ in magnitude, `radicand_large` when every
+  finite bound of $x$ is at most zero or at least $T$; each is counted holding and not.
 - **`encloses_interval`**, each statement counted under its name when it fails: **I1** the output
   is a canonical interval; **I2** it is empty exactly when an operand is; **I3** its lower bound is
   at most the range's greatest lower bound and its upper at least the least upper bound; **I4** by
@@ -2691,6 +2704,9 @@ follows from both parts being canonical.
 | `ds_random_streams` | the reference runner failing a case, an invalid or suspicious case, a stratum without a case, in `binary64`, `binary32` and a toy format of the statements; a row of the table not met by `special`, `threshold` all inside or all outside `finite_when`; `tiny` above $2^{q_{\min}+2p}$, `subdiv` without subnormal divisors |
 | `ds_exhaustive` | the enumerations (`fp:4:-6:1` for the quotients by a number, `fp:5:-8:1` for the square root, restricted ones of `fp:7:-12:1` for the quotients by a pair; the full kernels with $-0$, the infinities and NaN) other than a brute-force count, or a case of them that the reference runner fails, or a row of the table not met |
 | `ds_planted` | a planted fault (`refrun` variants of [the division and the square root](#division-and-square-root) and three of the full kernels') not caught in the kernels it changes in `binary64` and `binary32`, caught in a statement it is not about, or flagged in a kernel it does not change |
+| `s3i_range` | the range of `x/y` or `sqrt(x)` (`range_eval`, decoded from the sticky representation) other than the images of sample members: every pair of intervals with bounds among $-\infty$, $-7/2$, $-1$, $-1/4$, 0, $1/4$, 1, $7/2$, $+\infty$ for the quotient, every interval of the quarters of $[-7/2, 7/2]$ and the infinities for the root (2 343 ranges in all), an infinite bound where no sample goes beyond 1 000, an empty range where a sample is in the domain |
+| `s3i_judge` | one of 29 hand-written lines of two toy kernels of the quotient and the root (`s3_div_1`, `s3_sqrt_1`, 13 of them wrong) judged otherwise than worked out by hand, each failure in its statement: a divisor away from 0, touching it, containing it, $[0, 0]$; unbounded operands; an exact quotient above and below $T$; a range beyond $\Omega$; the domain clipping X, X below 0, an exact root, an unbounded X |
+| `s3i_reading` | one of six malformed claims read rather than set aside: `x/x`, `(x/y)+x`, `sqrt(x)+y`, `x/y` with `radicand_large`, `sqrt(x)` with `dividend_large`, `x*y` with `dividend_large` |
 
 The Ball kernels of the non-finite layer run with the second radius design in these tests (the
 design their IEEE-model statements are proved with); the second wave's tests run the first.

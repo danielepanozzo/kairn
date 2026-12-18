@@ -297,6 +297,29 @@ KERNEL_FORMATS = {
     # (17 million).
     "div_2_2": ("fp:7:-12:1", [("fp:7:-3:2", []), ("fp:8:-3:1", [])]),
     "div_2_2_full": ("fp:7:-12:1", [("fp:7:-8:-3", []), ("fp:8:-8:-5", [])]),
+    # The quotient of two intervals of one limb (stage S3), which requires a wide format
+    # (qmax > p, 2p < e_max): its shape's formats are not all wide. Formats of the shape of the
+    # IEEE model (qmin + qmax = 3 - 2p), each wide: precision 2 with the fewest exponents (the quick
+    # tier's format, tests/CMakeLists.txt, _toy_kernel_interval_div_1) and with one more, and
+    # precision 3 (31 million pairs); precision 4 would need fp:4:-10:5, 1.4 billion.
+    "interval_div_1": ("fp:2:-4:3", [("fp:2:-4:3", []), ("fp:2:-5:4", []), ("fp:3:-7:4", [])]),
+    # The integer roundings of an interval of two limbs require a wide format too, and no format of
+    # their shape is wide (fp:3:-4:1 and the formats planned from it): until stage S3 they were
+    # enumerated in those formats, where the oracle claims nothing (format(wide) unmet, out of
+    # scope), so that their enumerations judged no case. Wide formats of the IEEE shape: the quick
+    # tier's (tests/CMakeLists.txt, fp:2:-5:4, 157 640 pairs), one more exponent (367 652), and
+    # precision 3 (4.1 million).
+    **{"interval_%s_2" % r: ("fp:2:-5:4", [("fp:2:-5:4", []), ("fp:2:-6:5", []), ("fp:3:-7:4", [])])
+       for r in ("floor", "ceil", "trunc", "round_even", "round_away")},
+    # So do those of a number of two limbs but trunc_2 (stage S3 found it, with the above): of the
+    # five formats planned from their shape, the two of precisions 2 and 3 are wide, and the
+    # others (fp:7:-11:0, fp:8:-13:0, fp:8:-16:3) judged no case. Wide formats of the IEEE shape
+    # (the extended domain's) from precision 2 to 8: the two of the shape, the quick tier's
+    # (tests/CMakeLists.txt, fp:5:-13:6, 123 426 indices), and qmax = p + 1 at 7 and 8 bits (3.8
+    # and 19.7 million).
+    **{"%s_2" % r: ("fp:5:-13:6", [("fp:2:-6:5", []), ("fp:3:-7:4", []), ("fp:5:-13:6", []),
+                                   ("fp:7:-19:8", []), ("fp:8:-22:9", [])])
+       for r in ("floor", "ceil", "round_even", "round_away")},
 }
 
 # The folds (gen/claims.json, "folds"), by their arrays as tests/CMakeLists.txt names them (_1 a
@@ -728,6 +751,10 @@ def interp_plan(kernels, only=None):
             if "format(roots)" in [r.replace(" ", "") for r in k.get("requires", [])] and (
                     qmin > 2 - 2 * p):
                 continue
+            # Nor does a kernel that requires a wide format (qmax > p) in a format that is not: the
+            # oracle's check claims nothing there (format(wide) unmet), so no case would be judged.
+            if "format(wide)" in [r.replace(" ", "") for r in k.get("requires", [])] and qmax <= p:
+                continue
             refused = refusal(name, fmt)
             if refused:
                 replaced = fitting_format(name, fmt, extended)
@@ -840,14 +867,20 @@ def sized_plan(plan, cache_path=None):
 # emulated formats".
 EMULATED_PRECISIONS = (8, 9, 10, 11)
 EMULATED_QMAX = {"bound_sum_2": 16, "bound_dot_2": 16}
+# A kernel that requires a wide format (format(wide), qmax > p: the quotient of intervals of one limb
+# and the integer roundings of two limbs, of intervals and of numbers but trunc_2) is judged in the runner's
+# formats of qmax = 12 (fp:8:-25:12 to fp:11:-31:12, the smallest qmax of the runner above 11, as
+# the emulated tier's fp:8:-25:12 in tests/CMakeLists.txt): in qmax = 1 the oracle claims nothing
+# of it (until version 0.14.0 these were planned there, and judged no case).
+EMULATED_WIDE_QMAX = 12
 EMULATED_EXHAUSTIVE = 20_000_000
 EMULATED_CASES = 500_000
 EMULATED_FOLD_CASES = 20_000
 EMULATED_FOLD_LENGTH = 256
 
 
-def emulated_format(name, p):
-    qmax = EMULATED_QMAX.get(name, 1)
+def emulated_format(name, p, wide=False):
+    qmax = EMULATED_WIDE_QMAX if wide else EMULATED_QMAX.get(name, 1)
     return "fp:%d:%d:%d" % (p, 3 - qmax - 2 * p, qmax)
 
 
@@ -878,7 +911,7 @@ def emulated_plan(kernels, folds, only=None, cache_path=None, match=None):
         for p in EMULATED_PRECISIONS:
             if (k.get("min_precision") or 1) > p:
                 continue
-            fmt = emulated_format(name, p)
+            fmt = emulated_format(name, p, "format(wide)" in [r.replace(" ", "") for r in k.get("requires", [])])
             if match and not re.search(match, "%s %s" % (name, fmt)):
                 continue
             e = {"part": "emulated", "kernel": name, "format": fmt, "restrict": [],

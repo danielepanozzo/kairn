@@ -36,6 +36,7 @@
     "1/(2*u)": "up_ceil_1_0",
     "4*(1+u)^8*eta+eta/(2*u)": "up_conv_radius_0",
     "(1+u)^7": "up_conv_radius_1",
+    "eta/u^2": "up_interval_div_1_0",
     "eta/(2*u^2)": "up_mul_down_1_0"
   }
 }

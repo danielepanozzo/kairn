@@ -504,9 +504,10 @@ class Specials(unittest.TestCase):
         # (which computes the midpoint itself). The experimental four-limb square: the 2 of its
         # doublings. The exact operations: 1 and 2^(p-1) of floor_1, ceil_1 and trunc_1, 2^(p-1) of
         # round_even_1, 2^(p-1), 1/2 and 2 of round_away_1, 1/2 of round_even_2 and of round_away_2.
-        # S1: the 2 of the doubling of sqr_2. Stage S2: the 2 of the doubling of sqrt_2.
+        # S1: the 2 of the doubling of sqr_2. Stage S2: the 2 of the doubling of sqrt_2. Stage S3: eta/u^2
+        # of interval_div_1 and of interval_sqrt_1 (2^-968 in double, 2^-101 in float: normal).
         self.assertEqual(seen, 2 * (3 * 6 + 1 + 2 + 2 + 5 + 5 + 7 + 7 + 3 * 2 + 1 + 2 + 1 + 6 + 3 * 4 + 3 + 2
-                                    + 2 + 1 + 1 + 1 + 3 * 2 + 1 + 3 + 1 + 1 + 1 + 1))
+                                    + 2 + 1 + 1 + 1 + 3 * 2 + 1 + 3 + 1 + 1 + 1 + 1 + 2))
         # The constant of tm in bound_dot_k, (1 + u)^2 (tiny + eta) of milestone2.md, is subnormal: it
         # holds the smallest normal number besides, as H does (1 + 5/2 eta or 3/2 eta, rounded up).
         for name, more in (('bound_dot_1', 2), ('bound_dot_2', 3)):

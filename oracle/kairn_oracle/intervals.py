@@ -48,6 +48,13 @@ SET_OPS = ("union", "intersection")
 # none: no distance to the exact range claimed (the slow path of the two-limb round-up interval's
 # products, upward2.py): I1 to I3 and I5' only.
 TIGHT_KINDS = ("exact", "rounded", "outward", "none")
+# The conditions of tight rounded (its field when), with the sets they apply to: each finite bound
+# of the operands' is zero or at least 2^(2p-1) eta in magnitude for a product (product_large); of
+# stage S3, each finite bound of the dividend X of X/Y is zero or at least T = 2^(2p) eta in
+# magnitude (dividend_large), each finite bound of the radicand X of sqrt(X) at most 0 or at least
+# T (radicand_large).
+TIGHT_WHEN = {"product_large": "a product of two intervals", "dividend_large": "X/Y",
+              "radicand_large": "sqrt(X)"}
 
 
 def _error(msg):
@@ -111,6 +118,12 @@ SIDE_OVER = "%s: range bound beyond Omega"
 SIDE_ZERO = "%s: range bound zero"
 SIDE_PL_HOLDS = "%s: product_large holds"
 SIDE_PL_FAILS = "%s: product_large does not hold (within the steps)"
+# Stage S3: the conditions dividend_large and radicand_large (TIGHT_WHEN), and the ranges of a
+# quotient and a square root over their domains.
+SIDE_T_HOLDS = "%s: %s holds"
+SIDE_T_FAILS = "%s: %s does not hold (within the steps)"
+RANGE_EMPTY = "operands not empty, range empty (no member in the domain)"
+RANGE_UNBOUNDED = "bounded operands, unbounded range"
 SIDE_RATIO = "%s: distance from the range bound / (rel*|bound| + abs)"
 SIDE_RATIO_REL = ("%s: distance from the range bound / (rel*|bound| + abs), where the relative "
                   "term is the larger")
@@ -583,13 +596,19 @@ def _set_over(text, names, where, square=False, functions=False):
     (range_eval). With functions (the default intervals, stage S1: architecture.md, "Claims of the
     interval kernels of stage S1"), the set may also be X*X, or a function of names that is the
     whole set: F(X) for F abs or a rounding to an integer (expr.INTEGERS), min(X, Y) or max(X, Y)
-    of the two names, each once."""
+    of the two names, each once; and (stage S3) X/Y of two names or sqrt(X) of one, the whole set,
+    whose range is over the domain of the function (range_eval)."""
     if not isinstance(text, str):
         raise _error("%s: set must be an expression" % where)
     try:
-        tree = X.parse(text)
+        tree = X.parse(text, quotients=functions)
     except X.ExprError as ex:
         raise _error("%s: set: %s" % (where, ex))
+    if X.uses(tree, "/") or X.uses(tree, "sqrt"):
+        if not (tree[0] == "/" and tree[1][0] == "name" and tree[2][0] == "name"
+                and tree[1] != tree[2]) and not (tree[0] == "sqrt" and tree[1][0] == "name"):
+            raise _error("%s: a set with / or sqrt is X/Y of two names or sqrt(X) of one (stage "
+                         "S3)" % where)
     nm = X.names(tree)
     for n in nm:
         if n not in names:
@@ -795,12 +814,16 @@ def _read_encloses_interval(e, kernel, raw, where):
             raise _error("%s: tight rounded is for bounds of one limb (a two-limb bound has no "
                          "rounding of its own)" % where)
         if "when" in t:
-            if t["when"] != "product_large":
-                raise _error("%s: tight: when must be product_large, got %r" % (where, t["when"]))
-            if not product:
-                raise _error("%s: tight: when product_large needs a set that is a product of two "
-                             "intervals" % where)
-            e.when = "product_large"
+            # Stage S3: dividend_large of X/Y, radicand_large of sqrt(X) (TIGHT_WHEN).
+            need = {"product_large": product, "dividend_large": e.set_tree[0] == "/",
+                    "radicand_large": e.set_tree[0] == "sqrt"}
+            if t["when"] not in need:
+                raise _error("%s: tight: when must be one of %s, got %r"
+                             % (where, ", ".join(need), t["when"]))
+            if not need[t["when"]]:
+                raise _error("%s: tight: when %s needs a set that is %s" % (
+                    where, t["when"], TIGHT_WHEN[t["when"]]))
+            e.when = t["when"]
     else:
         bad = set(t) - {"kind", "rel", "abs", "exact_when", "when"}
         if bad:
@@ -832,7 +855,8 @@ def _read_encloses_interval(e, kernel, raw, where):
             raise _error("%s must be {\"abs_le\": SET, \"omega\": true} or {\"abs_le\": SET, "
                          "\"exp\": E}" % w)
         try:
-            ct = X.parse(cond["abs_le"]) if isinstance(cond["abs_le"], str) else None
+            ct = (X.parse(cond["abs_le"], quotients=True) if isinstance(cond["abs_le"], str)
+                  else None)
         except X.ExprError:
             ct = None
         if ct != e.set_tree:
@@ -1460,14 +1484,110 @@ def _align(v, s, t):
     return v << (s - t) if type(v) is int else v
 
 
+def _sticky(n, d, s):
+    """The real number n / d 2^s (d > 0) at scale s - 1 with a sticky bit: 2 floor(n / d), plus 1
+    when n / d is not an integer. Between two consecutive multiples of 2^s, so it compares with
+    every multiple of 2^s as the real number does, and rounds to the format as it does when 2^s is
+    eta (every number of the format, Omega and every limit of bounded_when is a multiple of eta)."""
+    f, r = divmod(n, d)
+    return 2 * f + (1 if r else 0)
+
+
+def _div_value(a, c, s):
+    """a / c of two finite nonzero-divisor values at scale s, at scale s - 1 with a sticky bit."""
+    n, d = (a << -s, c) if s <= 0 else (a, c << s)
+    if d < 0:
+        n, d = -n, -d
+    return _sticky(n, d, 1)
+
+
+def _div_bound(a, c, s, zero_sign):
+    """A bound a / c of a quotient's range in the extended reals (a and c finite at scale s or
+    infinite): x / inf = 0, inf / y = inf of the sign of the product, and a / 0 the infinity of the
+    sign of a times zero_sign (the side of the divisor's zero); at scale s - 1 with a sticky bit."""
+    if type(c) is not int:
+        if type(a) is not int:
+            raise ValueError("inf / inf in a range")
+        return 0
+    if type(a) is not int:
+        sc = zero_sign if c == 0 else (1 if c > 0 else -1)
+        return a if sc > 0 else XT.x_neg(a)
+    if c == 0:
+        if a == 0:
+            raise ValueError("0 / 0 in a range")
+        return INF if (a > 0) == (zero_sign > 0) else NINF
+    return _div_value(a, c, s)
+
+
+def _quotient_range(xr, yr):
+    """The range of x / y over x in X, y in Y with y != 0 (IEEE 1788: the range of a function over
+    its domain), (lo, hi, s - 1) with finite bounds at scale s - 1 and a sticky bit (_sticky), or
+    None when it is empty (Y = [0, 0]). With Y >= 0: the lower bound a / c when a < 0 (0 < y <= d:
+    -inf when c = 0), a / d when a >= 0 (0 when d = +inf), the upper bound b / c when b > 0 (+inf
+    when c = 0), b / d when b <= 0; with Y <= 0, x / y = (-x) / (-y); with 0 strictly inside Y,
+    [0, 0] when X is and the whole line otherwise."""
+    a, b, s = xr
+    c, d, s2 = yr
+    if s != s2:
+        raise ValueError("the operands of a quotient at two scales")
+    pos = type(c) is int and c >= 0
+    neg = type(d) is int and d <= 0
+    if pos and neg:
+        return None                                    # Y = [0, 0]
+    if not pos and not neg:
+        if a == 0 and b == 0:
+            return 0, 0, s - 1
+        return NINF, INF, s - 1
+    if neg:
+        a, b, c, d = XT.x_neg(b), XT.x_neg(a), XT.x_neg(d), XT.x_neg(c)
+    lo_neg = a == NINF or (type(a) is int and a < 0)
+    hi_pos = b == INF or (type(b) is int and b > 0)
+    lo = _div_bound(a, c, s, 1) if lo_neg else _div_bound(a, d, s, 1)
+    hi = _div_bound(b, c, s, 1) if hi_pos else _div_bound(b, d, s, 1)
+    if a == 0 and not lo_neg:
+        lo = 0
+    if b == 0 and not hi_pos:
+        hi = 0
+    return lo, hi, s - 1
+
+
+def _sqrt_value(a, s):
+    """sqrt(a 2^s) of a finite a >= 0, at scale s - 1 with a sticky bit."""
+    import math
+    if s <= 0:
+        m, frac = a << -s, False
+    else:
+        m, frac = a >> s, bool(a & ((1 << s) - 1))
+    r = math.isqrt(m)
+    return 2 * r + (0 if r * r == m and not frac else 1)
+
+
+def _root_range(xr):
+    """The range of sqrt(x) over the members x >= 0 of X (IEEE 1788: the range over the domain),
+    (lo, hi, s - 1) with finite bounds at scale s - 1 and a sticky bit, or None when it is empty
+    (X below 0): from sqrt(max(a, 0)) to sqrt(b), +inf for b = +inf."""
+    a, b, s = xr
+    if type(b) is int and b < 0:
+        return None
+    lo = 0 if a == NINF or a <= 0 else _sqrt_value(a, s)
+    hi = INF if b == INF else _sqrt_value(b, s)
+    return lo, hi, s - 1
+
+
 def range_eval(tree, env):
     """(lo, hi, s): the greatest lower bound and the least upper bound of a set, each name ranging
     over the members of its interval env[name] = (lo, hi, scale); finite values are integers at
     scale s, infinite ones INF and NINF. X*X of one name (_set_over with square) is the square, the
-    range of t^2 over X: from 0 when X contains 0."""
+    range of t^2 over X: from 0 when X contains 0. X/Y and sqrt(X) (stage S3) range over the domain
+    of the function, and their range may be empty (None); their finite bounds are given with a
+    sticky bit (_sticky), exact in every comparison with a multiple of 2^(s+1)."""
     k = tree[0]
     if k == "name":
         return env[tree[1]]
+    if k == "/":
+        return _quotient_range(env[tree[1][1]], env[tree[2][1]])
+    if k == "sqrt":
+        return _root_range(env[tree[1][1]])
     if k == "*" and tree[1] == tree[2] and tree[1][0] == "name":
         a, b, s = env[tree[1][1]]
         sq = [_xmul0(v, v) for v in (a, b)]
@@ -1610,8 +1730,12 @@ def plan_entry(pl, e, claims):
             c["nums"] = {n: sl[n][0] for n in e.numbers}
         if e.tight_exact:
             c["texact"] = {side: compile_conditions(pl, cs) for side, cs in e.tight_exact.items()}
-        if e.when:
+        if e.when == "product_large":
             c["pl_thr"] = 1 << max(2 * pl.fmt.p - 1 + pl.fmt.qmin - 2 * pl.fmt.qmin, 0)
+        elif e.when:
+            # T = 2^(2p) eta, a fixed value (units of eta); the operand, X of X/Y or sqrt(X).
+            c["t_thr"] = 1 << (2 * pl.fmt.p)
+            c["t_of"] = c["ivs"][e.set_tree[1][1]]
     elif k in ("set_bound", "interval_of_ball"):
         c.update(balls={b: (sl[cn], sl[rn][0]) for b, (cn, rn) in e.balls.items()},
                  tree=e.set_tree, steps=e.steps)
@@ -1920,9 +2044,27 @@ def _limit_ratio(fmt, kind, e, v, s):
     return a, b
 
 
+def _operand_large(c, fmt, x):
+    """Stage S3: each finite bound of the operand X of X/Y (or sqrt(X)) is zero (at most 0) or at
+    least T = 2^(2p) eta in magnitude: dividend_large (radicand_large)."""
+    (a0, a1), (b0, b1) = c["t_of"]
+    thr = c["t_thr"]
+    for v in (bound_value(fmt, x[a0:a1]), bound_value(fmt, x[b0:b1])):
+        if type(v) is not int:
+            continue
+        if c["when"] == "dividend_large" and not (v == 0 or abs(v) >= thr):
+            return False
+        if c["when"] == "radicand_large" and not (v <= 0 or v >= thr):
+            return False
+    return True
+
+
 def _bw_holds(fmt, bw, lo, hi, s):
-    """(holds, ratio): whether the range [lo, hi] (finite, at scale s) is within every limit of
-    bw, and the largest max|member| / limit."""
+    """(holds, ratio): whether the range [lo, hi] (at scale s) is within every limit of bw, and the
+    largest max|member| / limit; an unbounded range (stage S3: a quotient by an interval that
+    contains 0) is beyond every limit, ratio (1, 0)."""
+    if type(lo) is not int or type(hi) is not int:
+        return False, (1, 0)
     holds, r = True, (0, 1)
     for kind, e in bw:
         a1, b1 = _limit_ratio(fmt, kind, e, lo, s)
@@ -1960,15 +2102,26 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
         if zs[0] != "empty":
             fail("I2", "an operand is empty and the result is not")
         return out
+    env = {n: (st_[1], st_[2], q) for n, st_ in sts.items()}
+    env.update(nenv)
+    rng = range_eval(c["tree"], env)
+    if rng is None:
+        # Stage S3: operands that are not empty and have no member in the domain (Y = [0, 0] for
+        # X/Y, X below 0 for sqrt(X)).
+        es.count(RANGE_EMPTY)
+        if zs[0] != "empty":
+            fail("I2", "the exact range is empty (no member of the operands in the domain of "
+                       "the function) and the result is not")
+        return out
     if zs[0] == "empty":
         fail("I2", "the empty set from operands that are not empty")
         return out
     bops = all(bounded(s) for s in sts.values())
     bops = bops and all(type(v[0]) is int for v in nenv.values())
     es.count(OPS_BOUNDED if bops else OPS_UNBOUNDED)
-    env = {n: (st_[1], st_[2], q) for n, st_ in sts.items()}
-    env.update(nenv)
-    lo, hi, s = range_eval(c["tree"], env)
+    lo, hi, s = rng
+    if bops and (type(lo) is not int or type(hi) is not int):
+        es.count(RANGE_UNBOUNDED)
     zl, zu = zs[1], zs[2]
     # tight outward with when=bounded_when (I4', upward2.py): the distance only where the range is
     # within the limit of bounded_when.
@@ -1999,10 +2152,14 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
                 es.count(SIDE_AT % name)
     elif tight == "rounded":
         exact = False
-        if c["when"]:
+        if c["when"] == "product_large":
             exact = _product_large(c, fmt, x, list(c["ivs"].values()))
             for name in ("lower", "upper"):
                 es.count((SIDE_PL_HOLDS if exact else SIDE_PL_FAILS) % name)
+        elif c["when"]:
+            exact = _operand_large(c, fmt, x)
+            for name in ("lower", "upper"):
+                es.count((SIDE_T_HOLDS if exact else SIDE_T_FAILS) % (name, c["when"]))
         for name, zv, v, down in (("lower", zl, lo, True), ("upper", zu, hi, False)):
             why = _judge_rounded_side(fmt, es, name, zv, v, s, c["steps"], exact, down)
             if why:
@@ -2051,8 +2208,9 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
         if not bounded(zs):
             es.count(BOUNDED_TO_UNBOUNDED)
         if c["bw"]:
-            holds = True
-            for kind, e in c["bw"]:
+            holds = type(lo) is int and type(hi) is int
+            finite_range = holds
+            for kind, e in (c["bw"] if finite_range else ()):
                 a1, b1 = _limit_ratio(fmt, kind, e, lo, s)
                 a2, b2 = _limit_ratio(fmt, kind, e, hi, s)
                 r = (a1, b1) if a1 * b2 >= a2 * b1 else (a2, b2)
@@ -2064,7 +2222,8 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
                     fail("I5", "bounded operands whose range is within the limit of bounded_when "
                                "give an unbounded result")
             else:
-                es.track_min(I5_NEAR_FAILS, r, line)
+                if finite_range:
+                    es.track_min(I5_NEAR_FAILS, r, line)
                 if c["bexact"] and bounded(zs):
                     fail("I5", "bounded operands whose range is beyond the limit of bounded_when "
                                "give a bounded result, and the claim says exactly when")

@@ -37,7 +37,14 @@ Two parts:
   the difference of four limbs, claimed from precision 18, have none (`NOT_ENUMERABLE`). The
   quotients by two limbs, from precision 7, have at precision 8 one exponent fewer than their
   shape's range (two in the shape of the extended domain), since all six come to 267 million
-  indices, more than a bin of the nightly run finishes (`KERNEL_FORMATS`). For the
+  indices, more than a bin of the nightly run finishes (`KERNEL_FORMATS`). A kernel that requires
+  a wide format (`format(wide)`, $q_{max} > p$) is not planned in a format that is not, where the
+  oracle claims nothing; the quotient of two intervals of one limb, the integer roundings of an
+  interval of two limbs, none of whose shape's formats is wide, and those of a number of two limbs
+  but `trunc_2`, two of whose five are, have formats of their own (`KERNEL_FORMATS`; until version
+  0.14.0 the roundings were enumerated in their shape's formats, and the oracle judged none of the
+  cases of the formats that are not wide: of the intervals' none, of the numbers' those of
+  precision 7 and 8). For the
   kernels of the extended domain (the non-finite layer) every format has the shape of the
   IEEE-model statements, `qmin + qmax = 3 - 2p`, as in the quick tier, so a format with more
   precision keeps the quick tier's number of exponents rather than its exponent range; their
@@ -76,7 +83,10 @@ Two parts:
   `kairn-emulated-runner` (`--emulated-runner PATH`, or built in the first `--build`), judged by
   the oracle in the formats of the statements of precision 8 to 11 with the smallest exponent
   range, `fp:8:-14:1`, `fp:9:-16:1`, `fp:10:-18:1` and `fp:11:-20:1` (`bound_sum_2` and
-  `bound_dot_2`, whose counts must reach about $2^{2p-2}$, in `qmax = 16`). Every operand where
+  `bound_dot_2`, whose counts must reach about $2^{2p-2}$, in `qmax = 16`; the kernels that require
+  a wide format, `qmax > p`, in `qmax = 12`, `EMULATED_WIDE_QMAX`, since version 0.14.0: in
+  `qmax = 1` the oracle claims nothing of them, and its generator refuses their random cases).
+  Every operand where
   the enumeration has at most `EMULATED_EXHAUSTIVE` (2·10⁷) indices: each kernel that reads one
   limb at every precision, each kernel of two limbs at precision 8 (two numbers: 18 931 201 cases;
   a pair, an interval or a ball of one limb: 2 to 10 million). Otherwise `EMULATED_CASES` (500 000)

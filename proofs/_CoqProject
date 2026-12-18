@@ -272,3 +272,5 @@ theories/IeeeDiv21.v
 theories/IeeeDiv22.v
 theories/IeeeSqrt2.v
 theories/IeeeDivSqrt.v
+theories/IeeeIntervalDiv1.v
+theories/IeeeIntervalSqrt1.v

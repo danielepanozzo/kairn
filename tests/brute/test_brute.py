@@ -232,14 +232,22 @@ class EmulatedPlan(unittest.TestCase):
 
     def test_formats_of_the_statements_that_the_runner_has(self):
         # Every format is one of the statements (qmax >= 1, qmin = 3 - qmax - 2p), qmax 1 but for the
-        # bounds of two-limb folds, and one whose constants the emulated kernels have.
+        # bounds of two-limb folds and the kernels that require a wide format (qmax > p, there 12),
+        # and one whose constants the emulated kernels have.
         with open(os.path.join(brute.REPO, "tests", "emulated", "gen", "kernels.hpp"), encoding="utf-8") as f:
             known = set(brute.re.findall(r'\{"(fp:[0-9:-]+)", ', f.read()))
+        wide = {k["name"] for k in self.kernels if "format(wide)" in [r.replace(" ", "") for r in k.get("requires", [])]}
+        self.assertEqual(wide, {f"{r}_2" for r in ("floor", "ceil", "round_even", "round_away")} |
+                         {f"interval_{r}_2" for r in ("floor", "ceil", "trunc", "round_even", "round_away")} |
+                         {"interval_div_1"})
         for e in self.plan:
             p, qmin, qmax = brute.parse_fmt(e["format"])
-            self.assertEqual(qmax, brute.EMULATED_QMAX.get(e["kernel"], 1), e)
+            want = brute.EMULATED_WIDE_QMAX if e["kernel"] in wide else brute.EMULATED_QMAX.get(e["kernel"], 1)
+            self.assertEqual(qmax, want, e)
             self.assertEqual(qmin, 3 - qmax - 2 * p, e)
             self.assertIn(e["format"], known, e)
+            if e["kernel"] in wide:
+                self.assertGreater(qmax, p, e)
 
     def test_what_is_enumerated(self):
         # Every kernel of one limb at every precision, of two at precision 8, none of three or more,

@@ -3667,6 +3667,55 @@ The `ensures` of seven kernels, as the generator writes them (`interval_floor_1`
 
 **In the oracle.** The judges read the same meanings at the scale of the format (`oracle/kairn_oracle/intervals.py`: `range_eval` for the functions of a set, `k_interval_number`, `k_interval_cancel`; `enclosure.py`: `relation`). `interval_number` counts the empty set, unbounded and bounded operands, a zero number, a number of the format or not, one beyond $\Omega$, and for `outward` a number within the limit $2^{e_{\max}+E}$ or beyond it, with the largest ratio of the distance to $\mathrm{rel}\,v + \mathrm{abs}$. `interval_cancel` counts each pair of the states of X and Y (empty, unbounded, bounded), bounded operands with the inner difference empty or not, each also within 4 ulps of the boundary $x_\ell - y_\ell = x_u - y_u$, and an inner difference with a bound beyond $\Omega$. The request-line generator (`gen6.py`) has the families `ivnum` and `ivcancel` and strata of its own for the functions of a set, and the cross-checks' guards (`tests/crosscheck_guards.py`) ask for those strata and counts.
 
+### Claims of the division and the square root of an interval
+
+Stage S3 adds two sets to `encloses_interval` and two conditions to its `tight`, for the kernels
+`interval_div_1` and `interval_sqrt_1` ([design](design/enclosure-divsqrt.md)). Everything above
+keeps its meaning and its JSON shape.
+
+**Two sets over a domain.** The `set` may be `x/y`, of two distinct names, or `sqrt(x)`, of one; nothing
+else combines with them (`x/y+z`, `sqrt(x+y)` and `sqrt(sqrt(x))` are refused by the generator's rules
+and by the oracle's reading). Each function ranges over its **domain**, as IEEE 1788 says: the range
+of `x/y` is $\{x / y : x \in X, y \in Y, y \ne 0\}$ and that of `sqrt(x)` is
+$\{\sqrt{x} : x \in X, x \ge 0\}$, so the range may be empty when the operands are not (Y = [0, 0], or X
+below 0). The clauses read accordingly: I2, the result is empty exactly when the range is; I3, every
+member of the range is a member of the result; I4, for a nonempty range, with its bounds $\ell$ and
+$h$; I5, for bounded operands the result is bounded exactly when the range is nonempty and within
+the limits of `bounded_when`. On nonempty operands the range is: for `x/y`, empty when Y = [0, 0];
+[0, 0] when X = [0, 0]; the whole line when 0 is strictly inside Y; with Y on one side of 0 (0 at an
+end allowed), by the signs, the least and the greatest quotient of a bound of X by a bound of Y, a
+quotient by a zero bound of Y being an infinity of the sign the members approach and a quotient by
+an infinite bound 0. For `sqrt(x)`: empty when $x_u < 0$, otherwise $[\sqrt{\max(x_\ell, 0)},
+\sqrt{x_u}]$.
+
+**Two conditions of `rounded`.** `when=dividend_large` (for `x/y`): every finite bound of the dividend
+X is 0 or at least $T = 2^{2p}\eta$ in magnitude; `when=radicand_large` (for `sqrt(x)`): every finite
+bound of X is at most 0 or at least T. Under the condition the bounds are $\mathrm{RD}(\ell)$ and
+$\mathrm{RU}(h)$ exactly; otherwise `steps=1` allows one number beyond. The quotient requires
+`format(wide)`.
+
+```json
+[{"kind": "encloses_interval", "lower": "zl", "upper": "zu", "set": "x/y", "intervals": {"x": {"lower": "xl", "upper": "xu"}, "y": {"lower": "yl", "upper": "yu"}}, "tight": {"kind": "rounded", "steps": 1, "when": "dividend_large"}, "bounded_when": [{"abs_le": "x/y", "omega": true}], "bounded_exactly": true}],
+[{"kind": "encloses_interval", "lower": "zl", "upper": "zu", "set": "sqrt(x)", "intervals": {"x": {"lower": "xl", "upper": "xu"}}, "tight": {"kind": "rounded", "steps": 1, "when": "radicand_large"}, "bounded_when": [{"abs_le": "sqrt(x)", "omega": true}], "bounded_exactly": true}]
+```
+
+**In the formal model.** IEEE model only. The range is `range_2 (fun x y : R => x / y) (in_interval_1
+xl xu) (fun y : R => in_interval_1 yl yu y /\ y <> 0)` and `range_1 (fun x : R => sqrt x) (fun x : R =>
+in_interval_1 xl xu x /\ 0 <= x)`; I2 is `interval_empty_1 zl zu <-> forall z : R, ~ RANGE z`; I3
+quantifies over the domain (`y <> 0 ->`, `0 <= x ->`); I4 is under `(exists z : R, RANGE z)`, and its
+exact case under `finite xl -> val xl = 0 \/ bpow radix2 (2 * prec) * eta (ieee_emin prec emax) <=
+Rabs (val xl)` and the same for xu (for the root `val xl <= 0 \/ ... <= val xl`); I5 adds `(exists z :
+R, RANGE z)` to the bound. No definition is new.
+
+**In the oracle.** `intervals.py` (`_quotient_range`, `_root_range`) computes the range's bounds at the
+scale $\eta/2$ with a sticky bit (2 times the floor plus 1 when inexact), which compares with every
+multiple of $\eta$ as the exact value does, so RD, RU, the steps and the limits of I5 are judged
+exactly; the classes `operands not empty, range empty (no member in the domain)` and `bounded
+operands, unbounded range` and the condition holding or not are counted, and the cross-checks' guards
+ask for them (`tests/crosscheck_guards.py`). `gen6.py` has strata of its own for the two sets
+(`divzero`, `aroundt`, `exactq`, `threshold`; `negative`, `aroundt`, `exactq`), and `selftest_s3i.py`
+tests the ranges against sampled images and the judges on lines right and wrong.
+
 ### Claims of the enclosure interface: the set operations of a ball
 
 The hull, the intersection and the split of a ball ([Hull, intersection and split of balls](design/milestone2.md#hull-intersection-and-split-of-balls)), stage B2: `ball_hull_1`, `ball_intersection_1`, `ball_split_1` and `ball_split_2`. (`ball_hull_2` and `ball_intersection_2` convert balls of two limbs to intervals and back, and come with the conversions of two limbs, in the next section.) Two kinds are new; everything above keeps its meaning and its shape.

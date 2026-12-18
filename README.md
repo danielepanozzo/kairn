@@ -4,7 +4,7 @@ Rigorous floating-point expansions ("k-numbers") with interval and ball arithmet
 header-only C++20. Every error bound is meant to carry a machine-checked proof, and the shipped
 code is generated from the same source the proofs are about.
 
-**Status: pre-release (version 0.13.0). Phase 0 (specification and feasibility) and Milestone 1
+**Status: pre-release (version 0.14.0). Phase 0 (specification and feasibility) and Milestone 1
 are complete ([report](docs/developer/results/milestone1.md)); Milestone 2 is complete, and the
 changes decided at the owner's review of 2026-11-23 are made
 ([report](docs/developer/results/milestone2.md#the-owners-review)); the opt-in round-up interval
@@ -18,7 +18,8 @@ and **PARTLY VERIFIED** (its sum and difference proved; its product, its square 
 written by hand not), is the first step of Milestone 4; the operations of a reference interval
 library are being brought to every type in stages, the first, the exact operations, done
 (version 0.11.0; the four-limb sum and difference proved in 0.12.0; the division, the reciprocal
-and the square root of the two-limb number, proved, the first part of the second stage, in 0.13.0)
+and the square root of the two-limb number, proved, the first part of the second stage, in 0.13.0;
+those of the interval and the ball of one limb, proved, the first part of the third, in 0.14.0)
 ([plan and state](docs/developer/design/operation-list-plan.md)); Milestone 3 has not started ([what each milestone adds](#milestones)). Nothing here should be relied on yet.** The
 documentation is at <https://danielepanozzo.github.io/kairn/>.
 
@@ -27,7 +28,7 @@ Public on `main`, for `T` = `float` or `double`:
 - in `kairn/kairn.hpp`: the numbers of one and two limbs, `kairn::Expansion<T, 1>` and
   `kairn::Expansion<T, 2>`, with the division, the reciprocal and the square root of two limbs;
   the balls `kairn::Ball<T, k>` and the intervals `kairn::Interval<T, k>`
-  around them, with the enclosure interface the two share (predicates, three-valued comparisons,
+  around them (of one limb with a division and a square root), with the enclosure interface the two share (predicates, three-valued comparisons,
   hull, intersection, split, midpoint and radius, the conversions between them); the building
   blocks on `T` (`two_sum`, `two_prod`, sums and products rounded down and up without changing the
   rounding mode); constants built at compile time from an integer or a fraction
@@ -174,8 +175,12 @@ division, reciprocal and square root of the two-limb number (the owner's decisio
   (the first part of S2; [state](docs/developer/design/operation-list-plan.md#the-division-and-the-square-root-of-two-limbs))
 - [ ] The rest of S2: `rsqrt`, `hypot`, `pown`, `cbrt` and `fma` of the numbers; the four-limb
   number's division and roots, tested
-- [ ] S3: division, roots and the operations of intervals only on the default intervals, the balls
-  and the round-up intervals; an option inside it, a dedicated division kernel for the round-up
+- [x] The division, reciprocal, `mulRevToPair` and square root of the interval and the ball of one
+  limb, proved: version 0.14.0 (the first part of S3;
+  [state](docs/developer/design/operation-list-plan.md#the-division-and-the-square-root-of-one-limb-enclosures))
+- [ ] The rest of S3: division and roots of the default intervals and balls (two limbs) and of the
+  round-up intervals of one and two limbs, then `pown`, `hypot`, `rsqrt`, `cbrt` and `fma` of the
+  enclosures; the operations of intervals only; an option inside it, a dedicated division kernel for the round-up
   interval of two limbs (5 to 10 agent-days proved)
 - [ ] S4: text (hexadecimal proved, decimal tested) and constants
 - [ ] S5, then S6: the elementary functions at two limbs, then at four; `double` first, then `float`

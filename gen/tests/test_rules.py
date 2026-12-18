@@ -1558,8 +1558,20 @@ class IntervalClaimsS1(unittest.TestCase):
         function = 'a function applies to names, and is the whole set'
         for bad in ('abs(x)+y', 'floor(x+y)', 'floor(floor(x))', 'min(x,x)', 'x+min(x,y)', '-abs(x)'):
             self.refused(function, self.MIN.replace('min(x,y)', bad))
-        # sqrt( ) is read since stage S2 (the value of a square root), and refused in a set.
-        self.refused("encloses_interval set 'sqrt(x)': only + - *", self.MIN.replace('min(x,y)', 'sqrt(x)'))
+        # sqrt( ) is read since stage S2 (the value of a square root); in a set since stage S3, with /,
+        # each as the whole set: x/y of two distinct names, sqrt(x) of one name.
+        whole = 'a quotient or a square root is the whole set'
+        for bad in ('sqrt(x+y)', 'sqrt(x)+y', 'x/x', 'x/y+x', '(x+y)/y'):
+            self.refused(whole, self.MIN.replace('min(x,y)', bad))
+        self.refused("encloses_interval set '2*x': only + - *", self.MIN.replace('min(x,y)', '2*x'))
+        # The conditions of the tightness of the quotient and the square root (stage S3), each on its
+        # own set, and a step beyond the rounding.
+        self.refused('tight when=dividend_large: the set is the quotient of two intervals',
+                     self.SQR.replace('when=product_large', 'when=dividend_large'))
+        self.refused('tight when=radicand_large: the set is the square root of an interval',
+                     self.SQR.replace('when=product_large', 'when=radicand_large'))
+        self.refused('tight when=radicand_large: the bounds where it fails are a step beyond the rounding',
+                     self.SQR.replace('x*x', 'sqrt(x)', 1).replace('steps=1;when=product_large', 'when=radicand_large'))
         self.refused('relation \'singleton\': it is lt, le, eq, member',
                      self.SINGLE.replace('certain m singleton x', 'trit m n singleton x').replace('output:  mask m\n',
                                                                                               'output:  mask m\noutput:  mask n\n')
@@ -1795,6 +1807,8 @@ class R3OfTheKernels(unittest.TestCase):
         wave_2 |= TheKernels.WAVE_2_B2
         # And the interval kernels of stage S1, which the public headers call too (TheKernels.S1_INTERVALS).
         wave_2 |= TheKernels.S1_INTERVALS
+        # And those of stage S3, the quotient and the square root of an interval of one limb.
+        wave_2 |= TheKernels.S3_INTERVALS
         # And the constructors of a ball and of an interval of two limbs that guard the limbs of the
         # numbers the program gives (ball_make_2_entry, interval_make_2_entry); ball_make_2 and
         # interval_make_2, which the headers call on limbs a kernel wrote, stay entry kernels: they
@@ -1827,7 +1841,8 @@ class R3OfTheKernels(unittest.TestCase):
         # and the accumulator, the kernels of the accumulator (ARRAYS_CALLED), the other steps being
         # called inside the folds, which are not kernels, but three steps of one limb, which the
         # arithmetic of Packed<T, 1> calls on their own (PACKED_ONE_LIMB_CALLED); and every entry
-        # kernel of the quotients and the square root of stage S2 (TheKernels.DIVSQRT_ENTRY).
+        # kernel of the quotients and the square root of stage S2 (TheKernels.DIVSQRT_ENTRY); and the
+        # interval kernels of stages S1 and S3.
         self.assertEqual(self.WAVE_1, self.WAVE_1_CALLED | self.POW2_CORES)
         self.assertEqual(TheKernels.WAVE_2_INTERVALS | TheKernels.WAVE_2_BALLS | TheKernels.WAVE_2_B1,
                          self.WAVE_2_CALLED)
@@ -1835,7 +1850,7 @@ class R3OfTheKernels(unittest.TestCase):
         self.assertEqual(called - exempt, self.CORES | self.full_entry() | self.WAVE_1_CALLED |
                          self.WAVE_2_CALLED | TheKernels.WAVE_2_B2 | self.ARRAYS_CALLED |
                          set(self.PACKED_ONE_LIMB_CALLED) | TheKernels.CONSTRUCTOR_ENTRY | TheKernels.SQUARE_FULL |
-                         TheKernels.S1_INTERVALS | TheKernels.DIVSQRT_ENTRY)
+                         TheKernels.S1_INTERVALS | TheKernels.S3_INTERVALS | TheKernels.DIVSQRT_ENTRY)
         self.assertTrue(set(self.PACKED_ONE_LIMB_CALLED) <= self.FOLD_STEPS)
         self.assertTrue(all(ks[n].entry for n in called - exempt))
         self.assertFalse(any(ks[n].entry for n in exempt))
@@ -2387,6 +2402,12 @@ class TheKernels(unittest.TestCase):
     # Stage S1's interval kernels, counted with wave 2's: all proved, in the IEEE model (IeeeIntervalS1*.v).
     WAVE_2 |= S1_INTERVALS
     WAVE_2_PROVED |= S1_INTERVALS
+    # Stage S3's interval kernels, the quotient and the square root of an interval of one limb, entry
+    # kernels of the extended domain with the IEEE-model statement only, counted with wave 2's too:
+    # proved in the IEEE model (IeeeIntervalDiv1.v, IeeeIntervalSqrt1.v).
+    S3_INTERVALS = {'interval_div_1', 'interval_sqrt_1'}
+    WAVE_2 |= S3_INTERVALS
+    WAVE_2_PROVED |= S3_INTERVALS
 
     def test_kernel_names_are_those_of_the_listings(self):
         ks = common.kernels()
@@ -2442,6 +2463,7 @@ class TheKernels(unittest.TestCase):
         self.assertEqual(ks['add_2_1'].theorem, ('proofs/theories/Add21.v', 'add_2_1_correct'))
         wave_2_ieee_only = self.WAVE_2_INTERVALS | self.WAVE_2_BALLS | self.WAVE_2_B1 | {'mul_ext_2_2'} | self.WAVE_2_B2
         wave_2_ieee_only |= self.S1_INTERVALS       # stage S1's interval kernels: the IEEE-model statement only
+        wave_2_ieee_only |= self.S3_INTERVALS       # and stage S3's
         self.assertEqual({name for name, k in ks.items() if not k.real_model},
                          self.NON_FINITE | self.WAVE_1_FULL | self.FOLDS_FINISH | self.NORM_FINISH | wave_2_ieee_only |
                          self.FACTOR_ENTRY_IEEE_ONLY | self.CONSTRUCTOR_ENTRY | self.EXACT | self.SQUARE_FULL |

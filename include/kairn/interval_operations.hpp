@@ -1,6 +1,6 @@
 /// @file
 /// Internal: the definitions of the operations of Interval that round, one generated kernel each
-/// (+ - * of one and two limbs), whose declarations are in interval.hpp. interval.hpp includes this
+/// (+ - * of one and two limbs, / and sqrt of one), whose declarations are in interval.hpp. interval.hpp includes this
 /// header when KAIRN_ENCLOSURE_CODE is KAIRN_ENCLOSURE_CODE_INLINE or
 /// KAIRN_ENCLOSURE_CODE_OUTLINED; when it is KAIRN_ENCLOSURE_CODE_EXTERNAL, kairn/definitions.hpp
 /// includes it, in the one translation unit of the program that defines them (config.hpp). A
@@ -89,6 +89,23 @@ KAIRN_DETAIL_ENCLOSURE Interval<T, 2> sqr(const Interval<T, 2>& x) noexcept {
     gen::interval_sqr_2(x.lower().limb[0], x.lower().limb[1], x.upper().limb[0], x.upper().limb[1], l.limb[0], l.limb[1],
                         h.limb[0], h.limb[1]);
     return Interval<T, 2>(kernel_result, l, h);
+}
+// Stage S3: the division and the square root of one limb (kernels interval_div_1 and
+// interval_sqrt_1), with fused operations.
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 1> interval_div(const Interval<T, 1>& x, const Interval<T, 1>& y) noexcept {
+    check_interval(x);
+    check_interval(y);
+    T l = T(0), h = T(0);
+    gen::interval_div_1(x.lower().limb[0], x.upper().limb[0], y.lower().limb[0], y.upper().limb[0], l, h);
+    return Interval<T, 1>(kernel_result, Expansion<T, 1>(l), Expansion<T, 1>(h));
+}
+template <class T>
+KAIRN_DETAIL_ENCLOSURE Interval<T, 1> interval_sqrt(const Interval<T, 1>& x) noexcept {
+    check_interval(x);
+    T l = T(0), h = T(0);
+    gen::interval_sqrt_1(x.lower().limb[0], x.upper().limb[0], l, h);
+    return Interval<T, 1>(kernel_result, Expansion<T, 1>(l), Expansion<T, 1>(h));
 }
 KAIRN_DETAIL_ENCLOSURE_END
 }  // namespace kairn::detail
