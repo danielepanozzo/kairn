@@ -1493,6 +1493,50 @@ class IntervalClaimsS1(unittest.TestCase):
                'ne = lt(xl0, const inf)\nmi = neg(const inf)\nzl0 = select(ne, xl0, const inf)\n'
                'zl1 = select(ne, xl1, 0)\nzu0 = select(ne, xu0, mi)\nzu1 = select(ne, xu1, 0)\n')
         self.assertEqual(check(two), [])
+        # Stage S3, bounds of two limbs: the quotient with tight=outward only where dividend_large
+        # holds and a condition of bounded_when on the dividend beside the one on the range, and the
+        # square root where radicand_large holds.
+        self.assertEqual(check(self.DIV2), [])
+        self.assertEqual(ir.parse_kernel(self.DIV2, 't').ensures[0]['tight'],
+                         {'kind': 'outward', 'rel': 'u', 'abs': 'eta', 'when': 'dividend_large'})
+        self.assertEqual(check(self.SQRT2), [])
+
+    # The quotient and the square root of intervals of two limbs (stage S3), with the conditions of
+    # their outward tightness (toys: the listings only select).
+    DIV2 = ('kernel:  idiv2\ninput:   xl = xl0 xl1\ninput:   xu = xu0 xu1\ninput:   yl = yl0 yl1\n'
+            'input:   yu = yu0 yu1\nrequires: interval xl xu\nrequires: interval yl yu\n'
+            'output:  zl = zl0 zl1\noutput:  zu = zu0 zu1\n'
+            'ensures: encloses_interval zl zu x/y x=xl,xu y=yl,yu tight=outward;rel=u;abs=eta;when=dividend_large '
+            'bounded_when=abs_le(x/y,-1);abs_le(x,-1)\nmin_precision: 7\n' + TAIL +
+            'ne = lt(xl0, const inf)\nny = lt(yl0, yu0)\nok = and(ne, ny)\nmi = neg(const inf)\n'
+            'a  = add(xl1, yl1)\nb  = add(xu1, yu1)\nzl0 = select(ok, xl0, const inf)\n'
+            'zl1 = select(ok, a, 0)\nzu0 = select(ok, xu0, mi)\nzu1 = select(ok, b, 0)\n')
+    SQRT2 = ('kernel:  isqrt2\ninput:   xl = xl0 xl1\ninput:   xu = xu0 xu1\nrequires: interval xl xu\n'
+             'output:  zl = zl0 zl1\noutput:  zu = zu0 zu1\n'
+             'ensures: encloses_interval zl zu sqrt(x) x=xl,xu tight=outward;rel=u;abs=eta;when=radicand_large '
+             'bounded_when=abs_le(sqrt(x),omega) bounded_exactly\nmin_precision: 7\n' + TAIL +
+             'ne = lt(xl0, const inf)\nmi = neg(const inf)\nzl0 = select(ne, xl0, const inf)\n'
+             'zl1 = select(ne, xl1, 0)\nzu0 = select(ne, xu0, mi)\nzu1 = select(ne, xu1, 0)\n')
+
+    def test_two_limb_quotient_and_root_refused(self):
+        # The condition of the other set, and on bounds of one limb.
+        self.refused('tight=outward when=radicand_large: bounds of two limbs, and the set is the square root',
+                     self.DIV2.replace('when=dividend_large', 'when=radicand_large'))
+        self.refused('tight=outward when=dividend_large: bounds of two limbs, and the set is the quotient',
+                     self.SQRT2.replace('when=radicand_large', 'when=dividend_large'))
+        with self.assertRaises(ir.DescriptionError):        # no other condition
+            ir.parse_kernel(self.DIV2.replace('when=dividend_large', 'when=product_large'), 't')
+        # A condition on the dividend goes with one on the range, is not bounded_exactly, and only a
+        # quotient has one.
+        self.refused('a condition on the dividend goes with one on the exact range',
+                     self.DIV2.replace('bounded_when=abs_le(x/y,-1);abs_le(x,-1)', 'bounded_when=abs_le(x,-1)'))
+        self.refused('with a condition on the dividend is an implication, not bounded_exactly',
+                     self.DIV2.replace('abs_le(x,-1)\n', 'abs_le(x,-1) bounded_exactly\n'))
+        self.refused('a condition is on the members of the exact range',
+                     self.DIV2.replace('abs_le(x,-1)', 'abs_le(y,-1)'))
+        self.refused('a condition is on the members of the exact range',
+                     self.SQRT2.replace('bounded_when=abs_le(sqrt(x),omega) bounded_exactly',
+                                        'bounded_when=abs_le(sqrt(x),omega);abs_le(x,-1)'))
 
     def test_printed(self):
         s = self.statement(self.FLOOR)
@@ -1596,7 +1640,8 @@ class IntervalClaimsS1(unittest.TestCase):
             ir.parse_kernel(self.WIDTH.replace('tight=rounded', 'tight=rounded;finite=0'), 't')
         self.refused('interval_number tight=none: a claim of the two-limb or four-limb round-up interval',
                      self.MAG.replace('tight=exact', 'tight=none'))
-        self.refused('interval_number tight=...;when=: a claim of the two-limb or four-limb round-up interval',
+        self.refused('interval_number tight=...;when=bounded_when: a claim of the two-limb or four-limb round-up '
+                     'interval',
                      self.WIDTH2.replace(';finite=-2', ';when=bounded_when;finite=-2'))
         self.refused('its operand is required to be an interval', self.MAG.replace('requires: interval xl xu\n', ''))
         self.refused('not a claim of the finite domain',
@@ -1807,7 +1852,7 @@ class R3OfTheKernels(unittest.TestCase):
         wave_2 |= TheKernels.WAVE_2_B2
         # And the interval kernels of stage S1, which the public headers call too (TheKernels.S1_INTERVALS).
         wave_2 |= TheKernels.S1_INTERVALS
-        # And those of stage S3, the quotient and the square root of an interval of one limb.
+        # And those of stage S3, the quotient and the square root of an interval of one limb and of two.
         wave_2 |= TheKernels.S3_INTERVALS
         # And the constructors of a ball and of an interval of two limbs that guard the limbs of the
         # numbers the program gives (ball_make_2_entry, interval_make_2_entry); ball_make_2 and
@@ -2402,10 +2447,11 @@ class TheKernels(unittest.TestCase):
     # Stage S1's interval kernels, counted with wave 2's: all proved, in the IEEE model (IeeeIntervalS1*.v).
     WAVE_2 |= S1_INTERVALS
     WAVE_2_PROVED |= S1_INTERVALS
-    # Stage S3's interval kernels, the quotient and the square root of an interval of one limb, entry
-    # kernels of the extended domain with the IEEE-model statement only, counted with wave 2's too:
-    # proved in the IEEE model (IeeeIntervalDiv1.v, IeeeIntervalSqrt1.v).
-    S3_INTERVALS = {'interval_div_1', 'interval_sqrt_1'}
+    # Stage S3's interval kernels, the quotient and the square root of an interval of one limb and of
+    # two, entry kernels of the extended domain with the IEEE-model statement only, counted with wave
+    # 2's too: proved in the IEEE model (IeeeIntervalDiv1.v, IeeeIntervalSqrt1.v, IeeeIntervalDiv2.v,
+    # IeeeIntervalSqrt2.v).
+    S3_INTERVALS = {'interval_div_1', 'interval_sqrt_1', 'interval_div_2', 'interval_sqrt_2'}
     WAVE_2 |= S3_INTERVALS
     WAVE_2_PROVED |= S3_INTERVALS
 

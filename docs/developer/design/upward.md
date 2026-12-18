@@ -810,6 +810,21 @@ The runner of the header gives every public form of the eighteen to the oracle
 (`api.oracle.upward_*_1.F`), and the differential compares each with the image computed from the
 default interval's bounds by `<cmath>`.
 
+### Division and square root (stage S3)
+
+Version 0.15.0, the owner's decision of 2026-12-17 ("Straightforward, then measure"): `x / y`,
+`x / t`, `t / x`, `/=`, `recip` and `sqrt` of the round-up intervals of one and two limbs have no
+kernel of their own. Each converts its operands to the default interval (`upward_to_interval_k`),
+runs the default kernel (`interval_div_k`, `interval_sqrt_k`) inside a
+`BasicScope<Direction::nearest, false>` (the register's mode only, as `RegisterScope` for upward),
+and converts the result back (`upward_from_interval_k`) after the scope, the values crossing each
+boundary through `pass` ([Code around a scope](#code-around-a-scope)). With one limb both
+conversions are exact and the bounds are the default type's; with two, the conversion in rounds
+to nearest inside the scope and the conversion out upward after it. One theorem for each
+composition (`proofs/theories/IeeeComposed.v`); the cost is the two writes of the control register
+([the design of the stage](enclosure-divsqrt.md#the-compositions)). The intervals of four and more
+limbs keep their compile-time message: the default type has no kernel of those limb counts.
+
 ## The rules
 
 The generator refuses an upward kernel that breaks one of these, as it refuses the others

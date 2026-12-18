@@ -3885,6 +3885,44 @@ Definition interval_contains_2_spec : Prop :=
   (m = true <->
     finite t0 /\ in_interval_2 xl0 xl1 xu0 xu1 (val t0 + val t1)).
 
+(* interval_div_2: the quotients of the bounds chosen by their signs, each by div_2_2 widened by its proved error bound (stage S3 listing; div_2_2: JMP17 Alg. 17 with Alg. 9, bound from JMP17 Theorem 7.1). IEEE-model status: proved. *)
+Definition interval_div_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax),
+  (7 <= prec)%Z ->
+  forall xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  interval_2 yl0 yl1 yu0 yu1 ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_div_2 prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_div xl0 xl1 xu0 xu1 yl0 yl1 yu0 yu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> forall z : R, ~ range_2 (fun x y : R => x / y) (in_interval_2 xl0 xl1 xu0 xu1) (fun y : R => in_interval_2 yl0 yl1 yu0 yu1 y /\ y <> 0) z) /\
+  (forall x y : R, in_interval_2 xl0 xl1 xu0 xu1 x -> in_interval_2 yl0 yl1 yu0 yu1 y -> y <> 0 ->
+   in_interval_2 zl0 zl1 zu0 zu1 (x / y)) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 -> interval_bounded_2 yl0 yl1 yu0 yu1 ->
+   forall lo hi : R,
+   range_lower (range_2 (fun x y : R => x / y) (in_interval_2 xl0 xl1 xu0 xu1) (fun y : R => in_interval_2 yl0 yl1 yu0 yu1 y /\ y <> 0)) (XFin lo) ->
+   range_upper (range_2 (fun x y : R => x / y) (in_interval_2 xl0 xl1 xu0 xu1) (fun y : R => in_interval_2 yl0 yl1 yu0 yu1 y /\ y <> 0)) (XFin hi) ->
+   ((finite xl0 ->
+    (val xl0 + val xl1) = 0 \/ bpow radix2 (2 * prec) * eta (ieee_emin prec emax) <= Rabs (val xl0 + val xl1)) ->
+    (finite xu0 ->
+    (val xu0 + val xu1) = 0 \/ bpow radix2 (2 * prec) * eta (ieee_emin prec emax) <= Rabs (val xu0 + val xu1)) ->
+    interval_bounded_2 zl0 zl1 zu0 zu1 ->
+    lo - (val zl0 + val zl1) <= (((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * (((((1 + u prec) * (15 + (56 * u prec))) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) * (1 + ((15 + (56 * u prec)) * (u prec ^ 2)))) / (1 - u prec)) + (((((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * (((((1 + u prec) * (15 + (56 * u prec))) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) / (1 - u prec)) + ((2 * ((1 + u prec) ^ 4)) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax)))) * 2) * (1 + u prec)) * (u prec ^ 2))) * Rabs lo + ((((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * (((((1 + u prec) * (15 + (56 * u prec))) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) * eta (ieee_emin prec emax)) / (1 - u prec)) + ((2 * (1 + u prec)) * ((((((((1 + u prec) ^ 2) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / 2) + ((((1 + u prec) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / 2)) + ((1 + u prec) * ((((eta (ieee_emin prec emax) / (2 * u prec)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax)) + ((((1 + u prec) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / (2 * u prec))))) + (eta (ieee_emin prec emax) / 2)))) + eta (ieee_emin prec emax)) /\
+    (val zu0 + val zu1) - hi <= (((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * (((((1 + u prec) * (15 + (56 * u prec))) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) * (1 + ((15 + (56 * u prec)) * (u prec ^ 2)))) / (1 - u prec)) + (((((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * (((((1 + u prec) * (15 + (56 * u prec))) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) / (1 - u prec)) + ((2 * ((1 + u prec) ^ 4)) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax)))) * 2) * (1 + u prec)) * (u prec ^ 2))) * Rabs hi + ((((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * (((((1 + u prec) * (15 + (56 * u prec))) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) * eta (ieee_emin prec emax)) / (1 - u prec)) + ((2 * (1 + u prec)) * ((((((((1 + u prec) ^ 2) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / 2) + ((((1 + u prec) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / 2)) + ((1 + u prec) * ((((eta (ieee_emin prec emax) / (2 * u prec)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax)) + ((((1 + u prec) * (((/ (((1 - u prec) ^ 3) * (1 - ((15 + (56 * u prec)) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / (2 * u prec))))) + (eta (ieee_emin prec emax) / 2)))) + eta (ieee_emin prec emax)))) /\
+  ((exists z : R, range_2 (fun x y : R => x / y) (in_interval_2 xl0 xl1 xu0 xu1) (fun y : R => in_interval_2 yl0 yl1 yu0 yu1 y /\ y <> 0) z) ->
+   (range_lower (range_2 (fun x y : R => x / y) (in_interval_2 xl0 xl1 xu0 xu1) (fun y : R => in_interval_2 yl0 yl1 yu0 yu1 y /\ y <> 0)) (XInf true) -> xval_2 zl0 zl1 = XInf true) /\
+   (range_upper (range_2 (fun x y : R => x / y) (in_interval_2 xl0 xl1 xu0 xu1) (fun y : R => in_interval_2 yl0 yl1 yu0 yu1 y /\ y <> 0)) (XInf false) -> xval_2 zu0 zu1 = XInf false)) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 -> interval_bounded_2 yl0 yl1 yu0 yu1 ->
+   (exists z : R, range_2 (fun x y : R => x / y) (in_interval_2 xl0 xl1 xu0 xu1) (fun y : R => in_interval_2 yl0 yl1 yu0 yu1 y /\ y <> 0) z) ->
+   (forall z : R,
+    range_2 (fun x y : R => x / y) (in_interval_2 xl0 xl1 xu0 xu1) (fun y : R => in_interval_2 yl0 yl1 yu0 yu1 y /\ y <> 0) z ->
+    Rabs z <= bpow radix2 (emax - 1)) ->
+   (forall z : R,
+    in_interval_2 xl0 xl1 xu0 xu1 z ->
+    Rabs z <= bpow radix2 (emax - 1)) ->
+   interval_bounded_2 zl0 zl1 zu0 zu1).
+
 (* interval_empty_2: the leading limb of the lower bound compared with +inf (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_empty_2_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -4414,6 +4452,71 @@ Definition interval_sqr_2_spec : Prop :=
     Rabs z <= bpow radix2 (emax - 2)) ->
    interval_bounded_2 zl0 zl1 zu0 zu1).
 
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. IEEE-model status: proved. *)
+Definition sqrt_2_ieee_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax) (nan_sqrt : nan1 prec emax),
+  (5 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  finite x0 -> finite x1 ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  0 < (val x0 + val x1) ->
+  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->
+  let '(z0, z1) := IeeeModel.sqrt_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div nan_sqrt x0 x1 in
+  finite z0 ->
+  finite z1 /\
+  normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\
+  Rabs ((val z0 + val z1) - (sqrt (val x0 + val x1))) <= (25 / 8) * u prec ^ 2 * Rabs (sqrt (val x0 + val x1)) + (1 / 2) * eta (ieee_emin prec emax) + (1 / 2) * eta (ieee_emin prec emax) / sqrt (val x0).
+
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. IEEE-model status: unverified. *)
+Definition sqrt_2_ieee_finite_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax) (nan_sqrt : nan1 prec emax),
+  (5 <= prec)%Z ->
+  forall x0 x1 : binary_float prec emax,
+  finite x0 -> finite x1 ->
+  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
+  0 < (val x0 + val x1) ->
+  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->
+  let '(z0, z1) := IeeeModel.sqrt_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div nan_sqrt x0 x1 in
+  finite z0 /\ finite z1.
+
+(* interval_sqrt_2: the roots of the bounds, the lower radicand clipped at 0, each by sqrt_2 widened by its proved error bound (stage S3 listing; sqrt_2: LLMPR23 Alg. 8, bound from LLMPR23 Theorem 3.6). IEEE-model status: proved. *)
+Definition interval_sqrt_2_spec : Prop :=
+  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
+         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
+         (nan_plus nan_minus : nan2 prec emax) (nan_opp nan_abs : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax) (nan_sqrt : nan1 prec emax),
+  (7 <= prec)%Z ->
+  forall xl0 xl1 xu0 xu1 : binary_float prec emax,
+  interval_2 xl0 xl1 xu0 xu1 ->
+  let '(zl0, zl1, zu0, zu1) := IeeeModel.interval_sqrt_2 prec emax nan_plus nan_minus nan_opp nan_abs nan_fma nan_div nan_sqrt xl0 xl1 xu0 xu1 in
+  interval_2 zl0 zl1 zu0 zu1 /\
+  (interval_empty_2 zl0 zl1 zu0 zu1 <-> forall z : R, ~ range_1 (fun x : R => sqrt x) (fun x : R => in_interval_2 xl0 xl1 xu0 xu1 x /\ 0 <= x) z) /\
+  (forall x : R, in_interval_2 xl0 xl1 xu0 xu1 x -> 0 <= x ->
+   in_interval_2 zl0 zl1 zu0 zu1 (sqrt x)) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   forall lo hi : R,
+   range_lower (range_1 (fun x : R => sqrt x) (fun x : R => in_interval_2 xl0 xl1 xu0 xu1 x /\ 0 <= x)) (XFin lo) ->
+   range_upper (range_1 (fun x : R => sqrt x) (fun x : R => in_interval_2 xl0 xl1 xu0 xu1 x /\ 0 <= x)) (XFin hi) ->
+   ((finite xl0 ->
+    (val xl0 + val xl1) <= 0 \/ bpow radix2 (2 * prec) * eta (ieee_emin prec emax) <= (val xl0 + val xl1)) ->
+    (finite xu0 ->
+    (val xu0 + val xu1) <= 0 \/ bpow radix2 (2 * prec) * eta (ieee_emin prec emax) <= (val xu0 + val xu1)) ->
+    interval_bounded_2 zl0 zl1 zu0 zu1 ->
+    lo - (val zl0 + val zl1) <= (((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * ((((((1 + u prec) * 25) / 8) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) * (1 + ((25 / 8) * (u prec ^ 2)))) / (1 - u prec)) + ((((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * ((((((1 + u prec) * 25) / 8) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) / (1 - u prec)) + ((2 * ((1 + u prec) ^ 4)) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax)))) * ((1 + u prec) ^ 2)) * (u prec ^ 2))) * Rabs lo + ((((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * ((((((1 + u prec) * 25) / 8) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) * eta (ieee_emin prec emax)) / (1 - u prec)) + ((2 * (1 + u prec)) * ((((((((1 + u prec) ^ 2) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / 2) + ((((1 + u prec) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / 2)) + ((1 + u prec) * ((((eta (ieee_emin prec emax) / (2 * u prec)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax)) + ((((1 + u prec) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / (2 * u prec))))) + (eta (ieee_emin prec emax) / 2)))) + eta (ieee_emin prec emax)) /\
+    (val zu0 + val zu1) - hi <= (((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * ((((((1 + u prec) * 25) / 8) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) * (1 + ((25 / 8) * (u prec ^ 2)))) / (1 - u prec)) + ((((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * ((((((1 + u prec) * 25) / 8) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) / (1 - u prec)) + ((2 * ((1 + u prec) ^ 4)) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax)))) * ((1 + u prec) ^ 2)) * (u prec ^ 2))) * Rabs hi + ((((((((2 * ((1 + u prec) ^ 3)) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * ((((((1 + u prec) * 25) / 8) * (u prec ^ 2)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) + (2 * (u prec ^ 2))) * eta (ieee_emin prec emax)) / (1 - u prec)) + ((2 * (1 + u prec)) * ((((((((1 + u prec) ^ 2) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / 2) + ((((1 + u prec) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / 2)) + ((1 + u prec) * ((((eta (ieee_emin prec emax) / (2 * u prec)) * (1 + (2 * u prec))) + eta (ieee_emin prec emax)) + ((((1 + u prec) * (((/ (((1 - u prec) ^ 3) * (1 - ((25 / 8) * (u prec ^ 2))))) * (1 + (2 * u prec))) + eta (ieee_emin prec emax))) * eta (ieee_emin prec emax)) / (2 * u prec))))) + (eta (ieee_emin prec emax) / 2)))) + eta (ieee_emin prec emax)))) /\
+  ((exists z : R, range_1 (fun x : R => sqrt x) (fun x : R => in_interval_2 xl0 xl1 xu0 xu1 x /\ 0 <= x) z) ->
+   (range_lower (range_1 (fun x : R => sqrt x) (fun x : R => in_interval_2 xl0 xl1 xu0 xu1 x /\ 0 <= x)) (XInf true) -> xval_2 zl0 zl1 = XInf true) /\
+   (range_upper (range_1 (fun x : R => sqrt x) (fun x : R => in_interval_2 xl0 xl1 xu0 xu1 x /\ 0 <= x)) (XInf false) -> xval_2 zu0 zu1 = XInf false)) /\
+  (interval_bounded_2 xl0 xl1 xu0 xu1 ->
+   (interval_bounded_2 zl0 zl1 zu0 zu1 <->
+    (exists z : R, range_1 (fun x : R => sqrt x) (fun x : R => in_interval_2 xl0 xl1 xu0 xu1 x /\ 0 <= x) z) /\
+    (forall z : R,
+    range_1 (fun x : R => sqrt x) (fun x : R => in_interval_2 xl0 xl1 xu0 xu1 x /\ 0 <= x) z ->
+    Rabs z <= omega prec emax))).
+
 (* interval_sub_2: the directed differences of two limbs, an infinite or empty result selected (Milestone 2 listing). IEEE-model status: proved. *)
 Definition interval_sub_2_spec : Prop :=
   forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
@@ -4806,37 +4909,6 @@ Definition sqr_2_full_spec : Prop :=
   (finite x0 -> ~ finite w0 ->
    w0 = infinity prec emax (Rlt_bool ((val x0 + val x1) * (val x0 + val x1)) 0) /\ w1 = pos_zero prec emax) /\
   (~ finite x0 -> canonical_of t w0 w1).
-
-(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. IEEE-model status: proved. *)
-Definition sqrt_2_ieee_spec : Prop :=
-  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
-         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
-         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax) (nan_sqrt : nan1 prec emax),
-  (5 <= prec)%Z ->
-  forall x0 x1 : binary_float prec emax,
-  finite x0 -> finite x1 ->
-  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
-  0 < (val x0 + val x1) ->
-  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->
-  let '(z0, z1) := IeeeModel.sqrt_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div nan_sqrt x0 x1 in
-  finite z0 ->
-  finite z1 /\
-  normalized_2 (ieee_emin prec emax) prec (val z0) (val z1) /\
-  Rabs ((val z0 + val z1) - (sqrt (val x0 + val x1))) <= (25 / 8) * u prec ^ 2 * Rabs (sqrt (val x0 + val x1)) + (1 / 2) * eta (ieee_emin prec emax) + (1 / 2) * eta (ieee_emin prec emax) / sqrt (val x0).
-
-(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. IEEE-model status: unverified. *)
-Definition sqrt_2_ieee_finite_spec : Prop :=
-  forall (prec emax : Z) (prec_gt_0_ : Prec_gt_0 prec)
-         (prec_lt_emax_ : BinarySingleNaN.Prec_lt_emax prec emax)
-         (nan_plus nan_minus : nan2 prec emax) (nan_opp : nan1 prec emax) (nan_fma : nan3 prec emax) (nan_div : nan2 prec emax) (nan_sqrt : nan1 prec emax),
-  (5 <= prec)%Z ->
-  forall x0 x1 : binary_float prec emax,
-  finite x0 -> finite x1 ->
-  normalized_2 (ieee_emin prec emax) prec (val x0) (val x1) ->
-  0 < (val x0 + val x1) ->
-  (ieee_emin prec emax <= 2 - 2 * prec)%Z ->
-  let '(z0, z1) := IeeeModel.sqrt_2 prec emax nan_plus nan_minus nan_opp nan_fma nan_div nan_sqrt x0 x1 in
-  finite z0 /\ finite z1.
 
 (* sqrt_2_full: sqrt_2, then the fix-up of IEEE-like results for a square root. IEEE-model status: proved. *)
 Definition sqrt_2_full_spec : Prop :=

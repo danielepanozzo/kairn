@@ -122,6 +122,8 @@ SIDE_PL_FAILS = "%s: product_large does not hold (within the steps)"
 # quotient and a square root over their domains.
 SIDE_T_HOLDS = "%s: %s holds"
 SIDE_T_FAILS = "%s: %s does not hold (within the steps)"
+SIDE_T_UNCLAIMED = "%s: %s does not hold (the distance not claimed)"
+I5_OPERAND_FAILS = "bounded operands, bounded_when fails on the dividend"
 RANGE_EMPTY = "operands not empty, range empty (no member in the domain)"
 RANGE_UNBOUNDED = "bounded operands, unbounded range"
 SIDE_RATIO = "%s: distance from the range bound / (rel*|bound| + abs)"
@@ -828,11 +830,20 @@ def _read_encloses_interval(e, kernel, raw, where):
         bad = set(t) - {"kind", "rel", "abs", "exact_when", "when"}
         if bad:
             raise _error("%s: tight: unknown fields %s" % (where, sorted(bad)))
-        if "when" in t:
+        if "when" in t and t["when"] in ("dividend_large", "radicand_large"):
+            # Stage S3 (bounds of two limbs): the distance is claimed only where the condition on
+            # the operand X of X/Y or sqrt(X) holds.
+            if e.set_tree[0] != {"dividend_large": "/", "radicand_large": "sqrt"}[t["when"]] \
+                    or lo_l != 2:
+                raise _error("%s: tight outward: when %s needs bounds of two limbs and a set that "
+                             "is %s" % (where, t["when"], TIGHT_WHEN[t["when"]]))
+            e.when = t["when"]
+        elif "when" in t:
             # The two-limb round-up interval (upward2.py, I4'): the distance is claimed only
             # where the entry's bounded_when holds.
             if t["when"] != "bounded_when" or not raw["bounded_when"]:
-                raise _error("%s: tight outward: when is bounded_when, with a bounded_when, got %r"
+                raise _error("%s: tight outward: when is bounded_when, dividend_large or "
+                             "radicand_large (with a bounded_when for the first), got %r"
                              % (where, t["when"]))
             e.when_bounded = True
         _require(t, ("rel", "abs"), where + ": tight")
@@ -859,6 +870,14 @@ def _read_encloses_interval(e, kernel, raw, where):
                   else None)
         except X.ExprError:
             ct = None
+        # Stage S3, bounds of two limbs: a condition on the members of the dividend X of X/Y
+        # (where div_2_2 is proved finite), {"abs_le": "X", "exp": E}; the claim is then an
+        # implication (not bounded_exactly), and it holds with a condition on the range.
+        dividend = (e.set_tree[0] == "/" and lo_l == 2 and e.tight == "outward"
+                    and ct == e.set_tree[1] and set(cond) == {"abs_le", "exp"})
+        if dividend and isinstance(cond["exp"], int) and not isinstance(cond["exp"], bool):
+            e.bounded_when.append(("operand", (cond["abs_le"].strip(), cond["exp"])))
+            continue
         if ct != e.set_tree:
             raise _error("%s: abs_le must be the entry's set %r, got %r" % (w, e.set_text,
                                                                            cond["abs_le"]))
@@ -873,6 +892,10 @@ def _read_encloses_interval(e, kernel, raw, where):
     e.bounded_exactly = _true_flag(raw, "bounded_exactly", where)
     if e.bounded_exactly and not e.bounded_when:
         raise _error("%s: bounded_exactly with an empty bounded_when" % where)
+    if any(k == "operand" for k, _ in e.bounded_when) and (
+            e.bounded_exactly or all(k == "operand" for k, _ in e.bounded_when)):
+        raise _error("%s: a condition of bounded_when on the dividend goes with one on the range, "
+                     "and the claim is an implication (no bounded_exactly)" % where)
     # bounded_only_when (the two-limb round-up interval, upward2.py, I5'): a bounded result has a
     # range within Omega, [{"abs_le": SET, "omega": true}].
     e.bounded_only = []
@@ -1250,6 +1273,8 @@ def label(e):
             s += ", bounded %s %s" % ("exactly when" if e.bounded_exactly else "when", " and ".join(
                 "|%s| <= %s" % (e.set_text, "Omega" if w == "omega" else
                                 "2^(qmax+p%+d)" % x if x else "2^(qmax+p)")
+                if w != "operand" else
+                "|%s| <= %s" % (x[0], "2^(qmax+p%+d)" % x[1] if x[1] else "2^(qmax+p)")
                 for w, x in e.bounded_when))
         if getattr(e, "when_bounded", False):
             s += ", the distance claimed where bounded_when holds"
@@ -2125,7 +2150,11 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
     zl, zu = zs[1], zs[2]
     # tight outward with when=bounded_when (I4', upward2.py): the distance only where the range is
     # within the limit of bounded_when.
-    bw_here = bops and _bw_holds(fmt, c["bw"], lo, hi, s)[0]
+    # Stage S3: conditions of bounded_when on the members of an operand (the dividend of a quotient
+    # of two-limb bounds) apart from those on the range.
+    bw_range = [(kind, e) for kind, e in c["bw"] if kind != "operand"]
+    bw_ops = [e for kind, e in c["bw"] if kind == "operand"]
+    bw_here = bops and _bw_holds(fmt, bw_range, lo, hi, s)[0]
     if _cmp(zl, q, lo, s) > 0:
         fail("I3", "the lower bound %s is above the range's greatest lower bound %s"
              % (F.fixed_hex(fmt, zl), _hexv(fmt, lo, s)))
@@ -2189,6 +2218,12 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
                 from . import upward2 as UP2
                 es.count(UP2.I4P_UNCLAIMED % name)
                 continue
+            if c["when"] in ("dividend_large", "radicand_large"):
+                # Stage S3, two limbs: the distance only where the operand is large.
+                large = _operand_large(c, fmt, x)
+                es.count((SIDE_T_HOLDS if large else SIDE_T_UNCLAIMED) % (name, c["when"]))
+                if not large:
+                    continue
             m = min(s, q)
             Z, Vv = zv << (q - m), v << (s - m)
             dist = (Vv - Z) if down else (Z - Vv)
@@ -2210,11 +2245,18 @@ def k_encloses_interval(ck, pl, ep, i, c, es, st, x, z, fin, V, line, sus):
         if c["bw"]:
             holds = type(lo) is int and type(hi) is int
             finite_range = holds
-            for kind, e in (c["bw"] if finite_range else ()):
+            for kind, e in (bw_range if finite_range else ()):
                 a1, b1 = _limit_ratio(fmt, kind, e, lo, s)
                 a2, b2 = _limit_ratio(fmt, kind, e, hi, s)
                 r = (a1, b1) if a1 * b2 >= a2 * b1 else (a2, b2)
                 holds = holds and r[0] <= r[1]
+            for name, e in bw_ops:
+                # Every member of the operand within 2^(qmax+p+E): both bounds (bounded operands).
+                for v in (sts[name][1], sts[name][2]):
+                    a1, b1 = _limit_ratio(fmt, "exp", e, v, q)
+                    if a1 > b1:
+                        holds = False
+                        es.count(I5_OPERAND_FAILS)
             es.count(I5_HOLDS if holds else I5_FAILS)
             if holds:
                 es.track_max(I5_NEAR_HOLDS, r, line)

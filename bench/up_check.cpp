@@ -52,10 +52,20 @@ N<T> operator*(const N<T>& x, const N<T>& y) {
     const T p1 = x.l * y.l, p2 = x.l * y.u, p3 = x.u * y.l, p4 = x.u * y.u;
     return {std::fmin(std::fmin(p1, p2), std::fmin(p3, p4)), std::fmax(std::fmax(p1, p2), std::fmax(p3, p4))};
 }
+// The quotient of a divisor away from 0, and the root of a positive radicand (stage S3).
+template <class T>
+N<T> operator/(const N<T>& x, const N<T>& y) {
+    const T p1 = x.l / y.l, p2 = x.l / y.u, p3 = x.u / y.l, p4 = x.u / y.u;
+    return {std::fmin(std::fmin(p1, p2), std::fmin(p3, p4)), std::fmax(std::fmax(p1, p2), std::fmax(p3, p4))};
+}
+template <class T>
+N<T> sqrt(const N<T>& x) {
+    return {std::sqrt(x.l), std::sqrt(x.u)};
+}
 
 // What a function computes, from its name BACKEND/KIND/KERNEL/VARIANT.
 struct What {
-    std::string op;    // add, sub, mul, sum, prod, horner, lat, det3, copy
+    std::string op;    // add, sub, mul, div, sqrt, sum, prod, horner, lat, det3, copy
     int n = 0;         // results: elements, or 1 for a chain
     int passes = 1;    // a chain 16 times as long (variants _x16)
     bool products = false;
@@ -81,6 +91,12 @@ bool what_of(const std::string& name, What& w) {
         if (kernel == "interval_add_1") return binary("add", kN);
         if (kernel == "interval_sub_1") return binary("sub", kN);
         if (kernel == "interval_mul_1") return binary("mul", kN);
+        if (kernel == "interval_div_1") return binary("div", kN);
+        if (kernel == "interval_sqrt_1") {
+            w.op = "sqrt";
+            w.n = kN;
+            return true;
+        }
         if (kernel == "horner_i1" || kernel == "det3_i1") {
             w.op = kernel == "horner_i1" ? "horner" : "det3";
             w.n = kN;
@@ -140,11 +156,13 @@ std::vector<I> compute(const Raw<T>& r, const What& w) {
     std::vector<I> out;
     I c[kDeg + 1];
     for (int k = 0; k <= kDeg; ++k) c[k] = I{r.hc[k], r.hc[k]};
-    if (w.op == "add" || w.op == "sub" || w.op == "mul") {
+    if (w.op == "add" || w.op == "sub" || w.op == "mul" || w.op == "div") {
         for (int i = 0; i < w.n; ++i) {
             const I x = X(x_index(i)), y = Y(y_index(i));
-            out.push_back(w.op == "add" ? x + y : w.op == "sub" ? x - y : x * y);
+            out.push_back(w.op == "add" ? x + y : w.op == "sub" ? x - y : w.op == "mul" ? x * y : x / y);
         }
+    } else if (w.op == "sqrt") {
+        for (int i = 0; i < w.n; ++i) out.push_back(sqrt(F(i)));
     } else if (w.op == "sum") {
         I s{T(0), T(0)};
         for (int i = 0; i < kN * w.passes; ++i) s = s + X(i % kN);

@@ -3,7 +3,9 @@
 // backend x2u. Until step M8 of docs/developer/design/upward-multi.md backend x2 timed the
 // experimental two-limb header and the forms of its product and sum (experiments/upward2/README.md);
 // the forms went with that header, and the type's operators are those of the generated kernels
-// (include/kairn/gen/upward2.hpp). The products are marked (kairn::unverified), which compiles
+// (include/kairn/gen/upward2.hpp); since stage S3 also the quotient and the root
+// (tp/interval_div_2, tp/interval_sqrt_2: the default type's kernels to nearest inside a scope of
+// their own, between the conversions). The products are marked (kairn::unverified), which compiles
 // whether their kernels are proved or not: the same kernels. Requires the rounding mode upward set
 // by kairn::upward::Scope and the options of docs/concepts/upward.md (GCC and Clang -frounding-math):
 // bench/CMakeLists.txt compiles this file with the option of the target kairn::upward (and the flags
@@ -200,6 +202,8 @@ struct G1 {
     X("x2", x2, tp, interval_mul_2pos, native, KB_EACH(g->zb[i] = mul(g->xp[i], g->yp[i])))        \
     X("x2", x2, tp, interval_mul_2zero, native, KB_EACH(g->zc[i] = mul(g->xz[i], g->yz[i])))       \
     X("x2", x2, tp, sqr_2, native, KB_EACH(g->z[i] = ku::sqr(kairn::unverified(g->x[i]))))         \
+    X("x2", x2, tp, interval_div_2, native, KB_EACH(g->z[i] = g->x[i] / g->y[i]))                  \
+    X("x2", x2, tp, interval_sqrt_2, native, KB_EACH(g->z[i] = ku::sqrt(g->f[i])))                 \
     X("x2", x2, sum, interval_add_2, native, U s; KB_EACH(s = s + g->x[i]) g->s = s;)              \
     X("x2", x2, prod, interval_mul_2, native, U p(1.0); KB_EACH(p = mul(p, g->f[i])) g->s = p;)    \
     X("x2", x2, tp, horner_i2, native, KB_EACH(g->z[i] = x2::horner2(g->hc, W(g->h[i])).v))        \
@@ -324,6 +328,8 @@ int reference(const char* name, double* out) {
             if (n.kernel == "interval_add_2") r = vadd(xa[i], ya[i]);
             else if (n.kernel == "interval_sub_2") r = vread(xa[i]) - vread(ya[i]);
             else if (n.kernel == "sqr_2") r = ku::sqr(kairn::unverified(vread(xa[i])));
+            else if (n.kernel == "interval_div_2") r = vread(xa[i]) / vread(ya[i]);
+            else if (n.kernel == "interval_sqrt_2") r = ku::sqrt(vread(g->f[i]));
             else if (n.kernel == "horner_i2") r = x2::horner2(g->hc, W(vread(g->h[i]))).v;
             else if (n.kernel == "horner_pt") r = x2::horner2(g->hc, W(vread(g->ht[i]))).v;
             else if (n.kernel == "det3pt") r = vdet(i);

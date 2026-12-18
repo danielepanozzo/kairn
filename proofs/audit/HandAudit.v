@@ -2593,3 +2593,16 @@ Print Assumptions div_1_2_ieee_finite.
 
 Definition sqrt_2_ieee_finite_audit : sqrt_2_ieee_finite_spec := sqrt_2_ieee_finite.
 Print Assumptions sqrt_2_ieee_finite.
+
+(* The division and the square root of a ball and of a round-up interval, of one limb and of
+   two, as compositions of proved kernels (theories/IeeeComposed.v, stage S3): no generated
+   statement, one theorem for each, stated in the file. *)
+From Kairn Require Import IeeeComposed.
+Print Assumptions ball_div_1_contains.
+Print Assumptions ball_sqrt_1_contains.
+Print Assumptions ball_div_2_contains.
+Print Assumptions ball_sqrt_2_contains.
+Print Assumptions upward_div_1_contains.
+Print Assumptions upward_sqrt_1_contains.
+Print Assumptions upward_div_2_contains.
+Print Assumptions upward_sqrt_2_contains.

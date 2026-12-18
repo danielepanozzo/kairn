@@ -8,8 +8,10 @@
 // twins), and Q is the other one.
 //
 // KAIRN_TEST_CASE selects the case:
-//   1-12   what the type does not have, each a function whose body says so (no two-limb kernel
-//          computes it): the division and /=, the square root, the comparisons, the relations of
+//   1-3    (stage S3) the quotient, /= and the square root, which the type has through the
+//          default type's kernels, mix no interval of one limb and no default interval
+//   4-12   what the type does not have, each a function whose body says so (no two-limb kernel
+//          computes it): the comparisons, the relations of
 //          IEEE 1788, the membership, the hull, contains(), is_whole(), the member to_interval()
 //          (the free kairn::upward::to_interval(x) converts), the negation and the operations with
 //          a number on arrays
@@ -83,24 +85,28 @@ int main() {
     sink = unverified(o).upper() + d.upper().limb[0] + xv.uh[0] + zv.uh[0] + unverified(q).upper() + qv.uh[0];
 #endif
 #if KAIRN_TEST_CASE == 1
+    // The quotient (stage S3) mixes no interval of one limb, as the other operators: the conversion
+    // by name.
 #if defined(KAIRN_TEST_CONTROL)
-    keep(unverified(x) * y);
+    keep(unverified(x) / U2(unverified(o)));
 #else
-    x / y;
+    keep(x / o);
 #endif
 #elif KAIRN_TEST_CASE == 2
+    // Nor a default interval: kairn::upward::from_interval by name.
     U2 z = x;
 #if defined(KAIRN_TEST_CONTROL)
-    z = unverified(z) * y;
+    z /= kairn::upward::from_interval(unverified(d));
 #else
-    z /= y;
+    z /= d;
 #endif
     keep(z);
 #elif KAIRN_TEST_CASE == 3
+    // The root of a default interval is the default type's (kairn::sqrt), not this header's.
 #if defined(KAIRN_TEST_CONTROL)
-    keep(kairn::upward::sqr(unverified(x)));
+    keep(kairn::upward::sqrt(kairn::upward::from_interval(unverified(d))));
 #else
-    kairn::upward::sqrt(x);
+    keep(kairn::upward::sqrt(d));
 #endif
 #elif KAIRN_TEST_CASE == 4
 #if defined(KAIRN_TEST_CONTROL)

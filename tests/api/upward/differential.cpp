@@ -694,6 +694,64 @@ void run(std::mt19937_64& rng) {
                     [&](std::size_t k) { return num[(pi[k] * nt + t) * nnum + times]; });
         }
     }
+
+    // Stage S3: the quotient, the reciprocal and the root, the default type's kernels between exact
+    // conversions (proofs/theories/IeeeComposed.v): the same set as the default type's, on every
+    // pair, every interval with every number, and every interval; /= the same as /.
+    {
+        enum { quot, quot_assign, nquot };
+        std::vector<Pair<T>> q(np * nquot);
+        enum { by_t, t_by, by_t_assign, nqnum };
+        std::vector<Pair<T>> qn(n * nt * nqnum);
+        std::vector<Pair<T>> rec(n), root(n);
+        {
+            up::Scope scope;
+            for (std::size_t k = 0; k < np; ++k) {
+                const U<T> x = state(s[pi[k]]), y = state(s[pj[k]]);
+                q[k * nquot + quot] = limbs(x / y);
+                U<T> z = x;
+                z /= y;
+                q[k * nquot + quot_assign] = limbs(z);
+            }
+            for (std::size_t i = 0; i < n; ++i) {
+                const U<T> x = state(s[i]);
+                for (std::size_t k = 0; k < nt; ++k) {
+                    Pair<T>* r = &qn[(i * nt + k) * nqnum];
+                    r[by_t] = limbs(x / ts[k]);
+                    r[t_by] = limbs(ts[k] / x);
+                    U<T> z = x;
+                    z /= ts[k];
+                    r[by_t_assign] = limbs(z);
+                }
+                rec[i] = limbs(up::recip(x));
+                root[i] = limbs(up::sqrt(x));
+            }
+        }
+        for (std::size_t k = 0; k < np; ++k) {
+            const D<T>&x = xs[pi[k]], &y = xs[pj[k]];
+            const std::string ops = std::string(f) + " " + text(x) + ", " + text(y);
+            check_set(q[k * nquot + quot], x / y, "x / y", ops);
+            check(same_bits(q[k * nquot + quot_assign].u, q[k * nquot + quot].u) &&
+                      same_bits(q[k * nquot + quot_assign].n, q[k * nquot + quot].n),
+                  "x /= y, bit for bit x / y", ops);
+        }
+        for (std::size_t i = 0; i < n; ++i) {
+            const D<T>& x = xs[i];
+            for (std::size_t k = 0; k < nt; ++k) {
+                const T t = ts[k];
+                const D<T> dt(kairn::unverified(t));
+                const std::string ops = std::string(f) + " " + text(x) + ", t = " + hex(static_cast<double>(t));
+                const Pair<T>* r = &qn[(i * nt + k) * nqnum];
+                check_set(r[by_t], x / dt, "x / t", ops);
+                check_set(r[t_by], dt / x, "t / x", ops);
+                check(same_bits(r[by_t_assign].u, r[by_t].u) && same_bits(r[by_t_assign].n, r[by_t].n),
+                      "x /= t, bit for bit x / t", ops);
+            }
+            const std::string ops = std::string(f) + " " + text(x);
+            check_set(rec[i], kairn::recip(x), "recip(x)", ops);
+            check_set(root[i], kairn::sqrt(x), "sqrt(x)", ops);
+        }
+    }
 }
 
 }  // namespace

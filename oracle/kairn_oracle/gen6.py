@@ -209,7 +209,8 @@ class Shape6:
                 order = [t[1][1], t[2][1]] if t[1][0] == "name" and t[2][0] == "name" else None
                 if order:
                     self.pairs = [e.intervals[n] for n in order]
-            self.bw = list(e.bounded_when)
+            # (the conditions on the range; stage S3's on the dividend of X/Y, of two limbs, aside)
+            self.bw = [b for b in e.bounded_when if b[0] != "operand"]
             self.k = self.limbs[self.pairs[0][0]]
         elif fam == "ivset":
             e = next(e for e in kernel.ensures if e.kind == "interval_set")

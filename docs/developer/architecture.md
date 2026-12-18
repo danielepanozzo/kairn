@@ -3716,6 +3716,20 @@ ask for them (`tests/crosscheck_guards.py`). `gen6.py` has strata of its own for
 (`divzero`, `aroundt`, `exactq`, `threshold`; `negative`, `aroundt`, `exactq`), and `selftest_s3i.py`
 tests the ranges against sampled images and the judges on lines right and wrong.
 
+**Two limbs (version 0.15.0).** `interval_div_2` and `interval_sqrt_2` claim the same sets with
+`tight=outward;rel=R;abs=A` and a condition of `when` that `outward` did not take before:
+`when=dividend_large` (`radicand_large`), read on the value of each two-limb bound of X (its leading
+limb finite, the sum of its limbs zero, or at most zero for the root, or at least $T$ in magnitude);
+the distance $R|v| + A$ is claimed only where it holds, and only when the result is bounded
+(`interval_bounded_2 z ->` before it, as for the round-up interval of two limbs). The quotient's
+`bounded_when` has a second kind of condition, `abs_le(x,-1)`, on the **members of the dividend**
+(`forall z : R, in_interval_2 xl0 xl1 xu0 xu1 z -> Rabs z <= 2^(emax-1)`), besides that on the
+range, and no `bounded_exactly`: I5 is an implication (the range nonempty and both conditions ->
+the result bounded), because `div_2_2` is proved finite only within those limits. The generator
+refuses `when=dividend_large` and `radicand_large` but on bounds of two limbs and the sets `x/y`
+and `sqrt(x)`, and a condition on members but for the dividend of `x/y` (`rules.py`); the oracle
+judges them as it judges `outward` (`intervals.py`), counting the condition held or not.
+
 ### Claims of the enclosure interface: the set operations of a ball
 
 The hull, the intersection and the split of a ball ([Hull, intersection and split of balls](design/milestone2.md#hull-intersection-and-split-of-balls)), stage B2: `ball_hull_1`, `ball_intersection_1`, `ball_split_1` and `ball_split_2`. (`ball_hull_2` and `ball_intersection_2` convert balls of two limbs to intervals and back, and come with the conversions of two limbs, in the next section.) Two kinds are new; everything above keeps its meaning and its shape.

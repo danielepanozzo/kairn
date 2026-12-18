@@ -322,6 +322,15 @@ UPWARD_EXACT = "exact: does not round, the same result in every rounding mode; n
 UPWARD_ROUNDS = ("rounds upward: only inside an upward scope ([The scopes](" + UPWARD_CONCEPT_PAGE + "#the-scopes)); "
                  "not `constexpr`")
 UPWARD_EXCHANGED = "the operands exchanged"
+# Stage S3 (version 0.15.0): the quotient and the root of a round-up interval go through the default
+# type's kernel, between the conversions, to nearest inside a scope of their own (the owner's decision
+# of 2026-12-17, "Straightforward, then measure").
+UPWARD_THROUGH_DEFAULT = ("`kairn/upward.hpp`: the default interval's %s between the exact conversions "
+                          "([upward_to_interval_1](upward_to_interval_1.md), "
+                          "[upward_from_interval_1](upward_from_interval_1.md)), computed to nearest "
+                          "inside a scope of its own that writes the control register on entry and on exit; the same "
+                          "set as `Interval<T, 1>`'s but for the sign of a zero bound, one theorem "
+                          "(`upward_%s_1_contains`); %s" + UPWARD_ROUNDS)
 UPWARD_COMPOSED = ("a composition through an exact negation, argued and not machine-checked as one statement "
                    "([What is not machine-checked](../concepts/correctness.md#what-is-not-machine-checked))")
 UPWARD_ARRAYS = ("a function on arrays, called by its qualified name (`kairn::upward::add` and the others): element by "
@@ -1239,14 +1248,45 @@ KERNELS = {
              note="the standard's name of `mul_rev_to_pair(B, C)`; " + NOT_CONSTEXPR_INTERVAL),
         form("X / Y", B1, B1, result=B1, note=ball_through(1, constexpr=False)),
         form("X /= Y", B1, B1, result=B1, note=ball_through(1, constexpr=False)),
-        form("recip(Y)", B1, result=B1, note="`Ball(1) / Y`; " + ball_through(1, constexpr=False))),
+        form("recip(Y)", B1, result=B1, note="`Ball(1) / Y`; " + ball_through(1, constexpr=False)),
+        form("X / Y", U, U, result=U, note=UPWARD_THROUGH_DEFAULT % (
+            "quotient", "div", "also `X / t`, `t / X`, `X /= Y`, `X /= t` and `recip(Y)`, with `Interval(t)` and "
+            "`Interval(1)`; "))),
     "interval_sqrt_1": page(
         "intervals", "The square root of an interval, one-limb bounds",
         form("sqrt(X)", I1, result=I1, note="$\\{\\sqrt{x} : x \\in X, x \\ge 0\\}$ (IEEE 1788); " +
              NOT_CONSTEXPR_INTERVAL),
         form("ieee1788::sqrt(X)", I1, result=I1, note="the standard's name of `sqrt(X)`; " + NOT_CONSTEXPR_INTERVAL),
         form("sqrt(X)", B1, result=B1, note="$\\{\\sqrt{x} : x \\in X, x \\ge 0\\}$; " +
-             ball_through(1, constexpr=False))),
+             ball_through(1, constexpr=False)),
+        form("sqrt(X)", U, result=U, note=UPWARD_THROUGH_DEFAULT % ("root", "sqrt", ""))),
+    # Stage S3: the division and the square root of two limbs, each bound moved outward by the proved
+    # bound of its error (the owner's decision of 2026-12-17, "Widen by the proved bound").
+    "interval_div_2": page(
+        "intervals", "Quotient of intervals, two-limb bounds",
+        form("X / Y", I2, I2, result=I2, note="$\\{x / y : x \\in X, y \\in Y, y \\ne 0\\}$ (IEEE 1788); each bound "
+             "the quotient of two limbs moved outward by the proved bound of its error; " + NOT_CONSTEXPR_INTERVAL +
+             "; the kernel is an ordinary inline function in every setting, which the compiler may call rather than "
+             "inline"),
+        form("X / a", I2, T, result=I2, note="`X / Interval(a)`; " + NOT_CONSTEXPR_INTERVAL),
+        form("a / Y", T, I2, result=I2, note="`Interval(a) / Y`; " + NOT_CONSTEXPR_INTERVAL),
+        form("X /= Y", I2, I2, result=I2, note=NOT_CONSTEXPR_INTERVAL),
+        form("X /= a", I2, T, result=I2, note=NOT_CONSTEXPR_INTERVAL),
+        form("recip(Y)", I2, result=I2, note="`Interval(1) / Y`; " + NOT_CONSTEXPR_INTERVAL),
+        form("ieee1788::recip(Y)", I2, result=I2, note="the standard's name of `recip(Y)`; " +
+             NOT_CONSTEXPR_INTERVAL),
+        form("mul_rev_to_pair(B, C)", I2, I2, result="IntervalPair<T, 2>",
+             note="$\\{x : x b = c, b \\in B, c \\in C\\}$ as two intervals (IEEE 1788, mulRevToPair), each a "
+             "quotient by this kernel; the union contains the set by an argument from its statements, not one "
+             "statement; " + NOT_CONSTEXPR_INTERVAL),
+        form("ieee1788::mulRevToPair(B, C)", I2, I2, result="IntervalPair<T, 2>",
+             note="the standard's name of `mul_rev_to_pair(B, C)`; " + NOT_CONSTEXPR_INTERVAL)),
+    "interval_sqrt_2": page(
+        "intervals", "The square root of an interval, two-limb bounds",
+        form("sqrt(X)", I2, result=I2, note="$\\{\\sqrt{x} : x \\in X, x \\ge 0\\}$ (IEEE 1788); each bound the "
+             "root of two limbs moved outward by the proved bound of its error; " + NOT_CONSTEXPR_INTERVAL),
+        form("ieee1788::sqrt(X)", I2, result=I2, note="the standard's name of `sqrt(X)`; " +
+             NOT_CONSTEXPR_INTERVAL)),
     "interval_sqr_2": page(
         "intervals", "The square of an interval, two-limb bounds",
         form("sqr(X)", I2, result=I2, note="$\\{x^2 : x \\in X\\}$, tighter than `X * X` when $X$ contains 0; " +
@@ -1640,7 +1680,11 @@ KERNELS = {
         "upward", "A round-up interval from an interval of the default type",
         form("upward::Interval<T>(X)", I1, result=U,
              note="explicit: no conversion between the two types is implicit; `X` canonical, checked when "
-                  "`KAIRN_CHECKS` is 1; " + UPWARD_EXACT)),
+                  "`KAIRN_CHECKS` is 1; " + UPWARD_EXACT),
+        form("X / Y", U, U, result=U, note="the conversion of the default quotient ([interval_div_1](interval_div_1.md)); "
+             "exact"),
+        form("sqrt(X)", U, result=U, note="the conversion of the default root ([interval_sqrt_1](interval_sqrt_1.md)); "
+             "exact")),
     "upward_to_interval_1": page(
         "upward", "A round-up interval as an interval of the default type",
         form("X.to_interval()", U, result=I1,
@@ -1648,7 +1692,11 @@ KERNELS = {
                   "the most recent boundary of a scope ([Code next to a scope's boundary](" + UPWARD_CONCEPT_PAGE +
                   "#code-next-to-a-scopes-boundary)); " + UPWARD_EXACT),
         form("X.lower()", U, result=T, note="$-x_n$, the lower bound; $+\\infty$ for the empty set; " + UPWARD_EXACT),
-        form("X.upper()", U, result=T, note="$x_u$, the upper bound; $-\\infty$ for the empty set; " + UPWARD_EXACT)),
+        form("X.upper()", U, result=T, note="$x_u$, the upper bound; $-\\infty$ for the empty set; " + UPWARD_EXACT),
+        form("X / Y", U, U, result=U, note="the operands of the default quotient ([interval_div_1](interval_div_1.md)); "
+             "exact"),
+        form("sqrt(X)", U, result=U, note="the operand of the default root ([interval_sqrt_1](interval_sqrt_1.md)); "
+             "exact")),
     "upward_neg_1": page(
         "upward", "The negation of a round-up interval",
         form("-X", U, result=U, note="the two lanes exchanged; " + UPWARD_EXACT),
@@ -2004,6 +2052,10 @@ UPWARD2_ARRAYS = ("a function on arrays, called by its qualified name (`kairn::u
                   "scope, so it may be called where the mode is to nearest, the views have the same length, and `z` "
                   "has, for each view read, the same four arrays (in place) or none that overlaps them, its own four "
                   "not overlapping each other ([Two limbs](" + UPWARD_CONCEPT_PAGE + "#two-limbs)); not `constexpr`")
+UPWARD2_THROUGH_DEFAULT = ("this conversion of its %s; the default interval's %s between the conversions, "
+                           "computed to nearest inside a scope of its own that writes the control register on entry "
+                           "and on exit, the result converted upward after it, each bound moved outward by at most "
+                           "$4u^2$ of it, one theorem (`upward_%s_2_contains`); %s" + UPWARD_ROUNDS)
 UPWARD2_NEAREST = ("rounds to nearest: outside every upward scope, or inside a `kairn::upward::NearestScope`; its "
                    "limbs pass through a barrier; not `constexpr`")
 
@@ -2028,10 +2080,19 @@ UPWARD2_KERNELS = {
                   "contains $X$; " + UPWARD_EXACT)),
     "upward_from_interval_2": page(
         "upward2", "A round-up interval of two limbs from a default interval of two limbs",
-        form("from_interval(X)", I22, result=U2, note="`kairn::upward::from_interval(X)`; " + UPWARD_ROUNDS)),
+        form("from_interval(X)", I22, result=U2, note="`kairn::upward::from_interval(X)`; " + UPWARD_ROUNDS),
+        form("X / Y", U2, U2, result=U2, note=UPWARD2_THROUGH_DEFAULT % (
+            "result", "quotient (`interval_div_2`)", "div", "also `X / t`, `t / X`, `X /= Y`, `X /= t` and "
+            "`recip(Y)`, with `Interval(t)` and `Interval(1)`; ")),
+        form("sqrt(X)", U2, result=U2, note=UPWARD2_THROUGH_DEFAULT % ("result", "root (`interval_sqrt_2`)", "sqrt",
+                                                                       ""))),
     "upward_to_interval_2": page(
         "upward2", "A default interval of two limbs from a round-up interval of two limbs",
-        form("to_interval(X)", U2, result=I22, note="`kairn::upward::to_interval(X)`; " + UPWARD2_NEAREST)),
+        form("to_interval(X)", U2, result=I22, note="`kairn::upward::to_interval(X)`; " + UPWARD2_NEAREST),
+        form("X / Y", U2, U2, result=U2, note=UPWARD2_THROUGH_DEFAULT % (
+            "operands", "quotient (`interval_div_2`)", "div", "")),
+        form("sqrt(X)", U2, result=U2, note=UPWARD2_THROUGH_DEFAULT % ("operand", "root (`interval_sqrt_2`)", "sqrt",
+                                                                       ""))),
     "upward_bounds_2": page(
         "upward2", "The bounds of a round-up interval of two limbs, rounded outward",
         form("X.lower()", U2, result=D, note="$z_l$, the lower bound rounded down; " + UPWARD_EXACT),

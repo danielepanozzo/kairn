@@ -177,10 +177,14 @@ written ([report](developer/design/phase0/index.md#verdict)). In short:
   the division, the reciprocal, the reverse product (`mulRevToPair`) and the square root of the
   interval of one limb, and gives them to the ball of one limb through its interval
   ([Enclosures](concepts/enclosures.md#what-is-exact-what-is-certain-what-is-not-claimed)): the
-  range over the function's domain, as IEEE 1788 says, rounded outward. The rest of the second
-  stage (`rsqrt`, `hypot`, `pown`, `cbrt`, `fma`; four limbs tested), the division and the roots of
-  the enclosures of two limbs and of the round-up intervals, text, constants and the elementary
-  functions are the later stages.
+  range over the function's domain, as IEEE 1788 says, rounded outward. Version 0.15.0, the
+  second part of the third stage, gives the same to the interval and the ball of two limbs, each
+  bound the two-limb quotient or root moved outward by its proved error (within $36u^2$ and
+  $10.25u^2$ relatively, about 18 and 5 times as far as the tightest two-limb bound), and to the
+  round-up intervals of one and two limbs, through the default types. The rest of the second
+  stage (`rsqrt`, `hypot`, `pown`, `cbrt`, `fma`; four limbs tested), `pown`, `hypot`, `rsqrt`,
+  `cbrt` and `fma` of the enclosures, text, constants and the elementary functions are the later
+  stages.
 - **The experimental intervals of two and four limbs rounded upward**, not a milestone and **NOT
   VERIFIED**, by the owner's decision recorded on 2026-11-28 ([page](concepts/experimental.md)):
   the opt-in headers of `kairn/experimental/` (`upward2.hpp`, `upward4.hpp`, and functions on

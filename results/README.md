@@ -95,7 +95,11 @@ is an input of the library, of the generator, or of the proofs.
   m2/tp/interval_,m2f/tp/interval_` (`bench/m2.cpp`, its rows `interval_div_1` and
   `interval_sqrt_1` next to `interval_mul_1`), named by the machine, the compiler, the optimization
   level and the run, three runs per configuration; `bench/s3_report.py` prints the table of
-  `docs/developer/results/bench-enclosure-divsqrt.md` from them.
+  `docs/developer/results/bench-enclosure-divsqrt.md` from them. Version 0.14.0.
+- `enclosure-divsqrt/bench2/` and `enclosure-divsqrt/upward/`: the same of version 0.15.0, for the
+  intervals and balls of one and two limbs (`kairn-bench-m2-O2`) and for the round-up intervals of
+  one and two limbs (`kairn-bench-up-O2` with `KAIRN_BENCH_UPWARD2=ON`), next to the products of
+  each type; `bench/s3_report.py --two` and `--upward` print their tables.
 - `brute-code.json`: for every commit that a summary under `*/brute/` names as the code of its
   runs, the SHA-256 of the code and of the claims of every kernel and loop at that commit, written
   from the repository's history by `docs/tools/brute_code.py`. A kernel's reference page shows the

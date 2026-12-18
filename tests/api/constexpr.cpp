@@ -48,10 +48,10 @@
 // The test of a version, as a program writes it (version.hpp).
 #if !defined(KAIRN_VERSION_AT_LEAST)
 #error "version.hpp defines no KAIRN_VERSION_AT_LEAST"
-#elif !KAIRN_VERSION_AT_LEAST(0, 14, 0) || KAIRN_VERSION_AT_LEAST(0, 14, 1) || !KAIRN_VERSION_AT_LEAST(0, 13, 0)
-#error "KAIRN_VERSION_AT_LEAST disagrees with version 0.14.0"
+#elif !KAIRN_VERSION_AT_LEAST(0, 15, 0) || KAIRN_VERSION_AT_LEAST(0, 15, 1) || !KAIRN_VERSION_AT_LEAST(0, 14, 0)
+#error "KAIRN_VERSION_AT_LEAST disagrees with version 0.15.0"
 #endif
-static_assert(KAIRN_VERSION == 1400 && KAIRN_VERSION_AT_LEAST(0, 2, 0) && !KAIRN_VERSION_AT_LEAST(1, 0, 0));
+static_assert(KAIRN_VERSION == 1500 && KAIRN_VERSION_AT_LEAST(0, 2, 0) && !KAIRN_VERSION_AT_LEAST(1, 0, 0));
 
 // Under MSVC a limb that a constructor's guard must turn from -0 into +0 at run time is compared as
 // a zero, of either sign. MSVC removes the addition of zero where it moves two guarded values as one
@@ -323,14 +323,17 @@ struct Checks {
     static_assert(can_finite_div<E2, E2> == bounds::div_2_2<T>::proved && can_finite_div<T, E2> == bounds::div_1_2<T>::proved);
     static_assert(can_finite_div<E2, T> == bounds::div_2_1_entry<T>::proved);
     // Division and the square root are not operations of one limb (Expansion<T, 1> is T's own
-    // arithmetic), nor yet of a ball of two limbs: no form, marked or not. A ball of one limb
-    // divides and has a root through its interval (stage S3), when interval_div_1 and
-    // interval_sqrt_1 are proved.
+    // arithmetic): no form, marked or not. A ball of one limb divides and has a root through its
+    // interval (stage S3), when interval_div_1 and interval_sqrt_1 are proved, and one of two limbs
+    // (since version 0.15.0) when interval_div_2 and interval_sqrt_2 are; a ball and a number of two
+    // limbs do not mix.
     static_assert(!can_div<E1, E1> && !can_div<E1, T> && !can_sqrt<E1> && !can_recip<E1> && !can_sqrt<T>);
-    static_assert(!can_div<B2, B2> && !can_div<B2, E2> && !can_sqrt<B2> && !can_recip<B2>);
+    static_assert(can_div<B2, B2> == bounds::interval_div_2<T>::proved && can_recip<B2> == bounds::interval_div_2<T>::proved);
+    static_assert(can_sqrt<B2> == bounds::interval_sqrt_2<T>::proved && can_div_assign<B2, B2> == can_div<B2, B2>);
+    static_assert(!can_div<B2, E2>);
     static_assert(can_div<B1, B1> == bounds::interval_div_1<T>::proved && can_recip<B1> == bounds::interval_div_1<T>::proved);
     static_assert(can_sqrt<B1> == bounds::interval_sqrt_1<T>::proved && can_div_assign<B1, B1> == can_div<B1, B1>);
-    static_assert(!can_div<kairn::Unverified<E1>, E1> && !can_sqrt<kairn::Unverified<B2>>);
+    static_assert(!can_div<kairn::Unverified<E1>, E1> && can_sqrt<kairn::Unverified<B2>>);
     static_assert(!can_div_assign<E2, B2> && !can_div<E2, B2>);
     static_assert(can_less<E2, E2> == bounds::lt_2_2<T>::proved && can_less<E2, T> == bounds::lt_2_1<T>::proved);
     static_assert(can_less<E2, E1> == bounds::lt_2_1<T>::proved && can_less<T, E2> == bounds::lt_1_2<T>::proved);
@@ -534,7 +537,8 @@ struct Blocks {
     // Function templates of namespace kairn: not found for a T by argument-dependent lookup, and
     // with both operands of one type.
     static_assert(!can_next_up_by_adl<T> && can_next_up<T> && !can_next_up<int> && !can_next_up<E1>);
-    static_assert(!can_sqrt_by_adl<T> && !can_sqrt_by_adl<E1> && !can_sqrt_by_adl<B2>);
+    static_assert(!can_sqrt_by_adl<T> && !can_sqrt_by_adl<E1>);
+    static_assert(can_sqrt_by_adl<B2> == kairn::gen::bounds::interval_sqrt_2<T>::proved);
     static_assert(can_sqrt_by_adl<E2> == kairn::gen::bounds::sqrt_2_full<T>::proved && can_sqrt_by_adl<kairn::Unverified<E2>>);
     static_assert(can_two_sum<T, T> && !can_two_sum<T, int> && can_two_sum<kairn::Unverified<T>, T>);
     static_assert(!can_two_sum<double, float> && !can_two_sum<E1, T>);

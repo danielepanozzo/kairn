@@ -308,6 +308,8 @@ nav:
           - The square of an interval, one-limb bounds: reference/interval_sqr_1.md
           - Quotient of intervals, one-limb bounds: reference/interval_div_1.md
           - The square root of an interval, one-limb bounds: reference/interval_sqrt_1.md
+          - Quotient of intervals, two-limb bounds: reference/interval_div_2.md
+          - The square root of an interval, two-limb bounds: reference/interval_sqrt_2.md
           - The square of an interval, two-limb bounds: reference/interval_sqr_2.md
           - The width of an interval, one-limb bounds: reference/interval_width_1.md
           - The width of an interval, two-limb bounds: reference/interval_width_2.md

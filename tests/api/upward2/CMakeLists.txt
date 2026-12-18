@@ -171,8 +171,7 @@ function(_kairn_upward2_reject name case expect)
       -P "${_script}")
   set_tests_properties(api.upward2.reject.${name} PROPERTIES TIMEOUT 300 LABELS reject)
 endfunction()
-foreach(_case_name IN ITEMS "1:no_division:has no division" "2:no_division_assign:has no division"
-                            "3:no_sqrt:has no square root" "4:no_comparison:has no comparison"
+foreach(_case_name IN ITEMS "4:no_comparison:has no comparison"
                             "5:no_relation:has no relation" "6:no_member:has no membership"
                             "7:no_hull:has no hull" "8:no_contains:has no contains"
                             "9:no_is_whole:has no is_whole" "10:no_to_interval_member:does not exist"
@@ -204,6 +203,10 @@ foreach(_upward2_float IN ITEMS OFF ON)
   _kairn_upward2_reject(implicit_to_one_limb 17 "${_api_no_conversion}")
   _kairn_upward2_reject(mixed_one_limb 18 "${_api_no_operator}")
   _kairn_upward2_reject(mixed_default 19 "${_api_no_operator}")
+  # Stage S3: the quotient and the root mix no interval of one limb and no default interval.
+  _kairn_upward2_reject(mixed_division 1 "${_api_no_operator}")
+  _kairn_upward2_reject(mixed_division_assign 2 "no viable overloaded|${_api_no_operator}")
+  _kairn_upward2_reject(sqrt_of_default 3 "${_api_no_call}")
   foreach(_case_name IN ITEMS 20:operator 21:make 22:member 23:arrays 24:from_interval 25:to_interval
                               26:from_one_limb 27:to_one_limb 28:width 29:negation)
     string(REPLACE ":" ";" _pair "${_case_name}")

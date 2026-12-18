@@ -1150,6 +1150,16 @@ Definition mul_dir_2_2 (x0 x1 y0 y1 : R) : R * R * R * R :=
   let '(h0, h1) := two_sum_ord z0 wu in
   (l0, l1, h0, h1).
 
+(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. *)
+Definition sqrt_2 (x0 x1 : R) : R * R :=
+  let sh := rnd (sqrt x0) in
+  let e := rnd (sh * sh + - x0) in
+  let r := rnd (x1 - e) in
+  let h2 := rnd (sh * up_bound_dot_1_2 + 0) in
+  let sl := rnd (r / h2) in
+  let '(z0, z1) := fast_two_sum sh sl in
+  (z0, z1).
+
 (* sub_down_2_2: add_down_2_2 on x and -y (Milestone 2 listing). *)
 Definition sub_down_2_2 (x0 x1 y0 y1 : R) : R * R :=
   let '(n0, n1) := neg_2 y0 y1 in
@@ -1201,16 +1211,6 @@ Definition sqr_2 (x0 x1 : R) : R * R :=
   let d := rnd (x1 * up_bound_dot_1_2 + 0) in
   let cl2 := rnd (x0 * d + cl1) in
   let '(z0, z1) := fast_two_sum ch cl2 in
-  (z0, z1).
-
-(* sqrt_2: LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. *)
-Definition sqrt_2 (x0 x1 : R) : R * R :=
-  let sh := rnd (sqrt x0) in
-  let e := rnd (sh * sh + - x0) in
-  let r := rnd (x1 - e) in
-  let h2 := rnd (sh * up_bound_dot_1_2 + 0) in
-  let sl := rnd (r / h2) in
-  let '(z0, z1) := fast_two_sum sh sl in
   (z0, z1).
 
 (* sub_1_2: add_2_1 (JMP17 Alg. 4) on -y and a. *)

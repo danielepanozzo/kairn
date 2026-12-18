@@ -22,16 +22,22 @@ class Plan(unittest.TestCase):
     def test_every_kernel_is_planned(self):
         # Every kernel but the round-up interval's, whose enumerations are tests/brute/upward.py's,
         # and those claimed only from a precision no enumeration reaches (NOT_ENUMERABLE: the sum
-        # and the difference of four limbs, from precision 18), each of which is claimed from at
-        # least 12.
+        # and the difference of four limbs, from precision 18, each of which is claimed from at
+        # least 12; and the quotient and the root of intervals of two limbs of stage S3, from
+        # precision 7, whose operands are at least four numbers).
         self.assertEqual(self.errors, [])
         upward = {k["name"] for k in self.kernels if brute.is_upward(k)}
         # The 24 of the first delivery and the 18 of stage S1 (the round-up interval of one limb).
         self.assertEqual(len(upward), 24 + 18)
-        self.assertEqual(brute.NOT_ENUMERABLE, {"add_4_4", "sub_4_4"})
+        self.assertEqual(brute.NOT_ENUMERABLE, {"add_4_4", "sub_4_4", "interval_div_2", "interval_sqrt_2"})
         pmin = {k["name"]: k.get("min_precision") for k in self.kernels}
+        limbs = {k["name"]: brute.input_limbs(k) for k in self.kernels}
         for name in brute.NOT_ENUMERABLE:
-            self.assertGreaterEqual(pmin[name], 12, name)
+            if name.startswith("interval_"):
+                self.assertGreaterEqual(pmin[name], 7, name)
+                self.assertGreaterEqual(limbs[name], 4, name)
+            else:
+                self.assertGreaterEqual(pmin[name], 12, name)
         self.assertEqual({e["kernel"] for e in self.plan},
                          {k["name"] for k in self.kernels} - upward - brute.NOT_ENUMERABLE)
 

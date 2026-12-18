@@ -15300,6 +15300,94 @@
       }
     },
     {
+      "name": "interval_div_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        },
+        {
+          "name": "yl",
+          "limbs": 2
+        },
+        {
+          "name": "yu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)",
+        "interval(yl, yu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "x/y",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            },
+            "y": {
+              "lower": "yl",
+              "upper": "yu"
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "(2*(1+u)^3*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*(((1+u)*(15+56*u)*u^2)*(1+2*u)+eta)+2*u^2)*(1+(15+56*u)*u^2)/(1-u)+((2*(1+u)^3*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*(((1+u)*(15+56*u)*u^2)*(1+2*u)+eta)+2*u^2)/(1-u)+2*(1+u)^4*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta))*2*(1+u)*u^2",
+            "abs": "(2*(1+u)^3*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*(((1+u)*(15+56*u)*u^2)*(1+2*u)+eta)+2*u^2)*eta/(1-u)+2*(1+u)*((1+u)^2*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*eta/2+(1+u)*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*eta/2+(1+u)*(((eta/(2*u))*(1+2*u)+eta)+(1+u)*((1/((1-u)^3*(1-(15+56*u)*u^2)))*(1+2*u)+eta)*eta/(2*u))+eta/2)+eta",
+            "when": "dividend_large"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "x/y",
+              "exp": -1
+            },
+            {
+              "abs_le": "x",
+              "exp": -1
+            }
+          ]
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalDiv2.v",
+        "name": "interval_div_2_correct"
+      },
+      "source": {
+        "cite": "the quotients of the bounds chosen by their signs, each by div_2_2 widened by its proved error bound (stage S3 listing; div_2_2: JMP17 Alg. 17 with Alg. 9, bound from JMP17 Theorem 7.1)",
+        "license": "quotient: as div_2_2; the rest: MIT"
+      },
+      "flops": 42,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "interval_empty_2",
       "domain": "extended",
       "ieee_only": true,
@@ -17550,6 +17638,143 @@
       }
     },
     {
+      "name": "sqrt_2",
+      "inputs": [
+        {
+          "name": "x",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "limbs": 2
+        }
+      ],
+      "value": "sqrt(x)",
+      "requires": [
+        "normalized(x)",
+        "positive(x)",
+        "format(roots)"
+      ],
+      "ensures": [
+        {
+          "kind": "normalized",
+          "of": "z"
+        },
+        {
+          "kind": "error",
+          "of": "z",
+          "form": "R",
+          "c": "25/8",
+          "k": 2,
+          "t": "1/2",
+          "when": null,
+          "tden": "1/2",
+          "den": "sqrt(x0)"
+        }
+      ],
+      "min_precision": 5,
+      "status": "proved",
+      "theorem": {
+        "file": "proofs/theories/Sqrt2.v",
+        "name": "sqrt_2_correct"
+      },
+      "source": {
+        "cite": "LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6",
+        "license": "algorithm: published; proof: MIT"
+      },
+      "flops": 6,
+      "instances": {
+        "binary64": [
+          {
+            "rel": "25/649037107316853453566312041152512",
+            "abs": "1/404804506614621236704990693437834614099113299528284236713802716054860679135990693783920767402874248990374155728633623822779617474771586953734026799881477019843034848553132722728933815484186432682479535356945490137124014966849385397236206711298319112681620113024717539104666829230461005064372655017292012526615415482186989568",
+            "abs_den": "1/404804506614621236704990693437834614099113299528284236713802716054860679135990693783920767402874248990374155728633623822779617474771586953734026799881477019843034848553132722728933815484186432682479535356945490137124014966849385397236206711298319112681620113024717539104666829230461005064372655017292012526615415482186989568"
+          }
+        ],
+        "binary32": [
+          {
+            "rel": "25/2251799813685248",
+            "abs": "1/1427247692705959881058285969449495136382746624",
+            "abs_den": "1/1427247692705959881058285969449495136382746624"
+          }
+        ]
+      }
+    },
+    {
+      "name": "interval_sqrt_2",
+      "domain": "extended",
+      "ieee_only": true,
+      "inputs": [
+        {
+          "name": "xl",
+          "limbs": 2
+        },
+        {
+          "name": "xu",
+          "limbs": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "zl",
+          "limbs": 2
+        },
+        {
+          "name": "zu",
+          "limbs": 2
+        }
+      ],
+      "requires": [
+        "interval(xl, xu)"
+      ],
+      "ensures": [
+        {
+          "kind": "encloses_interval",
+          "lower": "zl",
+          "upper": "zu",
+          "set": "sqrt(x)",
+          "intervals": {
+            "x": {
+              "lower": "xl",
+              "upper": "xu"
+            }
+          },
+          "tight": {
+            "kind": "outward",
+            "rel": "(2*(1+u)^3*((1/((1-u)^3*(1-25/8*u^2)))*(1+2*u)+eta)*(((1+u)*25/8*u^2)*(1+2*u)+eta)+2*u^2)*(1+25/8*u^2)/(1-u)+((2*(1+u)^3*((1/((1-u)^3*(1-25/8*u^2)))*(1+2*u)+eta)*(((1+u)*25/8*u^2)*(1+2*u)+eta)+2*u^2)/(1-u)+2*(1+u)^4*((1/((1-u)^3*(1-25/8*u^2)))*(1+2*u)+eta))*(1+u)^2*u^2",
+            "abs": "(2*(1+u)^3*((1/((1-u)^3*(1-25/8*u^2)))*(1+2*u)+eta)*(((1+u)*25/8*u^2)*(1+2*u)+eta)+2*u^2)*eta/(1-u)+2*(1+u)*((1+u)^2*((1/((1-u)^3*(1-25/8*u^2)))*(1+2*u)+eta)*eta/2+(1+u)*((1/((1-u)^3*(1-25/8*u^2)))*(1+2*u)+eta)*eta/2+(1+u)*(((eta/(2*u))*(1+2*u)+eta)+(1+u)*((1/((1-u)^3*(1-25/8*u^2)))*(1+2*u)+eta)*eta/(2*u))+eta/2)+eta",
+            "when": "radicand_large"
+          },
+          "bounded_when": [
+            {
+              "abs_le": "sqrt(x)",
+              "omega": true
+            }
+          ],
+          "bounded_exactly": true
+        }
+      ],
+      "min_precision": 7,
+      "status": "proved",
+      "ieee_status": "proved",
+      "theorem": null,
+      "ieee_theorem": {
+        "file": "proofs/theories/IeeeIntervalSqrt2.v",
+        "name": "interval_sqrt_2_correct"
+      },
+      "source": {
+        "cite": "the roots of the bounds, the lower radicand clipped at 0, each by sqrt_2 widened by its proved error bound (stage S3 listing; sqrt_2: LLMPR23 Alg. 8, bound from LLMPR23 Theorem 3.6)",
+        "license": "root: as sqrt_2; the rest: MIT"
+      },
+      "flops": 30,
+      "instances": {
+        "binary64": [],
+        "binary32": []
+      }
+    },
+    {
       "name": "sub_down_2_2",
       "inputs": [
         {
@@ -18846,71 +19071,6 @@
       "instances": {
         "binary64": [],
         "binary32": []
-      }
-    },
-    {
-      "name": "sqrt_2",
-      "inputs": [
-        {
-          "name": "x",
-          "limbs": 2
-        }
-      ],
-      "outputs": [
-        {
-          "name": "z",
-          "limbs": 2
-        }
-      ],
-      "value": "sqrt(x)",
-      "requires": [
-        "normalized(x)",
-        "positive(x)",
-        "format(roots)"
-      ],
-      "ensures": [
-        {
-          "kind": "normalized",
-          "of": "z"
-        },
-        {
-          "kind": "error",
-          "of": "z",
-          "form": "R",
-          "c": "25/8",
-          "k": 2,
-          "t": "1/2",
-          "when": null,
-          "tden": "1/2",
-          "den": "sqrt(x0)"
-        }
-      ],
-      "min_precision": 5,
-      "status": "proved",
-      "theorem": {
-        "file": "proofs/theories/Sqrt2.v",
-        "name": "sqrt_2_correct"
-      },
-      "source": {
-        "cite": "LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6",
-        "license": "algorithm: published; proof: MIT"
-      },
-      "flops": 6,
-      "instances": {
-        "binary64": [
-          {
-            "rel": "25/649037107316853453566312041152512",
-            "abs": "1/404804506614621236704990693437834614099113299528284236713802716054860679135990693783920767402874248990374155728633623822779617474771586953734026799881477019843034848553132722728933815484186432682479535356945490137124014966849385397236206711298319112681620113024717539104666829230461005064372655017292012526615415482186989568",
-            "abs_den": "1/404804506614621236704990693437834614099113299528284236713802716054860679135990693783920767402874248990374155728633623822779617474771586953734026799881477019843034848553132722728933815484186432682479535356945490137124014966849385397236206711298319112681620113024717539104666829230461005064372655017292012526615415482186989568"
-          }
-        ],
-        "binary32": [
-          {
-            "rel": "25/2251799813685248",
-            "abs": "1/1427247692705959881058285969449495136382746624",
-            "abs_den": "1/1427247692705959881058285969449495136382746624"
-          }
-        ]
       }
     },
     {

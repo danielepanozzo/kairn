@@ -37,6 +37,18 @@
     "4*(1+u)^8*eta+eta/(2*u)": "up_conv_radius_0",
     "(1+u)^7": "up_conv_radius_1",
     "eta/u^2": "up_interval_div_1_0",
+    "2*eta": "up_interval_div_2_0",
+    "(1+u)*(15+56*u)*u^2": "up_interval_div_2_1",
+    "1/((1-u)^3*(1-(15+56*u)*u^2))": "up_interval_div_2_2",
+    "4*eta/((1-u)^4*(1-(15+56*u)*u^2))": "up_interval_div_2_3",
+    "4*u": "up_interval_div_2_4",
+    "2*eta/u^2": "up_interval_div_2_5",
+    "u^2": "up_interval_div_2_6",
+    "eta": "up_interval_sqrt_2_0",
+    "(1+u)*25/8*u^2": "up_interval_sqrt_2_1",
+    "1/((1-u)^3*(1-25/8*u^2))": "up_interval_sqrt_2_2",
+    "4*eta/((1-u)^4*(1-25/8*u^2))": "up_interval_sqrt_2_3",
+    "2*u": "up_interval_sqrt_2_4",
     "eta/(2*u^2)": "up_mul_down_1_0"
   }
 }

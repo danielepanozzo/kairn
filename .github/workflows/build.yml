@@ -101,10 +101,13 @@ jobs:
           # the hosted runners it took 21 to 29 minutes in its last four runs on main, and on
           # 2026-11-27 a slow runner was cancelled at 30 with nothing wrong (the rerun passed in
           # 21.5). In pull request 60 (stage S1) it took 27.7 (14.0 to build, 12.0 to test).
+          # 60 minutes since version 0.15.0 (the owner's decision of 2026-12-17, "Raise: 150 and 60,
+          # keep 90"): on main at 6040d57d (0.13.0) it took 41.4 of its 45.
           - name: Windows x64, MSVC
             os: windows-2025
             cxx: cl
             options: -DKAIRN_UPWARD_TESTS=OFF
+            minutes: 60
           - name: Windows x64, clang-cl
             os: windows-2025
             cxx: clang-cl

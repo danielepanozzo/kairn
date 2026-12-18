@@ -15,7 +15,7 @@
 // the first arms of its selects need come first; when the masks are true the outputs are
 // those arms; otherwise the rest of the listing runs (docs/developer/design/milestone1.md,
 // "Emission").
-// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, interval_div_1, mul_dir_1, interval_mul_1, mul_down_1, mul_up_1, interval_sqr_1, interval_sqrt_1, mul_down_entry, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, div_2_2, div_1_2, div_1_2_full, div_2_1, div_2_1_entry, div_2_1_full, div_2_1_full_entry, div_2_2_full, dot_entry_step_2, interval_add_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, interval_sqr_2, sub_down_2_2, sub_up_2_2, interval_sub_2, interval_width_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, sqr_2, sqr_2_full, sqrt_2, sqrt_2_full, mul_4_4, sqr_4.
+// Not constexpr: acc_mul_1, acc_mul_entry_1, acc_radius_1, acc_radius_2, ball_add_1, ball_add_1_full, ball_mul_1, ball_mul_1_full, ball_scale_1, ball_scale_1_full, ball_split_1, ball_sub_1, ball_sub_1_full, bv_add_radius_1, bv_add_radius_2, bv_scale_radius_1, bv_scale_radius_2, bv_scale_radius_entry_2, conv_radius, dot_entry_step_1, dot_step_1, interval_div_1, mul_dir_1, interval_mul_1, mul_down_1, mul_up_1, interval_sqr_1, interval_sqrt_1, mul_down_entry, mul_up_entry, mul_2_2, dot_step_2, acc_mul_2, acc_mul_entry_2, add_ball_2_2, add_down_2_2, add_up_2_2, axpy_step_2, axpy_entry_step_2, mul_2_1, axpy_step_2_1, axpy_entry_step_2_1, ball_add_2, ball_add_2_full, ball_contains_ball_2, ball_contains_point_2, ball_equal_2, ball_to_interval_2, interval_mid_rad_2, interval_to_ball_2, ball_hull_2, ball_intersection_2, ball_less_2, ball_less_equal_2, ball_mul_2, ball_mul_2_full, ball_scale_2, ball_scale_2_full, ball_scale_2_full_entry, ball_split_2, ball_sub_2, ball_sub_2_full, scale_step_2, bv_scale_step_2, div_2_2, div_1_2, div_1_2_full, div_2_1, div_2_1_entry, div_2_1_full, div_2_1_full_entry, div_2_2_full, dot_entry_step_2, interval_add_2, interval_div_2, mul_ball_2_2, mul_dir_2_2, mul_ext_2_2, interval_mul_2, interval_sqr_2, sqrt_2, interval_sqrt_2, sub_down_2_2, sub_up_2_2, interval_sub_2, interval_width_2, mul_2_1_entry, mul_2_1_full, mul_2_1_full_entry, mul_2_2_full, scale_entry_step_2, sqr_2, sqr_2_full, sqrt_2_full, mul_4_4, sqr_4.
 #pragma once
 
 #include <cstddef>
@@ -72,15 +72,15 @@ KAIRN_GEN_FORCEINLINE void acc_mul_entry_1(kairn::emulated::Number s, kairn::emu
 // acc_radius_1(a, m, g, t) -> r, mask ok
 // the radius of an accumulator, in the form of conv_radius (milestone2.md); proposed here. Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 KAIRN_GEN_FORCEINLINE void acc_radius_1(kairn::emulated::Number a, kairn::emulated::Number m, kairn::emulated::Number g, kairn::emulated::Number t, kairn::emulated::Number& r_out, bool& ok_out) noexcept {
-    const kairn::emulated::Number q = fma_rn(m, kairn::emulated::constant(11), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = fma_rn(q, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const kairn::emulated::Number q = fma_rn(m, kairn::emulated::constant(13), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = fma_rn(q, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number w = fma_rn(q, d, q);
-    const kairn::emulated::Number c = fma_rn(m, kairn::emulated::constant(31), a);
+    const kairn::emulated::Number c = fma_rn(m, kairn::emulated::constant(37), a);
     const kairn::emulated::Number e = fma_rn(c, w, c);
     const kairn::emulated::Number f = fma_rn(e, g, kairn::emulated::constant(0));
     const kairn::emulated::Number s = f + t;
-    const kairn::emulated::Number r = fma_rn(s, kairn::emulated::constant(23), kairn::emulated::constant(22));
-    const bool oq = kairn::emulated::constant(24) >= d;
+    const kairn::emulated::Number r = fma_rn(s, kairn::emulated::constant(25), kairn::emulated::constant(24));
+    const bool oq = kairn::emulated::constant(26) >= d;
     const kairn::emulated::Number z = a - a;
     const bool fa = z == z;
     const bool ok = oq & fa;
@@ -92,15 +92,15 @@ KAIRN_GEN_FORCEINLINE void acc_radius_1(kairn::emulated::Number a, kairn::emulat
 // acc_radius_1, for the bound of dot_2 (milestone2.md). Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 KAIRN_GEN_FORCEINLINE void acc_radius_2(kairn::emulated::Number a, kairn::emulated::Number m, kairn::emulated::Number g, kairn::emulated::Number t, kairn::emulated::Number& r_out, bool& ok_out) noexcept {
     // (r, ok) = acc_radius_1(a, m, g, t)
-    const kairn::emulated::Number r_q = fma_rn(m, kairn::emulated::constant(11), kairn::emulated::constant(0));
-    const kairn::emulated::Number r_d = fma_rn(r_q, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const kairn::emulated::Number r_q = fma_rn(m, kairn::emulated::constant(13), kairn::emulated::constant(0));
+    const kairn::emulated::Number r_d = fma_rn(r_q, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number r_w = fma_rn(r_q, r_d, r_q);
-    const kairn::emulated::Number r_c = fma_rn(m, kairn::emulated::constant(31), a);
+    const kairn::emulated::Number r_c = fma_rn(m, kairn::emulated::constant(37), a);
     const kairn::emulated::Number r_e = fma_rn(r_c, r_w, r_c);
     const kairn::emulated::Number r_f = fma_rn(r_e, g, kairn::emulated::constant(0));
     const kairn::emulated::Number r_s = r_f + t;
-    const kairn::emulated::Number r = fma_rn(r_s, kairn::emulated::constant(23), kairn::emulated::constant(22));
-    const bool r_oq = kairn::emulated::constant(24) >= r_d;
+    const kairn::emulated::Number r = fma_rn(r_s, kairn::emulated::constant(25), kairn::emulated::constant(24));
+    const bool r_oq = kairn::emulated::constant(26) >= r_d;
     const kairn::emulated::Number r_z = a - a;
     const bool r_fa = r_z == r_z;
     const bool ok = r_oq & r_fa;
@@ -267,8 +267,8 @@ KAIRN_GEN_FORCEINLINE void ball_add_1(kairn::emulated::Number cx, kairn::emulate
     const kairn::emulated::Number cz = cx + cy;
     const kairn::emulated::Number az = abs_bits(cz);
     const kairn::emulated::Number s = rx + ry;
-    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(34), s);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(40), s);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     cz_out = cz;
     rz_out = rz;
 }
@@ -291,8 +291,8 @@ KAIRN_GEN_FORCEINLINE void ball_add_1_full(kairn::emulated::Number cx, kairn::em
     const kairn::emulated::Number cz = cx + cy;
     const kairn::emulated::Number cz_az = abs_bits(cz);
     const kairn::emulated::Number cz_s = rx + ry;
-    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(34), cz_s);
-    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(40), cz_s);
+    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const kairn::emulated::Number q = rx + ry;
     const bool e = q == q;
     const kairn::emulated::Number a = abs_bits(cz);
@@ -522,8 +522,8 @@ KAIRN_GEN_FORCEINLINE void interval_mid_rad_1(kairn::emulated::Number xl, kairn:
     const kairn::emulated::Number l = ml ? mo : xl;
     const bool mu = xu > om;
     const kairn::emulated::Number h = mu ? om : xu;
-    const kairn::emulated::Number hl = kairn::emulated::constant_evaluation() ? l * kairn::emulated::constant(27) : fma_rn(l, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number hu = kairn::emulated::constant_evaluation() ? h * kairn::emulated::constant(27) : fma_rn(h, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number hl = kairn::emulated::constant_evaluation() ? l * kairn::emulated::constant(31) : fma_rn(l, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number hu = kairn::emulated::constant_evaluation() ? h * kairn::emulated::constant(31) : fma_rn(h, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number ma = hl + hu;
     const bool ca = l > ma;
     const kairn::emulated::Number mb = ca ? l : ma;
@@ -597,8 +597,8 @@ KAIRN_GEN_FORCEINLINE void interval_to_ball_1(kairn::emulated::Number xl, kairn:
     const kairn::emulated::Number m_l = m_ml ? m_mo : xl;
     const bool m_mu = xu > m_om;
     const kairn::emulated::Number m_h = m_mu ? m_om : xu;
-    const kairn::emulated::Number m_hl = kairn::emulated::constant_evaluation() ? m_l * kairn::emulated::constant(27) : fma_rn(m_l, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number m_hu = kairn::emulated::constant_evaluation() ? m_h * kairn::emulated::constant(27) : fma_rn(m_h, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number m_hl = kairn::emulated::constant_evaluation() ? m_l * kairn::emulated::constant(31) : fma_rn(m_l, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number m_hu = kairn::emulated::constant_evaluation() ? m_h * kairn::emulated::constant(31) : fma_rn(m_h, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number m_ma = m_hl + m_hu;
     const bool m_ca = m_l > m_ma;
     const kairn::emulated::Number m_mb = m_ca ? m_l : m_ma;
@@ -686,8 +686,8 @@ KAIRN_GEN_FORCEINLINE void ball_from_interval_1(kairn::emulated::Number lo, kair
     const kairn::emulated::Number c_m_l = c_m_ml ? c_m_mo : tl;
     const bool c_m_mu = tu > c_m_om;
     const kairn::emulated::Number c_m_h = c_m_mu ? c_m_om : tu;
-    const kairn::emulated::Number c_m_hl = kairn::emulated::constant_evaluation() ? c_m_l * kairn::emulated::constant(27) : fma_rn(c_m_l, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number c_m_hu = kairn::emulated::constant_evaluation() ? c_m_h * kairn::emulated::constant(27) : fma_rn(c_m_h, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number c_m_hl = kairn::emulated::constant_evaluation() ? c_m_l * kairn::emulated::constant(31) : fma_rn(c_m_l, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number c_m_hu = kairn::emulated::constant_evaluation() ? c_m_h * kairn::emulated::constant(31) : fma_rn(c_m_h, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number c_m_ma = c_m_hl + c_m_hu;
     const bool c_m_ca = c_m_l > c_m_ma;
     const kairn::emulated::Number c_m_mb = c_m_ca ? c_m_l : c_m_ma;
@@ -779,8 +779,8 @@ KAIRN_GEN_COLD result<kairn::emulated::Number, 3> ball_from_interval_2(kairn::em
 KAIRN_GEN_FORCEINLINE void ball_from_interval_2(kairn::emulated::Number lo, kairn::emulated::Number hi, kairn::emulated::Number& cw0_out, kairn::emulated::Number& cw1_out, kairn::emulated::Number& rw_out) noexcept {
     const kairn::emulated::Number gl = kairn::emulated::constant_evaluation() ? lo : lo + kairn::emulated::constant(0);
     const kairn::emulated::Number gu = kairn::emulated::constant_evaluation() ? hi : hi + kairn::emulated::constant(0);
-    const kairn::emulated::Number hl = kairn::emulated::constant_evaluation() ? gl * kairn::emulated::constant(27) : fma_rn(gl, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number hu = kairn::emulated::constant_evaluation() ? gu * kairn::emulated::constant(27) : fma_rn(gu, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number hl = kairn::emulated::constant_evaluation() ? gl * kairn::emulated::constant(31) : fma_rn(gl, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number hu = kairn::emulated::constant_evaluation() ? gu * kairn::emulated::constant(31) : fma_rn(gu, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (c0, c1) = two_sum_ord(hl, hu)
     const kairn::emulated::Number c0_aa = abs_bits(hl);
     const kairn::emulated::Number c0_ab = abs_bits(hu);
@@ -792,7 +792,7 @@ KAIRN_GEN_FORCEINLINE void ball_from_interval_2(kairn::emulated::Number lo, kair
     const kairn::emulated::Number c0_z = c0 - c0_h;
     const kairn::emulated::Number c1 = c0_l - c0_z;
     const kairn::emulated::Number gn = -gl;
-    const kairn::emulated::Number hn = kairn::emulated::constant_evaluation() ? gn * kairn::emulated::constant(27) : fma_rn(gn, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number hn = kairn::emulated::constant_evaluation() ? gn * kairn::emulated::constant(31) : fma_rn(gn, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (d) = add_up_1(hu, hn)
     // (d_s, d_e) = two_sum_ord(hu, hn)
     const kairn::emulated::Number d_s_aa = abs_bits(hu);
@@ -807,8 +807,8 @@ KAIRN_GEN_FORCEINLINE void ball_from_interval_2(kairn::emulated::Number lo, kair
     const bool d_n = d_e > kairn::emulated::constant(0);
     const kairn::emulated::Number d_q = next_up_bits(d_s);
     const kairn::emulated::Number d = d_n ? d_q : d_s;
-    const kairn::emulated::Number bl = kairn::emulated::constant_evaluation() ? hl * kairn::emulated::constant(29) : fma_rn(hl, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number bu = kairn::emulated::constant_evaluation() ? hu * kairn::emulated::constant(29) : fma_rn(hu, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const kairn::emulated::Number bl = kairn::emulated::constant_evaluation() ? hl * kairn::emulated::constant(33) : fma_rn(hl, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number bu = kairn::emulated::constant_evaluation() ? hu * kairn::emulated::constant(33) : fma_rn(hu, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const bool xl = bl == gl;
     const bool xu = bu == gu;
     const bool xx = xl & xu;
@@ -1041,8 +1041,8 @@ KAIRN_GEN_FORCEINLINE void ball_hull_1(kairn::emulated::Number cx, kairn::emulat
     const kairn::emulated::Number c_m_l = c_m_ml ? c_m_mo : zl;
     const bool c_m_mu = zu > c_m_om;
     const kairn::emulated::Number c_m_h = c_m_mu ? c_m_om : zu;
-    const kairn::emulated::Number c_m_hl = kairn::emulated::constant_evaluation() ? c_m_l * kairn::emulated::constant(27) : fma_rn(c_m_l, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number c_m_hu = kairn::emulated::constant_evaluation() ? c_m_h * kairn::emulated::constant(27) : fma_rn(c_m_h, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number c_m_hl = kairn::emulated::constant_evaluation() ? c_m_l * kairn::emulated::constant(31) : fma_rn(c_m_l, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number c_m_hu = kairn::emulated::constant_evaluation() ? c_m_h * kairn::emulated::constant(31) : fma_rn(c_m_h, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number c_m_ma = c_m_hl + c_m_hu;
     const bool c_m_ca = c_m_l > c_m_ma;
     const kairn::emulated::Number c_m_mb = c_m_ca ? c_m_l : c_m_ma;
@@ -1202,8 +1202,8 @@ KAIRN_GEN_FORCEINLINE void ball_intersection_1(kairn::emulated::Number cx, kairn
     const kairn::emulated::Number c_m_l = c_m_ml ? c_m_mo : l;
     const bool c_m_mu = h > c_m_om;
     const kairn::emulated::Number c_m_h = c_m_mu ? c_m_om : h;
-    const kairn::emulated::Number c_m_hl = kairn::emulated::constant_evaluation() ? c_m_l * kairn::emulated::constant(27) : fma_rn(c_m_l, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number c_m_hu = kairn::emulated::constant_evaluation() ? c_m_h * kairn::emulated::constant(27) : fma_rn(c_m_h, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number c_m_hl = kairn::emulated::constant_evaluation() ? c_m_l * kairn::emulated::constant(31) : fma_rn(c_m_l, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number c_m_hu = kairn::emulated::constant_evaluation() ? c_m_h * kairn::emulated::constant(31) : fma_rn(c_m_h, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number c_m_ma = c_m_hl + c_m_hu;
     const bool c_m_ca = c_m_l > c_m_ma;
     const kairn::emulated::Number c_m_mb = c_m_ca ? c_m_l : c_m_ma;
@@ -1484,8 +1484,8 @@ KAIRN_GEN_FORCEINLINE void ball_mul_1(kairn::emulated::Number cx, kairn::emulate
     const kairn::emulated::Number p = fma_rn(rx, ry, kairn::emulated::constant(0));
     const kairn::emulated::Number q = fma_rn(ay, rx, p);
     const kairn::emulated::Number w = fma_rn(ax, ry, q);
-    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(36), w);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(19), kairn::emulated::constant(5));
+    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(42), w);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(21), kairn::emulated::constant(6));
     cz_out = cz;
     rz_out = rz;
 }
@@ -1512,8 +1512,8 @@ KAIRN_GEN_FORCEINLINE void ball_mul_1_full(kairn::emulated::Number cx, kairn::em
     const kairn::emulated::Number cz_p = fma_rn(rx, ry, kairn::emulated::constant(0));
     const kairn::emulated::Number cz_q = fma_rn(cz_ay, rx, cz_p);
     const kairn::emulated::Number cz_w = fma_rn(cz_ax, ry, cz_q);
-    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(36), cz_w);
-    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(19), kairn::emulated::constant(5));
+    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(42), cz_w);
+    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(21), kairn::emulated::constant(6));
     const kairn::emulated::Number q = rx + ry;
     const bool e = q == q;
     const kairn::emulated::Number a = abs_bits(cz);
@@ -1545,10 +1545,10 @@ KAIRN_GEN_FORCEINLINE void ball_mul_pow2_1(kairn::emulated::Number cx, kairn::em
     const kairn::emulated::Number cz = kairn::emulated::constant_evaluation() ? cx * c : fma_rn(cx, c, kairn::emulated::constant(0));
     const kairn::emulated::Number rr = kairn::emulated::constant_evaluation() ? rx * c : fma_rn(rx, c, kairn::emulated::constant(0));
     const kairn::emulated::Number am = abs_bits(cz);
-    const bool bc = am > kairn::emulated::constant(31);
+    const bool bc = am > kairn::emulated::constant(37);
     const bool zc = cx == kairn::emulated::constant(0);
     const bool ec = bc | zc;
-    const bool br = rr > kairn::emulated::constant(31);
+    const bool br = rr > kairn::emulated::constant(37);
     const bool zr = rx == kairn::emulated::constant(0);
     const bool er = br | zr;
     const bool ex = ec & er;
@@ -1577,10 +1577,10 @@ KAIRN_GEN_FORCEINLINE void ball_mul_pow2_1_full(kairn::emulated::Number cx, kair
     const kairn::emulated::Number cz = kairn::emulated::constant_evaluation() ? cx * c : fma_rn(cx, c, kairn::emulated::constant(0));
     const kairn::emulated::Number cz_rr = kairn::emulated::constant_evaluation() ? rx * c : fma_rn(rx, c, kairn::emulated::constant(0));
     const kairn::emulated::Number cz_am = abs_bits(cz);
-    const bool cz_bc = cz_am > kairn::emulated::constant(31);
+    const bool cz_bc = cz_am > kairn::emulated::constant(37);
     const bool cz_zc = cx == kairn::emulated::constant(0);
     const bool cz_ec = cz_bc | cz_zc;
-    const bool cz_br = cz_rr > kairn::emulated::constant(31);
+    const bool cz_br = cz_rr > kairn::emulated::constant(37);
     const bool cz_zr = rx == kairn::emulated::constant(0);
     const bool cz_er = cz_br | cz_zr;
     const bool cz_ex = cz_ec & cz_er;
@@ -1642,8 +1642,8 @@ KAIRN_GEN_FORCEINLINE void ball_scale_1(kairn::emulated::Number cx, kairn::emula
     const kairn::emulated::Number aa = abs_bits(a);
     const kairn::emulated::Number az = abs_bits(cz);
     const kairn::emulated::Number p = fma_rn(aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(36), p);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(18), kairn::emulated::constant(3));
+    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(42), p);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(3));
     cz_out = cz;
     rz_out = rz;
 }
@@ -1667,8 +1667,8 @@ KAIRN_GEN_FORCEINLINE void ball_scale_1_full(kairn::emulated::Number cx, kairn::
     const kairn::emulated::Number cz_aa = abs_bits(a);
     const kairn::emulated::Number cz_az = abs_bits(cz);
     const kairn::emulated::Number cz_p = fma_rn(cz_aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(36), cz_p);
-    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(18), kairn::emulated::constant(3));
+    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(42), cz_p);
+    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(20), kairn::emulated::constant(3));
     const bool e = rx == rx;
     const kairn::emulated::Number az = abs_bits(cz);
     const bool f1 = std::numeric_limits<kairn::emulated::Number>::infinity() > az;
@@ -1707,9 +1707,9 @@ KAIRN_GEN_COLD result<kairn::emulated::Number, 4> ball_split_1(kairn::emulated::
 }  // namespace fixup
 #endif
 KAIRN_GEN_FORCEINLINE void ball_split_1(kairn::emulated::Number c, kairn::emulated::Number r, kairn::emulated::Number& ca_out, kairn::emulated::Number& ra_out, kairn::emulated::Number& cb_out, kairn::emulated::Number& rb_out) noexcept {
-    const kairn::emulated::Number h = fma_rn(r, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number h = fma_rn(r, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number nr = -r;
-    const kairn::emulated::Number hn = fma_rn(nr, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number hn = fma_rn(nr, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number g = r - h;
     const bool mg = g > h;
     const kairn::emulated::Number q = mg ? g : h;
@@ -1723,8 +1723,8 @@ KAIRN_GEN_FORCEINLINE void ball_split_1(kairn::emulated::Number c, kairn::emulat
     const kairn::emulated::Number a0_cz = cs + nh;
     const kairn::emulated::Number a0_cz_az = abs_bits(a0_cz);
     const kairn::emulated::Number a0_cz_s = kairn::emulated::constant(0) + ws;
-    const kairn::emulated::Number a0_cz_t = fma_rn(a0_cz_az, kairn::emulated::constant(34), a0_cz_s);
-    const kairn::emulated::Number a0_rz = fma_rn(a0_cz_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number a0_cz_t = fma_rn(a0_cz_az, kairn::emulated::constant(40), a0_cz_s);
+    const kairn::emulated::Number a0_rz = fma_rn(a0_cz_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const kairn::emulated::Number a0_q = kairn::emulated::constant(0) + ws;
     const bool a0_e = a0_q == a0_q;
     const kairn::emulated::Number a0_a = abs_bits(a0_cz);
@@ -1740,8 +1740,8 @@ KAIRN_GEN_FORCEINLINE void ball_split_1(kairn::emulated::Number c, kairn::emulat
     const kairn::emulated::Number b0_cz = cs + hs;
     const kairn::emulated::Number b0_cz_az = abs_bits(b0_cz);
     const kairn::emulated::Number b0_cz_s = kairn::emulated::constant(0) + ws;
-    const kairn::emulated::Number b0_cz_t = fma_rn(b0_cz_az, kairn::emulated::constant(34), b0_cz_s);
-    const kairn::emulated::Number b0_rz = fma_rn(b0_cz_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number b0_cz_t = fma_rn(b0_cz_az, kairn::emulated::constant(40), b0_cz_s);
+    const kairn::emulated::Number b0_rz = fma_rn(b0_cz_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const kairn::emulated::Number b0_q = kairn::emulated::constant(0) + ws;
     const bool b0_e = b0_q == b0_q;
     const kairn::emulated::Number b0_a = abs_bits(b0_cz);
@@ -1785,8 +1785,8 @@ KAIRN_GEN_FORCEINLINE void ball_sub_1(kairn::emulated::Number cx, kairn::emulate
     const kairn::emulated::Number cz = cx + n;
     const kairn::emulated::Number cz_az = abs_bits(cz);
     const kairn::emulated::Number cz_s = rx + ry;
-    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(34), cz_s);
-    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(40), cz_s);
+    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     cz_out = cz;
     rz_out = rz;
 }
@@ -1811,8 +1811,8 @@ KAIRN_GEN_FORCEINLINE void ball_sub_1_full(kairn::emulated::Number cx, kairn::em
     const kairn::emulated::Number cz = cx + cz_n;
     const kairn::emulated::Number cz_az = abs_bits(cz);
     const kairn::emulated::Number cz_s = rx + ry;
-    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(34), cz_s);
-    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number cz_t = fma_rn(cz_az, kairn::emulated::constant(40), cz_s);
+    const kairn::emulated::Number rz = fma_rn(cz_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const kairn::emulated::Number q = rx + ry;
     const bool e = q == q;
     const kairn::emulated::Number a = abs_bits(cz);
@@ -1891,16 +1891,16 @@ KAIRN_GEN_FORCEINLINE void ball_zero_1(kairn::emulated::Number c, kairn::emulate
 // bound_dot_1(m) -> g, t, mask ok
 // the exported bound of a dot product as a function of n (milestone2.md). Status: proved; constexpr, each prod a plain product in constant evaluation.
 KAIRN_GEN_FORCEINLINE void bound_dot_1(kairn::emulated::Number m, kairn::emulated::Number& g_out, kairn::emulated::Number& t_out, bool& ok_out) noexcept {
-    const kairn::emulated::Number a = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(9) : fma_rn(m, kairn::emulated::constant(9), kairn::emulated::constant(0));
-    const kairn::emulated::Number aa = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(16) : fma_rn(m, kairn::emulated::constant(16), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = kairn::emulated::constant_evaluation() ? a * kairn::emulated::constant(29) : fma_rn(a, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number w = d + kairn::emulated::constant(25);
+    const kairn::emulated::Number a = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(10) : fma_rn(m, kairn::emulated::constant(10), kairn::emulated::constant(0));
+    const kairn::emulated::Number aa = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(18) : fma_rn(m, kairn::emulated::constant(18), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = kairn::emulated::constant_evaluation() ? a * kairn::emulated::constant(33) : fma_rn(a, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number w = d + kairn::emulated::constant(27);
     const kairn::emulated::Number g = kairn::emulated::constant_evaluation() ? aa * w : fma_rn(aa, w, kairn::emulated::constant(0));
-    const kairn::emulated::Number tm = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(12) : fma_rn(m, kairn::emulated::constant(12), kairn::emulated::constant(0));
-    const kairn::emulated::Number wg = g + kairn::emulated::constant(25);
+    const kairn::emulated::Number tm = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(14) : fma_rn(m, kairn::emulated::constant(14), kairn::emulated::constant(0));
+    const kairn::emulated::Number wg = g + kairn::emulated::constant(27);
     const kairn::emulated::Number t = kairn::emulated::constant_evaluation() ? tm * wg : fma_rn(tm, wg, kairn::emulated::constant(0));
-    const bool oa = kairn::emulated::constant(28) >= a;
-    const bool ob = kairn::emulated::constant(24) >= g;
+    const bool oa = kairn::emulated::constant(32) >= a;
+    const bool ob = kairn::emulated::constant(26) >= g;
     const bool ok = oa & ob;
     g_out = g;
     t_out = t;
@@ -1910,16 +1910,16 @@ KAIRN_GEN_FORCEINLINE void bound_dot_1(kairn::emulated::Number m, kairn::emulate
 // bound_dot_2(m) -> g, t, mask ok
 // the exported bound of a dot product as a function of n (milestone2.md). Status: proved; constexpr, each prod a plain product in constant evaluation.
 KAIRN_GEN_FORCEINLINE void bound_dot_2(kairn::emulated::Number m, kairn::emulated::Number& g_out, kairn::emulated::Number& t_out, bool& ok_out) noexcept {
-    const kairn::emulated::Number a = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(10) : fma_rn(m, kairn::emulated::constant(10), kairn::emulated::constant(0));
-    const kairn::emulated::Number aa = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(17) : fma_rn(m, kairn::emulated::constant(17), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = kairn::emulated::constant_evaluation() ? a * kairn::emulated::constant(29) : fma_rn(a, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number w = d + kairn::emulated::constant(25);
+    const kairn::emulated::Number a = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(11) : fma_rn(m, kairn::emulated::constant(11), kairn::emulated::constant(0));
+    const kairn::emulated::Number aa = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(19) : fma_rn(m, kairn::emulated::constant(19), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = kairn::emulated::constant_evaluation() ? a * kairn::emulated::constant(33) : fma_rn(a, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number w = d + kairn::emulated::constant(27);
     const kairn::emulated::Number g = kairn::emulated::constant_evaluation() ? aa * w : fma_rn(aa, w, kairn::emulated::constant(0));
-    const kairn::emulated::Number tm = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(13) : fma_rn(m, kairn::emulated::constant(13), kairn::emulated::constant(0));
-    const kairn::emulated::Number wg = g + kairn::emulated::constant(25);
+    const kairn::emulated::Number tm = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(15) : fma_rn(m, kairn::emulated::constant(15), kairn::emulated::constant(0));
+    const kairn::emulated::Number wg = g + kairn::emulated::constant(27);
     const kairn::emulated::Number t = kairn::emulated::constant_evaluation() ? tm * wg : fma_rn(tm, wg, kairn::emulated::constant(0));
-    const bool oa = kairn::emulated::constant(28) >= a;
-    const bool ob = kairn::emulated::constant(24) >= g;
+    const bool oa = kairn::emulated::constant(32) >= a;
+    const bool ob = kairn::emulated::constant(26) >= g;
     const bool ok = oa & ob;
     g_out = g;
     t_out = t;
@@ -1929,12 +1929,12 @@ KAIRN_GEN_FORCEINLINE void bound_dot_2(kairn::emulated::Number m, kairn::emulate
 // bound_sum_1(m) -> g, mask ok
 // the exported bound of a sum as a function of n (milestone2.md). Status: proved; constexpr, each prod a plain product in constant evaluation.
 KAIRN_GEN_FORCEINLINE void bound_sum_1(kairn::emulated::Number m, kairn::emulated::Number& g_out, bool& ok_out) noexcept {
-    const kairn::emulated::Number a = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(7) : fma_rn(m, kairn::emulated::constant(7), kairn::emulated::constant(0));
-    const kairn::emulated::Number aa = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(14) : fma_rn(m, kairn::emulated::constant(14), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = kairn::emulated::constant_evaluation() ? a * kairn::emulated::constant(29) : fma_rn(a, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number w = d + kairn::emulated::constant(25);
+    const kairn::emulated::Number a = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(8) : fma_rn(m, kairn::emulated::constant(8), kairn::emulated::constant(0));
+    const kairn::emulated::Number aa = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(16) : fma_rn(m, kairn::emulated::constant(16), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = kairn::emulated::constant_evaluation() ? a * kairn::emulated::constant(33) : fma_rn(a, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number w = d + kairn::emulated::constant(27);
     const kairn::emulated::Number g = kairn::emulated::constant_evaluation() ? aa * w : fma_rn(aa, w, kairn::emulated::constant(0));
-    const bool ok = kairn::emulated::constant(28) >= a;
+    const bool ok = kairn::emulated::constant(32) >= a;
     g_out = g;
     ok_out = ok;
 }
@@ -1942,12 +1942,12 @@ KAIRN_GEN_FORCEINLINE void bound_sum_1(kairn::emulated::Number m, kairn::emulate
 // bound_sum_2(m) -> g, mask ok
 // the exported bound of a sum as a function of n (milestone2.md). Status: proved; constexpr, each prod a plain product in constant evaluation.
 KAIRN_GEN_FORCEINLINE void bound_sum_2(kairn::emulated::Number m, kairn::emulated::Number& g_out, bool& ok_out) noexcept {
-    const kairn::emulated::Number a = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(8) : fma_rn(m, kairn::emulated::constant(8), kairn::emulated::constant(0));
-    const kairn::emulated::Number aa = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(15) : fma_rn(m, kairn::emulated::constant(15), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = kairn::emulated::constant_evaluation() ? a * kairn::emulated::constant(29) : fma_rn(a, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number w = d + kairn::emulated::constant(25);
+    const kairn::emulated::Number a = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(9) : fma_rn(m, kairn::emulated::constant(9), kairn::emulated::constant(0));
+    const kairn::emulated::Number aa = kairn::emulated::constant_evaluation() ? m * kairn::emulated::constant(17) : fma_rn(m, kairn::emulated::constant(17), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = kairn::emulated::constant_evaluation() ? a * kairn::emulated::constant(33) : fma_rn(a, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number w = d + kairn::emulated::constant(27);
     const kairn::emulated::Number g = kairn::emulated::constant_evaluation() ? aa * w : fma_rn(aa, w, kairn::emulated::constant(0));
-    const bool ok = kairn::emulated::constant(28) >= a;
+    const bool ok = kairn::emulated::constant(32) >= a;
     g_out = g;
     ok_out = ok;
 }
@@ -1956,8 +1956,8 @@ KAIRN_GEN_FORCEINLINE void bound_sum_2(kairn::emulated::Number m, kairn::emulate
 // the radius lines of ball_add_1 (Milestone 1, second radius design), at the largest magnitude of a center of the result (milestone2.md, BallVector). Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 KAIRN_GEN_FORCEINLINE void bv_add_radius_1(kairn::emulated::Number m, kairn::emulated::Number rx, kairn::emulated::Number ry, kairn::emulated::Number& rz_out) noexcept {
     const kairn::emulated::Number s = rx + ry;
-    const kairn::emulated::Number t = fma_rn(m, kairn::emulated::constant(34), s);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number t = fma_rn(m, kairn::emulated::constant(40), s);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     rz_out = rz;
 }
 
@@ -1965,8 +1965,8 @@ KAIRN_GEN_FORCEINLINE void bv_add_radius_1(kairn::emulated::Number m, kairn::emu
 // the radius lines of ball_add_2 (Milestone 1, second radius design), at the largest magnitude of a center of the result (milestone2.md, BallVector). Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 KAIRN_GEN_FORCEINLINE void bv_add_radius_2(kairn::emulated::Number m, kairn::emulated::Number rx, kairn::emulated::Number ry, kairn::emulated::Number& rz_out) noexcept {
     const kairn::emulated::Number s = rx + ry;
-    const kairn::emulated::Number t = fma_rn(m, kairn::emulated::constant(35), s);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number t = fma_rn(m, kairn::emulated::constant(41), s);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     rz_out = rz;
 }
 
@@ -2041,7 +2041,7 @@ KAIRN_GEN_FORCEINLINE void bv_make_radius(kairn::emulated::Number m, kairn::emul
 // the radius lines of ball_mul_pow2_k (Milestone 2 listing), with the exactness of every entry (milestone2.md, BallVector). Status: proved; constexpr, each prod a plain product in constant evaluation.
 KAIRN_GEN_FORCEINLINE void bv_mul_pow2_radius(kairn::emulated::Number m, bool ex, kairn::emulated::Number rx, kairn::emulated::Number c, kairn::emulated::Number& rz_out) noexcept {
     const kairn::emulated::Number rr = kairn::emulated::constant_evaluation() ? rx * c : fma_rn(rx, c, kairn::emulated::constant(0));
-    const bool br = rr > kairn::emulated::constant(31);
+    const bool br = rr > kairn::emulated::constant(37);
     const bool zr = rx == kairn::emulated::constant(0);
     const bool er = br | zr;
     const bool q = ex & er;
@@ -2058,7 +2058,7 @@ KAIRN_GEN_FORCEINLINE void bv_mul_pow2_radius(kairn::emulated::Number m, bool ex
 KAIRN_GEN_FORCEINLINE void bv_mul_pow2_step_1(kairn::emulated::Number x, kairn::emulated::Number c, kairn::emulated::Number& z_out, bool& e_out) noexcept {
     const kairn::emulated::Number z = kairn::emulated::constant_evaluation() ? x * c : fma_rn(x, c, kairn::emulated::constant(0));
     const kairn::emulated::Number am = abs_bits(z);
-    const bool bc = am > kairn::emulated::constant(31);
+    const bool bc = am > kairn::emulated::constant(37);
     const bool zc = x == kairn::emulated::constant(0);
     const bool e = bc | zc;
     z_out = z;
@@ -2077,8 +2077,8 @@ KAIRN_GEN_FORCEINLINE void bv_neg_radius([[maybe_unused]] kairn::emulated::Numbe
 KAIRN_GEN_FORCEINLINE void bv_scale_radius_1(kairn::emulated::Number m, kairn::emulated::Number rx, kairn::emulated::Number a, kairn::emulated::Number& rz_out) noexcept {
     const kairn::emulated::Number aa = abs_bits(a);
     const kairn::emulated::Number p = fma_rn(aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number t = fma_rn(m, kairn::emulated::constant(36), p);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(18), kairn::emulated::constant(3));
+    const kairn::emulated::Number t = fma_rn(m, kairn::emulated::constant(42), p);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(3));
     rz_out = rz;
 }
 
@@ -2087,8 +2087,8 @@ KAIRN_GEN_FORCEINLINE void bv_scale_radius_1(kairn::emulated::Number m, kairn::e
 KAIRN_GEN_FORCEINLINE void bv_scale_radius_2(kairn::emulated::Number m, kairn::emulated::Number rx, kairn::emulated::Number a, kairn::emulated::Number& rz_out) noexcept {
     const kairn::emulated::Number aa = abs_bits(a);
     const kairn::emulated::Number p = fma_rn(aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number t = fma_rn(m, kairn::emulated::constant(37), p);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(18), kairn::emulated::constant(4));
+    const kairn::emulated::Number t = fma_rn(m, kairn::emulated::constant(43), p);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(4));
     rz_out = rz;
 }
 
@@ -2099,8 +2099,8 @@ KAIRN_GEN_FORCEINLINE void bv_scale_radius_entry_2(kairn::emulated::Number m, ka
     // (rz) = bv_scale_radius_2(m, rx, ga)
     const kairn::emulated::Number rz_aa = abs_bits(ga);
     const kairn::emulated::Number rz_p = fma_rn(rz_aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number rz_t = fma_rn(m, kairn::emulated::constant(37), rz_p);
-    const kairn::emulated::Number rz = fma_rn(rz_t, kairn::emulated::constant(18), kairn::emulated::constant(4));
+    const kairn::emulated::Number rz_t = fma_rn(m, kairn::emulated::constant(43), rz_p);
+    const kairn::emulated::Number rz = fma_rn(rz_t, kairn::emulated::constant(20), kairn::emulated::constant(4));
     rz_out = rz;
 }
 
@@ -2117,14 +2117,14 @@ KAIRN_GEN_COLD result<kairn::emulated::Number, 1> ceil_1(kairn::emulated::Number
 KAIRN_GEN_FORCEINLINE void ceil_1(kairn::emulated::Number a, kairn::emulated::Number& t_out) noexcept {
     const kairn::emulated::Number g = kairn::emulated::constant_evaluation() ? a : a + kairn::emulated::constant(0);
     const kairn::emulated::Number m = abs_bits(g);
-    const bool sm = kairn::emulated::constant(26) > m;
+    const bool sm = kairn::emulated::constant(30) > m;
     const bool n = kairn::emulated::constant(0) > g;
-    const kairn::emulated::Number nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(30);
     const kairn::emulated::Number s = g + kp;
     const kairn::emulated::Number r = s - kp;
     const bool o = g > r;
-    const kairn::emulated::Number d = o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number d = o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number v = r + d;
     if (sm) [[likely]] {
         t_out = v;
@@ -2148,8 +2148,8 @@ KAIRN_GEN_FORCEINLINE void conv_radius(kairn::emulated::Number ma, kairn::emulat
     const kairn::emulated::Number ab = fma_rn(ma, mb, kairn::emulated::constant(0));
     const kairn::emulated::Number e = fma_rn(ab, g, w);
     const kairn::emulated::Number s = fma_rn(m, e, t);
-    const kairn::emulated::Number hm = fma_rn(m, kairn::emulated::constant(30), kairn::emulated::constant(0));
-    const kairn::emulated::Number rz = fma_rn(s, kairn::emulated::constant(21), hm);
+    const kairn::emulated::Number hm = fma_rn(m, kairn::emulated::constant(35), kairn::emulated::constant(0));
+    const kairn::emulated::Number rz = fma_rn(s, kairn::emulated::constant(23), hm);
     rz_out = rz;
 }
 
@@ -2195,14 +2195,14 @@ KAIRN_GEN_COLD result<kairn::emulated::Number, 1> floor_1(kairn::emulated::Numbe
 KAIRN_GEN_FORCEINLINE void floor_1(kairn::emulated::Number a, kairn::emulated::Number& t_out) noexcept {
     const kairn::emulated::Number g = kairn::emulated::constant_evaluation() ? a : a + kairn::emulated::constant(0);
     const kairn::emulated::Number m = abs_bits(g);
-    const bool sm = kairn::emulated::constant(26) > m;
+    const bool sm = kairn::emulated::constant(30) > m;
     const bool n = kairn::emulated::constant(0) > g;
-    const kairn::emulated::Number nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(30);
     const kairn::emulated::Number s = g + kp;
     const kairn::emulated::Number r = s - kp;
     const bool o = r > g;
-    const kairn::emulated::Number d = o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number d = o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number v = r - d;
     if (sm) [[likely]] {
         t_out = v;
@@ -2478,27 +2478,27 @@ KAIRN_GEN_FORCEINLINE void interval_ceil_1(kairn::emulated::Number xl, kairn::em
     // (zl) = ceil_1(xl)
     const kairn::emulated::Number zl_g = kairn::emulated::constant_evaluation() ? xl : xl + kairn::emulated::constant(0);
     const kairn::emulated::Number zl_m = abs_bits(zl_g);
-    const bool zl_sm = kairn::emulated::constant(26) > zl_m;
+    const bool zl_sm = kairn::emulated::constant(30) > zl_m;
     const bool zl_n = kairn::emulated::constant(0) > zl_g;
-    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zl_s = zl_g + zl_kp;
     const kairn::emulated::Number zl_r = zl_s - zl_kp;
     const bool zl_o = zl_g > zl_r;
-    const kairn::emulated::Number zl_d = zl_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number zl_d = zl_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number zl_v = zl_r + zl_d;
     const kairn::emulated::Number zl = zl_sm ? zl_v : zl_g;
     // (zu) = ceil_1(xu)
     const kairn::emulated::Number zu_g = kairn::emulated::constant_evaluation() ? xu : xu + kairn::emulated::constant(0);
     const kairn::emulated::Number zu_m = abs_bits(zu_g);
-    const bool zu_sm = kairn::emulated::constant(26) > zu_m;
+    const bool zu_sm = kairn::emulated::constant(30) > zu_m;
     const bool zu_n = kairn::emulated::constant(0) > zu_g;
-    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zu_s = zu_g + zu_kp;
     const kairn::emulated::Number zu_r = zu_s - zu_kp;
     const bool zu_o = zu_g > zu_r;
-    const kairn::emulated::Number zu_d = zu_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number zu_d = zu_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number zu_v = zu_r + zu_d;
     const kairn::emulated::Number zu = zu_sm ? zu_v : zu_g;
     zl_out = zl;
@@ -2571,7 +2571,7 @@ KAIRN_GEN_FORCEINLINE void interval_div_1(kairn::emulated::Number xl, kairn::emu
     const bool ab = pc | nc;
     const bool zr = rl == kairn::emulated::constant(0);
     const kairn::emulated::Number an = abs_bits(nl);
-    const bool bg = an >= kairn::emulated::constant(33);
+    const bool bg = an >= kairn::emulated::constant(39);
     const bool zn = nl == kairn::emulated::constant(0);
     const bool sr = zn | bg;
     const bool us = !sr;
@@ -2590,7 +2590,7 @@ KAIRN_GEN_FORCEINLINE void interval_div_1(kairn::emulated::Number xl, kairn::emu
     const bool be = qc | mc;
     const bool zs = ru == kairn::emulated::constant(0);
     const kairn::emulated::Number bn = abs_bits(nu);
-    const bool bh = bn >= kairn::emulated::constant(33);
+    const bool bh = bn >= kairn::emulated::constant(39);
     const bool zm = nu == kairn::emulated::constant(0);
     const bool sh = zm | bh;
     const bool uh = !sh;
@@ -2699,27 +2699,27 @@ KAIRN_GEN_FORCEINLINE void interval_floor_1(kairn::emulated::Number xl, kairn::e
     // (zl) = floor_1(xl)
     const kairn::emulated::Number zl_g = kairn::emulated::constant_evaluation() ? xl : xl + kairn::emulated::constant(0);
     const kairn::emulated::Number zl_m = abs_bits(zl_g);
-    const bool zl_sm = kairn::emulated::constant(26) > zl_m;
+    const bool zl_sm = kairn::emulated::constant(30) > zl_m;
     const bool zl_n = kairn::emulated::constant(0) > zl_g;
-    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zl_s = zl_g + zl_kp;
     const kairn::emulated::Number zl_r = zl_s - zl_kp;
     const bool zl_o = zl_r > zl_g;
-    const kairn::emulated::Number zl_d = zl_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number zl_d = zl_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number zl_v = zl_r - zl_d;
     const kairn::emulated::Number zl = zl_sm ? zl_v : zl_g;
     // (zu) = floor_1(xu)
     const kairn::emulated::Number zu_g = kairn::emulated::constant_evaluation() ? xu : xu + kairn::emulated::constant(0);
     const kairn::emulated::Number zu_m = abs_bits(zu_g);
-    const bool zu_sm = kairn::emulated::constant(26) > zu_m;
+    const bool zu_sm = kairn::emulated::constant(30) > zu_m;
     const bool zu_n = kairn::emulated::constant(0) > zu_g;
-    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zu_s = zu_g + zu_kp;
     const kairn::emulated::Number zu_r = zu_s - zu_kp;
     const bool zu_o = zu_r > zu_g;
-    const kairn::emulated::Number zu_d = zu_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number zu_d = zu_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number zu_v = zu_r - zu_d;
     const kairn::emulated::Number zu = zu_sm ? zu_v : zu_g;
     zl_out = zl;
@@ -3018,7 +3018,7 @@ KAIRN_GEN_FORCEINLINE void mul_dir_1(kairn::emulated::Number a, kairn::emulated:
     const kairn::emulated::Number p = fma_rn(a, b, kairn::emulated::constant(0));
     const kairn::emulated::Number e = fma_rn(a, b, -p);
     const kairn::emulated::Number ap = abs_bits(p);
-    const bool bd = kairn::emulated::constant(32) > ap;
+    const bool bd = kairn::emulated::constant(38) > ap;
     const bool ez = e == kairn::emulated::constant(0);
     const bool un = bd & ez;
     const bool n = kairn::emulated::constant(0) > e;
@@ -3056,7 +3056,7 @@ KAIRN_GEN_FORCEINLINE void interval_mul_1(kairn::emulated::Number xl, kairn::emu
     const kairn::emulated::Number d1_p = fma_rn(xl, yl, kairn::emulated::constant(0));
     const kairn::emulated::Number d1_e = fma_rn(xl, yl, -d1_p);
     const kairn::emulated::Number d1_ap = abs_bits(d1_p);
-    const bool d1_bd = kairn::emulated::constant(32) > d1_ap;
+    const bool d1_bd = kairn::emulated::constant(38) > d1_ap;
     const bool d1_ez = d1_e == kairn::emulated::constant(0);
     const bool d1_un = d1_bd & d1_ez;
     const bool d1_n = kairn::emulated::constant(0) > d1_e;
@@ -3077,7 +3077,7 @@ KAIRN_GEN_FORCEINLINE void interval_mul_1(kairn::emulated::Number xl, kairn::emu
     const kairn::emulated::Number d2_p = fma_rn(xl, yu, kairn::emulated::constant(0));
     const kairn::emulated::Number d2_e = fma_rn(xl, yu, -d2_p);
     const kairn::emulated::Number d2_ap = abs_bits(d2_p);
-    const bool d2_bd = kairn::emulated::constant(32) > d2_ap;
+    const bool d2_bd = kairn::emulated::constant(38) > d2_ap;
     const bool d2_ez = d2_e == kairn::emulated::constant(0);
     const bool d2_un = d2_bd & d2_ez;
     const bool d2_n = kairn::emulated::constant(0) > d2_e;
@@ -3098,7 +3098,7 @@ KAIRN_GEN_FORCEINLINE void interval_mul_1(kairn::emulated::Number xl, kairn::emu
     const kairn::emulated::Number d3_p = fma_rn(xu, yl, kairn::emulated::constant(0));
     const kairn::emulated::Number d3_e = fma_rn(xu, yl, -d3_p);
     const kairn::emulated::Number d3_ap = abs_bits(d3_p);
-    const bool d3_bd = kairn::emulated::constant(32) > d3_ap;
+    const bool d3_bd = kairn::emulated::constant(38) > d3_ap;
     const bool d3_ez = d3_e == kairn::emulated::constant(0);
     const bool d3_un = d3_bd & d3_ez;
     const bool d3_n = kairn::emulated::constant(0) > d3_e;
@@ -3119,7 +3119,7 @@ KAIRN_GEN_FORCEINLINE void interval_mul_1(kairn::emulated::Number xl, kairn::emu
     const kairn::emulated::Number d4_p = fma_rn(xu, yu, kairn::emulated::constant(0));
     const kairn::emulated::Number d4_e = fma_rn(xu, yu, -d4_p);
     const kairn::emulated::Number d4_ap = abs_bits(d4_p);
-    const bool d4_bd = kairn::emulated::constant(32) > d4_ap;
+    const bool d4_bd = kairn::emulated::constant(38) > d4_ap;
     const bool d4_ez = d4_e == kairn::emulated::constant(0);
     const bool d4_un = d4_bd & d4_ez;
     const bool d4_n = kairn::emulated::constant(0) > d4_e;
@@ -3300,16 +3300,16 @@ KAIRN_GEN_COLD result<kairn::emulated::Number, 1> round_away_1(kairn::emulated::
 KAIRN_GEN_FORCEINLINE void round_away_1(kairn::emulated::Number a, kairn::emulated::Number& t_out) noexcept {
     const kairn::emulated::Number g = kairn::emulated::constant_evaluation() ? a : a + kairn::emulated::constant(0);
     const kairn::emulated::Number m = abs_bits(g);
-    const bool sm = kairn::emulated::constant(26) > m;
+    const bool sm = kairn::emulated::constant(30) > m;
     const bool n = kairn::emulated::constant(0) > g;
-    const kairn::emulated::Number nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(30);
     const kairn::emulated::Number s = g + kp;
     const kairn::emulated::Number r = s - kp;
     const kairn::emulated::Number e = g - r;
     const kairn::emulated::Number ae = abs_bits(e);
-    const bool h = ae == kairn::emulated::constant(27);
-    const kairn::emulated::Number ee = kairn::emulated::constant_evaluation() ? e * kairn::emulated::constant(29) : fma_rn(e, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const bool h = ae == kairn::emulated::constant(31);
+    const kairn::emulated::Number ee = kairn::emulated::constant_evaluation() ? e * kairn::emulated::constant(33) : fma_rn(e, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number w = r + ee;
     const kairn::emulated::Number ar = abs_bits(r);
     const kairn::emulated::Number aw = abs_bits(w);
@@ -3336,16 +3336,16 @@ KAIRN_GEN_FORCEINLINE void interval_round_away_1(kairn::emulated::Number xl, kai
     // (zl) = round_away_1(xl)
     const kairn::emulated::Number zl_g = kairn::emulated::constant_evaluation() ? xl : xl + kairn::emulated::constant(0);
     const kairn::emulated::Number zl_m = abs_bits(zl_g);
-    const bool zl_sm = kairn::emulated::constant(26) > zl_m;
+    const bool zl_sm = kairn::emulated::constant(30) > zl_m;
     const bool zl_n = kairn::emulated::constant(0) > zl_g;
-    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zl_s = zl_g + zl_kp;
     const kairn::emulated::Number zl_r = zl_s - zl_kp;
     const kairn::emulated::Number zl_e = zl_g - zl_r;
     const kairn::emulated::Number zl_ae = abs_bits(zl_e);
-    const bool zl_h = zl_ae == kairn::emulated::constant(27);
-    const kairn::emulated::Number zl_ee = kairn::emulated::constant_evaluation() ? zl_e * kairn::emulated::constant(29) : fma_rn(zl_e, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const bool zl_h = zl_ae == kairn::emulated::constant(31);
+    const kairn::emulated::Number zl_ee = kairn::emulated::constant_evaluation() ? zl_e * kairn::emulated::constant(33) : fma_rn(zl_e, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number zl_w = zl_r + zl_ee;
     const kairn::emulated::Number zl_ar = abs_bits(zl_r);
     const kairn::emulated::Number zl_aw = abs_bits(zl_w);
@@ -3357,16 +3357,16 @@ KAIRN_GEN_FORCEINLINE void interval_round_away_1(kairn::emulated::Number xl, kai
     // (zu) = round_away_1(xu)
     const kairn::emulated::Number zu_g = kairn::emulated::constant_evaluation() ? xu : xu + kairn::emulated::constant(0);
     const kairn::emulated::Number zu_m = abs_bits(zu_g);
-    const bool zu_sm = kairn::emulated::constant(26) > zu_m;
+    const bool zu_sm = kairn::emulated::constant(30) > zu_m;
     const bool zu_n = kairn::emulated::constant(0) > zu_g;
-    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zu_s = zu_g + zu_kp;
     const kairn::emulated::Number zu_r = zu_s - zu_kp;
     const kairn::emulated::Number zu_e = zu_g - zu_r;
     const kairn::emulated::Number zu_ae = abs_bits(zu_e);
-    const bool zu_h = zu_ae == kairn::emulated::constant(27);
-    const kairn::emulated::Number zu_ee = kairn::emulated::constant_evaluation() ? zu_e * kairn::emulated::constant(29) : fma_rn(zu_e, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const bool zu_h = zu_ae == kairn::emulated::constant(31);
+    const kairn::emulated::Number zu_ee = kairn::emulated::constant_evaluation() ? zu_e * kairn::emulated::constant(33) : fma_rn(zu_e, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number zu_w = zu_r + zu_ee;
     const kairn::emulated::Number zu_ar = abs_bits(zu_r);
     const kairn::emulated::Number zu_aw = abs_bits(zu_w);
@@ -3392,10 +3392,10 @@ KAIRN_GEN_COLD result<kairn::emulated::Number, 1> round_even_1(kairn::emulated::
 KAIRN_GEN_FORCEINLINE void round_even_1(kairn::emulated::Number a, kairn::emulated::Number& t_out) noexcept {
     const kairn::emulated::Number g = kairn::emulated::constant_evaluation() ? a : a + kairn::emulated::constant(0);
     const kairn::emulated::Number m = abs_bits(g);
-    const bool sm = kairn::emulated::constant(26) > m;
+    const bool sm = kairn::emulated::constant(30) > m;
     const bool n = kairn::emulated::constant(0) > g;
-    const kairn::emulated::Number nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(30);
     const kairn::emulated::Number s = g + kp;
     const kairn::emulated::Number r = s - kp;
     if (sm) [[likely]] {
@@ -3417,20 +3417,20 @@ KAIRN_GEN_FORCEINLINE void interval_round_even_1(kairn::emulated::Number xl, kai
     // (zl) = round_even_1(xl)
     const kairn::emulated::Number zl_g = kairn::emulated::constant_evaluation() ? xl : xl + kairn::emulated::constant(0);
     const kairn::emulated::Number zl_m = abs_bits(zl_g);
-    const bool zl_sm = kairn::emulated::constant(26) > zl_m;
+    const bool zl_sm = kairn::emulated::constant(30) > zl_m;
     const bool zl_n = kairn::emulated::constant(0) > zl_g;
-    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zl_s = zl_g + zl_kp;
     const kairn::emulated::Number zl_r = zl_s - zl_kp;
     const kairn::emulated::Number zl = zl_sm ? zl_r : zl_g;
     // (zu) = round_even_1(xu)
     const kairn::emulated::Number zu_g = kairn::emulated::constant_evaluation() ? xu : xu + kairn::emulated::constant(0);
     const kairn::emulated::Number zu_m = abs_bits(zu_g);
-    const bool zu_sm = kairn::emulated::constant(26) > zu_m;
+    const bool zu_sm = kairn::emulated::constant(30) > zu_m;
     const bool zu_n = kairn::emulated::constant(0) > zu_g;
-    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zu_s = zu_g + zu_kp;
     const kairn::emulated::Number zu_r = zu_s - zu_kp;
     const kairn::emulated::Number zu = zu_sm ? zu_r : zu_g;
@@ -3455,8 +3455,8 @@ KAIRN_GEN_FORCEINLINE void interval_split_1(kairn::emulated::Number xl, kairn::e
     const kairn::emulated::Number m_l = m_ml ? m_mo : xl;
     const bool m_mu = xu > m_om;
     const kairn::emulated::Number m_h = m_mu ? m_om : xu;
-    const kairn::emulated::Number m_hl = kairn::emulated::constant_evaluation() ? m_l * kairn::emulated::constant(27) : fma_rn(m_l, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number m_hu = kairn::emulated::constant_evaluation() ? m_h * kairn::emulated::constant(27) : fma_rn(m_h, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number m_hl = kairn::emulated::constant_evaluation() ? m_l * kairn::emulated::constant(31) : fma_rn(m_l, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number m_hu = kairn::emulated::constant_evaluation() ? m_h * kairn::emulated::constant(31) : fma_rn(m_h, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number m_ma = m_hl + m_hu;
     const bool m_ca = m_l > m_ma;
     const kairn::emulated::Number m_mb = m_ca ? m_l : m_ma;
@@ -3524,7 +3524,7 @@ KAIRN_GEN_FORCEINLINE void mul_down_1(kairn::emulated::Number a, kairn::emulated
     const kairn::emulated::Number p = fma_rn(a, b, kairn::emulated::constant(0));
     const kairn::emulated::Number e = fma_rn(a, b, -p);
     const kairn::emulated::Number ap = abs_bits(p);
-    const bool bd = kairn::emulated::constant(32) > ap;
+    const bool bd = kairn::emulated::constant(38) > ap;
     const bool ez = e == kairn::emulated::constant(0);
     const bool un = bd & ez;
     const bool n = kairn::emulated::constant(0) > e;
@@ -3545,7 +3545,7 @@ KAIRN_GEN_FORCEINLINE void mul_up_1(kairn::emulated::Number a, kairn::emulated::
     const kairn::emulated::Number p = fma_rn(a, b, kairn::emulated::constant(0));
     const kairn::emulated::Number e = fma_rn(a, b, -p);
     const kairn::emulated::Number ap = abs_bits(p);
-    const bool bd = kairn::emulated::constant(32) > ap;
+    const bool bd = kairn::emulated::constant(38) > ap;
     const bool ez = e == kairn::emulated::constant(0);
     const bool un = bd & ez;
     const bool n = e > kairn::emulated::constant(0);
@@ -3586,7 +3586,7 @@ KAIRN_GEN_FORCEINLINE void interval_sqr_1(kairn::emulated::Number xl, kairn::emu
     const kairn::emulated::Number d_p = fma_rn(s, s, kairn::emulated::constant(0));
     const kairn::emulated::Number d_e = fma_rn(s, s, -d_p);
     const kairn::emulated::Number d_ap = abs_bits(d_p);
-    const bool d_bd = kairn::emulated::constant(32) > d_ap;
+    const bool d_bd = kairn::emulated::constant(38) > d_ap;
     const bool d_ez = d_e == kairn::emulated::constant(0);
     const bool d_un = d_bd & d_ez;
     const bool d_n = kairn::emulated::constant(0) > d_e;
@@ -3602,7 +3602,7 @@ KAIRN_GEN_FORCEINLINE void interval_sqr_1(kairn::emulated::Number xl, kairn::emu
     const kairn::emulated::Number h_p = fma_rn(g, g, kairn::emulated::constant(0));
     const kairn::emulated::Number h_e = fma_rn(g, g, -h_p);
     const kairn::emulated::Number h_ap = abs_bits(h_p);
-    const bool h_bd = kairn::emulated::constant(32) > h_ap;
+    const bool h_bd = kairn::emulated::constant(38) > h_ap;
     const bool h_ez = h_e == kairn::emulated::constant(0);
     const bool h_un = h_bd & h_ez;
     const bool h_n = h_e > kairn::emulated::constant(0);
@@ -3651,7 +3651,7 @@ KAIRN_GEN_FORCEINLINE void interval_sqrt_1(kairn::emulated::Number xl, kairn::em
     const kairn::emulated::Number rl = fma_rn(sl, sl, -a);
     const bool pa = rl > kairn::emulated::constant(0);
     const bool zr = rl == kairn::emulated::constant(0);
-    const bool bg = a >= kairn::emulated::constant(33);
+    const bool bg = a >= kairn::emulated::constant(39);
     const bool za = a == kairn::emulated::constant(0);
     const bool sr = za | bg;
     const bool us = !sr;
@@ -3663,7 +3663,7 @@ KAIRN_GEN_FORCEINLINE void interval_sqrt_1(kairn::emulated::Number xl, kairn::em
     const kairn::emulated::Number ru = fma_rn(su, su, -xu);
     const bool na = kairn::emulated::constant(0) > ru;
     const bool zs = ru == kairn::emulated::constant(0);
-    const bool bh = xu >= kairn::emulated::constant(33);
+    const bool bh = xu >= kairn::emulated::constant(39);
     const bool zb = xu == kairn::emulated::constant(0);
     const bool sh = zb | bh;
     const bool uh = !sh;
@@ -3780,16 +3780,16 @@ KAIRN_GEN_COLD result<kairn::emulated::Number, 1> trunc_1(kairn::emulated::Numbe
 KAIRN_GEN_FORCEINLINE void trunc_1(kairn::emulated::Number a, kairn::emulated::Number& t_out) noexcept {
     const kairn::emulated::Number g = kairn::emulated::constant_evaluation() ? a : a + kairn::emulated::constant(0);
     const kairn::emulated::Number m = abs_bits(g);
-    const bool sm = kairn::emulated::constant(26) > m;
+    const bool sm = kairn::emulated::constant(30) > m;
     const bool n = kairn::emulated::constant(0) > g;
-    const kairn::emulated::Number nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number kp = n ? nk : kairn::emulated::constant(30);
     const kairn::emulated::Number s = g + kp;
     const kairn::emulated::Number r = s - kp;
     const kairn::emulated::Number ar = abs_bits(r);
     const bool o = ar > m;
-    const kairn::emulated::Number mo = -kairn::emulated::constant(24);
-    const kairn::emulated::Number sg = n ? mo : kairn::emulated::constant(24);
+    const kairn::emulated::Number mo = -kairn::emulated::constant(26);
+    const kairn::emulated::Number sg = n ? mo : kairn::emulated::constant(26);
     const kairn::emulated::Number d = o ? sg : kairn::emulated::constant(0);
     const kairn::emulated::Number v = r - d;
     if (sm) [[likely]] {
@@ -3811,32 +3811,32 @@ KAIRN_GEN_FORCEINLINE void interval_trunc_1(kairn::emulated::Number xl, kairn::e
     // (zl) = trunc_1(xl)
     const kairn::emulated::Number zl_g = kairn::emulated::constant_evaluation() ? xl : xl + kairn::emulated::constant(0);
     const kairn::emulated::Number zl_m = abs_bits(zl_g);
-    const bool zl_sm = kairn::emulated::constant(26) > zl_m;
+    const bool zl_sm = kairn::emulated::constant(30) > zl_m;
     const bool zl_n = kairn::emulated::constant(0) > zl_g;
-    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zl_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zl_kp = zl_n ? zl_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zl_s = zl_g + zl_kp;
     const kairn::emulated::Number zl_r = zl_s - zl_kp;
     const kairn::emulated::Number zl_ar = abs_bits(zl_r);
     const bool zl_o = zl_ar > zl_m;
-    const kairn::emulated::Number zl_mo = -kairn::emulated::constant(24);
-    const kairn::emulated::Number zl_sg = zl_n ? zl_mo : kairn::emulated::constant(24);
+    const kairn::emulated::Number zl_mo = -kairn::emulated::constant(26);
+    const kairn::emulated::Number zl_sg = zl_n ? zl_mo : kairn::emulated::constant(26);
     const kairn::emulated::Number zl_d = zl_o ? zl_sg : kairn::emulated::constant(0);
     const kairn::emulated::Number zl_v = zl_r - zl_d;
     const kairn::emulated::Number zl = zl_sm ? zl_v : zl_g;
     // (zu) = trunc_1(xu)
     const kairn::emulated::Number zu_g = kairn::emulated::constant_evaluation() ? xu : xu + kairn::emulated::constant(0);
     const kairn::emulated::Number zu_m = abs_bits(zu_g);
-    const bool zu_sm = kairn::emulated::constant(26) > zu_m;
+    const bool zu_sm = kairn::emulated::constant(30) > zu_m;
     const bool zu_n = kairn::emulated::constant(0) > zu_g;
-    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number zu_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number zu_kp = zu_n ? zu_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number zu_s = zu_g + zu_kp;
     const kairn::emulated::Number zu_r = zu_s - zu_kp;
     const kairn::emulated::Number zu_ar = abs_bits(zu_r);
     const bool zu_o = zu_ar > zu_m;
-    const kairn::emulated::Number zu_mo = -kairn::emulated::constant(24);
-    const kairn::emulated::Number zu_sg = zu_n ? zu_mo : kairn::emulated::constant(24);
+    const kairn::emulated::Number zu_mo = -kairn::emulated::constant(26);
+    const kairn::emulated::Number zu_sg = zu_n ? zu_mo : kairn::emulated::constant(26);
     const kairn::emulated::Number zu_d = zu_o ? zu_sg : kairn::emulated::constant(0);
     const kairn::emulated::Number zu_v = zu_r - zu_d;
     const kairn::emulated::Number zu = zu_sm ? zu_v : zu_g;
@@ -3940,7 +3940,7 @@ KAIRN_GEN_FORCEINLINE void mul_down_entry(kairn::emulated::Number a, kairn::emul
     const kairn::emulated::Number r_p = fma_rn(ga, gb, kairn::emulated::constant(0));
     const kairn::emulated::Number r_e = fma_rn(ga, gb, -r_p);
     const kairn::emulated::Number r_ap = abs_bits(r_p);
-    const bool r_bd = kairn::emulated::constant(32) > r_ap;
+    const bool r_bd = kairn::emulated::constant(38) > r_ap;
     const bool r_ez = r_e == kairn::emulated::constant(0);
     const bool r_un = r_bd & r_ez;
     const bool r_n = kairn::emulated::constant(0) > r_e;
@@ -3971,7 +3971,7 @@ KAIRN_GEN_FORCEINLINE void mul_up_entry(kairn::emulated::Number a, kairn::emulat
     const kairn::emulated::Number r_p = fma_rn(ga, gb, kairn::emulated::constant(0));
     const kairn::emulated::Number r_e = fma_rn(ga, gb, -r_p);
     const kairn::emulated::Number r_ap = abs_bits(r_p);
-    const bool r_bd = kairn::emulated::constant(32) > r_ap;
+    const bool r_bd = kairn::emulated::constant(38) > r_ap;
     const bool r_ez = r_e == kairn::emulated::constant(0);
     const bool r_un = r_bd & r_ez;
     const bool r_n = r_e > kairn::emulated::constant(0);
@@ -4722,8 +4722,8 @@ KAIRN_GEN_FORCEINLINE void add_ball_2_2(kairn::emulated::Number x0, kairn::emula
     const kairn::emulated::Number z0_z = z0 - z0_vh;
     const kairn::emulated::Number z1 = z0_w - z0_z;
     const kairn::emulated::Number az = abs_bits(z0);
-    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = fma_rn(t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     z0_out = z0;
     z1_out = z1;
     d_out = d;
@@ -4759,8 +4759,8 @@ KAIRN_GEN_FORCEINLINE void add_down_2_2(kairn::emulated::Number x0, kairn::emula
     const kairn::emulated::Number z0_z = z0 - z0_vh;
     const kairn::emulated::Number z1 = z0_w - z0_z;
     const kairn::emulated::Number z0_az = abs_bits(z0);
-    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = fma_rn(z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = fma_rn(z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool zd = z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number dd = zd ? kairn::emulated::constant(0) : d;
     const kairn::emulated::Number nz = -z1;
@@ -4932,8 +4932,8 @@ KAIRN_GEN_FORCEINLINE void add_up_2_2(kairn::emulated::Number x0, kairn::emulate
     const kairn::emulated::Number z0_z = z0 - z0_vh;
     const kairn::emulated::Number z1 = z0_w - z0_z;
     const kairn::emulated::Number z0_az = abs_bits(z0);
-    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = fma_rn(z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = fma_rn(z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool zd = z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number dd = zd ? kairn::emulated::constant(0) : d;
     // (w) = add_up_1(z1, dd)
@@ -5192,8 +5192,8 @@ KAIRN_GEN_FORCEINLINE void ball_add_2(kairn::emulated::Number cx0, kairn::emulat
     const kairn::emulated::Number cz1 = cz0_w - cz0_z;
     const kairn::emulated::Number az = abs_bits(cz0);
     const kairn::emulated::Number s = rx + ry;
-    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(35), s);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(41), s);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     cz0_out = cz0;
     cz1_out = cz1;
     rz_out = rz;
@@ -5243,8 +5243,8 @@ KAIRN_GEN_FORCEINLINE void ball_add_2_full(kairn::emulated::Number cx0, kairn::e
     const kairn::emulated::Number cz1 = cz0_w - cz0_z;
     const kairn::emulated::Number cz0_az = abs_bits(cz0);
     const kairn::emulated::Number cz0_s = rx + ry;
-    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(35), cz0_s);
-    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(41), cz0_s);
+    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const kairn::emulated::Number q = rx + ry;
     const bool e = q == q;
     const kairn::emulated::Number a = abs_bits(cz0);
@@ -5307,8 +5307,8 @@ KAIRN_GEN_FORCEINLINE void ball_contains_ball_2(kairn::emulated::Number cx0, kai
     const kairn::emulated::Number z0_z = z0 - z0_vh;
     const kairn::emulated::Number z1 = z0_w - z0_z;
     const kairn::emulated::Number z0_az = abs_bits(z0);
-    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (au) = abs_upper_2(z0, z1)
     // (au_a0, au_a1) = abs_2(z0, z1)
     const bool au_a0_m = kairn::emulated::constant(0) > z0;
@@ -5376,8 +5376,8 @@ KAIRN_GEN_FORCEINLINE void ball_contains_point_2(kairn::emulated::Number c0, kai
     const kairn::emulated::Number z0_z = z0 - z0_vh;
     const kairn::emulated::Number z1 = z0_w - z0_z;
     const kairn::emulated::Number z0_az = abs_bits(z0);
-    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (au) = abs_upper_2(z0, z1)
     // (au_a0, au_a1) = abs_2(z0, z1)
     const bool au_a0_m = kairn::emulated::constant(0) > z0;
@@ -5479,8 +5479,8 @@ KAIRN_GEN_FORCEINLINE void ball_equal_2(kairn::emulated::Number cx0, kairn::emul
     const kairn::emulated::Number z0_z = z0 - z0_vh;
     const kairn::emulated::Number z1 = z0_w - z0_z;
     const kairn::emulated::Number z0_az = abs_bits(z0);
-    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (s) = radd(rx, ry)
     const kairn::emulated::Number s_s = rx + ry;
     const kairn::emulated::Number s = next_up_bits(s_s);
@@ -5569,8 +5569,8 @@ KAIRN_GEN_FORCEINLINE void ball_to_interval_2(kairn::emulated::Number c0, kairn:
     const kairn::emulated::Number l0_z0_z = l0_z0 - l0_z0_vh;
     const kairn::emulated::Number l0_z1 = l0_z0_w - l0_z0_z;
     const kairn::emulated::Number l0_z0_az = abs_bits(l0_z0);
-    const kairn::emulated::Number l0_z0_t = fma_rn(l0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number l0_d = fma_rn(l0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number l0_z0_t = fma_rn(l0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number l0_d = fma_rn(l0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool l0_zd = l0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number l0_dd = l0_zd ? kairn::emulated::constant(0) : l0_d;
     const kairn::emulated::Number l0_nz = -l0_z1;
@@ -5627,8 +5627,8 @@ KAIRN_GEN_FORCEINLINE void ball_to_interval_2(kairn::emulated::Number c0, kairn:
     const kairn::emulated::Number h0_z0_z = h0_z0 - h0_z0_vh;
     const kairn::emulated::Number h0_z1 = h0_z0_w - h0_z0_z;
     const kairn::emulated::Number h0_z0_az = abs_bits(h0_z0);
-    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool h0_zd = h0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number h0_dd = h0_zd ? kairn::emulated::constant(0) : h0_d;
     // (h0_w) = add_up_1(h0_z1, h0_dd)
@@ -5750,15 +5750,15 @@ KAIRN_GEN_FORCEINLINE void interval_mid_rad_2(kairn::emulated::Number xl0, kairn
     const kairn::emulated::Number h0 = mu ? om : xu0;
     const kairn::emulated::Number h1 = mu ? kairn::emulated::constant(0) : xu1;
     // (hl0, hl1) = mul_pow2_2(l0, l1, const up(1/2))
-    const kairn::emulated::Number hl0_h = fma_rn(l0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number hl0_l = fma_rn(l1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number hl0_h = fma_rn(l0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number hl0_l = fma_rn(l1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (hl0, hl1) = fast_two_sum(hl0_h, hl0_l)
     const kairn::emulated::Number hl0 = hl0_h + hl0_l;
     const kairn::emulated::Number hl0_z = hl0 - hl0_h;
     const kairn::emulated::Number hl1 = hl0_l - hl0_z;
     // (hu0, hu1) = mul_pow2_2(h0, h1, const up(1/2))
-    const kairn::emulated::Number hu0_h = fma_rn(h0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number hu0_l = fma_rn(h1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number hu0_h = fma_rn(h0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number hu0_l = fma_rn(h1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (hu0, hu1) = fast_two_sum(hu0_h, hu0_l)
     const kairn::emulated::Number hu0 = hu0_h + hu0_l;
     const kairn::emulated::Number hu0_z = hu0 - hu0_h;
@@ -5833,8 +5833,8 @@ KAIRN_GEN_FORCEINLINE void interval_mid_rad_2(kairn::emulated::Number xl0, kairn
     const kairn::emulated::Number za0_z = za0 - za0_vh;
     const kairn::emulated::Number za1 = za0_w - za0_z;
     const kairn::emulated::Number za0_az = abs_bits(za0);
-    const kairn::emulated::Number za0_t = fma_rn(za0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number ea = fma_rn(za0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number za0_t = fma_rn(za0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number ea = fma_rn(za0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (ta) = to_up_2(za0, za1)
     const bool ta_m = za1 > kairn::emulated::constant(0);
     const kairn::emulated::Number ta_s = next_up_bits(za0);
@@ -5873,8 +5873,8 @@ KAIRN_GEN_FORCEINLINE void interval_mid_rad_2(kairn::emulated::Number xl0, kairn
     const kairn::emulated::Number zb0_z = zb0 - zb0_vh;
     const kairn::emulated::Number zb1 = zb0_w - zb0_z;
     const kairn::emulated::Number zb0_az = abs_bits(zb0);
-    const kairn::emulated::Number zb0_t = fma_rn(zb0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number eb = fma_rn(zb0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number zb0_t = fma_rn(zb0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number eb = fma_rn(zb0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (tb) = to_up_2(zb0, zb1)
     const bool tb_m = zb1 > kairn::emulated::constant(0);
     const kairn::emulated::Number tb_s = next_up_bits(zb0);
@@ -5930,15 +5930,15 @@ KAIRN_GEN_FORCEINLINE void interval_to_ball_2(kairn::emulated::Number xl0, kairn
     const kairn::emulated::Number m0_h0 = m0_mu ? m0_om : xu0;
     const kairn::emulated::Number m0_h1 = m0_mu ? kairn::emulated::constant(0) : xu1;
     // (m0_hl0, m0_hl1) = mul_pow2_2(m0_l0, m0_l1, const up(1/2))
-    const kairn::emulated::Number m0_hl0_h = fma_rn(m0_l0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number m0_hl0_l = fma_rn(m0_l1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number m0_hl0_h = fma_rn(m0_l0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number m0_hl0_l = fma_rn(m0_l1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (m0_hl0, m0_hl1) = fast_two_sum(m0_hl0_h, m0_hl0_l)
     const kairn::emulated::Number m0_hl0 = m0_hl0_h + m0_hl0_l;
     const kairn::emulated::Number m0_hl0_z = m0_hl0 - m0_hl0_h;
     const kairn::emulated::Number m0_hl1 = m0_hl0_l - m0_hl0_z;
     // (m0_hu0, m0_hu1) = mul_pow2_2(m0_h0, m0_h1, const up(1/2))
-    const kairn::emulated::Number m0_hu0_h = fma_rn(m0_h0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number m0_hu0_l = fma_rn(m0_h1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number m0_hu0_h = fma_rn(m0_h0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number m0_hu0_l = fma_rn(m0_h1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (m0_hu0, m0_hu1) = fast_two_sum(m0_hu0_h, m0_hu0_l)
     const kairn::emulated::Number m0_hu0 = m0_hu0_h + m0_hu0_l;
     const kairn::emulated::Number m0_hu0_z = m0_hu0 - m0_hu0_h;
@@ -6013,8 +6013,8 @@ KAIRN_GEN_FORCEINLINE void interval_to_ball_2(kairn::emulated::Number xl0, kairn
     const kairn::emulated::Number m0_za0_z = m0_za0 - m0_za0_vh;
     const kairn::emulated::Number m0_za1 = m0_za0_w - m0_za0_z;
     const kairn::emulated::Number m0_za0_az = abs_bits(m0_za0);
-    const kairn::emulated::Number m0_za0_t = fma_rn(m0_za0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number m0_ea = fma_rn(m0_za0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number m0_za0_t = fma_rn(m0_za0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number m0_ea = fma_rn(m0_za0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (m0_ta) = to_up_2(m0_za0, m0_za1)
     const bool m0_ta_m = m0_za1 > kairn::emulated::constant(0);
     const kairn::emulated::Number m0_ta_s = next_up_bits(m0_za0);
@@ -6053,8 +6053,8 @@ KAIRN_GEN_FORCEINLINE void interval_to_ball_2(kairn::emulated::Number xl0, kairn
     const kairn::emulated::Number m0_zb0_z = m0_zb0 - m0_zb0_vh;
     const kairn::emulated::Number m0_zb1 = m0_zb0_w - m0_zb0_z;
     const kairn::emulated::Number m0_zb0_az = abs_bits(m0_zb0);
-    const kairn::emulated::Number m0_zb0_t = fma_rn(m0_zb0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number m0_eb = fma_rn(m0_zb0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number m0_zb0_t = fma_rn(m0_zb0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number m0_eb = fma_rn(m0_zb0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (m0_tb) = to_up_2(m0_zb0, m0_zb1)
     const bool m0_tb_m = m0_zb1 > kairn::emulated::constant(0);
     const kairn::emulated::Number m0_tb_s = next_up_bits(m0_zb0);
@@ -6141,8 +6141,8 @@ KAIRN_GEN_FORCEINLINE void ball_hull_2(kairn::emulated::Number cx0, kairn::emula
     const kairn::emulated::Number xl0_l0_z0_z = xl0_l0_z0 - xl0_l0_z0_vh;
     const kairn::emulated::Number xl0_l0_z1 = xl0_l0_z0_w - xl0_l0_z0_z;
     const kairn::emulated::Number xl0_l0_z0_az = abs_bits(xl0_l0_z0);
-    const kairn::emulated::Number xl0_l0_z0_t = fma_rn(xl0_l0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number xl0_l0_d = fma_rn(xl0_l0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number xl0_l0_z0_t = fma_rn(xl0_l0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number xl0_l0_d = fma_rn(xl0_l0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool xl0_l0_zd = xl0_l0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number xl0_l0_dd = xl0_l0_zd ? kairn::emulated::constant(0) : xl0_l0_d;
     const kairn::emulated::Number xl0_l0_nz = -xl0_l0_z1;
@@ -6199,8 +6199,8 @@ KAIRN_GEN_FORCEINLINE void ball_hull_2(kairn::emulated::Number cx0, kairn::emula
     const kairn::emulated::Number xl0_h0_z0_z = xl0_h0_z0 - xl0_h0_z0_vh;
     const kairn::emulated::Number xl0_h0_z1 = xl0_h0_z0_w - xl0_h0_z0_z;
     const kairn::emulated::Number xl0_h0_z0_az = abs_bits(xl0_h0_z0);
-    const kairn::emulated::Number xl0_h0_z0_t = fma_rn(xl0_h0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number xl0_h0_d = fma_rn(xl0_h0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number xl0_h0_z0_t = fma_rn(xl0_h0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number xl0_h0_d = fma_rn(xl0_h0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool xl0_h0_zd = xl0_h0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number xl0_h0_dd = xl0_h0_zd ? kairn::emulated::constant(0) : xl0_h0_d;
     // (xl0_h0_w) = add_up_1(xl0_h0_z1, xl0_h0_dd)
@@ -6279,8 +6279,8 @@ KAIRN_GEN_FORCEINLINE void ball_hull_2(kairn::emulated::Number cx0, kairn::emula
     const kairn::emulated::Number yl0_l0_z0_z = yl0_l0_z0 - yl0_l0_z0_vh;
     const kairn::emulated::Number yl0_l0_z1 = yl0_l0_z0_w - yl0_l0_z0_z;
     const kairn::emulated::Number yl0_l0_z0_az = abs_bits(yl0_l0_z0);
-    const kairn::emulated::Number yl0_l0_z0_t = fma_rn(yl0_l0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number yl0_l0_d = fma_rn(yl0_l0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number yl0_l0_z0_t = fma_rn(yl0_l0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number yl0_l0_d = fma_rn(yl0_l0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool yl0_l0_zd = yl0_l0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number yl0_l0_dd = yl0_l0_zd ? kairn::emulated::constant(0) : yl0_l0_d;
     const kairn::emulated::Number yl0_l0_nz = -yl0_l0_z1;
@@ -6337,8 +6337,8 @@ KAIRN_GEN_FORCEINLINE void ball_hull_2(kairn::emulated::Number cx0, kairn::emula
     const kairn::emulated::Number yl0_h0_z0_z = yl0_h0_z0 - yl0_h0_z0_vh;
     const kairn::emulated::Number yl0_h0_z1 = yl0_h0_z0_w - yl0_h0_z0_z;
     const kairn::emulated::Number yl0_h0_z0_az = abs_bits(yl0_h0_z0);
-    const kairn::emulated::Number yl0_h0_z0_t = fma_rn(yl0_h0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number yl0_h0_d = fma_rn(yl0_h0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number yl0_h0_z0_t = fma_rn(yl0_h0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number yl0_h0_d = fma_rn(yl0_h0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool yl0_h0_zd = yl0_h0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number yl0_h0_dd = yl0_h0_zd ? kairn::emulated::constant(0) : yl0_h0_d;
     // (yl0_h0_w) = add_up_1(yl0_h0_z1, yl0_h0_dd)
@@ -6407,15 +6407,15 @@ KAIRN_GEN_FORCEINLINE void ball_hull_2(kairn::emulated::Number cx0, kairn::emula
     const kairn::emulated::Number c0_m0_h0 = c0_m0_mu ? c0_m0_om : zu0;
     const kairn::emulated::Number c0_m0_h1 = c0_m0_mu ? kairn::emulated::constant(0) : zu1;
     // (c0_m0_hl0, c0_m0_hl1) = mul_pow2_2(c0_m0_l0, c0_m0_l1, const up(1/2))
-    const kairn::emulated::Number c0_m0_hl0_h = fma_rn(c0_m0_l0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_m0_hl0_l = fma_rn(c0_m0_l1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_hl0_h = fma_rn(c0_m0_l0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_hl0_l = fma_rn(c0_m0_l1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (c0_m0_hl0, c0_m0_hl1) = fast_two_sum(c0_m0_hl0_h, c0_m0_hl0_l)
     const kairn::emulated::Number c0_m0_hl0 = c0_m0_hl0_h + c0_m0_hl0_l;
     const kairn::emulated::Number c0_m0_hl0_z = c0_m0_hl0 - c0_m0_hl0_h;
     const kairn::emulated::Number c0_m0_hl1 = c0_m0_hl0_l - c0_m0_hl0_z;
     // (c0_m0_hu0, c0_m0_hu1) = mul_pow2_2(c0_m0_h0, c0_m0_h1, const up(1/2))
-    const kairn::emulated::Number c0_m0_hu0_h = fma_rn(c0_m0_h0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_m0_hu0_l = fma_rn(c0_m0_h1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_hu0_h = fma_rn(c0_m0_h0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_hu0_l = fma_rn(c0_m0_h1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (c0_m0_hu0, c0_m0_hu1) = fast_two_sum(c0_m0_hu0_h, c0_m0_hu0_l)
     const kairn::emulated::Number c0_m0_hu0 = c0_m0_hu0_h + c0_m0_hu0_l;
     const kairn::emulated::Number c0_m0_hu0_z = c0_m0_hu0 - c0_m0_hu0_h;
@@ -6490,8 +6490,8 @@ KAIRN_GEN_FORCEINLINE void ball_hull_2(kairn::emulated::Number cx0, kairn::emula
     const kairn::emulated::Number c0_m0_za0_z = c0_m0_za0 - c0_m0_za0_vh;
     const kairn::emulated::Number c0_m0_za1 = c0_m0_za0_w - c0_m0_za0_z;
     const kairn::emulated::Number c0_m0_za0_az = abs_bits(c0_m0_za0);
-    const kairn::emulated::Number c0_m0_za0_t = fma_rn(c0_m0_za0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_m0_ea = fma_rn(c0_m0_za0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number c0_m0_za0_t = fma_rn(c0_m0_za0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_ea = fma_rn(c0_m0_za0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (c0_m0_ta) = to_up_2(c0_m0_za0, c0_m0_za1)
     const bool c0_m0_ta_m = c0_m0_za1 > kairn::emulated::constant(0);
     const kairn::emulated::Number c0_m0_ta_s = next_up_bits(c0_m0_za0);
@@ -6530,8 +6530,8 @@ KAIRN_GEN_FORCEINLINE void ball_hull_2(kairn::emulated::Number cx0, kairn::emula
     const kairn::emulated::Number c0_m0_zb0_z = c0_m0_zb0 - c0_m0_zb0_vh;
     const kairn::emulated::Number c0_m0_zb1 = c0_m0_zb0_w - c0_m0_zb0_z;
     const kairn::emulated::Number c0_m0_zb0_az = abs_bits(c0_m0_zb0);
-    const kairn::emulated::Number c0_m0_zb0_t = fma_rn(c0_m0_zb0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_m0_eb = fma_rn(c0_m0_zb0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number c0_m0_zb0_t = fma_rn(c0_m0_zb0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_eb = fma_rn(c0_m0_zb0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (c0_m0_tb) = to_up_2(c0_m0_zb0, c0_m0_zb1)
     const bool c0_m0_tb_m = c0_m0_zb1 > kairn::emulated::constant(0);
     const kairn::emulated::Number c0_m0_tb_s = next_up_bits(c0_m0_zb0);
@@ -6702,8 +6702,8 @@ KAIRN_GEN_FORCEINLINE void ball_intersection_2(kairn::emulated::Number cx0, kair
     const kairn::emulated::Number xl0_l0_z0_z = xl0_l0_z0 - xl0_l0_z0_vh;
     const kairn::emulated::Number xl0_l0_z1 = xl0_l0_z0_w - xl0_l0_z0_z;
     const kairn::emulated::Number xl0_l0_z0_az = abs_bits(xl0_l0_z0);
-    const kairn::emulated::Number xl0_l0_z0_t = fma_rn(xl0_l0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number xl0_l0_d = fma_rn(xl0_l0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number xl0_l0_z0_t = fma_rn(xl0_l0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number xl0_l0_d = fma_rn(xl0_l0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool xl0_l0_zd = xl0_l0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number xl0_l0_dd = xl0_l0_zd ? kairn::emulated::constant(0) : xl0_l0_d;
     const kairn::emulated::Number xl0_l0_nz = -xl0_l0_z1;
@@ -6760,8 +6760,8 @@ KAIRN_GEN_FORCEINLINE void ball_intersection_2(kairn::emulated::Number cx0, kair
     const kairn::emulated::Number xl0_h0_z0_z = xl0_h0_z0 - xl0_h0_z0_vh;
     const kairn::emulated::Number xl0_h0_z1 = xl0_h0_z0_w - xl0_h0_z0_z;
     const kairn::emulated::Number xl0_h0_z0_az = abs_bits(xl0_h0_z0);
-    const kairn::emulated::Number xl0_h0_z0_t = fma_rn(xl0_h0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number xl0_h0_d = fma_rn(xl0_h0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number xl0_h0_z0_t = fma_rn(xl0_h0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number xl0_h0_d = fma_rn(xl0_h0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool xl0_h0_zd = xl0_h0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number xl0_h0_dd = xl0_h0_zd ? kairn::emulated::constant(0) : xl0_h0_d;
     // (xl0_h0_w) = add_up_1(xl0_h0_z1, xl0_h0_dd)
@@ -6840,8 +6840,8 @@ KAIRN_GEN_FORCEINLINE void ball_intersection_2(kairn::emulated::Number cx0, kair
     const kairn::emulated::Number yl0_l0_z0_z = yl0_l0_z0 - yl0_l0_z0_vh;
     const kairn::emulated::Number yl0_l0_z1 = yl0_l0_z0_w - yl0_l0_z0_z;
     const kairn::emulated::Number yl0_l0_z0_az = abs_bits(yl0_l0_z0);
-    const kairn::emulated::Number yl0_l0_z0_t = fma_rn(yl0_l0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number yl0_l0_d = fma_rn(yl0_l0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number yl0_l0_z0_t = fma_rn(yl0_l0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number yl0_l0_d = fma_rn(yl0_l0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool yl0_l0_zd = yl0_l0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number yl0_l0_dd = yl0_l0_zd ? kairn::emulated::constant(0) : yl0_l0_d;
     const kairn::emulated::Number yl0_l0_nz = -yl0_l0_z1;
@@ -6898,8 +6898,8 @@ KAIRN_GEN_FORCEINLINE void ball_intersection_2(kairn::emulated::Number cx0, kair
     const kairn::emulated::Number yl0_h0_z0_z = yl0_h0_z0 - yl0_h0_z0_vh;
     const kairn::emulated::Number yl0_h0_z1 = yl0_h0_z0_w - yl0_h0_z0_z;
     const kairn::emulated::Number yl0_h0_z0_az = abs_bits(yl0_h0_z0);
-    const kairn::emulated::Number yl0_h0_z0_t = fma_rn(yl0_h0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number yl0_h0_d = fma_rn(yl0_h0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number yl0_h0_z0_t = fma_rn(yl0_h0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number yl0_h0_d = fma_rn(yl0_h0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool yl0_h0_zd = yl0_h0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number yl0_h0_dd = yl0_h0_zd ? kairn::emulated::constant(0) : yl0_h0_d;
     // (yl0_h0_w) = add_up_1(yl0_h0_z1, yl0_h0_dd)
@@ -6979,15 +6979,15 @@ KAIRN_GEN_FORCEINLINE void ball_intersection_2(kairn::emulated::Number cx0, kair
     const kairn::emulated::Number c0_m0_h0 = c0_m0_mu ? c0_m0_om : zu0;
     const kairn::emulated::Number c0_m0_h1 = c0_m0_mu ? kairn::emulated::constant(0) : zu1;
     // (c0_m0_hl0, c0_m0_hl1) = mul_pow2_2(c0_m0_l0, c0_m0_l1, const up(1/2))
-    const kairn::emulated::Number c0_m0_hl0_h = fma_rn(c0_m0_l0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_m0_hl0_l = fma_rn(c0_m0_l1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_hl0_h = fma_rn(c0_m0_l0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_hl0_l = fma_rn(c0_m0_l1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (c0_m0_hl0, c0_m0_hl1) = fast_two_sum(c0_m0_hl0_h, c0_m0_hl0_l)
     const kairn::emulated::Number c0_m0_hl0 = c0_m0_hl0_h + c0_m0_hl0_l;
     const kairn::emulated::Number c0_m0_hl0_z = c0_m0_hl0 - c0_m0_hl0_h;
     const kairn::emulated::Number c0_m0_hl1 = c0_m0_hl0_l - c0_m0_hl0_z;
     // (c0_m0_hu0, c0_m0_hu1) = mul_pow2_2(c0_m0_h0, c0_m0_h1, const up(1/2))
-    const kairn::emulated::Number c0_m0_hu0_h = fma_rn(c0_m0_h0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_m0_hu0_l = fma_rn(c0_m0_h1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_hu0_h = fma_rn(c0_m0_h0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_hu0_l = fma_rn(c0_m0_h1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (c0_m0_hu0, c0_m0_hu1) = fast_two_sum(c0_m0_hu0_h, c0_m0_hu0_l)
     const kairn::emulated::Number c0_m0_hu0 = c0_m0_hu0_h + c0_m0_hu0_l;
     const kairn::emulated::Number c0_m0_hu0_z = c0_m0_hu0 - c0_m0_hu0_h;
@@ -7062,8 +7062,8 @@ KAIRN_GEN_FORCEINLINE void ball_intersection_2(kairn::emulated::Number cx0, kair
     const kairn::emulated::Number c0_m0_za0_z = c0_m0_za0 - c0_m0_za0_vh;
     const kairn::emulated::Number c0_m0_za1 = c0_m0_za0_w - c0_m0_za0_z;
     const kairn::emulated::Number c0_m0_za0_az = abs_bits(c0_m0_za0);
-    const kairn::emulated::Number c0_m0_za0_t = fma_rn(c0_m0_za0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_m0_ea = fma_rn(c0_m0_za0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number c0_m0_za0_t = fma_rn(c0_m0_za0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_ea = fma_rn(c0_m0_za0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (c0_m0_ta) = to_up_2(c0_m0_za0, c0_m0_za1)
     const bool c0_m0_ta_m = c0_m0_za1 > kairn::emulated::constant(0);
     const kairn::emulated::Number c0_m0_ta_s = next_up_bits(c0_m0_za0);
@@ -7102,8 +7102,8 @@ KAIRN_GEN_FORCEINLINE void ball_intersection_2(kairn::emulated::Number cx0, kair
     const kairn::emulated::Number c0_m0_zb0_z = c0_m0_zb0 - c0_m0_zb0_vh;
     const kairn::emulated::Number c0_m0_zb1 = c0_m0_zb0_w - c0_m0_zb0_z;
     const kairn::emulated::Number c0_m0_zb0_az = abs_bits(c0_m0_zb0);
-    const kairn::emulated::Number c0_m0_zb0_t = fma_rn(c0_m0_zb0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_m0_eb = fma_rn(c0_m0_zb0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number c0_m0_zb0_t = fma_rn(c0_m0_zb0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_m0_eb = fma_rn(c0_m0_zb0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (c0_m0_tb) = to_up_2(c0_m0_zb0, c0_m0_zb1)
     const bool c0_m0_tb_m = c0_m0_zb1 > kairn::emulated::constant(0);
     const kairn::emulated::Number c0_m0_tb_s = next_up_bits(c0_m0_zb0);
@@ -7191,8 +7191,8 @@ KAIRN_GEN_FORCEINLINE void ball_less_2(kairn::emulated::Number cx0, kairn::emula
     const kairn::emulated::Number z0_z = z0 - z0_vh;
     const kairn::emulated::Number z1 = z0_w - z0_z;
     const kairn::emulated::Number z0_az = abs_bits(z0);
-    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (s) = radd(rx, ry)
     const kairn::emulated::Number s_s = rx + ry;
     const kairn::emulated::Number s = next_up_bits(s_s);
@@ -7282,8 +7282,8 @@ KAIRN_GEN_FORCEINLINE void ball_less_equal_2(kairn::emulated::Number cx0, kairn:
     const kairn::emulated::Number z0_z = z0 - z0_vh;
     const kairn::emulated::Number z1 = z0_w - z0_z;
     const kairn::emulated::Number z0_az = abs_bits(z0);
-    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number e = fma_rn(z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (s) = radd(rx, ry)
     const kairn::emulated::Number s_s = rx + ry;
     const kairn::emulated::Number s = next_up_bits(s_s);
@@ -7503,8 +7503,8 @@ KAIRN_GEN_FORCEINLINE void ball_mul_2(kairn::emulated::Number cx0, kairn::emulat
     const kairn::emulated::Number p = fma_rn(rx, ry, kairn::emulated::constant(0));
     const kairn::emulated::Number q = fma_rn(ay, rx, p);
     const kairn::emulated::Number w = fma_rn(ax, ry, q);
-    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(38), w);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(44), w);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     cz0_out = cz0;
     cz1_out = cz1;
     rz_out = rz;
@@ -7545,8 +7545,8 @@ KAIRN_GEN_FORCEINLINE void ball_mul_2_full(kairn::emulated::Number cx0, kairn::e
     const kairn::emulated::Number cz0_p = fma_rn(rx, ry, kairn::emulated::constant(0));
     const kairn::emulated::Number cz0_q = fma_rn(cz0_ay, rx, cz0_p);
     const kairn::emulated::Number cz0_w = fma_rn(cz0_ax, ry, cz0_q);
-    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(38), cz0_w);
-    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(44), cz0_w);
+    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     const kairn::emulated::Number q = rx + ry;
     const bool e = q == q;
     const kairn::emulated::Number a = abs_bits(cz0);
@@ -7590,10 +7590,10 @@ KAIRN_GEN_FORCEINLINE void ball_mul_pow2_2(kairn::emulated::Number cx0, kairn::e
     const bool ze = cx1 == kairn::emulated::constant(0);
     const kairn::emulated::Number m = ze ? h : l;
     const kairn::emulated::Number am = abs_bits(m);
-    const bool bc = am > kairn::emulated::constant(31);
+    const bool bc = am > kairn::emulated::constant(37);
     const bool zc = cx0 == kairn::emulated::constant(0);
     const bool ec = bc | zc;
-    const bool br = rr > kairn::emulated::constant(31);
+    const bool br = rr > kairn::emulated::constant(37);
     const bool zr = rx == kairn::emulated::constant(0);
     const bool er = br | zr;
     const bool ex = ec & er;
@@ -7632,10 +7632,10 @@ KAIRN_GEN_FORCEINLINE void ball_mul_pow2_2_full(kairn::emulated::Number cx0, kai
     const bool cz0_ze = cx1 == kairn::emulated::constant(0);
     const kairn::emulated::Number cz0_m = cz0_ze ? cz0_h : cz0_l;
     const kairn::emulated::Number cz0_am = abs_bits(cz0_m);
-    const bool cz0_bc = cz0_am > kairn::emulated::constant(31);
+    const bool cz0_bc = cz0_am > kairn::emulated::constant(37);
     const bool cz0_zc = cx0 == kairn::emulated::constant(0);
     const bool cz0_ec = cz0_bc | cz0_zc;
-    const bool cz0_br = cz0_rr > kairn::emulated::constant(31);
+    const bool cz0_br = cz0_rr > kairn::emulated::constant(37);
     const bool cz0_zr = rx == kairn::emulated::constant(0);
     const bool cz0_er = cz0_br | cz0_zr;
     const bool cz0_ex = cz0_ec & cz0_er;
@@ -7767,8 +7767,8 @@ KAIRN_GEN_FORCEINLINE void ball_scale_2(kairn::emulated::Number cx0, kairn::emul
     const kairn::emulated::Number aa = abs_bits(a);
     const kairn::emulated::Number az = abs_bits(cz0);
     const kairn::emulated::Number p = fma_rn(aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(37), p);
-    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(18), kairn::emulated::constant(4));
+    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(43), p);
+    const kairn::emulated::Number rz = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(4));
     cz0_out = cz0;
     cz1_out = cz1;
     rz_out = rz;
@@ -7803,8 +7803,8 @@ KAIRN_GEN_FORCEINLINE void ball_scale_2_full(kairn::emulated::Number cx0, kairn:
     const kairn::emulated::Number cz0_aa = abs_bits(a);
     const kairn::emulated::Number cz0_az = abs_bits(cz0);
     const kairn::emulated::Number cz0_p = fma_rn(cz0_aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(37), cz0_p);
-    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(18), kairn::emulated::constant(4));
+    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(43), cz0_p);
+    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(20), kairn::emulated::constant(4));
     const bool e = rx == rx;
     const kairn::emulated::Number az = abs_bits(cz0);
     const bool f1 = std::numeric_limits<kairn::emulated::Number>::infinity() > az;
@@ -7864,8 +7864,8 @@ KAIRN_GEN_FORCEINLINE void ball_scale_2_full_entry(kairn::emulated::Number cx0, 
     const kairn::emulated::Number cz0_aa = abs_bits(ga);
     const kairn::emulated::Number cz0_az = abs_bits(cz0);
     const kairn::emulated::Number cz0_p = fma_rn(cz0_aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(37), cz0_p);
-    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(18), kairn::emulated::constant(4));
+    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(43), cz0_p);
+    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(20), kairn::emulated::constant(4));
     const bool e = rx == rx;
     const kairn::emulated::Number az = abs_bits(cz0);
     const bool f1 = std::numeric_limits<kairn::emulated::Number>::infinity() > az;
@@ -7911,9 +7911,9 @@ KAIRN_GEN_COLD result<kairn::emulated::Number, 6> ball_split_2(kairn::emulated::
 }  // namespace fixup
 #endif
 KAIRN_GEN_FORCEINLINE void ball_split_2(kairn::emulated::Number c0, kairn::emulated::Number c1, kairn::emulated::Number r, kairn::emulated::Number& ca0_out, kairn::emulated::Number& ca1_out, kairn::emulated::Number& ra_out, kairn::emulated::Number& cb0_out, kairn::emulated::Number& cb1_out, kairn::emulated::Number& rb_out) noexcept {
-    const kairn::emulated::Number h = fma_rn(r, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number h = fma_rn(r, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number nr = -r;
-    const kairn::emulated::Number hn = fma_rn(nr, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number hn = fma_rn(nr, kairn::emulated::constant(31), kairn::emulated::constant(0));
     const kairn::emulated::Number g = r - h;
     const bool mg = g > h;
     const kairn::emulated::Number q = mg ? g : h;
@@ -7960,8 +7960,8 @@ KAIRN_GEN_FORCEINLINE void ball_split_2(kairn::emulated::Number c0, kairn::emula
     const kairn::emulated::Number a0_cz1 = a0_cz0_w - a0_cz0_z;
     const kairn::emulated::Number a0_cz0_az = abs_bits(a0_cz0);
     const kairn::emulated::Number a0_cz0_s = kairn::emulated::constant(0) + ws;
-    const kairn::emulated::Number a0_cz0_t = fma_rn(a0_cz0_az, kairn::emulated::constant(35), a0_cz0_s);
-    const kairn::emulated::Number a0_rz = fma_rn(a0_cz0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number a0_cz0_t = fma_rn(a0_cz0_az, kairn::emulated::constant(41), a0_cz0_s);
+    const kairn::emulated::Number a0_rz = fma_rn(a0_cz0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const kairn::emulated::Number a0_q = kairn::emulated::constant(0) + ws;
     const bool a0_e = a0_q == a0_q;
     const kairn::emulated::Number a0_a = abs_bits(a0_cz0);
@@ -8003,8 +8003,8 @@ KAIRN_GEN_FORCEINLINE void ball_split_2(kairn::emulated::Number c0, kairn::emula
     const kairn::emulated::Number b0_cz1 = b0_cz0_w - b0_cz0_z;
     const kairn::emulated::Number b0_cz0_az = abs_bits(b0_cz0);
     const kairn::emulated::Number b0_cz0_s = kairn::emulated::constant(0) + ws;
-    const kairn::emulated::Number b0_cz0_t = fma_rn(b0_cz0_az, kairn::emulated::constant(35), b0_cz0_s);
-    const kairn::emulated::Number b0_rz = fma_rn(b0_cz0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number b0_cz0_t = fma_rn(b0_cz0_az, kairn::emulated::constant(41), b0_cz0_s);
+    const kairn::emulated::Number b0_rz = fma_rn(b0_cz0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const kairn::emulated::Number b0_q = kairn::emulated::constant(0) + ws;
     const bool b0_e = b0_q == b0_q;
     const kairn::emulated::Number b0_a = abs_bits(b0_cz0);
@@ -8084,8 +8084,8 @@ KAIRN_GEN_FORCEINLINE void ball_sub_2(kairn::emulated::Number cx0, kairn::emulat
     const kairn::emulated::Number cz1 = cz0_w - cz0_z;
     const kairn::emulated::Number cz0_az = abs_bits(cz0);
     const kairn::emulated::Number cz0_s = rx + ry;
-    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(35), cz0_s);
-    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(41), cz0_s);
+    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     cz0_out = cz0;
     cz1_out = cz1;
     rz_out = rz;
@@ -8139,8 +8139,8 @@ KAIRN_GEN_FORCEINLINE void ball_sub_2_full(kairn::emulated::Number cx0, kairn::e
     const kairn::emulated::Number cz1 = cz0_w - cz0_z;
     const kairn::emulated::Number cz0_az = abs_bits(cz0);
     const kairn::emulated::Number cz0_s = rx + ry;
-    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(35), cz0_s);
-    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number cz0_t = fma_rn(cz0_az, kairn::emulated::constant(41), cz0_s);
+    const kairn::emulated::Number rz = fma_rn(cz0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const kairn::emulated::Number q = rx + ry;
     const bool e = q == q;
     const kairn::emulated::Number a = abs_bits(cz0);
@@ -8270,7 +8270,7 @@ KAIRN_GEN_FORCEINLINE void bv_mul_pow2_step_2(kairn::emulated::Number x0, kairn:
     const bool ze = x1 == kairn::emulated::constant(0);
     const kairn::emulated::Number mm = ze ? h : l;
     const kairn::emulated::Number am = abs_bits(mm);
-    const bool bc = am > kairn::emulated::constant(31);
+    const bool bc = am > kairn::emulated::constant(37);
     const bool zc = x0 == kairn::emulated::constant(0);
     const bool e = bc | zc;
     z0_out = z0;
@@ -8327,28 +8327,28 @@ KAIRN_GEN_FORCEINLINE void ceil_2(kairn::emulated::Number x0, kairn::emulated::N
     // (r0) = ceil_1(x0)
     const kairn::emulated::Number r0_g = kairn::emulated::constant_evaluation() ? x0 : x0 + kairn::emulated::constant(0);
     const kairn::emulated::Number r0_m = abs_bits(r0_g);
-    const bool r0_sm = kairn::emulated::constant(26) > r0_m;
+    const bool r0_sm = kairn::emulated::constant(30) > r0_m;
     const bool r0_n = kairn::emulated::constant(0) > r0_g;
-    const kairn::emulated::Number r0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number r0_kp = r0_n ? r0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number r0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number r0_kp = r0_n ? r0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number r0_s = r0_g + r0_kp;
     const kairn::emulated::Number r0_r = r0_s - r0_kp;
     const bool r0_o = r0_g > r0_r;
-    const kairn::emulated::Number r0_d = r0_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number r0_d = r0_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number r0_v = r0_r + r0_d;
     const kairn::emulated::Number r0 = r0_sm ? r0_v : r0_g;
     const bool i = r0 == x0;
     // (r1) = ceil_1(x1)
     const kairn::emulated::Number r1_g = kairn::emulated::constant_evaluation() ? x1 : x1 + kairn::emulated::constant(0);
     const kairn::emulated::Number r1_m = abs_bits(r1_g);
-    const bool r1_sm = kairn::emulated::constant(26) > r1_m;
+    const bool r1_sm = kairn::emulated::constant(30) > r1_m;
     const bool r1_n = kairn::emulated::constant(0) > r1_g;
-    const kairn::emulated::Number r1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number r1_kp = r1_n ? r1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number r1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number r1_kp = r1_n ? r1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number r1_s = r1_g + r1_kp;
     const kairn::emulated::Number r1_r = r1_s - r1_kp;
     const bool r1_o = r1_g > r1_r;
-    const kairn::emulated::Number r1_d = r1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number r1_d = r1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number r1_v = r1_r + r1_d;
     const kairn::emulated::Number r1 = r1_sm ? r1_v : r1_g;
     const kairn::emulated::Number a = i ? x0 : r0;
@@ -8772,28 +8772,28 @@ KAIRN_GEN_FORCEINLINE void floor_2(kairn::emulated::Number x0, kairn::emulated::
     // (r0) = floor_1(x0)
     const kairn::emulated::Number r0_g = kairn::emulated::constant_evaluation() ? x0 : x0 + kairn::emulated::constant(0);
     const kairn::emulated::Number r0_m = abs_bits(r0_g);
-    const bool r0_sm = kairn::emulated::constant(26) > r0_m;
+    const bool r0_sm = kairn::emulated::constant(30) > r0_m;
     const bool r0_n = kairn::emulated::constant(0) > r0_g;
-    const kairn::emulated::Number r0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number r0_kp = r0_n ? r0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number r0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number r0_kp = r0_n ? r0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number r0_s = r0_g + r0_kp;
     const kairn::emulated::Number r0_r = r0_s - r0_kp;
     const bool r0_o = r0_r > r0_g;
-    const kairn::emulated::Number r0_d = r0_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number r0_d = r0_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number r0_v = r0_r - r0_d;
     const kairn::emulated::Number r0 = r0_sm ? r0_v : r0_g;
     const bool i = r0 == x0;
     // (r1) = floor_1(x1)
     const kairn::emulated::Number r1_g = kairn::emulated::constant_evaluation() ? x1 : x1 + kairn::emulated::constant(0);
     const kairn::emulated::Number r1_m = abs_bits(r1_g);
-    const bool r1_sm = kairn::emulated::constant(26) > r1_m;
+    const bool r1_sm = kairn::emulated::constant(30) > r1_m;
     const bool r1_n = kairn::emulated::constant(0) > r1_g;
-    const kairn::emulated::Number r1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number r1_kp = r1_n ? r1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number r1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number r1_kp = r1_n ? r1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number r1_s = r1_g + r1_kp;
     const kairn::emulated::Number r1_r = r1_s - r1_kp;
     const bool r1_o = r1_r > r1_g;
-    const kairn::emulated::Number r1_d = r1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number r1_d = r1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number r1_v = r1_r - r1_d;
     const kairn::emulated::Number r1 = r1_sm ? r1_v : r1_g;
     const kairn::emulated::Number a = i ? x0 : r0;
@@ -8946,8 +8946,8 @@ KAIRN_GEN_FORCEINLINE void interval_add_2(kairn::emulated::Number xl0, kairn::em
     const kairn::emulated::Number l0_z0_z = l0_z0 - l0_z0_vh;
     const kairn::emulated::Number l0_z1 = l0_z0_w - l0_z0_z;
     const kairn::emulated::Number l0_z0_az = abs_bits(l0_z0);
-    const kairn::emulated::Number l0_z0_t = fma_rn(l0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number l0_d = fma_rn(l0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number l0_z0_t = fma_rn(l0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number l0_d = fma_rn(l0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool l0_zd = l0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number l0_dd = l0_zd ? kairn::emulated::constant(0) : l0_d;
     const kairn::emulated::Number l0_nz = -l0_z1;
@@ -9004,8 +9004,8 @@ KAIRN_GEN_FORCEINLINE void interval_add_2(kairn::emulated::Number xl0, kairn::em
     const kairn::emulated::Number h0_z0_z = h0_z0 - h0_z0_vh;
     const kairn::emulated::Number h0_z1 = h0_z0_w - h0_z0_z;
     const kairn::emulated::Number h0_z0_az = abs_bits(h0_z0);
-    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool h0_zd = h0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number h0_dd = h0_zd ? kairn::emulated::constant(0) : h0_d;
     // (h0_w) = add_up_1(h0_z1, h0_dd)
@@ -9088,28 +9088,28 @@ KAIRN_GEN_FORCEINLINE void interval_ceil_2(kairn::emulated::Number xl0, kairn::e
     // (f0_r0) = ceil_1(xl0)
     const kairn::emulated::Number f0_r0_g = kairn::emulated::constant_evaluation() ? xl0 : xl0 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_r0_m = abs_bits(f0_r0_g);
-    const bool f0_r0_sm = kairn::emulated::constant(26) > f0_r0_m;
+    const bool f0_r0_sm = kairn::emulated::constant(30) > f0_r0_m;
     const bool f0_r0_n = kairn::emulated::constant(0) > f0_r0_g;
-    const kairn::emulated::Number f0_r0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_r0_kp = f0_r0_n ? f0_r0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_r0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_r0_kp = f0_r0_n ? f0_r0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_r0_s = f0_r0_g + f0_r0_kp;
     const kairn::emulated::Number f0_r0_r = f0_r0_s - f0_r0_kp;
     const bool f0_r0_o = f0_r0_g > f0_r0_r;
-    const kairn::emulated::Number f0_r0_d = f0_r0_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number f0_r0_d = f0_r0_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number f0_r0_v = f0_r0_r + f0_r0_d;
     const kairn::emulated::Number f0_r0 = f0_r0_sm ? f0_r0_v : f0_r0_g;
     const bool f0_i = f0_r0 == xl0;
     // (f0_r1) = ceil_1(xl1)
     const kairn::emulated::Number f0_r1_g = kairn::emulated::constant_evaluation() ? xl1 : xl1 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_r1_m = abs_bits(f0_r1_g);
-    const bool f0_r1_sm = kairn::emulated::constant(26) > f0_r1_m;
+    const bool f0_r1_sm = kairn::emulated::constant(30) > f0_r1_m;
     const bool f0_r1_n = kairn::emulated::constant(0) > f0_r1_g;
-    const kairn::emulated::Number f0_r1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_r1_kp = f0_r1_n ? f0_r1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_r1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_r1_kp = f0_r1_n ? f0_r1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_r1_s = f0_r1_g + f0_r1_kp;
     const kairn::emulated::Number f0_r1_r = f0_r1_s - f0_r1_kp;
     const bool f0_r1_o = f0_r1_g > f0_r1_r;
-    const kairn::emulated::Number f0_r1_d = f0_r1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number f0_r1_d = f0_r1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number f0_r1_v = f0_r1_r + f0_r1_d;
     const kairn::emulated::Number f0_r1 = f0_r1_sm ? f0_r1_v : f0_r1_g;
     const kairn::emulated::Number f0_a = f0_i ? xl0 : f0_r0;
@@ -9126,28 +9126,28 @@ KAIRN_GEN_FORCEINLINE void interval_ceil_2(kairn::emulated::Number xl0, kairn::e
     // (g0_r0) = ceil_1(xu0)
     const kairn::emulated::Number g0_r0_g = kairn::emulated::constant_evaluation() ? xu0 : xu0 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_r0_m = abs_bits(g0_r0_g);
-    const bool g0_r0_sm = kairn::emulated::constant(26) > g0_r0_m;
+    const bool g0_r0_sm = kairn::emulated::constant(30) > g0_r0_m;
     const bool g0_r0_n = kairn::emulated::constant(0) > g0_r0_g;
-    const kairn::emulated::Number g0_r0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_r0_kp = g0_r0_n ? g0_r0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_r0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_r0_kp = g0_r0_n ? g0_r0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_r0_s = g0_r0_g + g0_r0_kp;
     const kairn::emulated::Number g0_r0_r = g0_r0_s - g0_r0_kp;
     const bool g0_r0_o = g0_r0_g > g0_r0_r;
-    const kairn::emulated::Number g0_r0_d = g0_r0_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number g0_r0_d = g0_r0_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number g0_r0_v = g0_r0_r + g0_r0_d;
     const kairn::emulated::Number g0_r0 = g0_r0_sm ? g0_r0_v : g0_r0_g;
     const bool g0_i = g0_r0 == xu0;
     // (g0_r1) = ceil_1(xu1)
     const kairn::emulated::Number g0_r1_g = kairn::emulated::constant_evaluation() ? xu1 : xu1 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_r1_m = abs_bits(g0_r1_g);
-    const bool g0_r1_sm = kairn::emulated::constant(26) > g0_r1_m;
+    const bool g0_r1_sm = kairn::emulated::constant(30) > g0_r1_m;
     const bool g0_r1_n = kairn::emulated::constant(0) > g0_r1_g;
-    const kairn::emulated::Number g0_r1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_r1_kp = g0_r1_n ? g0_r1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_r1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_r1_kp = g0_r1_n ? g0_r1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_r1_s = g0_r1_g + g0_r1_kp;
     const kairn::emulated::Number g0_r1_r = g0_r1_s - g0_r1_kp;
     const bool g0_r1_o = g0_r1_g > g0_r1_r;
-    const kairn::emulated::Number g0_r1_d = g0_r1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number g0_r1_d = g0_r1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number g0_r1_v = g0_r1_r + g0_r1_d;
     const kairn::emulated::Number g0_r1 = g0_r1_sm ? g0_r1_v : g0_r1_g;
     const kairn::emulated::Number g0_a = g0_i ? xu0 : g0_r0;
@@ -9218,6 +9218,253 @@ KAIRN_GEN_FORCEINLINE void interval_contains_2(kairn::emulated::Number xl0, kair
     const bool ab = a & b;
     const bool m = ab & ft;
     m_out = m;
+}
+
+// interval_div_2(xl = (xl0, xl1), xu = (xu0, xu1), yl = (yl0, yl1), yu = (yu0, yu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// the quotients of the bounds chosen by their signs, each by div_2_2 widened by its proved error bound (stage S3 listing; div_2_2: JMP17 Alg. 17 with Alg. 9, bound from JMP17 Theorem 7.1). Status: proved (IEEE model only); not constexpr: it has fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<kairn::emulated::Number, 4> interval_div_2(kairn::emulated::Number mi, bool nz, bool ok, bool nw, kairn::emulated::Number l10, kairn::emulated::Number l11, kairn::emulated::Number h10, kairn::emulated::Number h11) noexcept {
+    const kairn::emulated::Number l20 = nz ? l10 : kairn::emulated::constant(0);
+    const kairn::emulated::Number l21 = nz ? l11 : kairn::emulated::constant(0);
+    const kairn::emulated::Number l30 = nw ? l20 : mi;
+    const kairn::emulated::Number l31 = nw ? l21 : kairn::emulated::constant(0);
+    const kairn::emulated::Number zl0 = ok ? l30 : std::numeric_limits<kairn::emulated::Number>::infinity();
+    const kairn::emulated::Number zl1 = ok ? l31 : kairn::emulated::constant(0);
+    const kairn::emulated::Number h20 = nz ? h10 : kairn::emulated::constant(0);
+    const kairn::emulated::Number h21 = nz ? h11 : kairn::emulated::constant(0);
+    const kairn::emulated::Number h30 = nw ? h20 : std::numeric_limits<kairn::emulated::Number>::infinity();
+    const kairn::emulated::Number h31 = nw ? h21 : kairn::emulated::constant(0);
+    const kairn::emulated::Number zu0 = ok ? h30 : mi;
+    const kairn::emulated::Number zu1 = ok ? h31 : kairn::emulated::constant(0);
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+inline void interval_div_2(kairn::emulated::Number xl0, kairn::emulated::Number xl1, kairn::emulated::Number xu0, kairn::emulated::Number xu1, kairn::emulated::Number yl0, kairn::emulated::Number yl1, kairn::emulated::Number yu0, kairn::emulated::Number yu1, kairn::emulated::Number& zl0_out, kairn::emulated::Number& zl1_out, kairn::emulated::Number& zu0_out, kairn::emulated::Number& zu1_out) noexcept {
+    const bool pos = yl0 >= kairn::emulated::constant(0);
+    const bool np = !pos;
+    const kairn::emulated::Number na0 = pos ? xl0 : xu0;
+    const kairn::emulated::Number na1 = pos ? xl1 : xu1;
+    const bool a1 = na0 >= kairn::emulated::constant(0);
+    const bool a2 = na0 > kairn::emulated::constant(0);
+    const bool a3 = pos & a1;
+    const bool a4 = np & a2;
+    const bool al = a3 | a4;
+    const kairn::emulated::Number da0 = al ? yu0 : yl0;
+    const kairn::emulated::Number da1 = al ? yu1 : yl1;
+    const kairn::emulated::Number nb0 = pos ? xu0 : xl0;
+    const kairn::emulated::Number nb1 = pos ? xu1 : xl1;
+    const bool b1 = nb0 > kairn::emulated::constant(0);
+    const bool b2 = nb0 >= kairn::emulated::constant(0);
+    const bool b3 = pos & b1;
+    const bool b4 = np & b2;
+    const bool au = b3 | b4;
+    const kairn::emulated::Number db0 = au ? yl0 : yu0;
+    const kairn::emulated::Number db1 = au ? yl1 : yu1;
+    // (wa0, wa1) = div_2_2(na0, na1, da0, da1)
+    const kairn::emulated::Number wa0_th = na0 / da0;
+    // (wa0_rh, wa0_rl) = mul_2_1(da0, da1, wa0_th)
+    // (wa0_rh_ch, wa0_rh_cl1) = two_prod(da0, wa0_th)
+    const kairn::emulated::Number wa0_rh_ch = fma_rn(da0, wa0_th, kairn::emulated::constant(0));
+    const kairn::emulated::Number wa0_rh_cl1 = fma_rn(da0, wa0_th, -wa0_rh_ch);
+    const kairn::emulated::Number wa0_rh_cl3 = fma_rn(da1, wa0_th, wa0_rh_cl1);
+    // (wa0_rh, wa0_rl) = fast_two_sum(wa0_rh_ch, wa0_rh_cl3)
+    const kairn::emulated::Number wa0_rh = wa0_rh_ch + wa0_rh_cl3;
+    const kairn::emulated::Number wa0_rh_z = wa0_rh - wa0_rh_ch;
+    const kairn::emulated::Number wa0_rl = wa0_rh_cl3 - wa0_rh_z;
+    const kairn::emulated::Number wa0_ph = na0 - wa0_rh;
+    const kairn::emulated::Number wa0_dl = na1 - wa0_rl;
+    const kairn::emulated::Number wa0_d = wa0_ph + wa0_dl;
+    const kairn::emulated::Number wa0_tl = wa0_d / da0;
+    // (wa0, wa1) = fast_two_sum(wa0_th, wa0_tl)
+    const kairn::emulated::Number wa0 = wa0_th + wa0_tl;
+    const kairn::emulated::Number wa0_z = wa0 - wa0_th;
+    const kairn::emulated::Number wa1 = wa0_tl - wa0_z;
+    const kairn::emulated::Number pa = abs_bits(da0);
+    const bool sma = kairn::emulated::constant(36) > pa;
+    const kairn::emulated::Number pma = sma ? pa : kairn::emulated::constant(36);
+    const kairn::emulated::Number oma = kairn::emulated::constant(37) / pma;
+    const kairn::emulated::Number oa = fma_rn(oma, kairn::emulated::constant(36), kairn::emulated::constant(0));
+    const kairn::emulated::Number va = abs_bits(wa0);
+    const kairn::emulated::Number ta = fma_rn(va, kairn::emulated::constant(5), oa);
+    const kairn::emulated::Number ea = fma_rn(ta, kairn::emulated::constant(28), kairn::emulated::constant(37));
+    const kairn::emulated::Number ma = -wa1;
+    // (sa) = add_up_1(ea, ma)
+    // (sa_s, sa_e) = two_sum_ord(ea, ma)
+    const kairn::emulated::Number sa_s_aa = abs_bits(ea);
+    const kairn::emulated::Number sa_s_ab = abs_bits(ma);
+    const bool sa_s_m = sa_s_ab > sa_s_aa;
+    const kairn::emulated::Number sa_s_h = sa_s_m ? ma : ea;
+    const kairn::emulated::Number sa_s_l = sa_s_m ? ea : ma;
+    // (sa_s, sa_e) = fast_two_sum(sa_s_h, sa_s_l)
+    const kairn::emulated::Number sa_s = sa_s_h + sa_s_l;
+    const kairn::emulated::Number sa_s_z = sa_s - sa_s_h;
+    const kairn::emulated::Number sa_e = sa_s_l - sa_s_z;
+    const bool sa_n = sa_e > kairn::emulated::constant(0);
+    const kairn::emulated::Number sa_q = next_up_bits(sa_s);
+    const kairn::emulated::Number sa = sa_n ? sa_q : sa_s;
+    const kairn::emulated::Number ga = -sa;
+    // (ca0, ca1) = two_sum_ord(wa0, ga)
+    const kairn::emulated::Number ca0_aa = abs_bits(wa0);
+    const kairn::emulated::Number ca0_ab = abs_bits(ga);
+    const bool ca0_m = ca0_ab > ca0_aa;
+    const kairn::emulated::Number ca0_h = ca0_m ? ga : wa0;
+    const kairn::emulated::Number ca0_l = ca0_m ? wa0 : ga;
+    // (ca0, ca1) = fast_two_sum(ca0_h, ca0_l)
+    const kairn::emulated::Number ca0 = ca0_h + ca0_l;
+    const kairn::emulated::Number ca0_z = ca0 - ca0_h;
+    const kairn::emulated::Number ca1 = ca0_l - ca0_z;
+    const kairn::emulated::Number qa = na0 / da0;
+    const kairn::emulated::Number fa1 = abs_bits(na0);
+    const bool fa2 = std::numeric_limits<kairn::emulated::Number>::infinity() > fa1;
+    const bool fa3 = std::numeric_limits<kairn::emulated::Number>::infinity() > pa;
+    const bool foa = fa2 & fa3;
+    const kairn::emulated::Number ka = abs_bits(ca0);
+    const bool kfa = std::numeric_limits<kairn::emulated::Number>::infinity() > ka;
+    const kairn::emulated::Number mi = -std::numeric_limits<kairn::emulated::Number>::infinity();
+    const kairn::emulated::Number ra0 = kfa ? ca0 : mi;
+    const kairn::emulated::Number ra1 = kfa ? ca1 : kairn::emulated::constant(0);
+    const kairn::emulated::Number sa0 = foa ? ra0 : qa;
+    const kairn::emulated::Number sa1 = foa ? ra1 : kairn::emulated::constant(0);
+    const bool za = na0 == kairn::emulated::constant(0);
+    const kairn::emulated::Number la0 = za ? kairn::emulated::constant(0) : sa0;
+    const kairn::emulated::Number la1 = za ? kairn::emulated::constant(0) : sa1;
+    // (wb0, wb1) = div_2_2(nb0, nb1, db0, db1)
+    const kairn::emulated::Number wb0_th = nb0 / db0;
+    // (wb0_rh, wb0_rl) = mul_2_1(db0, db1, wb0_th)
+    // (wb0_rh_ch, wb0_rh_cl1) = two_prod(db0, wb0_th)
+    const kairn::emulated::Number wb0_rh_ch = fma_rn(db0, wb0_th, kairn::emulated::constant(0));
+    const kairn::emulated::Number wb0_rh_cl1 = fma_rn(db0, wb0_th, -wb0_rh_ch);
+    const kairn::emulated::Number wb0_rh_cl3 = fma_rn(db1, wb0_th, wb0_rh_cl1);
+    // (wb0_rh, wb0_rl) = fast_two_sum(wb0_rh_ch, wb0_rh_cl3)
+    const kairn::emulated::Number wb0_rh = wb0_rh_ch + wb0_rh_cl3;
+    const kairn::emulated::Number wb0_rh_z = wb0_rh - wb0_rh_ch;
+    const kairn::emulated::Number wb0_rl = wb0_rh_cl3 - wb0_rh_z;
+    const kairn::emulated::Number wb0_ph = nb0 - wb0_rh;
+    const kairn::emulated::Number wb0_dl = nb1 - wb0_rl;
+    const kairn::emulated::Number wb0_d = wb0_ph + wb0_dl;
+    const kairn::emulated::Number wb0_tl = wb0_d / db0;
+    // (wb0, wb1) = fast_two_sum(wb0_th, wb0_tl)
+    const kairn::emulated::Number wb0 = wb0_th + wb0_tl;
+    const kairn::emulated::Number wb0_z = wb0 - wb0_th;
+    const kairn::emulated::Number wb1 = wb0_tl - wb0_z;
+    const kairn::emulated::Number pb = abs_bits(db0);
+    const bool smb = kairn::emulated::constant(36) > pb;
+    const kairn::emulated::Number pmb = smb ? pb : kairn::emulated::constant(36);
+    const kairn::emulated::Number omb = kairn::emulated::constant(37) / pmb;
+    const kairn::emulated::Number ob = fma_rn(omb, kairn::emulated::constant(36), kairn::emulated::constant(0));
+    const kairn::emulated::Number vb = abs_bits(wb0);
+    const kairn::emulated::Number tb = fma_rn(vb, kairn::emulated::constant(5), ob);
+    const kairn::emulated::Number eb = fma_rn(tb, kairn::emulated::constant(28), kairn::emulated::constant(37));
+    // (gb) = add_up_1(wb1, eb)
+    // (gb_s, gb_e) = two_sum_ord(wb1, eb)
+    const kairn::emulated::Number gb_s_aa = abs_bits(wb1);
+    const kairn::emulated::Number gb_s_ab = abs_bits(eb);
+    const bool gb_s_m = gb_s_ab > gb_s_aa;
+    const kairn::emulated::Number gb_s_h = gb_s_m ? eb : wb1;
+    const kairn::emulated::Number gb_s_l = gb_s_m ? wb1 : eb;
+    // (gb_s, gb_e) = fast_two_sum(gb_s_h, gb_s_l)
+    const kairn::emulated::Number gb_s = gb_s_h + gb_s_l;
+    const kairn::emulated::Number gb_s_z = gb_s - gb_s_h;
+    const kairn::emulated::Number gb_e = gb_s_l - gb_s_z;
+    const bool gb_n = gb_e > kairn::emulated::constant(0);
+    const kairn::emulated::Number gb_q = next_up_bits(gb_s);
+    const kairn::emulated::Number gb = gb_n ? gb_q : gb_s;
+    // (cb0, cb1) = two_sum_ord(wb0, gb)
+    const kairn::emulated::Number cb0_aa = abs_bits(wb0);
+    const kairn::emulated::Number cb0_ab = abs_bits(gb);
+    const bool cb0_m = cb0_ab > cb0_aa;
+    const kairn::emulated::Number cb0_h = cb0_m ? gb : wb0;
+    const kairn::emulated::Number cb0_l = cb0_m ? wb0 : gb;
+    // (cb0, cb1) = fast_two_sum(cb0_h, cb0_l)
+    const kairn::emulated::Number cb0 = cb0_h + cb0_l;
+    const kairn::emulated::Number cb0_z = cb0 - cb0_h;
+    const kairn::emulated::Number cb1 = cb0_l - cb0_z;
+    const kairn::emulated::Number qb = nb0 / db0;
+    const kairn::emulated::Number fb1 = abs_bits(nb0);
+    const bool fb2 = std::numeric_limits<kairn::emulated::Number>::infinity() > fb1;
+    const bool fb3 = std::numeric_limits<kairn::emulated::Number>::infinity() > pb;
+    const bool fob = fb2 & fb3;
+    const kairn::emulated::Number kb = abs_bits(cb0);
+    const bool kfb = std::numeric_limits<kairn::emulated::Number>::infinity() > kb;
+    const kairn::emulated::Number rb0 = kfb ? cb0 : std::numeric_limits<kairn::emulated::Number>::infinity();
+    const kairn::emulated::Number rb1 = kfb ? cb1 : kairn::emulated::constant(0);
+    const kairn::emulated::Number sb0 = fob ? rb0 : qb;
+    const kairn::emulated::Number sb1 = fob ? rb1 : kairn::emulated::constant(0);
+    const bool zb = nb0 == kairn::emulated::constant(0);
+    const kairn::emulated::Number hb0 = zb ? kairn::emulated::constant(0) : sb0;
+    const kairn::emulated::Number hb1 = zb ? kairn::emulated::constant(0) : sb1;
+    const bool y1 = kairn::emulated::constant(0) >= yl0;
+    const bool y2 = yu0 >= kairn::emulated::constant(0);
+    const bool yc = y1 & y2;
+    const bool y3 = kairn::emulated::constant(0) > yl0;
+    const bool y4 = yu0 > kairn::emulated::constant(0);
+    const bool yi = y3 & y4;
+    const bool x1 = kairn::emulated::constant(0) > xl0;
+    const bool x2 = xu0 > kairn::emulated::constant(0);
+    const bool xs = x1 & x2;
+    const bool x3 = xl0 == kairn::emulated::constant(0);
+    const bool x4 = xu0 == kairn::emulated::constant(0);
+    const bool xz = x3 & x4;
+    const bool xp = xl0 >= kairn::emulated::constant(0);
+    const bool lp = xp & np;
+    const bool nx = !xp;
+    const bool lq = nx & pos;
+    const bool li = lp | lq;
+    const bool sl = yc & li;
+    const bool nli = !li;
+    const bool sv = yc & nli;
+    const bool nz = !xz;
+    const bool wo = xs | yi;
+    const bool wn = wo & nz;
+    const bool wh = yc & wn;
+    const bool y5 = yl0 == kairn::emulated::constant(0);
+    const bool y6 = yu0 == kairn::emulated::constant(0);
+    const bool yz = y5 & y6;
+    const bool ex = std::numeric_limits<kairn::emulated::Number>::infinity() > xl0;
+    const bool ey = std::numeric_limits<kairn::emulated::Number>::infinity() > yl0;
+    const bool ee = ex & ey;
+    const bool ne = !yz;
+    const bool ok = ee & ne;
+    const bool nw = !wh;
+    const bool ns = !sl;
+    const bool nv = !sv;
+    const kairn::emulated::Number l10 = ns ? la0 : mi;
+    const kairn::emulated::Number l11 = ns ? la1 : kairn::emulated::constant(0);
+    const kairn::emulated::Number h10 = nv ? hb0 : std::numeric_limits<kairn::emulated::Number>::infinity();
+    const kairn::emulated::Number h11 = nv ? hb1 : kairn::emulated::constant(0);
+    if (ok & nw & nz) [[likely]] {
+        zl0_out = l10;
+        zl1_out = l11;
+        zu0_out = h10;
+        zu1_out = h11;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<kairn::emulated::Number, 4> fixed_ = fixup::interval_div_2(mi, nz, ok, nw, l10, l11, h10, h11);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const kairn::emulated::Number l20 = nz ? l10 : kairn::emulated::constant(0);
+        const kairn::emulated::Number l21 = nz ? l11 : kairn::emulated::constant(0);
+        const kairn::emulated::Number l30 = nw ? l20 : mi;
+        const kairn::emulated::Number l31 = nw ? l21 : kairn::emulated::constant(0);
+        const kairn::emulated::Number zl0 = ok ? l30 : std::numeric_limits<kairn::emulated::Number>::infinity();
+        const kairn::emulated::Number zl1 = ok ? l31 : kairn::emulated::constant(0);
+        const kairn::emulated::Number h20 = nz ? h10 : kairn::emulated::constant(0);
+        const kairn::emulated::Number h21 = nz ? h11 : kairn::emulated::constant(0);
+        const kairn::emulated::Number h30 = nw ? h20 : std::numeric_limits<kairn::emulated::Number>::infinity();
+        const kairn::emulated::Number h31 = nw ? h21 : kairn::emulated::constant(0);
+        const kairn::emulated::Number zu0 = ok ? h30 : mi;
+        const kairn::emulated::Number zu1 = ok ? h31 : kairn::emulated::constant(0);
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
 }
 
 // interval_empty_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> mask m
@@ -9294,28 +9541,28 @@ KAIRN_GEN_FORCEINLINE void interval_floor_2(kairn::emulated::Number xl0, kairn::
     // (f0_r0) = floor_1(xl0)
     const kairn::emulated::Number f0_r0_g = kairn::emulated::constant_evaluation() ? xl0 : xl0 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_r0_m = abs_bits(f0_r0_g);
-    const bool f0_r0_sm = kairn::emulated::constant(26) > f0_r0_m;
+    const bool f0_r0_sm = kairn::emulated::constant(30) > f0_r0_m;
     const bool f0_r0_n = kairn::emulated::constant(0) > f0_r0_g;
-    const kairn::emulated::Number f0_r0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_r0_kp = f0_r0_n ? f0_r0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_r0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_r0_kp = f0_r0_n ? f0_r0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_r0_s = f0_r0_g + f0_r0_kp;
     const kairn::emulated::Number f0_r0_r = f0_r0_s - f0_r0_kp;
     const bool f0_r0_o = f0_r0_r > f0_r0_g;
-    const kairn::emulated::Number f0_r0_d = f0_r0_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number f0_r0_d = f0_r0_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number f0_r0_v = f0_r0_r - f0_r0_d;
     const kairn::emulated::Number f0_r0 = f0_r0_sm ? f0_r0_v : f0_r0_g;
     const bool f0_i = f0_r0 == xl0;
     // (f0_r1) = floor_1(xl1)
     const kairn::emulated::Number f0_r1_g = kairn::emulated::constant_evaluation() ? xl1 : xl1 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_r1_m = abs_bits(f0_r1_g);
-    const bool f0_r1_sm = kairn::emulated::constant(26) > f0_r1_m;
+    const bool f0_r1_sm = kairn::emulated::constant(30) > f0_r1_m;
     const bool f0_r1_n = kairn::emulated::constant(0) > f0_r1_g;
-    const kairn::emulated::Number f0_r1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_r1_kp = f0_r1_n ? f0_r1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_r1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_r1_kp = f0_r1_n ? f0_r1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_r1_s = f0_r1_g + f0_r1_kp;
     const kairn::emulated::Number f0_r1_r = f0_r1_s - f0_r1_kp;
     const bool f0_r1_o = f0_r1_r > f0_r1_g;
-    const kairn::emulated::Number f0_r1_d = f0_r1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number f0_r1_d = f0_r1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number f0_r1_v = f0_r1_r - f0_r1_d;
     const kairn::emulated::Number f0_r1 = f0_r1_sm ? f0_r1_v : f0_r1_g;
     const kairn::emulated::Number f0_a = f0_i ? xl0 : f0_r0;
@@ -9332,28 +9579,28 @@ KAIRN_GEN_FORCEINLINE void interval_floor_2(kairn::emulated::Number xl0, kairn::
     // (g0_r0) = floor_1(xu0)
     const kairn::emulated::Number g0_r0_g = kairn::emulated::constant_evaluation() ? xu0 : xu0 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_r0_m = abs_bits(g0_r0_g);
-    const bool g0_r0_sm = kairn::emulated::constant(26) > g0_r0_m;
+    const bool g0_r0_sm = kairn::emulated::constant(30) > g0_r0_m;
     const bool g0_r0_n = kairn::emulated::constant(0) > g0_r0_g;
-    const kairn::emulated::Number g0_r0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_r0_kp = g0_r0_n ? g0_r0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_r0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_r0_kp = g0_r0_n ? g0_r0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_r0_s = g0_r0_g + g0_r0_kp;
     const kairn::emulated::Number g0_r0_r = g0_r0_s - g0_r0_kp;
     const bool g0_r0_o = g0_r0_r > g0_r0_g;
-    const kairn::emulated::Number g0_r0_d = g0_r0_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number g0_r0_d = g0_r0_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number g0_r0_v = g0_r0_r - g0_r0_d;
     const kairn::emulated::Number g0_r0 = g0_r0_sm ? g0_r0_v : g0_r0_g;
     const bool g0_i = g0_r0 == xu0;
     // (g0_r1) = floor_1(xu1)
     const kairn::emulated::Number g0_r1_g = kairn::emulated::constant_evaluation() ? xu1 : xu1 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_r1_m = abs_bits(g0_r1_g);
-    const bool g0_r1_sm = kairn::emulated::constant(26) > g0_r1_m;
+    const bool g0_r1_sm = kairn::emulated::constant(30) > g0_r1_m;
     const bool g0_r1_n = kairn::emulated::constant(0) > g0_r1_g;
-    const kairn::emulated::Number g0_r1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_r1_kp = g0_r1_n ? g0_r1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_r1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_r1_kp = g0_r1_n ? g0_r1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_r1_s = g0_r1_g + g0_r1_kp;
     const kairn::emulated::Number g0_r1_r = g0_r1_s - g0_r1_kp;
     const bool g0_r1_o = g0_r1_r > g0_r1_g;
-    const kairn::emulated::Number g0_r1_d = g0_r1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number g0_r1_d = g0_r1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number g0_r1_v = g0_r1_r - g0_r1_d;
     const kairn::emulated::Number g0_r1 = g0_r1_sm ? g0_r1_v : g0_r1_g;
     const kairn::emulated::Number g0_a = g0_i ? xu0 : g0_r0;
@@ -9816,8 +10063,8 @@ KAIRN_GEN_FORCEINLINE void mul_ball_2_2(kairn::emulated::Number x0, kairn::emula
     const kairn::emulated::Number z0_z = z0 - z0_ch;
     const kairn::emulated::Number z1 = z0_cl3 - z0_z;
     const kairn::emulated::Number az = abs_bits(z0);
-    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(38), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = fma_rn(t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number t = fma_rn(az, kairn::emulated::constant(44), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = fma_rn(t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     z0_out = z0;
     z1_out = z1;
     d_out = d;
@@ -9840,8 +10087,8 @@ KAIRN_GEN_FORCEINLINE void mul_dir_2_2(kairn::emulated::Number x0, kairn::emulat
     const kairn::emulated::Number z0_z = z0 - z0_ch;
     const kairn::emulated::Number z1 = z0_cl3 - z0_z;
     const kairn::emulated::Number z0_az = abs_bits(z0);
-    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(38), kairn::emulated::constant(0));
-    const kairn::emulated::Number d = fma_rn(z0_t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number z0_t = fma_rn(z0_az, kairn::emulated::constant(44), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = fma_rn(z0_t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     const kairn::emulated::Number nz = -z1;
     // (t) = add_up_1(d, nz)
     // (t_s, t_e) = two_sum_ord(d, nz)
@@ -9932,8 +10179,8 @@ KAIRN_GEN_FORCEINLINE void mul_ext_2_2(kairn::emulated::Number x0, kairn::emulat
     const kairn::emulated::Number c0_z0_z = c0_z0 - c0_z0_ch;
     const kairn::emulated::Number c0_z1 = c0_z0_cl3 - c0_z0_z;
     const kairn::emulated::Number c0_z0_az = abs_bits(c0_z0);
-    const kairn::emulated::Number c0_z0_t = fma_rn(c0_z0_az, kairn::emulated::constant(38), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_d = fma_rn(c0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number c0_z0_t = fma_rn(c0_z0_az, kairn::emulated::constant(44), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_d = fma_rn(c0_z0_t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     const kairn::emulated::Number c0_nz = -c0_z1;
     // (c0_t) = add_up_1(c0_d, c0_nz)
     // (c0_t_s, c0_t_e) = two_sum_ord(c0_d, c0_nz)
@@ -10063,8 +10310,8 @@ inline void interval_mul_2(kairn::emulated::Number xl0, kairn::emulated::Number 
     const kairn::emulated::Number a0_c0_z0_z = a0_c0_z0 - a0_c0_z0_ch;
     const kairn::emulated::Number a0_c0_z1 = a0_c0_z0_cl3 - a0_c0_z0_z;
     const kairn::emulated::Number a0_c0_z0_az = abs_bits(a0_c0_z0);
-    const kairn::emulated::Number a0_c0_z0_t = fma_rn(a0_c0_z0_az, kairn::emulated::constant(38), kairn::emulated::constant(0));
-    const kairn::emulated::Number a0_c0_d = fma_rn(a0_c0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number a0_c0_z0_t = fma_rn(a0_c0_z0_az, kairn::emulated::constant(44), kairn::emulated::constant(0));
+    const kairn::emulated::Number a0_c0_d = fma_rn(a0_c0_z0_t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     const kairn::emulated::Number a0_c0_nz = -a0_c0_z1;
     // (a0_c0_t) = add_up_1(a0_c0_d, a0_c0_nz)
     // (a0_c0_t_s, a0_c0_t_e) = two_sum_ord(a0_c0_d, a0_c0_nz)
@@ -10158,8 +10405,8 @@ inline void interval_mul_2(kairn::emulated::Number xl0, kairn::emulated::Number 
     const kairn::emulated::Number b0_c0_z0_z = b0_c0_z0 - b0_c0_z0_ch;
     const kairn::emulated::Number b0_c0_z1 = b0_c0_z0_cl3 - b0_c0_z0_z;
     const kairn::emulated::Number b0_c0_z0_az = abs_bits(b0_c0_z0);
-    const kairn::emulated::Number b0_c0_z0_t = fma_rn(b0_c0_z0_az, kairn::emulated::constant(38), kairn::emulated::constant(0));
-    const kairn::emulated::Number b0_c0_d = fma_rn(b0_c0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number b0_c0_z0_t = fma_rn(b0_c0_z0_az, kairn::emulated::constant(44), kairn::emulated::constant(0));
+    const kairn::emulated::Number b0_c0_d = fma_rn(b0_c0_z0_t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     const kairn::emulated::Number b0_c0_nz = -b0_c0_z1;
     // (b0_c0_t) = add_up_1(b0_c0_d, b0_c0_nz)
     // (b0_c0_t_s, b0_c0_t_e) = two_sum_ord(b0_c0_d, b0_c0_nz)
@@ -10253,8 +10500,8 @@ inline void interval_mul_2(kairn::emulated::Number xl0, kairn::emulated::Number 
     const kairn::emulated::Number c0_c0_z0_z = c0_c0_z0 - c0_c0_z0_ch;
     const kairn::emulated::Number c0_c0_z1 = c0_c0_z0_cl3 - c0_c0_z0_z;
     const kairn::emulated::Number c0_c0_z0_az = abs_bits(c0_c0_z0);
-    const kairn::emulated::Number c0_c0_z0_t = fma_rn(c0_c0_z0_az, kairn::emulated::constant(38), kairn::emulated::constant(0));
-    const kairn::emulated::Number c0_c0_d = fma_rn(c0_c0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number c0_c0_z0_t = fma_rn(c0_c0_z0_az, kairn::emulated::constant(44), kairn::emulated::constant(0));
+    const kairn::emulated::Number c0_c0_d = fma_rn(c0_c0_z0_t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     const kairn::emulated::Number c0_c0_nz = -c0_c0_z1;
     // (c0_c0_t) = add_up_1(c0_c0_d, c0_c0_nz)
     // (c0_c0_t_s, c0_c0_t_e) = two_sum_ord(c0_c0_d, c0_c0_nz)
@@ -10348,8 +10595,8 @@ inline void interval_mul_2(kairn::emulated::Number xl0, kairn::emulated::Number 
     const kairn::emulated::Number d0_c0_z0_z = d0_c0_z0 - d0_c0_z0_ch;
     const kairn::emulated::Number d0_c0_z1 = d0_c0_z0_cl3 - d0_c0_z0_z;
     const kairn::emulated::Number d0_c0_z0_az = abs_bits(d0_c0_z0);
-    const kairn::emulated::Number d0_c0_z0_t = fma_rn(d0_c0_z0_az, kairn::emulated::constant(38), kairn::emulated::constant(0));
-    const kairn::emulated::Number d0_c0_d = fma_rn(d0_c0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number d0_c0_z0_t = fma_rn(d0_c0_z0_az, kairn::emulated::constant(44), kairn::emulated::constant(0));
+    const kairn::emulated::Number d0_c0_d = fma_rn(d0_c0_z0_t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     const kairn::emulated::Number d0_c0_nz = -d0_c0_z1;
     // (d0_c0_t) = add_up_1(d0_c0_d, d0_c0_nz)
     // (d0_c0_t_s, d0_c0_t_e) = two_sum_ord(d0_c0_d, d0_c0_nz)
@@ -10700,16 +10947,16 @@ KAIRN_GEN_FORCEINLINE void round_away_2(kairn::emulated::Number x0, kairn::emula
     // (q0) = round_away_1(x0)
     const kairn::emulated::Number q0_g = kairn::emulated::constant_evaluation() ? x0 : x0 + kairn::emulated::constant(0);
     const kairn::emulated::Number q0_m = abs_bits(q0_g);
-    const bool q0_sm = kairn::emulated::constant(26) > q0_m;
+    const bool q0_sm = kairn::emulated::constant(30) > q0_m;
     const bool q0_n = kairn::emulated::constant(0) > q0_g;
-    const kairn::emulated::Number q0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number q0_kp = q0_n ? q0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number q0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number q0_kp = q0_n ? q0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number q0_s = q0_g + q0_kp;
     const kairn::emulated::Number q0_r = q0_s - q0_kp;
     const kairn::emulated::Number q0_e = q0_g - q0_r;
     const kairn::emulated::Number q0_ae = abs_bits(q0_e);
-    const bool q0_h = q0_ae == kairn::emulated::constant(27);
-    const kairn::emulated::Number q0_ee = kairn::emulated::constant_evaluation() ? q0_e * kairn::emulated::constant(29) : fma_rn(q0_e, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const bool q0_h = q0_ae == kairn::emulated::constant(31);
+    const kairn::emulated::Number q0_ee = kairn::emulated::constant_evaluation() ? q0_e * kairn::emulated::constant(33) : fma_rn(q0_e, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number q0_w = q0_r + q0_ee;
     const kairn::emulated::Number q0_ar = abs_bits(q0_r);
     const kairn::emulated::Number q0_aw = abs_bits(q0_w);
@@ -10721,20 +10968,20 @@ KAIRN_GEN_FORCEINLINE void round_away_2(kairn::emulated::Number x0, kairn::emula
     const kairn::emulated::Number d0 = x0 - q0;
     const bool i = d0 == kairn::emulated::constant(0);
     const kairn::emulated::Number a0 = abs_bits(d0);
-    const bool h = a0 == kairn::emulated::constant(27);
+    const bool h = a0 == kairn::emulated::constant(31);
     // (a1) = round_away_1(x1)
     const kairn::emulated::Number a1_g = kairn::emulated::constant_evaluation() ? x1 : x1 + kairn::emulated::constant(0);
     const kairn::emulated::Number a1_m = abs_bits(a1_g);
-    const bool a1_sm = kairn::emulated::constant(26) > a1_m;
+    const bool a1_sm = kairn::emulated::constant(30) > a1_m;
     const bool a1_n = kairn::emulated::constant(0) > a1_g;
-    const kairn::emulated::Number a1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number a1_kp = a1_n ? a1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number a1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number a1_kp = a1_n ? a1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number a1_s = a1_g + a1_kp;
     const kairn::emulated::Number a1_r = a1_s - a1_kp;
     const kairn::emulated::Number a1_e = a1_g - a1_r;
     const kairn::emulated::Number a1_ae = abs_bits(a1_e);
-    const bool a1_h = a1_ae == kairn::emulated::constant(27);
-    const kairn::emulated::Number a1_ee = kairn::emulated::constant_evaluation() ? a1_e * kairn::emulated::constant(29) : fma_rn(a1_e, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const bool a1_h = a1_ae == kairn::emulated::constant(31);
+    const kairn::emulated::Number a1_ee = kairn::emulated::constant_evaluation() ? a1_e * kairn::emulated::constant(33) : fma_rn(a1_e, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number a1_w = a1_r + a1_ee;
     const kairn::emulated::Number a1_ar = abs_bits(a1_r);
     const kairn::emulated::Number a1_aw = abs_bits(a1_w);
@@ -10746,15 +10993,15 @@ KAIRN_GEN_FORCEINLINE void round_away_2(kairn::emulated::Number x0, kairn::emula
     const kairn::emulated::Number d1 = x1 - a1;
     const kairn::emulated::Number b1 = x1 + d1;
     const kairn::emulated::Number ad = abs_bits(d1);
-    const bool t = ad == kairn::emulated::constant(27);
+    const bool t = ad == kairn::emulated::constant(31);
     const bool l = b1 > a1;
     const kairn::emulated::Number mx = l ? b1 : a1;
     const kairn::emulated::Number mn = l ? a1 : b1;
     const bool p0 = x0 > kairn::emulated::constant(0);
     const kairn::emulated::Number y1 = p0 ? mx : mn;
     const kairn::emulated::Number r1 = t ? y1 : a1;
-    const kairn::emulated::Number hu = x0 + kairn::emulated::constant(27);
-    const kairn::emulated::Number hd = x0 - kairn::emulated::constant(27);
+    const kairn::emulated::Number hu = x0 + kairn::emulated::constant(31);
+    const kairn::emulated::Number hd = x0 - kairn::emulated::constant(31);
     const bool p1 = x1 > kairn::emulated::constant(0);
     const bool n1 = kairn::emulated::constant(0) > x1;
     const kairn::emulated::Number hn = n1 ? hd : q0;
@@ -10803,16 +11050,16 @@ KAIRN_GEN_FORCEINLINE void interval_round_away_2(kairn::emulated::Number xl0, ka
     // (f0_q0) = round_away_1(xl0)
     const kairn::emulated::Number f0_q0_g = kairn::emulated::constant_evaluation() ? xl0 : xl0 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_q0_m = abs_bits(f0_q0_g);
-    const bool f0_q0_sm = kairn::emulated::constant(26) > f0_q0_m;
+    const bool f0_q0_sm = kairn::emulated::constant(30) > f0_q0_m;
     const bool f0_q0_n = kairn::emulated::constant(0) > f0_q0_g;
-    const kairn::emulated::Number f0_q0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_q0_kp = f0_q0_n ? f0_q0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_q0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_q0_kp = f0_q0_n ? f0_q0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_q0_s = f0_q0_g + f0_q0_kp;
     const kairn::emulated::Number f0_q0_r = f0_q0_s - f0_q0_kp;
     const kairn::emulated::Number f0_q0_e = f0_q0_g - f0_q0_r;
     const kairn::emulated::Number f0_q0_ae = abs_bits(f0_q0_e);
-    const bool f0_q0_h = f0_q0_ae == kairn::emulated::constant(27);
-    const kairn::emulated::Number f0_q0_ee = kairn::emulated::constant_evaluation() ? f0_q0_e * kairn::emulated::constant(29) : fma_rn(f0_q0_e, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const bool f0_q0_h = f0_q0_ae == kairn::emulated::constant(31);
+    const kairn::emulated::Number f0_q0_ee = kairn::emulated::constant_evaluation() ? f0_q0_e * kairn::emulated::constant(33) : fma_rn(f0_q0_e, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number f0_q0_w = f0_q0_r + f0_q0_ee;
     const kairn::emulated::Number f0_q0_ar = abs_bits(f0_q0_r);
     const kairn::emulated::Number f0_q0_aw = abs_bits(f0_q0_w);
@@ -10824,20 +11071,20 @@ KAIRN_GEN_FORCEINLINE void interval_round_away_2(kairn::emulated::Number xl0, ka
     const kairn::emulated::Number f0_d0 = xl0 - f0_q0;
     const bool f0_i = f0_d0 == kairn::emulated::constant(0);
     const kairn::emulated::Number f0_a0 = abs_bits(f0_d0);
-    const bool f0_h = f0_a0 == kairn::emulated::constant(27);
+    const bool f0_h = f0_a0 == kairn::emulated::constant(31);
     // (f0_a1) = round_away_1(xl1)
     const kairn::emulated::Number f0_a1_g = kairn::emulated::constant_evaluation() ? xl1 : xl1 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_a1_m = abs_bits(f0_a1_g);
-    const bool f0_a1_sm = kairn::emulated::constant(26) > f0_a1_m;
+    const bool f0_a1_sm = kairn::emulated::constant(30) > f0_a1_m;
     const bool f0_a1_n = kairn::emulated::constant(0) > f0_a1_g;
-    const kairn::emulated::Number f0_a1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_a1_kp = f0_a1_n ? f0_a1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_a1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_a1_kp = f0_a1_n ? f0_a1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_a1_s = f0_a1_g + f0_a1_kp;
     const kairn::emulated::Number f0_a1_r = f0_a1_s - f0_a1_kp;
     const kairn::emulated::Number f0_a1_e = f0_a1_g - f0_a1_r;
     const kairn::emulated::Number f0_a1_ae = abs_bits(f0_a1_e);
-    const bool f0_a1_h = f0_a1_ae == kairn::emulated::constant(27);
-    const kairn::emulated::Number f0_a1_ee = kairn::emulated::constant_evaluation() ? f0_a1_e * kairn::emulated::constant(29) : fma_rn(f0_a1_e, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const bool f0_a1_h = f0_a1_ae == kairn::emulated::constant(31);
+    const kairn::emulated::Number f0_a1_ee = kairn::emulated::constant_evaluation() ? f0_a1_e * kairn::emulated::constant(33) : fma_rn(f0_a1_e, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number f0_a1_w = f0_a1_r + f0_a1_ee;
     const kairn::emulated::Number f0_a1_ar = abs_bits(f0_a1_r);
     const kairn::emulated::Number f0_a1_aw = abs_bits(f0_a1_w);
@@ -10849,15 +11096,15 @@ KAIRN_GEN_FORCEINLINE void interval_round_away_2(kairn::emulated::Number xl0, ka
     const kairn::emulated::Number f0_d1 = xl1 - f0_a1;
     const kairn::emulated::Number f0_b1 = xl1 + f0_d1;
     const kairn::emulated::Number f0_ad = abs_bits(f0_d1);
-    const bool f0_t = f0_ad == kairn::emulated::constant(27);
+    const bool f0_t = f0_ad == kairn::emulated::constant(31);
     const bool f0_l = f0_b1 > f0_a1;
     const kairn::emulated::Number f0_mx = f0_l ? f0_b1 : f0_a1;
     const kairn::emulated::Number f0_mn = f0_l ? f0_a1 : f0_b1;
     const bool f0_p0 = xl0 > kairn::emulated::constant(0);
     const kairn::emulated::Number f0_y1 = f0_p0 ? f0_mx : f0_mn;
     const kairn::emulated::Number f0_r1 = f0_t ? f0_y1 : f0_a1;
-    const kairn::emulated::Number f0_hu = xl0 + kairn::emulated::constant(27);
-    const kairn::emulated::Number f0_hd = xl0 - kairn::emulated::constant(27);
+    const kairn::emulated::Number f0_hu = xl0 + kairn::emulated::constant(31);
+    const kairn::emulated::Number f0_hd = xl0 - kairn::emulated::constant(31);
     const bool f0_p1 = xl1 > kairn::emulated::constant(0);
     const bool f0_n1 = kairn::emulated::constant(0) > xl1;
     const kairn::emulated::Number f0_hn = f0_n1 ? f0_hd : f0_q0;
@@ -10876,16 +11123,16 @@ KAIRN_GEN_FORCEINLINE void interval_round_away_2(kairn::emulated::Number xl0, ka
     // (g0_q0) = round_away_1(xu0)
     const kairn::emulated::Number g0_q0_g = kairn::emulated::constant_evaluation() ? xu0 : xu0 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_q0_m = abs_bits(g0_q0_g);
-    const bool g0_q0_sm = kairn::emulated::constant(26) > g0_q0_m;
+    const bool g0_q0_sm = kairn::emulated::constant(30) > g0_q0_m;
     const bool g0_q0_n = kairn::emulated::constant(0) > g0_q0_g;
-    const kairn::emulated::Number g0_q0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_q0_kp = g0_q0_n ? g0_q0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_q0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_q0_kp = g0_q0_n ? g0_q0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_q0_s = g0_q0_g + g0_q0_kp;
     const kairn::emulated::Number g0_q0_r = g0_q0_s - g0_q0_kp;
     const kairn::emulated::Number g0_q0_e = g0_q0_g - g0_q0_r;
     const kairn::emulated::Number g0_q0_ae = abs_bits(g0_q0_e);
-    const bool g0_q0_h = g0_q0_ae == kairn::emulated::constant(27);
-    const kairn::emulated::Number g0_q0_ee = kairn::emulated::constant_evaluation() ? g0_q0_e * kairn::emulated::constant(29) : fma_rn(g0_q0_e, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const bool g0_q0_h = g0_q0_ae == kairn::emulated::constant(31);
+    const kairn::emulated::Number g0_q0_ee = kairn::emulated::constant_evaluation() ? g0_q0_e * kairn::emulated::constant(33) : fma_rn(g0_q0_e, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number g0_q0_w = g0_q0_r + g0_q0_ee;
     const kairn::emulated::Number g0_q0_ar = abs_bits(g0_q0_r);
     const kairn::emulated::Number g0_q0_aw = abs_bits(g0_q0_w);
@@ -10897,20 +11144,20 @@ KAIRN_GEN_FORCEINLINE void interval_round_away_2(kairn::emulated::Number xl0, ka
     const kairn::emulated::Number g0_d0 = xu0 - g0_q0;
     const bool g0_i = g0_d0 == kairn::emulated::constant(0);
     const kairn::emulated::Number g0_a0 = abs_bits(g0_d0);
-    const bool g0_h = g0_a0 == kairn::emulated::constant(27);
+    const bool g0_h = g0_a0 == kairn::emulated::constant(31);
     // (g0_a1) = round_away_1(xu1)
     const kairn::emulated::Number g0_a1_g = kairn::emulated::constant_evaluation() ? xu1 : xu1 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_a1_m = abs_bits(g0_a1_g);
-    const bool g0_a1_sm = kairn::emulated::constant(26) > g0_a1_m;
+    const bool g0_a1_sm = kairn::emulated::constant(30) > g0_a1_m;
     const bool g0_a1_n = kairn::emulated::constant(0) > g0_a1_g;
-    const kairn::emulated::Number g0_a1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_a1_kp = g0_a1_n ? g0_a1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_a1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_a1_kp = g0_a1_n ? g0_a1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_a1_s = g0_a1_g + g0_a1_kp;
     const kairn::emulated::Number g0_a1_r = g0_a1_s - g0_a1_kp;
     const kairn::emulated::Number g0_a1_e = g0_a1_g - g0_a1_r;
     const kairn::emulated::Number g0_a1_ae = abs_bits(g0_a1_e);
-    const bool g0_a1_h = g0_a1_ae == kairn::emulated::constant(27);
-    const kairn::emulated::Number g0_a1_ee = kairn::emulated::constant_evaluation() ? g0_a1_e * kairn::emulated::constant(29) : fma_rn(g0_a1_e, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const bool g0_a1_h = g0_a1_ae == kairn::emulated::constant(31);
+    const kairn::emulated::Number g0_a1_ee = kairn::emulated::constant_evaluation() ? g0_a1_e * kairn::emulated::constant(33) : fma_rn(g0_a1_e, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number g0_a1_w = g0_a1_r + g0_a1_ee;
     const kairn::emulated::Number g0_a1_ar = abs_bits(g0_a1_r);
     const kairn::emulated::Number g0_a1_aw = abs_bits(g0_a1_w);
@@ -10922,15 +11169,15 @@ KAIRN_GEN_FORCEINLINE void interval_round_away_2(kairn::emulated::Number xl0, ka
     const kairn::emulated::Number g0_d1 = xu1 - g0_a1;
     const kairn::emulated::Number g0_b1 = xu1 + g0_d1;
     const kairn::emulated::Number g0_ad = abs_bits(g0_d1);
-    const bool g0_t = g0_ad == kairn::emulated::constant(27);
+    const bool g0_t = g0_ad == kairn::emulated::constant(31);
     const bool g0_l = g0_b1 > g0_a1;
     const kairn::emulated::Number g0_mx = g0_l ? g0_b1 : g0_a1;
     const kairn::emulated::Number g0_mn = g0_l ? g0_a1 : g0_b1;
     const bool g0_p0 = xu0 > kairn::emulated::constant(0);
     const kairn::emulated::Number g0_y1 = g0_p0 ? g0_mx : g0_mn;
     const kairn::emulated::Number g0_r1 = g0_t ? g0_y1 : g0_a1;
-    const kairn::emulated::Number g0_hu = xu0 + kairn::emulated::constant(27);
-    const kairn::emulated::Number g0_hd = xu0 - kairn::emulated::constant(27);
+    const kairn::emulated::Number g0_hu = xu0 + kairn::emulated::constant(31);
+    const kairn::emulated::Number g0_hd = xu0 - kairn::emulated::constant(31);
     const bool g0_p1 = xu1 > kairn::emulated::constant(0);
     const bool g0_n1 = kairn::emulated::constant(0) > xu1;
     const kairn::emulated::Number g0_hn = g0_n1 ? g0_hd : g0_q0;
@@ -10987,29 +11234,29 @@ KAIRN_GEN_FORCEINLINE void round_even_2(kairn::emulated::Number x0, kairn::emula
     // (q0) = round_even_1(x0)
     const kairn::emulated::Number q0_g = kairn::emulated::constant_evaluation() ? x0 : x0 + kairn::emulated::constant(0);
     const kairn::emulated::Number q0_m = abs_bits(q0_g);
-    const bool q0_sm = kairn::emulated::constant(26) > q0_m;
+    const bool q0_sm = kairn::emulated::constant(30) > q0_m;
     const bool q0_n = kairn::emulated::constant(0) > q0_g;
-    const kairn::emulated::Number q0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number q0_kp = q0_n ? q0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number q0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number q0_kp = q0_n ? q0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number q0_s = q0_g + q0_kp;
     const kairn::emulated::Number q0_r = q0_s - q0_kp;
     const kairn::emulated::Number q0 = q0_sm ? q0_r : q0_g;
     const kairn::emulated::Number d0 = x0 - q0;
     const bool i = d0 == kairn::emulated::constant(0);
     const kairn::emulated::Number a0 = abs_bits(d0);
-    const bool h = a0 == kairn::emulated::constant(27);
+    const bool h = a0 == kairn::emulated::constant(31);
     // (q1) = round_even_1(x1)
     const kairn::emulated::Number q1_g = kairn::emulated::constant_evaluation() ? x1 : x1 + kairn::emulated::constant(0);
     const kairn::emulated::Number q1_m = abs_bits(q1_g);
-    const bool q1_sm = kairn::emulated::constant(26) > q1_m;
+    const bool q1_sm = kairn::emulated::constant(30) > q1_m;
     const bool q1_n = kairn::emulated::constant(0) > q1_g;
-    const kairn::emulated::Number q1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number q1_kp = q1_n ? q1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number q1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number q1_kp = q1_n ? q1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number q1_s = q1_g + q1_kp;
     const kairn::emulated::Number q1_r = q1_s - q1_kp;
     const kairn::emulated::Number q1 = q1_sm ? q1_r : q1_g;
-    const kairn::emulated::Number hu = x0 + kairn::emulated::constant(27);
-    const kairn::emulated::Number hd = x0 - kairn::emulated::constant(27);
+    const kairn::emulated::Number hu = x0 + kairn::emulated::constant(31);
+    const kairn::emulated::Number hd = x0 - kairn::emulated::constant(31);
     const bool p1 = x1 > kairn::emulated::constant(0);
     const bool n1 = kairn::emulated::constant(0) > x1;
     const kairn::emulated::Number hn = n1 ? hd : q0;
@@ -11058,29 +11305,29 @@ KAIRN_GEN_FORCEINLINE void interval_round_even_2(kairn::emulated::Number xl0, ka
     // (f0_q0) = round_even_1(xl0)
     const kairn::emulated::Number f0_q0_g = kairn::emulated::constant_evaluation() ? xl0 : xl0 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_q0_m = abs_bits(f0_q0_g);
-    const bool f0_q0_sm = kairn::emulated::constant(26) > f0_q0_m;
+    const bool f0_q0_sm = kairn::emulated::constant(30) > f0_q0_m;
     const bool f0_q0_n = kairn::emulated::constant(0) > f0_q0_g;
-    const kairn::emulated::Number f0_q0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_q0_kp = f0_q0_n ? f0_q0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_q0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_q0_kp = f0_q0_n ? f0_q0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_q0_s = f0_q0_g + f0_q0_kp;
     const kairn::emulated::Number f0_q0_r = f0_q0_s - f0_q0_kp;
     const kairn::emulated::Number f0_q0 = f0_q0_sm ? f0_q0_r : f0_q0_g;
     const kairn::emulated::Number f0_d0 = xl0 - f0_q0;
     const bool f0_i = f0_d0 == kairn::emulated::constant(0);
     const kairn::emulated::Number f0_a0 = abs_bits(f0_d0);
-    const bool f0_h = f0_a0 == kairn::emulated::constant(27);
+    const bool f0_h = f0_a0 == kairn::emulated::constant(31);
     // (f0_q1) = round_even_1(xl1)
     const kairn::emulated::Number f0_q1_g = kairn::emulated::constant_evaluation() ? xl1 : xl1 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_q1_m = abs_bits(f0_q1_g);
-    const bool f0_q1_sm = kairn::emulated::constant(26) > f0_q1_m;
+    const bool f0_q1_sm = kairn::emulated::constant(30) > f0_q1_m;
     const bool f0_q1_n = kairn::emulated::constant(0) > f0_q1_g;
-    const kairn::emulated::Number f0_q1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_q1_kp = f0_q1_n ? f0_q1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_q1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_q1_kp = f0_q1_n ? f0_q1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_q1_s = f0_q1_g + f0_q1_kp;
     const kairn::emulated::Number f0_q1_r = f0_q1_s - f0_q1_kp;
     const kairn::emulated::Number f0_q1 = f0_q1_sm ? f0_q1_r : f0_q1_g;
-    const kairn::emulated::Number f0_hu = xl0 + kairn::emulated::constant(27);
-    const kairn::emulated::Number f0_hd = xl0 - kairn::emulated::constant(27);
+    const kairn::emulated::Number f0_hu = xl0 + kairn::emulated::constant(31);
+    const kairn::emulated::Number f0_hd = xl0 - kairn::emulated::constant(31);
     const bool f0_p1 = xl1 > kairn::emulated::constant(0);
     const bool f0_n1 = kairn::emulated::constant(0) > xl1;
     const kairn::emulated::Number f0_hn = f0_n1 ? f0_hd : f0_q0;
@@ -11099,29 +11346,29 @@ KAIRN_GEN_FORCEINLINE void interval_round_even_2(kairn::emulated::Number xl0, ka
     // (g0_q0) = round_even_1(xu0)
     const kairn::emulated::Number g0_q0_g = kairn::emulated::constant_evaluation() ? xu0 : xu0 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_q0_m = abs_bits(g0_q0_g);
-    const bool g0_q0_sm = kairn::emulated::constant(26) > g0_q0_m;
+    const bool g0_q0_sm = kairn::emulated::constant(30) > g0_q0_m;
     const bool g0_q0_n = kairn::emulated::constant(0) > g0_q0_g;
-    const kairn::emulated::Number g0_q0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_q0_kp = g0_q0_n ? g0_q0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_q0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_q0_kp = g0_q0_n ? g0_q0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_q0_s = g0_q0_g + g0_q0_kp;
     const kairn::emulated::Number g0_q0_r = g0_q0_s - g0_q0_kp;
     const kairn::emulated::Number g0_q0 = g0_q0_sm ? g0_q0_r : g0_q0_g;
     const kairn::emulated::Number g0_d0 = xu0 - g0_q0;
     const bool g0_i = g0_d0 == kairn::emulated::constant(0);
     const kairn::emulated::Number g0_a0 = abs_bits(g0_d0);
-    const bool g0_h = g0_a0 == kairn::emulated::constant(27);
+    const bool g0_h = g0_a0 == kairn::emulated::constant(31);
     // (g0_q1) = round_even_1(xu1)
     const kairn::emulated::Number g0_q1_g = kairn::emulated::constant_evaluation() ? xu1 : xu1 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_q1_m = abs_bits(g0_q1_g);
-    const bool g0_q1_sm = kairn::emulated::constant(26) > g0_q1_m;
+    const bool g0_q1_sm = kairn::emulated::constant(30) > g0_q1_m;
     const bool g0_q1_n = kairn::emulated::constant(0) > g0_q1_g;
-    const kairn::emulated::Number g0_q1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_q1_kp = g0_q1_n ? g0_q1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_q1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_q1_kp = g0_q1_n ? g0_q1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_q1_s = g0_q1_g + g0_q1_kp;
     const kairn::emulated::Number g0_q1_r = g0_q1_s - g0_q1_kp;
     const kairn::emulated::Number g0_q1 = g0_q1_sm ? g0_q1_r : g0_q1_g;
-    const kairn::emulated::Number g0_hu = xu0 + kairn::emulated::constant(27);
-    const kairn::emulated::Number g0_hd = xu0 - kairn::emulated::constant(27);
+    const kairn::emulated::Number g0_hu = xu0 + kairn::emulated::constant(31);
+    const kairn::emulated::Number g0_hd = xu0 - kairn::emulated::constant(31);
     const bool g0_p1 = xu1 > kairn::emulated::constant(0);
     const bool g0_n1 = kairn::emulated::constant(0) > xu1;
     const kairn::emulated::Number g0_hn = g0_n1 ? g0_hd : g0_q0;
@@ -11185,15 +11432,15 @@ KAIRN_GEN_FORCEINLINE void interval_split_2(kairn::emulated::Number xl0, kairn::
     const kairn::emulated::Number h0 = mu ? om : xu0;
     const kairn::emulated::Number h1 = mu ? kairn::emulated::constant(0) : xu1;
     // (hl0, hl1) = mul_pow2_2(l0, l1, const up(1/2))
-    const kairn::emulated::Number hl0_h = kairn::emulated::constant_evaluation() ? l0 * kairn::emulated::constant(27) : fma_rn(l0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number hl0_l = kairn::emulated::constant_evaluation() ? l1 * kairn::emulated::constant(27) : fma_rn(l1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number hl0_h = kairn::emulated::constant_evaluation() ? l0 * kairn::emulated::constant(31) : fma_rn(l0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number hl0_l = kairn::emulated::constant_evaluation() ? l1 * kairn::emulated::constant(31) : fma_rn(l1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (hl0, hl1) = fast_two_sum(hl0_h, hl0_l)
     const kairn::emulated::Number hl0 = hl0_h + hl0_l;
     const kairn::emulated::Number hl0_z = hl0 - hl0_h;
     const kairn::emulated::Number hl1 = hl0_l - hl0_z;
     // (hu0, hu1) = mul_pow2_2(h0, h1, const up(1/2))
-    const kairn::emulated::Number hu0_h = kairn::emulated::constant_evaluation() ? h0 * kairn::emulated::constant(27) : fma_rn(h0, kairn::emulated::constant(27), kairn::emulated::constant(0));
-    const kairn::emulated::Number hu0_l = kairn::emulated::constant_evaluation() ? h1 * kairn::emulated::constant(27) : fma_rn(h1, kairn::emulated::constant(27), kairn::emulated::constant(0));
+    const kairn::emulated::Number hu0_h = kairn::emulated::constant_evaluation() ? h0 * kairn::emulated::constant(31) : fma_rn(h0, kairn::emulated::constant(31), kairn::emulated::constant(0));
+    const kairn::emulated::Number hu0_l = kairn::emulated::constant_evaluation() ? h1 * kairn::emulated::constant(31) : fma_rn(h1, kairn::emulated::constant(31), kairn::emulated::constant(0));
     // (hu0, hu1) = fast_two_sum(hu0_h, hu0_l)
     const kairn::emulated::Number hu0 = hu0_h + hu0_l;
     const kairn::emulated::Number hu0_z = hu0 - hu0_h;
@@ -11342,8 +11589,8 @@ KAIRN_GEN_FORCEINLINE void interval_sqr_2(kairn::emulated::Number xl0, kairn::em
     const kairn::emulated::Number l0_c0_z0_z = l0_c0_z0 - l0_c0_z0_ch;
     const kairn::emulated::Number l0_c0_z1 = l0_c0_z0_cl3 - l0_c0_z0_z;
     const kairn::emulated::Number l0_c0_z0_az = abs_bits(l0_c0_z0);
-    const kairn::emulated::Number l0_c0_z0_t = fma_rn(l0_c0_z0_az, kairn::emulated::constant(38), kairn::emulated::constant(0));
-    const kairn::emulated::Number l0_c0_d = fma_rn(l0_c0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number l0_c0_z0_t = fma_rn(l0_c0_z0_az, kairn::emulated::constant(44), kairn::emulated::constant(0));
+    const kairn::emulated::Number l0_c0_d = fma_rn(l0_c0_z0_t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     const kairn::emulated::Number l0_c0_nz = -l0_c0_z1;
     // (l0_c0_t) = add_up_1(l0_c0_d, l0_c0_nz)
     // (l0_c0_t_s, l0_c0_t_e) = two_sum_ord(l0_c0_d, l0_c0_nz)
@@ -11437,8 +11684,8 @@ KAIRN_GEN_FORCEINLINE void interval_sqr_2(kairn::emulated::Number xl0, kairn::em
     const kairn::emulated::Number f0_c0_z0_z = f0_c0_z0 - f0_c0_z0_ch;
     const kairn::emulated::Number f0_c0_z1 = f0_c0_z0_cl3 - f0_c0_z0_z;
     const kairn::emulated::Number f0_c0_z0_az = abs_bits(f0_c0_z0);
-    const kairn::emulated::Number f0_c0_z0_t = fma_rn(f0_c0_z0_az, kairn::emulated::constant(38), kairn::emulated::constant(0));
-    const kairn::emulated::Number f0_c0_d = fma_rn(f0_c0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(6));
+    const kairn::emulated::Number f0_c0_z0_t = fma_rn(f0_c0_z0_az, kairn::emulated::constant(44), kairn::emulated::constant(0));
+    const kairn::emulated::Number f0_c0_d = fma_rn(f0_c0_z0_t, kairn::emulated::constant(22), kairn::emulated::constant(7));
     const kairn::emulated::Number f0_c0_nz = -f0_c0_z1;
     // (f0_c0_t) = add_up_1(f0_c0_d, f0_c0_nz)
     // (f0_c0_t_s, f0_c0_t_e) = two_sum_ord(f0_c0_d, f0_c0_nz)
@@ -11559,6 +11806,166 @@ KAIRN_GEN_FORCEINLINE void interval_sqr_2(kairn::emulated::Number xl0, kairn::em
     }
 }
 
+// sqrt_2(x = (x0, x1)) -> z = (z0, z1)
+// LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. Status: proved; not constexpr: it has a square root, which C++20 does not evaluate at compile time, and fused operations other than prod and no constant-evaluation variant.
+KAIRN_GEN_FORCEINLINE void sqrt_2(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out) noexcept {
+    const kairn::emulated::Number sh = sqrt_rn(x0);
+    const kairn::emulated::Number e = fma_rn(sh, sh, -x0);
+    const kairn::emulated::Number r = x1 - e;
+    const kairn::emulated::Number h2 = fma_rn(sh, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number sl = r / h2;
+    // (z0, z1) = fast_two_sum(sh, sl)
+    const kairn::emulated::Number z0 = sh + sl;
+    const kairn::emulated::Number z0_z = z0 - sh;
+    const kairn::emulated::Number z1 = sl - z0_z;
+    z0_out = z0;
+    z1_out = z1;
+}
+
+// interval_sqrt_2(xl = (xl0, xl1), xu = (xu0, xu1)) -> zl = (zl0, zl1), zu = (zu0, zu1)
+// the roots of the bounds, the lower radicand clipped at 0, each by sqrt_2 widened by its proved error bound (stage S3 listing; sqrt_2: LLMPR23 Alg. 8, bound from LLMPR23 Theorem 3.6). Status: proved (IEEE model only); not constexpr: it has a square root, which C++20 does not evaluate at compile time, and fused operations other than prod and no constant-evaluation variant.
+#if KAIRN_GEN_FIXUP_CALL
+namespace fixup {
+KAIRN_GEN_COLD result<kairn::emulated::Number, 4> interval_sqrt_2(kairn::emulated::Number la0, kairn::emulated::Number la1, kairn::emulated::Number hb0, kairn::emulated::Number hb1, bool ok) noexcept {
+    const kairn::emulated::Number mi = -std::numeric_limits<kairn::emulated::Number>::infinity();
+    const kairn::emulated::Number zl0 = ok ? la0 : std::numeric_limits<kairn::emulated::Number>::infinity();
+    const kairn::emulated::Number zl1 = ok ? la1 : kairn::emulated::constant(0);
+    const kairn::emulated::Number zu0 = ok ? hb0 : mi;
+    const kairn::emulated::Number zu1 = ok ? hb1 : kairn::emulated::constant(0);
+    return {{zl0, zl1, zu0, zu1}};
+}
+}  // namespace fixup
+#endif
+KAIRN_GEN_FORCEINLINE void interval_sqrt_2(kairn::emulated::Number xl0, kairn::emulated::Number xl1, kairn::emulated::Number xu0, kairn::emulated::Number xu1, kairn::emulated::Number& zl0_out, kairn::emulated::Number& zl1_out, kairn::emulated::Number& zu0_out, kairn::emulated::Number& zu1_out) noexcept {
+    const bool ps = xl0 > kairn::emulated::constant(0);
+    const kairn::emulated::Number a0 = ps ? xl0 : kairn::emulated::constant(0);
+    const kairn::emulated::Number a1 = ps ? xl1 : kairn::emulated::constant(0);
+    // (wa0, wa1) = sqrt_2(a0, a1)
+    const kairn::emulated::Number wa0_sh = sqrt_rn(a0);
+    const kairn::emulated::Number wa0_e = fma_rn(wa0_sh, wa0_sh, -a0);
+    const kairn::emulated::Number wa0_r = a1 - wa0_e;
+    const kairn::emulated::Number wa0_h2 = fma_rn(wa0_sh, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number wa0_sl = wa0_r / wa0_h2;
+    // (wa0, wa1) = fast_two_sum(wa0_sh, wa0_sl)
+    const kairn::emulated::Number wa0 = wa0_sh + wa0_sl;
+    const kairn::emulated::Number wa0_z = wa0 - wa0_sh;
+    const kairn::emulated::Number wa1 = wa0_sl - wa0_z;
+    const kairn::emulated::Number sa = sqrt_rn(a0);
+    const bool sma = kairn::emulated::constant(34) > sa;
+    const kairn::emulated::Number pma = sma ? sa : kairn::emulated::constant(34);
+    const kairn::emulated::Number oma = kairn::emulated::constant(37) / pma;
+    const kairn::emulated::Number oa = fma_rn(oma, kairn::emulated::constant(34), kairn::emulated::constant(0));
+    const kairn::emulated::Number va = abs_bits(wa0);
+    const kairn::emulated::Number ta = fma_rn(va, kairn::emulated::constant(12), oa);
+    const kairn::emulated::Number ea = fma_rn(ta, kairn::emulated::constant(29), kairn::emulated::constant(37));
+    const kairn::emulated::Number ma = -wa1;
+    // (ka) = add_up_1(ea, ma)
+    // (ka_s, ka_e) = two_sum_ord(ea, ma)
+    const kairn::emulated::Number ka_s_aa = abs_bits(ea);
+    const kairn::emulated::Number ka_s_ab = abs_bits(ma);
+    const bool ka_s_m = ka_s_ab > ka_s_aa;
+    const kairn::emulated::Number ka_s_h = ka_s_m ? ma : ea;
+    const kairn::emulated::Number ka_s_l = ka_s_m ? ea : ma;
+    // (ka_s, ka_e) = fast_two_sum(ka_s_h, ka_s_l)
+    const kairn::emulated::Number ka_s = ka_s_h + ka_s_l;
+    const kairn::emulated::Number ka_s_z = ka_s - ka_s_h;
+    const kairn::emulated::Number ka_e = ka_s_l - ka_s_z;
+    const bool ka_n = ka_e > kairn::emulated::constant(0);
+    const kairn::emulated::Number ka_q = next_up_bits(ka_s);
+    const kairn::emulated::Number ka = ka_n ? ka_q : ka_s;
+    const kairn::emulated::Number ga = -ka;
+    // (ca0, ca1) = two_sum_ord(wa0, ga)
+    const kairn::emulated::Number ca0_aa = abs_bits(wa0);
+    const kairn::emulated::Number ca0_ab = abs_bits(ga);
+    const bool ca0_m = ca0_ab > ca0_aa;
+    const kairn::emulated::Number ca0_h = ca0_m ? ga : wa0;
+    const kairn::emulated::Number ca0_l = ca0_m ? wa0 : ga;
+    // (ca0, ca1) = fast_two_sum(ca0_h, ca0_l)
+    const kairn::emulated::Number ca0 = ca0_h + ca0_l;
+    const kairn::emulated::Number ca0_z = ca0 - ca0_h;
+    const kairn::emulated::Number ca1 = ca0_l - ca0_z;
+    const bool cn = kairn::emulated::constant(0) > ca0;
+    const bool za = a0 == kairn::emulated::constant(0);
+    const bool zn = cn | za;
+    const kairn::emulated::Number la0 = zn ? kairn::emulated::constant(0) : ca0;
+    const kairn::emulated::Number la1 = zn ? kairn::emulated::constant(0) : ca1;
+    // (wb0, wb1) = sqrt_2(xu0, xu1)
+    const kairn::emulated::Number wb0_sh = sqrt_rn(xu0);
+    const kairn::emulated::Number wb0_e = fma_rn(wb0_sh, wb0_sh, -xu0);
+    const kairn::emulated::Number wb0_r = xu1 - wb0_e;
+    const kairn::emulated::Number wb0_h2 = fma_rn(wb0_sh, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number wb0_sl = wb0_r / wb0_h2;
+    // (wb0, wb1) = fast_two_sum(wb0_sh, wb0_sl)
+    const kairn::emulated::Number wb0 = wb0_sh + wb0_sl;
+    const kairn::emulated::Number wb0_z = wb0 - wb0_sh;
+    const kairn::emulated::Number wb1 = wb0_sl - wb0_z;
+    const kairn::emulated::Number sb = sqrt_rn(xu0);
+    const bool smb = kairn::emulated::constant(34) > sb;
+    const kairn::emulated::Number pmb = smb ? sb : kairn::emulated::constant(34);
+    const kairn::emulated::Number omb = kairn::emulated::constant(37) / pmb;
+    const kairn::emulated::Number ob = fma_rn(omb, kairn::emulated::constant(34), kairn::emulated::constant(0));
+    const kairn::emulated::Number vb = abs_bits(wb0);
+    const kairn::emulated::Number tb = fma_rn(vb, kairn::emulated::constant(12), ob);
+    const kairn::emulated::Number eb = fma_rn(tb, kairn::emulated::constant(29), kairn::emulated::constant(37));
+    // (gb) = add_up_1(wb1, eb)
+    // (gb_s, gb_e) = two_sum_ord(wb1, eb)
+    const kairn::emulated::Number gb_s_aa = abs_bits(wb1);
+    const kairn::emulated::Number gb_s_ab = abs_bits(eb);
+    const bool gb_s_m = gb_s_ab > gb_s_aa;
+    const kairn::emulated::Number gb_s_h = gb_s_m ? eb : wb1;
+    const kairn::emulated::Number gb_s_l = gb_s_m ? wb1 : eb;
+    // (gb_s, gb_e) = fast_two_sum(gb_s_h, gb_s_l)
+    const kairn::emulated::Number gb_s = gb_s_h + gb_s_l;
+    const kairn::emulated::Number gb_s_z = gb_s - gb_s_h;
+    const kairn::emulated::Number gb_e = gb_s_l - gb_s_z;
+    const bool gb_n = gb_e > kairn::emulated::constant(0);
+    const kairn::emulated::Number gb_q = next_up_bits(gb_s);
+    const kairn::emulated::Number gb = gb_n ? gb_q : gb_s;
+    // (cb0, cb1) = two_sum_ord(wb0, gb)
+    const kairn::emulated::Number cb0_aa = abs_bits(wb0);
+    const kairn::emulated::Number cb0_ab = abs_bits(gb);
+    const bool cb0_m = cb0_ab > cb0_aa;
+    const kairn::emulated::Number cb0_h = cb0_m ? gb : wb0;
+    const kairn::emulated::Number cb0_l = cb0_m ? wb0 : gb;
+    // (cb0, cb1) = fast_two_sum(cb0_h, cb0_l)
+    const kairn::emulated::Number cb0 = cb0_h + cb0_l;
+    const kairn::emulated::Number cb0_z = cb0 - cb0_h;
+    const kairn::emulated::Number cb1 = cb0_l - cb0_z;
+    const bool fb = std::numeric_limits<kairn::emulated::Number>::infinity() > xu0;
+    const kairn::emulated::Number rb0 = fb ? cb0 : std::numeric_limits<kairn::emulated::Number>::infinity();
+    const kairn::emulated::Number rb1 = fb ? cb1 : kairn::emulated::constant(0);
+    const bool zb = xu0 == kairn::emulated::constant(0);
+    const kairn::emulated::Number hb0 = zb ? kairn::emulated::constant(0) : rb0;
+    const kairn::emulated::Number hb1 = zb ? kairn::emulated::constant(0) : rb1;
+    const bool ne = std::numeric_limits<kairn::emulated::Number>::infinity() > xl0;
+    const bool nn = xu0 >= kairn::emulated::constant(0);
+    const bool ok = ne & nn;
+    if (ok) [[likely]] {
+        zl0_out = la0;
+        zl1_out = la1;
+        zu0_out = hb0;
+        zu1_out = hb1;
+    } else {
+#if KAIRN_GEN_FIXUP_CALL
+        const fixup::result<kairn::emulated::Number, 4> fixed_ = fixup::interval_sqrt_2(la0, la1, hb0, hb1, ok);
+        zl0_out = fixed_.limb[0];
+        zl1_out = fixed_.limb[1];
+        zu0_out = fixed_.limb[2];
+        zu1_out = fixed_.limb[3];
+#else
+        const kairn::emulated::Number mi = -std::numeric_limits<kairn::emulated::Number>::infinity();
+        const kairn::emulated::Number zl0 = ok ? la0 : std::numeric_limits<kairn::emulated::Number>::infinity();
+        const kairn::emulated::Number zl1 = ok ? la1 : kairn::emulated::constant(0);
+        const kairn::emulated::Number zu0 = ok ? hb0 : mi;
+        const kairn::emulated::Number zu1 = ok ? hb1 : kairn::emulated::constant(0);
+        zl0_out = zl0;
+        zl1_out = zl1;
+        zu0_out = zu0;
+        zu1_out = zu1;
+#endif
+    }
+}
+
 // sub_down_2_2(x = (x0, x1), y = (y0, y1)) -> l = (l0, l1)
 // add_down_2_2 on x and -y (Milestone 2 listing). Status: proved; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 KAIRN_GEN_FORCEINLINE void sub_down_2_2(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number y0, kairn::emulated::Number y1, kairn::emulated::Number& l0_out, kairn::emulated::Number& l1_out) noexcept {
@@ -11593,8 +12000,8 @@ KAIRN_GEN_FORCEINLINE void sub_down_2_2(kairn::emulated::Number x0, kairn::emula
     const kairn::emulated::Number l0_z0_z = l0_z0 - l0_z0_vh;
     const kairn::emulated::Number l0_z1 = l0_z0_w - l0_z0_z;
     const kairn::emulated::Number l0_z0_az = abs_bits(l0_z0);
-    const kairn::emulated::Number l0_z0_t = fma_rn(l0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number l0_d = fma_rn(l0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number l0_z0_t = fma_rn(l0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number l0_d = fma_rn(l0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool l0_zd = l0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number l0_dd = l0_zd ? kairn::emulated::constant(0) : l0_d;
     const kairn::emulated::Number l0_nz = -l0_z1;
@@ -11661,8 +12068,8 @@ KAIRN_GEN_FORCEINLINE void sub_up_2_2(kairn::emulated::Number x0, kairn::emulate
     const kairn::emulated::Number h0_z0_z = h0_z0 - h0_z0_vh;
     const kairn::emulated::Number h0_z1 = h0_z0_w - h0_z0_z;
     const kairn::emulated::Number h0_z0_az = abs_bits(h0_z0);
-    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool h0_zd = h0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number h0_dd = h0_zd ? kairn::emulated::constant(0) : h0_d;
     // (h0_w) = add_up_1(h0_z1, h0_dd)
@@ -11739,8 +12146,8 @@ KAIRN_GEN_FORCEINLINE void interval_sub_2(kairn::emulated::Number xl0, kairn::em
     const kairn::emulated::Number l0_z0_z = l0_z0 - l0_z0_vh;
     const kairn::emulated::Number l0_z1 = l0_z0_w - l0_z0_z;
     const kairn::emulated::Number l0_z0_az = abs_bits(l0_z0);
-    const kairn::emulated::Number l0_z0_t = fma_rn(l0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number l0_d = fma_rn(l0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number l0_z0_t = fma_rn(l0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number l0_d = fma_rn(l0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool l0_zd = l0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number l0_dd = l0_zd ? kairn::emulated::constant(0) : l0_d;
     const kairn::emulated::Number l0_nz = -l0_z1;
@@ -11801,8 +12208,8 @@ KAIRN_GEN_FORCEINLINE void interval_sub_2(kairn::emulated::Number xl0, kairn::em
     const kairn::emulated::Number h0_z0_z = h0_z0 - h0_z0_vh;
     const kairn::emulated::Number h0_z1 = h0_z0_w - h0_z0_z;
     const kairn::emulated::Number h0_z0_az = abs_bits(h0_z0);
-    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool h0_zd = h0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number h0_dd = h0_zd ? kairn::emulated::constant(0) : h0_d;
     // (h0_w) = add_up_1(h0_z1, h0_dd)
@@ -11900,16 +12307,16 @@ KAIRN_GEN_FORCEINLINE void trunc_2(kairn::emulated::Number x0, kairn::emulated::
     // (t0) = trunc_1(x0)
     const kairn::emulated::Number t0_g = kairn::emulated::constant_evaluation() ? x0 : x0 + kairn::emulated::constant(0);
     const kairn::emulated::Number t0_m = abs_bits(t0_g);
-    const bool t0_sm = kairn::emulated::constant(26) > t0_m;
+    const bool t0_sm = kairn::emulated::constant(30) > t0_m;
     const bool t0_n = kairn::emulated::constant(0) > t0_g;
-    const kairn::emulated::Number t0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number t0_kp = t0_n ? t0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number t0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number t0_kp = t0_n ? t0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number t0_s = t0_g + t0_kp;
     const kairn::emulated::Number t0_r = t0_s - t0_kp;
     const kairn::emulated::Number t0_ar = abs_bits(t0_r);
     const bool t0_o = t0_ar > t0_m;
-    const kairn::emulated::Number t0_mo = -kairn::emulated::constant(24);
-    const kairn::emulated::Number t0_sg = t0_n ? t0_mo : kairn::emulated::constant(24);
+    const kairn::emulated::Number t0_mo = -kairn::emulated::constant(26);
+    const kairn::emulated::Number t0_sg = t0_n ? t0_mo : kairn::emulated::constant(26);
     const kairn::emulated::Number t0_d = t0_o ? t0_sg : kairn::emulated::constant(0);
     const kairn::emulated::Number t0_v = t0_r - t0_d;
     const kairn::emulated::Number t0 = t0_sm ? t0_v : t0_g;
@@ -11917,27 +12324,27 @@ KAIRN_GEN_FORCEINLINE void trunc_2(kairn::emulated::Number x0, kairn::emulated::
     // (d1) = floor_1(x1)
     const kairn::emulated::Number d1_g = kairn::emulated::constant_evaluation() ? x1 : x1 + kairn::emulated::constant(0);
     const kairn::emulated::Number d1_m = abs_bits(d1_g);
-    const bool d1_sm = kairn::emulated::constant(26) > d1_m;
+    const bool d1_sm = kairn::emulated::constant(30) > d1_m;
     const bool d1_n = kairn::emulated::constant(0) > d1_g;
-    const kairn::emulated::Number d1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number d1_kp = d1_n ? d1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number d1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number d1_kp = d1_n ? d1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number d1_s = d1_g + d1_kp;
     const kairn::emulated::Number d1_r = d1_s - d1_kp;
     const bool d1_o = d1_r > d1_g;
-    const kairn::emulated::Number d1_d = d1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number d1_d = d1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number d1_v = d1_r - d1_d;
     const kairn::emulated::Number d1 = d1_sm ? d1_v : d1_g;
     // (u1) = ceil_1(x1)
     const kairn::emulated::Number u1_g = kairn::emulated::constant_evaluation() ? x1 : x1 + kairn::emulated::constant(0);
     const kairn::emulated::Number u1_m = abs_bits(u1_g);
-    const bool u1_sm = kairn::emulated::constant(26) > u1_m;
+    const bool u1_sm = kairn::emulated::constant(30) > u1_m;
     const bool u1_n = kairn::emulated::constant(0) > u1_g;
-    const kairn::emulated::Number u1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number u1_kp = u1_n ? u1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number u1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number u1_kp = u1_n ? u1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number u1_s = u1_g + u1_kp;
     const kairn::emulated::Number u1_r = u1_s - u1_kp;
     const bool u1_o = u1_g > u1_r;
-    const kairn::emulated::Number u1_d = u1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number u1_d = u1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number u1_v = u1_r + u1_d;
     const kairn::emulated::Number u1 = u1_sm ? u1_v : u1_g;
     const bool n = kairn::emulated::constant(0) > x0;
@@ -11986,16 +12393,16 @@ KAIRN_GEN_FORCEINLINE void interval_trunc_2(kairn::emulated::Number xl0, kairn::
     // (f0_t0) = trunc_1(xl0)
     const kairn::emulated::Number f0_t0_g = kairn::emulated::constant_evaluation() ? xl0 : xl0 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_t0_m = abs_bits(f0_t0_g);
-    const bool f0_t0_sm = kairn::emulated::constant(26) > f0_t0_m;
+    const bool f0_t0_sm = kairn::emulated::constant(30) > f0_t0_m;
     const bool f0_t0_n = kairn::emulated::constant(0) > f0_t0_g;
-    const kairn::emulated::Number f0_t0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_t0_kp = f0_t0_n ? f0_t0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_t0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_t0_kp = f0_t0_n ? f0_t0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_t0_s = f0_t0_g + f0_t0_kp;
     const kairn::emulated::Number f0_t0_r = f0_t0_s - f0_t0_kp;
     const kairn::emulated::Number f0_t0_ar = abs_bits(f0_t0_r);
     const bool f0_t0_o = f0_t0_ar > f0_t0_m;
-    const kairn::emulated::Number f0_t0_mo = -kairn::emulated::constant(24);
-    const kairn::emulated::Number f0_t0_sg = f0_t0_n ? f0_t0_mo : kairn::emulated::constant(24);
+    const kairn::emulated::Number f0_t0_mo = -kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_t0_sg = f0_t0_n ? f0_t0_mo : kairn::emulated::constant(26);
     const kairn::emulated::Number f0_t0_d = f0_t0_o ? f0_t0_sg : kairn::emulated::constant(0);
     const kairn::emulated::Number f0_t0_v = f0_t0_r - f0_t0_d;
     const kairn::emulated::Number f0_t0 = f0_t0_sm ? f0_t0_v : f0_t0_g;
@@ -12003,27 +12410,27 @@ KAIRN_GEN_FORCEINLINE void interval_trunc_2(kairn::emulated::Number xl0, kairn::
     // (f0_d1) = floor_1(xl1)
     const kairn::emulated::Number f0_d1_g = kairn::emulated::constant_evaluation() ? xl1 : xl1 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_d1_m = abs_bits(f0_d1_g);
-    const bool f0_d1_sm = kairn::emulated::constant(26) > f0_d1_m;
+    const bool f0_d1_sm = kairn::emulated::constant(30) > f0_d1_m;
     const bool f0_d1_n = kairn::emulated::constant(0) > f0_d1_g;
-    const kairn::emulated::Number f0_d1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_d1_kp = f0_d1_n ? f0_d1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_d1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_d1_kp = f0_d1_n ? f0_d1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_d1_s = f0_d1_g + f0_d1_kp;
     const kairn::emulated::Number f0_d1_r = f0_d1_s - f0_d1_kp;
     const bool f0_d1_o = f0_d1_r > f0_d1_g;
-    const kairn::emulated::Number f0_d1_d = f0_d1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number f0_d1_d = f0_d1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number f0_d1_v = f0_d1_r - f0_d1_d;
     const kairn::emulated::Number f0_d1 = f0_d1_sm ? f0_d1_v : f0_d1_g;
     // (f0_u1) = ceil_1(xl1)
     const kairn::emulated::Number f0_u1_g = kairn::emulated::constant_evaluation() ? xl1 : xl1 + kairn::emulated::constant(0);
     const kairn::emulated::Number f0_u1_m = abs_bits(f0_u1_g);
-    const bool f0_u1_sm = kairn::emulated::constant(26) > f0_u1_m;
+    const bool f0_u1_sm = kairn::emulated::constant(30) > f0_u1_m;
     const bool f0_u1_n = kairn::emulated::constant(0) > f0_u1_g;
-    const kairn::emulated::Number f0_u1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number f0_u1_kp = f0_u1_n ? f0_u1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number f0_u1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number f0_u1_kp = f0_u1_n ? f0_u1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number f0_u1_s = f0_u1_g + f0_u1_kp;
     const kairn::emulated::Number f0_u1_r = f0_u1_s - f0_u1_kp;
     const bool f0_u1_o = f0_u1_g > f0_u1_r;
-    const kairn::emulated::Number f0_u1_d = f0_u1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number f0_u1_d = f0_u1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number f0_u1_v = f0_u1_r + f0_u1_d;
     const kairn::emulated::Number f0_u1 = f0_u1_sm ? f0_u1_v : f0_u1_g;
     const bool f0_n = kairn::emulated::constant(0) > xl0;
@@ -12042,16 +12449,16 @@ KAIRN_GEN_FORCEINLINE void interval_trunc_2(kairn::emulated::Number xl0, kairn::
     // (g0_t0) = trunc_1(xu0)
     const kairn::emulated::Number g0_t0_g = kairn::emulated::constant_evaluation() ? xu0 : xu0 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_t0_m = abs_bits(g0_t0_g);
-    const bool g0_t0_sm = kairn::emulated::constant(26) > g0_t0_m;
+    const bool g0_t0_sm = kairn::emulated::constant(30) > g0_t0_m;
     const bool g0_t0_n = kairn::emulated::constant(0) > g0_t0_g;
-    const kairn::emulated::Number g0_t0_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_t0_kp = g0_t0_n ? g0_t0_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_t0_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_t0_kp = g0_t0_n ? g0_t0_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_t0_s = g0_t0_g + g0_t0_kp;
     const kairn::emulated::Number g0_t0_r = g0_t0_s - g0_t0_kp;
     const kairn::emulated::Number g0_t0_ar = abs_bits(g0_t0_r);
     const bool g0_t0_o = g0_t0_ar > g0_t0_m;
-    const kairn::emulated::Number g0_t0_mo = -kairn::emulated::constant(24);
-    const kairn::emulated::Number g0_t0_sg = g0_t0_n ? g0_t0_mo : kairn::emulated::constant(24);
+    const kairn::emulated::Number g0_t0_mo = -kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_t0_sg = g0_t0_n ? g0_t0_mo : kairn::emulated::constant(26);
     const kairn::emulated::Number g0_t0_d = g0_t0_o ? g0_t0_sg : kairn::emulated::constant(0);
     const kairn::emulated::Number g0_t0_v = g0_t0_r - g0_t0_d;
     const kairn::emulated::Number g0_t0 = g0_t0_sm ? g0_t0_v : g0_t0_g;
@@ -12059,27 +12466,27 @@ KAIRN_GEN_FORCEINLINE void interval_trunc_2(kairn::emulated::Number xl0, kairn::
     // (g0_d1) = floor_1(xu1)
     const kairn::emulated::Number g0_d1_g = kairn::emulated::constant_evaluation() ? xu1 : xu1 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_d1_m = abs_bits(g0_d1_g);
-    const bool g0_d1_sm = kairn::emulated::constant(26) > g0_d1_m;
+    const bool g0_d1_sm = kairn::emulated::constant(30) > g0_d1_m;
     const bool g0_d1_n = kairn::emulated::constant(0) > g0_d1_g;
-    const kairn::emulated::Number g0_d1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_d1_kp = g0_d1_n ? g0_d1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_d1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_d1_kp = g0_d1_n ? g0_d1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_d1_s = g0_d1_g + g0_d1_kp;
     const kairn::emulated::Number g0_d1_r = g0_d1_s - g0_d1_kp;
     const bool g0_d1_o = g0_d1_r > g0_d1_g;
-    const kairn::emulated::Number g0_d1_d = g0_d1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number g0_d1_d = g0_d1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number g0_d1_v = g0_d1_r - g0_d1_d;
     const kairn::emulated::Number g0_d1 = g0_d1_sm ? g0_d1_v : g0_d1_g;
     // (g0_u1) = ceil_1(xu1)
     const kairn::emulated::Number g0_u1_g = kairn::emulated::constant_evaluation() ? xu1 : xu1 + kairn::emulated::constant(0);
     const kairn::emulated::Number g0_u1_m = abs_bits(g0_u1_g);
-    const bool g0_u1_sm = kairn::emulated::constant(26) > g0_u1_m;
+    const bool g0_u1_sm = kairn::emulated::constant(30) > g0_u1_m;
     const bool g0_u1_n = kairn::emulated::constant(0) > g0_u1_g;
-    const kairn::emulated::Number g0_u1_nk = -kairn::emulated::constant(26);
-    const kairn::emulated::Number g0_u1_kp = g0_u1_n ? g0_u1_nk : kairn::emulated::constant(26);
+    const kairn::emulated::Number g0_u1_nk = -kairn::emulated::constant(30);
+    const kairn::emulated::Number g0_u1_kp = g0_u1_n ? g0_u1_nk : kairn::emulated::constant(30);
     const kairn::emulated::Number g0_u1_s = g0_u1_g + g0_u1_kp;
     const kairn::emulated::Number g0_u1_r = g0_u1_s - g0_u1_kp;
     const bool g0_u1_o = g0_u1_g > g0_u1_r;
-    const kairn::emulated::Number g0_u1_d = g0_u1_o ? kairn::emulated::constant(24) : kairn::emulated::constant(0);
+    const kairn::emulated::Number g0_u1_d = g0_u1_o ? kairn::emulated::constant(26) : kairn::emulated::constant(0);
     const kairn::emulated::Number g0_u1_v = g0_u1_r + g0_u1_d;
     const kairn::emulated::Number g0_u1 = g0_u1_sm ? g0_u1_v : g0_u1_g;
     const bool g0_n = kairn::emulated::constant(0) > xu0;
@@ -12167,8 +12574,8 @@ KAIRN_GEN_FORCEINLINE void interval_width_2(kairn::emulated::Number xl0, kairn::
     const kairn::emulated::Number h0_z0_z = h0_z0 - h0_z0_vh;
     const kairn::emulated::Number h0_z1 = h0_z0_w - h0_z0_z;
     const kairn::emulated::Number h0_z0_az = abs_bits(h0_z0);
-    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(35), kairn::emulated::constant(0));
-    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number h0_z0_t = fma_rn(h0_z0_az, kairn::emulated::constant(41), kairn::emulated::constant(0));
+    const kairn::emulated::Number h0_d = fma_rn(h0_z0_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     const bool h0_zd = h0_z0 == kairn::emulated::constant(0);
     const kairn::emulated::Number h0_dd = h0_zd ? kairn::emulated::constant(0) : h0_d;
     // (h0_w) = add_up_1(h0_z1, h0_dd)
@@ -12558,7 +12965,7 @@ KAIRN_GEN_FORCEINLINE void sqr_2(kairn::emulated::Number x0, kairn::emulated::Nu
     // (ch, cl1) = two_prod(x0, x0)
     const kairn::emulated::Number ch = fma_rn(x0, x0, kairn::emulated::constant(0));
     const kairn::emulated::Number cl1 = fma_rn(x0, x0, -ch);
-    const kairn::emulated::Number d = fma_rn(x1, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const kairn::emulated::Number d = fma_rn(x1, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number cl2 = fma_rn(x0, d, cl1);
     // (z0, z1) = fast_two_sum(ch, cl2)
     const kairn::emulated::Number z0 = ch + cl2;
@@ -12588,7 +12995,7 @@ KAIRN_GEN_FORCEINLINE void sqr_2_full(kairn::emulated::Number x0, kairn::emulate
     // (z0_ch, z0_cl1) = two_prod(x0, x0)
     const kairn::emulated::Number z0_ch = fma_rn(x0, x0, kairn::emulated::constant(0));
     const kairn::emulated::Number z0_cl1 = fma_rn(x0, x0, -z0_ch);
-    const kairn::emulated::Number z0_d = fma_rn(x1, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const kairn::emulated::Number z0_d = fma_rn(x1, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number z0_cl2 = fma_rn(x0, z0_d, z0_cl1);
     // (z0, z1) = fast_two_sum(z0_ch, z0_cl2)
     const kairn::emulated::Number z0 = z0_ch + z0_cl2;
@@ -12617,22 +13024,6 @@ KAIRN_GEN_FORCEINLINE void sqr_2_full(kairn::emulated::Number x0, kairn::emulate
     }
 }
 
-// sqrt_2(x = (x0, x1)) -> z = (z0, z1)
-// LLMPR23 Alg. 8 (SQRTDWtoDW); bound 25/8 u^2 from LLMPR23 Theorem 3.6. Status: proved; not constexpr: it has a square root, which C++20 does not evaluate at compile time, and fused operations other than prod and no constant-evaluation variant.
-KAIRN_GEN_FORCEINLINE void sqrt_2(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out) noexcept {
-    const kairn::emulated::Number sh = sqrt_rn(x0);
-    const kairn::emulated::Number e = fma_rn(sh, sh, -x0);
-    const kairn::emulated::Number r = x1 - e;
-    const kairn::emulated::Number h2 = fma_rn(sh, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number sl = r / h2;
-    // (z0, z1) = fast_two_sum(sh, sl)
-    const kairn::emulated::Number z0 = sh + sl;
-    const kairn::emulated::Number z0_z = z0 - sh;
-    const kairn::emulated::Number z1 = sl - z0_z;
-    z0_out = z0;
-    z1_out = z1;
-}
-
 // sqrt_2_full(x = (x0, x1)) -> w = (w0, w1)
 // sqrt_2, then the fix-up of IEEE-like results for a square root. Status: proved (IEEE model only); not constexpr: it has a square root, which C++20 does not evaluate at compile time, and fused operations other than prod and no constant-evaluation variant.
 #if KAIRN_GEN_FIXUP_CALL
@@ -12652,7 +13043,7 @@ KAIRN_GEN_FORCEINLINE void sqrt_2_full(kairn::emulated::Number x0, kairn::emulat
     const kairn::emulated::Number z0_sh = sqrt_rn(x0);
     const kairn::emulated::Number z0_e = fma_rn(z0_sh, z0_sh, -x0);
     const kairn::emulated::Number z0_r = x1 - z0_e;
-    const kairn::emulated::Number z0_h2 = fma_rn(z0_sh, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const kairn::emulated::Number z0_h2 = fma_rn(z0_sh, kairn::emulated::constant(33), kairn::emulated::constant(0));
     const kairn::emulated::Number z0_sl = z0_r / z0_h2;
     // (z0, z1) = fast_two_sum(z0_sh, z0_sl)
     const kairn::emulated::Number z0 = z0_sh + z0_sl;
@@ -13404,9 +13795,9 @@ inline void mul_4_4(kairn::emulated::Number x0, kairn::emulated::Number x1, kair
 // sqr_4(x = (x0, x1, x2, x3)) -> z = (z0, z1, z2, z3)
 // MultiFloats.jl mfsqr (no published bound; the product's constant claimed). Status: unverified; not constexpr: it has fused operations other than prod and no constant-evaluation variant.
 inline void sqr_4(kairn::emulated::Number x0, kairn::emulated::Number x1, kairn::emulated::Number x2, kairn::emulated::Number x3, kairn::emulated::Number& z0_out, kairn::emulated::Number& z1_out, kairn::emulated::Number& z2_out, kairn::emulated::Number& z3_out) noexcept {
-    const kairn::emulated::Number d1 = fma_rn(x1, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number d2 = fma_rn(x2, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number d3 = fma_rn(x3, kairn::emulated::constant(29), kairn::emulated::constant(0));
+    const kairn::emulated::Number d1 = fma_rn(x1, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number d2 = fma_rn(x2, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number d3 = fma_rn(x3, kairn::emulated::constant(33), kairn::emulated::constant(0));
     // (p00, e00) = two_prod(x0, x0)
     const kairn::emulated::Number p00 = fma_rn(x0, x0, kairn::emulated::constant(0));
     const kairn::emulated::Number e00 = fma_rn(x0, x0, -p00);
@@ -15146,8 +15537,8 @@ KAIRN_GEN_NOINLINE void bv_add_1_end(kairn::emulated::Number m, bool ok, kairn::
     const kairn::emulated::Number m_e_ = m_v_;
     // (rad_rz) = bv_add_radius_1(m_e_, rx, ry)
     const kairn::emulated::Number rad_s = rx + ry;
-    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(34), rad_s);
-    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(40), rad_s);
+    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (fin_r, fin_flag) = norm_finish_1(rad_rz, ok)
     const kairn::emulated::Number fin_t = ok ? rad_rz : std::numeric_limits<kairn::emulated::Number>::quiet_NaN();
     // (fin_r, fin_flag) = fold_finish_1(fin_t)
@@ -15264,8 +15655,8 @@ KAIRN_GEN_NOINLINE void bv_add_2_end(kairn::emulated::Number m, bool ok, kairn::
     const kairn::emulated::Number m_e_ = m_v_;
     // (rad_rz) = bv_add_radius_2(m_e_, rx, ry)
     const kairn::emulated::Number rad_s = rx + ry;
-    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(35), rad_s);
-    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(41), rad_s);
+    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (fin_r, fin_flag) = norm_finish_1(rad_rz, ok)
     const kairn::emulated::Number fin_t = ok ? rad_rz : std::numeric_limits<kairn::emulated::Number>::quiet_NaN();
     // (fin_r, fin_flag) = fold_finish_1(fin_t)
@@ -15468,16 +15859,16 @@ KAIRN_GEN_NOINLINE void bv_conv_1_end(kairn::emulated::Number ma, kairn::emulate
     const kairn::emulated::Number m_r_ = static_cast<kairn::emulated::Number>(nm_);
     const kairn::emulated::Number m = m_r_ < kairn::emulated::pow2(64) && static_cast<std::size_t>(m_r_) < nm_ ? next_up_bits(m_r_) : m_r_;
     // (bnd_g, bnd_t, bnd_ok) = bound_dot_1(m)
-    const kairn::emulated::Number bnd_a = fma_rn(m, kairn::emulated::constant(9), kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_aa = fma_rn(m, kairn::emulated::constant(16), kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_d = fma_rn(bnd_a, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_w = bnd_d + kairn::emulated::constant(25);
+    const kairn::emulated::Number bnd_a = fma_rn(m, kairn::emulated::constant(10), kairn::emulated::constant(0));
+    const kairn::emulated::Number bnd_aa = fma_rn(m, kairn::emulated::constant(18), kairn::emulated::constant(0));
+    const kairn::emulated::Number bnd_d = fma_rn(bnd_a, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number bnd_w = bnd_d + kairn::emulated::constant(27);
     const kairn::emulated::Number bnd_g = fma_rn(bnd_aa, bnd_w, kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_tm = fma_rn(m, kairn::emulated::constant(12), kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_wg = bnd_g + kairn::emulated::constant(25);
+    const kairn::emulated::Number bnd_tm = fma_rn(m, kairn::emulated::constant(14), kairn::emulated::constant(0));
+    const kairn::emulated::Number bnd_wg = bnd_g + kairn::emulated::constant(27);
     const kairn::emulated::Number bnd_t = fma_rn(bnd_tm, bnd_wg, kairn::emulated::constant(0));
-    const bool bnd_oa = kairn::emulated::constant(28) >= bnd_a;
-    const bool bnd_ob = kairn::emulated::constant(24) >= bnd_g;
+    const bool bnd_oa = kairn::emulated::constant(32) >= bnd_a;
+    const bool bnd_ob = kairn::emulated::constant(26) >= bnd_g;
     const bool bnd_ok = bnd_oa & bnd_ob;
     // (rad_rz) = conv_radius(ma_e_, mb_e_, rx, ry, m, bnd_g, bnd_t)
     const kairn::emulated::Number rad_p = fma_rn(rx, ry, kairn::emulated::constant(0));
@@ -15486,8 +15877,8 @@ KAIRN_GEN_NOINLINE void bv_conv_1_end(kairn::emulated::Number ma, kairn::emulate
     const kairn::emulated::Number rad_ab = fma_rn(ma_e_, mb_e_, kairn::emulated::constant(0));
     const kairn::emulated::Number rad_e = fma_rn(rad_ab, bnd_g, rad_w);
     const kairn::emulated::Number rad_s = fma_rn(m, rad_e, bnd_t);
-    const kairn::emulated::Number rad_hm = fma_rn(m, kairn::emulated::constant(30), kairn::emulated::constant(0));
-    const kairn::emulated::Number rad_rz = fma_rn(rad_s, kairn::emulated::constant(21), rad_hm);
+    const kairn::emulated::Number rad_hm = fma_rn(m, kairn::emulated::constant(35), kairn::emulated::constant(0));
+    const kairn::emulated::Number rad_rz = fma_rn(rad_s, kairn::emulated::constant(23), rad_hm);
     // (fin_r, fin_flag) = bv_conv_finish(rad_rz, finite, bnd_ok)
     const bool fin_q = finite & bnd_ok;
     // (fin_r, fin_flag) = norm_finish_1(rad_rz, fin_q)
@@ -15573,16 +15964,16 @@ KAIRN_GEN_NOINLINE void bv_conv_2_end(kairn::emulated::Number ma, kairn::emulate
     const kairn::emulated::Number m_r_ = static_cast<kairn::emulated::Number>(nm_);
     const kairn::emulated::Number m = m_r_ < kairn::emulated::pow2(64) && static_cast<std::size_t>(m_r_) < nm_ ? next_up_bits(m_r_) : m_r_;
     // (bnd_g, bnd_t, bnd_ok) = bound_dot_2(m)
-    const kairn::emulated::Number bnd_a = fma_rn(m, kairn::emulated::constant(10), kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_aa = fma_rn(m, kairn::emulated::constant(17), kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_d = fma_rn(bnd_a, kairn::emulated::constant(29), kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_w = bnd_d + kairn::emulated::constant(25);
+    const kairn::emulated::Number bnd_a = fma_rn(m, kairn::emulated::constant(11), kairn::emulated::constant(0));
+    const kairn::emulated::Number bnd_aa = fma_rn(m, kairn::emulated::constant(19), kairn::emulated::constant(0));
+    const kairn::emulated::Number bnd_d = fma_rn(bnd_a, kairn::emulated::constant(33), kairn::emulated::constant(0));
+    const kairn::emulated::Number bnd_w = bnd_d + kairn::emulated::constant(27);
     const kairn::emulated::Number bnd_g = fma_rn(bnd_aa, bnd_w, kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_tm = fma_rn(m, kairn::emulated::constant(13), kairn::emulated::constant(0));
-    const kairn::emulated::Number bnd_wg = bnd_g + kairn::emulated::constant(25);
+    const kairn::emulated::Number bnd_tm = fma_rn(m, kairn::emulated::constant(15), kairn::emulated::constant(0));
+    const kairn::emulated::Number bnd_wg = bnd_g + kairn::emulated::constant(27);
     const kairn::emulated::Number bnd_t = fma_rn(bnd_tm, bnd_wg, kairn::emulated::constant(0));
-    const bool bnd_oa = kairn::emulated::constant(28) >= bnd_a;
-    const bool bnd_ob = kairn::emulated::constant(24) >= bnd_g;
+    const bool bnd_oa = kairn::emulated::constant(32) >= bnd_a;
+    const bool bnd_ob = kairn::emulated::constant(26) >= bnd_g;
     const bool bnd_ok = bnd_oa & bnd_ob;
     // (rad_rz) = conv_radius(ma_e_, mb_e_, rx, ry, m, bnd_g, bnd_t)
     const kairn::emulated::Number rad_p = fma_rn(rx, ry, kairn::emulated::constant(0));
@@ -15591,8 +15982,8 @@ KAIRN_GEN_NOINLINE void bv_conv_2_end(kairn::emulated::Number ma, kairn::emulate
     const kairn::emulated::Number rad_ab = fma_rn(ma_e_, mb_e_, kairn::emulated::constant(0));
     const kairn::emulated::Number rad_e = fma_rn(rad_ab, bnd_g, rad_w);
     const kairn::emulated::Number rad_s = fma_rn(m, rad_e, bnd_t);
-    const kairn::emulated::Number rad_hm = fma_rn(m, kairn::emulated::constant(30), kairn::emulated::constant(0));
-    const kairn::emulated::Number rad_rz = fma_rn(rad_s, kairn::emulated::constant(21), rad_hm);
+    const kairn::emulated::Number rad_hm = fma_rn(m, kairn::emulated::constant(35), kairn::emulated::constant(0));
+    const kairn::emulated::Number rad_rz = fma_rn(rad_s, kairn::emulated::constant(23), rad_hm);
     // (fin_r, fin_flag) = bv_conv_finish(rad_rz, finite, bnd_ok)
     const bool fin_q = finite & bnd_ok;
     // (fin_r, fin_flag) = norm_finish_1(rad_rz, fin_q)
@@ -16110,7 +16501,7 @@ KAIRN_GEN_NOINLINE void bv_mul_pow2_1_end(kairn::emulated::Number m, bool ok, bo
     const kairn::emulated::Number m_e_ = m_v_;
     // (rad_rz) = bv_mul_pow2_radius(m_e_, ex, rx, c)
     const kairn::emulated::Number rad_rr = fma_rn(rx, c, kairn::emulated::constant(0));
-    const bool rad_br = rad_rr > kairn::emulated::constant(31);
+    const bool rad_br = rad_rr > kairn::emulated::constant(37);
     const bool rad_zr = rx == kairn::emulated::constant(0);
     const bool rad_er = rad_br | rad_zr;
     const bool rad_q = ex & rad_er;
@@ -16141,7 +16532,7 @@ inline void bv_mul_pow2_1_seq(const kairn::emulated::Number* x_in, std::size_t n
         // (step_z, step_e) = bv_mul_pow2_step_1(x, c)
         const kairn::emulated::Number step_z = fma_rn(x, c, kairn::emulated::constant(0));
         const kairn::emulated::Number step_am = abs_bits(step_z);
-        const bool step_bc = step_am > kairn::emulated::constant(31);
+        const bool step_bc = step_am > kairn::emulated::constant(37);
         const bool step_zc = x == kairn::emulated::constant(0);
         const bool step_e = step_bc | step_zc;
         z_out[i_] = step_z;
@@ -16185,7 +16576,7 @@ inline void bv_mul_pow2_1_lanes(const kairn::emulated::Number* x_in, std::size_t
             // (step_z, step_e) = bv_mul_pow2_step_1(x, c)
             const kairn::emulated::Number step_z = fma_rn(x, c, kairn::emulated::constant(0));
             const kairn::emulated::Number step_am = abs_bits(step_z);
-            const bool step_bc = step_am > kairn::emulated::constant(31);
+            const bool step_bc = step_am > kairn::emulated::constant(37);
             const bool step_zc = x == kairn::emulated::constant(0);
             const bool step_e = step_bc | step_zc;
             z_out[i_] = step_z;
@@ -16219,7 +16610,7 @@ inline void bv_mul_pow2_1_lanes(const kairn::emulated::Number* x_in, std::size_t
         // (step_z, step_e) = bv_mul_pow2_step_1(x, c)
         const kairn::emulated::Number step_z = fma_rn(x, c, kairn::emulated::constant(0));
         const kairn::emulated::Number step_am = abs_bits(step_z);
-        const bool step_bc = step_am > kairn::emulated::constant(31);
+        const bool step_bc = step_am > kairn::emulated::constant(37);
         const bool step_zc = x == kairn::emulated::constant(0);
         const bool step_e = step_bc | step_zc;
         z_out[i_] = step_z;
@@ -16252,7 +16643,7 @@ KAIRN_GEN_NOINLINE void bv_mul_pow2_2_end(kairn::emulated::Number m, bool ok, bo
     const kairn::emulated::Number m_e_ = m_v_;
     // (rad_rz) = bv_mul_pow2_radius(m_e_, ex, rx, c)
     const kairn::emulated::Number rad_rr = fma_rn(rx, c, kairn::emulated::constant(0));
-    const bool rad_br = rad_rr > kairn::emulated::constant(31);
+    const bool rad_br = rad_rr > kairn::emulated::constant(37);
     const bool rad_zr = rx == kairn::emulated::constant(0);
     const bool rad_er = rad_br | rad_zr;
     const bool rad_q = ex & rad_er;
@@ -16291,7 +16682,7 @@ inline void bv_mul_pow2_2_seq(const kairn::emulated::Number* x0_in, const kairn:
         const bool step_ze = x1 == kairn::emulated::constant(0);
         const kairn::emulated::Number step_mm = step_ze ? step_h : step_l;
         const kairn::emulated::Number step_am = abs_bits(step_mm);
-        const bool step_bc = step_am > kairn::emulated::constant(31);
+        const bool step_bc = step_am > kairn::emulated::constant(37);
         const bool step_zc = x0 == kairn::emulated::constant(0);
         const bool step_e = step_bc | step_zc;
         z0_out[i_] = step_z0;
@@ -16346,7 +16737,7 @@ inline void bv_mul_pow2_2_lanes(const kairn::emulated::Number* x0_in, const kair
             const bool step_ze = x1 == kairn::emulated::constant(0);
             const kairn::emulated::Number step_mm = step_ze ? step_h : step_l;
             const kairn::emulated::Number step_am = abs_bits(step_mm);
-            const bool step_bc = step_am > kairn::emulated::constant(31);
+            const bool step_bc = step_am > kairn::emulated::constant(37);
             const bool step_zc = x0 == kairn::emulated::constant(0);
             const bool step_e = step_bc | step_zc;
             z0_out[i_] = step_z0;
@@ -16390,7 +16781,7 @@ inline void bv_mul_pow2_2_lanes(const kairn::emulated::Number* x0_in, const kair
         const bool step_ze = x1 == kairn::emulated::constant(0);
         const kairn::emulated::Number step_mm = step_ze ? step_h : step_l;
         const kairn::emulated::Number step_am = abs_bits(step_mm);
-        const bool step_bc = step_am > kairn::emulated::constant(31);
+        const bool step_bc = step_am > kairn::emulated::constant(37);
         const bool step_zc = x0 == kairn::emulated::constant(0);
         const bool step_e = step_bc | step_zc;
         z0_out[i_] = step_z0;
@@ -16667,8 +17058,8 @@ KAIRN_GEN_NOINLINE void bv_scale_1_end(kairn::emulated::Number m, bool ok, kairn
     // (rad_rz) = bv_scale_radius_1(m_e_, rx, a)
     const kairn::emulated::Number rad_aa = abs_bits(a);
     const kairn::emulated::Number rad_p = fma_rn(rad_aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(36), rad_p);
-    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(18), kairn::emulated::constant(3));
+    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(42), rad_p);
+    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(20), kairn::emulated::constant(3));
     // (fin_r, fin_flag) = norm_finish_1(rad_rz, ok)
     const kairn::emulated::Number fin_t = ok ? rad_rz : std::numeric_limits<kairn::emulated::Number>::quiet_NaN();
     // (fin_r, fin_flag) = fold_finish_1(fin_t)
@@ -16786,8 +17177,8 @@ KAIRN_GEN_NOINLINE void bv_scale_2_end(kairn::emulated::Number m, bool ok, kairn
     // (rad_rz) = bv_scale_radius_2(m_e_, rx, a)
     const kairn::emulated::Number rad_aa = abs_bits(a);
     const kairn::emulated::Number rad_p = fma_rn(rad_aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(37), rad_p);
-    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(18), kairn::emulated::constant(4));
+    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(43), rad_p);
+    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(20), kairn::emulated::constant(4));
     // (fin_r, fin_flag) = norm_finish_1(rad_rz, ok)
     const kairn::emulated::Number fin_t = ok ? rad_rz : std::numeric_limits<kairn::emulated::Number>::quiet_NaN();
     // (fin_r, fin_flag) = fold_finish_1(fin_t)
@@ -16939,8 +17330,8 @@ KAIRN_GEN_NOINLINE void bv_scale_2_entry_end(kairn::emulated::Number m, bool ok,
     // (rad_rz) = bv_scale_radius_2(m_e_, rx, rad_ga)
     const kairn::emulated::Number rad_rz_aa = abs_bits(rad_ga);
     const kairn::emulated::Number rad_rz_p = fma_rn(rad_rz_aa, rx, kairn::emulated::constant(0));
-    const kairn::emulated::Number rad_rz_t = fma_rn(m_e_, kairn::emulated::constant(37), rad_rz_p);
-    const kairn::emulated::Number rad_rz = fma_rn(rad_rz_t, kairn::emulated::constant(18), kairn::emulated::constant(4));
+    const kairn::emulated::Number rad_rz_t = fma_rn(m_e_, kairn::emulated::constant(43), rad_rz_p);
+    const kairn::emulated::Number rad_rz = fma_rn(rad_rz_t, kairn::emulated::constant(20), kairn::emulated::constant(4));
     // (fin_r, fin_flag) = norm_finish_1(rad_rz, ok)
     const kairn::emulated::Number fin_t = ok ? rad_rz : std::numeric_limits<kairn::emulated::Number>::quiet_NaN();
     // (fin_r, fin_flag) = fold_finish_1(fin_t)
@@ -17095,8 +17486,8 @@ KAIRN_GEN_NOINLINE void bv_sub_1_end(kairn::emulated::Number m, bool ok, kairn::
     const kairn::emulated::Number m_e_ = m_v_;
     // (rad_rz) = bv_add_radius_1(m_e_, rx, ry)
     const kairn::emulated::Number rad_s = rx + ry;
-    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(34), rad_s);
-    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(40), rad_s);
+    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (fin_r, fin_flag) = norm_finish_1(rad_rz, ok)
     const kairn::emulated::Number fin_t = ok ? rad_rz : std::numeric_limits<kairn::emulated::Number>::quiet_NaN();
     // (fin_r, fin_flag) = fold_finish_1(fin_t)
@@ -17213,8 +17604,8 @@ KAIRN_GEN_NOINLINE void bv_sub_2_end(kairn::emulated::Number m, bool ok, kairn::
     const kairn::emulated::Number m_e_ = m_v_;
     // (rad_rz) = bv_add_radius_2(m_e_, rx, ry)
     const kairn::emulated::Number rad_s = rx + ry;
-    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(35), rad_s);
-    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(18), kairn::emulated::constant(2));
+    const kairn::emulated::Number rad_t = fma_rn(m_e_, kairn::emulated::constant(41), rad_s);
+    const kairn::emulated::Number rad_rz = fma_rn(rad_t, kairn::emulated::constant(20), kairn::emulated::constant(2));
     // (fin_r, fin_flag) = norm_finish_1(rad_rz, ok)
     const kairn::emulated::Number fin_t = ok ? rad_rz : std::numeric_limits<kairn::emulated::Number>::quiet_NaN();
     // (fin_r, fin_flag) = fold_finish_1(fin_t)
@@ -20232,19 +20623,21 @@ KAIRN_GEN_POP_WARNINGS
 namespace kairn::emulated::generated {
 
 // The constants the kernels above name, by index: constant(i) is constant_names[i].
-inline constexpr int constant_count = 39;
+inline constexpr int constant_count = 45;
 inline constexpr const char* constant_names[constant_count] = {
     "0",
     "splitter",
     "up((1+u)*((1+u)^2*eta+eta/2)+eta/(2*u))",
     "up((1+u)*((1+u)^2*eta+tiny(mul_1_1)/(1-unit(mul_1_1))+eta/2)+eta/(2*u))",
     "up((1+u)*((1+u)^2*eta+tiny(mul_2_1)/(1-unit(mul_2_1))+eta/2)+eta/(2*u))",
+    "up((1+u)*(15+56*u)*u^2)",
     "up((1+u)*(2*(1+u)^4*eta+tiny(mul_1_1)/(1-unit(mul_1_1))+eta/2)+eta/(2*u))",
     "up((1+u)*(2*(1+u)^5*eta+tiny(mul_2_2)/(1-unit(mul_2_2))+eta/2)+eta/(2*u))",
     "up((1+u)*(unit(add_1_1)+eta/2))",
     "up((1+u)*(unit(add_2_2)+eta/2))",
     "up((1+u)*(unit(mul_1_1)+eta/2))",
     "up((1+u)*(unit(mul_2_2)+eta/2))",
+    "up((1+u)*25/8*u^2)",
     "up((1+u)*u+eta/(2*u))",
     "up((1+u)^2*(tiny(mul_1_1)+eta)+eta/(2*u))",
     "up((1+u)^2*(tiny(mul_2_2)+eta)+eta/(2*u))",
@@ -20260,11 +20653,15 @@ inline constexpr const char* constant_names[constant_count] = {
     "up((1+u)^8)",
     "up(1)",
     "up(1+2*u)",
+    "up(1/((1-u)^3*(1-(15+56*u)*u^2)))",
+    "up(1/((1-u)^3*(1-25/8*u^2)))",
     "up(1/(2*u))",
     "up(1/2)",
     "up(1/4)",
     "up(2)",
+    "up(2*u)",
     "up(4*(1+u)^8*eta+eta/(2*u))",
+    "up(4*u)",
     "up(eta/(2*u))",
     "up(eta/(2*u^2))",
     "up(eta/u^2)",
@@ -20290,12 +20687,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0000000000002p-1022",
         "0x1.0000000000003p-1022",
         "0x1.0000000000003p-1022",
+        "0x1.e000000000005p-103",
         "0x1.0000000000004p-1022",
         "0x1.0000000000005p-1022",
         "0x1.0000000000001p-53",
         "0x1.8000000000004p-105",
         "0x1.0000000000001p-53",
         "0x1.0000000000001p-104",
+        "0x1.9000000000001p-105",
         "0x1.0000000000001p-53",
         "0x1.0000000000002p-1022",
         "0x1.0000000000003p-1022",
@@ -20311,11 +20710,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0000000000005p+0",
         "0x1p+0",
         "0x1.0000000000001p+0",
+        "0x1.0000000000002p+0",
+        "0x1.0000000000002p+0",
         "0x1p+52",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-52",
         "0x1.0000000000005p-1022",
+        "0x1p-51",
         "0x1p-1022",
         "0x1p-969",
         "0x1p-968",
@@ -20331,12 +20734,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.000004p-126",
         "0x1.000006p-126",
         "0x1.000006p-126",
+        "0x1.e0000ap-45",
         "0x1.000008p-126",
         "0x1.00000ap-126",
         "0x1.000002p-24",
         "0x1.800008p-47",
         "0x1.000002p-24",
         "0x1.000002p-46",
+        "0x1.900002p-47",
         "0x1.000002p-24",
         "0x1.000004p-126",
         "0x1.000006p-126",
@@ -20352,11 +20757,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.00000ap+0",
         "0x1p+0",
         "0x1.000002p+0",
+        "0x1.000004p+0",
+        "0x1.000004p+0",
         "0x1p+23",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-23",
         "0x1.00000ap-126",
+        "0x1p-22",
         "0x1p-126",
         "0x1p-102",
         "0x1p-101",
@@ -20372,12 +20781,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.04p-7",
         "0x1.06p-7",
         "0x1.06p-7",
+        "0x1p-12",
         "0x1.08p-7",
         "0x1.0ap-7",
         "0x1.04p-8",
         "0x1p-13",
         "0x1.04p-8",
         "0x1p-13",
+        "0x1p-14",
         "0x1.82p-7",
         "0x1.04p-7",
         "0x1.06p-7",
@@ -20393,11 +20804,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0ap+0",
         "0x1p+0",
         "0x1.02p+0",
+        "0x1.04p+0",
+        "0x1.04p+0",
         "0x1p+7",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-7",
         "0x1.0ap-7",
+        "0x1p-6",
         "0x1p-7",
         "0x1p+1",
         "0x1p+2",
@@ -20413,12 +20828,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.04p-8",
         "0x1.06p-8",
         "0x1.06p-8",
+        "0x1p-12",
         "0x1.08p-8",
         "0x1.0ap-8",
         "0x1.02p-8",
         "0x1.8p-14",
         "0x1.02p-8",
         "0x1.8p-14",
+        "0x1p-14",
         "0x1.02p-7",
         "0x1.04p-8",
         "0x1.06p-8",
@@ -20434,11 +20851,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0ap+0",
         "0x1p+0",
         "0x1.02p+0",
+        "0x1.04p+0",
+        "0x1.04p+0",
         "0x1p+7",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-7",
         "0x1.0ap-8",
+        "0x1p-6",
         "0x1p-8",
         "0x1p+0",
         "0x1p+1",
@@ -20454,12 +20875,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.04p-9",
         "0x1.06p-9",
         "0x1.06p-9",
+        "0x1p-12",
         "0x1.08p-9",
         "0x1.0ap-9",
         "0x1.02p-8",
         "0x1p-14",
         "0x1.02p-8",
         "0x1.4p-14",
+        "0x1p-14",
         "0x1.82p-8",
         "0x1.04p-9",
         "0x1.06p-9",
@@ -20475,11 +20898,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0ap+0",
         "0x1p+0",
         "0x1.02p+0",
+        "0x1.04p+0",
+        "0x1.04p+0",
         "0x1p+7",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-7",
         "0x1.0ap-9",
+        "0x1p-6",
         "0x1p-9",
         "0x1p-1",
         "0x1p+0",
@@ -20495,12 +20922,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.04p-10",
         "0x1.06p-10",
         "0x1.06p-10",
+        "0x1.fp-13",
         "0x1.08p-10",
         "0x1.0ap-10",
         "0x1.02p-8",
         "0x1.cp-15",
         "0x1.02p-8",
         "0x1.2p-14",
+        "0x1.cp-15",
         "0x1.42p-8",
         "0x1.04p-10",
         "0x1.06p-10",
@@ -20516,11 +20945,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0ap+0",
         "0x1p+0",
         "0x1.02p+0",
+        "0x1.04p+0",
+        "0x1.04p+0",
         "0x1p+7",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-7",
         "0x1.0ap-10",
+        "0x1p-6",
         "0x1p-10",
         "0x1p-2",
         "0x1p-1",
@@ -20536,12 +20969,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.04p-12",
         "0x1.06p-12",
         "0x1.06p-12",
+        "0x1.ecp-13",
         "0x1.08p-12",
         "0x1.0ap-12",
         "0x1.02p-8",
         "0x1.9p-15",
         "0x1.02p-8",
         "0x1.08p-14",
+        "0x1.ap-15",
         "0x1.12p-8",
         "0x1.04p-12",
         "0x1.06p-12",
@@ -20557,11 +20992,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0ap+0",
         "0x1p+0",
         "0x1.02p+0",
+        "0x1.04p+0",
+        "0x1.04p+0",
         "0x1p+7",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-7",
         "0x1.0ap-12",
+        "0x1p-6",
         "0x1p-12",
         "0x1p-4",
         "0x1p-3",
@@ -20577,12 +21016,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.04p-14",
         "0x1.06p-14",
         "0x1.06p-14",
+        "0x1.eap-13",
         "0x1.08p-14",
         "0x1.0ap-14",
         "0x1.02p-8",
         "0x1.8cp-15",
         "0x1.02p-8",
         "0x1.04p-14",
+        "0x1.94p-15",
         "0x1.06p-8",
         "0x1.04p-14",
         "0x1.06p-14",
@@ -20598,11 +21039,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0ap+0",
         "0x1p+0",
         "0x1.02p+0",
+        "0x1.04p+0",
+        "0x1.04p+0",
         "0x1p+7",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-7",
         "0x1.0ap-14",
+        "0x1p-6",
         "0x1p-14",
         "0x1p-6",
         "0x1p-5",
@@ -20618,12 +21063,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.04p-18",
         "0x1.06p-18",
         "0x1.06p-18",
+        "0x1.eap-13",
         "0x1.08p-18",
         "0x1.0ap-18",
         "0x1.02p-8",
         "0x1.88p-15",
         "0x1.02p-8",
         "0x1.02p-14",
+        "0x1.92p-15",
         "0x1.02p-8",
         "0x1.04p-18",
         "0x1.06p-18",
@@ -20639,11 +21086,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0ap+0",
         "0x1p+0",
         "0x1.02p+0",
+        "0x1.04p+0",
+        "0x1.04p+0",
         "0x1p+7",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-7",
         "0x1.0ap-18",
+        "0x1p-6",
         "0x1p-18",
         "0x1p-10",
         "0x1p-9",
@@ -20659,12 +21110,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.04p-22",
         "0x1.06p-22",
         "0x1.06p-22",
+        "0x1.eap-13",
         "0x1.08p-22",
         "0x1.0ap-22",
         "0x1.02p-8",
         "0x1.88p-15",
         "0x1.02p-8",
         "0x1.02p-14",
+        "0x1.92p-15",
         "0x1.02p-8",
         "0x1.04p-22",
         "0x1.06p-22",
@@ -20680,11 +21133,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.0ap+0",
         "0x1p+0",
         "0x1.02p+0",
+        "0x1.04p+0",
+        "0x1.04p+0",
         "0x1p+7",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-7",
         "0x1.0ap-22",
+        "0x1p-6",
         "0x1p-22",
         "0x1p-14",
         "0x1p-13",
@@ -20700,12 +21157,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.02p-8",
         "0x1.03p-8",
         "0x1.03p-8",
+        "0x1p-14",
         "0x1.04p-8",
         "0x1.05p-8",
         "0x1.02p-9",
         "0x1p-15",
         "0x1.02p-9",
         "0x1p-15",
+        "0x1p-16",
         "0x1.81p-8",
         "0x1.02p-8",
         "0x1.03p-8",
@@ -20721,11 +21180,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.05p+0",
         "0x1p+0",
         "0x1.01p+0",
+        "0x1.02p+0",
+        "0x1.02p+0",
         "0x1p+8",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-8",
         "0x1.05p-8",
+        "0x1p-7",
         "0x1p-8",
         "0x1p+1",
         "0x1p+2",
@@ -20741,12 +21204,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.02p-9",
         "0x1.03p-9",
         "0x1.03p-9",
+        "0x1p-14",
         "0x1.04p-9",
         "0x1.05p-9",
         "0x1.01p-9",
         "0x1.8p-16",
         "0x1.01p-9",
         "0x1.8p-16",
+        "0x1p-16",
         "0x1.01p-8",
         "0x1.02p-9",
         "0x1.03p-9",
@@ -20762,11 +21227,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.05p+0",
         "0x1p+0",
         "0x1.01p+0",
+        "0x1.02p+0",
+        "0x1.02p+0",
         "0x1p+8",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-8",
         "0x1.05p-9",
+        "0x1p-7",
         "0x1p-9",
         "0x1p+0",
         "0x1p+1",
@@ -20782,12 +21251,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.02p-10",
         "0x1.03p-10",
         "0x1.03p-10",
+        "0x1p-14",
         "0x1.04p-10",
         "0x1.05p-10",
         "0x1.01p-9",
         "0x1p-16",
         "0x1.01p-9",
         "0x1.4p-16",
+        "0x1p-16",
         "0x1.81p-9",
         "0x1.02p-10",
         "0x1.03p-10",
@@ -20803,11 +21274,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.05p+0",
         "0x1p+0",
         "0x1.01p+0",
+        "0x1.02p+0",
+        "0x1.02p+0",
         "0x1p+8",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-8",
         "0x1.05p-10",
+        "0x1p-7",
         "0x1p-10",
         "0x1p-1",
         "0x1p+0",
@@ -20823,12 +21298,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.02p-11",
         "0x1.03p-11",
         "0x1.03p-11",
+        "0x1.fp-15",
         "0x1.04p-11",
         "0x1.05p-11",
         "0x1.01p-9",
         "0x1.cp-17",
         "0x1.01p-9",
         "0x1.2p-16",
+        "0x1.cp-17",
         "0x1.41p-9",
         "0x1.02p-11",
         "0x1.03p-11",
@@ -20844,11 +21321,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.05p+0",
         "0x1p+0",
         "0x1.01p+0",
+        "0x1.02p+0",
+        "0x1.02p+0",
         "0x1p+8",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-8",
         "0x1.05p-11",
+        "0x1p-7",
         "0x1p-11",
         "0x1p-2",
         "0x1p-1",
@@ -20864,12 +21345,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.02p-13",
         "0x1.03p-13",
         "0x1.03p-13",
+        "0x1.e8p-15",
         "0x1.04p-13",
         "0x1.05p-13",
         "0x1.01p-9",
         "0x1.9p-17",
         "0x1.01p-9",
         "0x1.08p-16",
+        "0x1.ap-17",
         "0x1.11p-9",
         "0x1.02p-13",
         "0x1.03p-13",
@@ -20885,11 +21368,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.05p+0",
         "0x1p+0",
         "0x1.01p+0",
+        "0x1.02p+0",
+        "0x1.02p+0",
         "0x1p+8",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-8",
         "0x1.05p-13",
+        "0x1p-7",
         "0x1p-13",
         "0x1p-4",
         "0x1p-3",
@@ -20905,12 +21392,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.02p-15",
         "0x1.03p-15",
         "0x1.03p-15",
+        "0x1.e5p-15",
         "0x1.04p-15",
         "0x1.05p-15",
         "0x1.01p-9",
         "0x1.88p-17",
         "0x1.01p-9",
         "0x1.02p-16",
+        "0x1.94p-17",
         "0x1.05p-9",
         "0x1.02p-15",
         "0x1.03p-15",
@@ -20926,11 +21415,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.05p+0",
         "0x1p+0",
         "0x1.01p+0",
+        "0x1.02p+0",
+        "0x1.02p+0",
         "0x1p+8",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-8",
         "0x1.05p-15",
+        "0x1p-7",
         "0x1p-15",
         "0x1p-6",
         "0x1p-5",
@@ -20946,12 +21439,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.02p-19",
         "0x1.03p-19",
         "0x1.03p-19",
+        "0x1.e5p-15",
         "0x1.04p-19",
         "0x1.05p-19",
         "0x1.01p-9",
         "0x1.84p-17",
         "0x1.01p-9",
         "0x1.01p-16",
+        "0x1.91p-17",
         "0x1.01p-9",
         "0x1.02p-19",
         "0x1.03p-19",
@@ -20967,11 +21462,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.05p+0",
         "0x1p+0",
         "0x1.01p+0",
+        "0x1.02p+0",
+        "0x1.02p+0",
         "0x1p+8",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-8",
         "0x1.05p-19",
+        "0x1p-7",
         "0x1p-19",
         "0x1p-10",
         "0x1p-9",
@@ -20987,12 +21486,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.02p-23",
         "0x1.03p-23",
         "0x1.03p-23",
+        "0x1.e5p-15",
         "0x1.04p-23",
         "0x1.05p-23",
         "0x1.01p-9",
         "0x1.84p-17",
         "0x1.01p-9",
         "0x1.01p-16",
+        "0x1.91p-17",
         "0x1.01p-9",
         "0x1.02p-23",
         "0x1.03p-23",
@@ -21008,11 +21509,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.05p+0",
         "0x1p+0",
         "0x1.01p+0",
+        "0x1.02p+0",
+        "0x1.02p+0",
         "0x1p+8",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-8",
         "0x1.05p-23",
+        "0x1p-7",
         "0x1p-23",
         "0x1p-14",
         "0x1p-13",
@@ -21028,12 +21533,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.01p-9",
         "0x1.018p-9",
         "0x1.018p-9",
+        "0x1p-16",
         "0x1.02p-9",
         "0x1.028p-9",
         "0x1.01p-10",
         "0x1p-17",
         "0x1.01p-10",
         "0x1p-17",
+        "0x1p-18",
         "0x1.808p-9",
         "0x1.01p-9",
         "0x1.018p-9",
@@ -21049,11 +21556,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.028p+0",
         "0x1p+0",
         "0x1.008p+0",
+        "0x1.01p+0",
+        "0x1.01p+0",
         "0x1p+9",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-9",
         "0x1.028p-9",
+        "0x1p-8",
         "0x1p-9",
         "0x1p+1",
         "0x1p+2",
@@ -21069,12 +21580,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.01p-10",
         "0x1.018p-10",
         "0x1.018p-10",
+        "0x1p-16",
         "0x1.02p-10",
         "0x1.028p-10",
         "0x1.008p-10",
         "0x1.8p-18",
         "0x1.008p-10",
         "0x1.8p-18",
+        "0x1p-18",
         "0x1.008p-9",
         "0x1.01p-10",
         "0x1.018p-10",
@@ -21090,11 +21603,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.028p+0",
         "0x1p+0",
         "0x1.008p+0",
+        "0x1.01p+0",
+        "0x1.01p+0",
         "0x1p+9",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-9",
         "0x1.028p-10",
+        "0x1p-8",
         "0x1p-10",
         "0x1p+0",
         "0x1p+1",
@@ -21110,12 +21627,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.01p-11",
         "0x1.018p-11",
         "0x1.018p-11",
+        "0x1p-16",
         "0x1.02p-11",
         "0x1.028p-11",
         "0x1.008p-10",
         "0x1p-18",
         "0x1.008p-10",
         "0x1.4p-18",
+        "0x1p-18",
         "0x1.808p-10",
         "0x1.01p-11",
         "0x1.018p-11",
@@ -21131,11 +21650,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.028p+0",
         "0x1p+0",
         "0x1.008p+0",
+        "0x1.01p+0",
+        "0x1.01p+0",
         "0x1p+9",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-9",
         "0x1.028p-11",
+        "0x1p-8",
         "0x1p-11",
         "0x1p-1",
         "0x1p+0",
@@ -21151,12 +21674,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.01p-12",
         "0x1.018p-12",
         "0x1.018p-12",
+        "0x1.fp-17",
         "0x1.02p-12",
         "0x1.028p-12",
         "0x1.008p-10",
         "0x1.cp-19",
         "0x1.008p-10",
         "0x1.2p-18",
+        "0x1.cp-19",
         "0x1.408p-10",
         "0x1.01p-12",
         "0x1.018p-12",
@@ -21172,11 +21697,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.028p+0",
         "0x1p+0",
         "0x1.008p+0",
+        "0x1.01p+0",
+        "0x1.01p+0",
         "0x1p+9",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-9",
         "0x1.028p-12",
+        "0x1p-8",
         "0x1p-12",
         "0x1p-2",
         "0x1p-1",
@@ -21192,12 +21721,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.01p-14",
         "0x1.018p-14",
         "0x1.018p-14",
+        "0x1.e4p-17",
         "0x1.02p-14",
         "0x1.028p-14",
         "0x1.008p-10",
         "0x1.9p-19",
         "0x1.008p-10",
         "0x1.08p-18",
+        "0x1.ap-19",
         "0x1.108p-10",
         "0x1.01p-14",
         "0x1.018p-14",
@@ -21213,11 +21744,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.028p+0",
         "0x1p+0",
         "0x1.008p+0",
+        "0x1.01p+0",
+        "0x1.01p+0",
         "0x1p+9",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-9",
         "0x1.028p-14",
+        "0x1p-8",
         "0x1p-14",
         "0x1p-4",
         "0x1p-3",
@@ -21233,12 +21768,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.01p-16",
         "0x1.018p-16",
         "0x1.018p-16",
+        "0x1.e3p-17",
         "0x1.02p-16",
         "0x1.028p-16",
         "0x1.008p-10",
         "0x1.84p-19",
         "0x1.008p-10",
         "0x1.02p-18",
+        "0x1.94p-19",
         "0x1.048p-10",
         "0x1.01p-16",
         "0x1.018p-16",
@@ -21254,11 +21791,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.028p+0",
         "0x1p+0",
         "0x1.008p+0",
+        "0x1.01p+0",
+        "0x1.01p+0",
         "0x1p+9",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-9",
         "0x1.028p-16",
+        "0x1p-8",
         "0x1p-16",
         "0x1p-6",
         "0x1p-5",
@@ -21274,12 +21815,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.01p-20",
         "0x1.018p-20",
         "0x1.018p-20",
+        "0x1.e28p-17",
         "0x1.02p-20",
         "0x1.028p-20",
         "0x1.008p-10",
         "0x1.828p-19",
         "0x1.008p-10",
         "0x1.008p-18",
+        "0x1.908p-19",
         "0x1.008p-10",
         "0x1.01p-20",
         "0x1.018p-20",
@@ -21295,11 +21838,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.028p+0",
         "0x1p+0",
         "0x1.008p+0",
+        "0x1.01p+0",
+        "0x1.01p+0",
         "0x1p+9",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-9",
         "0x1.028p-20",
+        "0x1p-8",
         "0x1p-20",
         "0x1p-10",
         "0x1p-9",
@@ -21315,12 +21862,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.01p-24",
         "0x1.018p-24",
         "0x1.018p-24",
+        "0x1.e28p-17",
         "0x1.02p-24",
         "0x1.028p-24",
         "0x1.008p-10",
         "0x1.82p-19",
         "0x1.008p-10",
         "0x1.008p-18",
+        "0x1.908p-19",
         "0x1.008p-10",
         "0x1.01p-24",
         "0x1.018p-24",
@@ -21336,11 +21885,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.028p+0",
         "0x1p+0",
         "0x1.008p+0",
+        "0x1.01p+0",
+        "0x1.01p+0",
         "0x1p+9",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-9",
         "0x1.028p-24",
+        "0x1p-8",
         "0x1p-24",
         "0x1p-14",
         "0x1p-13",
@@ -21356,12 +21909,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.008p-10",
         "0x1.00cp-10",
         "0x1.00cp-10",
+        "0x1p-18",
         "0x1.01p-10",
         "0x1.014p-10",
         "0x1.008p-11",
         "0x1p-19",
         "0x1.008p-11",
         "0x1p-19",
+        "0x1p-20",
         "0x1.804p-10",
         "0x1.008p-10",
         "0x1.00cp-10",
@@ -21377,11 +21932,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.014p+0",
         "0x1p+0",
         "0x1.004p+0",
+        "0x1.008p+0",
+        "0x1.008p+0",
         "0x1p+10",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-10",
         "0x1.014p-10",
+        "0x1p-9",
         "0x1p-10",
         "0x1p+1",
         "0x1p+2",
@@ -21397,12 +21956,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.008p-11",
         "0x1.00cp-11",
         "0x1.00cp-11",
+        "0x1p-18",
         "0x1.01p-11",
         "0x1.014p-11",
         "0x1.004p-11",
         "0x1.8p-20",
         "0x1.004p-11",
         "0x1.8p-20",
+        "0x1p-20",
         "0x1.004p-10",
         "0x1.008p-11",
         "0x1.00cp-11",
@@ -21418,11 +21979,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.014p+0",
         "0x1p+0",
         "0x1.004p+0",
+        "0x1.008p+0",
+        "0x1.008p+0",
         "0x1p+10",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-10",
         "0x1.014p-11",
+        "0x1p-9",
         "0x1p-11",
         "0x1p+0",
         "0x1p+1",
@@ -21438,12 +22003,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.008p-12",
         "0x1.00cp-12",
         "0x1.00cp-12",
+        "0x1p-18",
         "0x1.01p-12",
         "0x1.014p-12",
         "0x1.004p-11",
         "0x1p-20",
         "0x1.004p-11",
         "0x1.4p-20",
+        "0x1p-20",
         "0x1.804p-11",
         "0x1.008p-12",
         "0x1.00cp-12",
@@ -21459,11 +22026,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.014p+0",
         "0x1p+0",
         "0x1.004p+0",
+        "0x1.008p+0",
+        "0x1.008p+0",
         "0x1p+10",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-10",
         "0x1.014p-12",
+        "0x1p-9",
         "0x1p-12",
         "0x1p-1",
         "0x1p+0",
@@ -21479,12 +22050,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.008p-13",
         "0x1.00cp-13",
         "0x1.00cp-13",
+        "0x1.fp-19",
         "0x1.01p-13",
         "0x1.014p-13",
         "0x1.004p-11",
         "0x1.cp-21",
         "0x1.004p-11",
         "0x1.2p-20",
+        "0x1.cp-21",
         "0x1.404p-11",
         "0x1.008p-13",
         "0x1.00cp-13",
@@ -21500,11 +22073,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.014p+0",
         "0x1p+0",
         "0x1.004p+0",
+        "0x1.008p+0",
+        "0x1.008p+0",
         "0x1p+10",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-10",
         "0x1.014p-13",
+        "0x1p-9",
         "0x1p-13",
         "0x1p-2",
         "0x1p-1",
@@ -21520,12 +22097,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.008p-15",
         "0x1.00cp-15",
         "0x1.00cp-15",
+        "0x1.e4p-19",
         "0x1.01p-15",
         "0x1.014p-15",
         "0x1.004p-11",
         "0x1.9p-21",
         "0x1.004p-11",
         "0x1.08p-20",
+        "0x1.ap-21",
         "0x1.104p-11",
         "0x1.008p-15",
         "0x1.00cp-15",
@@ -21541,11 +22120,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.014p+0",
         "0x1p+0",
         "0x1.004p+0",
+        "0x1.008p+0",
+        "0x1.008p+0",
         "0x1p+10",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-10",
         "0x1.014p-15",
+        "0x1p-9",
         "0x1p-15",
         "0x1p-4",
         "0x1p-3",
@@ -21561,12 +22144,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.008p-17",
         "0x1.00cp-17",
         "0x1.00cp-17",
+        "0x1.e2p-19",
         "0x1.01p-17",
         "0x1.014p-17",
         "0x1.004p-11",
         "0x1.84p-21",
         "0x1.004p-11",
         "0x1.02p-20",
+        "0x1.94p-21",
         "0x1.044p-11",
         "0x1.008p-17",
         "0x1.00cp-17",
@@ -21582,11 +22167,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.014p+0",
         "0x1p+0",
         "0x1.004p+0",
+        "0x1.008p+0",
+        "0x1.008p+0",
         "0x1p+10",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-10",
         "0x1.014p-17",
+        "0x1p-9",
         "0x1p-17",
         "0x1p-6",
         "0x1p-5",
@@ -21602,12 +22191,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.008p-21",
         "0x1.00cp-21",
         "0x1.00cp-21",
+        "0x1.e14p-19",
         "0x1.01p-21",
         "0x1.014p-21",
         "0x1.004p-11",
         "0x1.814p-21",
         "0x1.004p-11",
         "0x1.004p-20",
+        "0x1.904p-21",
         "0x1.008p-11",
         "0x1.008p-21",
         "0x1.00cp-21",
@@ -21623,11 +22214,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.014p+0",
         "0x1p+0",
         "0x1.004p+0",
+        "0x1.008p+0",
+        "0x1.008p+0",
         "0x1p+10",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-10",
         "0x1.014p-21",
+        "0x1p-9",
         "0x1p-21",
         "0x1p-10",
         "0x1p-9",
@@ -21643,12 +22238,14 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.008p-25",
         "0x1.00cp-25",
         "0x1.00cp-25",
+        "0x1.e14p-19",
         "0x1.01p-25",
         "0x1.014p-25",
         "0x1.004p-11",
         "0x1.81p-21",
         "0x1.004p-11",
         "0x1.004p-20",
+        "0x1.904p-21",
         "0x1.004p-11",
         "0x1.008p-25",
         "0x1.00cp-25",
@@ -21664,11 +22261,15 @@ inline constexpr FormatConstants formats[format_count] = {
         "0x1.014p+0",
         "0x1p+0",
         "0x1.004p+0",
+        "0x1.008p+0",
+        "0x1.008p+0",
         "0x1p+10",
         "0x1p-1",
         "0x1p-2",
         "0x1p+1",
+        "0x1p-10",
         "0x1.014p-25",
+        "0x1p-9",
         "0x1p-25",
         "0x1p-14",
         "0x1p-13",
@@ -21683,7 +22284,7 @@ inline constexpr FormatConstants formats[format_count] = {
 // The kernels that have no path of constant evaluation (a fused operation other than prod
 // and no constant-evaluation variant): the runner refuses them with --ce, as the
 // interpreter does with --ce, and every fold.
-inline constexpr int not_constexpr_count = 94;
+inline constexpr int not_constexpr_count = 96;
 inline constexpr const char* not_constexpr[not_constexpr_count + 1] = {
     "acc_mul_1",
     "acc_mul_entry_1",
@@ -21759,11 +22360,14 @@ inline constexpr const char* not_constexpr[not_constexpr_count + 1] = {
     "div_2_2_full",
     "dot_entry_step_2",
     "interval_add_2",
+    "interval_div_2",
     "mul_ball_2_2",
     "mul_dir_2_2",
     "mul_ext_2_2",
     "interval_mul_2",
     "interval_sqr_2",
+    "sqrt_2",
+    "interval_sqrt_2",
     "sub_down_2_2",
     "sub_up_2_2",
     "interval_sub_2",
@@ -21775,7 +22379,6 @@ inline constexpr const char* not_constexpr[not_constexpr_count + 1] = {
     "scale_entry_step_2",
     "sqr_2",
     "sqr_2_full",
-    "sqrt_2",
     "sqrt_2_full",
     "mul_4_4",
     "sqr_4",

@@ -9,7 +9,8 @@
 //    pair_mul_1 (two plain
 //    operations of T), plain4_mul_1 (the four products and their least and greatest, rounded to
 //    nearest), plain_midrad_1, plain_bounds_1; and Ball<T, 1> for the same operations.
-// 3. Interval<T, 2>: + - *, hull, intersection; the floors pair_add_2, pair_sub_2, pair_mul_2
+// 3. Interval<T, 2>: + - *, / and sqrt (since stage S3, with those of Ball<T, 1> and Ball<T, 2>,
+//    whose references compose the three kernels), hull, intersection; the floors pair_add_2, pair_sub_2, pair_mul_2
 //    (the operation of Expansion<T, 2> done twice) and plain4_mul_2; and Ball<T, 2>.
 // 4. A Horner evaluation of a polynomial of degree 8 on intervals and balls of one and two limbs,
 //    on a number of T and of two limbs; and its tightness (m2_tightness_json).
@@ -563,6 +564,38 @@ KAIRN_GEN_FORCEINLINE void inline_8_4(T xl0, T xl1, T, T, T, T, T yu0, T yu1, T&
     zu0 = yu0;
     zu1 = yu1;
 }
+// The quotient and the root of a ball (stage S3) as the composition of the three kernels that the
+// theorems of proofs/theories/IeeeComposed.v are about: the references of the balls' operators.
+template <class T>
+KAIRN_GEN_FORCEINLINE void k_ball_div_1(T cx, T rx, T cy, T ry, T& c, T& r) noexcept {
+    T xl, xu, yl, yu, zl, zu;
+    kg::ball_to_interval_1(cx, rx, xl, xu);
+    kg::ball_to_interval_1(cy, ry, yl, yu);
+    kg::interval_div_1(xl, xu, yl, yu, zl, zu);
+    kg::interval_to_ball_1(zl, zu, c, r);
+}
+template <class T>
+KAIRN_GEN_FORCEINLINE void k_ball_sqrt_1(T cx, T rx, T& c, T& r) noexcept {
+    T xl, xu, zl, zu;
+    kg::ball_to_interval_1(cx, rx, xl, xu);
+    kg::interval_sqrt_1(xl, xu, zl, zu);
+    kg::interval_to_ball_1(zl, zu, c, r);
+}
+template <class T>
+KAIRN_GEN_FORCEINLINE void k_ball_div_2(T cx0, T cx1, T rx, T cy0, T cy1, T ry, T& c0, T& c1, T& r) noexcept {
+    T x[4], y[4], z[4];
+    kg::ball_to_interval_2(cx0, cx1, rx, x[0], x[1], x[2], x[3]);
+    kg::ball_to_interval_2(cy0, cy1, ry, y[0], y[1], y[2], y[3]);
+    kg::interval_div_2(x[0], x[1], x[2], x[3], y[0], y[1], y[2], y[3], z[0], z[1], z[2], z[3]);
+    kg::interval_to_ball_2(z[0], z[1], z[2], z[3], c0, c1, r);
+}
+template <class T>
+KAIRN_GEN_FORCEINLINE void k_ball_sqrt_2(T cx0, T cx1, T rx, T& c0, T& c1, T& r) noexcept {
+    T x[4], z[4];
+    kg::ball_to_interval_2(cx0, cx1, rx, x[0], x[1], x[2], x[3]);
+    kg::interval_sqrt_2(x[0], x[1], x[2], x[3], z[0], z[1], z[2], z[3]);
+    kg::interval_to_ball_2(z[0], z[1], z[2], z[3], c0, c1, r);
+}
 }  // namespace
 
 // --- The timed functions ------------------------------------------------------------------------
@@ -728,6 +761,11 @@ KAIRN_GEN_FORCEINLINE void inline_8_4(T xl0, T xl1, T, T, T, T, T yu0, T yu1, T&
     X(B, SUF, T, tp, ball_sub_1, op, R_B1, 2 * kN, nullptr, KB_EACH(d.zb1[i] = d.xb1[i] - d.yb1[i])) \
     X(B, SUF, T, tp, ball_mul_1, kairn, R_OUT, 2 * kN, nullptr, KB_EACH(kg::ball_mul_1_full(B1R(r.xb1), B1R(r.yb1), OUT2))) \
     X(B, SUF, T, tp, ball_mul_1, op, R_B1, 2 * kN, nullptr, KB_EACH(d.zb1[i] = d.xb1[i] * d.yb1[i])) \
+    /* Stage S3: the quotient and the root of a ball of one limb, through its interval. */        \
+    X(B, SUF, T, tp, ball_div_1, kairn, R_OUT, 2 * kN, nullptr, KB_EACH(k_ball_div_1(B1R(r.xb1), B1R(r.yb1), OUT2))) \
+    X(B, SUF, T, tp, ball_div_1, op, R_B1, 2 * kN, nullptr, KB_EACH(d.zb1[i] = d.xb1[i] / d.yb1[i])) \
+    X(B, SUF, T, tp, ball_sqrt_1, kairn, R_OUT, 2 * kN, nullptr, KB_EACH(k_ball_sqrt_1(B1R(r.fb1), OUT2))) \
+    X(B, SUF, T, tp, ball_sqrt_1, op, R_B1, 2 * kN, nullptr, KB_EACH(d.zb1[i] = kairn::sqrt(d.fb1[i]))) \
     /* 2. Interval<T, 1>: chains */                                                                \
     X(B, SUF, T, sum, interval_add_1, kairn, R_COUT, 2, nullptr, T sl = 0, su = 0;                 \
       KB_EACH(kg::interval_add_1(sl, su, XL, XU, sl, su)) r.cout[0] = sl; r.cout[1] = su;)          \
@@ -761,6 +799,11 @@ KAIRN_GEN_FORCEINLINE void inline_8_4(T xl0, T xl1, T, T, T, T, T yu0, T yu1, T&
     X(B, SUF, T, tp, interval_mul_2, kairn, R_OUT, 4 * kN, nullptr, KB_EACH(kg::interval_mul_2(X2(r.xi2), X2(r.yi2), OUT4))) \
     X(B, SUF, T, tp, interval_mul_2, op, R_I2, 4 * kN, nullptr, KB_EACH(d.zi2[i] = d.x2[i] * d.y2[i])) \
     X(B, SUF, T, tp, interval_mul_2, flat, R_I2, 4 * kN, nullptr, KB_EACH(d.zi2[i] = d.x2[i] * d.y2[i])) \
+    /* Stage S3, two limbs: the quotient X / Y (Y away from 0) and the root of F (positive). */    \
+    X(B, SUF, T, tp, interval_div_2, kairn, R_OUT, 4 * kN, nullptr, KB_EACH(kg::interval_div_2(X2(r.xi2), X2(r.yi2), OUT4))) \
+    X(B, SUF, T, tp, interval_div_2, op, R_I2, 4 * kN, nullptr, KB_EACH(d.zi2[i] = d.x2[i] / d.y2[i])) \
+    X(B, SUF, T, tp, interval_sqrt_2, kairn, R_OUT, 4 * kN, nullptr, KB_EACH(kg::interval_sqrt_2(X2(r.fi2), OUT4))) \
+    X(B, SUF, T, tp, interval_sqrt_2, op, R_I2, 4 * kN, nullptr, KB_EACH(d.zi2[i] = kairn::sqrt(d.f2[i]))) \
     X(B, SUF, T, tp, call_8_4, kairn, R_OUT, 4 * kN, nullptr, KB_EACH(inline_8_4(X2(r.xi2), X2(r.yi2), OUT4))) \
     X(B, SUF, T, tp, call_8_4, plain, R_OUT, 4 * kN, nullptr, KB_EACH(kb_m2_call_8_4(X2(r.xi2), X2(r.yi2), OUT4))) \
     X(B, SUF, T, tp, interval_hull_2, kairn, R_OUT, 4 * kN, nullptr, KB_EACH(kg::interval_hull_2(X2(r.xi2), X2(r.wi2), OUT4))) \
@@ -794,6 +837,11 @@ KAIRN_GEN_FORCEINLINE void inline_8_4(T xl0, T xl1, T, T, T, T, T yu0, T yu1, T&
     X(B, SUF, T, tp, ball_sub_2, op, R_B2, 3 * kN, nullptr, KB_EACH(d.zb2[i] = d.xb2[i] - d.yb2[i])) \
     X(B, SUF, T, tp, ball_mul_2, kairn, R_OUT, 3 * kN, nullptr, KB_EACH(kg::ball_mul_2_full(B2R(r.xb2), B2R(r.yb2), OUT3))) \
     X(B, SUF, T, tp, ball_mul_2, op, R_B2, 3 * kN, nullptr, KB_EACH(d.zb2[i] = d.xb2[i] * d.yb2[i])) \
+    /* Stage S3: the quotient and the root of a ball of two limbs, through its interval. */       \
+    X(B, SUF, T, tp, ball_div_2, kairn, R_OUT, 3 * kN, nullptr, KB_EACH(k_ball_div_2(B2R(r.xb2), B2R(r.yb2), OUT3))) \
+    X(B, SUF, T, tp, ball_div_2, op, R_B2, 3 * kN, nullptr, KB_EACH(d.zb2[i] = d.xb2[i] / d.yb2[i])) \
+    X(B, SUF, T, tp, ball_sqrt_2, kairn, R_OUT, 3 * kN, nullptr, KB_EACH(k_ball_sqrt_2(B2R(r.fb2), OUT3))) \
+    X(B, SUF, T, tp, ball_sqrt_2, op, R_B2, 3 * kN, nullptr, KB_EACH(d.zb2[i] = kairn::sqrt(d.fb2[i]))) \
     /* 3. Interval<T, 2>: chains */                                                                \
     X(B, SUF, T, sum, interval_add_2, kairn, R_COUT, 4, nullptr, T s[4] = {0, 0, 0, 0};            \
       KB_EACH(kg::interval_add_2(s[0], s[1], s[2], s[3], X2(r.xi2), s[0], s[1], s[2], s[3]))       \

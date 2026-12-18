@@ -2,7 +2,7 @@
   "schema": 1,
   "what": "kairn-bench-m2",
   "date": "2026-12-17",
-  "commit": "a02d24ea",
+  "commit": "0.14.0",
   "machine": {"description": "Linux x86-64, AMD EPYC 7452 (Zen 2); one logical CPU, its SMT sibling idle", "cpu": "AMD EPYC 7452 32-Core Processor", "os": "Linux", "arch": "x86-64", "pinning": "pinned to one logical CPU"},
   "load_average": {"start": [25.98, 30.4, 32.11], "end": [26.13, 30.29, 32.05]},
   "compiler": "GCC 13.3.0",

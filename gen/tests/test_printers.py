@@ -173,6 +173,9 @@ BRANCHED.update({k: ('f',) for k in ('div_2_2_full', 'div_2_1_full', 'div_2_1_fu
 # divisor around 0 (nw), a dividend [0, 0] (nz); the square root on the empty set or no point of the
 # domain (ok). The steps of a bound by the sign of its remainder select on data, not a fix-up.
 BRANCHED.update(interval_div_1=('ok', 'nw', 'nz'), interval_sqrt_1=('ok',))
+# The same of two limbs, on the same cases (the bounds moved by their proved errors are computed
+# without a branch).
+BRANCHED.update(interval_div_2=('ok', 'nw', 'nz'), interval_sqrt_2=('ok',))
 
 
 class Cpp(unittest.TestCase):
@@ -312,6 +315,8 @@ class Cpp(unittest.TestCase):
     # Stage S3: the quotient and the square root of an interval of one limb, whose remainders are
     # fms with no variant, and whose square root C++20 does not evaluate at compile time.
     NOT_CONSTEXPR |= {'interval_div_1', 'interval_sqrt_1'}
+    # And of two limbs, through div_2_2 and sqrt_2.
+    NOT_CONSTEXPR |= {'interval_div_2', 'interval_sqrt_2'}
     # The kernels whose only fused operations are prod, constexpr by the rule of the product
     # (milestone2.md, "The two executions of a product"); in Milestone 2 the ball made from an
     # interval, which halves its bounds and doubles the halves with prod.
@@ -338,6 +343,8 @@ class Cpp(unittest.TestCase):
     # The kernels that are ordinary inline functions, not forced inline (ordinary_inline:), and those
     # of more than two limbs, by the rule of Kernel.forced_inline: the experimental ones of four.
     ORDINARY_INLINE = {'interval_mul_2', 'add_4_4', 'sub_4_4', 'mul_4_4', 'sqr_4'}
+    # Stage S3: the quotient of two intervals of two limbs, two quotients of two limbs with their bounds.
+    ORDINARY_INLINE |= {'interval_div_2'}
     # Stage S1: the roundings of an interval ties away from zero, round_away_1 and round_away_2 on its bounds.
     PRODUCT_RULE |= {'interval_round_away_1', 'interval_round_away_2'}
 
@@ -1098,9 +1105,12 @@ class Rocq(unittest.TestCase):
     # minimum precision 18 in their statements, and their audit lines added. Then the five cores of
     # the quotients and the square root of stage S2, div_2_2, div_2_1, div_2_1_entry, div_1_2 and
     # sqrt_2, proved: their models, statements and audit lines added, every earlier line kept.
-    DIGESTS = {'Model.v': '790b7626b39bf3061cfae49188ffefdad0c223be087e3a0d2602965f7cb001c7',
-               'Statements.v': '1bdbc90a11e8a214e6ad1a5e461f3d0f017b162d0ff67d821df959c900c0952c',
-               'Audit.v': '339989ae73f062e25e252b818b91c216a7c19bbb631df2fd1fdb14a8a6e693fd'}
+    # (Stage S3's interval_sqrt_2 calls sqrt_2, which the order of the kernels by their callers now
+    # puts before sub_down_2_2 in the three files: the same definitions, statements and audit lines,
+    # moved.)
+    DIGESTS = {'Model.v': '06004ec59caa5b5f5b800db768048dd406e666078dc1204e05bb4ef0309fd981',
+               'Statements.v': 'c2f1ef59155cec09fe8811bdd050051f669c741826ea756d93e4385eadf26f4e',
+               'Audit.v': '67e5ba0c6830129ebdbc0824f72dab13a11d0ef28b301700a148b21d5328dc28'}
 
 
     def test_the_non_finite_layer_leaves_the_real_model_as_it_was(self):

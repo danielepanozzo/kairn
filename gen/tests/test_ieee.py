@@ -136,7 +136,10 @@ class Model(unittest.TestCase):
         # And eta/u^2 of the quotient and the square root of an interval of one limb (stage S3), the
         # threshold below which a remainder of 0 does not show the result exact, named after
         # interval_div_1, the first of the two in the order of the files.
-        only_here = {'up_ball_from_interval_2_0', 'up_ceil_1_0', 'up_interval_div_1_0'}
+        # And the four constants of the error of the quotient and of the square root of an interval of
+        # two limbs (stage S3: C, G and the threshold 4u, or 2u, rounded up), each kernel its own.
+        only_here = {'up_ball_from_interval_2_0', 'up_ceil_1_0', 'up_interval_div_1_0'} | {
+            f'up_interval_{op}_2_{i}' for op in ('div', 'sqrt') for i in (1, 2, 4)}
         self.assertEqual(ups, {n for n in definitions(read('proofs/gen/Model.v')) if n.startswith('up_')} | only_here)
         self.assertIn('Definition up_ball_from_interval_2_0 : float := const_of (round radix2 '
                       '(FLT_exp (3 - emax - prec) prec) Zceil (1 / 2)).', m)
@@ -149,8 +152,12 @@ class Model(unittest.TestCase):
         # ((1+u) u + N, (1+u)^8, (1+u)^7 eta/2 + N); and the two of conv_radius (4 (1+u)^8 eta + eta/(2u),
         # (1+u)^7).
         # And 2^(p-1) of the roundings to an integer of one limb, the one above: 36. And eta/u^2 of the
-        # quotient and the square root of an interval of one limb (stage S3), the one above: 37.
-        self.assertEqual(len(ups), 37)
+        # quotient and the square root of an interval of one limb (stage S3), the one above: 37. And the
+        # three of each of the quotient and the square root of an interval of two limbs (above; their N
+        # is that of the scalings): 43.
+        self.assertEqual(len(ups), 43)
+        self.assertIn('Definition up_interval_div_2_4 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) '
+                      'prec) Zceil (4 * bpow radix2 (- prec))).', m)
         self.assertIn('Definition up_interval_div_1_0 : float := const_of (round radix2 (FLT_exp (3 - emax - prec) '
                       'prec) Zceil (bpow radix2 (3 - emax - prec) / (bpow radix2 (- prec) ^ 2))).', m)
         self.assertIn('Definition up_ball_mul_pow2_1_0 : float := const_of (Model.up_ball_mul_pow2_1_0 (3 - emax - prec) prec).', m)
@@ -744,8 +751,9 @@ class Statements(unittest.TestCase):
         # the square root of two limbs (stage S2), proved: the theorems of their five full kernels
         # (ieee_theorem) and the IEEE-model statements of their five cores (ieee_spec_theorem): 10
         # more. Then the quotient and the square root of an interval of one limb (stage S3), proved:
-        # the statement of each (no two executions: neither guards its operands): 2 more.
-        self.assertEqual(text.count('Print Assumptions'), 439 + 37 + 10 + 4 + 10 + 2)
+        # the statement of each (no two executions: neither guards its operands): 2 more. And those of
+        # two limbs, the same way: 2 more.
+        self.assertEqual(text.count('Print Assumptions'), 439 + 37 + 10 + 4 + 10 + 2 + 2)
         self.assertEqual(text.count('Print Assumptions IeeeTwoExecutions.'), len(ieee.with_kernels(self.ks)))
         self.assertIn('Definition ball_from_interval_1_audit : ball_from_interval_1_spec := '
                       'ball_from_interval_1_correct.\nPrint Assumptions ball_from_interval_1_correct.', text)
@@ -937,8 +945,13 @@ class CheckedFiles(unittest.TestCase):
     # interval_sqrt_1, proved (IeeeIntervalDiv1.v, IeeeIntervalSqrt1.v): their models, the constant
     # up_interval_div_1_0 (eta/u^2) and their statements added, no line of before changed (141 and 68
     # lines added); make -C proofs passed on these files.
-    DIGESTS = {'proofs/gen/IeeeModel.v': '35b6e6905750941c984a6679210dc6cf55d3434eb906cbc0ca57b2c5bbab3ea6',
-               'proofs/gen/IeeeStatements.v': 'ecee8ca846caae9916bdb0c96bd93c595aca4bdc0377879ca4ba534bd966745d'}
+    # Then the quotient and the square root of an interval of two limbs (stage S3), interval_div_2 and
+    # interval_sqrt_2, proved (IeeeIntervalDiv2.v, IeeeIntervalSqrt2.v): their models, their six
+    # constants and their statements added; sqrt_2, which interval_sqrt_2 calls, printed earlier (its
+    # model and statements moved, not changed); every other line of before kept; make -C proofs passed
+    # on these files.
+    DIGESTS = {'proofs/gen/IeeeModel.v': '3ad6bd62dcfb95e1347fa1639e0d25c6603f70f9d8a8632a7aaf92d6ae328c86',
+               'proofs/gen/IeeeStatements.v': '1346445ce3fd06a59b5aeb878a98cd23f6996a070e33d03ecf01191be91bac12'}
 
 
     def test_the_checked_files(self):

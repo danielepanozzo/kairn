@@ -743,8 +743,13 @@ def iv_needs(kernel, e, a):
                              "%s: %s does not hold (within the steps)" % (s, t["when"])]
         elif t.get("kind") == "outward":
             for s in sides:
-                if not (fn == "sqr" and s == "lower"):
+                # The lower bound of a square or a root is never infinite.
+                if not (fn in ("sqr", "sqrt") and s == "lower"):
                     need.append("%s: range bound infinite" % s)
+                if t.get("when"):
+                    # Of stage S3, interval_div_2 and interval_sqrt_2: the distance claimed and not.
+                    need += ["%s: %s holds" % (s, t["when"]),
+                             "%s: %s does not hold (the distance not claimed)" % (s, t["when"])]
                 for c in (t.get("exact_when") or {}).get(s, []):
                     need.append("%s: exact_when holds" % s)
                     need.append("%s: exact_when fails: %s" % (s, iv_condition_text(c)))

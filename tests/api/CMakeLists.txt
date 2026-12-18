@@ -537,14 +537,15 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(api.ball.functions.exact PROPERTIES TIMEOUT 300 LABELS "api;ball")
 endif()
 
-# --- The division and the square root of one limb (stage S3) -------------------------------
+# --- The division and the square root (stage S3) -----------------------------------------------
 #
 # api.interval_div (interval_div.cpp): X / Y, X / a, a / Y, /=, recip, sqrt and mul_rev_to_pair of
-# Interval<T, 1>, and X / Y, recip and sqrt of Ball<T, 1>, for float and double, on every case of
-# IEEE 1788 for them written out with its result (a divisor away from 0, touching it, containing
-# it, [0, 0]; empty and unbounded operands; X below 0 for the root), recip(Y) against
-# Interval(1) / Y bit for bit. The bounds are the oracle's to judge (api.oracle.interval_div_1,
-# api.oracle.interval_sqrt_1 and the cross-checks).
+# Interval<T, 1> and Interval<T, 2>, and X / Y, recip and sqrt of Ball<T, 1>, for float and double,
+# on every case of IEEE 1788 for them written out with its result (a divisor away from 0, touching
+# it, containing it, [0, 0]; empty and unbounded operands; X below 0 for the root), recip(Y) against
+# Interval(1) / Y bit for bit; the finite bounds of two limbs on their sides and within 40 u^2 of the
+# exact ones. The bounds are the oracle's to judge (api.oracle.interval_div_1, .interval_sqrt_1,
+# .interval_div_2, .interval_sqrt_2 and the cross-checks).
 _kairn_api_program(kairn-api-interval-div interval_div.cpp)
 add_test(NAME api.interval_div COMMAND kairn-api-interval-div)
 set_tests_properties(api.interval_div PROPERTIES TIMEOUT 120 LABELS "api")
@@ -1180,7 +1181,8 @@ foreach(_case_name IN ITEMS 1:sub_2_2_full 2:lt_2_2 3:neg_2 4:to_down_2 5:add_1_
                             31:ball_mul_pow2_2_full 39:interval_add_1 40:interval_make_1 41:interval_to_ball_1
                             147:floor_2 148:min_2_2 149:sign_2 150:order_2 151:div_2_2_full 152:sqrt_2_full
                             153:div_1_2_full_recip 156:interval_div_1 157:interval_sqrt_1
-                            159:interval_div_1_mul_rev_to_pair 160:interval_div_1_ball)
+                            159:interval_div_1_mul_rev_to_pair 160:interval_div_1_ball 161:interval_div_2
+                            162:interval_sqrt_2 163:interval_div_2_ball 164:interval_sqrt_2_ball)
   string(REPLACE ":" ";" _pair "${_case_name}")
   list(GET _pair 0 _case)
   list(GET _pair 1 _name)
@@ -1229,10 +1231,6 @@ _kairn_api_reject(interval.implicit_to_ball 35 "${_api_no_conversion}")
 _kairn_api_reject(ball.implicit_narrowing 36 "${_api_no_conversion}")
 _kairn_api_reject(interval.from_one_limb 37 "${_api_no_constructor}")
 _kairn_api_reject(not_constexpr.interval_add 38 "constant|constexpr")
-# Stage S3: the division and the square root of an interval of two limbs stop the compilation with
-# their message (interval.hpp).
-_kairn_api_reject(interval.two_limb_division 161 "has no division yet")
-_kairn_api_reject(interval.two_limb_sqrt 162 "has no square root yet")
 # The containers (soa.hpp): nothing writes through a view of const limbs or a const SoA, and no
 # view of mutable limbs is made of one. Packed (packed.hpp): no packed operation takes a number or
 # a T (no packed kernel does: a program broadcasts it), the narrowing to one limb is explicit, no

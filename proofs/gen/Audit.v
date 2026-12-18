@@ -401,6 +401,9 @@ Print Assumptions mul_ball_2_2_correct.
 Definition mul_dir_2_2_audit : mul_dir_2_2_spec := mul_dir_2_2_correct.
 Print Assumptions mul_dir_2_2_correct.
 
+Definition sqrt_2_audit : sqrt_2_spec := sqrt_2_correct.
+Print Assumptions sqrt_2_correct.
+
 Definition sub_down_2_2_audit : sub_down_2_2_spec := sub_down_2_2_correct.
 Print Assumptions sub_down_2_2_correct.
 
@@ -424,9 +427,6 @@ Print Assumptions scale_entry_step_2_correct.
 
 Definition sqr_2_audit : sqr_2_spec := sqr_2_correct.
 Print Assumptions sqr_2_correct.
-
-Definition sqrt_2_audit : sqrt_2_spec := sqrt_2_correct.
-Print Assumptions sqrt_2_correct.
 
 Definition sub_1_2_audit : sub_1_2_spec := sub_1_2_correct.
 Print Assumptions sub_1_2_correct.
