@@ -3790,6 +3790,58 @@ build's few new files add well under a minute. The proofs took 38.3 minutes of 7
 decided on 2026-12-17 ("Raise: 150 and 60, keep 90") to give `generator.yml`'s jobs 150 minutes
 and `build.yml`'s "Windows x64, MSVC" 60, and to keep clang-cl's 90 (version 0.15.0).
 
+### The second part of stage S3
+
+The division, the reciprocal and the square root of the intervals and balls of two limbs and of
+the round-up intervals of one and two limbs (version 0.15.0) add two kernels (`interval_div_2`,
+`interval_sqrt_2`) and their tests. Measured on the Linux machine on 2026-12-17 and 18, the tree of
+0.14.0 and that of 0.15.0 side by side, each on 16 pinned threads of a machine at a load average of
+30 to 46, so that both saw the same load:
+
+- **Build** (GCC 13, the whole tree from scratch, the two trees one after the other on the same 16
+  threads, twice): 442 and 423 seconds before, 435 and 434 after. No change.
+- **The quick tier**: 2 089 tests before, 2 102 after (Clang 18 the same): 19 new tests (the two
+  kernels' cross-checks and oracle runs, the reject tests of the kernels unverified and of a default
+  operand mixed with a round-up one) and 6 fewer (the reject tests of the division and the root
+  that did not compile). The new ones took 34 seconds of test time with GCC and 47 with Clang, of
+  about 4 200 and 4 600 (0.8 to 1%).
+- **The full tier**: 3 030 tests before, 3 046 after (3 049 with Clang). The 16 new tests took 75
+  seconds of test time with GCC and 72 with Clang (0.3%); the tests both trees have, 25 036 seconds
+  before and 24 868 after with GCC, within the noise; the wall time 9 602 seconds before, 9 468 after
+  (9 765 with Clang).
+- **The generator's tests** inside the full tier: the four classes of `full.kairn-gen.test` (limit
+  1 800) 1 086 seconds before, 1 117 after; `full.tools.kairn-gen.test` (limit 2 700) 2 010 before,
+  2 122 after. Neither limit changes.
+- **The generator's whole suite** with its C++ tests (`--cxx g++`, as `generator.yml` runs it),
+  the two trees side by side: 638 tests in 4 527 seconds before, 639 in 4 874 after (+7.7%); the
+  times it prints of each test add up to 3 165 seconds before and 3 273 after (+3.4%), the
+  difference in the tests that compile every generated kernel (`test_simd`, `test_cxx`,
+  `test_check`).
+- **The proofs**: the three new files take about 9 seconds of one processor
+  (`IeeeIntervalDiv2.v` 4.3, `IeeeIntervalSqrt2.v` 3.2, `IeeeComposed.v` 1.5); the build from
+  scratch and the audit took 50 minutes on four processes there (3 012 seconds). The workflow's 70
+  minutes stay.
+- **The nightly enumerations**: the interpreter's plan does not change, the two kernels being
+  claimed from precision 7 on operands of two or four pairs (`NOT_ENUMERABLE`,
+  `tests/brute/README.md`); the emulated part gains their 8 random series of 500 000 cases
+  (precisions 8 to 11): 1 285 series of 540 740 000 cases against 1 277 of 536 740 000 (+0.7%).
+
+On the hosted runners, against the run of `full.yml` on the first part's last commit (version
+0.14.0, pull request 63, 2026-12-17): its longest jobs were "Linux arm64, GCC" with 91.0 minutes of
+its 120 (76%), "macOS arm64, Apple clang, 1 of 2" 74.1 and "Linux x86-64, GCC, 2 of 2" 71.5; MSVC
+32.5 to 51.4 minutes of 60 and clang-cl 26.4, 48.8 and 57.9 of 90. The jobs of Linux and macOS gain
+the new tests' time, under a minute each. On Windows 14 of the 16 run (the interpreter's two are
+labelled `python`), and the tests after them in the order change shards (`ctest -I start,,N`
+counts the tests that pass the label filter): with that run's time of each test, each new test's
+taken as that of its kernel of one limb, and the shards' wall time in proportion to their test time
+(a quarter of it there), MSVC's five come to about 47, 51, 41, 38 and 36 minutes (about 1 000
+seconds of test time move from the first shard to the fifth) and clang-cl's three to about 49, 50
+and 34 (2 000 seconds from the first to the others).
+`generator.yml`'s longest job took 96.7 minutes ("Linux x86-64, GCC (scalar and AVX2), 1 of 2"),
+about 100 to 104 of its 150 with the suite's 3 to 8% more; `build.yml`'s "Windows x64, MSVC"
+38.4 of its 60, which the quick tier's 13 more tests leave under 40; the proofs 38.5 of 70. No
+limit and no shard changes.
+
 ### The tools' tests leave the quick tier
 
 On the hosted runners the quick tier's ctest step took 128 to 202 seconds on Windows (167 and 172
